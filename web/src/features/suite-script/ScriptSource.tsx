@@ -16,7 +16,7 @@ function lineStarts(text: string): Uint32Array {
 }
 
 /** The pane renders only visible rows; Copy and Export retain the entire verified source. */
-export function ScriptSource({ text }: { text: string }) {
+export function ScriptSource({ text, label = 'Script source', note }: { text: string; label?: string; note?: string }) {
   const hint = useId();
   const [scrollTop, setScrollTop] = useState(0);
   const starts = useMemo(() => lineStarts(text), [text]);
@@ -29,7 +29,7 @@ export function ScriptSource({ text }: { text: string }) {
       <div
         className="script-source bounded-script-source"
         role="region"
-        aria-label="Script source"
+        aria-label={label}
         aria-describedby={hint}
         tabIndex={0}
         style={{ height: Math.min(maximumHeight, count * lineHeight + inset * 2) }}
@@ -53,8 +53,8 @@ export function ScriptSource({ text }: { text: string }) {
         </div>
       </div>
       <p className="script-note" id={hint}>
-        Scroll the panel for all {count.toLocaleString('en-US')} lines. Copy script and Export script include the
-        complete source.
+        Scroll the panel for all {count.toLocaleString('en-US')} lines.{' '}
+        {note ?? 'Copy script and Export script include the complete source.'}
       </p>
     </>
   );

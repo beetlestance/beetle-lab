@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Run } from '@beetle/contracts/api';
+import type { Run, RunMetricOverview } from '@beetle/contracts/api';
 import { useLocation } from 'react-router-dom';
 import { TabPanel, Tabs } from '../../../components/Tabs.js';
 import type { ResultView } from '../../run-results/index.js';
@@ -16,6 +16,7 @@ import type { StageScheduleRow } from '../timeline/StageSchedule.js';
 import { RunWarnings } from '../warnings/index.js';
 
 import { PhoneDisclosure, useResultPhone } from './PhoneDisclosure.js';
+import { RunCause } from './RunCause.js';
 
 export type ReportTab = 'report' | 'activity' | 'artifacts' | 'diagnostics';
 const phoneDetailHashes = ['result-report', 'result-chart-details', 'result-charts', 'result-script'];
@@ -59,14 +60,15 @@ function Report({ view }: { view: ResultView }) {
   return <RunPerformanceReport params={{ ...params, artifactId: reports[0]!.artifactId }} artifact={reports[0]!} />;
 }
 
-function Diagnostics({ view }: { view: ResultView }) {
+/** The stop cause first (when there is one), then warnings, then the sanitized log. */
+function Diagnostics({ view, overview }: { view: ResultView; overview: RunMetricOverview | null }) {
   if (view.status !== 'ready') return <Unready status={view.status} what="Diagnostics" />;
   const params = paramsOf(view.run);
   const { execution } = view.result;
   const warnings = view.result.artifacts.filter((artifact) => artifact.kind === 'k6-warnings');
   return (
     <>
-      <PublishedDiagnostics params={params} artifacts={view.result.artifacts} />
+      <RunCause run={view.run} result={view.result} overview={overview} label="Why the run stopped" />
       {warnings.length === 0 && <p>Native warning evidence was not recorded for this run.</p>}
       {warnings.length > 1 && (
         <p role="alert">Multiple warning artifacts were published; no warning evidence selected.</p>
@@ -78,6 +80,7 @@ function Diagnostics({ view }: { view: ResultView }) {
           cleanExit={execution.status === 'completed' && execution.exitCode === 0}
         />
       )}
+      <PublishedDiagnostics params={params} artifacts={view.result.artifacts} />
     </>
   );
 }
@@ -103,40 +106,48 @@ type ReportTabsProps = {
   phoneTarget?: ReactNode;
   phoneExtras?: ReactNode;
   phoneNote?: ReactNode;
+  overview?: RunMetricOverview | null;
 };
 
 function Activity({
   run,
+  view,
+  overview,
   stages,
   requests,
   origin,
 }: {
   run: Run;
+  view: ResultView;
+  overview: RunMetricOverview | null;
   stages: readonly StageScheduleRow[];
   requests: readonly PlanRequest[];
   origin: RiseOrigin | undefined;
 }) {
   return (
-    <ExecutionActivity
-      run={run}
-      terminal
-      narrative={
-        <LatencyRise
-          run={run}
-          requests={requests}
-          origin={origin}
-          explain
-          render={(offset, content) => (
-            <StageSchedule
-              stages={stages}
-              scenarioStartedAtMs={origin?.scenarioStartedAtMs}
-              riseOffset={offset}
-              latency={content}
-            />
-          )}
-        />
-      }
-    />
+    <>
+      <RunCause run={run} result={view.status === 'ready' ? view.result : null} overview={overview} />
+      <ExecutionActivity
+        run={run}
+        terminal
+        narrative={
+          <LatencyRise
+            run={run}
+            requests={requests}
+            origin={origin}
+            explain
+            render={(offset, content) => (
+              <StageSchedule
+                stages={stages}
+                scenarioStartedAtMs={origin?.scenarioStartedAtMs}
+                riseOffset={offset}
+                latency={content}
+              />
+            )}
+          />
+        }
+      />
+    </>
   );
 }
 
@@ -151,6 +162,7 @@ export function ReportTabs({
   phoneTarget,
   phoneExtras,
   phoneNote,
+  overview = null,
 }: ReportTabsProps) {
   const idBase = useId();
   const phone = useResultPhone();
@@ -163,6 +175,8 @@ export function ReportTabs({
         <Activity
           key={`activity:${run.id}/${run.activeAttemptId}`}
           run={run}
+          view={view}
+          overview={overview}
           stages={stages}
           requests={requests}
           origin={origin}
@@ -170,7 +184,7 @@ export function ReportTabs({
       ),
     },
     artifacts: { label: 'Artifacts', body: <RunArtifacts run={run} terminal heading="Artifacts" /> },
-    diagnostics: { label: 'Diagnostics', body: <Diagnostics view={view} /> },
+    diagnostics: { label: 'Diagnostics', body: <Diagnostics view={view} overview={overview} /> },
   };
   const order: ReportTab[] = ['report', 'activity', 'artifacts', 'diagnostics'];
   if (phone)

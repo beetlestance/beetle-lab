@@ -21,7 +21,7 @@ function surface(selection = params) {
 }
 it('explains incomplete capture, redaction and ordered fixed messages', () => {
   render(<DiagnosticSummary report={captureK6Diagnostics({...source, coverage: 'partial'})} />);
-  expect(screen.getByText(/incomplete/)).toBeVisible(); expect(screen.getByText(/Redacted records: 1/)).toBeVisible();
+  expect(screen.getByText(/incomplete/)).toBeVisible(); expect(screen.getByText('Redacted records').nextElementSibling).toHaveTextContent('1');
   expect(screen.getByRole('listitem')).toHaveTextContent('#1 [error] Native diagnostic details redacted.');
 });
 it('reads only after explicit open, closes the display lease, and ignores a held late reply', async () => {

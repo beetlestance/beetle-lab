@@ -26,8 +26,7 @@ export function ComparisonTargetRuntime({
       <header className="compare-chart-heading">
         <h2>Target runtime</h2>
         <p className="compare-muted">
-          Resting legends use recorded during-phase means; hover shows observations. Only matching metrics with declared
-          compatible units share a scale. No phase alignment or gap filling.
+          Legends are during-phase means; point at any chart for observations. Gaps are not filled.
         </p>
       </header>
       <TargetSourceNotes items={items} targets={targets} sources={sources} cards={cards} />

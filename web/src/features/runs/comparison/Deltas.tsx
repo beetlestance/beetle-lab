@@ -221,10 +221,7 @@ function ComparisonReadNotes({
   const labels = comparisonRunLabels(items.map((item) => item.run.id));
   return (
     <div className="compare-muted">
-      <p>
-        Peak rate comes from recorded windows; additional rates are whole-run averages. Latencies are histogram
-        estimates.
-      </p>
+      <p>Peak rate is from recorded windows; latencies are histogram estimates.</p>
       {items.map((item) => {
         const read = overviews?.get(item.run.id.toLowerCase());
         if (!read) return null;

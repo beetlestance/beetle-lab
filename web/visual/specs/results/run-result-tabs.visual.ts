@@ -33,7 +33,7 @@ test('run-result-diagnostics', async ({ page, api }) => {
   const c = buildCase({ variant: 'passed' });
   installResult(api, c);
   await open(page, '#result-diagnostics', c);
-  await page.getByRole('heading', { name: 'Native k6 warnings' }).waitFor();
+  await page.getByRole('heading', { name: 'Warnings' }).waitFor();
   await capture(page, 'run-result-diagnostics-desktop');
 });
 

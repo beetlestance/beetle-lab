@@ -10,19 +10,18 @@ export function useResultLayout({
   phone,
   readOnly,
   phaseView,
-  samplingIntervalMs,
 }: {
   run: Run;
   engine: EngineResult | null;
   phone: boolean;
   readOnly: boolean;
   phaseView: boolean;
-  samplingIntervalMs: number | null;
 }) {
   const incomplete = run.reason === 'artifact_incomplete';
   const nativeLayout = incomplete && !!engine?.nativeOverview;
   const recordedTarget = engine?.artifacts.some((artifact) => artifact.kind === 'target-runtime') === true;
-  const showTarget = phaseView || !nativeLayout || samplingIntervalMs !== null || recordedTarget;
+  // Incomplete results show Target runtime only when its report was published (or by phase).
+  const showTarget = phaseView || !nativeLayout || recordedTarget;
   const state = useResultNote(run);
   const note = (
     <PhoneDisclosure

@@ -32,7 +32,7 @@ it('projects zero resources distinctly and strips runtime IDs and artifact paths
   const summary = { ...base, kind: 'resource.summary' as const, payload: { scope: 'container' as const, cpuMillis: 0,
     peakMemoryBytes: 0, peakPids: 0, outputBytes: 0, enforcedControls: [], source: 'docker-stats' as const, lastSampleAt: base.observedAt, samples: 1, missedSamples: 0, reason: null } };
   const data = project({ ...page({ through: 1 }), items: [summary] });
-  expect(data.resources).toContain('CPU time 0 ms'); expect(data.resources).toContain('peak memory 0 bytes');
+  expect(data.resources).toContain('CPU time 0 s'); expect(data.resources).toContain('peak memory 0 B');
   expect(project(page()).resources).toBeNull();
   const sealed = { ...base, seq: 2, source: 'wrapper' as const, wrapperSeq: 1, kind: 'artifact.sealed' as const,
     payload: { artifactId: base.attemptId, kind: 'log', relativePath: 'private/path', bytes: 0, sha256: 'a'.repeat(64), sealedAt: base.observedAt } };
@@ -65,10 +65,10 @@ it('labels unavailable resource values and sampled coverage without inventing ze
     source: 'docker-stats' as const, lastSampleAt: null, samples: 0, missedSamples: 3, reason: 'unavailable' as const } };
   const data = project({ ...page({ through: 1 }), items: [summary] });
   expect(data.resources).toContain('CPU time not reported');
-  expect(data.resources).toContain('sampled peak memory not reported');
+  expect(data.resources).toContain('peak memory not reported');
   expect(data.resources).toContain('missed 3');
   expect(data.resources).toContain('observation unavailable');
-  expect(data.resources).not.toContain('0 ms');
+  expect(data.resources).not.toMatch(/\b0 (s|B)\b/);
 });
 
 it('exposes sealed artifact kind without exposing the source path or hash', () => {
@@ -91,4 +91,18 @@ it('exposes sealed artifact kind without exposing the source path or hash', () =
   }).rows[0];
   expect(row).toMatchObject({ artifactKind: 'performance-report', text: 'Artifact sealed: 512 bytes' });
   expect(JSON.stringify(row)).not.toContain('report.txt');
+});
+
+it('keeps the latest sampled memory peak and the agent exit record for the engine-stop notice', () => {
+  const base = event(1);
+  const summary = { ...base, kind: 'resource.summary' as const, observedAt: '2026-11-10T00:01:45.000Z', payload: { scope: 'container' as const,
+    cpuMillis: 1000, peakMemoryBytes: 536_000_000, peakPids: 9, outputBytes: 0, enforcedControls: [], source: 'docker-stats' as const,
+    lastSampleAt: null, samples: 20, missedSamples: 0, reason: null } };
+  const exited = { ...base, seq: 2, kind: 'runtime.exited' as const, observedAt: '2026-11-10T00:02:45.000Z',
+    payload: { exitCode: 1, oomKilled: true, reason: 'memory_limit' as const, observedAt: '2026-11-10T00:02:45.000Z' } };
+  const data = project({ ...page({ through: 2 }), items: [summary, exited] });
+  expect(data.memory).toEqual({ peakBytes: 536_000_000, at: '2026-11-10T00:01:45.000Z' });
+  expect(data.exit).toEqual({ exitCode: 1, oomKilled: true, reason: 'memory_limit', at: '2026-11-10T00:02:45.000Z' });
+  expect(data.rows.at(-1)?.text).toContain('k6 was stopped by the memory limit (exited with code 1)');
+  expect(data.resources).toContain('20 samples');
 });

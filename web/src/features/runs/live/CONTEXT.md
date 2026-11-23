@@ -31,10 +31,10 @@ cursor uses requested time, never a fabricated union-grid reading. Stored values
 Bootstrap/coverage/lifetime rules: docs/system/contracts/active-history.md.
 
 Namespace queries have scoped retry. After verification, one workspace snapshot
-fills the passive badge; restored read-only views add no current-work polling.
-Cancellation/read-only access use session context, never a new session read.
-Live downloads project up to 900 retained windows as provisional TXT or CSV.
-No extra read or sealed artifact publication. Script picker reads 20 summaries
-plus the pinned revision; older history links to the suite. Revisions bind scope,
-suite, ID and digest. Terminal attribution reads sealed sources.
-Checks: ui, model, Phases, backfill, target-history and live-metrics/live-history.
+fills the passive badge; restored read-only views add no current-work polling. Cancellation and
+read-only access use session context, never a new session read. Live downloads project <=900
+retained windows as provisional TXT/CSV (compact menu); no extra read or publication.
+While figures stall, useEngineStop reads run events: a sampled peak >=98% of the memory budget or a
+runtime.exited reason heads the view as Engine stopped. EngineStopNotice serves compact live cards.
+Script picker reads 20 summaries plus the pinned revision; older history links to the suite. Revisions
+bind scope/suite/ID/digest; attribution reads sealed sources. Checks: live, live-metrics, live-history.

@@ -228,3 +228,10 @@
   font-size: var(--fs-md);
   line-height: 21px;
 }
+.script-definition {
+  margin-top: var(--s-24);
+}
+.script-definition h2 {
+  margin: 0 0 var(--s-4);
+  font-size: var(--fs-md);
+}

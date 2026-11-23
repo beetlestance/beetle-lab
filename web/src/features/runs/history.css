@@ -218,3 +218,8 @@
   height: 0.9375rem;
   flex-shrink: 0;
 }
+/* Board: the exact range sits at the left, Newer and Older at the right. */
+.history .pagination span {
+  order: -1;
+  margin-right: auto;
+}

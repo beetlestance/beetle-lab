@@ -32,5 +32,5 @@ it.each([
 ])('requires both a clean exit and zero warnings (%o)', ({ cleanExit, insufficientVus, expected }) => {
   const report = captureK6Warnings({ ...source, native: { ...source.native, insufficientVus } });
   render(<WarningSummary report={report} cleanExit={cleanExit} />);
-  expect(screen.queryByText('No warnings recorded. k6 exited cleanly.') !== null).toBe(expected);
+  expect(screen.queryByText('No warnings. k6 exited cleanly.') !== null).toBe(expected);
 });

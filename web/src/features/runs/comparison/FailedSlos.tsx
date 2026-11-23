@@ -45,6 +45,17 @@ export function inlineComparisonFailure(item: RunComparisonItem): string | null 
   return failureText(detail);
 }
 
+/** "the p99 limit": the bound a peer's single complete native failure broke, for the headline. */
+export function inlineFailedBound(item: RunComparisonItem): string | null {
+  const limit = inlineComparisonFailure(item) ? item.result?.firstFailedSlo?.limit : null;
+  if (!limit) return null;
+  const bound = limit.operator.startsWith('<') ? 'limit' : 'minimum';
+  if (limit.metric === 'http_req_duration') return `the ${limit.stat} ${bound}`;
+  if (limit.metric === 'http_req_failed') return `the failed-request ${bound}`;
+  if (limit.metric === 'checks') return `the checks ${bound}`;
+  return `the ${limit.metric} ${limit.stat} ${bound}`;
+}
+
 function failureText(detail: RunComparisonFailedSlo): string {
   const { reading, limit, id } = detail;
   if (reading && limit)

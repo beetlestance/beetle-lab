@@ -8,19 +8,19 @@ import type { RunMetricOverview } from '@beetle/contracts/api';
 import overview from '../../../../../contracts/fixtures/api/valid/run-metric-overview.json' with {type:'json'};
 afterEach(cleanup);
 it('describes direction, equality and small changes without rounding them to equality',()=>{
- expect(p95Change(188,197)).toContain('5% higher');
- expect(p95Change(197,188)).toContain('5% lower');
- expect(p95Change(1000,1001)).toContain('less than 1% higher');
- expect(p95Change(1001,1000)).toContain('less than 1% lower');
+ expect(p95Change(188,197)).toContain('5% slower');
+ expect(p95Change(197,188)).toContain('5% faster');
+ expect(p95Change(1000,1001)).toContain('less than 1% slower');
+ expect(p95Change(1001,1000)).toContain('less than 1% faster');
  expect(p95Change(0,0)).toContain('unchanged');
 });
 it('reserves an exact 100% change for a measured zero or exact doubling', () => {
-  expect(p95Change(91, 0.2)).toContain('less than 100% lower');
-  expect(p95Change(91, Number.MIN_VALUE)).toContain('less than 100% lower');
-  expect(p95Change(91, 0)).toContain('100% lower');
-  expect(p95Change(100, 199.8)).toContain('less than 100% higher');
-  expect(p95Change(100, 200.2)).toContain('more than 100% higher');
-  expect(p95Change(100, 200)).toContain('100% higher');
+  expect(p95Change(91, 0.2)).toContain('less than 100% faster');
+  expect(p95Change(91, Number.MIN_VALUE)).toContain('less than 100% faster');
+  expect(p95Change(91, 0)).toContain('100% faster');
+  expect(p95Change(100, 199.8)).toContain('less than 100% slower');
+  expect(p95Change(100, 200.2)).toContain('more than 100% slower');
+  expect(p95Change(100, 200)).toContain('100% slower');
 });
 
 it('keeps absent, zero-baseline and overflowing percentages unavailable',()=>{
@@ -43,5 +43,5 @@ it('includes a complete peer threshold failure alongside the p95 comparison', ()
     firstFailedSlo: { id: 'tail', reading: { source: 'native-summary', metric: 'http_req_duration', stat: 'p99', value: 327 },
       limit: { metric: 'http_req_duration', stat: 'p99', operator: '<', value: 300 } } };
   render(<ComparisonHeadline items={items} summaries={undefined} overviews={undefined} />);
-  expect(screen.getByText(/Recorded p95 comparison unavailable/)).toHaveTextContent('p99 latency failed: 327 ms; limit under 300 ms.');
+  expect(screen.getByText(/Recorded p95 comparison unavailable/)).toHaveTextContent('Recorded p95 comparison unavailable, and it failed the p99 limit.');
 });

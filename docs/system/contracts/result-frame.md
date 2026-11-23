@@ -99,21 +99,28 @@ UTC and the number of shown windows. The chart begins at the first retained
 window. Endpoint observations use the final retained window and preserve
 unknowns. These measurements leave whole-run totals and the stop instant unknown.
 
+What happened and Diagnostics lead an errored or unjudged run with one cause line,
+then fact rows with recorded codes in monospace. The cause uses only the run reason,
+engine result, metric overview and the timeline's `runtime.exited` and sampled memory
+peak: a memory stop states the budget and peak; every request failing with a 0 ms
+longest request reads as no response, so no check could be evaluated. While live
+figures stall, a peak within 2% of the budget or an exit record names the engine stop.
+
 ## Anchors
 
 | Code | Reviewed |
 | --- | --- |
-| `web/src/features/runs/result/headline.ts` | `8e01d1114a29` |
+| `web/src/features/runs/result/headline.ts` | `17a82edc2afd` |
 | `web/src/features/runs/result/SectionNav.tsx` | `df2ddd83ae5c` |
 | `web/src/features/runs/result/ResultHeader.tsx` | `3dc8f2170c71` |
 | `web/src/features/runs/result/RunNote.tsx` | `77d15ea26068` |
 | `web/src/features/runs/result/PhoneDisclosure.tsx` | `476db0bf7a25` |
 | `web/src/features/runs/result/phone.css` | `f760b964db68` |
-| `web/src/features/runs/result/ReportTabs.tsx` | `835b8f06014a` |
+| `web/src/features/runs/result/ReportTabs.tsx` | `3bd9f48ed865` |
 | `web/src/features/runs/result/EndpointTable.tsx` | `992cc7cfab59` |
 | `web/src/features/runs/result/overview.css` | `5d868a563f67` |
 | `web/src/features/runs/result/PhoneSummary.tsx` | `68d10e26b948` |
 | `web/src/features/runs/result/RecordedCharts.tsx` | `5b673f28a315` |
 | `web/src/features/runs/result/charts.css` | `16f39f9e223b` |
-| `web/src/features/runs/result/index.tsx` | `5c0b319b77a6` |
+| `web/src/features/runs/result/index.tsx` | `ed4e3c2d0544` |
 | `web/src/features/runs/result/ResultReadProblem.tsx` | `acab58611569` |

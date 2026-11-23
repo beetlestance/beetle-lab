@@ -1,4 +1,5 @@
 import type { PlanRule } from '../live/plan.js';
+import { noResponse, stopOffset } from './cause.js';
 import { thresholdSentence } from './threshold-sentence.js';
 import { terminal } from '../terminal.js';
 import type { EngineResult } from '@beetle/contracts';
@@ -86,6 +87,9 @@ type Context = {
   held: string[];
   result: EngineResult | null;
   rules: readonly PlanRule[];
+  /** Every request failed and none took any time: no response ever arrived. */
+  unanswered: { requests: number } | null;
+  stoppedAt: string | null;
 };
 type Headline = { title: string; sentence: string };
 const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' ');
@@ -96,18 +100,23 @@ const headlines: Record<Variant, (context: Context) => Headline> = {
     title: `${name} failed`,
     sentence: join(...held, thresholdSentence(result, rules)),
   }),
-  'not-judged': ({ name, held }) => ({
+  'not-judged': ({ name, held, unanswered }) => ({
     title: `${name} was not judged`,
-    sentence: join(...held, 'The engine did not reach a verdict.'),
+    sentence: unanswered
+      ? join(
+          held[0],
+          `All ${formatNumber(unanswered.requests, 'integer')} requests failed without a response, so no check could be evaluated.`,
+        )
+      : join(...held, 'The engine did not reach a verdict.'),
   }),
   cancelled: ({ name, length, held }) => ({
     title: length ? `${name} was cancelled after ${length}` : `${name} was cancelled`,
     sentence: join(...held, 'Thresholds were not judged because the run stopped early.'),
   }),
-  'out-of-memory': ({ run, name, covered }) => ({
+  'out-of-memory': ({ run, name, covered, stoppedAt }) => ({
     title: `${name} ran out of memory`,
     sentence: join(
-      `k6 went over its ${formatBytes(run.budget.memoryBytes)} memory limit and was stopped.`,
+      `k6 went over its ${formatBytes(run.budget.memoryBytes)} memory limit${stoppedAt ? ` at ${stoppedAt}` : ''} and was stopped.`,
       covered ? `The recorded test duration was ${covered}.` : null,
       'Thresholds were not judged on a partial run.',
     ),
@@ -144,6 +153,9 @@ function incompleteSentence(held: readonly string[], result: EngineResult | null
   );
 }
 
+const readyOverview = (overview: RunMetricOverview | null | undefined) =>
+  overview?.availability === 'ready' ? overview : null;
+
 export function headline(
   run: Run,
   suiteName: string | undefined,
@@ -173,6 +185,8 @@ export function headline(
     held: traffic(measurements),
     result,
     rules: context.rules ?? [],
+    unanswered: noResponse(readyOverview(context.measurements)),
+    stoppedAt: stopOffset(run, result),
   });
 }
 

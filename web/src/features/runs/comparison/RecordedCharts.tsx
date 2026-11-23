@@ -37,8 +37,7 @@ export function RecordedComparisonCharts({
       <header className="compare-chart-heading">
         <h2 id="recorded-comparison-title">Requests and virtual users</h2>
         <p className="compare-muted">
-          Resting legends use recorded run figures and native VU window means. Native-marker timelines are not
-          stretched. Point at any chart for the nearest recorded windows; gaps and times outside coverage stay unknown.
+          One line per run. Legends cover the whole run; point at any chart for the nearest recorded windows.
         </p>
       </header>
       <RecordedNotes items={items} histories={histories} overviews={overviews} />

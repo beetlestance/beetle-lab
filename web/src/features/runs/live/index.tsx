@@ -31,6 +31,9 @@ import { Finalizing } from './Finalizing.js';
 import { positions, useLiveStream } from './stream.js';
 import type { LiveStream } from './stream.js';
 import { Endpoints, Thresholds } from './Tables.js';
+import { useEngineStop } from './useEngineStop.js';
+import type { EngineStop } from '../engine-stop.js';
+import { engineStopSentence, engineStopTitle } from '../engine-stop.js';
 import './live.css';
 import './responsive.css';
 
@@ -85,6 +88,7 @@ function LiveRun({ run, scope, runId, showResult, cancel }: LiveRunViewProps) {
   const phaseReads = usePhaseReads(run, stream.phase === 'starting', stream.phase === 'waiting');
   const [picker, setPicker] = useState(false);
   const at = positions(run, stream);
+  const stop = useEngineStop(run, stream.phase === 'running' && stream.stalled);
   return (
     <div className={`live-run${isEarlyPhase(stream.phase) ? ' is-early' : ''}`}>
       <RestoredBanner />
@@ -104,28 +108,11 @@ function LiveRun({ run, scope, runId, showResult, cancel }: LiveRunViewProps) {
         revision={revision.data}
         suite={suite.data}
         queue={phaseReads.queue}
+        stop={stop}
         cancel={cancel}
         onScript={() => setPicker(true)}
       />
-      {revision.isError && (
-        <Banner
-          tone="danger"
-          title="Saved revision unavailable"
-          actions={
-            <Button
-              size="sm"
-              disabled={revision.isFetching}
-              onClick={() => void revision.refetch({ cancelRefetch: false })}
-            >
-              Retry revision
-            </Button>
-          }
-        >
-          {revision.data
-            ? 'Last verified revision details are kept.'
-            : 'Configuration details cannot be verified. Live measurements remain bound to this attempt.'}
-        </Banner>
-      )}
+      <RevisionProblem revision={revision} />
       {picker && (
         <ScriptPicker
           run={run}
@@ -152,6 +139,29 @@ function LiveRun({ run, scope, runId, showResult, cancel }: LiveRunViewProps) {
   );
 }
 
+function RevisionProblem({ revision }: { revision: ReturnType<typeof useRevision> }) {
+  if (!revision.isError) return null;
+  return (
+    <Banner
+      tone="danger"
+      title="Saved revision unavailable"
+      actions={
+        <Button
+          size="sm"
+          disabled={revision.isFetching}
+          onClick={() => void revision.refetch({ cancelRefetch: false })}
+        >
+          Retry revision
+        </Button>
+      }
+    >
+      {revision.data
+        ? 'Last verified revision details are kept.'
+        : 'Configuration details cannot be verified. Live measurements remain bound to this attempt.'}
+    </Banner>
+  );
+}
+
 function RunHeader(props: {
   run: Run;
   plan: RunPlan;
@@ -160,6 +170,7 @@ function RunHeader(props: {
   revision: SuiteRevision | undefined;
   suite: Suite | undefined;
   queue: QueueRead;
+  stop: EngineStop | null;
   cancel: Cancellation | undefined;
   onScript: () => void;
 }) {
@@ -184,6 +195,8 @@ function RunHeader(props: {
 
 function headerText(props: Parameters<typeof RunHeader>[0], suiteName: string | null) {
   const { run, plan, stream, at } = props;
+  const stopped = stoppedHeader(props.stop, at);
+  if (stopped) return stopped;
   const reconnect = reconnectHeader(stream, at);
   if (reconnect) return reconnect;
   const elapsed = stream.paused ? at.stoppedAtMs : at.elapsedMs;
@@ -192,6 +205,17 @@ function headerText(props: Parameters<typeof RunHeader>[0], suiteName: string | 
     headline: headlineOf(stream.phase, suiteName ?? `Run ${shortId(run.id)}`, stage, run),
     sentence: headerSentence(run, stream, at, plan, props.queue),
     status: { ...statusOf(stream.phase, run), note: pauseNote(stream.paused, at.stoppedAtMs) },
+  };
+}
+
+/** The engine stopped mid-run: say so and why instead of waiting on a reconnect. */
+function stoppedHeader(stop: EngineStop | null, at: Positions) {
+  if (!stop) return null;
+  const lastUpdate = at.stoppedAtMs === null ? '' : ` The figures below end at ${clock(at.stoppedAtMs)}.`;
+  return {
+    headline: engineStopTitle(stop),
+    sentence: `${engineStopSentence(stop)}${lastUpdate}`,
+    status: { label: 'Engine stopped', tone: 'fail' as const },
   };
 }
 
