@@ -3,9 +3,19 @@ import type { RunValues } from '../execution-request/index.js';
 
 /**
  * Budget fields in the units the Start run board shows; converted to API units on submit.
- * Bytes use decimal gigabytes, the same unit Settings shows for these budgets.
+ * Bytes show the unit the value is whole in, as Settings does: 536870912 reads "512 MiB" and
+ * 4000000000 reads "4 GB". Rounding a binary budget into decimal GB would submit a different
+ * value, which can land above the per-run ceiling.
  */
 const GB = 1_000_000_000;
+const byteUnits = [
+  { unit: 'GiB', scale: 1_073_741_824 },
+  { unit: 'GB', scale: GB },
+  { unit: 'MiB', scale: 1_048_576 },
+  { unit: 'MB', scale: 1_000_000 },
+  { unit: 'KiB', scale: 1024 },
+  { unit: 'KB', scale: 1000 },
+] as const;
 export type FriendlyKey = keyof Budget;
 export const friendly: readonly { key: FriendlyKey; label: string; unit: string; scale: number }[] = [
   { key: 'cpuMillis', label: 'CPUs', unit: '', scale: 1000 },
@@ -16,28 +26,44 @@ export const friendly: readonly { key: FriendlyKey; label: string; unit: string;
 ];
 const fieldOf = (key: FriendlyKey) => friendly.find((field) => field.key === key)!;
 const trim = (value: number) => (Math.round(value * 100) / 100).toLocaleString('en-US');
+/** The unit a value is shown in: for bytes, the largest unit it is whole in. */
+function unitOf(key: FriendlyKey, value: number): { unit: string; scale: number } {
+  const field = fieldOf(key);
+  if (field.unit !== 'GB' || value === 0) return field;
+  return byteUnits.find((candidate) => value >= candidate.scale && value % candidate.scale === 0) ?? field;
+}
 /** The number alone, for example "4" for 4 GB and "4,096" for 4096 processes. */
 export function toFriendly(key: FriendlyKey, value: number): string {
-  return trim(value / fieldOf(key).scale);
+  return trim(value / unitOf(key, value).scale);
 }
-/** The number with its unit, as the field shows it: "4 GB", "30 min", "2". */
+/** The number with its unit, as the field shows it: "4 GB", "512 MiB", "30 min", "2". */
 export function withUnit(key: FriendlyKey, value: number): string {
-  const unit = fieldOf(key).unit;
+  const unit = unitOf(key, value).unit;
   return unit ? `${toFriendly(key, value)} ${unit}` : toFriendly(key, value);
+}
+/** The text's number and the scale its unit names; a bare number uses the field's own unit. */
+function readFriendly(key: FriendlyKey, text: string): { number: number; scale: number } {
+  const field = fieldOf(key);
+  let body = text.trim();
+  let scale = field.scale;
+  const units = field.unit === 'GB' ? byteUnits : field.unit ? [field] : [];
+  const suffix = units.find((candidate) => body.toLowerCase().endsWith(candidate.unit.toLowerCase()));
+  if (suffix) {
+    body = body.slice(0, -suffix.unit.length).trim();
+    scale = suffix.scale;
+  }
+  body = body.replace(/,(?=\d{3}(?:\D|$))/g, '');
+  return { number: /^\d*\.?\d+$/.test(body) ? Number(body) : Number.NaN, scale };
 }
 /** The number in a friendly field, with an optional trailing unit and thousands commas; NaN when unreadable. */
 export function parseFriendly(key: FriendlyKey, text: string): number {
-  const unit = fieldOf(key).unit;
-  let body = text.trim();
-  if (unit && body.toLowerCase().endsWith(unit.toLowerCase())) body = body.slice(0, -unit.length).trim();
-  body = body.replace(/,(?=\d{3}(?:\D|$))/g, '');
-  return /^\d*\.?\d+$/.test(body) ? Number(body) : Number.NaN;
+  return readFriendly(key, text).number;
 }
 /** Friendly text to the API's whole-number string; leaves unparseable text for captureRequest to reject. */
 export function fromFriendly(key: FriendlyKey, text: string): string {
-  const number = parseFriendly(key, text);
+  const { number, scale } = readFriendly(key, text);
   if (!Number.isFinite(number)) return text;
-  return String(Math.round(number * fieldOf(key).scale));
+  return String(Math.round(number * scale));
 }
 /** The field's error when the entered value is unreadable or outside the settings range; null when it fits. */
 export function budgetError(
@@ -45,10 +71,9 @@ export function budgetError(
   text: string,
   range: { minimum: number; maximum: number },
 ): string | null {
-  const field = fieldOf(key);
-  const number = parseFriendly(key, text);
+  const { number, scale } = readFriendly(key, text);
   if (!Number.isFinite(number)) return 'Enter a number.';
-  const value = Math.round(number * field.scale);
+  const value = Math.round(number * scale);
   if (value > range.maximum) return `Over budget: the limit is ${amount(key, range.maximum)}.`;
   if (value < range.minimum)
     return toFriendly(key, range.minimum) === '0'
@@ -63,6 +88,9 @@ function amount(key: FriendlyKey, value: number): string {
   return `${toFriendly(key, value)} ${field.label === 'CPUs' ? 'CPUs' : field.label.toLowerCase()}`;
 }
 export function bytes(value: number): string {
+  const whole = unitOf('memoryBytes', value);
+  if (whole.scale !== GB && value % whole.scale === 0 && value >= whole.scale)
+    return `${value / whole.scale} ${whole.unit}`;
   if (value >= GB) return `${trim(value / GB)} GB`;
   if (value >= 1_000_000) return `${trim(value / 1_000_000)} MB`;
   return value >= 1000 ? `${trim(value / 1000)} KB` : `${value} bytes`;

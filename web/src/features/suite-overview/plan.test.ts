@@ -109,6 +109,18 @@ describe('budget and time copy', () => {
       '2 CPUs, 4 GB, 512 processes, 2 GB output',
     );
   });
+  it('keeps binary budgets exact: 512 MiB shows and submits unchanged under a 512 MiB ceiling', () => {
+    const mib512 = 536_870_912;
+    expect(withUnit('memoryBytes', mib512)).toBe('512 MiB');
+    expect(withUnit('memoryBytes', 1_073_741_824)).toBe('1 GiB');
+    expect(fromFriendly('memoryBytes', withUnit('memoryBytes', mib512))).toBe(String(mib512));
+    expect(fromFriendly('memoryBytes', '1 GiB')).toBe('1073741824');
+    expect(budgetError('memoryBytes', '512 MiB', { minimum: 1, maximum: mib512 })).toBeNull();
+    expect(budgetError('memoryBytes', '1 GiB', { minimum: 1, maximum: mib512 })).toBe('Over budget: the limit is 512 MiB.');
+    expect(budgetSentence({ cpuMillis: 1000, memoryBytes: mib512, pids: 512, outputBytes: 1_073_741_824, timeoutMs: 1 })).toBe(
+      '1 CPU, 512 MiB, 512 processes, 1 GiB output',
+    );
+  });
   it('says Today and Yesterday relative to now', () => {
     const now = new Date(2026, 10, 18, 23, 59);
     expect(when(new Date(2026, 10, 18, 23, 35).toISOString(), now)).toBe('Today, 23:35');
