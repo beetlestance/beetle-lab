@@ -9,6 +9,8 @@ Frame scope/subset and original capabilities are captured before effects.
 Stop fences synchronously, discards pending data, aborts hints and drains actual
 write then close originals. Cleanup failure remains fenced and observable.
 Caller must provide physical output accounting, approved subset and root custody.
+checks.ts pools the virtual check rate and, when selected, run totals over every execute
+request of the full native window; a native window may not supply any virtual name.
 Focused checks: engines/k6/wrapper/live/*.test.ts.
 Private V2 mailbox payloads are gzip snapshots; public HTTP snapshots stay JSON.
 Encode/decode each cap 64 KiB independently. Charge actual compressed bytes before

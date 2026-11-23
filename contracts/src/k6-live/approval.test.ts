@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { captureLiveMetricSnapshot, liveMetricSubsetText } from '../api/index.js';
 import { validatePrimitive } from '../validate.js';
-import { createK6LiveApproval, K6_LIVE_CHECKS, k6LiveSubset } from './index.js';
+import { createK6LiveApproval, K6_LIVE_CHECKS, K6_LIVE_FAILED, K6_LIVE_REQUESTS, k6LiveSubset } from './index.js';
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 function input() {
   return {source: {requests: [{id: 'one', assertions: [{id: 'status'}]}]},
@@ -60,7 +60,11 @@ it('fills complete endpoint rows (duration and failure) for up to six requests b
   const many = k6LiveSubset(source(64)); const labels = many.selected.map(label);
   expect(new Set(many.selected.flatMap(row => row.tags.request ? [row.tags.request] : [])).size).toBe(6);
   expect(labels).toEqual(expect.arrayContaining(['http_req_failed:r5', 'vus:', 'vus_max:'])); expect(labels).not.toContain('http_req_duration:r6');
-  expect(many.selected).toHaveLength(20); expect(many.excludedSeries).toBe(828);
+  expect(many.selected).toHaveLength(20); expect(many.excludedSeries).toBe(830);
+  expect(many.selected.filter(row => [K6_LIVE_REQUESTS, K6_LIVE_FAILED].includes(row.metric)).map(row => [row.metric, row.kind, row.tags]))
+    .toEqual([[K6_LIVE_REQUESTS, 'counter', {phase: 'execute'}], [K6_LIVE_FAILED, 'rate', {phase: 'execute'}]]);
+  expect(labels).not.toContain('beetle_requests:r0');
+  for (const n of [1, 5, 6]) expect(k6LiveSubset(source(n)).selected.some(row => row.metric === K6_LIVE_REQUESTS)).toBe(false);
   expect(many.selected.some(row=>row.metric==='checks')).toBe(false);
   expect(many.selected.filter(row=>row.metric===K6_LIVE_CHECKS)).toHaveLength(1);
   expect(k6LiveSubset({requests:[{id:'one',assertions:[]}]}).selected.some(row=>row.metric===K6_LIVE_CHECKS)).toBe(false);

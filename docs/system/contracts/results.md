@@ -115,7 +115,7 @@ Advisory only; never a verdict input and never a substitute for sealed history.
 
 | Stage | Contract |
 | --- | --- |
-| Subset | ≤ 20 execute/engine descriptors chosen by `contracts/src/k6-live` before effects: first `http_req_duration` + `http_req_failed` for the first 6 requests (complete endpoint rows: count, p50/p95, failed), then the derived checks rate when execute assertions exist, then priority metrics and remaining series; omissions counted in `excludedSeries`; prepare/control excluded. A live endpoint table shows the requests present and "N of M" from the revision's request count. Agent and image must run the same selection or frames fail closed as `subset` |
+| Subset | ≤ 20 execute/engine descriptors chosen by `contracts/src/k6-live` before effects: first `http_req_duration` + `http_req_failed` for the first 6 requests (complete endpoint rows: count, p50/p95, failed), then, only when there are more than 6 requests, the derived run totals `beetle_live_requests` (counter) and `beetle_live_failed` (rate) pooled over every execute request in the complete native window (per-request priority series are then skipped), then the derived checks rate when execute assertions exist, then priority metrics and remaining series; omissions counted in `excludedSeries`; prepare/control excluded. A live endpoint table shows the requests present and "N of M" from the revision's request count. Agent and image must run the same selection or frames fail closed as `subset` |
 | Approval | scope, producer epoch UUID and subset digest derive from compile/launch inputs; readers never learn approval from a frame ([decision 014](../../decisions/014-live-metric-approval-authority.md)) |
 | Producer | one pending projection, one write original, ≤ one publish per 2 s; writes ≤ min(65536, 1 + timeout/2000); no queue, retry, restart or final flush |
 | Frame | version 1, ≤ 65536 B, `coalescedWindows = sourceSequence − publishedSequence`; series totals cover one source window only; `upstreamCoverage` unknown. The advisory checks rate pools all native execute assertions in that window before display selection. No checks means no rate |
@@ -216,5 +216,5 @@ a failed revocation keeps ownership and rejects close.
 | `engines/k6/wrapper/attempt/archive/` | `99c7e6430715` |
 | `app/src/application/run-metrics/` | `996093121adc` |
 | `app/src/application/run-comparison/` | `7e89cc89c778` |
-| `contracts/src/k6-live/` | `3b8aa2acc2e3` |
+| `contracts/src/k6-live/` | `05ac69d907d6` |
 | `agent/src/live-metrics/` | `feac352cffc7` |

@@ -10,6 +10,15 @@ export const K6_LIVE_METRIC_IMAGE_ENV = 'BEETLE_K6_LIVE_METRICS_V2';
 /** Virtual output-only series. No native sample uses this name. */
 export const K6_LIVE_CHECKS = 'beetle_checks_passing';
 const checksRow = { metric: K6_LIVE_CHECKS, kind: 'rate', scope: 'execute', tags: { phase: 'execute' } } as const;
+/** Virtual output-only run totals over every execute request, selected only when some rows are not followed. */
+export const K6_LIVE_REQUESTS = 'beetle_live_requests';
+export const K6_LIVE_FAILED = 'beetle_live_failed';
+/** Every virtual live series; none is a native k6 sample name. */
+export const K6_LIVE_VIRTUAL: readonly string[] = Object.freeze([K6_LIVE_CHECKS, K6_LIVE_REQUESTS, K6_LIVE_FAILED]);
+const totalRows = [
+  { metric: K6_LIVE_REQUESTS, kind: 'counter', scope: 'execute', tags: { phase: 'execute' } },
+  { metric: K6_LIVE_FAILED, kind: 'rate', scope: 'execute', tags: { phase: 'execute' } },
+] as const;
 export class K6LiveApprovalError extends Error {
   constructor() {
     super('K6 live approval rejected');
@@ -48,20 +57,17 @@ export function k6LiveSubset(source: K6MetricShape): LiveMetricSubset {
       return row ? [row] : [];
     }),
   );
+  const partial = endpoints.length > K6_LIVE_ENDPOINT_ROWS;
   const preferred = [
     ...rows,
+    ...(partial ? totalRows : []),
     ...(eligible.some((item) => item.metric === 'checks') ? [checksRow] : []),
-    ...priorities.flatMap((metric) => {
-      const row = rows.some((item) => item.metric === metric)
-        ? undefined
-        : eligible.find((item) => item.metric === metric);
-      return row ? [row] : [];
-    }),
+    ...priorityRows(eligible, rows, partial),
   ];
   const selected = [...preferred, ...eligible.filter((item) => !preferred.includes(item))]
     .slice(0, 20)
     .map((item, ordinal) => ({ ...item, ordinal }));
-  const nativeSelected = selected.filter((item) => item.metric !== K6_LIVE_CHECKS).length;
+  const nativeSelected = selected.filter((item) => !K6_LIVE_VIRTUAL.includes(item.metric)).length;
   const subset = captureLiveMetricSubset({ selected, excludedSeries: approved.length - nativeSelected });
   for (const item of subset.selected) {
     Object.freeze(item.tags);
@@ -69,6 +75,22 @@ export function k6LiveSubset(source: K6MetricShape): LiveMetricSubset {
   }
   Object.freeze(subset.selected);
   return Object.freeze(subset);
+}
+/**
+ * Global priority series not already followed as endpoint rows. While run totals are selected, a
+ * per-request priority series is skipped so the run-wide engine series keep their slots.
+ */
+function priorityRows<T extends { metric: string; tags: { request?: string } }>(
+  eligible: readonly T[],
+  rows: readonly T[],
+  partial: boolean,
+): T[] {
+  return priorities.flatMap((metric) => {
+    if (rows.some((item) => item.metric === metric)) return [];
+    const row = eligible.find((item) => item.metric === metric);
+    if (!row || (partial && row.tags.request !== undefined)) return [];
+    return [row];
+  });
 }
 /** One durably single-start logical producer per unique launch. This UUID is not authentication. */
 export function createK6LiveApproval(input: {
