@@ -5,22 +5,25 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { InputParams, InputRecord } from '@beetle/contracts/api';
 import { ApiFailure, readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
-import { Status } from '../../components/Badge.js';
 import { Button } from '../../components/Button.js';
 import { QueryState } from '../../components/QueryState.js';
 import { DeletionDialog, DeletionRefusal } from './DeletionDialog.js';
 import { InputUsage } from './Usage.js';
-import { formatBytes, formatDate, inputStatus, plural } from './format.js';
+import { InputMetadata } from './Metadata.js';
+import type { FolderContext } from './Metadata.js';
 import { useDeletion } from './useDeletion.js';
 
 export function InputStatus({
   params,
   workspaceName,
+  rootFolderId,
   close,
   ...actions
 }: {
   params: InputParams;
   workspaceName?: string;
+  /** With the workspace name, lets the File panel name the input's folder. */
+  rootFolderId?: string;
   close: () => void;
   renderActions?: (record: InputRecord) => ReactNode;
 }) {
@@ -64,7 +67,10 @@ export function InputStatus({
       <DetailHeading workspaceName={workspaceName} input={input} />
       <DetailActions query={query} record={actionRecord} deletion={deletion} close={close} {...actions} />
       <div className="input-detail-grid">
-        <StatusRead query={query} />
+        <StatusRead
+          query={query}
+          folder={workspaceName && rootFolderId ? { workspaceName, rootFolderId } : undefined}
+        />
         {input && !!input.usedByCount && <InputUsage params={params} count={input.usedByCount} />}
       </div>
       <DeletionStatus deletion={deletion} deleted={deleted} />
@@ -86,7 +92,11 @@ function DetailHeading({
       {workspaceName && <p className="input-breadcrumb">{workspaceName} / Inputs</p>}
       <header className="input-detail-heading">
         <Heading>{input?.name ?? 'Current input status'}</Heading>
-        {input?.state === 'published' && <p>Published input. Saved suites reference its exact fingerprint.</p>}
+        {input?.state === 'published' && (
+          <p>
+            Published input. Its bytes never change; suites pin it by fingerprint, so every run reads exactly this file.
+          </p>
+        )}
       </header>
     </>
   );
@@ -161,7 +171,7 @@ function DeleteInputAction({
   );
 }
 
-function StatusRead({ query }: { query: UseQueryResult<InputRecord> }) {
+function StatusRead({ query, folder }: { query: UseQueryResult<InputRecord>; folder: FolderContext | undefined }) {
   if (query.data === undefined) return <QueryState query={query}>{() => null}</QueryState>;
   return (
     <section className="input-detail-file" aria-label="File">
@@ -172,102 +182,10 @@ function StatusRead({ query }: { query: UseQueryResult<InputRecord> }) {
           last read status.
         </p>
       )}
-      <InputMetadata input={query.data} />
+      <InputMetadata input={query.data} folder={folder} />
     </section>
   );
 }
-
-function InputMetadata({ input }: { input: InputRecord }) {
-  const status = inputStatus(input);
-  const added = formatDate(input.createdAt);
-  const published = formatDate(input.publishedAt);
-  return (
-    <dl className="input-metadata">
-      <dt>Name</dt>
-      <dd>{input.name}</dd>
-      <dt>Status</dt>
-      <dd>
-        <Status tone={status.tone}>{status.label}</Status>
-      </dd>
-      <dt>Size</dt>
-      <dd className="number">
-        {formatBytes(input.bytes)}
-        {input.bytes >= 1000 && <span className="muted"> ({input.bytes.toLocaleString('en-US')} bytes)</span>}
-      </dd>
-      {typeof input.rowCount === 'number' && (
-        <>
-          <dt>Rows</dt>
-          <dd className="number">{plural(input.rowCount, 'row')}</dd>
-        </>
-      )}
-      {typeof input.columnCount === 'number' && (
-        <>
-          <dt>Columns</dt>
-          <dd className="number">{plural(input.columnCount, 'column')}</dd>
-        </>
-      )}
-      {added && (
-        <>
-          <dt>Added</dt>
-          <dd>{added}</dd>
-        </>
-      )}
-      {published && (
-        <>
-          <dt>Published</dt>
-          <dd>{published}</dd>
-        </>
-      )}
-      <UploadProgress input={input} />
-      <dt>Version</dt>
-      <dd className="number">{input.version}</dd>
-      <dt>SHA256</dt>
-      <dd className="number">{input.sha256}</dd>
-      {input.reason && (
-        <>
-          <dt>Failure reason</dt>
-          <dd>{reasonText[input.reason]}</dd>
-        </>
-      )}
-      {input.state === 'deleting' && (
-        <>
-          <dt>Cleanup</dt>
-          <dd>Deleting. Storage release is not yet confirmed.</dd>
-        </>
-      )}
-      {input.state === 'deleted' && (
-        <>
-          <dt>Cleanup</dt>
-          <dd>Deleted. The backend has confirmed absence.</dd>
-        </>
-      )}
-    </dl>
-  );
-}
-
-/** Upload progress only describes a file that still exists and has not received every byte. */
-function UploadProgress({ input }: { input: InputRecord }) {
-  if ((input.state !== 'staging' && input.state !== 'failed') || input.offset >= input.bytes) return null;
-  return (
-    <>
-      <dt>Committed progress</dt>
-      <dd>
-        <progress aria-label="Committed input bytes" max={input.bytes || 1} value={input.offset} />
-        <span className="number">
-          {' '}
-          {input.offset} / {input.bytes} bytes
-        </span>
-      </dd>
-    </>
-  );
-}
-
-const reasonText = {
-  custody_missing: 'Stored input bytes are missing.',
-  integrity: 'Input integrity verification failed.',
-  io: 'Storage cleanup or access failed.',
-  unverified_legacy: 'Legacy input bytes have not been verified.',
-} as const;
 
 function DeletionStatus({ deletion, deleted }: { deletion: ReturnType<typeof useDeletion>; deleted: boolean }) {
   const { phase, failure } = deletion;

@@ -92,6 +92,7 @@ export function WorkspaceInput({ workspace, inputId }: { workspace: Workspace; i
     <InputStatus
       params={{ organizationId, workspaceId: workspace.id, inputId }}
       workspaceName={workspace.name}
+      rootFolderId={workspace.rootFolderId}
       close={() => void navigate(routes.inputs(organizationId, workspace.id))}
       renderActions={(record) => <InputDownload record={record} />}
     />
