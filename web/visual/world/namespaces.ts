@@ -114,7 +114,17 @@ export function acmeWorld(api: Api): Api {
     .on('getOrganization', acme)
     .on('listWorkspaces', { scope: wsScope, items: workspaces, nextCursor: null })
     .on('getOrganizationOverview', overview())
-    .on('getWorkspace', (call) => workspaces.find((w) => w.id === call.params.workspaceId) ?? checkout);
+    .on('getWorkspace', (call) => workspaces.find((w) => w.id === call.params.workspaceId) ?? checkout)
+    .on('getWorkspaceOverview', busyWorkspaceOverview())
+    .on('listSuites', () => {
+      const suites = capacitySuites();
+      return {
+        scope: folderScope(nsIds.checkout),
+        items: suites.items as unknown as Json[],
+        nextCursor: null,
+        summaries: suites.summaries as unknown as Json[],
+      };
+    });
 }
 
 const folderOf = (id: string, name: string, parent: string, path: string[], version = 2) => ({
@@ -189,6 +199,33 @@ function idleWorkspaceOverview(): Json {
     recent: [],
     active: [],
     activeHasMore: false,
+  };
+}
+
+/**
+ * checkout-team with one run still in progress, for the delete and retire refusals and the
+ * "What stays" totals. The client checks that totals, lists and the last bucket agree.
+ */
+function busyWorkspaceOverview(): Json {
+  const idle = idleWorkspaceOverview() as Record<string, Json>;
+  const activity = idle.activity as Record<string, Json>[];
+  const last = activity[23]!;
+  const run = {
+    id: uuid(0x680),
+    suiteId: uuid(0x790),
+    revisionId: uuid(0x980),
+    requestedAt: last.from!,
+    state: 'active',
+    outcome: 'pending',
+  };
+  const counts = { ...(idle.counts as Record<string, Json>), suites: 14, runs: 1, submitted24h: 1, active: 1 };
+  const outcomes = { ...(last.outcomes as Record<string, Json>), inProgress: 1 };
+  return {
+    ...idle,
+    counts,
+    activity: [...activity.slice(0, 23), { ...last, count: 1, outcomes }],
+    recent: [run],
+    active: [run],
   };
 }
 

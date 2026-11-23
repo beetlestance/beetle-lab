@@ -17,6 +17,7 @@ import { Overview, RecentRuns, StartRun, when } from '../suite-overview/index.js
 import { AuthoringState } from './AuthoringState.js';
 import { findFolder, folderLink, folderName, useFolders } from './folders.js';
 import { History, useRevisionPage } from './History.js';
+import { RenameSuiteButton } from './RenameSuite.js';
 import { RevisionEditor } from './RevisionEditor.js';
 import { useSuitePage } from './useSuitePage.js';
 
@@ -229,9 +230,12 @@ function SuiteHeader({
             <h1>{suite.name}</h1>
             <p className="suites-lede">{[suite.description, saved].filter(Boolean).join(' ')}</p>
           </div>
-          <Button variant="primary" disabled={readOnly || !suite.currentRevisionId} onClick={start}>
-            Start run
-          </Button>
+          <div className="suite-header-actions">
+            <RenameSuiteButton suite={suite} workspace={workspace} />
+            <Button variant="primary" disabled={readOnly || !suite.currentRevisionId} onClick={start}>
+              Start run
+            </Button>
+          </div>
         </header>
       )}
     </>

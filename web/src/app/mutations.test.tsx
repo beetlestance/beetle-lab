@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { apiError, deferred, folder, ids, json, mount, org, readNamespace, testClient, workspace } from './test-fixtures.js';
@@ -10,7 +10,9 @@ import { orgScope, settings } from '../features/settings/test-fixtures.js';
 
 afterEach(cleanup);
 const field = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+// Create dialogs name their action (Create organization / Create workspace); rename dialogs say Save.
+const submitButton = () => within(screen.getByRole('dialog')).getByRole('button', { name: /^(Save|Create organization|Create workspace)$/ });
+const save = () => fireEvent.click(submitButton());
 const organizationSettings = (request: RequestRecord) =>
   request.path.endsWith('/settings') ? json(settings(orgScope)) : readNamespace(request);
 const mutations = (records: RequestRecord[]) => records.filter(record => record.method !== 'GET');
@@ -29,8 +31,8 @@ function openFolderActions(name: string) {
 async function openCreateOrganization() {
   fireEvent.click(await screen.findByRole('button', { name: /switch organization/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Create organization' }));
-  field('Organization name', 'New organization');
-  field('Organization slug', 'new-organization');
+  field('Name', 'New organization');
+  field('Address', 'new-organization');
 }
 
 describe('organization slug taken', () => {
@@ -42,12 +44,12 @@ describe('organization slug taken', () => {
     mount(api.client, routes.organization(ids.a));
     await openCreateOrganization();
     save();
-    const message = await screen.findByText('“new-organization” is taken by another organization. Choose a different slug.');
+    const message = await screen.findByText('new-organization is already used by another organization.');
     expect(message).toHaveAttribute('role', 'alert');
-    expect(screen.getByLabelText('Organization slug')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Address')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.queryByRole('button', { name: 'Refresh latest version' })).not.toBeInTheDocument();
-    field('Organization slug', 'free-slug');
-    expect(screen.queryByText(/is taken by another organization/)).not.toBeInTheDocument();
+    field('Address', 'free-slug');
+    expect(screen.queryByText(/is already used by another organization/)).not.toBeInTheDocument();
   });
 });
 
@@ -76,11 +78,11 @@ describe('mutation identity and draft ownership', () => {
     if (operation === 'create') await openCreateOrganization();
     else {
       fireEvent.click(await screen.findByRole('button', { name: 'Rename Same workspace' }));
-      field('Workspace name', 'Updated workspace');
+      field('Name', 'Updated workspace');
     }
     save();
     expect(await screen.findByText(/The outcome is unknown/)).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(submitButton()).toBeDisabled();
     expect(effects).toBe(1);
     expect(mutations(api.records)).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Retry identical request' }));
@@ -107,7 +109,7 @@ describe('mutation identity and draft ownership', () => {
     await openCreateOrganization();
     save();
     await screen.findByRole('button', { name: 'Retry identical request' });
-    field('Organization name', 'Explicitly edited organization');
+    field('Name', 'Explicitly edited organization');
     expect(screen.queryByRole('button', { name: 'Retry identical request' })).not.toBeInTheDocument();
     save();
     expect(await screen.findByText('Changes saved.')).toBeVisible();
@@ -131,8 +133,8 @@ describe('mutation identity and draft ownership', () => {
     await openCreateOrganization();
     save();
     expect(await screen.findByText(/The outcome is unknown/)).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-    expect(screen.getByLabelText('Organization name')).toHaveValue('New organization');
+    expect(submitButton()).toBeDisabled();
+    expect(screen.getByLabelText('Name')).toHaveValue('New organization');
     expect(mutations(api.records)).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Retry identical request' }));
     await screen.findByText('Changes saved.');
@@ -146,7 +148,7 @@ describe('mutation identity and draft ownership', () => {
     await openCreateOrganization();
     save();
     await screen.findByRole('button', { name: 'Retry identical request' });
-    field('Organization name', 'Changed draft');
+    field('Name', 'Changed draft');
     expect(screen.queryByRole('button', { name: 'Retry identical request' })).not.toBeInTheDocument();
     save();
     await waitFor(() => expect(mutations(api.records)).toHaveLength(2));
@@ -160,20 +162,20 @@ describe('mutation identity and draft ownership', () => {
     save();
     expect(await screen.findByText('Invalid value')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Retry identical request' })).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Organization name')).toHaveValue('New organization');
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(screen.getByLabelText('Name')).toHaveValue('New organization');
+    expect(submitButton()).toBeEnabled();
   });
   it('preserves one scoped draft across organization navigation', async () => {
     const api = testClient(readNamespace);
     mount(api.client, routes.organization(ids.a));
     fireEvent.click(await screen.findByRole('button', { name: 'Create workspace' }));
-    field('Workspace name', 'Draft A');
+    field('Name', 'Draft A');
     fireEvent.click(screen.getByRole('button', { name: 'Switch organization B' }));
     expect(await screen.findByRole('link', { name: 'Return to draft' })).toHaveAttribute('href', routes.organization(ids.a));
-    expect(screen.queryByLabelText('Workspace name')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Create workspace' })).toBeDisabled();
     fireEvent.click(screen.getByRole('link', { name: 'Return to draft' }));
-    expect(await screen.findByLabelText('Workspace name')).toHaveValue('Draft A');
+    expect(await screen.findByLabelText('Name')).toHaveValue('Draft A');
     expect(mutations(api.records)).toHaveLength(0);
   });
   it('renames the organization with its slug and optimistic version, then refreshes conflicts explicitly', async () => {
@@ -185,8 +187,8 @@ describe('mutation identity and draft ownership', () => {
     });
     mount(api.client, routes.organizationSettings(ids.a));
     fireEvent.click(await screen.findByRole('button', { name: 'Rename…' }));
-    field('Organization name', 'Edited organization');
-    field('Organization slug', 'edited-slug');
+    field('Name', 'Edited organization');
+    field('Address', 'edited-slug');
     save();
     expect(await screen.findByText('Version or intent conflict')).toBeVisible();
     expect(mutations(api.records)[0]?.body).toMatchObject({ expectedVersion: 1, name: 'Edited organization', slug: 'edited-slug', scope: { kind: 'installation' } });
@@ -194,11 +196,11 @@ describe('mutation identity and draft ownership', () => {
     const reads = api.records.length;
     fireEvent.click(screen.getByRole('button', { name: 'Refresh latest version' }));
     await waitFor(() => expect(api.records.length).toBeGreaterThan(reads));
-    expect(screen.getByLabelText('Organization name')).toHaveValue('Edited organization');
+    expect(screen.getByLabelText('Name')).toHaveValue('Edited organization');
     expect(mutations(api.records)).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Discard draft' }));
     fireEvent.click(screen.getByRole('button', { name: 'Rename…' }));
-    field('Organization name', 'New version edit');
+    field('Name', 'New version edit');
     save();
     await waitFor(() => expect(mutations(api.records)).toHaveLength(2));
     expect(mutations(api.records)[1]?.body?.expectedVersion).toBe(2);
@@ -212,8 +214,8 @@ describe('mutation identity and draft ownership', () => {
     });
     mount(api.client, routes.organizationSettings(ids.a));
     fireEvent.click(await screen.findByRole('button', { name: 'Rename…' }));
-    expect(screen.getByLabelText('Organization name')).toHaveAttribute('maxLength', '48');
-    field('Organization slug', 'edited-slug');
+    expect(screen.getByLabelText('Name')).toHaveAttribute('maxLength', '48');
+    field('Address', 'edited-slug');
     save();
     await screen.findByText('Changes saved.');
     const body = mutations(api.records)[0]?.body;
@@ -225,12 +227,12 @@ describe('mutation identity and draft ownership', () => {
       ? json({ ...workspace(), name: String(request.body?.name), version: 4 }, request.method === 'POST' ? 201 : 200) : readNamespace(request));
     mount(api.client, routes.organization(ids.a));
     fireEvent.click(await screen.findByRole('button', { name: 'Create workspace' }));
-    field('Workspace name', 'New workspace'); save();
+    field('Name', 'New workspace'); save();
     await screen.findByText('Changes saved.');
     expect(mutations(api.records)[0]?.body).toMatchObject({ scope: workspace().scope, name: 'New workspace' });
     fireEvent.click(screen.getByRole('button', { name: 'Close editor' }));
     fireEvent.click(screen.getByRole('button', { name: 'Rename Same workspace' }));
-    field('Workspace name', 'Renamed workspace'); save();
+    field('Name', 'Renamed workspace'); save();
     await screen.findByText('Changes saved.');
     expect(mutations(api.records)[1]).toMatchObject({ path: `/api/v2/organizations/${ids.a}/workspaces/${ids.workspace}`, method: 'PATCH',
       body: { expectedVersion: 3, scope: workspace().scope, name: 'Renamed workspace' } });
@@ -307,13 +309,14 @@ describe('mutation identity and draft ownership', () => {
       await user.click(await screen.findByRole('button', { name: 'Create organization' }));
     };
     await createFromMenu();
-    expect(screen.getByLabelText('Organization name')).toHaveFocus();
-    await user.keyboard('Keyboard{Tab}keyboard{Tab}{Tab}{Enter}');
+    expect(screen.getByLabelText('Name')).toHaveFocus();
+    await user.keyboard('Keyboard{Tab}{Tab}{Tab}{Enter}');
     expect(await screen.findByText('Changes saved.')).toBeVisible();
+    expect(mutations(api.records)[0]?.body).toMatchObject({ name: 'Keyboard', slug: 'keyboard' });
     await user.click(screen.getByRole('button', { name: 'Close editor' }));
     await createFromMenu();
-    await user.click(screen.getByRole('button', { name: 'Discard draft' }));
-    expect(screen.queryByLabelText('Organization name')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
   });
 });
 

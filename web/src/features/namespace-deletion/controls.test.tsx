@@ -65,13 +65,14 @@ it('explains retained workspace contents, removes the acknowledged list entry an
  expect(screen.queryByRole('link',{name:'Same workspace'})).not.toBeInTheDocument();expect(overviewReads).toBeGreaterThanOrEqual(2);
 });
 
-it('shows a refusal as returned and keeps the confirmation open without replay',async()=>{
+it('explains a workspace refusal in plain words instead of the protocol message, without replay',async()=>{
  const api=testClient(request=>request.method==='GET'?readNamespace(request):json(apiError('conflict'),409));
  mount(api.client,`/organizations/${ids.a}`);
  fireEvent.click(await screen.findByRole('button',{name:'Delete Same workspace'}));
  fireEvent.change(screen.getByLabelText('Type Same workspace to confirm'),{target:{value:'Same workspace'}});
  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Delete Same workspace'}));
- expect(await screen.findByText('Version or intent conflict')).toBeVisible();
+ expect(await screen.findByText(/Work that is still running would lose its home/)).toBeVisible();
+ expect(screen.queryByText('Version or intent conflict')).not.toBeInTheDocument();
  expect(screen.getByRole('alertdialog',{name:"Same workspace can't be deleted yet"})).toBeVisible();
  expect(screen.queryByRole('button',{name:'Retry identical request'})).not.toBeInTheDocument();
  expect(api.records.filter(x=>x.method==='DELETE')).toHaveLength(1);
