@@ -48,7 +48,7 @@ describe('scoped namespace persistence', () => {
       .rejects.toMatchObject({ code: 'not_found' });
     await expect(metadata.namespaces.execute(command({ kind: 'createWorkspace', id: uuid(7), rootFolderId: uuid(8), request: {
       requestId: requestId(), scope: { kind: 'organization', organizationId: uuid(1) }, name: 'ＰＲＯＪＥＣＴ' } })))
-      .rejects.toMatchObject({ code: 'conflict' });
+      .rejects.toMatchObject({ code: 'workspace_name_conflict' });
     await expect(metadata.namespaces.execute(command({ kind: 'createOrganization', id: uuid(9), request: {
       requestId: requestId(), scope: { kind: 'installation' }, name: 'Other', slug: 'org-1' } })))
       .rejects.toMatchObject({ code: 'organization_slug_conflict' });

@@ -10,7 +10,9 @@ Folder uniqueness is checked in the write transaction after scope, version and
 placement validation; SQLite UNIQUE remains the final guard. A sibling collision
 returns `conflict` with `fields: [{path: "/name", code: "conflict"}]`. Exceeding
 8 levels (including moved descendants) returns `invalid_value` with
-`fields: [{path: "/parentFolderId", code: "range"}]`. Other conflicts stay generic;
+`fields: [{path: "/parentFolderId", code: "range"}]`. An active workspace name
+already folded-equal in the organisation (create or rename) returns `conflict` with
+`fields: [{path: "/name", code: "conflict"}]`; an organisation slug, `/slug`. Other conflicts stay generic;
 wrong owners stay `not_found`. Receipt replay runs before these checks. Only fixed
 field paths/codes cross the worker and HTTP boundaries; no database text is echoed.
 
