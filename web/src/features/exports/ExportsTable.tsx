@@ -60,6 +60,7 @@ function resultText(job: ExportJob): string {
   if (job.state === 'ready') return `${job.artifact?.name ?? 'suite.js'}, plain k6 script`;
   if (job.state === 'unknown') return 'Not confirmed; storage stays reserved';
   if (job.state === 'failed') return reasonText(job.reason) || 'Failed';
+  if (job.state === 'queued') return '—';
   return exportTerminalStates.includes(job.state) ? '—' : 'Building the script';
 }
 

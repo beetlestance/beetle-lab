@@ -22,12 +22,14 @@ export function WorkspaceInputs({ workspace }: { workspace: Workspace }) {
   const [open, setOpen] = useState<Open>(null);
   const [context, setContext] = useState<InventoryContext>({ items: [], complete: false });
   const close = () => setOpen(null);
+  const openDetail = (id: string) =>
+    void navigate(routes.inputDetail(workspace.scope.organizationId, workspace.id, id));
   const unavailable = transfers ? undefined : 'Input transfer is unavailable for this session.';
   return (
     <>
       <InputInventory
         workspace={workspace}
-        openDetail={(id) => void navigate(routes.inputDetail(workspace.scope.organizationId, workspace.id, id))}
+        openDetail={openDetail}
         actions={(current) => (
           <>
             <Button
@@ -59,7 +61,7 @@ export function WorkspaceInputs({ workspace }: { workspace: Workspace }) {
       >
         {unavailable && <p className="muted">{unavailable}</p>}
       </InputInventory>
-      {open === 'upload' && <UploadInput workspace={workspace} onClose={close} />}
+      {open === 'upload' && <UploadInput workspace={workspace} onClose={close} openInput={openDetail} />}
       {open === 'sample' && (
         <AddSampleFile
           workspace={workspace}

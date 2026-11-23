@@ -20,6 +20,8 @@ function mount(test: ReturnType<typeof directoryFixture>) {
 }
 it('offers separate labeled destinations, previews without reading, imports and clears its local draft', async () => {
   const test = directoryFixture(); mount(test);
+  // The upload dialog asks for its destination once a file is chosen.
+  fireEvent.change(screen.getByLabelText('Input file'), {target: {files: [selected('tree/a')]}});
   expect(screen.getAllByLabelText('Destination folder')).toHaveLength(2);
   expect(screen.getByLabelText('Input directory')).toHaveAttribute('webkitdirectory');
   fireEvent.change(screen.getByLabelText('Input directory'), {target: {files: [selected('tree/a'), selected('tree/nested/b')]}});

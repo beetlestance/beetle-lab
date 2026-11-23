@@ -1,4 +1,8 @@
+/* Overlay / Upload input and its stages (Checking, Uploading, Interrupted, Publishing, Published,
+   Failed, Too large), plus the inline section form used outside the dialog. */
 .input-upload {
+  display: grid;
+  gap: var(--s-16);
   padding: var(--s-24);
   margin-bottom: var(--s-32);
   border-radius: var(--r-lg);
@@ -9,35 +13,128 @@
   margin: 0;
   background: none;
 }
-.input-upload header p,
-.upload-progress > p,
-.upload-lede {
+.input-upload header {
+  display: grid;
+  gap: var(--s-8);
+}
+.upload-lede,
+.upload-note,
+.upload-meter-text {
   max-width: 72ch;
+  margin: 0;
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.upload-note,
+.upload-meter-text {
+  font-size: var(--fs-sm);
+}
+
+.upload-drop {
+  display: grid;
+  place-content: center;
+  gap: var(--s-8);
+  min-height: 150px;
+  padding: var(--s-24);
+  border: 1px solid var(--field-hover-line);
+  border-radius: var(--r-lg);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.upload-drop:hover,
+.upload-drop-over {
+  border-color: var(--amber);
+}
+.upload-drop:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+.upload-drop-title {
+  font-weight: 500;
+}
+.upload-drop-hint {
+  font-size: var(--fs-sm);
   color: var(--mute);
 }
-.input-upload header,
-.upload-lede {
-  margin-bottom: var(--s-16);
+
+.upload-file {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-16);
+  min-width: 0;
+  padding: var(--s-10) var(--s-16);
+  border-radius: var(--r-md);
+  background: var(--line);
 }
-.input-upload form,
-.upload-fields,
-.upload-folders,
-.upload-progress {
+.upload-file-name {
+  min-width: 0;
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.upload-file-facts {
+  flex: none;
+  font-size: var(--fs-sm);
+  color: var(--mute);
+}
+.upload-tone-amber {
+  color: var(--amber);
+}
+.upload-tone-green {
+  color: var(--green);
+}
+.upload-tone-red {
+  color: var(--red);
+}
+
+.upload-working {
+  display: flex;
+  align-items: center;
+  gap: var(--s-10);
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--mute);
+}
+.upload-spinner {
+  color: var(--amber);
+}
+
+.upload-meter {
+  display: grid;
+  gap: var(--s-6);
+}
+.upload-bar {
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  appearance: none;
+  background: var(--line);
+}
+.upload-bar::-webkit-progress-bar {
+  background: var(--line);
+}
+.upload-bar::-webkit-progress-value {
+  background: var(--amber);
+}
+.upload-bar::-moz-progress-bar {
+  background: var(--amber);
+}
+
+.upload-fields {
   display: grid;
   gap: var(--s-10);
-}
-.upload-fields,
-.upload-folders {
   min-width: 0;
-  border: 0;
-  padding: 0;
-  margin: 0;
 }
 .input-upload label {
   font-size: var(--fs-sm);
   color: var(--mute);
 }
-.input-upload input,
+.input-upload input:not([type='file']),
 .input-upload select {
   width: 100%;
   min-height: 40px;
@@ -48,33 +145,17 @@
   color: var(--ink);
   font: inherit;
 }
-.input-upload form > button {
-  justify-self: start;
-}
-.input-upload > .upload-folders,
-.input-upload-dialog > .upload-folders {
-  margin: var(--s-16) 0;
-}
-.upload-progress {
-  margin-top: var(--s-16);
-}
-.upload-progress p {
-  overflow-wrap: anywhere;
+.upload-folders {
+  display: grid;
+  gap: var(--s-10);
+  min-width: 0;
+  padding: 0;
+  margin: var(--s-6) 0 0;
+  border: 0;
 }
 .upload-folders .notice button {
   margin-left: var(--s-12);
 }
-
-.upload-confirmed {
-  display: grid;
-  gap: var(--s-8);
-}
-.upload-confirmed progress {
-  width: 100%;
-  height: 8px;
-  accent-color: var(--amber);
-}
-.upload-confirmed p {
-  margin: 0;
-  color: var(--mute);
+.upload-actions {
+  justify-content: flex-end;
 }

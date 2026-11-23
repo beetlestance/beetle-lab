@@ -211,6 +211,14 @@ export const exportJobs: Obj[] = [
 ];
 const suiteNames = ['Smoke', 'Checkout spike', 'Soak 27m', 'Login flow', 'Ramp until break', 'Orders'];
 const ordinals = [14, 7, 3, 2, 9, 5];
+/** What each row's revision records, for the rows' second line (who saved it, inputs, secrets). */
+const revisionFacts = (i: number): Obj => {
+  const config = fixture('suite-revision').config as Obj;
+  if (i === 0) return { savedBy: 'Meera' };
+  if (i === 1) return { inputManifest: [{ id: uuid(1), sha256: hash('a'), bytes: 2_100_000 }] };
+  if (i === 3) return { config: { ...config, secrets: [{ name: 'API_TOKEN', provider: 'env', locator: 'TOKEN' }] } };
+  return {};
+};
 
 /** Exports tab: the job list plus the suite names and revision ordinals its rows read. */
 export function exportsPage(api: Api, items: Json[] = exportJobs): Api {
@@ -227,6 +235,7 @@ export function exportsPage(api: Api, items: Json[] = exportJobs): Api {
       id: call.params.revisionId!,
       suiteId: uuid(601 + i),
       ordinal: ordinals[i] ?? 1,
+      ...revisionFacts(i),
     };
   });
 }

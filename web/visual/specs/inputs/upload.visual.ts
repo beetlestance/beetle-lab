@@ -16,7 +16,7 @@ async function openDialog(page: Page, size: keyof typeof viewports = 'desktop') 
   await page.setViewportSize(viewports[size]);
   await page.goto(`${base}/inputs`);
   await page.getByRole('button', { name: 'Upload files' }).first().click();
-  await expect(page.getByRole('dialog', { name: 'Upload input' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /^Add an input to / })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -37,9 +37,9 @@ async function run(page: Page, api: Parameters<typeof uploadBackend>[0], script:
 }
 
 const heldMid: UploadScript = { holdChunk: 8 };
-const midText = /Last confirmed: staging, 458752 \/ 1000000 bytes/;
+const midText = /458\.8 KB of 1\.0 MB sent · confirmed by Beetle/;
 
-test('upload input: empty form', async ({ page, api }) => {
+test('upload input: drop zone', async ({ page, api }) => {
   uploadBackend(api);
   await openDialog(page);
   await capture(page, 'upload-input-desktop', { viewportOnly: true });
@@ -87,8 +87,9 @@ test('upload input: phone, uploading', async ({ page, api }) => {
 test('upload input: interrupted by Cancel upload', async ({ page, api }) => {
   await run(page, api, heldMid, 1_000_000);
   await expect(page.getByText(midText)).toBeVisible();
-  await page.getByRole('button', { name: 'Cancel upload' }).click();
+  await page.getByRole('button', { name: 'Stop upload' }).click();
   await expect(page.getByRole('button', { name: 'Refresh upload status' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Upload stopped at / })).toBeVisible();
   await expect(page.getByRole('progressbar', { name: 'Confirmed upload bytes' })).toBeVisible();
   await capture(page, 'upload-input-interrupted-desktop', { viewportOnly: true });
 });
@@ -102,20 +103,22 @@ test('upload input: publishing', async ({ page, api }) => {
 test('upload input: published', async ({ page, api }) => {
   const sealed = { state: 'published', publishedAt: '2026-11-07T23:39:30.000Z', rowCount: 48210, columnCount: 6 };
   await run(page, api, { sealed }, 200 * kb);
-  await expect(page.getByText(/Upload complete/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'orders.csv is ready' })).toBeVisible();
   await capture(page, 'upload-input-published-desktop', { viewportOnly: true });
 });
 
 test('upload input: failed', async ({ page, api }) => {
   await run(page, api, { sealed: { state: 'failed', reason: 'integrity' } }, 200 * kb);
-  await expect(page.getByText(/backend reports failed/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Beetle couldn’t publish orders.csv' })).toBeVisible();
   await capture(page, 'upload-input-failed-desktop', { viewportOnly: true });
 });
 
 test('upload input: too large', async ({ page, api }) => {
   uploadBackend(api);
   await openDialog(page);
-  await choose(page, 8 * 1024 * 1024 + 1, 'orders-full.csv');
+  // Too large is its own board: no name field, nothing sent.
+  await page.setInputFiles('#upload-file', file(8 * 1024 * 1024 + 1, 'orders-full.csv'));
+  await expect(page.getByRole('heading', { name: 'orders-full.csv is too large' })).toBeVisible();
   await expect(page.getByRole('alert')).toContainText('no larger than 8 MiB');
   await capture(page, 'upload-input-too-large-desktop', { viewportOnly: true });
 });

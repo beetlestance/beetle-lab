@@ -17,7 +17,6 @@ export function DeletionDialog({ deletion, record }: { deletion: Deletion; recor
   if (phase !== 'confirm' && phase !== 'pending' && phase !== 'rejected') return null;
   const name = record?.name ?? 'this input';
   const copy = dialogCopy(deletion, name);
-  const inUse = failure?.protocol?.code === 'protected_dependency';
   return (
     <Dialog
       role="alertdialog"
@@ -32,9 +31,14 @@ export function DeletionDialog({ deletion, record }: { deletion: Deletion; recor
           Submitting deletion…
         </p>
       )}
-      {failure && (inUse ? <InUse failure={failure} name={name} /> : <DeletionRefusal failure={failure} />)}
+      {failure && <Refusal failure={failure} name={name} />}
     </Dialog>
   );
+}
+
+function Refusal({ failure, name }: { failure: ApiClientFailure; name: string }) {
+  if (failure.protocol?.code === 'protected_dependency') return <InUse failure={failure} name={name} />;
+  return <DeletionRefusal failure={failure} />;
 }
 
 function dialogCopy(deletion: Deletion, name: string) {
