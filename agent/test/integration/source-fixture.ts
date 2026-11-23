@@ -44,10 +44,10 @@ async function stopped(journal: Journal, key: ReturnType<typeof scope>) {
 }
 export function sourceFixture() {
   const f = admissionFixture(); const files = outputFixture();
-  async function prepare() {
-    const path = f.path(); const journal = await f.configured(path); const offer = f.job(2); offer.budget.outputBytes = 200_000;
-    const config = configuration(); config.pool.outputBytes = 400_000; config.perRun.outputBytes = 400_000;
-    const observed = observation(now + 1); observed.capacity.outputBytes = 400_000;
+  async function prepare(output = 200_000, pool = 400_000) {
+    const path = f.path(); const journal = await f.configured(path); const offer = f.job(2); offer.budget.outputBytes = output;
+    const config = configuration(); config.pool.outputBytes = pool; config.perRun.outputBytes = pool;
+    const observed = observation(now + 1); observed.capacity.outputBytes = pool;
     await journal.admission({ kind: 'configure', configuration: config }); await journal.admission({ kind: 'observe', observation: observed });
     await f.enqueue(journal, offer, now + 1); reserved(await f.admit(journal, offer, now + 1));
     const key = scope(offer); const evidence = await stopped(journal, key); const collected = await collectFiles(files, offer);

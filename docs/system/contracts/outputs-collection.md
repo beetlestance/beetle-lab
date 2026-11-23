@@ -197,8 +197,8 @@ Agent disk holds (`agent/src/journal/disk-retention`, Journal 011): one immutabl
 original records output and staging bytes plus 512 metadata bytes. Release and abort move both into
 retained totals once; only [settlement](outputs-settlement.md#settlement) removes a hold. `DiskRetention`
 reports held count (≤ 4096) and output, staging, replay and cleanup bytes. Admission fits active +
-candidate + retained disk; only active work counts for CPU, RAM, PIDs and isolation. A full hold count
-defers with `retention_capacity`, disk pressure with `budget_unavailable`.
+candidate + retained disk (a delivered source as min(P, verified + late stopped history)); only active
+work counts for CPU, RAM, PIDs and isolation. Full holds defer `retention_capacity`, disk `budget_unavailable`.
 
 The staging namespace (`agent/src/staging-namespace`, Journal 016) binds durable root facts and exact nonce-marker bytes; device/inode
 numbers are per-start checks only ([decision 029](../../decisions/029-durable-staging-identity.md)). Task directories commit before provider writes.
