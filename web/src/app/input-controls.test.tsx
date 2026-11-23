@@ -70,7 +70,7 @@ it('paired session supplies upload/download controls and expiry retires their ve
   fireEvent.click(screen.getByRole('button', { name: 'Upload input' }));
   expect(await screen.findByText('Upload complete. Published status is confirmed.')).toBeTruthy();
   expect(data.client.prepare).toHaveBeenCalledTimes(1); expect(data.client.append).toHaveBeenCalledTimes(1);
-  fireEvent.click(screen.getByRole('button', { name: 'Close upload' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Read current status for Connected input' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Download input' }));
   const save = await screen.findByRole('link', { name: 'Save file' });

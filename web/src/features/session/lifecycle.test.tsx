@@ -105,7 +105,7 @@ describe('session lifetime and uncertain writes', () => {
       if (paired) return namespace(record);
       if (record.method === 'POST') return rejection.promise;
       return record.path.includes('/workspaces?') ? oldWorkspace.promise : namespace(record);
-    }, routes.organization(ids.a));
+    }, routes.organizationWorkspaces(ids.a));
     await waitFor(() => expect(api.records.filter(record => !record.path.includes('/auth/')).map(record => record.path).sort()).toEqual([
       `/api/v2/organizations/${ids.a}`, `/api/v2/organizations/${ids.a}/overview`,
       `/api/v2/organizations/${ids.a}/workspaces?limit=100`,
