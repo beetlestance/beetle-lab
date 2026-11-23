@@ -79,7 +79,7 @@ const listed = (...names: string[]) => ({
     id: `00000000-0000-4000-8000-0000000041${index}0`,
     scope,
     name,
-    folderId: folderIds.root,
+    folderId: folderIds.datasets,
     state: 'published',
     offset: 12,
   })),
@@ -90,18 +90,21 @@ async function openSampleDialog(page: Parameters<typeof shoot>[0]) {
   await page.goto(`${base}/inputs`);
   await expect(page.getByText('cart-item.json').first()).toBeVisible();
   await page.getByRole('button', { name: 'Add a sample file' }).first().click();
-  await expect(page.getByRole('dialog', { name: 'Add a sample file' })).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Add a sample file' });
+  await expect(dialog).toBeVisible();
+  // The board adds the sample to a datasets folder; the world calls that folder load-tests.
+  await dialog.getByRole('combobox', { name: 'Folder' }).selectOption({ label: 'load-tests' });
 }
 
 test('suites: add a sample file', async ({ page, api }) => {
-  suitesWorld(api).on('listInputs', listed('cart-item.json', 'checkout.json'));
+  suitesWorld(api, { withEmptyFolder: true }).on('listInputs', listed('cart-item.json', 'checkout.json'));
   await openSampleDialog(page);
   await capture(page, 'add-sample-file-desktop', { viewportOnly: true });
 });
 
 test('suites: add a sample file, name taken', async ({ page, api }) => {
-  suitesWorld(api).on('listInputs', listed('users.csv', 'cart-item.json'));
+  suitesWorld(api, { withEmptyFolder: true }).on('listInputs', listed('users.csv', 'cart-item.json'));
   await openSampleDialog(page);
-  await expect(page.getByText('An input named users.csv already exists')).toBeVisible();
+  await expect(page.getByText('load-tests already has a file called users.csv. Choose another name.')).toBeVisible();
   await capture(page, 'add-sample-file-name-taken-desktop', { viewportOnly: true });
 });
