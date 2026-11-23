@@ -101,6 +101,7 @@ remains read-only.
 - [ ] settings-field-errors — one generic "Invalid value" banner; show the error on its field
 - [x] settings-retention — Workspace retention preview and progress open on the batch screen. Expiry disables Apply and a stale apply removes nothing.
 - [ ] settings-copy — remaining copy as on the boards
+- [ ] settings-range-text — (user report) "Must be from 9.53674e-7 to 512 MiB": the 1-byte minimum renders in MiB as scientific notation, and the message hides where the maximum comes from. Show each bound in a whole unit ("1 byte to 512 MiB") and name the limit and where to raise it (installation's most memory per run)
 
 ## P7 motion — `web/src/styles/tokens.css`, overlays and menus
 
@@ -118,6 +119,7 @@ menus and tooltips. Reduced motion already works and must keep working.
 - [ ] host-usage — agent CPU and memory use are always "not measured"; the board shows "62% of 8 CPUs" with bars
 - [ ] live-rates — live requests a second and failed rate show "–" when not every endpoint is followed; needs a server-side total
 - [ ] upgrade-draining — the upgrade status has no draining phase (board: Upgrade / States)
+- [ ] capacity-from-ui — (user report) memory beyond the setup pool needs `compose-capacity.js --memory-mib` with services stopped. The agent measures what Docker really has (minus control reserves) and reports it as the limit; installation settings can raise pool and per-run ceiling up to it, adopted by the agent when no reservation is affected, no restart. The CLI stays for advanced installs
 - [ ] plus anything the packages list here (refusal blockers, upload resume, export invariant)
 
 ## Not app changes
