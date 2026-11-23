@@ -194,7 +194,7 @@ The last column shares receipt-only pinning: unfinished runs hide it, restored p
 Accepted writes refresh history; uncertain writes permit identical replay; retention refusals preserve state.
 Row and checkbox labels expand colliding source UUIDs, never inventing an ordinal.
 
-`/` and Workspaces open the remembered or first organization; the header switcher is the only organization list and ends with Create organization. Settings
+`/` and Workspaces open the remembered or first organization; the header switcher is the only organization list and ends with Create organization. Opening a workspace (`routes.workspace`, the bare workspace address) lands on Suites; its Overview (`/overview`) has no section tabs and is reached from the header Overview, which is current only there. Settings
 offers Installation (Run limits, Shared capacity, Upgrade at `?view=upgrade`) and Organization; a workspace's settings are its own Settings section,
 under the workspace heading and tabs, linking to both levels. A selected workspace retention batch uses its own view at `?retentionBatch=<id>`. Page and tab entry fade in at 220 ms and honor reduced motion. The Connection lost banner identifies transport and timeout failures. Runs retains its last verified page on a failed transport refresh and pauses affected actions until recovery. An `upgrade_pending` refusal raises one Paused for upgrade banner. Docs opens the bundled `/docs/` site as a full
 document navigation. `/reference` remains the standalone generated API viewer.
@@ -212,9 +212,9 @@ document navigation. `/reference` remains the standalone generated API viewer.
 | `web/src/features/runs/HistoryTable.tsx` | `207ab5f796ef` |
 | `web/src/features/runs/result/PinControl.tsx` | `cf04755d6025` |
 | `web/src/features/runs/result/usePin.ts` | `722f5660f124` |
-| `web/src/app/routes.ts` | `c8ac43cb8424` |
+| `web/src/app/routes.ts` | `c6b01547f51e` |
 | `web/src/app/queries.ts` | `0506a02b2a19` |
 | `web/src/features/runs/timeline/read.ts` | `cbd57b66d9b4` |
 | `web/src/features/runs/timeline/projection.ts` | `c683fdfec49a` |
-| `web/src/features/command-search/model.ts` | `a08a274dfa8f` |
+| `web/src/features/command-search/model.ts` | `88ca924e38b8` |
 | `web/src/features/input-directory/plan.ts` | `f0ec22cf9b89` |

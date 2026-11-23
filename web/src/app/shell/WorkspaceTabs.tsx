@@ -1,9 +1,9 @@
 import { routes } from '../routes.js';
 import { NavTabs } from '../../components/Tabs.js';
 
-export type WorkspaceSection = 'overview' | 'suites' | 'runs' | 'inputs' | 'exports' | 'settings';
+export type WorkspaceSection = 'suites' | 'runs' | 'inputs' | 'exports' | 'settings';
 
-/** The one workspace section bar: Suites, Runs, Inputs, Exports and Settings. */
+/** The one workspace section bar: Suites, Runs, Inputs, Exports and Settings. Overview has none. */
 export function WorkspaceTabs({
   organizationId,
   workspaceId,

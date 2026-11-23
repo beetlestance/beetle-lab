@@ -24,7 +24,8 @@ const WorkspaceInput = lazy(() =>
   import('../input-screen/index.js').then((module) => ({ default: module.WorkspaceInput })),
 );
 
-export type WorkspaceView = 'inputs' | 'exports' | 'settings';
+/** Overview is the header's Overview page and has no section tabs; the others are workspace sections. */
+export type WorkspaceView = 'overview' | 'inputs' | 'exports' | 'settings';
 
 /** A missing scope is not found, never an empty dashboard. */
 export function isNotFound(error: unknown): boolean {
@@ -95,24 +96,28 @@ export function OrganizationScope({
             inputId={inputId}
             {...(view ? { view } : {})}
           />
-        ) : (
+        ) : directory ? (
           <>
-            {directory ? (
-              <header className="section-header">
-                <div>
-                  <p className="eyebrow">{organization.name}</p>
-                  <h1>Workspaces</h1>
-                </div>
-              </header>
-            ) : (
-              <OrganizationOverview key={organizationId} organization={organization} />
-            )}
-            <WorkspaceList
-              organizationId={organizationId}
-              organizationName={organization.name}
-              showHeading={!directory}
-            />
+            <header className="section-header">
+              <div>
+                <p className="eyebrow">{organization.name}</p>
+                <h1>Workspaces</h1>
+              </div>
+            </header>
+            <WorkspaceList organizationId={organizationId} organizationName={organization.name} />
           </>
+        ) : (
+          <OrganizationOverview
+            key={organizationId}
+            organization={organization}
+            table={
+              <WorkspaceList
+                organizationId={organizationId}
+                organizationName={organization.name}
+                variant="organization"
+              />
+            }
+          />
         )
       }
     </ScopeState>
@@ -152,24 +157,18 @@ function WorkspaceScope({
       {(data) =>
         inputId ? (
           <WorkspaceInput workspace={data} inputId={inputId} key={inputId} />
+        ) : view === 'overview' || view === undefined ? (
+          <WorkspaceOverview organizationId={organizationId} workspaceId={workspaceId} workspaceName={data.name} />
         ) : (
           <div className="workspace-page">
-            {view && <WorkspaceHeading name={data.name} />}
-            <WorkspaceTabs organizationId={organizationId} workspaceId={workspaceId} current={view ?? 'overview'} />
+            <WorkspaceHeading name={data.name} />
+            <WorkspaceTabs organizationId={organizationId} workspaceId={workspaceId} current={view} />
             {view === 'exports' ? (
               <WorkspaceExports organizationId={organizationId} workspaceId={workspaceId} />
             ) : view === 'inputs' ? (
               <WorkspaceInputs workspace={data} />
-            ) : view === 'settings' ? (
-              <Settings scope={{ kind: 'workspace', organizationId, workspaceId }} />
             ) : (
-              <>
-                <WorkspaceOverview
-                  organizationId={organizationId}
-                  workspaceId={workspaceId}
-                  workspaceName={data.name}
-                />
-              </>
+              <Settings scope={{ kind: 'workspace', organizationId, workspaceId }} />
             )}
           </div>
         )

@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { useApi, readResult } from '../../app/api.js';
+import { ApiFailure, useApi, readResult } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { useWorkspaceSnapshot } from '../../app/overview.js';
 import { useSessionAccess } from '../../app/session.js';
-import { validId } from '../../app/routes.js';
+import { routes, validId } from '../../app/routes.js';
+import { NotFound } from '../../components/NotFound.js';
 import { AuthoringState } from './AuthoringState.js';
 import { FolderView } from './FolderView.js';
 import { SuiteDetail } from './SuiteDetail.js';
@@ -54,6 +55,16 @@ export function Suites({
   );
   const folders = search.getAll('folder');
   const folderId = folders.length === 1 && validId(folders[0]) ? folders[0] : undefined;
+  // Opening a workspace lands here, so an unknown organization or workspace is not found, never a read error.
+  if (organization.isError && missing(organization.error))
+    return <NotFound kind="organization" back={{ to: routes.organizations, label: 'Back to overview' }} />;
+  if (workspace.isError && missing(workspace.error))
+    return (
+      <NotFound
+        kind="workspace"
+        back={{ to: routes.organizationWorkspaces(organizationId), label: 'Back to workspaces' }}
+      />
+    );
   return (
     <AuthoringState query={organization} loading={<SuitesLoading />}>
       {() => (
@@ -71,4 +82,8 @@ export function Suites({
       )}
     </AuthoringState>
   );
+}
+
+function missing(error: unknown): boolean {
+  return error instanceof ApiFailure && (error.failure.protocol?.code === 'not_found' || error.failure.status === 404);
 }

@@ -1,7 +1,6 @@
 // CASES.md section 2: the workspace dashboard (overview, idle, empty, loading, error, search).
 import type { Page } from '@playwright/test';
 import { capture, expect, settle, shoot, test, viewports } from '../../harness.js';
-import { ids } from '../../world/index.js';
 import {
   measuredStatus,
   olderRun,
@@ -114,7 +113,7 @@ test('unavailable-note: agent gauges with host use not measured', async ({ page,
     },
   };
   workspaceWorld(api, { status });
-  await shoot(page, `/organizations/${ids.organization}/workspaces/${ids.workspace}`, 'unavailable-note', {
+  await shoot(page, workspaceUrl, 'unavailable-note', {
     ready: async (p) => {
       await expect(p.getByText('8 CPUs, use not measured')).toBeVisible();
       await expect(p.getByText('241 ms')).toBeVisible();

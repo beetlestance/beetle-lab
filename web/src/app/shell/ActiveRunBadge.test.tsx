@@ -145,7 +145,8 @@ it('loads one authoritative header snapshot from a fresh verified Suites scope',
 it('does not request a header snapshot before the route organisation is verified', async () => {
   const api = testClient(() => json({ ...apiError('not_found'), message: 'Resource not found' }, 404));
   mount(api.client, routes.suites(ids.a, ids.workspace));
-  expect(await screen.findByRole('alert')).toBeVisible();
+  // Suites names a missing organization as not found rather than a read error.
+  expect(await screen.findByRole('heading', { name: "That organization isn't here" })).toBeVisible();
   expect(api.records).toHaveLength(1);
   expect(api.records[0]?.path).toBe(`/api/v2/organizations/${ids.a}`);
 });
@@ -156,9 +157,10 @@ it('keeps the snapshot owned after Overview-to-Suites navigation in the same wor
   const api = testClient((request) =>
     request.path.endsWith('/overview') ? (++reads === 1 ? json(snapshot(1)) : pending.promise) : readNamespace(request),
   );
-  mount(api.client, routes.workspace(ids.a, ids.workspace));
+  mount(api.client, routes.workspaceOverview(ids.a, ids.workspace));
   await screen.findByRole('link', { name: /Workspaces\s*,\s*1\s*running/ });
-  fireEvent.click(screen.getByRole('link', { name: 'Suites' }));
+  // Overview has no section tabs; opening the same workspace lands on Suites.
+  fireEvent.click(screen.getByRole('button', { name: 'Switch workspace A' }));
   await screen.findByRole('table', { name: 'Folders' });
   await waitFor(() => expect(reads).toBe(2));
   await act(async () => pending.resolve(json(snapshot(2))));

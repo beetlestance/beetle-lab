@@ -31,7 +31,7 @@ function trimmed(pathname: string) {
 }
 
 function overviewTarget({ organizationId, workspaceId }: ShellScope) {
-  if (organizationId && workspaceId) return routes.workspace(organizationId, workspaceId);
+  if (organizationId && workspaceId) return routes.workspaceOverview(organizationId, workspaceId);
   if (organizationId) return routes.organization(organizationId);
   return routes.organizations;
 }
@@ -47,21 +47,22 @@ function settingsTarget({ organizationId }: ShellScope) {
 
 /**
  * Header navigation, scoped to the current organisation and workspace. Overview is
- * the current scope's overview; Workspaces is current on any workspace sub-page
- * (suites, runs, inputs, exports, settings, compare); Settings is the installation or
- * organization level.
+ * the current scope's overview and is current only there; Workspaces is current on
+ * every other workspace page (suites, runs, run pages, inputs, exports, settings,
+ * compare); Settings is the installation or organization level.
  */
 export function navItems(pathname: string): NavItem[] {
   const path = trimmed(pathname);
   const scope = shellScope(path);
   const overview = overviewTarget(scope);
   const workspaces = workspacesTarget(scope);
+  const onOverview = path === overview;
   // A workspace's settings are one of its sections, so they belong to Workspaces.
-  const workspaceChild = /^\/organizations\/[^/]+\/workspaces\/[^/]+\/.+/.test(path);
-  const settings = !workspaceChild && (path.endsWith('/settings') || path === routes.settings);
+  const workspacePage = !onOverview && /^\/organizations\/[^/]+\/workspaces\/[^/]+(\/|$)/.test(path);
+  const settings = !workspacePage && (path.endsWith('/settings') || path === routes.settings);
   return [
-    { key: 'overview', label: 'Overview', to: overview, current: path === overview },
-    { key: 'workspaces', label: 'Workspaces', to: workspaces, current: path === workspaces || workspaceChild },
+    { key: 'overview', label: 'Overview', to: overview, current: onOverview },
+    { key: 'workspaces', label: 'Workspaces', to: workspaces, current: path === workspaces || workspacePage },
     { key: 'engines', label: 'Engines', to: routes.engines, current: path === routes.engines },
     { key: 'settings', label: 'Settings', to: settingsTarget(scope), current: settings },
     { key: 'docs', label: 'Docs', to: routes.docs, current: path === routes.reference },
@@ -72,6 +73,7 @@ const badgeRoutes = [
   routes.organizationPattern,
   routes.organizationWorkspacesPattern,
   routes.workspacePattern,
+  routes.workspaceOverviewPattern,
   routes.organizationSettingsPattern,
   routes.workspaceSettingsPattern,
   routes.runsPattern,

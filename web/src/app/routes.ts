@@ -58,10 +58,15 @@ export const routes = {
   workspaceSettings: (org: string, id: string) =>
     `/organizations/${encodeURIComponent(org)}/workspaces/${encodeURIComponent(id)}/settings`,
   organizationPattern: '/organizations/:organizationId',
+  /** The bare workspace address redirects to its landing section, Suites. */
   workspacePattern: '/organizations/:organizationId/workspaces/:workspaceId',
+  workspaceOverviewPattern: '/organizations/:organizationId/workspaces/:workspaceId/overview',
   organization: (organizationId: string) => `/organizations/${encodeURIComponent(organizationId)}`,
-  workspace: (organizationId: string, workspaceId: string) =>
-    `/organizations/${encodeURIComponent(organizationId)}/workspaces/${encodeURIComponent(workspaceId)}`,
+  /** Opening a workspace (lists, search, breadcrumbs) lands on Suites, never on its Overview. */
+  workspace: (organizationId: string, workspaceId: string) => routes.suites(organizationId, workspaceId),
+  /** The workspace's Overview: reached from the header's Overview entry only. */
+  workspaceOverview: (organizationId: string, workspaceId: string) =>
+    `/organizations/${encodeURIComponent(organizationId)}/workspaces/${encodeURIComponent(workspaceId)}/overview`,
 };
 export const suiteTabs = ['overview', 'edit', 'revisions'] as const;
 export type SuiteTab = (typeof suiteTabs)[number];

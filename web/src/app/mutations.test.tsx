@@ -275,10 +275,9 @@ describe('mutation identity and draft ownership', () => {
     fireEvent.click(screen.getByRole('button',{name:'Create folder'}));
     await waitFor(()=>expect(mutations(api.records)).toHaveLength(1));
     const original = mutations(api.records)[0]!;
+    // Switching workspaces opens the other workspace's Suites directly.
     fireEvent.click(screen.getByRole('button',{name:'Switch workspace B'}));
-    await screen.findByText('Workspace overview unavailable. Counts are unknown.');
     expect(original.signal?.aborted).toBe(true);
-    fireEvent.click(screen.getByRole('link',{name:'Suites'}));
     fireEvent.click(await screen.findByRole('button',{name:'New folder'}));
     expect(screen.getByLabelText('Name')).toHaveValue('');
     await act(async()=>pending.resolve(json({...folder(),name:'Old scope draft'},201)));
