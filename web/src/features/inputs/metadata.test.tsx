@@ -80,8 +80,8 @@ it('reads usage for a used input and names revisions', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Read current status for users.csv' }));
   const usage = await screen.findByRole('region', { name: 'Used by' });
   expect(within(usage).getByRole('heading')).toHaveTextContent('Used by 3 saved revisions');
-  expect(await within(usage).findByText('Revision 5')).toBeVisible();
-  expect(within(usage).getByText('Current')).toBeVisible();
+  const row = await within(usage).findByRole('row', { name: /steady-1\.2k/ });
+  expect(row).toHaveTextContent('steady-1.2krev 4, rev 5yes');
   expect(api.records.find((request) => request.path.includes('/usage'))?.path).toContain('limit=10');
   fireEvent.click(within(usage).getByRole('button', { name: 'More revisions' }));
   await screen.findByRole('button', { name: 'Previous revisions' });

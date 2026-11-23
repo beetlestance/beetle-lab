@@ -13,6 +13,7 @@ import { QueryState } from '../../components/QueryState.js';
 import { EmptyState } from '../../components/States.js';
 import { Table, Td } from '../../components/Table.js';
 import { exportTerminalStates, reasonText, sizeText } from './prepare.js';
+import { rowDetail } from './rowDetail.js';
 import { useExportWrite } from './useWrite.js';
 import './exports.css';
 
@@ -59,6 +60,7 @@ function resultText(job: ExportJob): string {
   if (job.state === 'ready') return `${job.artifact?.name ?? 'suite.js'}, plain k6 script`;
   if (job.state === 'unknown') return 'Not confirmed; storage stays reserved';
   if (job.state === 'failed') return reasonText(job.reason) || 'Failed';
+  if (job.state === 'queued') return '—';
   return exportTerminalStates.includes(job.state) ? '—' : 'Building the script';
 }
 
@@ -80,8 +82,12 @@ function useLabels(scope: Scope, jobs: readonly ExportJob[]) {
   });
   return (job: ExportJob) => {
     const suite = suites.data?.items.find((item) => item.id.toLowerCase() === job.suiteId.toLowerCase());
-    const ordinal = revisions[ids.indexOf(job.revisionId.toLowerCase())]?.data?.ordinal;
-    return `${suite?.name ?? 'Suite'} · ${ordinal ? `revision ${ordinal}` : 'saved revision'}`;
+    const revision = revisions[ids.indexOf(job.revisionId.toLowerCase())]?.data;
+    const ordinal = revision?.ordinal;
+    return {
+      title: `${suite?.name ?? 'Suite'} · ${ordinal ? `revision ${ordinal}` : 'saved revision'}`,
+      detail: rowDetail(job, revision),
+    };
   };
 }
 
@@ -117,20 +123,26 @@ function Rows({ scope, jobs }: { scope: Scope; jobs: readonly ExportJob[] }) {
   const label = useLabels(scope, jobs);
   return (
     <Table caption="Script exports" columns={columns} scrollLabel="Export jobs">
-      {jobs.map((job) => (
-        <tr key={job.id}>
-          <Td>{label(job)}</Td>
-          <Td>
-            <Status tone={tones[job.state]}>{stateLabels[job.state]}</Status>
-          </Td>
-          <Td muted={job.state !== 'ready'}>{resultText(job)}</Td>
-          <Td numeric>{job.artifact ? sizeText(job.artifact.bytes) : '—'}</Td>
-          <Td>{when(job.requestedAt)}</Td>
-          <Td>
-            <RowAction job={job} />
-          </Td>
-        </tr>
-      ))}
+      {jobs.map((job) => {
+        const { title, detail } = label(job);
+        return (
+          <tr key={job.id}>
+            <Td>
+              <span className="export-row-title">{title}</span>
+              {detail && <span className="export-row-detail">{detail}</span>}
+            </Td>
+            <Td>
+              <Status tone={tones[job.state]}>{stateLabels[job.state]}</Status>
+            </Td>
+            <Td muted={job.state !== 'ready'}>{resultText(job)}</Td>
+            <Td numeric>{job.artifact ? sizeText(job.artifact.bytes) : '—'}</Td>
+            <Td>{when(job.requestedAt)}</Td>
+            <Td>
+              <RowAction job={job} />
+            </Td>
+          </tr>
+        );
+      })}
     </Table>
   );
 }

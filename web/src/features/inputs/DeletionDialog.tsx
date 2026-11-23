@@ -15,7 +15,8 @@ type Deletion = ReturnType<typeof useDeletion>;
 export function DeletionDialog({ deletion, record }: { deletion: Deletion; record: InputRecord | undefined }) {
   const { phase, failure } = deletion;
   if (phase !== 'confirm' && phase !== 'pending' && phase !== 'rejected') return null;
-  const copy = dialogCopy(deletion, record?.name ?? 'this input');
+  const name = record?.name ?? 'this input';
+  const copy = dialogCopy(deletion, name);
   return (
     <Dialog
       role="alertdialog"
@@ -30,14 +31,27 @@ export function DeletionDialog({ deletion, record }: { deletion: Deletion; recor
           Submitting deletion…
         </p>
       )}
-      {failure && <DeletionRefusal failure={failure} />}
+      {failure && <Refusal failure={failure} name={name} />}
     </Dialog>
   );
 }
 
+function Refusal({ failure, name }: { failure: ApiClientFailure; name: string }) {
+  if (failure.protocol?.code === 'protected_dependency') return <InUse failure={failure} name={name} />;
+  return <DeletionRefusal failure={failure} />;
+}
+
 function dialogCopy(deletion: Deletion, name: string) {
   if (deletion.failure?.protocol?.code === 'protected_dependency')
-    return { title: `${name} is used by saved revisions`, description: undefined };
+    return {
+      title: `${name} is used by saved revisions`,
+      description: (
+        <p>
+          Saved revisions never change, so the inputs they name stay with them. This file can&apos;t be deleted while
+          any revision uses it.
+        </p>
+      ),
+    };
   return {
     title: `Delete ${name}?`,
     description: (
@@ -51,7 +65,11 @@ function dialogCopy(deletion: Deletion, name: string) {
 
 function DeletionActions({ deletion }: { deletion: Deletion }) {
   if (deletion.phase === 'rejected' && deletion.failure?.protocol?.code === 'protected_dependency')
-    return <Button onClick={deletion.discard}>Close</Button>;
+    return (
+      <Button variant="text" onClick={deletion.discard}>
+        Close
+      </Button>
+    );
   if (deletion.phase === 'rejected')
     return (
       <>
@@ -70,6 +88,22 @@ function DeletionActions({ deletion }: { deletion: Deletion }) {
       <Button variant="danger" loading={pending} loadingLabel="Deleting…" onClick={() => void deletion.submit()}>
         Confirm deletion
       </Button>
+    </>
+  );
+}
+
+/** Overlay / Delete input / In use: the blockers on a quiet panel, no error banner; the refusal is definitive. */
+function InUse({ failure, name }: { failure: ApiClientFailure; name: string }) {
+  const dependencies = failure.protocol?.dependencies;
+  return (
+    <>
+      <div className="input-in-use">
+        <p className="input-in-use-label">Used by</p>
+        {dependencies ? <DependencyList dependencies={dependencies} /> : <p>Saved suite revisions.</p>}
+      </div>
+      <p className="input-in-use-note">
+        To stop using it, upload a new file and save a new revision that names it. The old revisions keep {name}.
+      </p>
     </>
   );
 }
@@ -112,8 +146,11 @@ export function DependencyList({ dependencies }: { dependencies: ProtectedDepend
       <ul className="input-dependencies" aria-label="Used by">
         {[...suites.entries()].map(([id, entry]) => (
           <li key={id}>
-            <strong>{entry.name}</strong> {revisionText(entry.ordinals)}
-            {entry.current && <span className="input-dependency-current"> · current revision</span>}
+            <span className="input-dependency-suite">{entry.name}</span>{' '}
+            <span className="input-dependency-revisions">
+              {revisionText(entry.ordinals)}
+              {entry.current && <span className="input-dependency-current"> · current revision</span>}
+            </span>
           </li>
         ))}
       </ul>

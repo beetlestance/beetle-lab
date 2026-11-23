@@ -1,6 +1,9 @@
 # Input upload
 
-Public entrypoint: `UploadInput({ workspace: Workspace })`.
+Public entrypoint: `UploadInput({ workspace, onClose?, openInput? })`.
+A dropped file takes the same path as a chosen one; nothing is read before Upload input.
+The Interrupted board resumes the bytes already prepared in this tab; it never claims a
+closed tab can carry on, because drafts are memory-only.
 Uses the shared API and input transfer contexts and existing Beetle tokens.
 One workspace/client mount owns one file and prepared payload (maximum 8 MiB),
 one frozen create identity and at most one frozen seal identity. No file reads
