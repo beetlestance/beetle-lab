@@ -1,72 +1,22 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { routes } from '../../app/routes.js';
 import { errorMessage, unknownOutcome } from '../../app/api.js';
 import { Banner } from '../../components/Banner.js';
-import { Button, buttonClass } from '../../components/Button.js';
+import { Button } from '../../components/Button.js';
 import { Dialog } from '../../components/Dialog.js';
 import { TextInput } from '../../components/Fields.js';
 import type { DeletionState, Target } from './useDeletion.js';
 import { useDeletion } from './useDeletion.js';
-import { ActiveWorkspaces } from './ActiveWorkspaces.js';
+import type { Copy, Mode } from './copy.js';
+import { copyFor } from './copy.js';
+import { WhatStays } from './Blockers.js';
+import { Refusal } from './Refusal.js';
+import './deletion.css';
 
-export type Mode = 'delete' | 'retire';
-
-interface Copy {
-  title: string;
-  body: string;
-  cancel: string;
-  action: string;
-  refused: string;
-}
-
-/** Board copy: Overlay / Delete workspace, Retire workspace, Retire organization, and the Refused / Blocked / Not empty titles. */
-function copyFor(target: Target, mode: Mode): Copy {
-  const name = target.entity.name;
-  if (target.kind === 'workspace' && mode === 'retire')
-    return {
-      title: `Retire ${name}?`,
-      body: 'The workspace disappears from lists and search. Its suites, run history, receipts and stored files are kept, and their storage is not freed. You cannot undo this.',
-      cancel: 'Cancel',
-      action: 'Retire workspace',
-      refused: `${name} can’t be retired yet`,
-    };
-  if (target.kind === 'workspace')
-    return {
-      title: `Delete ${name}?`,
-      body: `${name} leaves every list and its name becomes free to reuse. Its suites, runs, results, pins and settings stay on disk and still count toward storage, so deleting it frees no space.`,
-      cancel: 'Not now',
-      action: `Delete ${name}`,
-      refused: `${name} can't be deleted yet`,
-    };
-  if (target.kind === 'organization' && mode === 'retire')
-    return {
-      title: `Retire ${name}?`,
-      body: `${name} disappears from the organization menu and search, and its address becomes free to reuse. Retire its workspaces first; an organization with active workspaces is refused. Its history stays on disk and still counts toward storage. You cannot undo this.`,
-      cancel: 'Cancel',
-      action: 'Retire organization',
-      refused: `${name} couldn’t be retired`,
-    };
-  if (target.kind === 'organization')
-    return {
-      title: `Delete ${name}?`,
-      body: `${name} leaves every list and its address becomes free to reuse. Delete its workspaces first; an organization with active workspaces is refused. Its history stays on disk and still counts toward storage.`,
-      cancel: 'Not now',
-      action: `Delete ${name}`,
-      refused: `${name} couldn’t be deleted`,
-    };
-  return {
-    title: `Delete ${name}?`,
-    body: 'Only an empty folder can be deleted. Deleting never removes suites or inputs for you.',
-    cancel: 'Not now',
-    action: `Delete ${name}`,
-    refused: `${name} isn't empty`,
-  };
-}
+export type { Mode } from './copy.js';
 
 /**
  * Type the exact name to confirm. Beetle owns the refusal (active workspaces, unfinished
- * work, a non-empty folder); its message is shown as returned and never guessed.
+ * work, a non-empty folder); Refusal explains it in plain words and lists what it can read.
  */
 export function ConfirmDeletion({
   target,
@@ -84,35 +34,8 @@ export function ConfirmDeletion({
   const { state } = deletion;
   const copy = copyFor(target, mode);
   const unknown = state.phase === 'failed' && unknownOutcome(state.failure);
-  if (target.kind === 'organization' && blockedByActiveWorkspaces(state))
-    return (
-      <Dialog
-        title={`${target.entity.name} still has active workspaces`}
-        role="alertdialog"
-        description="Retire the active workspaces before retiring this organization. Retired workspaces do not block retirement."
-        onClose={onClose}
-        actions={
-          <>
-            <Link className={buttonClass()} to={routes.organizationWorkspaces(target.entity.id)} onClick={onClose}>
-              View workspaces
-            </Link>
-            <Button onClick={onClose}>Close</Button>
-          </>
-        }
-      >
-        <ActiveWorkspaces organization={target.entity} />
-      </Dialog>
-    );
   if (state.phase === 'failed' && !unknown)
-    return (
-      <Dialog
-        title={copy.refused}
-        role="alertdialog"
-        onClose={onClose}
-        description={errorMessage(state.failure)}
-        actions={<Button onClick={onClose}>Close</Button>}
-      />
-    );
+    return <Refusal target={target} mode={mode} copy={copy} failure={state.failure} onClose={onClose} />;
   return (
     <Dialog
       title={copy.title}
@@ -124,6 +47,7 @@ export function ConfirmDeletion({
         <Actions copy={copy} state={state} ready={typed === target.entity.name} deletion={deletion} onClose={onClose} />
       }
     >
+      {target.kind === 'workspace' && mode === 'delete' && <WhatStays workspace={target.entity} />}
       <TextInput
         label={`Type ${target.entity.name} to confirm`}
         value={typed}
@@ -140,12 +64,6 @@ export function ConfirmDeletion({
       )}
     </Dialog>
   );
-}
-
-function blockedByActiveWorkspaces(state: DeletionState): boolean {
-  if (state.phase !== 'failed') return false;
-  const protocol = state.failure.protocol;
-  return protocol?.code === 'conflict' && protocol.reason === 'active';
 }
 
 function Actions({

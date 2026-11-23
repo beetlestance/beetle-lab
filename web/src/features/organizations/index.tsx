@@ -8,6 +8,7 @@ import { routes } from '../../app/routes.js';
 import { useRememberedSettingsScope } from '../../app/settings-scope.js';
 import { Button } from '../../components/Button.js';
 import { useEditor } from '../../components/Editor.js';
+import { addressFrom } from '../../components/EditorFields.js';
 import { QueryState } from '../../components/QueryState.js';
 import { EmptyState, LoadingState } from '../../components/States.js';
 
@@ -16,20 +17,18 @@ const ORGANIZATION_NAME_MAX = 48;
 
 function organizationFields(org?: Organization): EditorField[] {
   return [
-    {
-      name: 'name',
-      label: 'Organization name',
-      value: org?.name ?? '',
-      maxLength: ORGANIZATION_NAME_MAX,
-      help: `Up to ${ORGANIZATION_NAME_MAX} characters.`,
-    },
+    { name: 'name', label: 'Name', value: org?.name ?? '', maxLength: ORGANIZATION_NAME_MAX, counter: true },
     {
       name: 'slug',
-      label: 'Organization slug',
+      label: 'Address',
       value: org?.slug ?? '',
       pattern: '[a-z0-9]+(-[a-z0-9]+)*',
-      help: 'Lowercase letters, numbers, and single hyphens.',
-      conflict: (slug) => `“${slug}” is taken by another organization. Choose a different slug.`,
+      mono: true,
+      help: org
+        ? 'Lower-case letters, digits and single hyphens. Changing it breaks links people saved.'
+        : 'Lower-case letters, digits and single hyphens. Made from the name; edit it if you like.',
+      conflict: (slug) => `${slug} is already used by another organization.`,
+      ...(org ? {} : { derive: { from: 'name', transform: (name: string) => addressFrom(name) } }),
     },
   ];
 }
@@ -48,7 +47,11 @@ export function useOrganizationEditor() {
   function create() {
     let created: string | undefined;
     editor.open({
-      title: 'Create organization',
+      title: 'New organization',
+      description:
+        'An organization groups workspaces. Its address is used in links; changing it later breaks links people saved.',
+      submitLabel: 'Create organization',
+      cancelLabel: 'Cancel',
       path: pathname,
       fields: organizationFields(),
       submit: async (values, requestId) => {

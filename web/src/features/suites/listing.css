@@ -109,6 +109,12 @@
 .suite-header .btn {
   flex-shrink: 0;
 }
+.suite-header-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--s-8);
+  align-items: center;
+}
 .suites-page [role='tablist'] {
   margin-bottom: var(--s-40);
 }

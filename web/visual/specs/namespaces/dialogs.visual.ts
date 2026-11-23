@@ -5,6 +5,9 @@ import type { Api, Json } from '../../harness.js';
 import { acmeWorld, checkout, nsIds, refusal, searchWs, settingsWorld } from '../../world/namespaces.js';
 
 import { fixture } from '../../world/index.js';
+import { steadySuite } from '../../world/suites/data.js';
+import { base, steady } from '../../world/suites/ids.js';
+import { safeError, suitesWorld } from '../../world/suites/wire.js';
 
 const org = nsIds.organization;
 const list = `/organizations/${org}/workspaces`;
@@ -24,8 +27,7 @@ async function shot(page: Page, name: string, size: keyof typeof viewports = 'de
 async function openCreateOrganization(page: Page) {
   await page.getByRole('button', { name: 'acme, switch organization' }).click();
   await page.getByRole('button', { name: 'Create organization' }).click();
-  await page.getByLabel('Organization name').fill('Platform team');
-  await page.getByLabel('Organization slug').fill('platform-team');
+  await page.getByLabel('Name', { exact: true }).fill('Platform team');
 }
 
 test.describe('organization dialogs', () => {
@@ -43,7 +45,7 @@ test.describe('organization dialogs', () => {
     api.on('createOrganization', conflict('/slug'));
     await open(page, `/organizations/${org}`);
     await openCreateOrganization(page);
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Create organization' }).click();
     await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
     await shot(page, 'new-organization-address-taken');
   });
@@ -118,34 +120,17 @@ test.describe('workspace list dialogs', () => {
   test('new-workspace', async ({ page }) => {
     await open(page, list);
     await page.getByRole('button', { name: 'Create workspace' }).click();
-    await page.getByLabel('Workspace name').fill('payments-team');
+    await page.getByLabel('Name', { exact: true }).fill('payments-team');
     await shot(page, 'new-workspace');
   });
   test('new-workspace-name-taken', async ({ page, api }) => {
     api.on('createWorkspace', conflict('/name'));
     await open(page, list);
     await page.getByRole('button', { name: 'Create workspace' }).click();
-    await page.getByLabel('Workspace name').fill('search');
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByLabel('Name', { exact: true }).fill('search');
+    await page.getByRole('dialog').getByRole('button', { name: 'Create workspace' }).click();
     await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
     await shot(page, 'new-workspace-name-taken');
-  });
-  for (const size of ['desktop', 'phone'] as const) {
-    test(`${size === 'phone' ? 'phone-rename' : 'rename'}`, async ({ page }) => {
-      await open(page, list, size);
-      await page.getByRole('button', { name: `Rename ${checkout.name}` }).click();
-      await page.getByLabel('Workspace name').fill('checkout-spike');
-      await shot(page, size === 'phone' ? 'phone-rename' : 'rename', size);
-    });
-  }
-  test('rename-changed-elsewhere', async ({ page, api }) => {
-    api.on('patchWorkspace', refusal('conflict'));
-    await open(page, list);
-    await page.getByRole('button', { name: `Rename ${checkout.name}` }).click();
-    await page.getByLabel('Workspace name').fill('checkout-spike');
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
-    await shot(page, 'rename-changed-elsewhere');
   });
   test('delete-workspace', async ({ page }) => {
     await open(page, list);
@@ -164,5 +149,40 @@ test.describe('workspace list dialogs', () => {
       .click();
     await expect(page.getByRole('alertdialog', { name: /can't be deleted yet/ })).toBeVisible();
     await shot(page, 'delete-workspace-blocked');
+  });
+});
+
+// Overlay / Rename is Rename suite, opened from the suite header.
+async function openRenameSuite(page: Page, size: keyof typeof viewports = 'desktop') {
+  await open(page, `${base}/suites/${steady.id}`, size);
+  await page.getByRole('button', { name: 'Rename', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Rename suite' }).getByLabel('Name').fill('steady-1.2k-sale');
+}
+
+test.describe('suite rename', () => {
+  test.beforeEach(({ api }) => {
+    suitesWorld(api);
+  });
+  for (const size of ['desktop', 'phone'] as const) {
+    test(`${size === 'phone' ? 'phone-rename' : 'rename'}`, async ({ page }) => {
+      await openRenameSuite(page, size);
+      await shot(page, size === 'phone' ? 'phone-rename' : 'rename', size);
+    });
+  }
+  test('rename-changed-elsewhere', async ({ page, api }) => {
+    let conflicted = false;
+    api
+      .on('patchSuite', () => {
+        conflicted = true;
+        return safeError('conflict', 'The suite changed.', 409);
+      })
+      .on(
+        'getSuite',
+        () => (conflicted ? { ...steadySuite, name: 'steady-1.2k-peak', version: 9 } : steadySuite) as Json,
+      );
+    await openRenameSuite(page);
+    await page.getByRole('dialog').getByRole('button', { name: 'Rename', exact: true }).click();
+    await expect(page.getByRole('dialog').getByText(/Its name is now steady-1.2k-peak/)).toBeVisible();
+    await shot(page, 'rename-changed-elsewhere');
   });
 });

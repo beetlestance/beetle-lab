@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { apiError, browser, calls, deferred, json, namespace, org, pair, session, token, unpaired } from './test-fixtures.js';
 import { BrowserSessionGate } from './session.js';
@@ -76,21 +76,21 @@ describe('session lifetime and uncertain writes', () => {
     });
     await screen.findByRole('link', { name: 'Old cached name' });
     await createOrganization();
-    fireEvent.change(screen.getByLabelText('Organization name'), { target: { value: 'Unacknowledged change' } });
-    fireEvent.change(screen.getByLabelText('Organization slug'), { target: { value: 'unacknowledged' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Unacknowledged change' } });
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'unacknowledged' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create organization' }));
     await waitFor(() => expect(api.records.filter(record => record.method === 'POST')).toHaveLength(1));
     await act(async () => write.resolve(unpaired()));
     await screen.findByRole('heading', { name: 'Your session ended' });
     expect(screen.queryByLabelText('Pairing token')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Sessions last 8 hours. Reconnect to start a new one; nothing you saved is lost.');
     expect(api.records.filter(record => !record.path.includes('/auth/')).every(record => record.signal?.aborted)).toBe(true);
-    expect(screen.queryByLabelText('Organization name')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
     await pair();
     await screen.findByRole('link', { name: 'Fresh name' });
     expect(screen.queryByRole('link', { name: 'Old cached name' })).not.toBeInTheDocument();
     await createOrganization();
-    expect(screen.getByLabelText('Organization name')).toHaveValue('');
+    expect(screen.getByLabelText('Name')).toHaveValue('');
     expect(api.records.filter(record => record.method === 'POST' && !record.path.includes('/auth/'))).toHaveLength(1);
     expect(calls(api.records, '/auth/session')).toHaveLength(1);
   });
@@ -111,8 +111,8 @@ describe('session lifetime and uncertain writes', () => {
       `/api/v2/organizations/${ids.a}/workspaces?limit=100`,
     ].sort()));
     fireEvent.click(await screen.findByRole('button', { name: 'Create workspace' }));
-    fireEvent.change(screen.getByLabelText('Workspace name'), { target: { value: 'Possibly committed' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Possibly committed' } });
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create workspace' }));
     await waitFor(() => expect(api.records.some(record => record.method === 'POST')).toBe(true));
     await act(async () => rejection.resolve(unpaired()));
     await screen.findByRole('heading', { name: 'Your session ended' });

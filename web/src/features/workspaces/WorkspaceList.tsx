@@ -24,7 +24,7 @@ type Snapshot = ReturnType<typeof useOrganizationOverview>['data'];
 type Edit = (workspace?: Workspace) => void;
 
 /** Create/rename editor plus the refresh shared by edits and deletions. */
-function useWorkspaceEditor(organizationId: string) {
+function useWorkspaceEditor(organizationId: string, organizationName: string) {
   const api = useApi();
   const client = useQueryClient();
   const editor = useEditor();
@@ -34,11 +34,28 @@ function useWorkspaceEditor(organizationId: string) {
       client.invalidateQueries({ queryKey: queryKeys.workspaces(organizationId) }),
       client.invalidateQueries({ queryKey: [...queryKeys.organization(organizationId), 'overview'] }),
     ]);
+  const nameField = (value: string) => ({
+    name: 'name',
+    label: 'Name',
+    value,
+    counter: true,
+    conflict: (name: string) =>
+      `${organizationName} already has a workspace called ${name.trim().normalize('NFKC').toLowerCase()}. Names ignore case.`,
+  });
   const edit: Edit = (workspace) =>
     editor.open({
-      title: workspace ? 'Rename workspace' : 'Create workspace',
       path: pathname,
-      fields: [{ name: 'name', label: 'Workspace name', value: workspace?.name ?? '' }],
+      ...(workspace
+        ? { title: 'Rename workspace', fields: [nameField(workspace.name)] }
+        : {
+            title: `New workspace in ${organizationName}`,
+            description:
+              'A workspace holds suites, inputs, runs and its own settings. Retention and limits are set per workspace.',
+            submitLabel: 'Create workspace',
+            cancelLabel: 'Cancel',
+            conflictField: 'name',
+            fields: [nameField('')],
+          }),
       submit: (values, requestId) => {
         const body = { requestId, scope: { kind: 'organization' as const, organizationId }, name: values.name! };
         return workspace
@@ -114,7 +131,7 @@ export function WorkspaceList({
   showHeading?: boolean;
 }) {
   const api = useApi();
-  const editor = useWorkspaceEditor(organizationId);
+  const editor = useWorkspaceEditor(organizationId, organizationName);
   const page = usePage(queryKeys.workspaces(organizationId));
   const overview = useOrganizationOverview(organizationId);
   const snapshot = overview.isError ? undefined : overview.data;

@@ -1,0 +1,19 @@
+/* Penpot create dialogs: a character counter inside the field and a monospaced address. */
+.editor-counted {
+  position: relative;
+}
+.editor-counted input {
+  padding-right: 80px;
+}
+.editor-count {
+  position: absolute;
+  right: var(--s-12);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--dim);
+  font-size: var(--fs-sm);
+  pointer-events: none;
+}
+.editor input.editor-mono {
+  font-family: var(--mono);
+}

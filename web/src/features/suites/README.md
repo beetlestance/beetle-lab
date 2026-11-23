@@ -10,6 +10,9 @@ it shows `SuiteDetail`; the Revisions tab displays eight cards per page, with im
 configuration differences through the server’s exact predecessor ID, including
 page boundaries. The server pages globally by descending ordinal. The header reads up to 100 revision summaries; card
 configuration reads are bounded to eight per page and reuse the current revision.
+Rename on the suite header (RenameSuite.tsx) sends `patchSuite` with the read version; a
+bare conflict re-reads the suite and offers Rename again with the latest version, and a
+`/name` or `/metadata/name` conflict shows the taken name on the field.
 Tabs are set by `?tab=edit|revisions`. `?start=1` opens Start run.
 The editor view is `&view=run-setup|json` and one request `&request=<id>` (useSuitePage;
 build links with `routes.suitePage`/`routes.suitesFolder`, never by hand).
