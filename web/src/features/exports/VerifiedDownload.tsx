@@ -11,6 +11,7 @@ const downloadFormats = {
   zip: { filename: 'script.zip', saveLabel: 'Save checked ZIP' },
 } as const;
 type DownloadFormat = keyof typeof downloadFormats;
+type SaveName = { readonly filename: string; readonly saveLabel: string };
 interface Owner {
   active: boolean;
   controller: AbortController | null;
@@ -30,15 +31,19 @@ export function VerifiedExportDownload({
   variant = 'primary',
   size = 'md',
   format = 'script',
+  filename,
 }: {
   job: ExportJob;
   label?: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
   format?: DownloadFormat;
+  /** Save name, for example "steady-1.2k-r4.js"; defaults to the generic name for the format. */
+  filename?: string | undefined;
 }) {
   if (job.state !== 'ready' || !job.artifact) return null;
-  return <DownloadControl job={job} label={label} variant={variant} size={size} format={format} />;
+  const save = { ...downloadFormats[format], ...(filename ? { filename } : {}) };
+  return <DownloadControl job={job} label={label} variant={variant} size={size} format={format} save={save} />;
 }
 function DownloadControl({
   job,
@@ -46,12 +51,14 @@ function DownloadControl({
   variant,
   size,
   format,
+  save,
 }: {
   job: ExportJob;
   label: string;
   variant: ButtonVariant;
   size: ButtonSize;
   format: DownloadFormat;
+  save: SaveName;
 }) {
   const api = useApi();
   const identity = JSON.stringify([
@@ -61,10 +68,11 @@ function DownloadControl({
     job.state,
     job.artifact,
     format,
+    save.filename,
   ]);
   const owner = useMemo<Owner>(() => ({ active: true, controller: null, url: null }), [api, identity]);
-  const download = useDownload(job, owner, format);
-  const { filename, saveLabel } = downloadFormats[format];
+  const download = useDownload(job, owner, format, save);
+  const { filename, saveLabel } = save;
   const pending = download.phase === 'reading' || download.phase === 'cancelling';
   return (
     <span className="export-verified-download">
@@ -109,7 +117,7 @@ function retain(owner: Owner, url: string, clear: () => void) {
 function live(owner: Owner, controller: AbortController) {
   return owner.active && !controller.signal.aborted;
 }
-function offerSave(url: string, { filename, saveLabel }: (typeof downloadFormats)[DownloadFormat]): string | null {
+function offerSave(url: string, { filename, saveLabel }: SaveName): string | null {
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
@@ -124,7 +132,7 @@ function offerSave(url: string, { filename, saveLabel }: (typeof downloadFormats
     anchor.remove();
   }
 }
-function useDownload(job: ExportJob, owner: Owner, format: DownloadFormat) {
+function useDownload(job: ExportJob, owner: Owner, format: DownloadFormat, save: SaveName) {
   const [saved, setSaved] = useState<View>({ owner, phase: 'idle', error: null });
   useLayoutEffect(() => {
     owner.active = true;
@@ -147,7 +155,7 @@ function useDownload(job: ExportJob, owner: Owner, format: DownloadFormat) {
       const blob = format === 'zip' ? scriptZip(bytes) : new Blob([bytes], { type: 'text/javascript;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       retain(owner, url, () => update('idle'));
-      const message = offerSave(url, downloadFormats[format]);
+      const message = offerSave(url, save);
       if (live(owner, controller)) update('ready', message);
     } catch (error) {
       if (live(owner, controller)) update('error', downloadFailure(error));

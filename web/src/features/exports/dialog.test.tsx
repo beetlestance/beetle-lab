@@ -90,6 +90,7 @@ it('offers the ready script with its size, SHA-256 and scoped download', async (
     await screen.findByRole('dialog', { name: 'Checkout, revision 2 is ready as a k6 script' }),
   ).toBeInTheDocument();
   expect(screen.getByText('84 KB')).toBeInTheDocument();
+  expect(screen.getByText('Checkout-r2.js')).toBeInTheDocument();
   expect(document.querySelector('time')).toHaveAttribute('datetime', '2026-11-12T05:42:00.000Z');
   expect(screen.getByText('e'.repeat(64))).toBeInTheDocument();
   expect(screen.getByRole('button',{name:'Download script'})).toBeEnabled();

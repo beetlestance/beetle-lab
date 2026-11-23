@@ -7,6 +7,7 @@ import { Button, buttonClass } from '../../components/Button.js';
 import { Dialog } from '../../components/Dialog.js';
 import { reasonText, secretNames, sizeText, scriptLimitText, stepIndex } from './prepare.js';
 import { CancelButton, CancelFailure, ExportTime, Facts, ReadyActions, Steps } from './parts.js';
+import { scriptFileName } from './filename.js';
 import type { useRevisionExport } from './useRevisionExport.js';
 import './exports.css';
 
@@ -56,6 +57,7 @@ export function ExportDialog({ revision, suiteName, flow, close, editHref, zip =
     <ExportState
       job={job}
       name={name}
+      filename={scriptFileName(suiteName, revision.ordinal, zip ? 'zip' : 'js')}
       revision={revision}
       flow={flow}
       close={close}
@@ -65,7 +67,15 @@ export function ExportDialog({ revision, suiteName, flow, close, editHref, zip =
   );
 }
 type StateProps = { job: ExportJob; flow: RevisionExport; close: () => void; closeButton: ReactNode };
-function ReadyDialog({ job, name, close, closeButton, flow, zip }: StateProps & { name: string; zip: boolean }) {
+function ReadyDialog({
+  job,
+  name,
+  filename,
+  close,
+  closeButton,
+  flow,
+  zip,
+}: StateProps & { name: string; filename: string; zip: boolean }) {
   const { readOnly } = useSessionAccess();
   const artifact = job.artifact!;
   return (
@@ -83,13 +93,13 @@ function ReadyDialog({ job, name, close, closeButton, flow, zip }: StateProps & 
           >
             {flow.preparing ? 'Preparing new script…' : 'Prepare again'}
           </Button>
-          <ReadyActions job={job} zip={zip} />
+          <ReadyActions job={job} zip={zip} filename={filename} />
         </>
       }
     >
       <Facts
         items={[
-          ['File', artifact.name],
+          ['File', filename],
           ['Size', sizeText(artifact.bytes)],
           ['Script time limit', scriptLimitText(job.options.scriptTimeoutMs)],
           [
@@ -179,6 +189,7 @@ function stageOf(job: ExportJob | undefined, preparing: boolean): Stage {
 function ExportState({
   job,
   name,
+  filename,
   revision,
   flow,
   close,
@@ -187,6 +198,7 @@ function ExportState({
 }: {
   job: ExportJob | undefined;
   name: string;
+  filename: string;
   zip: boolean;
   revision: SuiteRevision;
   flow: RevisionExport;
@@ -196,7 +208,7 @@ function ExportState({
   const shared = { flow, close, closeButton };
   switch (stageOf(job, flow.preparing)) {
     case 'ready':
-      return <ReadyDialog job={job!} name={name} zip={zip} {...shared} />;
+      return <ReadyDialog job={job!} name={name} filename={filename} zip={zip} {...shared} />;
     case 'unknown':
       return <UnknownDialog job={job!} {...shared} />;
     case 'preparing':

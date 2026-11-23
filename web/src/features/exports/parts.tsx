@@ -110,7 +110,7 @@ export function CancelFailure({ flow }: { flow: CancelFlow }) {
   );
 }
 
-export function ReadyActions({ job, zip }: { job: ExportJob; zip: boolean }) {
+export function ReadyActions({ job, zip, filename }: { job: ExportJob; zip: boolean; filename?: string | undefined }) {
   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle');
   const digest = job.artifact!.sha256;
   return (
@@ -129,6 +129,7 @@ export function ReadyActions({ job, zip }: { job: ExportJob; zip: boolean }) {
       <VerifiedExportDownload
         job={job}
         format={zip ? 'zip' : 'script'}
+        filename={filename}
         label={zip ? 'Download ZIP' : 'Download script'}
       />
     </>

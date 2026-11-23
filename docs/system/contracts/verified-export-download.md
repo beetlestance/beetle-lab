@@ -36,10 +36,12 @@ across export rows/dialogs; starting another releases the previous URL and its
 control's fallback. Closing or retiring its owner revokes the URL.
 
 The control requests a browser save only after verification. Direct exports save
-the original bytes as `suite.js`. The Live and Results ZIP actions open the export
-dialog for the run's pinned revision. Preparing an export requires an explicit
-action. The browser puts the SHA-256-verified script in `script.zip` as its sole,
-uncompressed `script.js` entry. The displayed hash describes the script inside.
+the original bytes under a name built from the suite and revision (`steady-1.2k-r4.js`;
+`exports/filename.ts` keeps it to a portable alphabet, capped, `suite.js` when unknown).
+The Live and Results ZIP actions open the export dialog for the run's pinned revision.
+Preparing an export requires an explicit action. The browser puts the SHA-256-verified
+script in a ZIP named the same way as its sole, uncompressed `script.js` entry. The
+displayed hash describes the script inside.
 
 A checked fallback link remains if automatic
 saving does not start. A refused handoff shows that fallback and an explicit
@@ -59,8 +61,8 @@ These proofs do not qualify a newly built frontend image or a native publication
 | --- | --- |
 | `web/src/features/exports/script-bytes.ts` | `b5f1a8ab6f19` |
 | `web/src/features/exports/scriptText.ts` | `d5e7ac244ac6` |
-| `web/src/features/exports/VerifiedDownload.tsx` | `c86f2076e683` |
+| `web/src/features/exports/VerifiedDownload.tsx` | `86cca0b06d89` |
 | `web/src/lib/response-body.ts` | `253992da68f6` |
-| `web/src/features/exports/ExportDialog.tsx` | `66a89164c07c` |
-| `web/src/features/exports/ExportsTable.tsx` | `72eda4d99db7` |
+| `web/src/features/exports/ExportDialog.tsx` | `6e7458341a79` |
+| `web/src/features/exports/ExportsTable.tsx` | `b48ecaf9dd93` |
 | `web/src/features/exports/Job.tsx` | `97a3808af9c3` |
