@@ -10,7 +10,8 @@ fields: rows/columns (omitted when `null`), used-by count, added date
 folder page read only when an input sits outside the root. The app opens an input
 on its own workspace-scoped route. Direct links read that record without listing
 the inventory. A used input's detail reads `listInputUsage` ten at a time and groups
-each page by suite (revisions that pin it; whether the current revision is one).
+each page by suite (revisions that pin it; whether the current revision is one, else its
+`currentOrdinal` — "does not use it" only when the whole usage list fits one page).
 Given the workspace name and root folder, the File panel names the input's folder:
 the root needs no read, a nested folder comes from the shared one-page folder read.
 Rename is not offered: the API has no input rename operation. The delete refusal names the blockers from

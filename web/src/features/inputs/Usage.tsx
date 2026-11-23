@@ -27,7 +27,7 @@ export function InputUsage({ params, count }: { params: InputParams; count: numb
       <QueryState query={query}>
         {(data) => (
           <>
-            <UsageTable items={data.items} />
+            <UsageTable items={data.items} whole={cursors.length === 0 && !data.nextCursor} />
             <div className="actions">
               {cursors.length > 0 && (
                 <Button size="sm" variant="text" onClick={() => setCursors(cursors.slice(0, -1))}>
@@ -53,16 +53,39 @@ export function InputUsage({ params, count }: { params: InputParams; count: numb
 
 type Dependency = InputUsagePage['items'][number];
 
+interface SuiteUsage {
+  name: string;
+  ordinals: number[];
+  current: boolean;
+  /** The suite's current revision, pinned or not; null without one, undefined from an older backend. */
+  currentOrdinal: number | null | undefined;
+}
+
 /**
- * One row per suite on this page: the revisions that pin the file and whether the suite's current
- * revision is one of them. The API does not say which revision is current when it is not listed.
+ * "yes" when the current revision pins the file; otherwise names the current revision. "does not use
+ * it" needs every pinning revision on screen, so a paged list only says which revision is current.
  */
-function UsageTable({ items }: { items: readonly Dependency[] }) {
-  const suites = new Map<string, { name: string; ordinals: number[]; current: boolean }>();
+function currentText(entry: SuiteUsage, whole: boolean): string {
+  const ordinal = entry.currentOrdinal;
+  if (entry.current || (typeof ordinal === 'number' && entry.ordinals.includes(ordinal))) return 'yes';
+  if (ordinal === null) return 'no current revision';
+  if (ordinal === undefined) return 'no';
+  return whole ? `no, rev ${ordinal} does not use it` : `rev ${ordinal} is current`;
+}
+
+/** One row per suite on this page: the revisions that pin the file and the suite's current revision. */
+function UsageTable({ items, whole }: { items: readonly Dependency[]; whole: boolean }) {
+  const suites = new Map<string, SuiteUsage>();
   for (const item of items) {
-    const entry = suites.get(item.suiteId.toLowerCase()) ?? { name: item.suiteName, ordinals: [], current: false };
+    const entry = suites.get(item.suiteId.toLowerCase()) ?? {
+      name: item.suiteName,
+      ordinals: [],
+      current: false,
+      currentOrdinal: undefined,
+    };
     entry.ordinals.push(item.ordinal);
     entry.current ||= item.current;
+    if (item.currentOrdinal !== undefined) entry.currentOrdinal = item.currentOrdinal;
     suites.set(item.suiteId.toLowerCase(), entry);
   }
   return (
@@ -84,7 +107,7 @@ function UsageTable({ items }: { items: readonly Dependency[] }) {
                 .map((ordinal) => `rev ${ordinal}`)
                 .join(', ')}
             </td>
-            <td>{entry.current ? 'yes' : 'no'}</td>
+            <td>{currentText(entry, whole)}</td>
           </tr>
         ))}
       </tbody>

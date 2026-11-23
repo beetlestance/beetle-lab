@@ -88,6 +88,39 @@ it('reads usage for a used input and names revisions', async () => {
   expect(api.records.filter((request) => request.path.includes('/usage'))[1]?.path).toContain('cursor=more');
 });
 
+it('names the current revision of a suite that no longer pins the input', async () => {
+  const usagePage = (nextCursor: string | null) =>
+    json({
+      scope: ready.scope,
+      inputId: ready.id,
+      total: 3,
+      items: [
+        { suiteId: ids.a, suiteName: 'soak-27m', revisionId: ids.b, ordinal: 1, current: false, currentOrdinal: 2 },
+        { suiteId: ids.parent, suiteName: 'drafts', revisionId: ids.request, ordinal: 3, current: false, currentOrdinal: null },
+      ],
+      nextCursor,
+    });
+  let next: string | null = null;
+  const api = testClient((request) => {
+    if (request.path.includes('/usage')) return usagePage(next);
+    return request.path.includes('?') ? page([ready]) : json(ready);
+  });
+  mount(api.client);
+  fireEvent.click(await screen.findByRole('button', { name: 'Read current status for users.csv' }));
+  const usage = await screen.findByRole('region', { name: 'Used by' });
+  expect(await within(usage).findByRole('row', { name: /soak-27m/ })).toHaveTextContent(
+    'soak-27mrev 1no, rev 2 does not use it',
+  );
+  expect(within(usage).getByRole('row', { name: /drafts/ })).toHaveTextContent('draftsrev 3no current revision');
+  cleanup();
+  next = 'more';
+  mount(api.client);
+  fireEvent.click(await screen.findByRole('button', { name: 'Read current status for users.csv' }));
+  const paged = await screen.findByRole('region', { name: 'Used by' });
+  // Another page may hold rev 2, so a paged list only names the current revision.
+  expect(await within(paged).findByRole('row', { name: /soak-27m/ })).toHaveTextContent('soak-27mrev 1rev 2 is current');
+});
+
 it('names the delete blockers from the refusal and counts the rest', async () => {
   const refusal: ApiError = {
     ...apiError('protected_dependency'),
