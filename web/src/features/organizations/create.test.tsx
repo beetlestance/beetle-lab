@@ -62,3 +62,30 @@ it('keeps a bare conflict on a workspace rename as a version conflict, not a tak
   expect(await screen.findByRole('button', { name: 'Refresh latest version' })).toBeVisible();
   expect(screen.queryByText(/already has a workspace/)).not.toBeInTheDocument();
 });
+
+it('shows a taken workspace name on the field when Beetle names /name on a rename', async () => {
+  const taken = { ...apiError('conflict'), retryable: false, fields: [{ path: '/name', code: 'conflict' }] };
+  const api = testClient((request) => (request.method === 'PATCH' ? json(taken, 409) : readNamespace(request)));
+  mount(api.client, routes.organizationWorkspaces(ids.a));
+  fireEvent.click(await screen.findByRole('button', { name: `Rename ${workspace().name}` }, ready));
+  const dialog = screen.getByRole('dialog', { name: 'Rename workspace' });
+  field('Name', 'Payments');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+  const message = await within(dialog).findByText('Same organization already has a workspace called payments. Names ignore case.');
+  expect(message).toHaveAttribute('role', 'alert');
+  expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true');
+  expect(within(dialog).queryByRole('button', { name: 'Refresh latest version' })).not.toBeInTheDocument();
+  expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled();
+});
+
+it('prefers the named /name field on a workspace create conflict', async () => {
+  const taken = { ...apiError('conflict'), retryable: false, fields: [{ path: '/name', code: 'conflict' }] };
+  const api = testClient((request) => (request.method === 'POST' ? json(taken, 409) : readNamespace(request)));
+  mount(api.client, routes.organizationWorkspaces(ids.a));
+  fireEvent.click(await screen.findByRole('button', { name: 'Create workspace' }, ready));
+  const dialog = screen.getByRole('dialog', { name: 'New workspace in Same organization' });
+  field('Name', 'Search');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Create workspace' }));
+  expect(await within(dialog).findByText('Same organization already has a workspace called search. Names ignore case.')).toBeVisible();
+  expect(within(dialog).queryByText('Version or intent conflict')).not.toBeInTheDocument();
+});
