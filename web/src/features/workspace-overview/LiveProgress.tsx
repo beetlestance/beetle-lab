@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Run } from '@beetle/contracts/api';
 import { Button } from '../../components/Button.js';
 import { useRevision } from '../runs/live/data.js';
+import { EngineStopNotice } from '../runs/live/EngineStopNotice.js';
 import { liveFigures } from '../runs/live/model.js';
 import { readPlan } from '../runs/live/plan.js';
 import { Progress } from '../runs/live/Progress.js';
@@ -78,14 +79,21 @@ function LatestProgress({
         failedLimit={null}
       />
       {missing && (
-        <div className="overview-live-unavailable" role="status">
-          <p>
-            {source.status === 'stale' ? 'The live window expired.' : 'Live metrics unavailable.'} Figures are unknown.
-          </p>
-          <Button size="sm" onClick={retry}>
-            Retry live metrics
-          </Button>
-        </div>
+        <EngineStopNotice
+          run={run}
+          quiet
+          fallback={
+            <div className="overview-live-unavailable" role="status">
+              <p>
+                {source.status === 'stale' ? 'The live window expired.' : 'Live metrics unavailable.'} Figures are
+                unknown.
+              </p>
+              <Button size="sm" onClick={retry}>
+                Retry live metrics
+              </Button>
+            </div>
+          }
+        />
       )}
     </>
   );

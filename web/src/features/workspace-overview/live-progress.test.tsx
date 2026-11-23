@@ -6,7 +6,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ApiContext } from '../../app/api.js';
 import { createQueryClient } from '../../app/queries.js';
 import { LiveMetricReads } from '../runs/live-metrics/read.js';
-import { liveFrame, liveRun, routesFor } from '../runs/live/fixtures.js';
+import { engineStopEvents } from '../runs/live/engine-stop-fixtures.js';
+import { json, liveFrame, liveRun, routesFor } from '../runs/live/fixtures.js';
 import { LiveProgress } from './LiveProgress.js';
 
 beforeEach(() => vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible'));
@@ -43,4 +44,15 @@ it('keeps failed live reads unknown and allows an explicit fresh read', async ()
   fireEvent.click(screen.getByRole('button', {name:'Retry live metrics'}));
   expect(await screen.findByText('1,200')).toBeVisible();
   expect(read).toHaveBeenCalledTimes(2);
+});
+it('names the engine stop instead of an expired window when the run events show one', async () => {
+  const run = liveRun({ startedAt: new Date(Date.now() - 103_000).toISOString() });
+  vi.spyOn(LiveMetricReads.prototype, 'read').mockRejectedValue(new Error('synthetic unavailable'));
+  const api = routesFor(() => run, (request) => request.path.includes('/events?') ? json(engineStopEvents(run, true, request.path)) : undefined);
+  render(<QueryClientProvider client={createQueryClient()}><ApiContext.Provider value={api.client}>
+    <LiveProgress run={run} now={Date.now()} />
+  </ApiContext.Provider></QueryClientProvider>);
+  expect(await screen.findByText(/k6 ran out of memory and was stopped/, {}, { timeout: 5000 })).toBeVisible();
+  expect(screen.queryByText(/Live metrics unavailable/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Retry live metrics' })).not.toBeInTheDocument();
 });
