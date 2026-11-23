@@ -354,6 +354,11 @@ it.each([false, true])('keeps native figures and shows only available target det
         },
       } });
     }
+    // Sampling is configured either way: only a published target report shows the section.
+    if (request.path.includes('/revisions/')) {
+      const saved = revision();
+      return json({ ...saved, config: { ...(saved.config as object), targetSampling: { intervalMs: 1000 } } });
+    }
     if (request.path.endsWith('/metrics/overview') || request.path.endsWith('/metrics/chart-history'))
       return json(apiError('storage_unavailable'), 503);
     return undefined;

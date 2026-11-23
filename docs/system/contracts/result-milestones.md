@@ -56,7 +56,8 @@ read failure are explicit; a failed refresh hides cached rise figures. Retry is
 explicit and does not cancel/replace an issued read. Unfinished restored state does
 not trigger terminal analysis or remain falsely stuck loading.
 
-The existing activity details retain container resources and every retained event.
+The existing activity details retain container resources (one compact row per summary) and every
+retained event. Errored and unjudged runs show the recorded cause first ([result frame](result-frame.md)).
 Native latency rise is an observation heuristic, not a causal or statistical claim.
 These source checks do not qualify a packaged native deployment.
 
@@ -69,4 +70,4 @@ These source checks do not qualify a packaged native deployment.
 | `web/src/features/runs/timeline/Milestones.tsx` | `ba2b2f78e6f1` |
 | `web/src/features/runs/live/Extras.tsx` | `9e304d336e54` |
 | `web/src/features/runs/live/rise-position.ts` | `f258dd76cd10` |
-| `web/src/features/runs/result/ReportTabs.tsx` | `835b8f06014a` |
+| `web/src/features/runs/result/ReportTabs.tsx` | `3bd9f48ed865` |

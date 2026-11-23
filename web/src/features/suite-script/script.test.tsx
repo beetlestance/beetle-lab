@@ -151,9 +151,17 @@ it('renders the header and offers to prepare a script when none exists', async (
   expect(await screen.findByRole('heading', { name: 'Script for revision 2' })).toBeInTheDocument();
   expect(screen.getByText('Lower the rate')).toBeInTheDocument();
   expect(screen.getByText('Saved by Meera; 2 runs used it.')).toBeInTheDocument();
-  expect(await screen.findByText('This revision has no script yet')).toBeInTheDocument();
+  expect(await screen.findByText('No standalone k6 script yet')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Copy script' })).toBeDisabled();
   expect(await screen.findAllByRole('button', { name: 'Run this revision' })).toHaveLength(1);
+});
+
+it('shows the saved definition read-only while no standalone script exists', async () => {
+  mount(routes(null));
+  const definition = await screen.findByRole('region', { name: 'Saved definition' });
+  expect(within(definition).getByText(/What every run of this revision executes/)).toBeInTheDocument();
+  expect(within(definition).getByText(/synthetic\.invalid/)).toBeInTheDocument();
+  expect(within(definition).queryByRole('textbox')).not.toBeInTheDocument();
 });
 
 it('opens the saved revision export from its URL without preparing a job', async () => {
@@ -259,10 +267,10 @@ it('shows a retryable export read failure rather than claiming the revision has 
       : normal(request),
   );
   expect(await screen.findByText('Could not read this revision’s exports.')).toBeInTheDocument();
-  expect(screen.queryByText('This revision has no script yet')).not.toBeInTheDocument();
+  expect(screen.queryByText('No standalone k6 script yet')).not.toBeInTheDocument();
   unavailable = false;
   fireEvent.click(screen.getByRole('button', { name: 'Retry exports' }));
-  expect(await screen.findByText('This revision has no script yet')).toBeInTheDocument();
+  expect(await screen.findByText('No standalone k6 script yet')).toBeInTheDocument();
 });
 
 it.each([

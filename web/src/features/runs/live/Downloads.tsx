@@ -1,4 +1,5 @@
 import { useEffect, useRef, useId, useState } from 'react';
+import type { RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, buttonClass } from '../../../components/Button.js';
 import { HeaderIcon } from './HeaderIcon.js';
@@ -22,13 +23,7 @@ export function LiveDownloads({
   const descriptionId = useId();
   const label = ordinal === null ? 'Saved script versions' : `Script for revision ${ordinal}`;
 
-  useEffect(() => {
-    const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !ref.current?.contains(event.target) && ref.current) ref.current.open = false;
-    };
-    document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
-  }, []);
+  useCloseOnOutside(ref);
   return (
     // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- <details> is a native disclosure; Escape closes it like a menu.
     <details
@@ -47,13 +42,14 @@ export function LiveDownloads({
         <HeaderIcon kind="download" />
       </summary>
       <div className="live-download-menu" role="group" aria-label="Run downloads">
+        {!snapshot && <p className="live-download-note">Waiting for live observations</p>}
         <Button variant="text" disabled={!snapshot || saving} onClick={() => save('report')}>
           <span>Report so far</span>
-          <small>{snapshot ? 'Provisional text report (.txt)' : 'Waiting for live observations'}</small>
+          <Kind ext=".txt" description="Provisional text report" />
         </Button>
         <Button variant="text" disabled={!snapshot || saving} onClick={() => save('metrics')}>
           <span>Metrics so far</span>
-          <small>{snapshot ? 'Provisional chart windows (.csv)' : 'Waiting for live observations'}</small>
+          <Kind ext=".csv" description="Provisional chart windows" />
         </Button>
         {message && <p role="alert">{message}</p>}
         {zipHref && (
@@ -65,7 +61,7 @@ export function LiveDownloads({
             }}
           >
             <span>{ordinal === null ? 'Download saved script ZIP' : `Download revision ${ordinal} ZIP`}</span>
-            <small>.zip with script.js, runs with plain k6</small>
+            <Kind ext=".zip" description="script.js, runs with plain k6" />
           </Link>
         )}
 
@@ -80,10 +76,30 @@ export function LiveDownloads({
           }}
         >
           <span>{label}</span>
-          <small id={descriptionId}>Standalone JavaScript, runs with plain k6</small>
+          <Kind id={descriptionId} ext=".js" description="Standalone JavaScript, runs with plain k6" />
         </Button>
       </div>
     </details>
+  );
+}
+
+function useCloseOnOutside(ref: RefObject<HTMLDetailsElement | null>) {
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !ref.current?.contains(event.target) && ref.current) ref.current.open = false;
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [ref]);
+}
+
+/** The file type at the row's end; the longer description stays for assistive technology. */
+function Kind({ ext, description, id }: { ext: string; description: string; id?: string }) {
+  return (
+    <small id={id}>
+      <span aria-hidden="true">{ext}</span>
+      <span className="sr-only">{`${description} (${ext})`}</span>
+    </small>
   );
 }
 

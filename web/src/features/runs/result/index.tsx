@@ -84,7 +84,6 @@ function ResultBody({ run, refresh }: { run: Run; refresh: RefreshControl | unde
     phone,
     readOnly,
     phaseView,
-    samplingIntervalMs: plan.samplingIntervalMs,
   });
   const sections = resultSections(reads, showTarget, recordedTarget);
   const context = { readOnly, rules: plan.rules, measurements: ready, phone };
@@ -289,6 +288,7 @@ function SupplementaryResult({
         view={reads.result.view}
         tab={tab}
         onSelect={onSelect}
+        overview={overview}
         requests={plan.requests}
         stages={stagesWithActivity(plan.stages, overview, charts.data)}
         origin={measurementOrigin(overview)}

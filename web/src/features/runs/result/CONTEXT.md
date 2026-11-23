@@ -17,8 +17,7 @@ Read-only/restored state comes from useSessionAccess, never a new session read.
   sessions hide writes; Refresh run and published downloads remain available.
 - ResultDownloads: metadata only on open, at most two pages/128 files, one
   manifest. Native UUID links only; errors hide links. Script opens its saved revision.
-- PinControl is shared by result/header and history; hides unfinished writes, restored badge only.
-- usePin: pinRun/unpinRun from the receipt only, never optimistic; toast, then
+- PinControl (result/header, history) hides unfinished writes. usePin: pinRun/unpinRun from the receipt only, never optimistic; toast, then
   re-reads the run and history pages. pin_limit and cleanup_in_progress explained.
 - RunNote: frozen edit version, recorded noteUpdatedAt; useRunNote owns receipt replay,
   useNoteConflict owns scoped refresh and explicit conflict choices, including clears.
@@ -27,7 +26,8 @@ Read-only/restored state comes from useSessionAccess, never a new session read.
   name filter, explicit missing values/omissions. Histogram estimates stay labelled.
 - Sections: fallback history tiles, exact native threshold readings with verified
   pinned limits (no histogram substitution), native verdicts and script version.
-- What happened: recorded milestones and source-bound native rise; source clocks stay separate.
+- What happened/Diagnostics: RunCause (cause.ts) leads errored/unjudged runs with one cause line, then
+  fact rows (codes in monospace); milestones and native rise follow, source clocks separate.
 - ReportTabs: one selected desktop tab shared with top section links; permanent
   anchors target Report/Artifacts/Diagnostics. Phone panels defer first mount, then retain
   visited state; stable Notes survives resize. Phase mode keeps target/Back visible.

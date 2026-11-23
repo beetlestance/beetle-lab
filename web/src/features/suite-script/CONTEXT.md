@@ -24,6 +24,7 @@ board with its Changes and One column variants.
   bounded GET of exactly the published bytes, checked against the SHA-256). Scripts
   over 1 MiB are offered as a download. Input file names come from bounded
   `getInput` reads of the manifest (at most 64).
+  Without a ready export it shows the revision's saved definition (`config`, read-only JSON).
 - Changes compares two verified generated JavaScript artifacts, using the scoped
   latest export for each revision (revision choices: first page of 100). The shared
   `script-read.ts` binds scope, revision digest and artifact identity before reading

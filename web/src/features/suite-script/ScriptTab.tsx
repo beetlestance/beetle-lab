@@ -34,7 +34,7 @@ function NoScript({ job, flow, open }: { job: ExportJob | undefined; flow: Revis
     );
   return (
     <EmptyState
-      title="This revision has no script yet"
+      title="No standalone k6 script yet"
       compact
       actions={
         <Button variant="primary" onClick={open}>
@@ -42,9 +42,31 @@ function NoScript({ job, flow, open }: { job: ExportJob | undefined; flow: Revis
         </Button>
       }
     >
-      A script is built on request by the agent from the saved revision; no load is sent.
+      The agent builds a standalone k6 script on request from the saved revision; no load is sent.
       {flow.job?.state === 'failed' ? ' The last attempt failed.' : ''}
     </EmptyState>
+  );
+}
+
+/**
+ * The saved definition is what every run of this revision executes (the agent compiles it
+ * at run time), so it stays readable before any standalone script has been exported.
+ */
+function SavedDefinition({ revision }: { revision: SuiteRevision }) {
+  const text = JSON.stringify(revision.config, null, 2);
+  return (
+    <section className="script-definition" aria-label="Saved definition">
+      <h2>Saved definition</h2>
+      <p className="script-note">
+        What every run of this revision executes, as saved (digest <code>{revision.digest.slice(0, 8)}</code>).
+        Read-only.
+      </p>
+      {text.length > maximumShownScriptBytes ? (
+        <p className="script-note">The definition is too large to show here.</p>
+      ) : (
+        <ScriptSource text={text} label="Saved definition source" note="Prepare script for a standalone k6 file." />
+      )}
+    </section>
   );
 }
 
@@ -97,7 +119,13 @@ export function ScriptTab({
       </div>
     );
   if (flow.listing.isPending) return <LoadingState label="Looking for this revision’s script…" />;
-  if (job?.state !== 'ready' || !job.artifact) return <NoScript job={job} flow={flow} open={open} />;
+  if (job?.state !== 'ready' || !job.artifact)
+    return (
+      <>
+        <NoScript job={job} flow={flow} open={open} />
+        <SavedDefinition revision={revision} />
+      </>
+    );
   if (job.artifact.bytes > maximumShownScriptBytes)
     return (
       <EmptyState

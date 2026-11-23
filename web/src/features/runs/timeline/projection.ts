@@ -1,4 +1,5 @@
 import type { RunEventPage } from '@beetle/contracts/api';
+import { formatBytes, formatNumber } from '../../run-results/format.js';
 export type Event = RunEventPage['items'][number];
 export interface Row {
   seq: number;
@@ -26,10 +27,36 @@ export interface Timeline {
   retainedStart: number | null;
   progress: Progress | null;
   resources: string | null;
+  /** Latest container sample: its peak is cumulative, so pruned rows never lose the maximum. */
+  memory: { peakBytes: number | null; at: string } | null;
+  /** The agent's record of the engine process ending, when it has arrived. */
+  exit: RuntimeExit | null;
 }
-const measured = (value: number | null, unit = '') => (value === null ? 'not reported' : `${value}${unit}`);
-const resourceText = (p: Extract<Event, { kind: 'resource.summary' }>['payload']) =>
-  `Container aggregate (${p.source}): last observed CPU time ${measured(p.cpuMillis, ' ms')}; sampled peak memory ${measured(p.peakMemoryBytes, ' bytes')}; sampled peak PIDs ${measured(p.peakPids)}; output ${measured(p.outputBytes, ' bytes')}. Samples ${p.samples}; missed ${p.missedSamples}; last sample ${p.lastSampleAt ?? 'not reported'}; observation ${p.reason ?? 'reported'}. Declared enforced controls: ${p.enforcedControls.join(', ') || 'none'}.`;
+type ExitedPayload = Extract<Event, { kind: 'runtime.exited' }>['payload'];
+export interface RuntimeExit {
+  exitCode: number | null;
+  oomKilled: boolean | null;
+  reason: ExitedPayload['reason'] | null;
+  at: string;
+}
+type ResourcePayload = Extract<Event, { kind: 'resource.summary' }>['payload'];
+const measured = (value: string | null) => value ?? 'not reported';
+const seconds = (ms: number | null) => (ms === null ? null : `${formatNumber(ms / 1000)} s`);
+/** One short line per sample: the figures first, sampling coverage last. */
+const resourceText = (p: ResourcePayload) =>
+  [
+    `Container (${p.source}): CPU time ${measured(seconds(p.cpuMillis))}`,
+    `peak memory ${measured(formatBytes(p.peakMemoryBytes))}`,
+    `peak PIDs ${measured(p.peakPids === null ? null : String(p.peakPids))}`,
+    ...(p.outputBytes === null ? [] : [`output ${formatBytes(p.outputBytes)}`]),
+    `${p.samples} ${p.samples === 1 ? 'sample' : 'samples'}, missed ${p.missedSamples}`,
+    ...(p.reason ? [`observation ${p.reason}`] : []),
+  ].join(' · ');
+const exitText = (p: ExitedPayload) => {
+  const code = p.exitCode === null ? 'without an exit code' : `with code ${p.exitCode}`;
+  if (p.oomKilled === true || p.reason === 'memory_limit') return `k6 was stopped by the memory limit (exited ${code})`;
+  return p.reason ? `k6 exited ${code}: ${p.reason.replaceAll('_', ' ')}` : `k6 exited ${code}`;
+};
 
 function wrapperText(event: Extract<Event, { source: 'wrapper' }>): string {
   switch (event.kind) {
@@ -62,7 +89,7 @@ function agentText(event: Extract<Event, { source: 'agent' }>): string {
     case 'cancellation.requested':
       return 'Cancellation requested; awaiting stop confirmation';
     case 'runtime.exited':
-      return `Native runtime exited: code ${event.payload.exitCode ?? 'not reported'}; this does not establish test success`;
+      return exitText(event.payload);
     case 'execution.lost':
       return 'Execution observation lost';
   }
@@ -109,6 +136,8 @@ function emptyTimeline(page: RunEventPage): Timeline {
     rows: [],
     progress: null,
     resources: null,
+    memory: null,
+    exit: null,
     omitted: false,
     cursor: page.resumeCursor,
     backlog: false,
@@ -129,6 +158,10 @@ function eventRow(event: Event): Row {
   };
 }
 
+function exitOf(p: ExitedPayload, at: string): RuntimeExit {
+  return { exitCode: p.exitCode, oomKilled: p.oomKilled, reason: p.reason ?? null, at };
+}
+
 /** No raw payload survives this projection. Bounds apply to serialized UTF-8 rows. */
 export function project(page: RunEventPage, previous?: Timeline, skipped = false): Timeline {
   const data = previous ? { ...previous, rows: [...previous.rows] } : emptyTimeline(page);
@@ -137,7 +170,11 @@ export function project(page: RunEventPage, previous?: Timeline, skipped = false
     if (event.seq <= data.through) continue;
     data.rows.push(eventRow(event));
     data.progress = progressAfter(data.progress, event);
-    if (event.kind === 'resource.summary') data.resources = resourceText(event.payload);
+    if (event.kind === 'resource.summary') {
+      data.resources = resourceText(event.payload);
+      data.memory = { peakBytes: event.payload.peakMemoryBytes, at: event.observedAt };
+    }
+    if (event.kind === 'runtime.exited') data.exit = exitOf(event.payload, event.observedAt);
   }
   while (data.rows.length > 100 || new TextEncoder().encode(JSON.stringify(data.rows)).byteLength > 65536) {
     data.rows.shift();

@@ -9,7 +9,8 @@ Each row keeps its event kind; live sealing and result milestones reuse it.
 Narrative mode separates saved stage offsets from recorded source clocks.
 Raw facts are in details, with no second event reader.
 Progress uses phase transitions/increasing useful units; resources are reported
-container aggregates. Application Run/result remain the verdict authority.
+container aggregates in one compact row. The latest sampled memory peak and the runtime.exited
+record feed engine-stop evidence. Application Run/result remain the verdict authority.
 Active polling is two seconds, pauses hidden, stops on errors. Terminal transition
 waits the issued read then refreshes once and drains backlog at bounded intervals.
 Retirement cancels/removes the exact query; generated client validates scope and

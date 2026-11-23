@@ -1,6 +1,7 @@
 # Published diagnostic history
 
-Public entry PublishedDiagnostics; DiagnosticSummary renders fixed shared labels.
+Public entry PublishedDiagnostics; DiagnosticSummary leads with capture coverage, then fact rows
+and coded records (shared result-cause styles).
 One exact diagnostic descriptor or explicit absent/ambiguous state. User opens the
 sanitized-log dialog; shared VerifiedArtifactReads owns bounded EOF/SHA verification, original
 read credits and deadline. DiagnosticReads additionally binds payload org/workspace/

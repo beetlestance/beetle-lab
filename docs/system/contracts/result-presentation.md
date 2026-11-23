@@ -153,7 +153,7 @@ Expansion survives reads and resets with the scoped selection; toggling adds no 
 The headline uses the table's recorded p95 estimates. Missing, zero-baseline and
 overflowing percentages stay explicit. Small differences stay distinct from equality,
 and rounding preserves the distinction between exact and near-100% changes.
-A single complete peer failure can share its headline; other failures retain their evidence list.
+One complete peer failure names its bound in the headline ("and it failed the p99 limit"); others keep their evidence list.
 
 ## Ownership
 The backend owns this projection. The browser consumes only the generated DTO; it must
@@ -169,7 +169,7 @@ output allowance, v4 carries the scalar p95. The list adds no metric reads.
 
 | Source | SHA-256 |
 | --- | --- |
-| `web/src/features/runs/comparison/Headline.tsx` | `67bdbad137b1` |
+| `web/src/features/runs/comparison/Headline.tsx` | `b3bbd74236f3` |
 | `web/src/features/runs/HistoryP95Sparkline.tsx` | `3f3dd9a8639b` |
 | `app/src/application/run-metrics/history.ts` | `a91fb64f3a31` |
 | `contracts/api/v2/run-history.schema.json` | `4daeaa42000e` |
@@ -190,15 +190,15 @@ output allowance, v4 carries the scalar p95. The list adds no metric reads.
 | `web/src/features/runs/result/target-model.ts` | `a9726ba3526f` |
 | `web/src/features/runs/result/phase-model.ts` | `5ff3d54b4aa0` |
 | `web/src/features/runs/result/TargetPhases.tsx` | `b6688cca6e5a` |
-| `web/src/features/runs/result/ReportTabs.tsx` | `835b8f06014a` |
+| `web/src/features/runs/result/ReportTabs.tsx` | `3bd9f48ed865` |
 | `web/src/features/runs/comparison/useComparison.ts` | `af8b670d2b12` |
 | `web/src/features/runs/comparison/figures.ts` | `8277b45c90aa` |
 | `web/src/features/runs/comparison/SettingsTable.tsx` | `pending` |
 | `web/src/features/runs/comparison/comparison.css` | `a3242b9d264d` |
-| `web/src/features/runs/comparison/Deltas.tsx` | `fd833e327f16` |
+| `web/src/features/runs/comparison/Deltas.tsx` | `82a56d94039d` |
 | `web/src/features/runs/comparison/run-labels.ts` | `d1fb5aa96bdd` |
 | `web/src/features/runs/comparison/SourceNotes.tsx` | `0c63fd55d953` |
-| `web/src/features/runs/comparison/RecordedCharts.tsx` | `be843bdff76a` |
+| `web/src/features/runs/comparison/RecordedCharts.tsx` | `b71b02134b93` |
 | `web/src/features/runs/comparison/overlay-model.ts` | `ca773531ae9e` |
 | `web/src/features/runs/comparison/recorded-source.ts` | `04e94c1c9f79` |
 | `web/src/features/runs/live/LiveChart.tsx` | `63e4933d8d58` |
@@ -206,10 +206,10 @@ output allowance, v4 carries the scalar p95. The list adds no metric reads.
 | `app/src/application/run-comparison/serialize.ts` | `0afc9d598903` |
 | `contracts/api/v2/run-comparison.schema.json` | `894f2795a40b` |
 | `contracts/src/api/client/comparison-facts.ts` | `3aced93caa5b` |
-| `web/src/features/runs/comparison/FailedSlos.tsx` | `fd572c421024` |
+| `web/src/features/runs/comparison/FailedSlos.tsx` | `c0131d96bc01` |
 | `web/src/features/runs/comparison/target-read.ts` | `8f7dda58498c` |
 | `web/src/features/runs/comparison/target-model.ts` | `69929b3e4eda` |
-| `web/src/features/runs/comparison/TargetRuntime.tsx` | `3d842b27be6c` |
+| `web/src/features/runs/comparison/TargetRuntime.tsx` | `01f6a2540b52` |
 | `contracts/src/api/client/comparison-slos.ts` | `3c600533e0c0` |
 | `web/src/features/runs/comparison/Slos.tsx` | `404a35b6e3c7` |
 | `app/src/application/run-comparison/scenario-intent.ts` | `0839eff70b09` |

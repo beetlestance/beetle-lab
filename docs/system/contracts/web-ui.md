@@ -215,6 +215,6 @@ document navigation. `/reference` remains the standalone generated API viewer.
 | `web/src/app/routes.ts` | `c8ac43cb8424` |
 | `web/src/app/queries.ts` | `0506a02b2a19` |
 | `web/src/features/runs/timeline/read.ts` | `cbd57b66d9b4` |
-| `web/src/features/runs/timeline/projection.ts` | `c683fdfec49a` |
+| `web/src/features/runs/timeline/projection.ts` | `7f2e1e258344` |
 | `web/src/features/command-search/model.ts` | `a08a274dfa8f` |
 | `web/src/features/input-directory/plan.ts` | `f0ec22cf9b89` |

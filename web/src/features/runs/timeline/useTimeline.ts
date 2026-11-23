@@ -6,7 +6,8 @@ import { useApi } from '../../../app/api.js';
 import { queryKeys } from '../../../app/queries.js';
 import { readTimeline } from './read.js';
 import type { Timeline } from './projection.js';
-export function useTimeline(run: Run, isTerminal: boolean) {
+/** `enabled: false` keeps the hook mounted without reading (a caller that needs events only sometimes). */
+export function useTimeline(run: Run, isTerminal: boolean, enabled = true) {
   const api = useApi();
   const { readOnly } = useSessionAccess();
   const client = useQueryClient();
@@ -21,6 +22,7 @@ export function useTimeline(run: Run, isTerminal: boolean) {
   const [finalStarted, setFinalStarted] = useState(false);
   const query = useQuery({
     queryKey,
+    enabled,
     queryFn: ({ signal }) => readTimeline({ api, owner, signal, previous: client.getQueryData<Timeline>(queryKey) }),
     refetchInterval: (query) => {
       if (readOnly || query.state.status === 'error') return false;

@@ -110,9 +110,9 @@
   top: calc(100% + 6px);
   right: 0;
   z-index: 6;
-  width: 290px;
+  width: 236px;
   max-width: calc(100vw - 32px);
-  padding: 6px;
+  padding: 4px;
   border: 0;
   border-radius: var(--r-lg);
   background: var(--panel);
@@ -121,19 +121,27 @@
     var(--shadow-popover);
 }
 .live-download-menu .btn {
-  display: grid;
-  justify-items: start;
-  gap: 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
   width: 100%;
-  padding: 8px 12px;
+  padding: 6px 10px;
   text-align: left;
   font-size: 14px;
   line-height: 20px;
 }
 .live-download-menu small {
   color: var(--mute);
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 12px;
   line-height: 16px;
+}
+.live-download-note {
+  margin: 0;
+  padding: 6px 10px 2px;
+  color: var(--mute);
+  font-size: 13px;
 }
 @media (max-width: 760px) {
   .live-tip {

@@ -6,6 +6,7 @@ import { useApi } from '../../../app/api.js';
 import { useArtifactReport } from '../../../lib/use-artifact-report.js';
 import { planningWithMedian } from '../load-advice/model.js';
 import { warningReads } from './read.js';
+import '../result/cause.css';
 export function RunWarnings({
   params,
   artifact,
@@ -18,7 +19,7 @@ export function RunWarnings({
   const { state, retry } = useArtifactReport({ params, artifact }, warningReads, useApi());
   return (
     <section aria-label="Native warnings">
-      <h2>Native k6 warnings</h2>
+      <h3>Warnings</h3>
       {state.status === 'loading' && <p role="status">Loading warning evidence…</p>}
       {state.status === 'error' && (
         <>
@@ -30,35 +31,47 @@ export function RunWarnings({
     </section>
   );
 }
-function noWarnings(native: K6WarningArtifact['native']): boolean {
-  const { insufficientVus, highCardinality, maxDuration, otherWarnings, discardedSegments } = native;
-  return (
-    native.coverage === 'complete' &&
-    [insufficientVus, highCardinality, maxDuration, otherWarnings, discardedSegments].every((count) => count === 0)
-  );
+type Native = K6WarningArtifact['native'];
+const counted = [
+  ['Insufficient VUs', 'insufficientVus'],
+  ['High cardinality', 'highCardinality'],
+  ['Maximum duration', 'maxDuration'],
+  ['Other warnings', 'otherWarnings'],
+  ['Discarded segments', 'discardedSegments'],
+] as const;
+const total = (native: Native) => counted.reduce((sum, [, key]) => sum + native[key], 0);
+
+function warningLead(native: Native, cleanExit: boolean): string {
+  const records = total(native);
+  if (records > 0) return `k6 logged ${records} warning record${records === 1 ? '' : 's'}.`;
+  if (native.coverage !== 'complete') return 'No warnings were captured, but capture was partial.';
+  return cleanExit ? 'No warnings. k6 exited cleanly.' : 'No warnings recorded.';
 }
+
+/** Lead line first, then one row per warning class; zero rows stay visible so silence is explicit. */
 export function WarningSummary({ report, cleanExit = false }: { report: K6WarningArtifact; cleanExit?: boolean }) {
   const { native } = report;
   return (
     <>
-      {cleanExit && noWarnings(native) && <p>No warnings recorded. k6 exited cleanly.</p>}
-      <p>
-        Diagnostic coverage: {native.coverage}. Counts represent observed log records, not unique incidents or dropped
-        iterations.
-      </p>
-      <dl>
-        <dt>Insufficient VUs</dt>
-        <dd>{native.insufficientVus}</dd>
-        <dt>High cardinality</dt>
-        <dd>{native.highCardinality}</dd>
-        <dt>Maximum duration</dt>
-        <dd>{native.maxDuration}</dd>
-        <dt>Other warnings</dt>
-        <dd>{native.otherWarnings}</dd>
-        <dt>Discarded segments</dt>
-        <dd>{native.discardedSegments}</dd>
+      <p className="result-cause-lead">{warningLead(native, cleanExit)}</p>
+      <dl className="result-cause-rows">
+        {counted.map(([label, key]) => (
+          <div key={key}>
+            <dt>{label}</dt>
+            <dd>{native[key]}</dd>
+          </div>
+        ))}
+        <div>
+          <dt>Capture</dt>
+          <dd>
+            <code>{native.coverage}</code>
+          </dd>
+        </div>
       </dl>
-      {native.coverage === 'partial' && <p>Missing or unclassified diagnostics may hide additional warnings.</p>}
+      <p className="result-muted">Counts are observed log records, not unique incidents or dropped iterations.</p>
+      {native.coverage === 'partial' && (
+        <p className="result-muted">Missing or unclassified diagnostics may hide additional warnings.</p>
+      )}
       <ConfiguredGuidance report={report} />
     </>
   );
@@ -70,7 +83,9 @@ function ConfiguredGuidance({ report }: { report: K6WarningArtifact }) {
   const median = report.iteration;
   if (!arrival || !median)
     return (
-      <p>Configured VU guidance requires one arrival scenario and a complete global iteration-duration distribution.</p>
+      <p className="result-muted">
+        Configured VU guidance requires one arrival scenario and a complete global iteration-duration distribution.
+      </p>
     );
   const plan = planningWithMedian(
     median,

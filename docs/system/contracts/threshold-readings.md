@@ -23,6 +23,8 @@ failed SLO or a claim that SLOs passed when none exist. A single failed SLO can 
 its native reading and pinned limit only when one saved rule matches ID, metric
 and statistic. Missing or ambiguous matches retain the threshold ID. Display text
 describes the native verdict; it does not reevaluate the rule from the reading.
+When the reading sits beyond its bound the sentence says so ("p99 was 322 ms, over its
+300 ms limit"); a reading that would appear to pass keeps the neutral "failed: value; limit" form.
 
 Comparison uses the same native-verdict sentence and limit formatter. Optional
 compact comparison detail obeys the [comparison contract](result-presentation.md#native-slo-comparison).
@@ -45,7 +47,7 @@ The result reading remains a native statistic; the UI never computes its verdict
 | `engines/k6/wrapper/result/` | `6e239652679b` |
 | `web/src/features/runs/run-revision.ts` | `d57756f98b8a` |
 | `web/src/features/runs/result/ThresholdReading.tsx` | `cd060ae04f02` |
-| `web/src/features/runs/result/threshold-sentence.ts` | `a5ccdb7f0a16` |
+| `web/src/features/runs/result/threshold-sentence.ts` | `1138bb2ab4ba` |
 | `contracts/src/k6-metrics/index.ts` | `ae909fa57f1f` |
 | `engines/k6/runtime/native.ts` | `f34ae7c25c3e` |
 | `engines/k6/runtime/native-api.d.ts` | `53614e437591` |
