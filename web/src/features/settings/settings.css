@@ -51,7 +51,7 @@
   box-shadow: inset 3px 0 0 var(--amber);
 }
 .setting-row-error {
-  box-shadow: inset 3px 0 0 var(--red);
+  box-shadow: inset 0 0 0 1px var(--red);
 }
 .setting-copy {
   flex: 1 1 24rem;
@@ -114,6 +114,14 @@
 .settings-savebar-dirty .btn-text {
   color: var(--bg);
 }
+.settings-savebar-refused {
+  border-color: var(--red);
+  background: var(--danger-bg);
+}
+.settings-savebar-saved {
+  border-color: color-mix(in srgb, var(--green) 25%, var(--line));
+  background: color-mix(in srgb, var(--green) 8%, var(--panel));
+}
 .settings-savebar-actions {
   display: flex;
   gap: var(--s-10);
@@ -124,4 +132,8 @@
 .settings-host {
   margin-top: var(--s-16);
   color: var(--mute);
+}
+.setting-origin a {
+  color: inherit;
+  text-decoration: underline;
 }

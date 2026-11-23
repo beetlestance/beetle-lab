@@ -35,7 +35,7 @@ test('settings-field-states', async ({ page, api }) => {
   settingsApi(api);
   await openWorkspace(page);
   await editFields(page, '300');
-  await expect(page.getByText('Not saved: fix this value first')).toBeVisible();
+  await expect(page.getByText(/^Must be a whole number from|^Must be from/)).toBeVisible();
   await still(page);
   await capture(page, 'settings-field-states-desktop');
 });
@@ -48,7 +48,9 @@ test('settings-field-states-couldnt-save', async ({ page, api }) => {
   await openWorkspace(page);
   await editFields(page, '100');
   await save(page).click();
-  await expect(page.getByText('Couldn’t save. Nothing was changed.')).toBeVisible();
+  await expect(
+    page.getByText('Couldn’t save: Longest run allowed is outside the allowed range. Nothing was changed.'),
+  ).toBeVisible();
   await still(page);
   await capture(page, 'settings-field-states-couldnt-save-desktop');
 });

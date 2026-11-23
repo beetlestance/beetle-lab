@@ -1,5 +1,7 @@
 import type { Budget, RetentionPolicy, SettingsScope } from '@beetle/contracts/api';
 import type { SettingsData } from './intents.js';
+import type { Leaves } from './limits.js';
+import { rowLimit } from './limits.js';
 import type { NumericCopy, Unit } from './units.js';
 import {
   budgetCopy,
@@ -31,6 +33,10 @@ export interface RowFacts {
   canInherit: boolean;
   options?: readonly string[] | undefined;
   note?: string | undefined;
+  /** The level an "Inherit instead" value comes from, when only one level is above. */
+  inheritsFrom?: string | undefined;
+  /** Retention age rule that is on: offers "Turn off" (an explicit Off, not inheritance). */
+  canTurnOff?: boolean | undefined;
 }
 
 type Parsed = { ok: true; value: unknown } | { ok: false; error: string };
@@ -41,9 +47,11 @@ const scopeName: Record<SettingsScope['kind'], string> = {
   workspace: 'workspace',
 };
 
-function origin(data: SettingsData, source: SettingsScope): { origin: string; setHere: boolean } {
+function origin(data: SettingsData, source: SettingsScope) {
   const setHere = source.kind === data.scope.kind;
-  return { origin: setHere ? 'Set here' : `Inherited from ${scopeName[source.kind]}`, setHere };
+  // An organization inherits only from the installation; a workspace may inherit from either level.
+  const inheritsFrom = data.scope.kind === 'organization' ? 'installation' : undefined;
+  return { origin: setHere ? 'Set here' : `Inherited from ${scopeName[source.kind]}`, setHere, inheritsFrom };
 }
 
 function numeric(id: string, copy: NumericCopy, base: number, data: SettingsData, source: SettingsScope): RowFacts {
@@ -94,6 +102,7 @@ export function retentionRow(data: SettingsData): RowFacts {
     unit: units.days,
     text: policy.mode === 'enabled' && policy.ageDays ? String(policy.ageDays) : 'Off',
     ...where,
+    canTurnOff: policy.mode === 'enabled' && !!policy.ageDays,
     canInherit: data.scope.kind !== 'installation' && where.setHere,
     note: rest.length > 0 ? `This policy also ${rest.join(' and ')}.` : undefined,
   };
@@ -139,18 +148,27 @@ function numericRange(data: SettingsData, id: string): [number, number] {
   return [key === 'freeSpaceReserveBytes' ? 0 : 1, Number.MAX_SAFE_INTEGER];
 }
 
-/** Parses one draft value into its patch leaf, or a field error in the row's own words. */
-export function parseRow(data: SettingsData, row: RowFacts, value: DraftValue): Parsed {
+/**
+ * Parses one draft value into its patch leaf, or a field error in the row's own words.
+ * `leaves` are this draft's other parsed values, so raising a limit and a value together works.
+ */
+export function parseRow(data: SettingsData, row: RowFacts, value: DraftValue, leaves: Leaves = {}): Parsed {
   if (value.kind === 'inherit') return { ok: true, value: null };
   const text = value.text.trim();
   if (row.options) return row.options.includes(text) ? { ok: true, value: text } : { ok: false, error: 'Choose one.' };
   if (row.id === 'administratorName') return parseName(text);
   if (row.id === 'retention.ageDays') return parseRetentionDays(data, text);
+  return parseNumber(data, row, text, leaves);
+}
+
+function parseNumber(data: SettingsData, row: RowFacts, text: string, leaves: Leaves): Parsed {
   const unit = row.unit!;
-  const [minimum, maximum] = numericRange(data, row.id);
+  const limit = rowLimit(data, row.id, leaves);
+  const [minimum, ownMaximum] = numericRange(data, row.id);
+  const maximum = limit?.maximum ?? ownMaximum;
   const base = fromUnit(text, unit);
   if (base === undefined || base < minimum || base > maximum)
-    return { ok: false, error: rangeText(minimum, maximum, unit) };
+    return { ok: false, error: rangeText(minimum, maximum, unit, limit?.source) };
   return { ok: true, value: base };
 }
 

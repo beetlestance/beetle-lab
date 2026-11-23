@@ -6,12 +6,45 @@ import type { SavePhase } from './useSave.js';
 
 const changes = (count: number) => (count === 1 ? '1 unsaved change' : `${count} unsaved changes`);
 
-/** The sticky save bar: count of unsaved changes for this level, Discard, Save. */
+/**
+ * A refused save that Beetle answered (not unknown, not a conflict), as one line for the bar
+ * (Settings / Field states). `summary` names the rows the refusal was placed on.
+ */
+export function refusedText(state: SavePhase, summary: string | undefined): string | undefined {
+  if (state.phase !== 'failed' || unknownOutcome(state.failure)) return undefined;
+  if (state.failure.protocol?.code === 'conflict') return undefined;
+  if (summary) return summary;
+  if (state.failure.protocol?.code === 'invalid_value')
+    return 'Couldn’t save: Beetle refused one of the values. Nothing was changed.';
+  const reason = errorMessage(state.failure);
+  if (/nothing was changed/i.test(reason)) return `Couldn’t save: ${reason}`;
+  return `Couldn’t save: ${reason}${/[.!?]$/.test(reason) ? '' : '.'} Nothing was changed.`;
+}
+
+function barMessage(name: string, count: number, invalid: number, state: SavePhase): string {
+  if (count === 0)
+    return state.phase === 'saved'
+      ? `Saved. New runs in ${name} use these values; runs already started keep theirs.`
+      : 'No unsaved changes.';
+  if (invalid > 0)
+    return `${changes(count)} in ${name}. Fix ${invalid === 1 ? 'the marked value' : 'the marked values'} to save.`;
+  return `${changes(count)} in ${name}.`;
+}
+
+function barTone(count: number, state: SavePhase, refused: string | undefined): string {
+  if (refused) return 'settings-savebar settings-savebar-refused';
+  if (count > 0) return 'settings-savebar settings-savebar-dirty';
+  return state.phase === 'saved' ? 'settings-savebar settings-savebar-saved' : 'settings-savebar';
+}
+
+/** The sticky save bar: count of unsaved changes for this level or why the save was refused, Discard, Save. */
 export function SaveBar({
   name,
   count,
   invalid,
   state,
+  refused,
+  waitForEdit,
   onSave,
   onDiscard,
 }: {
@@ -19,22 +52,18 @@ export function SaveBar({
   count: number;
   invalid: number;
   state: SavePhase;
+  /** From refusedText. */
+  refused?: string | undefined;
+  /** A refusal placed on rows: Save waits for an edit. */
+  waitForEdit?: boolean | undefined;
   onSave: () => void;
   onDiscard: () => void;
 }) {
   const pending = state.phase === 'pending';
   const blocked = state.phase === 'failed' && unknownOutcome(state.failure);
-  const message =
-    count === 0
-      ? state.phase === 'saved'
-        ? `Saved. New runs in ${name} use these values; runs already started keep theirs.`
-        : 'No unsaved changes.'
-      : invalid > 0
-        ? `${changes(count)} in ${name}. Fix ${invalid === 1 ? 'the marked value' : 'the marked values'} to save.`
-        : `${changes(count)} in ${name}.`;
   return (
-    <div className={count > 0 ? 'settings-savebar settings-savebar-dirty' : 'settings-savebar'}>
-      <p role="status">{message}</p>
+    <div className={barTone(count, state, refused)}>
+      <p role={refused ? 'alert' : 'status'}>{refused ?? barMessage(name, count, invalid, state)}</p>
       <div className="settings-savebar-actions">
         <Button variant="text" size="sm" disabled={count === 0 || pending} onClick={onDiscard}>
           Discard
@@ -42,7 +71,7 @@ export function SaveBar({
         <Button
           variant="primary"
           size="sm"
-          disabled={count === 0 || invalid > 0 || blocked}
+          disabled={count === 0 || invalid > 0 || blocked || !!waitForEdit}
           loading={pending}
           loadingLabel="Saving…"
           onClick={onSave}
@@ -54,24 +83,21 @@ export function SaveBar({
   );
 }
 
-/** A refused or unknown save. Unknown outcomes offer only the identical replay; a conflict opens the overlay. */
+/** An unknown save outcome offers only the identical replay; refusals are in the bar, a conflict opens the overlay. */
 export function SaveFailure({ state, onReplay }: { state: SavePhase; onReplay: () => void }) {
-  if (state.phase !== 'failed' || state.failure.protocol?.code === 'conflict') return null;
-  const unknown = unknownOutcome(state.failure);
+  if (state.phase !== 'failed' || !unknownOutcome(state.failure)) return null;
   return (
     <Banner
       tone="danger"
-      title={unknown ? 'Beetle did not confirm the save.' : 'Couldn’t save. Nothing was changed.'}
+      title="Beetle did not confirm the save."
       actions={
-        unknown && (
-          <Button size="sm" onClick={onReplay}>
-            Retry identical request
-          </Button>
-        )
+        <Button size="sm" onClick={onReplay}>
+          Retry identical request
+        </Button>
       }
     >
       <p>{errorMessage(state.failure)}</p>
-      {unknown && <p>It may have been saved. Retry sends the identical request; editing a value starts a new save.</p>}
+      <p>It may have been saved. Retry sends the identical request; editing a value starts a new save.</p>
     </Banner>
   );
 }
@@ -93,7 +119,7 @@ export function ChangedElsewhere({
       title="Settings changed since you opened them"
       role="alertdialog"
       onClose={onClose}
-      description={`Someone saved ${name} settings after this page read them. Your ${changes(count)} ${count === 1 ? 'was' : 'were'} kept here; reload to see theirs, then save yours again.`}
+      description={`Someone saved ${name} settings after this page read them. Your ${changes(count)} ${count === 1 ? 'was' : 'were'} kept here; reload to see theirs, then apply yours again.`}
       actions={
         <>
           <Button variant="text" onClick={onClose}>

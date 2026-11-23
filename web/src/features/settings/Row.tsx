@@ -1,16 +1,21 @@
+import { useId } from 'react';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '../../components/Button.js';
-import { Select, TextInput } from '../../components/Fields.js';
+import type { RowLimit } from './limits.js';
+import { settingAnchor } from './limits.js';
 import type { DraftValue, RowFacts } from './model.js';
 
 /**
  * One setting (Penpot "Settings" rows and "Field states"): label, help, where the value
- * comes from, the field, and Inherit instead / Undo. Unsaved rows are marked amber.
+ * comes from, the field, and Inherit instead / Turn off / Undo. Unsaved rows are marked
+ * amber; a value that cannot be saved shows its error in place of the origin line.
  */
 export function SettingRow({
   row,
   value,
   error,
+  raise,
   disabled,
   onChange,
   extra,
@@ -18,72 +23,131 @@ export function SettingRow({
   row: RowFacts;
   value: DraftValue | undefined;
   error: string | undefined;
+  /** A value over a limit set elsewhere links to that limit. */
+  raise?: RowLimit['raise'] | undefined;
   disabled: boolean;
   onChange: (value: DraftValue | undefined) => void;
   extra?: ReactNode;
 }) {
+  const id = useId();
   const state = rowState(row, value, error);
   return (
-    <li className={`setting-row setting-row-${state.tone}`}>
+    <li className={`setting-row setting-row-${state.tone}`} id={settingAnchor(row.id)}>
       <div className="setting-copy">
         <h3>{row.label}</h3>
         <p>{row.help}</p>
         {row.note && <p>{row.note}</p>}
-        <p className="setting-origin">{state.origin}</p>
+        <p className="setting-origin" id={`${id}-origin`}>
+          {state.origin}
+          {error && raise && (
+            <>
+              {' '}
+              <Link to={raise.href}>{raise.label}</Link>
+            </>
+          )}
+        </p>
       </div>
       <div className="setting-control">
-        <Field row={row} value={value} error={error} disabled={disabled} onChange={onChange} />
+        <Field id={id} row={row} value={value} invalid={!!error} disabled={disabled} onChange={onChange} />
         {row.unit && <span className="setting-unit">{row.unit.label}</span>}
-        {value ? (
-          <Button variant="text" size="sm" disabled={disabled} onClick={() => onChange(undefined)}>
-            Undo
-          </Button>
-        ) : (
-          row.canInherit && (
-            <Button variant="text" size="sm" disabled={disabled} onClick={() => onChange({ kind: 'inherit' })}>
-              Inherit instead
-            </Button>
-          )
-        )}
+        <RowActions row={row} value={value} disabled={disabled} onChange={onChange} />
         {extra}
       </div>
     </li>
   );
 }
 
+function RowActions({
+  row,
+  value,
+  disabled,
+  onChange,
+}: {
+  row: RowFacts;
+  value: DraftValue | undefined;
+  disabled: boolean;
+  onChange: (value: DraftValue | undefined) => void;
+}) {
+  if (value)
+    return (
+      <Button variant="text" size="sm" disabled={disabled} onClick={() => onChange(undefined)}>
+        Undo
+      </Button>
+    );
+  return (
+    <>
+      {row.canTurnOff && (
+        <Button variant="text" size="sm" disabled={disabled} onClick={() => onChange({ kind: 'set', text: 'Off' })}>
+          Turn off
+        </Button>
+      )}
+      {row.canInherit && (
+        <Button variant="text" size="sm" disabled={disabled} onClick={() => onChange({ kind: 'inherit' })}>
+          Inherit instead
+        </Button>
+      )}
+    </>
+  );
+}
+
 function rowState(row: RowFacts, value: DraftValue | undefined, error: string | undefined) {
-  if (error) return { tone: 'error', origin: 'Not saved: fix this value first' };
+  if (error) return { tone: 'error', origin: error };
   if (!value) return { tone: row.setHere ? 'here' : 'inherited', origin: row.origin };
-  if (value.kind === 'inherit') return { tone: 'changed', origin: 'Will inherit, not saved yet' };
+  if (value.kind === 'inherit')
+    return {
+      tone: 'changed',
+      origin: row.inheritsFrom ? `Will inherit from ${row.inheritsFrom}, not saved yet` : 'Will inherit, not saved yet',
+    };
   return { tone: 'changed', origin: 'Changed here, not saved yet' };
 }
 
 interface FieldProps {
+  id: string;
   row: RowFacts;
   value: DraftValue | undefined;
-  error: string | undefined;
+  invalid: boolean;
   disabled: boolean;
   onChange: (value: DraftValue | undefined) => void;
 }
 
-function Field({ row, value, error, disabled, onChange }: FieldProps) {
+/** The label stays the accessible name; the origin or error line describes the field. */
+function Field({ id, row, value, invalid, disabled, onChange }: FieldProps) {
   const inherit = value?.kind === 'inherit';
   const text = value?.kind === 'set' ? value.text : inherit ? '' : row.text;
   // Typing a set-here value back to what is saved is no change; on an inherited row it is an override.
   const set = (next: string) => onChange(row.setHere && next === row.text ? undefined : { kind: 'set', text: next });
-  const common = { label: row.label, hideLabel: true, value: text, error, disabled: disabled || inherit };
-  if (row.options)
-    return (
-      <Select {...common} onChange={(event) => set(event.target.value)}>
-        {inherit && <option value="">Inherited after saving</option>}
-        {row.options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </Select>
-    );
-  return <TextInput {...common} {...textAttributes(row, inherit)} onChange={(event) => set(event.target.value)} />;
+  const common = {
+    id,
+    value: text,
+    disabled: disabled || inherit,
+    'aria-invalid': invalid || undefined,
+    'aria-describedby': `${id}-origin`,
+  };
+  return (
+    <div className="field">
+      <label className="sr-only" htmlFor={id}>
+        {row.label}
+      </label>
+      {row.options ? (
+        <select {...common} className="select" onChange={(event) => set(event.target.value)}>
+          {inherit && <option value="">Inherited after saving</option>}
+          {row.options.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <input
+          {...common}
+          {...textAttributes(row, inherit)}
+          type="text"
+          className="input"
+          onChange={(event) => set(event.target.value)}
+        />
+      )}
+    </div>
+  );
 }
 
 function textAttributes(row: RowFacts, inherit: boolean) {
