@@ -91,10 +91,8 @@ neither contacts the agent nor grants dispatch. [Engine metadata](engine-metadat
 - Agent state comes from the last capacity sample held in memory (no migration). Without a runtime
   it is `disabled`; before a sample, `unknown`. No HTTP reply is `unreachable`; a refusal or failed
   check is `unavailable`; a ready sample older than 5000 ms, or future-dated, is `stale`.
-- Host and disk quantities are `measured` only from a fresh ready sample, else `unknown`.
-  Additive 1.0 `daemonCapacity` carries raw Docker-info totals only when both were measured, else
-  `not_measured`. CPU use and available memory are never measured. Image presence means the pinned
-  digest was verified at agent start (`verifyInstalledImages`); there is no later re-inspection.
+- Host and disk quantities are `measured` only from a fresh ready sample, else `unknown`. Additive 1.0 `daemonCapacity` (raw Docker-info totals when both were measured, else `not_measured`) brings `poolLimit` (totals minus control reserve and headroom; `pool.limit`, informational, never admission or a settings limit) and `hostUsage`: a procfs read (`observation/host-usage.ts`) whose CPU count and MemTotal equal Docker info's; CPU use is the busy share since the previous matching read. Otherwise `not_measured`.
+  Image presence means the pinned digest was verified at agent start (`verifyInstalledImages`); no later re-inspection.
 - Pool usage mirrors backend dispatch accounting (charged runs and exports, ≤ 64); agent admission
   stays final. Queue position counts uncancelled queued runs and exports ahead by `queue_order`.
   Holders are named only within the workspace; others are counted. `capacityBlockReason` is individual fit only; null never grants dispatch.
@@ -212,9 +210,9 @@ stopped installation. Operator steps are in the guide.
 
 | Code | Reviewed |
 | --- | --- |
-| `agent/src/admission/` | `bd455a020e45` |
-| `agent/src/observation/` | `2aa2e4b9ea42` |
-| `agent/src/bootstrap/capacity-observation.ts` | `27f2ea73be1f` |
+| `agent/src/admission/` | `4be6ea6f0ff8` |
+| `agent/src/observation/` | `81f032dbe4da` |
+| `agent/src/bootstrap/capacity-observation.ts` | `00e0adf781b6` |
 | `agent/src/timeout/` | `d08c24a94279` |
 | `agent/src/telemetry/` | `adae7a0b7973` |
 | `tools/install/capacity/` | `194ee990a5b7` |

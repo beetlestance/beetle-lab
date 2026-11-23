@@ -13,9 +13,15 @@ export function agentFacts(
   pins: readonly string[],
 ): AgentFacts {
   const daemon = frame.observation.daemonCapacity;
+  const usage = daemon ? frame.observation.hostUsage : undefined;
+  const limit = daemon ? frame.observation.poolLimit : undefined;
   return {
     observedAtMs,
     daemon: daemon ? { cpuMillis: daemon.cpuMillis, memoryBytes: daemon.memoryBytes } : null,
+    ...(usage
+      ? { hostUsage: { cpuUsedMillis: usage.cpuUsedMillis ?? null, memoryAvailableBytes: usage.memoryAvailableBytes } }
+      : {}),
+    ...(limit ? { poolLimit: { cpuMillis: limit.cpuMillis, memoryBytes: limit.memoryBytes } } : {}),
     stagingFreeBytes: frame.observation.freeStagingDiskBytes,
     backendDisk: { totalBytes: disk.total, availableBytes: disk.available },
     engines: frame.engines

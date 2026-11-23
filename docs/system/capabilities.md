@@ -20,7 +20,8 @@ measurements live in [evidence](../evidence/README.md).
 - Configurable run budgets within installed limits and explicit retention controls;
   run pinning protects up to 256 runs per workspace.
 - Read-only installation status (agent reachability, measured host facts, verified image/engine-version
-  metadata, pool usage) and run queue position and capacity or isolation reasons; CPU use and available memory are not measured.
+  metadata, pool usage) and run queue position and capacity or isolation reasons. Host CPU use and available memory
+  are measured from the daemon host's kernel when it matches Docker info, else not measured; the pool the daemon could hold is shown beside the installed pool.
   An engine catalogue (installed k6 and the engines still to come), `/health/ready`, and a read-only upgrade status.
 - Cold backup and fresh read-only historical restoration. Offline forward upgrade with
   a sealed backup and rollback until activation; the app explains the pause (`upgrade_pending`) and shows
@@ -40,4 +41,4 @@ The Docker host trust boundary is recorded in
 
 | Code | Reviewed |
 | --- | --- |
-| `contracts/api/v2/` | `eeb1ae086dfe` |
+| `contracts/api/v2/` | `f676b00d596b` |

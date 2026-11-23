@@ -70,6 +70,11 @@ This operation does not enlarge the pool, the host VM, the control containers or
 their reserves. Workspace overrides stay in force, so choose a 1 GiB run budget in
 any workspace that overrides the default.
 
+The execution pool (CPU and memory for runs) is fixed by the installed agent
+configuration. Installation status shows the largest pool the Docker daemon could
+hold after the control reserve and headroom, as `pool.limit`. It is a measurement
+to guide reinstall choices; the app cannot raise the installed pool.
+
 Success means the new configuration is committed. After the restart, check that
 the agent is ready: it installs the new policy and takes fresh measurements before
 admitting runs.

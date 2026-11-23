@@ -119,6 +119,16 @@
       "required": ["used", "runs", "exports", "configured", "effective"],
       "additionalProperties": false
     },
+    "PoolLimit": {
+      "type": "object",
+      "description": "Additive. The largest CPU and memory pool the agent's Docker daemon could hold after the control reserve and headroom. Informational: the installed pool (poolCpuMillis, poolMemoryBytes) stays the admission limit and settings cannot exceed it.",
+      "properties": {
+        "cpuMillis": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/StatusQuantity" },
+        "memoryBytes": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/StatusQuantity" }
+      },
+      "required": ["cpuMillis", "memoryBytes"],
+      "additionalProperties": false
+    },
     "PoolUsage": {
       "type": "object",
       "properties": {
@@ -132,7 +142,8 @@
           "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/OptionalPositive"
         },
         "queuedRuns": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
-        "queuedExports": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" }
+        "queuedExports": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
+        "limit": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/PoolLimit" }
       },
       "required": [
         "slots",

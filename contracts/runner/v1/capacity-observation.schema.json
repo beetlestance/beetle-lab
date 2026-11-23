@@ -30,6 +30,26 @@
       "required": ["cpuMillis", "memoryBytes"],
       "additionalProperties": false
     },
+    "hostUsage": {
+      "description": "Additive 1.0: daemon-host use read from the kernel only when its CPU count and total memory equal daemonCapacity. cpuUsedMillis is the busy share since the previous matching read, absent on the first.",
+      "type": "object",
+      "properties": {
+        "cpuUsedMillis": { "type": "integer", "minimum": 0, "maximum": 35184372088831 },
+        "memoryAvailableBytes": { "type": "integer", "minimum": 0, "maximum": 35184372088831 }
+      },
+      "required": ["memoryAvailableBytes"],
+      "additionalProperties": false
+    },
+    "poolLimit": {
+      "description": "Additive 1.0: the largest CPU and memory pool this daemon could hold, daemonCapacity minus the configured control reserve and headroom. Informational; the configured pool stays the admission authority.",
+      "type": "object",
+      "properties": {
+        "cpuMillis": { "type": "integer", "minimum": 0, "maximum": 35184372088831 },
+        "memoryBytes": { "type": "integer", "minimum": 0, "maximum": 35184372088831 }
+      },
+      "required": ["cpuMillis", "memoryBytes"],
+      "additionalProperties": false
+    },
     "physicalPidCapacity": { "type": "null" },
     "runtimeControls": {
       "type": "array",
@@ -119,6 +139,7 @@
     "guards",
     "requiredSensors"
   ],
+  "dependentRequired": { "hostUsage": ["daemonCapacity"], "poolLimit": ["daemonCapacity"] },
   "additionalProperties": false,
   "$defs": {
     "milliseconds": { "type": "integer", "minimum": 0, "maximum": 8640000000000000 },

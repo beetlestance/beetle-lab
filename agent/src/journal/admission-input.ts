@@ -108,6 +108,16 @@ function observation(value: RuntimeObservation): void {
   idleObservation(value);
   thermalObservation(value);
   guardObservation(value);
+  hostUsageObservation(value);
+}
+function hostUsageObservation(value: RuntimeObservation): void {
+  if (value.hostUsage === undefined) return;
+  const usage = value.hostUsage;
+  requireValid(value.status === 'known' && usage && typeof usage === 'object');
+  requireValid(Object.keys(usage).every((key) => key === 'cpuUsedMillis' || key === 'memoryAvailableBytes'));
+  requireValid(integer(usage.memoryAvailableBytes) && usage.memoryAvailableBytes <= value.capacity.memoryBytes);
+  if (usage.cpuUsedMillis !== undefined)
+    requireValid(integer(usage.cpuUsedMillis) && usage.cpuUsedMillis <= value.capacity.cpuMillis);
 }
 function provenance(value: RuntimeObservation): void {
   const sources = value.capacityProvenance;

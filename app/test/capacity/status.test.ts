@@ -25,6 +25,8 @@ describe('agent status recording from the capacity source', () => {
   it('records measured facts only from a fully checked frame, with daemon totals only when published', async () => {
     const { f, source, outcomes } = await recorded((f) => {
       f.state.frame.observation.daemonCapacity = { cpuMillis: 8000, memoryBytes: 16384 };
+      f.state.frame.observation.hostUsage = { memoryAvailableBytes: 4096 };
+      f.state.frame.observation.poolLimit = { cpuMillis: 7000, memoryBytes: 12288 };
     });
     try {
       expect(await source.sample()).not.toBeNull();
@@ -35,6 +37,8 @@ describe('agent status recording from the capacity source', () => {
       expect(ready.facts).toMatchObject({
         observedAtMs: 10000,
         daemon: { cpuMillis: 8000, memoryBytes: 16384 },
+        hostUsage: { cpuUsedMillis: null, memoryAvailableBytes: 4096 },
+        poolLimit: { cpuMillis: 7000, memoryBytes: 12288 },
         stagingFreeBytes: 1,
         imageDigests: [`sha256:${'d'.repeat(64)}`],
       });
@@ -51,6 +55,7 @@ describe('agent status recording from the capacity source', () => {
       await source.sample();
       const second = outcomes.at(-1);
       expect(second?.kind === 'ready' ? second.facts.daemon : 'missing').toBeNull();
+      expect(second?.kind === 'ready' ? second.facts.hostUsage : 'missing').toBeUndefined();
     } finally {
       await source.close();
       await f.cleanup();

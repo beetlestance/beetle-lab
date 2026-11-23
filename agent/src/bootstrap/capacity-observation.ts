@@ -43,7 +43,7 @@ export function capacityObservation(
     provenance: { ...raw.capacityProvenance },
     diskSource: raw.diskSource,
     freeStagingDiskBytes: raw.freeDiskBytes,
-    ...daemonCapacity(raw),
+    ...daemonCapacity(raw, configuration),
     physicalPidCapacity: raw.physicalPidCapacity,
     runtimeControls: raw.controls.filter((control) => ['cpu', 'memory', 'pids'].includes(control)),
     guards: { source: guards.source, observedAtMs: guards.observedAt, controls: [...guards.controls] },
@@ -68,13 +68,19 @@ export function capacityObservation(
   if (!checked.ok) unavailable();
   return checked.value;
 }
-/** Additive 1.0 field: raw daemon/VM totals only when Docker info measured both. */
-function daemonCapacity(raw: PublishedObservation['observation']) {
+/** Additive 1.0 fields, only when Docker info measured both totals: the totals, the pool they could hold, host use. */
+function daemonCapacity(raw: PublishedObservation['observation'], configuration: PoolConfiguration) {
   const measured =
     raw.capacityProvenance.cpuMillis === 'docker-info' && raw.capacityProvenance.memoryBytes === 'docker-info';
-  return measured
-    ? { daemonCapacity: { cpuMillis: raw.capacity.cpuMillis, memoryBytes: raw.capacity.memoryBytes } }
-    : {};
+  if (!measured) return {};
+  const usage = raw.status === 'known' ? raw.hostUsage : undefined;
+  const room = (name: 'cpuMillis' | 'memoryBytes') =>
+    Math.max(0, raw.capacity[name] - configuration.controlReserve[name] - configuration.headroom[name]);
+  return {
+    daemonCapacity: { cpuMillis: raw.capacity.cpuMillis, memoryBytes: raw.capacity.memoryBytes },
+    poolLimit: { cpuMillis: room('cpuMillis'), memoryBytes: room('memoryBytes') },
+    ...(usage ? { hostUsage: { ...usage } } : {}),
+  };
 }
 function sourceGuards(frame: PublishedObservation, expiresAtMs: number, now: number) {
   const raw = frame.observation;

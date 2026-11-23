@@ -1,12 +1,15 @@
 import type { PoolConfiguration, RuntimeObservation } from '../admission/index.js';
 import type { DockerTransport, Operation } from '../backends/docker/index.js';
 import type { VerifiedRoot } from '../staging/index.js';
+import type { HostCounterSource } from './host-usage.js';
 
 export interface ObserverOptions {
   readonly root: VerifiedRoot;
   readonly transport: DockerTransport;
   readonly configuration: Pick<PoolConfiguration, 'pool' | 'controlReserve' | 'headroom'>;
   readonly wallNow?: () => number;
+  /** Kernel counters for host use; absent means host use is never measured. */
+  readonly hostCounters?: HostCounterSource;
 }
 export interface ResourceObserver {
   /** One original at a time. Operational failures return an explicitly unknown sample. */

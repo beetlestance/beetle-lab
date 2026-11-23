@@ -55,6 +55,8 @@ export interface RuntimeObservation {
   guards?: { source: 'supervisor'; observedAt: number; controls: ('timeout' | 'output')[] };
   idle?: { source: string; observedAt: number; value: boolean | null };
   thermal?: { source: string; observedAt: number; celsius: number | null };
+  /** Daemon-host use from procfs, present only when it matched Docker info's totals. */
+  hostUsage?: { cpuUsedMillis?: number; memoryAvailableBytes: number };
 }
 /** Trusted installed-schema/metadata preflight identity, not full engine compilation evidence. */
 export interface ValidationIdentity {

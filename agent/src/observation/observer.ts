@@ -3,8 +3,10 @@ import { encodeJson } from '@beetle/contracts';
 import { addResources, MAX_RESOURCE_VALUE, resourceNames, validResources, zeroResources } from '../admission/index.js';
 import type { Resources, RuntimeObservation } from '../admission/index.js';
 import { daemonResources } from '../backends/docker/index.js';
-import type { DockerReply, Operation } from '../backends/docker/index.js';
+import type { DaemonResources, DockerReply, Operation } from '../backends/docker/index.js';
 import { readRootSpace } from '../staging/index.js';
+import { HostUsageMeter } from './host-usage.js';
+import type { HostUsage } from './host-usage.js';
 import { ObserverError } from './types.js';
 import type { ObserverOptions, ResourceObserver } from './types.js';
 const aborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, 'aborted')!.get!;
@@ -52,8 +54,10 @@ class Observer implements ResourceObserver {
   private closed = false;
   private closing: Promise<void> | undefined;
   private highWater = 0;
+  private readonly host: HostUsageMeter | undefined;
   constructor(private readonly options: ObserverOptions) {
     this.configured = policy(options.configuration);
+    this.host = options.hostCounters ? new HostUsageMeter(options.hostCounters) : undefined;
   }
 
   sample(input: Operation): Promise<RuntimeObservation> {
@@ -109,6 +113,30 @@ class Observer implements ResourceObserver {
       controls: [],
     };
   }
+  private known(
+    observedAt: number,
+    daemon: DaemonResources,
+    freeDiskBytes: number,
+    hostUsage: HostUsage | null | undefined,
+  ): RuntimeObservation {
+    return {
+      ...this.unknown(observedAt),
+      status: 'known',
+      capacity: { ...this.configured, cpuMillis: daemon.cpuMillis, memoryBytes: daemon.memoryBytes },
+      capacityProvenance: {
+        cpuMillis: 'docker-info',
+        memoryBytes: 'docker-info',
+        pids: 'configured-policy',
+        outputBytes: 'configured-policy',
+        stagingBytes: 'configured-policy',
+      },
+      diskSource: 'statfs',
+      daemonId: daemon.daemonId,
+      freeDiskBytes,
+      controls: ['cpu', 'memory', 'pids'],
+      ...(hostUsage ? { hostUsage } : {}),
+    };
+  }
   private async run(operation: Operation, abort: AbortController): Promise<RuntimeObservation> {
     const signal = operation.signal ? AbortSignal.any([operation.signal, abort.signal]) : abort.signal;
     const timer = setTimeout(() => abort.abort(), Math.max(0, operation.deadline - performance.now()));
@@ -134,26 +162,13 @@ class Observer implements ResourceObserver {
       const info = await request('/v1.47/info');
       const daemon = daemonResources(version, info, space.value.expectedDaemonId);
       if (!daemon.ok) throw new Error();
+      const hostUsage = await this.host?.measure(daemon.value, signal);
+      check();
       const endedAt = wall((this.options.wallNow ?? Date.now)());
       if (endedAt < this.highWater) throw new Error();
       this.highWater = endedAt;
       check();
-      return {
-        ...this.unknown(observedAt),
-        status: 'known',
-        capacity: { ...this.configured, cpuMillis: daemon.value.cpuMillis, memoryBytes: daemon.value.memoryBytes },
-        capacityProvenance: {
-          cpuMillis: 'docker-info',
-          memoryBytes: 'docker-info',
-          pids: 'configured-policy',
-          outputBytes: 'configured-policy',
-          stagingBytes: 'configured-policy',
-        },
-        diskSource: 'statfs',
-        daemonId: daemon.value.daemonId,
-        freeDiskBytes: space.value.availableBytes,
-        controls: ['cpu', 'memory', 'pids'],
-      };
+      return this.known(observedAt, daemon.value, space.value.availableBytes, hostUsage);
     } catch {
       return this.unknown(observedAt);
     } finally {

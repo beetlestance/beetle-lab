@@ -14,6 +14,10 @@ export interface AgentFacts {
   readonly observedAtMs: number;
   /** Raw Docker daemon/VM totals; null when the agent did not publish them. */
   readonly daemon: { readonly cpuMillis: number; readonly memoryBytes: number } | null;
+  /** Daemon-host use the agent read from the kernel; absent when it did not publish it. */
+  readonly hostUsage?: { readonly cpuUsedMillis: number | null; readonly memoryAvailableBytes: number };
+  /** Daemon totals minus the agent's control reserve and headroom; informational, never admission. */
+  readonly poolLimit?: { readonly cpuMillis: number; readonly memoryBytes: number };
   readonly stagingFreeBytes: number;
   readonly backendDisk: { readonly totalBytes: number; readonly availableBytes: number };
   /** Image digests the agent reported for the configured pins in that frame. */

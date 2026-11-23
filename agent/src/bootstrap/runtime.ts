@@ -28,6 +28,7 @@ import { createTimeoutGuard, type TimeoutGuard } from '../timeout/index.js';
 import {
   createObservationPublisher,
   createResourceObserver,
+  procfsCounters,
   type ObservationPublisher,
   type ResourceObserver,
 } from '../observation/index.js';
@@ -228,7 +229,12 @@ class RuntimeOwner {
       installation: this.installation,
     });
     if (mode === 'reconcile') return;
-    this.observer = createResourceObserver({ root, transport: options.transport, configuration });
+    this.observer = createResourceObserver({
+      root,
+      transport: options.transport,
+      configuration,
+      hostCounters: procfsCounters(),
+    });
     const view = new CapabilityView({
       configuration,
       catalog: options.catalog,

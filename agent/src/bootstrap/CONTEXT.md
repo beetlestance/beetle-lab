@@ -8,9 +8,9 @@ One output source reader binds the same Journal to the native range owner and is
 passed to the HTTP adapter through its outputs option. No second pool or loop is
 created; HTTP routes and backend publication require their own integration evidence.
 
-capabilities.ts keeps one informational actual observation, clipped by configured
-policy and reserve/headroom. This is not admission authority or a reservation.
-capacity-observation.ts adds optional 1.0 daemonCapacity (raw Docker-info totals) only when both were measured.
+capabilities.ts keeps one informational observation clipped by policy and reserve/headroom
+(not admission authority). capacity-observation.ts adds optional 1.0 daemonCapacity (raw Docker-info
+totals) only when both were measured, with informational poolLimit and the sample's hostUsage.
 
 Startup aborts fence continuations after originals settle. Shutdown starts intake,
 publication, scheduling, installation and staging drains independently, then guard
@@ -18,8 +18,8 @@ and observer closes. Journal closes only after all cleanup succeeds. Failure ret
 the process owner/journal; another runtime cannot hide uncertain ownership.
 Executable still owns listening and transport lifetime; no artifact deletion ACK.
 
-Contract: docs/system/contracts/execution-protocol.md.
-Checks: npx --no-install vitest run agent/test/bootstrap --maxWorkers=1; eslint the same paths.
+Contract: docs/system/contracts/execution-protocol.md. Checks: npx --no-install vitest run
+agent/test/bootstrap --maxWorkers=1; eslint the same paths.
 
 Installed live approval selects k6 only from validated catalogue configuration
 and an opted-in profile with the assigned mailbox mount. It shares producer
