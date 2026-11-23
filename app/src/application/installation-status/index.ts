@@ -36,8 +36,28 @@ function host(facts: AgentFacts | null): InstallationStatus['host'] {
     source: 'docker-daemon',
     cpuCores: daemon ? measured(Math.floor(daemon.cpuMillis / 1000)) : absent,
     memoryTotalBytes: daemon ? measured(daemon.memoryBytes) : absent,
-    cpuUsedMillis: notMeasured,
-    memoryAvailableBytes: notMeasured,
+    ...hostUse(facts),
+  };
+}
+/** What the daemon could hold; unmeasured leaves the installed pool as the only limit. */
+function poolLimit(facts: AgentFacts | null): NonNullable<InstallationStatus['pool']['limit']> {
+  const limit = facts?.daemon ? facts.poolLimit : undefined;
+  const absent = facts === null ? unknown : notMeasured;
+  return limit
+    ? { cpuMillis: measured(limit.cpuMillis), memoryBytes: measured(limit.memoryBytes) }
+    : { cpuMillis: absent, memoryBytes: absent };
+}
+/** Use is measured only beside measured totals and never exceeds them. */
+function hostUse(facts: AgentFacts | null): Pick<InstallationStatus['host'], 'cpuUsedMillis' | 'memoryAvailableBytes'> {
+  const absent = facts === null ? unknown : notMeasured;
+  const daemon = facts?.daemon;
+  const usage = daemon ? facts.hostUsage : undefined;
+  if (!daemon || !usage) return { cpuUsedMillis: absent, memoryAvailableBytes: absent };
+  const cpu = usage.cpuUsedMillis;
+  return {
+    cpuUsedMillis: cpu !== null && cpu <= daemon.cpuMillis ? measured(cpu) : notMeasured,
+    memoryAvailableBytes:
+      usage.memoryAvailableBytes <= daemon.memoryBytes ? measured(usage.memoryAvailableBytes) : notMeasured,
   };
 }
 function disk(facts: AgentFacts | null, usage: PoolUsageFacts): InstallationStatus['disk'] {
@@ -83,7 +103,7 @@ export async function getInstallationStatus(input: InstallationStatusInput): Pro
     host: host(facts),
     disk: disk(facts, usage),
     engines,
-    pool: usage.pool,
+    pool: { ...usage.pool, limit: poolLimit(facts) },
   });
 }
 /** Scoped queue view: names only same-workspace holders; other workspaces are a count. */

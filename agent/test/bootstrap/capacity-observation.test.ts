@@ -96,3 +96,23 @@ it('publishes raw daemon totals only when Docker info measured both, never from 
   const view = new CapabilityView({ ...f.options, published: () => partial });
   expect((await view.capabilities()).observation.daemonCapacity).toBeUndefined();
 });
+
+it('publishes host use only beside measured daemon totals from a known sample', async () => {
+  const f = await fixture();
+  const frame = f.publisher.snapshot();
+  if (!frame) throw new Error('Missing fixture frame');
+  const hostUsage = { cpuUsedMillis: 2500, memoryAvailableBytes: 2 ** 30 };
+  const measured = { ...frame, observation: { ...frame.observation, status: 'known' as const, hostUsage,
+    capacity: { ...frame.observation.capacity, cpuMillis: 8000, memoryBytes: 16 * 2 ** 30 },
+    capacityProvenance: { ...frame.observation.capacityProvenance, cpuMillis: 'docker-info' as const, memoryBytes: 'docker-info' as const } } };
+  const response = await new CapabilityView({ ...f.options, published: () => measured }).capabilities();
+  expect(validate('Capabilities', response).ok).toBe(true);
+  expect(response.observation.hostUsage).toEqual(hostUsage);
+  const overhead = (name: 'cpuMillis' | 'memoryBytes') => f.config.controlReserve[name] + f.config.headroom[name];
+  expect(response.observation.poolLimit).toEqual({ cpuMillis: Math.max(0, 8000 - overhead('cpuMillis')),
+    memoryBytes: Math.max(0, 16 * 2 ** 30 - overhead('memoryBytes')) });
+  const synthetic = { ...frame, observation: { ...frame.observation, hostUsage } };
+  const plain = (await new CapabilityView({ ...f.options, published: () => synthetic }).capabilities()).observation;
+  expect(plain.hostUsage).toBeUndefined();
+  expect(plain.poolLimit).toBeUndefined();
+});

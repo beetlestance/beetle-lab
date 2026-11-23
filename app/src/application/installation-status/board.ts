@@ -31,6 +31,8 @@ function freezeFacts(facts: AgentFacts): AgentFacts {
   return Object.freeze({
     ...facts,
     daemon: facts.daemon ? Object.freeze({ ...facts.daemon }) : null,
+    ...(facts.hostUsage === undefined ? {} : { hostUsage: Object.freeze({ ...facts.hostUsage }) }),
+    ...(facts.poolLimit === undefined ? {} : { poolLimit: Object.freeze({ ...facts.poolLimit }) }),
     backendDisk: Object.freeze({ ...facts.backendDisk }),
     imageDigests: Object.freeze([...facts.imageDigests]),
     ...(facts.engines === undefined

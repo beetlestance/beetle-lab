@@ -67,7 +67,8 @@ it('reports disabled without an agent runtime and unknown before the first sampl
   const disabled = await status(null, 1000);
   expect(disabled.agent).toEqual({ state: 'disabled', lastSeenAt: null, checkedAt: null });
   expect(disabled.engines).toEqual([]);
-  expect(disabled.pool).toEqual(usage.pool);
+  const unknownQuantity = { status: 'unknown', value: null };
+  expect(disabled.pool).toEqual({ ...usage.pool, limit: { cpuMillis: unknownQuantity, memoryBytes: unknownQuantity } });
   const unknown = await status(new AgentStatusBoard(pins), 1000);
   expect(unknown.agent.state).toBe('unknown');
   expect(unknown.host.cpuCores).toEqual({ status: 'unknown', value: null });
@@ -101,6 +102,27 @@ it('reports ready measured facts with per-field provenance and image presence fr
   board.record({ kind: 'ready', checkedAtMs: 2000, facts: facts(2000, null) });
   const synthetic = await status(board, 2000);
   expect(synthetic.host.cpuCores).toEqual({ status: 'not_measured', value: null });
+});
+
+it('reports host use only beside measured daemon totals and never above them', async () => {
+  const board = new AgentStatusBoard(pins);
+  const measuredUse = { ...facts(1000), hostUsage: { cpuUsedMillis: 5100, memoryAvailableBytes: 4096 },
+    poolLimit: { cpuMillis: 7000, memoryBytes: 12288 } };
+  board.record({ kind: 'ready', checkedAtMs: 1000, facts: measuredUse });
+  const ready = await status(board, 1500);
+  expect(ready.pool.limit).toEqual({ cpuMillis: { status: 'measured', value: 7000 }, memoryBytes: { status: 'measured', value: 12288 } });
+  expect(ready.pool.poolMemoryBytes).toBe(usage.pool.poolMemoryBytes);
+  expect(ready.host.cpuUsedMillis).toEqual({ status: 'measured', value: 5100 });
+  expect(ready.host.memoryAvailableBytes).toEqual({ status: 'measured', value: 4096 });
+  board.record({ kind: 'ready', checkedAtMs: 2000, facts: { ...facts(2000), hostUsage: { cpuUsedMillis: null, memoryAvailableBytes: 99999 } } });
+  const first = await status(board, 2000);
+  expect(first.pool.limit?.cpuMillis).toEqual({ status: 'not_measured', value: null });
+  expect(first.host.cpuUsedMillis).toEqual({ status: 'not_measured', value: null });
+  expect(first.host.memoryAvailableBytes).toEqual({ status: 'not_measured', value: null });
+  board.record({ kind: 'ready', checkedAtMs: 3000, facts: { ...facts(3000, null), hostUsage: { cpuUsedMillis: 1, memoryAvailableBytes: 1 } } });
+  expect((await status(board, 3000)).host.memoryAvailableBytes).toEqual({ status: 'not_measured', value: null });
+  board.record({ kind: 'unreachable', checkedAtMs: 3100 });
+  expect((await status(board, 3200)).host.cpuUsedMillis).toEqual({ status: 'unknown', value: null });
 });
 
 it('reports unreachable and unavailable failures while keeping the last-seen timestamp but no stale facts', async () => {

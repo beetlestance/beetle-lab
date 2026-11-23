@@ -212,7 +212,7 @@ use published inputs rather than inline configuration.
 
 | Code | Reviewed |
 | --- | --- |
-| `app/src/ports/inputs.ts` | `7d3f925424a0` |
+| `app/src/ports/inputs.ts` | `bbd3b378e8d3` |
 | `app/src/application/inputs/` | `f49feac59a9b` |
 | `app/src/adapters/inbound/http/inputs/` | `6bb4f71cd9d0` |
 | `contracts/src/api/input-content.ts` | `b62f8df109dd` |

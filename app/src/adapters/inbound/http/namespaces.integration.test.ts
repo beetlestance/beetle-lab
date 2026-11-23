@@ -209,3 +209,19 @@ it('checks patch collisions transactionally but replays an acknowledged intent b
   expect(await f.metadata.get({ kind: 'folder', scope: a.scope, id: a.id })).toMatchObject({ name: 'Moved', version: 3 });
   expect(await f.metadata.get({ kind: 'folder', scope: b.scope, id: b.id })).toMatchObject({ name: 'B', version: 1 });
 });
+
+it('names the colliding workspace field on create and rename instead of a bare conflict', async () => {
+  const { server, org, workspace } = await setup();
+  const team = await org('Collision team', 'collision-team');
+  await workspace(team.id, 'Service');
+  const other = await workspace(team.id, 'Other');
+  const scope = { kind: 'organization', organizationId: team.id };
+  const created = await server.inject({ method: 'POST', url: `/api/v2/organizations/${team.id}/workspaces`, headers: auth,
+    payload: { scope, requestId: requestId(), name: 'ＳＥＲＶＩＣＥ' } });
+  expect(created.statusCode).toBe(409);
+  expect(created.json()).toMatchObject({ code: 'conflict', fields: [{ path: '/name', code: 'conflict' }] });
+  const renamed = await server.inject({ method: 'PATCH', url: `/api/v2/organizations/${team.id}/workspaces/${other.id}`, headers: auth,
+    payload: { scope, requestId: requestId(), expectedVersion: other.version, name: 'service' } });
+  expect(renamed.statusCode).toBe(409);
+  expect(renamed.json()).toMatchObject({ code: 'conflict', fields: [{ path: '/name', code: 'conflict' }] });
+});

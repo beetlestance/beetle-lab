@@ -26,7 +26,7 @@ carry a shell command, host path, mount option, environment map or Docker flag.
   authoritative over generated TypeScript. Routes: `http-operations.json`.
 - Only protocol `1.0` exists; an unsupported major version or unknown required
   capability fails before launch. Extensions are additive, such as optional
-  `CapacityObservation.daemonCapacity` ([resources](resources.md#installation-status-read)).
+  `CapacityObservation.daemonCapacity`, `poolLimit` and `hostUsage` ([resources](resources.md#installation-status-read)).
 - Every routed message except Capabilities carries organisation and workspace IDs.
   Capabilities is the installation-wide, unscoped exception.
 - Offer is bounded at 2 MiB, its `config` independently at 1 MiB, both measured in
@@ -212,7 +212,7 @@ Container removal requires a stopped, sealed and application-acknowledged attemp
 
 | Code | Reviewed |
 | --- | --- |
-| `contracts/runner/v1/` | `483deb2235be` |
+| `contracts/runner/v1/` | `2ec0ece86020` |
 | `agent/src/transport/` | `87bda8d9d226` |
 | `agent/src/journal/projection.ts` | `7c77ac77f06a` |
 | `agent/src/controller/` | `230594aa2b66` |

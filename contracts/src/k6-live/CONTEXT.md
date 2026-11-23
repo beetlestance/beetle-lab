@@ -4,7 +4,9 @@ policy after validating immutable configuration. Generic agents consume approval
 not a k6 compiler. This module is for Node wrapper/control services, NOT k6-native.
 Reuse pure k6 catalogue; select <=20 eligible execute/engine descriptors: duration and
 failed for the first K6_LIVE_ENDPOINT_ROWS (6) requests, then a virtual pooled check
-rate when execute assertions exist, priority metrics and remaining rows. Prepare/control
+rate when execute assertions exist, priority metrics and remaining rows. Over 6 requests,
+virtual run totals (K6_LIVE_REQUESTS counter, K6_LIVE_FAILED rate) follow the rows and
+per-request priority series are skipped. Prepare/control
 stay excluded; excludedSeries counts only omitted native series. Subset/scope outputs are detached and frozen.
 Assignment uses canonical scope/generation, original intent and exact runtime spec
 digests with injected SHA256 and a v1 purpose. Format a custom assigned UUID;

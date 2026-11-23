@@ -45,3 +45,18 @@ it('accepts the additive 1.0 daemonCapacity field only as a closed pair of posit
     expect(validate('CapacityObservation', { ...value, daemonCapacity }).ok, JSON.stringify(daemonCapacity)).toBe(false);
   }
 });
+
+it('accepts additive host use only beside daemonCapacity, with optional CPU use and required available memory', async () => {
+  const checked = validate('CapacityObservation', await fixture('valid/capacity-observation.json'));
+  if (!checked.ok) throw new Error('Invalid fixture');
+  const value = { ...checked.value, daemonCapacity: { cpuMillis: 8000, memoryBytes: 17179869184 } };
+  expect(validate('CapacityObservation', { ...value, hostUsage: { cpuUsedMillis: 2500, memoryAvailableBytes: 1024 } }).ok).toBe(true);
+  expect(validate('CapacityObservation', { ...value, hostUsage: { memoryAvailableBytes: 0 } }).ok).toBe(true);
+  const { daemonCapacity: _omitted, ...withoutDaemon } = value;
+  void _omitted;
+  expect(validate('CapacityObservation', { ...withoutDaemon, hostUsage: { memoryAvailableBytes: 1 } }).ok).toBe(false);
+  for (const hostUsage of [null, {}, { cpuUsedMillis: 1 }, { memoryAvailableBytes: -1 }, { memoryAvailableBytes: 1.5 },
+    { memoryAvailableBytes: 1, swapBytes: 1 }]) {
+    expect(validate('CapacityObservation', { ...value, hostUsage }).ok, JSON.stringify(hostUsage)).toBe(false);
+  }
+});

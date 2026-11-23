@@ -46,7 +46,13 @@ export interface ApiErrorOptions {
   /** Closed field categories supplied by trusted composition, never raw paths or values. */
   fieldIssue?: (
     error: unknown,
-  ) => 'folder_name_conflict' | 'folder_depth' | 'suite_name_conflict' | 'organization_slug_conflict' | undefined;
+  ) =>
+    | 'folder_name_conflict'
+    | 'folder_depth'
+    | 'suite_name_conflict'
+    | 'organization_slug_conflict'
+    | 'workspace_name_conflict'
+    | undefined;
 }
 type Reason = NonNullable<ApiError['reason']>;
 const reasons: readonly Reason[] = ['active', 'pinned', 'pin_limit', 'cleanup_in_progress'];
@@ -141,6 +147,7 @@ const fieldIssues = {
   suite_name_conflict: { code: 'conflict', field: { path: '/metadata/name', code: 'conflict' } },
   folder_name_conflict: { code: 'conflict', field: { path: '/name', code: 'conflict' } },
   organization_slug_conflict: { code: 'conflict', field: { path: '/slug', code: 'conflict' } },
+  workspace_name_conflict: { code: 'conflict', field: { path: '/name', code: 'conflict' } },
   folder_depth: { code: 'invalid_value', field: { path: '/parentFolderId', code: 'range' } },
 } as const;
 function fieldErrors(error: unknown, code: Code, describe: ApiErrorOptions['fieldIssue']): ApiError['fields'] {

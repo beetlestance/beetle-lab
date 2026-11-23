@@ -84,6 +84,11 @@ export class Namespaces {
   }
   private workspace(command: NamespaceCommand, entity: NamespaceEntity, folded: string, root?: Folder): void {
     requireRule('rootFolderId' in entity);
+    // Retired workspaces hold a sentinel folded name, so only active names collide; UNIQUE stays the final guard.
+    const taken = this.db
+      .prepare('SELECT 1 FROM workspaces WHERE organization_id=? AND folded_name=? AND id<>? LIMIT 1')
+      .get(lower(entity.scope.organizationId), folded, lower(entity.id));
+    if (taken) throw new StorageError('workspace_name_conflict');
     if (command.kind === 'createWorkspace') {
       this.db
         .prepare(

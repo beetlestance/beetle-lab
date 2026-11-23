@@ -122,6 +122,7 @@ export const STORAGE_ERROR_CODES = Object.freeze([
   'cleanup_in_progress',
   'folder_name_conflict',
   'organization_slug_conflict',
+  'workspace_name_conflict',
   'suite_name_conflict',
   'folder_depth',
 ] as const);

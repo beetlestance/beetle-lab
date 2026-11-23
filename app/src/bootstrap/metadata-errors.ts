@@ -24,6 +24,7 @@ const codes = {
   cleanup_in_progress: 'conflict',
   folder_name_conflict: 'conflict',
   organization_slug_conflict: 'conflict',
+  workspace_name_conflict: 'conflict',
   suite_name_conflict: 'conflict',
   folder_depth: 'invalid_value',
 } as const satisfies Record<ErrorCode, ApiError['code']>;
@@ -56,5 +57,6 @@ const fieldIssues = [
   'folder_depth',
   'suite_name_conflict',
   'organization_slug_conflict',
+  'workspace_name_conflict',
 ] as const;
 type FieldIssue = (typeof fieldIssues)[number];
