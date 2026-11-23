@@ -7,6 +7,7 @@ import { LoadShape } from './LoadShape.js';
 import { clock, planSummary } from './plan.js';
 import type { FriendlyKey } from './budget.js';
 import {
+  budgetError,
   budgetSentence,
   defaultBudget,
   friendly,
@@ -14,7 +15,7 @@ import {
   fromFriendly,
   limitText,
   sourceText,
-  toFriendly,
+  withUnit,
 } from './budget.js';
 
 /** Friendly budget text for this run. Only edited fields are converted back; the rest keep their exact API value. */
@@ -100,21 +101,34 @@ export function BudgetFields({
   change: (key: FriendlyKey, value: string) => void;
 }) {
   const ranges = settings.effective.runDefaults.budget;
+  const errors = budgetErrors(settings, text);
   return (
     <div className="start-run-budget">
       {friendly.map((field) => (
         <TextInput
           key={field.key}
-          label={`${field.label}, up to ${toFriendly(field.key, ranges[field.key].allowedRange.maximum)}${field.unit ? ` ${field.unit}` : ''}`}
+          label={`${field.label}, up to ${withUnit(field.key, ranges[field.key].allowedRange.maximum)}`}
           inputMode="decimal"
           required
           maxLength={16}
           value={text[field.key]}
+          error={errors[field.key] ?? undefined}
           onChange={(event) => change(field.key, event.target.value)}
         />
       ))}
     </div>
   );
+}
+/** Per-field errors for the friendly budget text against the workspace's allowed ranges. */
+export function budgetErrors(
+  settings: WorkspaceSettings,
+  text: Record<FriendlyKey, string>,
+): Record<FriendlyKey, string | null> {
+  const ranges = settings.effective.runDefaults.budget;
+  const result = {} as Record<FriendlyKey, string | null>;
+  for (const field of friendly)
+    result[field.key] = budgetError(field.key, text[field.key], ranges[field.key].allowedRange);
+  return result;
 }
 function lengthText(totalMs: number | null, limitMs: number): string {
   const limit = Number.isSafeInteger(limitMs) && limitMs > 0 ? limitText(limitMs) : null;

@@ -294,12 +294,14 @@ function CurrentDraft({
   return <QueryState query={query}>{() => <p role="status">Preparing draft…</p>}</QueryState>;
 }
 
+/** "Revision 4, saved Nov 14, 11:40 by Meera." as on the Suite / Overview board. */
 function savedFacts(suite: Suite, current: SuiteRevision | null) {
   return current
     ? [
         `Revision ${current.ordinal}`,
-        current.savedAt ? `saved ${when(current.savedAt)}` : null,
-        current.savedBy ? `by ${current.savedBy}` : null,
+        [current.savedAt ? `saved ${when(current.savedAt)}` : null, current.savedBy ? `by ${current.savedBy}` : null]
+          .filter(Boolean)
+          .join(' ') || null,
       ]
         .filter(Boolean)
         .join(', ') + '.'

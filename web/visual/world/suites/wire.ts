@@ -58,10 +58,10 @@ export function runSettings(): Obj {
         engineProfile: { value: 'k6-local', source, allowedValues: ['k6-local'] },
         budget: {
           cpuMillis: leaf(2000, 8000),
-          memoryBytes: leaf(4 * 1024 ** 3, 8 * 1024 ** 3),
+          memoryBytes: leaf(4_000_000_000, 8_000_000_000),
           pids: leaf(512, 4096),
           timeoutMs: leaf(1_800_000, 3_600_000),
-          outputBytes: leaf(2 * 1024 ** 3, 10 * 1024 ** 3),
+          outputBytes: leaf(2_000_000_000, 10_000_000_000),
         },
       },
     },

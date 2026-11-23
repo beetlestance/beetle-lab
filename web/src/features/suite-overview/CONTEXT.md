@@ -6,7 +6,9 @@ come from at most 16 cached getInput reads.
 RecentRuns makes one indexed suite-filtered listRuns read (limit 5). Errors stay unknown
 and nothing polls. StartRun reads workspace settings and submits createRun through
 execution-request and runs/useSubmission. A budget field changes only for this run, and
-untouched fields keep their exact API values. The optional note is captured in the
+untouched fields keep their exact API values. Bytes show in decimal GB, as in Settings;
+a value outside the settings range is flagged on its field ("Over budget…") and Start
+run stays disabled until it fits. The optional note is captured in the
 same createRun body, persisted atomically and frozen during unknown-outcome replay;
 there is no second note mutation. start-run.css owns the 620 px dialog/phone sheet.
 Length, budget and target share one facts list; settings supply real limits.

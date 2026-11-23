@@ -28,12 +28,16 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s-12);
+  /* A field error grows its own cell only; the neighbouring input keeps its height. */
+  align-items: start;
 }
 
 .start-run-dialog {
   align-self: start;
   margin-top: 48px;
   max-width: 620px;
+  /* The 48 px offset plus the backdrop's 16 px padding above and below; the dialog scrolls inside. */
+  max-height: calc(100dvh - 80px);
   gap: 18px;
 }
 .start-run-dialog .dialog-title {
@@ -107,6 +111,7 @@
     align-self: auto;
     margin-top: 0;
     max-width: none;
+    max-height: calc(100dvh - var(--s-20));
   }
 }
 @media (max-width: 560px) {
