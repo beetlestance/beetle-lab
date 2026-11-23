@@ -102,8 +102,12 @@ it.each(['conflict', 'protected_dependency', 'storage_unavailable'] as const)('p
   });
   mount(api.client);
   fireEvent.click(await openDeletion());
-  const alert = await screen.findByRole('alert');
-  expect(alert).toHaveTextContent(apiError(code).message);
+  // A protected dependency is a definitive, quiet refusal: the alert dialog itself carries it, without an error banner.
+  const alert =
+    code === 'protected_dependency'
+      ? await screen.findByRole('alertdialog', { name: 'Synthetic dataset is used by saved revisions' })
+      : await screen.findByRole('alert');
+  if (code !== 'protected_dependency') expect(alert).toHaveTextContent(apiError(code).message);
   expect(screen.queryByText(/Deletion accepted/)).not.toBeInTheDocument();
   expect(screen.queryByText('Deleted. The backend has confirmed absence.')).not.toBeInTheDocument();
   if (code === 'protected_dependency') expect(alert).toHaveTextContent("This file can't be deleted while any revision uses it.");
