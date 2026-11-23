@@ -62,5 +62,5 @@ These proofs do not qualify a newly built frontend image or a native publication
 | `web/src/features/exports/VerifiedDownload.tsx` | `c86f2076e683` |
 | `web/src/lib/response-body.ts` | `253992da68f6` |
 | `web/src/features/exports/ExportDialog.tsx` | `66a89164c07c` |
-| `web/src/features/exports/ExportsTable.tsx` | `72eda4d99db7` |
+| `web/src/features/exports/ExportsTable.tsx` | `28c1109e4241` |
 | `web/src/features/exports/Job.tsx` | `97a3808af9c3` |

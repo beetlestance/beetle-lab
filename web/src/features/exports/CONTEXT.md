@@ -34,8 +34,7 @@ Checks: web/src/features/exports/*.test.tsx.
   One global URL; retirement aborts and revokes. Nothing is read until requested.
 - `ExportsTable.tsx` (`WorkspaceExports`) is the Exports workspace tab, mounted at
   `routes.exports` through the workspace scope route. Suite names come from one page of 100
-  suites; revision ordinals from at most 32 reads. Each row's second line (`rowDetail.ts`)
-  explains queued, cancelled and unknown jobs, else names who saved the revision, its
-  input count and, for a secrets refusal, its secret count; it never names a canceller.
+  suites; revision ordinals from at most 32 reads. Row line 2 (`rowDetail.ts`) explains
+  queued/cancelled/unknown jobs, else the saver, input count or secret count; no canceller.
 - `RunExport.tsx` (result header **Export script…**) posts `createRunExport` once per job,
   follows it and reuses `parts.tsx` with the revision dialog. Checks: `run-export.test.tsx`.
