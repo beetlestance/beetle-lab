@@ -272,3 +272,20 @@ it('does not turn contradictory host measurements into infinity or zero usage',(
  expect(rows[0]).toMatchObject({text:'Not measured',share:null});
  expect(rows[1]).toMatchObject({text:'16 GiB, use not measured',share:null});
 });
+
+it('shows measured host use as share of CPUs and memory used of total, with bars', () => {
+  const checked = validateApi('InstallationStatus', status);
+  if (!checked.ok) throw new Error('Invalid installation status fixture');
+  const value = structuredClone(checked.value);
+  const gib = 1024 ** 3;
+  value.host.cpuUsedMillis = { status: 'measured', value: 4960 };
+  value.host.memoryTotalBytes = { status: 'measured', value: 6 * gib };
+  value.host.memoryAvailableBytes = { status: 'measured', value: Math.round(3.7 * gib) };
+  const [cpu, memory] = gauges(value);
+  expect(cpu).toEqual({ label: 'CPU', text: '62% of 8 CPUs', share: 0.62 });
+  expect(memory).toMatchObject({ label: 'Memory', text: '2.3 of 6 GiB' });
+  expect(memory!.share).toBeCloseTo(2.3 / 6);
+  value.host.cpuUsedMillis = { status: 'unknown', value: null };
+  value.host.memoryAvailableBytes = { status: 'not_measured', value: null };
+  expect(gauges(value).slice(0, 2).map((row) => row.text)).toEqual(['8 CPUs, use not measured', '6 GiB, use not measured']);
+});
