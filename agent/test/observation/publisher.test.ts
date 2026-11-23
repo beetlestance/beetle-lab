@@ -77,6 +77,18 @@ it.each(['reject', 'invalid'] as const)('retains sticky%s journal failure with n
   expect(() => createObservationPublisher(f.options)).toThrow('busy');
 });
 
+it('reports a sticky journal failure to its owner exactly once, and not after close', async () => {
+  const onFailure = vi.fn(() => { throw new Error('owner exits'); }); const failure = new Error('synthetic failure');
+  const f = fixture({ onFailure }); f.admission.mockRejectedValueOnce(failure);
+  f.publisher.start(); await settle(); await f.tick(100);
+  expect(onFailure).toHaveBeenCalledOnce(); expect(onFailure).toHaveBeenCalledWith(failure);
+  expect(f.publisher.status()).toMatchObject({ failed: true, ready: false });
+  const closed = fixture({ onFailure: vi.fn() }); closed.publisher.start(); await settle();
+  closed.admission.mockRejectedValueOnce(new Error('close write')); await expect(closed.publisher.close()).rejects.toMatchObject({ reason: 'cleanup' });
+  expect(closed.options.onFailure).not.toHaveBeenCalled();
+  expect(() => fixture({ onFailure: 'exit' as never })).toThrow('invalid_input');
+});
+
 it('never grants readiness for stored:false known acknowledgements', async () => {
   const f = fixture(); f.admission.mockResolvedValue({ stored: false }); f.publisher.start(); await settle();
   expect(await f.publisher.initial).toEqual({ ready: false }); expect(f.publisher.status().ready).toBe(false);

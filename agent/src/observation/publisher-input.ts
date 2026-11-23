@@ -35,6 +35,11 @@ function clock(value: unknown, fallback: () => number): () => number {
   if (typeof value !== 'function') throw new PublisherError('invalid_input');
   return value as () => number;
 }
+function callback(value: unknown): ((error: unknown) => void) | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'function') throw new PublisherError('invalid_input');
+  return value as (error: unknown) => void;
+}
 export function capture(options: PublisherOptions) {
   const journal = field(options, 'journal') as PublisherOptions['journal'];
   const observer = field(options, 'observer');
@@ -55,6 +60,7 @@ export function capture(options: PublisherOptions) {
     timeout: method<PublisherOptions['timeout']['status']>(timeout, 'status'),
     wall: clock(field(options, 'wallNow'), Date.now),
     mono: clock(field(options, 'monotonicNow'), () => performance.now()),
+    failure: callback(field(options, 'onFailure')),
   };
 }
 export type Captured = ReturnType<typeof capture>;

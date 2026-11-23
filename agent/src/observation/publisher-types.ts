@@ -21,6 +21,8 @@ export interface PublisherOptions {
   readonly ttlMs?: number;
   readonly wallNow?: () => number;
   readonly monotonicNow?: () => number;
+  /** Synchronous, once: a failed observation write fences readiness for the rest of the process. */
+  readonly onFailure?: (error: unknown) => void;
 }
 export interface PublisherStatus {
   readonly ready: boolean;

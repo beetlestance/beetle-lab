@@ -100,8 +100,8 @@ class Publisher implements ObservationPublisher {
       this.submitted = Math.max(this.submitted, observation.observedAt);
       try {
         acknowledgement(await this.ports.admission({ kind: 'observe', observation }));
-      } catch {
-        this.fail();
+      } catch (error) {
+        this.fail(error);
         throw new PublisherError('cleanup');
       }
       owners.delete(this.ports.journal);
@@ -314,15 +314,15 @@ class Publisher implements ObservationPublisher {
         frame.observation.status === 'known' ? publication(frame.observation, frame.wall, this.ports.ttl) : null;
       const stored = acknowledgement(await this.ports.admission({ kind: 'observe', observation: frame.observation }));
       this.committed(frame, stored, view);
-    } catch {
-      this.fail();
+    } catch (error) {
+      this.fail(error);
     }
   }
   private committed(frame: Frame, stored: boolean, view: PublishedObservation | null): void {
     if (this.closed || this.failed || frame.observation.status !== 'known') return;
     if (!this.eligible(frame)) return;
     if (stored && !view) {
-      this.fail();
+      this.fail(new Error('invalid_publication'));
       return;
     }
     this.invalid = !stored;
@@ -346,7 +346,8 @@ class Publisher implements ObservationPublisher {
     }
     return frame.epoch === this.epoch;
   }
-  private fail(): void {
+  private fail(error: unknown): void {
+    const first = !this.failed && !this.closed;
     this.failed = true;
     this.ready = false;
     this.publishedFrame = null;
@@ -355,6 +356,14 @@ class Publisher implements ObservationPublisher {
     clearInterval(this.timer);
     this.resolveInitial({ ready: false });
     this.sample?.abort.abort();
+    // Unreported, this latch left capacity unavailable while the agent still looked healthy.
+    if (first) {
+      try {
+        this.ports.failure?.(error);
+      } catch {
+        // The owner's failure handler must not reopen the fenced publisher.
+      }
+    }
   }
 }
 export function createObservationPublisher(options: PublisherOptions): ObservationPublisher {

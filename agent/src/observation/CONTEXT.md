@@ -11,7 +11,8 @@ owns full journal observation writes; no scheduling or runtime mutation authorit
 One original sample, one original write and one pending frame. Unknown revocation
 is independent of held sampling/writes. Preserve resource timestamps; only a newer
 actual sample can restore readiness. Original monotonic and wall start bound freshness.
-Clock/guard failures revoke; write failures retain ownership and reject close.
+Clock/guard failures revoke; write failures retain ownership and reject close, and report once
+to `onFailure` (bootstrap passes its storage-failure exit, so the container restarts).
 Close fences callbacks, drains originals and publishes final unknown revocation.
 External bootstrap still owns observer/guard/transport/journal shutdown.
 snapshot() exposes one frozen acknowledged frame, original sample wall start and

@@ -45,8 +45,8 @@ closed `admission.reason` enum in `contracts/src/generated/`.
   and reads the staging root with pinned identity before and after a bigint
   `statfs`, then read-only Docker version/info. Failure yields unknown. Close
   aborts and waits for the original sample; it never closes the shared transport.
-- Journal reopen clears observations without changing queued or charged
-  ownership. Process restart cannot inherit guard readiness.
+- Journal reopen clears observations without changing queued or charged ownership. Process restart
+  cannot inherit guard readiness. A sticky observation write failure exits the agent so it restarts.
 
 ## Capacity observation wire
 
@@ -213,7 +213,7 @@ stopped installation. Operator steps are in the guide.
 | Code | Reviewed |
 | --- | --- |
 | `agent/src/admission/` | `bd455a020e45` |
-| `agent/src/observation/` | `79bfff964581` |
+| `agent/src/observation/` | `2aa2e4b9ea42` |
 | `agent/src/bootstrap/capacity-observation.ts` | `27f2ea73be1f` |
 | `agent/src/timeout/` | `d08c24a94279` |
 | `agent/src/telemetry/` | `adae7a0b7973` |

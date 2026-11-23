@@ -240,6 +240,7 @@ class RuntimeOwner {
       observer: this.observer,
       output: this.output,
       timeout: this.timeout,
+      ...(options.onStorageFailure ? { onFailure: options.onStorageFailure } : {}),
     });
     this.scheduler = createScheduler({ journal, installation: this.installation });
     this.createServer(options, journalAuthority, supervisor, gate, view);
