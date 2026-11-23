@@ -1,7 +1,8 @@
 # Workspace overview
 
 Penpot "Overview" (+ Empty, Loading; phone and ultrawide layouts in overview.css).
-One scoped overview GET under the workspace key, manual refresh only, no polling.
+One scoped overview GET under the workspace key per visit, no polling; Refresh only after a failure.
+The summary counts finished runs as the 24-hour window's submissions no longer in progress.
 Errors hide counts and mean unknown, never zero; zero runs shows the empty board.
 Recent labels come from shared first pages; the featured suite has one scoped read
 so its name never depends on a partial list. Historical p95 comes from history summaries; published input count only when the
@@ -11,6 +12,6 @@ stopping on error or terminal state. A failed read hides progress and current fi
 LiveProgress reuses the saved plan, bounded live reader and shared Progress; it keeps
 one window, with explicit missing/stale readings and slowest-endpoint p95 labels.
 Hourly bars use exact server outcome counts and expose the same counts as a table.
-Agent reads `getInstallationStatus`;
+Local agent reads `getInstallationStatus`;
 unmeasured host values say "not measured". format.ts is shared with the
 organization overview and command search. Contract: docs/system/contracts/web-ui.md.

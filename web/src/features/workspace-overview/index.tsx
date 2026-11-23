@@ -1,12 +1,11 @@
 import { useId, useMemo } from 'react';
-import type { ReactNode } from 'react';
 import type { WorkspaceOverview as Snapshot } from '@beetle/contracts/api';
 import { Button } from '../../components/Button.js';
 import { OverviewEmpty } from './OverviewEmpty.js';
 import { OverviewLoading } from './OverviewLoading.js';
 import { ActivityChart } from './ActivityChart.js';
 import { AgentPanel } from './AgentPanel.js';
-import { clockTime, inProgress, plural } from './format.js';
+import { inProgress, plural } from './format.js';
 import { LiveRunCard } from './LiveRunCard.js';
 import { OverviewArt } from './OverviewArt.js';
 import { RecentRuns } from './RecentRuns.js';
@@ -17,9 +16,9 @@ import './states.css';
 type Props = { organizationId: string; workspaceId: string; workspaceName: string };
 
 /**
- * Penpot "Overview" (+ Empty, Loading). The snapshot is one scoped GET with
- * manual refresh only; suite names, p95, start time and the input count come
- * from shared first pages and stay unknown when those reads fail.
+ * Penpot "Overview" (+ Empty, Loading). The snapshot is one scoped GET per visit,
+ * with an explicit refresh only after a failure; suite names, p95, start time and the
+ * input count come from shared first pages and stay unknown when those reads fail.
  */
 export function WorkspaceOverview({ organizationId, workspaceId, workspaceName }: Props) {
   const query = useWorkspaceOverview(organizationId, workspaceId);
@@ -38,20 +37,6 @@ export function WorkspaceOverview({ organizationId, workspaceId, workspaceName }
       </div>
     );
   const snapshot = query.data;
-  // A span, not a <p>: the empty state wraps its note in a paragraph already.
-  const refresh = (
-    <span className="overview-snapshot">
-      As of <time dateTime={snapshot.generatedAt}>{clockTime(snapshot.generatedAt)}</time>.{' '}
-      <button
-        type="button"
-        className="overview-refresh"
-        disabled={query.isFetching}
-        onClick={() => void query.refetch({ cancelRefetch: false })}
-      >
-        Refresh overview
-      </button>
-    </span>
-  );
   if (snapshot.counts.runs === 0)
     return <OverviewEmpty organizationId={organizationId} workspaceId={workspaceId} workspaceName={workspaceName} />;
   return (
@@ -60,18 +45,30 @@ export function WorkspaceOverview({ organizationId, workspaceId, workspaceName }
       workspaceId={workspaceId}
       workspaceName={workspaceName}
       snapshot={snapshot}
-      refresh={refresh}
     />
   );
 }
 
-function Overview({
-  organizationId,
-  workspaceId,
-  workspaceName,
-  snapshot,
-  refresh,
-}: Props & { snapshot: Snapshot; refresh: ReactNode }) {
+/**
+ * "8 runs finished in the last 24 hours, 1 failed a threshold. 5 suites, 4 input files ready."
+ * Finished runs are the window's submissions whose current outcome is no longer in progress,
+ * from the same exact hourly counts as the chart.
+ */
+export function overviewFacts(snapshot: Snapshot, inputs: number | null): string {
+  const c = snapshot.counts;
+  const finished = snapshot.activity.reduce(
+    (sum, bucket) => sum + bucket.outcomes.passed + bucket.outcomes.failed + bucket.outcomes.other,
+    0,
+  );
+  const failed = c.failed24h === 0 ? 'none failed' : `${c.failed24h.toLocaleString()} failed a threshold`;
+  const runs =
+    finished === 0
+      ? 'No runs finished in the last 24 hours.'
+      : `${plural(finished, 'run')} finished in the last 24 hours, ${failed}.`;
+  return `${runs} ${plural(c.suites, 'suite')}${inputs === null ? '' : `, ${plural(inputs, 'input file')} ready`}.`;
+}
+
+function Overview({ organizationId, workspaceId, workspaceName, snapshot }: Props & { snapshot: Snapshot }) {
   const heading = useId();
   const suites = useSuitesFirstPage(organizationId, workspaceId);
   const runs = useRunsFirstPage(organizationId, workspaceId);
@@ -88,18 +85,13 @@ function Overview({
   const c = snapshot.counts;
   const running = inProgress(c);
   const live = snapshot.active.find((row) => row.state === 'active') ?? snapshot.active[0];
-  const facts =
-    `${plural(c.submitted24h, 'run')} submitted in the last 24 hours, ${c.failed24h.toLocaleString()} failed. ` +
-    `${plural(c.suites, 'suite')}${inputs === null ? '' : `, ${plural(inputs, 'input file')} ready`}.`;
+  const facts = overviewFacts(snapshot, inputs);
   return (
     <section className="overview" aria-labelledby={heading}>
       <div className="overview-hero">
         <div className="overview-hero-text">
           <header className="overview-intro">
-            <div className="overview-eyebrow-line">
-              <p className="overview-eyebrow">{workspaceName}</p>
-              {refresh}
-            </div>
+            <p className="overview-eyebrow">{workspaceName}</p>
             <h1 id={heading}>{running ? `${plural(running, 'run')} in progress` : 'No runs in progress'}</h1>
             <p className="overview-lede">{facts}</p>
           </header>

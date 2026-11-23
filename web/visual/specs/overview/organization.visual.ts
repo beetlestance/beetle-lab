@@ -23,8 +23,8 @@ test('organization-empty: workspaces exist but no runs', async ({ page, api }) =
   organizationWorld(api, { empty: true, items: [workspaces[2]!] });
   await shoot(page, orgUrl, 'organization-empty', {
     ready: async (p) => {
-      await expect(p.getByRole('link', { name: 'Payments' })).toBeVisible();
-      await expect(p.getByText('No runs yet')).toBeVisible();
+      await expect(p.getByRole('heading', { name: 'No runs in Platform team yet' })).toBeVisible();
+      await expect(p.getByRole('link', { name: 'Open Payments' })).toBeVisible();
     },
   });
 });
@@ -43,7 +43,7 @@ test('organization-loading: overview and workspace list pending', async ({ page,
   api.on('getOrganizationOverview', 'pending').on('listWorkspaces', 'pending');
   await shoot(page, orgUrl, 'organization-loading', {
     ready: async (p) => {
-      await expect(p.getByText('Loading organization overview…')).toBeVisible();
+      await expect(p.getByText('Loading organization overview…')).toBeAttached();
       await expect(p.getByText('Loading workspaces…').first()).toBeVisible();
     },
   });
@@ -77,7 +77,7 @@ test('workspaces: the organization workspace directory', async ({ page, api }) =
   const ready = async (p: Page) => {
     await expect(p.getByRole('heading', { name: 'Workspaces', level: 1 })).toBeVisible();
     await expect(p.getByRole('link', { name: 'Payments' })).toBeVisible();
-    await expect(p.getByText('Nothing running').first()).toBeVisible();
+    await expect(p.getByText('Idle').first()).toBeVisible();
   };
   await shoot(page, `${orgUrl}/workspaces`, 'workspaces', { viewports: ['desktop', 'phone'], ready });
   await shoot(page, '/workspaces', 'workspaces-redirect', { viewports: ['desktop', 'phone'], ready });

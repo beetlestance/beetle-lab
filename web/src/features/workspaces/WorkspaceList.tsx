@@ -11,7 +11,12 @@ import { usePage, Pagination } from '../../components/Pagination.js';
 import { QueryState } from '../../components/QueryState.js';
 import { EmptyState, LoadingState } from '../../components/States.js';
 import { Table, Td } from '../../components/Table.js';
-import { useOrganizationOverview, WorkspaceLastRun, WorkspaceNow } from '../organization-overview/index.js';
+import {
+  OrganizationFooter,
+  useOrganizationOverview,
+  WorkspaceLastRun,
+  WorkspaceNow,
+} from '../organization-overview/index.js';
 
 const columns = [
   { key: 'workspace', label: 'Workspace' },
@@ -75,10 +80,10 @@ function WorkspaceRows({
           <th scope="row">
             <Link to={routes.workspace(organizationId, workspace.id)}>{workspace.name}</Link>
           </th>
-          <Td>
+          <Td data-label="Right now">
             <WorkspaceNow snapshot={snapshot} workspaceId={workspace.id} />
           </Td>
-          <Td>
+          <Td data-label="Last run">
             <WorkspaceLastRun snapshot={snapshot} workspaceId={workspace.id} />
           </Td>
           <Td className="organization-row-actions">
@@ -102,16 +107,18 @@ function WorkspaceRows({
 /**
  * Penpot "Organization" workspace table (+ Empty, Loading). Per-workspace suite
  * and 24-hour run counts are not in the organization snapshot, so those columns
- * are left out rather than fanned out per row.
+ * are left out rather than fanned out per row. On the organization page
+ * (`variant="organization"`) the table has no heading row and Organization settings
+ * and Create workspace sit below it, as on the board.
  */
 export function WorkspaceList({
   organizationId,
   organizationName,
-  showHeading = true,
+  variant = 'directory',
 }: {
   organizationId: string;
   organizationName: string;
-  showHeading?: boolean;
+  variant?: 'directory' | 'organization';
 }) {
   const api = useApi();
   const editor = useWorkspaceEditor(organizationId);
@@ -124,12 +131,13 @@ export function WorkspaceList({
   });
   return (
     <section className="organization-workspaces" aria-label="Workspaces">
-      <header className="overview-section-head">
-        {showHeading && <h2>Workspaces</h2>}
-        <Button variant="primary" disabled={editor.busy} onClick={() => editor.edit()}>
-          Create workspace
-        </Button>
-      </header>
+      {variant === 'directory' && (
+        <header className="overview-section-head organization-workspaces-head">
+          <Button variant="primary" disabled={editor.busy} onClick={() => editor.edit()}>
+            Create workspace
+          </Button>
+        </header>
+      )}
       <QueryState query={query} loading={<LoadingState variant="table" rows={3} label="Loading workspaces…" />}>
         {(data) =>
           !data.items.length && !page.cursor ? (
@@ -137,9 +145,16 @@ export function WorkspaceList({
               compact
               title={`No workspaces in ${organizationName} yet`}
               actions={
-                <Link className={buttonClass('secondary', 'sm')} to={routes.organizationSettings(organizationId)}>
-                  Organization settings
-                </Link>
+                <>
+                  {variant === 'organization' && (
+                    <Button variant="primary" size="sm" disabled={editor.busy} onClick={() => editor.edit()}>
+                      Create workspace
+                    </Button>
+                  )}
+                  <Link className={buttonClass('secondary', 'sm')} to={routes.organizationSettings(organizationId)}>
+                    Organization settings
+                  </Link>
+                </>
               }
             >
               A workspace holds one team’s or service’s suites, inputs and runs. Create one to start writing suites.
@@ -148,6 +163,13 @@ export function WorkspaceList({
             <>
               <WorkspaceRows organizationId={organizationId} items={data.items} snapshot={snapshot} {...editor} />
               <Pagination page={page} next={data.nextCursor} />
+              {variant === 'organization' && (
+                <OrganizationFooter organizationId={organizationId}>
+                  <Button variant="text" disabled={editor.busy} onClick={() => editor.edit()}>
+                    Create workspace
+                  </Button>
+                </OrganizationFooter>
+              )}
             </>
           )
         }
