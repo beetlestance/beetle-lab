@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { durationMs, readPlan, stageAt } from './plan.js';
+import { K6_LIVE_FAILED, K6_LIVE_REQUESTS } from '@beetle/contracts/k6-live';
 import { liveFigures, readRule } from './model.js';
 import { headlineOf, phaseOf, thresholdSentence } from './copy.js';
 import { appendFrame, emptyHistory, HISTORY_LIMIT } from './history.js';
@@ -185,4 +186,45 @@ it('uses the approved pooled checks ratio even when an endpoint is outside the d
   const figures = liveFigures(frame, plan);
   expect(figures.complete).toBe(false);
   expect(readRule(rule, figures)).toMatchObject({ state: 'holding', value: .9996, bound: 'exact', unit: 'ratio' });
+});
+
+it('reads requests a second and failed share from the run totals when not every endpoint is followed', () => {
+  const plan = readPlan({ ...config, requests: [...config.requests, { ...config.requests[0], name: 'Third', path: '/third' }] });
+  const { frame } = liveFrame(liveRun());
+  const at = frame.subset.selected.length;
+  const requests = { ordinal: at, metric: K6_LIVE_REQUESTS, kind: 'counter' as const, scope: 'execute' as const, tags: { phase: 'execute' as const } };
+  const failed = { ordinal: at + 1, metric: K6_LIVE_FAILED, kind: 'rate' as const, scope: 'execute' as const, tags: { phase: 'execute' as const } };
+  frame.subset.selected.push(requests, failed);
+  const withTotals = {
+    ...frame,
+    series: [
+      ...frame.series,
+      { ...requests, unit: 'count', total: { kind: 'counter' as const, sum: 1500 } },
+      { ...failed, unit: 'ratio', total: { kind: 'rate' as const, numerator: 6, sampleCount: 1500, ratio: 0.004 } },
+    ],
+  };
+  const figures = liveFigures(withTotals, plan);
+  expect(figures.complete).toBe(false);
+  expect(figures.rps).toBe(1500);
+  expect(figures.failedRatio).toBeCloseTo(6 / 1500);
+  expect(figures.failedPerSecond).toBe(6);
+  expect(figures.endpoints.find((e) => e.label === 'r2')).toMatchObject({ live: false, rps: null, share: null });
+  // Percentile rules still need every endpoint; the failed-requests rule reads the run total.
+  expect(readRule(plan.rules[0]!, figures).state).toBe('unknown');
+  expect(readRule(plan.rules[1]!, figures)).toMatchObject({ value: 0.004, bound: 'exact' });
+
+  // Selected but absent from this window: no samples, so zero requests and no failed share.
+  const empty = liveFigures(frame, plan);
+  expect(empty.rps).toBe(0);
+  expect(empty.failedRatio).toBeNull();
+  expect(empty.failedPerSecond).toBe(0);
+});
+
+it('keeps run totals unknown when the live subset never selected them', () => {
+  const plan = readPlan({ ...config, requests: [...config.requests, { ...config.requests[0], name: 'Third', path: '/third' }] });
+  const { frame } = liveFrame(liveRun());
+  const stray = { ordinal: 0, metric: K6_LIVE_REQUESTS, kind: 'counter' as const, scope: 'execute' as const, tags: { phase: 'execute' as const } };
+  const figures = liveFigures({ ...frame, series: [...frame.series, { ...stray, unit: 'count', total: { kind: 'counter' as const, sum: 9 } }] }, plan);
+  expect(figures.rps).toBeNull();
+  expect(figures.failedRatio).toBeNull();
 });

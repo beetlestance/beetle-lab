@@ -1,4 +1,4 @@
-import { K6_LIVE_CHECKS } from '@beetle/contracts/k6-live';
+import { K6_LIVE_CHECKS, K6_LIVE_FAILED, K6_LIVE_REQUESTS } from '@beetle/contracts/k6-live';
 import { ruleUnit } from './rule-units.js';
 import type { RuleUnit } from './rule-units.js';
 import type { LiveMetricSnapshot } from '@beetle/contracts/api';
@@ -37,7 +37,7 @@ export interface EndpointRow {
 }
 export interface LiveFigures {
   readonly windowMs: number;
-  /** Null unless every planned endpoint is in the live subset. */
+  /** Null unless every planned endpoint is in the live subset or the run totals are. */
   readonly rps: number | null;
   readonly p50: Percentile | null;
   readonly p95: Percentile | null;
@@ -155,6 +155,27 @@ function pooledFailures(rows: readonly RawRow[]): Failures | null {
   );
 }
 
+/** A selected run-total series missing from a window had no samples there; unselected stays unknown. */
+function selectedTotal(frame: MetricWindowView, metric: string): Series['total'] | 'empty' | null {
+  if (!frame.subset.selected.some((s) => s.metric === metric)) return null;
+  return frame.series.find((s) => s.metric === metric)?.total ?? 'empty';
+}
+
+/** Virtual run totals over every execute request, approved when some endpoints are not followed. */
+function runTotals(frame: MetricWindowView): { requests: number | null; failures: Failures | null } {
+  const requests = selectedTotal(frame, K6_LIVE_REQUESTS);
+  const failed = selectedTotal(frame, K6_LIVE_FAILED);
+  return {
+    requests: requests === 'empty' ? 0 : requests?.kind === 'counter' ? requests.sum : null,
+    failures:
+      failed === 'empty'
+        ? { numerator: 0, samples: 0 }
+        : failed?.kind === 'rate'
+          ? { numerator: failed.numerator, samples: failed.sampleCount }
+          : null,
+  };
+}
+
 function withShares(rows: readonly RawRow[], total: number | null): EndpointRow[] {
   return rows
     .map((row): EndpointRow => ({
@@ -177,8 +198,9 @@ export function liveFigures(frame: MetricWindowView, plan: RunPlan): LiveFigures
   const seconds = windowMs / 1000;
   const rows = requestLabels(frame, plan).map((label) => endpointRow(frame, plan, label, seconds));
   const complete = rows.length > 0 && rows.every((row) => row.requests !== null);
-  const total = complete ? rows.reduce((sum, row) => sum + row.requests!, 0) : null;
-  const pooled = pooledFailures(rows);
+  const totals = runTotals(frame);
+  const total = complete ? rows.reduce((sum, row) => sum + row.requests!, 0) : totals.requests;
+  const pooled = pooledFailures(rows) ?? totals.failures;
   const endpoints = withShares(rows, total);
   return {
     windowMs,

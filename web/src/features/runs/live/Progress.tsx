@@ -123,7 +123,9 @@ export function Kpis({
     <dl className="live-kpis">
       <Kpi
         value={orNull(f.rps, whole)}
-        label={f.complete ? 'requests a second' : 'requests a second (some endpoints not in live view)'}
+        label={
+          f.complete || f.rps !== null ? 'requests a second' : 'requests a second (some endpoints not in live view)'
+        }
       />
       <Kpi value={orNull(f.p95?.value, ms)} label={`p95 latency${slowest}${limitText(p95Limit, ms)}`} />
       <Kpi value={orNull(f.failedRatio, percent)} label={`failed${limitText(failedLimit, percent)}`} />
