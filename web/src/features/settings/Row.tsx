@@ -19,6 +19,7 @@ export function SettingRow({
   disabled,
   onChange,
   extra,
+  aside,
 }: {
   row: RowFacts;
   value: DraftValue | undefined;
@@ -28,6 +29,8 @@ export function SettingRow({
   disabled: boolean;
   onChange: (value: DraftValue | undefined) => void;
   extra?: ReactNode;
+  /** Information under the help text, e.g. what the machine could give. */
+  aside?: ReactNode;
 }) {
   const id = useId();
   const state = rowState(row, value, error);
@@ -37,6 +40,7 @@ export function SettingRow({
         <h3>{row.label}</h3>
         <p>{row.help}</p>
         {row.note && <p>{row.note}</p>}
+        {aside}
         <p className="setting-origin" id={`${id}-origin`}>
           {state.origin}
           {error && raise && (

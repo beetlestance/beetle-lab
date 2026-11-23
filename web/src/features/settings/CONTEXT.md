@@ -10,6 +10,8 @@ BigInt conversion, never truncated) with where it comes from: "Set here",
 "Inherited from …". Scoped levels offer Inherit instead (explicit null) for values set
 there; the installation has no inheritance and adds the administrator name (031),
 shared pool and per-run ceilings, with host facts from `getInstallationStatus` (035).
+Pool memory/CPU rows add the measured `pool.limit` (`PoolLimit.tsx`) as information with a
+link to the change-capacity guide; validation still caps at the installed pool.
 Unsaved changes (`useSave.ts`) live in the query client under `settings-draft`, so a
 level keeps its draft when left; the level tab shows the count. `patch.ts` turns the
 draft into one PATCH: changed leaves for scoped levels, complete groups for the

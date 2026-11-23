@@ -4,6 +4,7 @@ import { useInstallationStatus } from '../engines/status.js';
 import type { RowFacts } from './model.js';
 import { installationRows } from './model.js';
 import type { Installation } from './patch.js';
+import { PoolLimitNote, poolLimitText } from './PoolLimit.js';
 import { SettingRow } from './Row.js';
 
 /** Settings / Installation / Capacity: the shared pool, per-run ceilings and what the host reports. */
@@ -19,9 +20,10 @@ export function Capacity({
   return (
     <>
       <ul className="setting-rows" aria-label="Shared capacity">
-        {rows.pool.map((row) => (
-          <SettingRow key={row.id} {...rowProps(row)} />
-        ))}
+        {rows.pool.map((row) => {
+          const limit = poolLimitText(status.data, row.id);
+          return <SettingRow key={row.id} {...rowProps(row)} aside={limit && <PoolLimitNote text={limit} />} />;
+        })}
       </ul>
       <h2 className="settings-subhead">Per-run ceilings</h2>
       <ul className="setting-rows" aria-label="Per-run ceilings">
