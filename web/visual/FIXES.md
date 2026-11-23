@@ -75,6 +75,8 @@ remains read-only.
 - [ ] results-copy — headline and tile copy on Run result states as on the boards
 - [ ] compare-copy — compare headline and rows are more verbose than the board
 - [x] failed-result-header — Failed desktop results group the status, Run again, Export script and Pin. Compare, Download, Refresh and Delete are in More actions. Idle and Starting… are captured in both skins.
+- [ ] run-explanation-format — (user report, run c8c03bab) "What happened" and "Diagnostics" are long unformatted paragraphs and hard to read. Lead with the cause in one line, then structured rows (counts, checks, codes in monospace) instead of running text
+- [ ] run-script-view — (user report) no way to read the script a run used: the revision shows only the Changes (diff) tab, and its Script page says "This revision has no script yet / Prepare script" even though the revision ran. Add a read-only full-script view of the revision
 - [ ] live-download-menu — Live run / Download open: the board's menu is compact and in place; the app's is wider and shows selection details below the action bar
 
 ## P5 inputs-exports
