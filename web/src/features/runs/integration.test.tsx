@@ -63,11 +63,11 @@ it('fences late creation after switching organization with identical workspace a
   mount(fixture.client, path); await submitSaved();
   await waitFor(() => expect(fixture.records.some(record => record.method === 'POST')).toBe(true));
   fireEvent.click(screen.getByRole('button', { name: 'Switch workspace B' }));
-  expect(await screen.findByRole('link',{name:'All runs'})).toHaveAttribute('href',routes.runs(ids.b,ids.workspace));
+  expect(await screen.findByRole('link',{name:'Runs'})).toHaveAttribute('href',routes.runs(ids.b,ids.workspace));
   const write = fixture.records.find(record => record.method === 'POST'); expect(write?.signal?.aborted).toBe(true);
   await act(async () => late.resolve(queued(write?.body)));
   expect(screen.queryByRole('heading', { name: 'Run detail' })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('link', { name: 'All runs' }));
+  fireEvent.click(runsTab());
   expect(await screen.findByRole('link', { name: new RegExp(runId) })).toHaveAttribute('href', routes.run(ids.b, ids.workspace, runId));
 });
 const session: BrowserSession = { scope: 'local-admin', expiresAt: '2027-01-01T00:00:00.000Z', csrfToken: 'c'.repeat(43) };
@@ -117,3 +117,5 @@ it('keeps history readable without requesting unavailable settings or capacity',
   mount(fixture.client, routes.runs(ids.a, ids.workspace)); await screen.findByRole('link', { name: new RegExp(runId) });
   expect(fixture.records.filter(record => !record.path.includes('/suites?'))).toHaveLength(1);
 });
+/** The switch lands on the workspace's Suites; its Runs tab is the way to the runs list. */
+function runsTab() { return within(screen.getByRole('navigation', { name: 'Workspace sections' })).getByRole('link', { name: 'Runs' }); }

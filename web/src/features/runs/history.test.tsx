@@ -80,14 +80,13 @@ it('uses fresh organization scope for the same workspace/run IDs and removes old
   mount(fixture.client, routes.runs(ids.a, ids.workspace));
   await runLink();
   fireEvent.click(screen.getByRole('button', { name: 'Switch workspace B' }));
-  await waitFor(() => expect(screen.getByRole('link', { name: 'All runs' })).toHaveAttribute('href', routes.runs(ids.b, ids.workspace)));
-  fireEvent.click(screen.getByRole('link', { name: 'All runs' }));
+  await waitFor(() => expect(runsTab()).toHaveAttribute('href', routes.runs(ids.b, ids.workspace)));
+  fireEvent.click(runsTab());
   const link = await runLink();
   expect(link).toHaveAttribute('href', routes.run(ids.b, ids.workspace, runId));
   expect(fixture.records.filter(record => record.path.includes('/runs?limit=100')).map(record => record.path)).toEqual([
     `/api/v2/organizations/${ids.a}/workspaces/${ids.workspace}/runs?limit=100&order=newest&includeCounts=true`,
-    `/api/v2/organizations/${ids.b}/workspaces/${ids.workspace}/runs?limit=100&order=newest`,
-    // The new workspace overview reads its first page before history refreshes it.
+    // The switch lands on Suites, so no workspace Overview read happens before the new history read.
     `/api/v2/organizations/${ids.b}/workspaces/${ids.workspace}/runs?limit=100&order=newest&includeCounts=true`,
   ]);
 });
@@ -97,7 +96,7 @@ it('aborts detail ownership and ignores a late old reply after changing scope', 
   mount(fixture.client, routes.run(ids.a, ids.workspace, runId));
   await waitFor(() => expect(fixture.records).toHaveLength(1));
   fireEvent.click(screen.getByRole('button', { name: 'Switch workspace B' }));
-  await waitFor(() => expect(screen.getByRole('link', { name: 'All runs' })).toHaveAttribute('href', routes.runs(ids.b, ids.workspace)));
+  await waitFor(() => expect(runsTab()).toHaveAttribute('href', routes.runs(ids.b, ids.workspace)));
   expect(fixture.records[0]?.signal?.aborted).toBe(true);
   late.resolve(json(run())); await Promise.resolve();
   expect(screen.queryByText('Run detail')).not.toBeInTheDocument();
@@ -107,3 +106,5 @@ it.each([401, 404, 409, 503])('shows an honest read failure for HTTP %s', async 
   mount(fixture.client, routes.runs(ids.a, ids.workspace));
   await screen.findByRole('alert'); expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
+/** The switch lands on the workspace's Suites; its Runs tab is the way to the runs list. */
+function runsTab() { return within(screen.getByRole('navigation', { name: 'Workspace sections' })).getByRole('link', { name: 'Runs' }); }
