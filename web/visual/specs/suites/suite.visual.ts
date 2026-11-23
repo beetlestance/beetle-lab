@@ -76,6 +76,8 @@ test('suite: start run', async ({ page, api }) => {
   suitesWorld(api);
   await shoot(page, `${suite}?start=1`, 'suite-start-run', {
     viewports: ['desktop', 'phone'],
+    // A fixed backdrop only spans the viewport, so a full-page capture would cut it off below the first screen.
+    viewportOnly: true,
     ready: async (p) => {
       const dialog = p.getByRole('dialog', { name: 'Start steady-1.2k' });
       await expect(dialog.getByText(/Within the 30-minute limit/)).toBeVisible();
@@ -86,12 +88,27 @@ test('suite: start run', async ({ page, api }) => {
 
 test('suite: start run with the budget changed', async ({ page, api }) => {
   suitesWorld(api);
-  await page.setViewportSize({ width: 1440, height: 900 });
+  // The Budget board is 1094 px tall; the dialog is captured at that viewport, not as a full page.
+  await page.setViewportSize({ width: 1440, height: 1094 });
   await page.goto(`${suite}?start=1`);
   const dialog = page.getByRole('dialog', { name: 'Start steady-1.2k' });
   await dialog.getByRole('button', { name: 'Change for this run' }).click();
-  await dialog.getByRole('textbox', { name: 'Memory, up to 8 GiB' }).fill('6');
-  await expect(dialog.getByRole('textbox', { name: 'Memory, up to 8 GiB' })).toHaveValue('6');
+  await dialog.getByRole('textbox', { name: 'Memory, up to 8 GB' }).fill('6 GB');
+  await expect(dialog.getByRole('textbox', { name: 'Memory, up to 8 GB' })).toHaveValue('6 GB');
   await page.waitForLoadState('networkidle');
-  await capture(page, 'suite-start-run-budget-desktop');
+  await capture(page, 'suite-start-run-budget-desktop', { viewportOnly: true });
+});
+
+test('suite: start run over budget', async ({ page, api }) => {
+  suitesWorld(api);
+  // The Budget board is 1094 px tall; the dialog is captured at that viewport, not as a full page.
+  await page.setViewportSize({ width: 1440, height: 1094 });
+  await page.goto(`${suite}?start=1`);
+  const dialog = page.getByRole('dialog', { name: 'Start steady-1.2k' });
+  await dialog.getByRole('button', { name: 'Change for this run' }).click();
+  await dialog.getByRole('textbox', { name: 'Memory, up to 8 GB' }).fill('12 GB');
+  await expect(dialog.getByText('Over budget: the limit is 8 GB.')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Start run' })).toBeDisabled();
+  await page.waitForLoadState('networkidle');
+  await capture(page, 'suite-start-run-over-budget-desktop', { viewportOnly: true });
 });

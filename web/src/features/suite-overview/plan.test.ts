@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { clock, durationMs, planSummary, spoken } from './plan.js';
 import { datasets, requestRows, targetOf, thresholds } from './details.js';
 import { changeList } from './changes.js';
-import { budgetSentence, fromFriendly, limitText, toFriendly } from './budget.js';
+import { budgetError, budgetSentence, fromFriendly, limitText, toFriendly, withUnit } from './budget.js';
 import { when } from './status.js';
 
 const input = { id: '11111111-1111-4111-8111-111111111111', sha256: 'a'.repeat(64), bytes: 10 };
@@ -91,13 +91,22 @@ describe('plan projection', () => {
 });
 describe('budget and time copy', () => {
   it('converts friendly units both ways and names the limit', () => {
-    expect(toFriendly('memoryBytes', 4 * 1024 ** 3)).toBe('4');
+    expect(toFriendly('memoryBytes', 4_000_000_000)).toBe('4');
+    expect(withUnit('memoryBytes', 8_000_000_000)).toBe('8 GB');
+    expect(toFriendly('pids', 4096)).toBe('4,096');
+    expect(fromFriendly('memoryBytes', '6 GB')).toBe('6000000000');
+    expect(fromFriendly('pids', '4,096')).toBe('4096');
+    expect(budgetError('memoryBytes', '12 gb', { minimum: 1, maximum: 8_000_000_000 })).toBe('Over budget: the limit is 8 GB.');
+    expect(budgetError('pids', '0', { minimum: 2, maximum: 4096 })).toBe('Enter at least 2 processes.');
+    expect(budgetError('timeoutMs', '0', { minimum: 1, maximum: 60_000 })).toBe('Enter a value above 0.');
+    expect(budgetError('timeoutMs', 'soon', { minimum: 1, maximum: 1 })).toBe('Enter a number.');
+    expect(budgetError('cpuMillis', '2', { minimum: 1, maximum: 8000 })).toBeNull();
     expect(fromFriendly('cpuMillis', '1.5')).toBe('1500');
     expect(fromFriendly('timeoutMs', '30')).toBe('1800000');
     expect(fromFriendly('pids', 'abc')).toBe('abc');
     expect(limitText(1_800_000)).toBe('30-minute');
-    expect(budgetSentence({ cpuMillis: 2000, memoryBytes: 4 * 1024 ** 3, pids: 512, outputBytes: 2 * 1024 ** 3, timeoutMs: 1 })).toBe(
-      '2 CPUs, 4 GiB, 512 processes, 2 GiB output',
+    expect(budgetSentence({ cpuMillis: 2000, memoryBytes: 4_000_000_000, pids: 512, outputBytes: 2_000_000_000, timeoutMs: 1 })).toBe(
+      '2 CPUs, 4 GB, 512 processes, 2 GB output',
     );
   });
   it('says Today and Yesterday relative to now', () => {

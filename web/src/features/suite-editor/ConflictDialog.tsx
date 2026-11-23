@@ -67,7 +67,7 @@ function CopyButton({ draft, failed }: { draft: () => string; failed: (value: bo
   const [done, setDone] = useState(false);
   return (
     <Button
-      variant="secondary"
+      variant="text"
       onClick={() => {
         setDone(false);
         failed(false);
@@ -162,7 +162,7 @@ export function ConflictDialog({
 function conflictDescription(latest: SuiteRevision | undefined) {
   if (!latest) return 'The suite changed while you were editing, so nothing was saved. Your edits are still here.';
   const when = savedWhen(latest.savedAt, latest.savedBy) || 'by another request';
-  return `It was saved ${when}. Saving now would replace the current revision, so nothing was saved.`;
+  return `It was saved ${when}. Saving now would overwrite it, so nothing was saved.`;
 }
 
 function ConflictOptions({ ordinal }: { ordinal: number | undefined }) {

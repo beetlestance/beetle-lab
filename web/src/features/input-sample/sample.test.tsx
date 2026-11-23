@@ -7,15 +7,20 @@ import { validateApi } from '@beetle/contracts/api';
 import type { InputRecord } from '@beetle/contracts/api';
 import { ApiContext, InputTransferContext } from '../../app/api.js';
 import { createQueryClient } from '../../app/queries.js';
-import { ids, json, testClient, transfers, workspace } from '../input-upload/test-fixtures.js';
+import { folder, ids, json, testClient, transfers, workspace } from '../input-upload/test-fixtures.js';
 import { AddSampleFile } from './index.js';
+import type { ListedInput } from './index.js';
 import { freeName, samples } from './samples.js';
 
 afterEach(cleanup);
 
-function mount(names: string[], complete = true) {
+const inRoot = (...names: string[]): ListedInput[] => names.map((name) => ({ name, folderId: ids.root }));
+
+function mount(inputs: ListedInput[], complete = true) {
   let record: InputRecord | undefined;
   const api = testClient((request) => {
+    if (request.method === 'GET' && /\/folders(\?|$)/.test(request.path))
+      return json({ scope: folder().scope, items: [folder()], nextCursor: null });
     if (request.method === 'POST' && request.path.endsWith('/inputs')) {
       const body = validateApi('CreateInputRequest', request.body);
       if (!body.ok) throw new Error('Invalid synthetic create');
@@ -62,7 +67,7 @@ function mount(names: string[], complete = true) {
     <ApiContext.Provider value={api.client}>
       <InputTransferContext.Provider value={transfer}>
         <QueryClientProvider client={createQueryClient()}>
-          <AddSampleFile workspace={workspace()} names={names} complete={complete} onClose={onClose} />
+          <AddSampleFile workspace={workspace()} inputs={inputs} complete={complete} onClose={onClose} />
         </QueryClientProvider>
       </InputTransferContext.Provider>
     </ApiContext.Provider>,
@@ -70,37 +75,49 @@ function mount(names: string[], complete = true) {
   return { api, transfer, onClose };
 }
 
-it('generates the chosen sample and uploads it through the normal input workflow', async () => {
+const nameField = () => screen.getByRole('textbox', { name: 'Name' });
+
+it('generates the chosen sample and uploads it into the chosen folder', async () => {
   const { api, transfer } = mount([]);
   fireEvent.click(screen.getByRole('radio', { name: /order-body\.json/ }));
-  expect(screen.getByLabelText('Input name')).toHaveValue('order-body.json');
+  expect(nameField()).toHaveValue('order-body.json');
+  const folders = screen.getByRole('combobox', { name: 'Folder' });
+  expect(await screen.findByRole('option', { name: 'Services / Same folder' })).toBeInTheDocument();
+  fireEvent.change(folders, { target: { value: ids.folder } });
   fireEvent.click(screen.getByRole('button', { name: 'Add sample' }));
   expect(await screen.findByText('Upload complete. Published status is confirmed.')).toBeVisible();
   const prepared = transfer.prepare.mock.calls[0]![0].file as File;
   expect(prepared.name).toBe('order-body.json');
   expect(prepared.size).toBe(new TextEncoder().encode(samples[2]!.content()).byteLength);
-  expect(JSON.parse(samples[2]!.content())).toHaveLength(20);
+  expect(JSON.parse(samples[2]!.content())).toMatchObject({ userId: '{{data.users.id}}' });
   const create = api.records.find((request) => request.method === 'POST' && request.path.endsWith('/inputs'));
-  expect(create?.body).toMatchObject({ name: 'order-body.json', folderId: ids.root });
+  expect(create?.body).toMatchObject({ name: 'order-body.json', folderId: ids.folder });
   expect(screen.getByRole('button', { name: 'Close' })).toBeEnabled();
 });
 
-it('refuses a listed name and offers the next free one', () => {
-  const { api } = mount(['users.csv', 'users-2.csv'], false);
-  expect(screen.getByText('An input named users.csv already exists in this workspace.')).toBeVisible();
-  expect(screen.getByText('Only names on the listed page are checked.')).toBeVisible();
+it('refuses a name listed in the chosen folder and offers the next free one', async () => {
+  const { api } = mount(inRoot('users.csv', 'users-2.csv'), false);
+  expect(screen.getByText('Same workspace already has a file called users.csv. Choose another name.')).toBeVisible();
+  expect(screen.queryByText(/Must be unique in the folder/)).toBeNull();
   expect(screen.getByRole('button', { name: 'Add sample' })).toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: 'Use users-3.csv' }));
-  expect(screen.getByLabelText('Input name')).toHaveValue('users-3.csv');
+  expect(nameField()).toHaveValue('users-3.csv');
+  expect(screen.getByText('Must be unique in the folder. Only names on the listed page are checked.')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Add sample' })).toBeEnabled();
-  expect(api.records).toHaveLength(0);
+  fireEvent.change(nameField(), { target: { value: 'users.csv' } });
+  await screen.findByRole('option', { name: 'Services / Same folder' });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Folder' }), { target: { value: ids.folder } });
+  expect(screen.queryByText(/already has a file called/)).toBeNull();
+  expect(screen.getByRole('button', { name: 'Add sample' })).toBeEnabled();
+  expect(api.records.every((request) => request.method === 'GET')).toBe(true);
 });
 
 it('keeps fixed, deterministic sample content', () => {
   expect(samples.map((sample) => sample.name)).toEqual(['users.csv', 'product-ids.csv', 'order-body.json']);
   for (const sample of samples) expect(sample.content()).toBe(sample.content());
   const users = samples[0]!.content().trim().split('\n');
-  expect(users).toHaveLength(101);
-  expect(users[0]!.split(',')).toHaveLength(samples[0]!.columns);
+  expect(users).toHaveLength(1001);
+  expect(users[0]).toBe('id,email,name,country');
+  expect(samples[1]!.content().trim().split('\n')).toHaveLength(501);
   expect(freeName('order-body.json', new Set(['order-body-2.json']))).toBe('order-body-3.json');
 });

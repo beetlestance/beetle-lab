@@ -22,9 +22,6 @@
   margin-top: var(--s-4);
   accent-color: var(--amber);
 }
-.sample-title {
-  color: var(--mute);
-}
 .sample-description {
   display: block;
   margin-top: var(--s-4);

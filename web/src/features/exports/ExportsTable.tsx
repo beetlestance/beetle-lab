@@ -1,6 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { VerifiedExportDownload } from './VerifiedDownload.js';
+import { scriptFileName } from './filename.js';
 import type { ExportJob } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
@@ -56,8 +57,8 @@ const when = (value: string) =>
     hour12: false,
   });
 
-function resultText(job: ExportJob): string {
-  if (job.state === 'ready') return `${job.artifact?.name ?? 'suite.js'}, plain k6 script`;
+function resultText(job: ExportJob, filename: string): string {
+  if (job.state === 'ready') return `${filename}, plain k6 script`;
   if (job.state === 'unknown') return 'Not confirmed; storage stays reserved';
   if (job.state === 'failed') return reasonText(job.reason) || 'Failed';
   if (job.state === 'queued') return '—';
@@ -87,15 +88,16 @@ function useLabels(scope: Scope, jobs: readonly ExportJob[]) {
     return {
       title: `${suite?.name ?? 'Suite'} · ${ordinal ? `revision ${ordinal}` : 'saved revision'}`,
       detail: rowDetail(job, revision),
+      filename: suite ? scriptFileName(suite.name, ordinal, 'js') : (job.artifact?.name ?? 'suite.js'),
     };
   };
 }
 
-function RowAction({ job }: { job: ExportJob }) {
+function RowAction({ job, filename }: { job: ExportJob; filename: string }) {
   const write = useExportWrite();
   const params = { organizationId: job.scope.organizationId, workspaceId: job.scope.workspaceId, exportId: job.id };
   if (job.state === 'ready' && job.artifact)
-    return <VerifiedExportDownload job={job} label="Download" variant="text" size="sm" />;
+    return <VerifiedExportDownload job={job} label="Download" variant="text" size="sm" filename={filename} />;
   if (!exportTerminalStates.includes(job.state))
     return (
       <Button
@@ -120,11 +122,11 @@ function RowAction({ job }: { job: ExportJob }) {
 }
 
 function Rows({ scope, jobs }: { scope: Scope; jobs: readonly ExportJob[] }) {
-  const label = useLabels(scope, jobs);
+  const names = useLabels(scope, jobs);
   return (
     <Table caption="Script exports" columns={columns} scrollLabel="Export jobs">
       {jobs.map((job) => {
-        const { title, detail } = label(job);
+        const { title, detail, filename } = names(job);
         return (
           <tr key={job.id}>
             <Td>
@@ -134,11 +136,11 @@ function Rows({ scope, jobs }: { scope: Scope; jobs: readonly ExportJob[] }) {
             <Td>
               <Status tone={tones[job.state]}>{stateLabels[job.state]}</Status>
             </Td>
-            <Td muted={job.state !== 'ready'}>{resultText(job)}</Td>
+            <Td muted={job.state !== 'ready'}>{resultText(job, filename)}</Td>
             <Td numeric>{job.artifact ? sizeText(job.artifact.bytes) : '—'}</Td>
             <Td>{when(job.requestedAt)}</Td>
             <Td>
-              <RowAction job={job} />
+              <RowAction job={job} filename={filename} />
             </Td>
           </tr>
         );

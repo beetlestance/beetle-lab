@@ -13,7 +13,7 @@ import type { RunValues } from '../execution-request/index.js';
 import { captureRequest, initialValues } from '../execution-request/index.js';
 import { useSubmission } from '../runs/useSubmission.js';
 import { targetOf } from './details.js';
-import { BudgetFacts, BudgetFields, Preview, RevisionSelect, useBudgetDraft } from './StartFields.js';
+import { BudgetFacts, BudgetFields, budgetErrors, Preview, RevisionSelect, useBudgetDraft } from './StartFields.js';
 
 type StartProps = {
   suite: Suite;
@@ -95,8 +95,9 @@ function StartForm({
   const revision = useSuiteRevision(suite, revisionId);
   const listed = revisions.some((item) => item.id === revisionId);
   const options = listed || !revision.data ? revisions : [revision.data, ...revisions];
+  const overBudget = changing && Object.values(budgetErrors(settings, draft.text)).some(Boolean);
   function send() {
-    if (locked || !revision.data) return;
+    if (locked || !revision.data || overBudget) return;
     try {
       const run = { ...values, budget: draft.budget };
       const body = captureRequest({ revision: revision.data, settings, values: run, requestId: crypto.randomUUID() });
@@ -138,7 +139,7 @@ function StartForm({
           onChange={(event) => setNote(event.target.value)}
         />
       </fieldset>
-      <SubmitBar submit={submit} error={error} ready={Boolean(revision.data)} close={close} />
+      <SubmitBar submit={submit} error={error} ready={Boolean(revision.data) && !overBudget} close={close} />
     </form>
   );
 }

@@ -104,7 +104,8 @@ missing the state or renders it wrongly (note says what; this is a finding, not 
 - [x] save-conflict — Overlay / Save conflict — D
 - [x] engine-picker — Overlay / Engine picker — D
 - [x] suite-start-run — Suite / Start run — `&start=1` — D P
-- [!] suite-start-run-budget — Suite / Start run / Budget — board's 6 GB is under the 8 GiB limit; no over-budget state reachable — D
+- [x] suite-start-run-budget — Suite / Start run / Budget — 6 GB under the 8 GB limit, viewport capture at the board's 1094 px — D
+- [x] suite-start-run-over-budget — — — 12 GB over the 8 GB limit: field error, Start run disabled — D
 - [x] script — Script / revision 1 — D
 - [x] script-changes — Script / revision 1 / Changes — D
 - [x] script-changes-one-column — Script / revision 1 / Changes / One column — D

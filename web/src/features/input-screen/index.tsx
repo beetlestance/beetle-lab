@@ -65,7 +65,7 @@ export function WorkspaceInputs({ workspace }: { workspace: Workspace }) {
       {open === 'sample' && (
         <AddSampleFile
           workspace={workspace}
-          names={context.items.filter((item) => item.state !== 'deleted').map((item) => item.name)}
+          inputs={context.items.filter((item) => item.state !== 'deleted')}
           complete={context.complete}
           onClose={close}
         />

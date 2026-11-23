@@ -7,66 +7,47 @@ export type SampleId = 'users' | 'product-ids' | 'order-body';
 export interface Sample {
   readonly id: SampleId;
   readonly name: string;
-  readonly title: string;
-  readonly description: string;
-  readonly rows: number;
-  readonly columns: number;
+  /** The board's second line: rows and columns, or what the file is for. */
+  readonly summary: string;
   readonly content: () => string;
 }
 
 const pad = (value: number, width: number) => String(value).padStart(width, '0');
+const countries = ['DE', 'FR', 'NL', 'SE', 'ES', 'IT', 'PL', 'GB'] as const;
 
+/** 1,000 synthetic users: id, email, name, country. */
 function users(): string {
-  const lines = ['id,username,email,password'];
-  for (let index = 1; index <= 100; index++) {
-    const id = pad(index, 3);
-    lines.push(`${index},user${id},user${id}@example.test,sample-password-${id}`);
+  const lines = ['id,email,name,country'];
+  for (let index = 1; index <= 1000; index++) {
+    const id = pad(index, 4);
+    lines.push(`${index},user${id}@example.test,User ${id},${countries[index % countries.length]}`);
   }
   return `${lines.join('\n')}\n`;
 }
 
+/** 500 products: sku and a two-decimal price. */
 function productIds(): string {
-  const lines = ['product_id'];
-  for (let index = 1; index <= 500; index++) lines.push(`SKU-${pad(index, 5)}`);
+  const lines = ['sku,price'];
+  for (let index = 1; index <= 500; index++) {
+    const price = (((index * 37) % 9000) + 499) / 100;
+    lines.push(`SKU-${pad(index, 5)},${price.toFixed(2)}`);
+  }
   return `${lines.join('\n')}\n`;
 }
 
+/** One order request body; the placeholders read the users and products samples. */
 function orderBody(): string {
-  const orders = Array.from({ length: 20 }, (_, index) => ({
-    orderId: `order-${pad(index + 1, 3)}`,
-    productId: `SKU-${pad(((index * 37) % 500) + 1, 5)}`,
-    quantity: (index % 4) + 1,
-    currency: 'EUR',
-  }));
-  return `${JSON.stringify(orders, null, 2)}\n`;
+  const body = { userId: '{{data.users.id}}', items: [{ sku: '{{data.products.sku}}', quantity: 1 }], currency: 'EUR' };
+  return `${JSON.stringify(body, null, 2)}\n`;
 }
 
 export const samples: readonly Sample[] = [
-  {
-    id: 'users',
-    name: 'users.csv',
-    title: 'Test users',
-    description: 'Usernames, emails and passwords for login flows. One row per virtual user.',
-    rows: 100,
-    columns: 4,
-    content: users,
-  },
-  {
-    id: 'product-ids',
-    name: 'product-ids.csv',
-    title: 'Product IDs',
-    description: 'One product ID per row, for catalogue and product-page requests.',
-    rows: 500,
-    columns: 1,
-    content: productIds,
-  },
+  { id: 'users', name: 'users.csv', summary: '1,000 rows · id, email, name, country', content: users },
+  { id: 'product-ids', name: 'product-ids.csv', summary: '500 rows · sku, price', content: productIds },
   {
     id: 'order-body',
     name: 'order-body.json',
-    title: 'Order request bodies',
-    description: 'A JSON array of order objects to send as POST bodies.',
-    rows: 20,
-    columns: 4,
+    summary: 'A request body with {{data.users.id}} and {{data.products.sku}} placeholders',
     content: orderBody,
   },
 ];
