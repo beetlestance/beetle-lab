@@ -36,7 +36,8 @@ remains read-only.
 - [x] overview-blank-space — the accessibility table no longer expands the document
 - [ ] overview-width — ultrawide: hero capped at 820px while the lower row stretches; contain the page so everything aligns (Ultrawide / Overview)
 - [ ] overview-refresh-line — "As of 19:21. Refresh overview" is not on the board
-- [ ] overview-section-tabs — workspace section tabs above the hero are not on the board
+- [ ] overview-section-tabs — workspace section tabs above the hero are not on the board. (user report) Overview and the workspace overlap: Overview shows the workspace's Suites / Runs / Inputs / Exports / Settings tabs, so the two nav entries lead to the same page. Remove the section tabs from Overview
+- [ ] workspace-landing — (user report) opening a workspace lands on its Overview; land on Suites instead, so Overview (top nav) and the workspace (Workspaces) are distinct places
 - [ ] overview-copy — headline, summary line, "Local agent" title and status line as on the board
 - [x] phone-live-card — Phone Overview keeps the active phase label above the progress marker at 390 px.
 - [x] phone-menu-sign-out — verified at 390 px with keyboard dismissal and focus restoration
@@ -76,6 +77,7 @@ remains read-only.
 - [ ] compare-copy — compare headline and rows are more verbose than the board
 - [x] failed-result-header — Failed desktop results group the status, Run again, Export script and Pin. Compare, Download, Refresh and Delete are in More actions. Idle and Starting… are captured in both skins.
 - [ ] run-explanation-format — (user report, run c8c03bab) "What happened" and "Diagnostics" are long unformatted paragraphs and hard to read. Lead with the cause in one line, then structured rows (counts, checks, codes in monospace) instead of running text
+- [ ] live-engine-stopped — (user report, run 7349) when k6 dies mid-run (here: OOM-killed at the 512 MiB memory budget, 1m43s in), the live card says "The live window expired" / "Live metrics unavailable" with Retry, and the result says only `artifact_incomplete`. Say the engine stopped and why (memory limit, with the budget and peak), from `runtime.exited` / `resource.summary`
 - [ ] run-script-view — (user report) no way to read the script a run used: the revision shows only the Changes (diff) tab, and its Script page says "This revision has no script yet / Prepare script" even though the revision ran. Add a read-only full-script view of the revision
 - [ ] live-download-menu — Live run / Download open: the board's menu is compact and in place; the app's is wider and shows selection details below the action bar
 
