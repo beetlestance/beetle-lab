@@ -35,9 +35,14 @@ describe('settings save bar', () => {
     mount(api.client, routes.organizationSettings(ids.a));
     await screen.findByLabelText('Remove finished runs older than');
     change('Remove finished runs older than', '30'); save('this organization');
-    await screen.findByText('Invalid value');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t save: Remove finished runs older than was not accepted. Nothing was changed.');
+    expect(within(row('Remove finished runs older than')).getByText('Beetle did not accept this value. Nothing was saved.')).toBeVisible();
+    expect(screen.getByLabelText('Remove finished runs older than')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByText('Invalid value')).not.toBeInTheDocument();
     expect(screen.queryByText(/^Saved\./)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retry identical request' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save this organization' })).toBeDisabled();
+    change('Remove finished runs older than', '31');
     expect(screen.getByRole('button', { name: 'Save this organization' })).toBeEnabled();
   });
   it('shows inherited values and saves only the changed override', async () => {
@@ -61,7 +66,7 @@ describe('settings save bar', () => {
     fireEvent.click(within(row('Processes per run')).getByRole('button', { name: 'Inherit instead' }));
     fireEvent.click(within(row('Processes per run')).getByRole('button', { name: 'Undo' }));
     fireEvent.click(within(row('Engine for new runs')).getByRole('button', { name: 'Inherit instead' }));
-    expect(within(row('Engine for new runs')).getByText('Will inherit, not saved yet')).toBeVisible();
+    expect(within(row('Engine for new runs')).getByText('Will inherit from installation, not saved yet')).toBeVisible();
     save('this organization'); await screen.findByText(/^Saved\. New runs in/);
     expect(patches(api.records)[0]?.body?.patch).toEqual({ runDefaults: { engineProfile: null } });
   });
@@ -84,8 +89,10 @@ describe('settings save bar', () => {
     const api = testClient(() => json(settings(orgScope))); mount(api.client, routes.organizationSettings(ids.a));
     await screen.findByLabelText('CPU per run');
     change('CPU per run', '3');
-    expect(screen.getByText('Must be from 0.001 to 2 CPUs. That is the range allowed here.')).toBeVisible();
-    expect(within(row('CPU per run')).getByText('Not saved: fix this value first')).toBeVisible();
+    expect(within(row('CPU per run')).getByText('Must be from 0.001 to 2 CPUs, the installation’s most CPU per run.', { exact: false })).toBeVisible();
+    expect(within(row('CPU per run')).getByRole('link', { name: 'Raise it in Installation settings.' })).toHaveAttribute('href', '/settings?view=capacity#setting-ceiling-cpuMillis');
+    expect(screen.getByLabelText('CPU per run')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('CPU per run')).toHaveAccessibleDescription('Must be from 0.001 to 2 CPUs, the installation’s most CPU per run. Raise it in Installation settings.');
     expect(screen.getByRole('button', { name: 'Save this organization' })).toBeDisabled();
     change('CPU per run', '1'); change('Remove finished runs older than', 'soon');
     expect(screen.getByText('Must be from 1 to 365000 days, or Off.')).toBeVisible();

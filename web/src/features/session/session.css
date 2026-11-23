@@ -107,3 +107,15 @@
     animation: none;
   }
 }
+.session-panel h1.session-failed {
+  color: var(--red);
+}
+.session-form input[aria-invalid='true'] {
+  border-color: var(--red);
+}
+.session-hint {
+  margin-top: calc(-1 * var(--s-4));
+  color: var(--dim);
+  font-size: var(--fs-sm);
+  line-height: 16px;
+}

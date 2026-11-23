@@ -27,12 +27,25 @@ const pairIntro =
   'This installation uses pairing. Paste the one-time token Beetle printed when it started. It works once and is never shown again.';
 const restart = 'Restart the service to get a fresh startup token if the previous token was used or expired.';
 const lostPair = 'The pairing outcome is unknown. The one-time token may have been consumed.';
-const lostWrite =
-  'Your session ended. An unacknowledged change may have committed; its outcome is unknown. Check the current data after pairing before making another change.';
+const checking = 'Checking your session';
+/** Board copy (Session / Expired): sessions last 8 hours (LOCAL_SESSION_MS on the service). */
+const expired =
+  'Sessions last 8 hours. Reconnect to start a new one; nothing you saved is lost. A form you had open is not kept.';
+const pairingFailed =
+  'It was already used, has expired, or was mistyped. Tokens work once. Find the current token in Beetle’s startup output and paste it here.';
+const unreachable =
+  'The page loaded but the Beetle service did not reply. It may be starting, stopped, or upgrading. Nothing is retried in the background except this check.';
+const addressDenied = 'Beetle only signs in a browser that opens it at the address it was started on.';
+/** Paired cookies are gone for every tab; automatic profiles sign in again on reload, so only this tab is claimed. */
+const signedOut = {
+  paired:
+    'You signed out of Beetle in this browser. It stays signed out until you reconnect, even if you reload other tabs.',
+  automatic: 'You signed out of Beetle in this browser. This page stays signed out until you reconnect.',
+};
 
 /** One session epoch owns all resource requests; retiring it also discards App state. */
 export class BrowserSessionGate {
-  private state: SessionState = { kind: 'checking', message: 'Checking session…' };
+  private state: SessionState = { kind: 'checking', message: checking };
   private epoch: Epoch = { generation: 0, abort: new AbortController() };
   private listeners = new Set<() => void>();
   private active = false;
@@ -53,7 +66,7 @@ export class BrowserSessionGate {
   stop() {
     this.active = false;
     this.epoch.abort.abort();
-    this.state = { kind: 'checking', message: 'Checking session…' };
+    this.state = { kind: 'checking', message: checking };
   }
   private current(epoch: Epoch) {
     return this.active && this.epoch === epoch && !epoch.abort.signal.aborted;
@@ -101,8 +114,7 @@ export class BrowserSessionGate {
     this.begin({
       kind: this.accessMode === 'automatic' ? 'unavailable' : 'unpaired',
       screen: 'expired',
-      message:
-        this.accessMode === 'automatic' ? `${lostWrite} Check session status to reconnect.` : `${lostWrite} ${restart}`,
+      message: expired,
     });
   }
   private async accept(epoch: Epoch, session: BrowserSession) {
@@ -138,7 +150,7 @@ export class BrowserSessionGate {
     this.check();
   };
   check = () => {
-    const epoch = this.begin({ kind: 'checking', message: 'Checking session…' });
+    const epoch = this.begin({ kind: 'checking', message: checking });
     void this.readSession(epoch);
   };
   private async readSession(epoch: Epoch, context = '', automatic = this.options.autoOpen !== false) {
@@ -173,11 +185,7 @@ export class BrowserSessionGate {
       await this.recoverLocal(epoch);
       return;
     }
-    this.publish({
-      kind: 'unavailable',
-      screen: failureScreen(result.error),
-      message: 'Installation access could not open. Check that the service is running, then check session status.',
-    });
+    this.publish({ kind: 'unavailable', ...refused(result.error) });
   }
   private async recoverLocal(epoch: Epoch) {
     const result = await this.client(epoch).getBrowserSession({ signal: epoch.abort.signal });
@@ -186,15 +194,11 @@ export class BrowserSessionGate {
       await this.accept(epoch, result.value);
       return;
     }
-    this.publish({
-      kind: 'unavailable',
-      screen: failureScreen(result.error),
-      message: 'Installation access could not be confirmed. Check session status to reconnect.',
-    });
+    this.publish({ kind: 'unavailable', ...refused(result.error) });
   }
   pair = (bootstrapToken: string) => {
     if (this.state.kind !== 'unpaired') return;
-    const epoch = this.begin({ kind: 'pairing', message: 'Pairing this browser…' });
+    const epoch = this.begin({ kind: 'pairing', message: 'Checking the token' });
     if (!this.current(epoch)) return;
     const pending = this.client(epoch, { 'X-Beetle-Pair': '1' }).pairBrowserSession({
       body: { bootstrapToken },
@@ -214,11 +218,7 @@ export class BrowserSessionGate {
       await this.readSession(epoch, lostPair, false);
       return;
     }
-    this.publish({
-      kind: 'unpaired',
-      screen: 'pairing-failed',
-      message: `Pairing was not accepted. Check the startup token and service status. ${restart}`,
-    });
+    this.publish({ kind: 'unpaired', screen: 'pairing-failed', message: pairingFailed });
   }
   logout = () => {
     if (this.state.kind !== 'paired') return;
@@ -241,7 +241,7 @@ export class BrowserSessionGate {
       this.publish({
         kind: this.accessMode === 'automatic' ? 'unavailable' : 'unpaired',
         screen: 'signed-out',
-        message: `This browser is signed out. Unacknowledged changes may have committed; their outcome is unknown. ${this.accessMode === 'automatic' ? 'Check session status to reopen Beetle Lab.' : restart}`,
+        message: signedOut[this.accessMode],
       });
       return;
     }
@@ -261,15 +261,18 @@ function failureScreen(error: ApiClientFailure): SessionScreen {
   return error.status === 403 || error.protocol?.code === 'forbidden' ? 'address-denied' : 'unreachable';
 }
 
+/** Board copy for a refused or unanswered session request. */
+function refused(error: ApiClientFailure, context = ''): { screen: SessionScreen; message: string } {
+  const screen = failureScreen(error);
+  const copy = screen === 'address-denied' ? addressDenied : unreachable;
+  return { screen, message: context ? `${context} ${copy}` : copy };
+}
+
 function rejectedSession(error: ApiClientFailure, context: string): SessionState {
-  const unpaired = error.status === 401;
+  if (error.status !== 401) return { kind: 'unavailable', ...refused(error, context) };
   return {
-    kind: unpaired ? 'unpaired' : 'unavailable',
-    screen: unpaired ? (context ? 'recovery' : undefined) : failureScreen(error),
-    message: unpaired
-      ? context
-        ? `${context} Pair this browser with the token printed at service startup. ${restart}`
-        : pairIntro
-      : `${context} Session status could not be verified. Check that the service is running, then check again.`,
+    kind: 'unpaired',
+    screen: context ? 'recovery' : undefined,
+    message: context ? `${context} Pair this browser with the token printed at service startup. ${restart}` : pairIntro,
   };
 }

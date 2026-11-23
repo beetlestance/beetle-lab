@@ -115,10 +115,14 @@ export function displayUnit(base: number, unit: Unit): Unit {
   return unit;
 }
 
-/** Exact display: whole numbers stay whole; other values keep up to six significant digits. */
+const plain = new Intl.NumberFormat('en-US', { useGrouping: false, maximumSignificantDigits: 6 });
+/**
+ * Exact display: whole numbers stay whole; other values keep up to six significant digits,
+ * always as a plain decimal (1 byte in GB is 0.000000001, never 1e-9).
+ */
 export function toUnit(base: number, unit: Unit): string {
   const value = base / unit.factor;
-  return Number.isInteger(value) ? String(value) : String(Number(value.toPrecision(6)));
+  return Number.isInteger(value) ? String(value) : plain.format(value);
 }
 
 /**
@@ -136,6 +140,29 @@ export function fromUnit(text: string, unit: Unit): number | undefined {
   return base <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(base) : undefined;
 }
 
-export function rangeText(minimum: number, maximum: number, unit: Unit): string {
-  return `Must be from ${toUnit(minimum, unit)} to ${toUnit(maximum, unit)} ${unit.label}. That is the range allowed here.`;
+const byteLabels = new Set(['GB', 'GiB', 'MB', 'MiB']);
+const byteSteps: readonly [number, string][] = [
+  [GIB, 'GiB'],
+  [1_000_000_000, 'GB'],
+  [MIB, 'MiB'],
+  [1_000_000, 'MB'],
+  [1024, 'KiB'],
+];
+/** A byte count in the largest unit it is whole in: 1 byte, 1 KiB, 512 MiB, 1 GiB. */
+export function bytesBound(base: number): string {
+  if (base === 0) return '0 bytes';
+  const step = byteSteps.find(([factor]) => base % factor === 0);
+  if (step) return `${base / step[0]} ${step[1]}`;
+  return base === 1 ? '1 byte' : `${base} bytes`;
+}
+
+/**
+ * "Must be from 1 byte to 512 MiB, the installation’s most memory per run." — `source` names
+ * where the maximum comes from; without one the range is this level's own.
+ */
+export function rangeText(minimum: number, maximum: number, unit: Unit, source?: string): string {
+  const range = byteLabels.has(unit.label)
+    ? `from ${bytesBound(minimum)} to ${bytesBound(maximum)}`
+    : `${unit.factor === 1 ? 'a whole number ' : ''}from ${toUnit(minimum, unit)} to ${toUnit(maximum, unit)} ${unit.label}`;
+  return source ? `Must be ${range}, ${source}.` : `Must be ${range}. That is the range allowed here.`;
 }

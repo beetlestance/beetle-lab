@@ -1,6 +1,8 @@
 import type { Budget, InstallationPatch, RetentionPolicy, ScopedOverridePatch } from '@beetle/contracts/api';
 import type { SettingsData } from './intents.js';
 import type { Draft, RowFacts } from './model.js';
+import type { RowLimit } from './limits.js';
+import { rowLimit } from './limits.js';
 import { budgetRows, installationRows, parseRow, profileRow, retentionRow } from './model.js';
 
 export type Installation = Extract<SettingsData, { values: unknown }>;
@@ -18,22 +20,41 @@ export function allRows(data: SettingsData): Map<string, RowFacts> {
 export interface Built {
   patch: InstallationPatch | ScopedOverridePatch | undefined;
   errors: Readonly<Record<string, string>>;
+  /** For a value over a limit set elsewhere: where to raise that limit. */
+  raise: Readonly<Record<string, RowLimit['raise']>>;
+}
+
+/** Limits chain pool → ceiling → budget, so three passes settle values raised together. */
+const LIMIT_DEPTH = 3;
+function parseDraft(data: SettingsData, draft: Draft, rows: Map<string, RowFacts>) {
+  let leaves: Record<string, unknown> = {};
+  let errors: Record<string, string> = {};
+  for (let pass = 0; pass < LIMIT_DEPTH; pass += 1) {
+    const known = leaves;
+    leaves = {};
+    errors = {};
+    for (const [id, value] of Object.entries(draft)) {
+      const row = rows.get(id);
+      if (!row) continue;
+      const parsed = parseRow(data, row, value, known);
+      if (parsed.ok) leaves[id] = parsed.value;
+      else errors[id] = parsed.error;
+    }
+  }
+  return { leaves, errors };
 }
 
 /** Parses the draft into one patch: scoped levels send changed leaves, installation replaces whole groups. */
 export function buildPatch(data: SettingsData, draft: Draft): Built {
   const rows = allRows(data);
-  const errors: Record<string, string> = {};
-  const leaves: Record<string, unknown> = {};
-  for (const [id, value] of Object.entries(draft)) {
-    const row = rows.get(id);
-    if (!row) continue;
-    const parsed = parseRow(data, row, value);
-    if (parsed.ok) leaves[id] = parsed.value;
-    else errors[id] = parsed.error;
+  const { leaves, errors } = parseDraft(data, draft, rows);
+  const raise: Record<string, RowLimit['raise']> = {};
+  for (const id of Object.keys(errors)) {
+    const limit = rowLimit(data, id, leaves);
+    if (limit) raise[id] = limit.raise;
   }
-  if (Object.keys(errors).length > 0 || Object.keys(leaves).length === 0) return { patch: undefined, errors };
-  return { patch: 'values' in data ? installationPatch(data, leaves) : scopedPatch(leaves), errors };
+  if (Object.keys(errors).length > 0 || Object.keys(leaves).length === 0) return { patch: undefined, errors, raise };
+  return { patch: 'values' in data ? installationPatch(data, leaves) : scopedPatch(leaves), errors, raise };
 }
 
 function pick(leaves: Record<string, unknown>, group: string): Record<string, unknown> | undefined {

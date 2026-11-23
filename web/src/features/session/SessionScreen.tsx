@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '../../components/Button.js';
 import { useSkin } from '../../components/ThemeSwitch.js';
+import { RetryCountdown } from './Retry.js';
 import type { SessionState } from './session.js';
 import './session.css';
 
@@ -29,28 +30,66 @@ function title(state: PendingSession): string {
   }
 }
 
-function SessionMessage({ state }: { state: PendingSession }) {
-  const checking = state.kind === 'checking';
-  return (
-    <>
-      {checking && (
-        <p className="session-message">Connecting to Beetle and checking access before loading workspace data.</p>
-      )}
-      <p
-        className={checking ? 'session-message session-pending' : 'session-message'}
-        role={state.kind === 'unavailable' ? 'alert' : 'status'}
-      >
-        {checking && <span className="session-spinner" aria-hidden="true" />}
-        {state.message}
+/** Where this page was opened; loopback hosts are the same machine as the service. */
+export interface SessionAddress {
+  host: string;
+  loopback: boolean;
+  /** The gate tries the same-machine exchange before asking for a token. */
+  automatic: boolean;
+}
+export function sessionAddress(baseUrl: string, automatic: boolean): SessionAddress {
+  const { host, hostname } = new URL(baseUrl);
+  const loopback = hostname === 'localhost' || hostname === '[::1]' || /^127(\.\d{1,3}){3}$/.test(hostname);
+  return { host, loopback, automatic };
+}
+
+function screenOf(state: PendingSession) {
+  return 'screen' in state ? state.screen : undefined;
+}
+const busy = new Set<PendingSession['kind']>(['checking', 'pairing', 'logging-out']);
+
+function Intro({ state, address }: { state: PendingSession; address: SessionAddress }) {
+  if (state.kind === 'checking')
+    return (
+      <p className="session-message">
+        {address.loopback && address.automatic
+          ? 'This browser is on the same machine as Beetle, so it signs in by itself. No token needed.'
+          : 'Beetle is checking whether this browser already has a session.'}
       </p>
-    </>
+    );
+  if (screenOf(state) === 'address-denied')
+    return (
+      <>
+        <p className="session-message" role="alert">
+          {state.message} This page was opened at {address.host}.
+        </p>
+        <small className="session-hint">
+          On a remote machine, forward the port over SSH and open the forwarded address.
+        </small>
+      </>
+    );
+  return null;
+}
+
+function SessionMessage({ state }: { state: PendingSession }) {
+  if (screenOf(state) === 'address-denied') return null;
+  const pending = busy.has(state.kind);
+  return (
+    <p
+      className={pending ? 'session-message session-pending' : 'session-message'}
+      role={state.kind === 'unavailable' ? 'alert' : 'status'}
+    >
+      {pending && <span className="session-spinner" aria-hidden="true" />}
+      {state.message}
+    </p>
   );
 }
+
 function actionLabel(state: PendingSession): string | null {
-  if ('screen' in state) {
-    if (state.screen === 'signed-out' || state.screen === 'expired') return 'Reconnect';
-    if (state.screen === 'recovery') return 'Check session status';
-  }
+  const screen = screenOf(state);
+  if (screen === 'signed-out' || screen === 'expired') return 'Reconnect';
+  if (screen === 'unreachable') return 'Try now';
+  if (screen === 'recovery') return 'Check session status';
   return state.kind === 'unavailable' ? 'Check session status' : null;
 }
 
@@ -62,27 +101,34 @@ export function SessionScreen({
   children,
 }: {
   state: PendingSession;
-  address: string;
+  address: SessionAddress;
   check: () => void;
   children?: ReactNode;
 }) {
   useSkin();
   const action = actionLabel(state);
+  const screen = screenOf(state);
   return (
     <main className="session-page" id="main" tabIndex={-1}>
       <div className="session-column">
         <p className="session-brand">Beetle Lab</p>
         <section className="session-panel" aria-labelledby="session-title">
-          <h1 id="session-title">{title(state)}</h1>
+          <h1 id="session-title" className={screen === 'pairing-failed' ? 'session-failed' : undefined}>
+            {title(state)}
+          </h1>
+          <Intro state={state} address={address} />
           <SessionMessage state={state} />
+          {screen === 'unreachable' && <RetryCountdown retry={check} />}
           {children}
           {action && (
-            <Button variant={action === 'Reconnect' ? 'primary' : 'text'} onClick={check}>
+            <Button variant={action === 'Check session status' ? 'text' : 'primary'} onClick={check}>
               {action}
             </Button>
           )}
         </section>
-        <p className="session-address">{address}</p>
+        <p className="session-address">
+          {address.loopback ? 'Local install' : 'Remote install'} · {address.host}
+        </p>
       </div>
     </main>
   );

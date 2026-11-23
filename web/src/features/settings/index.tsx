@@ -19,9 +19,10 @@ import { settingsRead } from './intents.js';
 import type { SettingsData } from './intents.js';
 import type { DraftValue, RowFacts } from './model.js';
 import { budgetRows, installationRows, profileRow, retentionRow } from './model.js';
-import { buildPatch } from './patch.js';
+import { allRows, buildPatch } from './patch.js';
+import { refusalSummary, refusedRows, refusedRowText } from './refusal.js';
 import { SettingRow } from './Row.js';
-import { ChangedElsewhere, SaveBar, SaveFailure } from './SaveBar.js';
+import { ChangedElsewhere, refusedText, SaveBar, SaveFailure } from './SaveBar.js';
 import { SettingsScopeChooser, useSettingsChoice } from './ScopeChooser.js';
 import { ScopeTabs, useScopeName } from './ScopeTabs.js';
 import { useDraft, useSave } from './useSave.js';
@@ -83,11 +84,16 @@ function useSettingsForm(data: SettingsData) {
   }, [client, scope]);
   const save = useSave(refresh, clear);
   const built = buildPatch(data, draft);
+  const refused = save.state.phase === 'failed' ? refusedRows(save.state.failure, draft) : [];
+  const errors: Record<string, string> = { ...built.errors };
+  for (const row of refused) errors[row.id] ??= refusedRowText(row);
+  const refusal = refusedText(save.state, refused.length > 0 ? refusalSummary(refused, allRows(data)) : undefined);
   const pending = save.state.phase === 'pending';
   const rowProps = (row: RowFacts): ComponentProps<typeof SettingRow> => ({
     row,
     value: draft[row.id],
-    error: built.errors[row.id],
+    error: errors[row.id],
+    raise: built.raise[row.id],
     disabled: pending,
     onChange: (value: DraftValue | undefined) => {
       change(row.id, value);
@@ -98,7 +104,7 @@ function useSettingsForm(data: SettingsData) {
     clear();
     save.reset();
   };
-  return { draft, built, save, rowProps, refresh, discard };
+  return { draft, built, refusal, placed: refused.length > 0, save, rowProps, refresh, discard };
 }
 
 type SettingsView = 'limits' | 'capacity' | 'upgrade';
@@ -190,6 +196,8 @@ function SettingsForm({
         count={count}
         invalid={Object.keys(built.errors).length}
         state={save.state}
+        refused={form.refusal}
+        waitForEdit={form.placed}
         onDiscard={form.discard}
         onSave={() => built.patch && save.save(data, built.patch)}
       />

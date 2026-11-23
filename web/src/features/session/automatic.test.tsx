@@ -42,7 +42,7 @@ it('keeps logout signed out until explicit reconnect and never shows automatic u
     return namespace(record);
   }, '/', true);
   await screen.findByRole('table', {name: 'Workspaces'}); fireEvent.click(screen.getByRole('button', {name: 'Sign out'}));
-  await screen.findByText(/This browser is signed out/); expect(calls(api.records, '/auth/local')).toHaveLength(0);
+  await screen.findByText(/This page stays signed out until you reconnect/); expect(calls(api.records, '/auth/local')).toHaveLength(0);
   expect(screen.queryByLabelText('Pairing token')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', {name: 'Reconnect'}));
   await screen.findByRole('table', {name: 'Workspaces'}); await waitFor(() => expect(calls(api.records, '/auth/local')).toHaveLength(1));
@@ -57,9 +57,9 @@ it('reconciles a pending credential write on explicit retry after a503 without r
     }
     return namespace(record);
   }, '/', true);
-  await screen.findByText(/Installation access could not be confirmed/); expect(grants).toBe(1);
+  await screen.findByText(/the Beetle service did not reply/); expect(grants).toBe(1);
   expect(screen.queryByLabelText('Pairing token')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', {name: 'Check session status'}));
+  fireEvent.click(screen.getByRole('button', {name: 'Try now'}));
   await screen.findByRole('table', {name: 'Workspaces'}); expect(grants).toBe(2);
   expect(api.records.filter(record => record.method === 'POST' && !record.path.includes('/auth/'))).toHaveLength(0);
 });

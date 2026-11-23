@@ -13,8 +13,12 @@ shared pool and per-run ceilings, with host facts from `getInstallationStatus` (
 Unsaved changes (`useSave.ts`) live in the query client under `settings-draft`, so a
 level keeps its draft when left; the level tab shows the count. `patch.ts` turns the
 draft into one PATCH: changed leaves for scoped levels, complete groups for the
-installation. Out-of-range and malformed values block Save before transport.
-Save sends one request ID; only an unknown outcome offers "Retry identical request";
+installation. Out-of-range and malformed values block Save before transport; the error
+replaces the row's origin line and names where a maximum comes from (`limits.ts`: budget →
+installation per-run ceiling, pooled ceiling → shared pool) with a link to raise it.
+A refused save (`refusal.ts`) is placed on its row from ApiError field paths, or on the
+only drafted value; the save bar says why and Save waits for an edit.
+Save sends one request ID; only an unknown outcome offers "Retry identical request" (banner);
 editing starts a new save. A 409 opens "Changed elsewhere": refresh keeps the draft
 and the next save uses the new version. Parent saves invalidate descendant settings.
 Names come only from namespace data already cached; no read just for a label.
