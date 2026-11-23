@@ -35,7 +35,7 @@ describe('session lifetime and uncertain writes', () => {
     await act(async () => logout.resolve(status === 401 ? unpaired() : json({ loggedOut: true })));
     expect(await screen.findByRole('heading', { name: 'You are signed out' })).toBeVisible();
     expect(screen.queryByLabelText('Pairing token')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('signed out');
+    expect(screen.getByRole('status')).toHaveTextContent('It stays signed out until you reconnect, even if you reload other tabs.');
     await act(async () => resources.resolve(json({ scope: { kind: 'installation' }, items: [org()], nextCursor: null })));
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(calls(api.records, '/auth/logout')).toHaveLength(1);
@@ -83,7 +83,7 @@ describe('session lifetime and uncertain writes', () => {
     await act(async () => write.resolve(unpaired()));
     await screen.findByRole('heading', { name: 'Your session ended' });
     expect(screen.queryByLabelText('Pairing token')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('may have committed; its outcome is unknown');
+    expect(screen.getByRole('status')).toHaveTextContent('Sessions last 8 hours. Reconnect to start a new one; nothing you saved is lost.');
     expect(api.records.filter(record => !record.path.includes('/auth/')).every(record => record.signal?.aborted)).toBe(true);
     expect(screen.queryByLabelText('Organization name')).not.toBeInTheDocument();
     await pair();

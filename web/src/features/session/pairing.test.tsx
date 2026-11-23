@@ -12,7 +12,7 @@ describe('typed browser pairing boundary', () => {
     const pending = deferred<Response>();
     const api = browser(record => record.path.endsWith('/auth/session') ? pending.promise : namespace(record));
     await waitFor(() => expect(api.records).toHaveLength(1));
-    expect(screen.getByRole('status')).toHaveTextContent('Checking session');
+    expect(screen.getByRole('status')).toHaveTextContent('Checking your session');
     expect(screen.queryByRole('button', { name: /switch organization$/ })).not.toBeInTheDocument();
     await act(async () => pending.resolve(json(session)));
     expect(await screen.findByRole('table', { name: 'Workspaces' })).toBeVisible();
@@ -50,6 +50,9 @@ describe('typed browser pairing boundary', () => {
     expect(screen.queryByLabelText('Pairing token')).not.toBeInTheDocument();
     await act(async () => pending.resolve(unpaired()));
     expect(await screen.findByLabelText('Pairing token')).toHaveValue('');
+    expect(screen.getByRole('heading', { name: 'That token did not work' })).toBeVisible();
+    expect(screen.getByLabelText('Pairing token')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('It was already used, has expired, or was mistyped.');
     expect(calls(api.records, '/auth/pair')).toHaveLength(1);
     expect(api.records).toHaveLength(2);
   });
@@ -94,11 +97,11 @@ describe('typed browser pairing boundary', () => {
     let available = false;
     const api = browser(record => record.path.endsWith('/auth/session')
       ? available ? unpaired() : json(apiError('storage_unavailable'), 503) : namespace(record));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Session status could not be verified');
+    expect(await screen.findByRole('alert')).toHaveTextContent('the Beetle service did not reply');
     expect(screen.queryByLabelText('Pairing token')).not.toBeInTheDocument();
     expect(api.records).toHaveLength(1);
     available = true;
-    fireEvent.click(screen.getByRole('button', { name: 'Check session status' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try now' }));
     await screen.findByLabelText('Pairing token');
     expect(api.records).toHaveLength(2);
   });

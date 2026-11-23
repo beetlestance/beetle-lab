@@ -3,14 +3,16 @@
 Public entry: SessionApp in index.tsx; SessionScreen owns the shared Penpot card,
 with explicit signed-out, expired, refused and recovery presentation reasons.
 Reconnect reveals pairing for paired profiles; automatic profiles explicitly recheck.
-The persisted skin is applied without credentials; the footer uses the actual host.
+The persisted skin is applied without credentials; the footer names the actual host as
+Local install (loopback) or Remote install. Copy follows the Penpot Session boards.
+"Beetle is not answering" rechecks once after 15 s (Retry.tsx) while it is shown.
 SessionApp: the host supplies a Router, trusted baseUrl,
 and optional trusted fetch adapter. autoOpen defaults true; paired-profile test/
 developer hosts may explicitly disable that exchange. Session is checked before App/resource queries
 mount. BrowserSessionGate owns one abort controller per session epoch, typed API
 calls, transient memory-only CSRF, and 401 fencing. App remounts with a new key.
 Credentials stay in the HttpOnly browser cookie and private server metadata; CSRF
-stays in memory. No localStorage credentials, polling or resource mutation retries.
+stays in memory. No localStorage credentials, other polling or resource mutation retries.
 GET precedes automatic same-origin POST/custom-header exchange; only explicit
 paired401 shows tokens. Pending auth503 can reconcile through explicit reconnect.
 Unknown automatic exchange first reads session once; logout stays signed out until
