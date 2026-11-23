@@ -9,7 +9,7 @@ afterEach(cleanup);
 async function open(){fireEvent.click(screen.getByRole('button',{name:'Search commands'}));return await screen.findByRole('dialog');}
 it('shares the exact pending list original and preserves the remaining observer after search closes',async()=>{
  const held=deferred<Response>();const f=testClient(request=>request.path.includes('/workspaces?')?held.promise:read(request));mount(f.client,routes.organization(ids.a));
- await screen.findByRole('heading',{name:'Workspaces'});const dialog=await open();expect(f.records.filter(row=>row.path.includes('/workspaces?'))).toHaveLength(1);
+ await screen.findByText('Loading workspaces…');const dialog=await open();expect(f.records.filter(row=>row.path.includes('/workspaces?'))).toHaveLength(1);
  const original=f.records.find(row=>row.path.includes('/workspaces?'))!;fireEvent.keyDown(within(dialog).getByRole('searchbox'),{key:'Escape'});
  expect(original.signal?.aborted).toBe(false);await act(async()=>held.resolve(json({scope:{kind:'organization',organizationId:ids.a},items:[workspace()],nextCursor:null})));
  expect(await screen.findByRole('link',{name:'Same workspace'})).toHaveAttribute('href',routes.workspace(ids.a,ids.workspace));expect(f.records.every(row=>row.method==='GET')).toBe(true);
@@ -32,7 +32,7 @@ it('retires immediately on scope switch and never adopts a late old-scope same-n
 });
 it('shows more-page and unavailable groups without turning failed reads into empty success',async()=>{
  const f=testClient(request=>request.path.includes('/suites?')?json(fullSuitePage()):request.path.includes('/runs?')?json(apiError('storage_unavailable'),503):read(request));
- mount(f.client,routes.workspace(ids.a,ids.workspace));await screen.findByRole('navigation',{name:'Workspace sections'});const dialog=await open();
+ mount(f.client,routes.workspaceOverview(ids.a,ids.workspace));await screen.findByText('Workspace overview unavailable. Counts are unknown.');const dialog=await open();
  expect(await within(dialog).findByText('More suites are available in the list view.')).toBeVisible();expect(await within(dialog).findByText('Recent runs could not be loaded.')).toBeVisible();
  const reads=f.records.length;fireEvent.change(within(dialog).getByRole('searchbox'),{target:{value:'Shared'}});await waitFor(()=>expect(within(dialog).getAllByRole('link')).toHaveLength(2));expect(f.records).toHaveLength(reads);
  const [found,start]=within(dialog).getAllByRole('link');expect(found).toHaveTextContent('Shared suiteSuite');expect(start).toHaveTextContent('Start Shared suiteAction');

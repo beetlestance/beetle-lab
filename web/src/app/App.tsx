@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Route, Routes, useParams, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams, useLocation } from 'react-router-dom';
 import type { ApiClient, InputTransferClient } from '@beetle/contracts/api';
 import { ApiContext, InputTransferContext, readResult, useApi } from './api.js';
 import { SessionContext, writableSession } from './session.js';
@@ -99,7 +99,8 @@ function AppRoutes() {
       <Route path={routes.organizationWorkspacesPattern} element={<ScopeRoute directory />} />
       <Route path={routes.organizations} element={<Home to="overview" />} />
       <Route path={routes.organizationPattern} element={<ScopeRoute />} />
-      <Route path={routes.workspacePattern} element={<ScopeRoute />} />
+      <Route path={routes.workspaceOverviewPattern} element={<ScopeRoute view="overview" />} />
+      <Route path={routes.workspacePattern} element={<WorkspaceLanding />} />
       <Route path="*" element={<InvalidRoute />} />
     </Routes>
   );
@@ -124,6 +125,13 @@ function ScopeRoute({ view, directory }: { view?: WorkspaceView; directory?: boo
       view={view}
     />
   );
+}
+/** The bare workspace address opens the workspace on Suites; its Overview has its own address. */
+function WorkspaceLanding() {
+  const { organizationId, workspaceId } = useParams();
+  const { search, hash } = useLocation();
+  if (!validId(organizationId) || !validId(workspaceId)) return <InvalidRoute />;
+  return <Navigate replace to={`${routes.suites(organizationId, workspaceId)}${search}${hash}`} />;
 }
 function InvalidRoute() {
   return (

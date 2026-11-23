@@ -26,13 +26,6 @@
   display: grid;
   gap: var(--s-10);
 }
-.overview-eyebrow-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-8);
-}
 .overview-eyebrow {
   margin: 0;
   color: var(--mute);
@@ -51,31 +44,6 @@
   margin: 0;
   font-size: var(--fs-xl);
   line-height: var(--lh-lede);
-}
-.overview-snapshot {
-  display: block;
-  margin: 0;
-  /* Readable text: --dim is below 4.5:1 at this size. */
-  color: var(--mute);
-  font-size: var(--fs-sm);
-}
-.overview-refresh {
-  min-height: 0;
-  line-height: 21px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--mute);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-.overview-refresh:hover {
-  color: var(--ink);
-}
-.overview-refresh:disabled {
-  cursor: default;
-  opacity: 0.6;
 }
 .overview-art {
   width: 100%;
@@ -287,8 +255,14 @@
   background: var(--series-1);
 }
 
-/* Ultrawide: chart, recent runs and agent side by side. */
+/* Ultrawide: chart, recent runs and agent side by side; the art fills the hero's right side
+   so the hero and the lower row share the same left and right edges. */
 @media (min-width: 2000px) {
+  .overview-art {
+    max-width: 580px;
+    justify-self: end;
+    margin-right: var(--s-80);
+  }
   .overview-grid {
     grid-template-columns: minmax(0, 760px) minmax(0, 1fr) minmax(260px, 340px);
     grid-template-areas: 'chart recent agent';

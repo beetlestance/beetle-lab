@@ -17,7 +17,8 @@ it('opens the scoped inventory from its workspace link and reads selected curren
     if (request.path === `${base}/${record.id}`) return json(record);
     return readNamespace(request);
   });
-  mount(api.client, routes.workspace(ids.a, ids.workspace));
+  // A workspace section with the section tabs (the workspace Overview has none).
+  mount(api.client, routes.exports(ids.a, ids.workspace));
   fireEvent.click(await screen.findByRole('link', { name: 'Inputs' }));
   expect(await screen.findByRole('heading', { name: 'Inputs' })).toBeTruthy();
   fireEvent.click(await screen.findByRole('button', { name: `Read current status for ${record.name}` }));

@@ -6,7 +6,10 @@ retires its requests, cache and editor state on session transitions.
 One QueryClient per App; queryKeys owns scoped resource identities (including
 installationStatus, runQueue, runLatencyAttribution, pinned runsPage)
 and routes owns URLs. `shell/WorkspaceTabs` is the one workspace section bar (Suites, Runs, Inputs,
-Exports, Workspace settings). UUID validation precedes every route-scoped read. No router data loaders.
+Exports, Workspace settings). `routes.workspace` (and the bare workspace address, a redirect) opens
+Suites, which shows an unknown organization or workspace as not found; the workspace Overview is `routes.workspaceOverview`, has no section tabs and is the header
+Overview target in a workspace. navItems: Overview is current only on the Overview; every other
+workspace page is Workspaces. UUID validation precedes every route-scoped read. No router data loaders.
 No automatic retry, prefetch, previous-scope placeholder data, or fake API fallback.
 Each list retains one active page; inactive prior pages are removed on navigation.
 Cache GC is 60 seconds; page limit 100; cursor history 20. Scope departure removes

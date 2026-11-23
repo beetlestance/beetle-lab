@@ -52,7 +52,7 @@ function crowded(): Snapshot {
   value.activeHasMore = true;
   return value;
 }
-function reads(overview: () => Response = () => json(snapshot())) {
+function reads(overview: () => Response | Promise<Response> = () => json(snapshot())) {
   return (request: { path: string; method: string }) =>
     request.path.endsWith('/overview') ? overview() : readNamespace(request as Parameters<typeof readNamespace>[0]);
 }
@@ -60,18 +60,24 @@ function reads(overview: () => Response = () => json(snapshot())) {
 it('renders the organization hero and per-workspace figures the snapshot can prove', async () => {
   const api = testClient(reads());
   mount(api.client, routes.organization(ids.a));
-  expect(await screen.findByRole('heading', { level: 1, name: 'Same organization' })).toBeVisible();
+  // The first test in this file pays the lazy route's cold import.
   expect(
-    await screen.findByText('2 workspaces, 1 in progress, 2 runs submitted in the last 24 hours, 1 failed.'),
+    await screen.findByRole('heading', { level: 1, name: 'Same organization' }, { timeout: 5000 }),
   ).toBeVisible();
-  expect(screen.getByRole('link', { name: 'Organization settings' })).toHaveAttribute(
-    'href',
-    routes.organizationSettings(ids.a),
-  );
+  expect(
+    await screen.findByText('2 workspaces. 1 run in progress, 2 in the last 24 hours, 1 failed.'),
+  ).toBeVisible();
+  expect(screen.queryByText(/As of/)).not.toBeInTheDocument();
   const table = await screen.findByRole('table', { name: 'Workspaces' });
+  // Organization settings sits below the table with its note, as on the board.
+  const settings = screen.getByRole('link', { name: 'Organization settings' });
+  expect(settings).toHaveAttribute('href', routes.organizationSettings(ids.a));
+  expect(table.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByText(/apply to every workspace below unless a workspace overrides them/)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Create workspace' })).toBeEnabled();
   const row = within(table).getByRole('row', { name: /Same workspace/ });
-  expect(within(row).getByText('1 running')).toBeVisible();
-  expect(within(row).getByText('Running')).toBeVisible();
+  // Right now and Last run both read "Running" for the one active run.
+  expect(within(row).getAllByText('Running')).toHaveLength(2);
   expect(within(row).getByRole('link', { name: 'Same workspace' })).toHaveAttribute(
     'href',
     routes.workspace(ids.a, ids.workspace),
@@ -89,17 +95,43 @@ it('labels per-workspace figures unknown when the snapshot cannot prove them', a
   expect(within(row).getByText('Unknown')).toBeVisible();
 });
 
-it('hides cached counts after a failed manual refresh and keeps the workspace list usable', async () => {
-  let fail = false;
+it('hides counts when the overview fails, keeps the workspace list usable and recovers on an explicit refresh', async () => {
+  let fail = true;
   const api = testClient(reads(() => (fail ? json(apiError('storage_unavailable'), 503) : json(snapshot()))));
   mount(api.client, routes.organization(ids.a));
-  await screen.findByText(/2 runs submitted/);
-  fail = true;
-  fireEvent.click(screen.getByRole('button', { name: 'Refresh organization overview' }));
   expect(await screen.findByText('Organization overview unavailable. Counts are unknown.')).toBeVisible();
-  expect(screen.queryByText(/2 runs submitted/)).not.toBeInTheDocument();
-  const table = screen.getByRole('table', { name: 'Workspaces' });
+  expect(screen.queryByText(/in the last 24 hours/)).not.toBeInTheDocument();
+  const table = await screen.findByRole('table', { name: 'Workspaces' });
   expect(within(table).getAllByText('Unknown')).toHaveLength(2);
+  fail = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh organization overview' }));
+  expect(await screen.findByText(/2 in the last 24 hours/)).toBeVisible();
+});
+
+it('shows the Organization / Empty board when workspaces exist but nothing has run', async () => {
+  const empty = () => {
+    const value = base();
+    value.counts = { ...value.counts, runs: 0, submitted24h: 0, failed24h: 0 };
+    value.activity.forEach((bucket) => {
+      bucket.count = 0;
+      bucket.outcomes = { passed: 0, failed: 0, inProgress: 0, other: 0 };
+    });
+    return value;
+  };
+  const api = testClient(reads(() => json(empty())));
+  mount(api.client, routes.organization(ids.a));
+  expect(await screen.findByRole('heading', { level: 1, name: 'No runs in Same organization yet' })).toBeVisible();
+  expect(screen.getByText(/^Same workspace is ready\./)).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Open Same workspace' })).toHaveAttribute(
+    'href',
+    routes.suites(ids.a, ids.workspace),
+  );
+  expect(screen.getByRole('link', { name: 'Organization settings' })).toHaveAttribute(
+    'href',
+    routes.organizationSettings(ids.a),
+  );
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(api.records.filter((record) => record.path.includes('/workspaces?'))).toHaveLength(1);
 });
 
 it('shows the empty organization with create and settings actions', async () => {
@@ -111,14 +143,19 @@ it('shows the empty organization with create and settings actions', async () => 
   mount(api.client, routes.organization(ids.a));
   expect(await screen.findByRole('heading', { name: 'No workspaces in Same organization yet' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Create workspace' })).toBeEnabled();
-  expect(screen.getAllByRole('link', { name: 'Organization settings' })).toHaveLength(2);
+  expect(screen.getAllByRole('link', { name: 'Organization settings' })).toHaveLength(1);
 });
 
-it('shows a loading skeleton for the workspace table', async () => {
+it('shows loading skeletons for the hero and the workspace table', async () => {
   const held = deferred<Response>();
-  const api = testClient((request) => (request.path.includes('/workspaces?') ? held.promise : reads()(request)));
+  const overview = deferred<Response>();
+  const api = testClient((request) =>
+    request.path.includes('/workspaces?') ? held.promise : reads(() => overview.promise)(request),
+  );
   mount(api.client, routes.organization(ids.a));
   expect(await screen.findByText('Loading workspaces…')).toBeInTheDocument();
+  expect(screen.getByText('Loading organization overview…')).toBeInTheDocument();
+  overview.resolve(json(snapshot()));
   held.resolve(json({ scope: workspace().scope, items: [workspace()], nextCursor: null }));
   expect(await screen.findByRole('table', { name: 'Workspaces' })).toBeVisible();
 });
@@ -135,8 +172,23 @@ it('shows not found for a missing workspace with a link back to its organization
   const api = testClient((request) =>
     request.path.endsWith(`/workspaces/${ids.workspace}`) ? json(apiError('not_found'), 404) : readNamespace(request),
   );
-  mount(api.client, routes.workspace(ids.a, ids.workspace));
+  mount(api.client, routes.workspaceOverview(ids.a, ids.workspace));
   expect(await screen.findByRole('heading', { name: "That workspace isn't here" })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Back to workspaces' })).toHaveAttribute(
+    'href',
+    routes.organizationWorkspaces(ids.a),
+  );
+});
+
+it('opens an unknown workspace address on Suites and shows it is not found', async () => {
+  const api = testClient((request) =>
+    request.path.endsWith(`/workspaces/${ids.workspace}`) ? json(apiError('not_found'), 404) : readNamespace(request),
+  );
+  mount(api.client, routes.workspace(ids.a, ids.workspace));
+  // Suites is a lazily loaded route; its first import is slower than the default wait.
+  expect(
+    await screen.findByRole('heading', { name: "That workspace isn't here" }, { timeout: 5000 }),
+  ).toBeVisible();
   expect(screen.getByRole('link', { name: 'Back to workspaces' })).toHaveAttribute(
     'href',
     routes.organizationWorkspaces(ids.a),

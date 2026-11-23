@@ -14,7 +14,7 @@ import type { RequestRecord } from '../../app/test-fixtures.js';
 import { config as liveConfig } from '../runs/live/fixtures.js';
 import { revision as baseRevision, run as baseRun } from '../runs/test-fixtures.js';
 import { gauges } from './AgentPanel.js';
-import { WorkspaceOverview } from './index.js';
+import { overviewFacts, WorkspaceOverview } from './index.js';
 import valid from '../../../../contracts/fixtures/api/valid/workspace-overview.json';
 import status from '../../../../contracts/fixtures/api/valid/installation-status.json';
 
@@ -170,19 +170,19 @@ it('shows the empty board with its authoring entry point and measured run capaci
   expect(f.records).toHaveLength(2);
 });
 
-it('shows a loading skeleton, then hides counts on a failed refresh and recovers on an explicit retry', async () => {
-  let fail = false;
+it('shows a loading skeleton, hides counts on a failed read and recovers on an explicit retry', async () => {
+  let fail = true;
   const f = testClient((request) => (fail ? json(apiError('storage_unavailable'), 503) : handler()(request)));
   mount(f);
   expect(screen.getByRole('status')).toHaveTextContent('Loading workspace overview…');
-  expect(await screen.findByRole('heading', { level: 1, name: '1 run in progress' })).toBeVisible();
-  fail = true;
-  fireEvent.click(screen.getAllByRole('button', { name: 'Refresh overview' })[0]!);
   expect(await screen.findByRole('alert')).toHaveTextContent('Counts are unknown');
-  expect(screen.queryByText(/runs submitted/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/in the last 24 hours/)).not.toBeInTheDocument();
   fail = false;
   fireEvent.click(screen.getByRole('button', { name: 'Refresh overview' }));
   expect(await screen.findByRole('heading', { level: 1, name: '1 run in progress' })).toBeVisible();
+  // The board has no "As of … Refresh overview" line once the snapshot is shown.
+  expect(screen.queryByRole('button', { name: 'Refresh overview' })).not.toBeInTheDocument();
+  expect(screen.queryByText(/As of/)).not.toBeInTheDocument();
 });
 
 it('renders hero, live card, activity, recent runs and the agent from real fields only', async () => {
@@ -190,7 +190,7 @@ it('renders hero, live card, activity, recent runs and the agent from real field
   mount(f);
   expect(await screen.findByRole('heading', { level: 1, name: '1 run in progress' })).toBeVisible();
   expect(
-    await screen.findByText('2 runs submitted in the last 24 hours, 1 failed. 3 suites, 2 input files ready.'),
+    await screen.findByText('1 run finished in the last 24 hours, 1 failed a threshold. 3 suites, 2 input files ready.'),
   ).toBeVisible();
   const live = await screen.findByRole('article', { name: `Running run ${liveId}` });
   expect(within(live).getByRole('link', { name: 'Open live run' })).toHaveAttribute(
@@ -212,8 +212,10 @@ it('renders hero, live card, activity, recent runs and the agent from real field
   expect(within(activity).getAllByRole('row')).toHaveLength(25);
   expect(within(activity).getByText('2 runs submitted in the last 24 hours, by hour')).toBeInTheDocument();
 
-  const agent = screen.getByRole('region', { name: 'Agent' });
-  expect(await within(agent).findByText(/^Ready\. standard engine image verified at agent start\.$/)).toBeVisible();
+  const agent = screen.getByRole('region', { name: 'Local agent' });
+  expect(
+    await within(agent).findByText(/^Ready\. standard engine image cached\. Runs execute in their own container\.$/),
+  ).toBeVisible();
   expect(within(agent).getByText('8 CPUs, use not measured')).toBeVisible();
   expect(within(agent).getByText('16 GiB, use not measured')).toBeVisible();
   expect(within(agent).getByText('186 of 233 GiB')).toBeVisible();
@@ -223,8 +225,8 @@ it('renders hero, live card, activity, recent runs and the agent from real field
 it('keeps unproven figures unknown when enrichment reads fail or the inventory is paged', async () => {
   const f = testClient(handler({ runs: false, inputsMore: true, status: false }));
   mount(f);
-  expect(await screen.findByText('2 runs submitted in the last 24 hours, 1 failed. 3 suites.')).toBeVisible();
-  const agent = screen.getByRole('region', { name: 'Agent' });
+  expect(await screen.findByText('1 run finished in the last 24 hours, 1 failed a threshold. 3 suites.')).toBeVisible();
+  const agent = screen.getByRole('region', { name: 'Local agent' });
   expect(await within(agent).findByText('Agent status unavailable; host figures are unknown.')).toBeVisible();
   const recent = screen.getByRole('region', { name: 'Recent runs' });
   await waitFor(() => expect(within(recent).getAllByRole('listitem')[1]).toHaveTextContent('p95 unknown'));
@@ -249,6 +251,15 @@ it('fences late old-scope snapshots and rejects a foreign reply', async () => {
   });
   expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   expect(f.records).toHaveLength(2);
+});
+
+it('states finished runs from the hourly outcomes of the window', () => {
+  const value = busy();
+  value.activity[22]!.outcomes = { passed: 3, failed: 0, inProgress: 0, other: 1 };
+  value.counts.failed24h = 0;
+  expect(overviewFacts(value, null)).toBe('5 runs finished in the last 24 hours, none failed. 3 suites.');
+  value.activity.forEach((bucket) => (bucket.outcomes = { passed: 0, failed: 0, inProgress: 1, other: 0 }));
+  expect(overviewFacts(value, 0)).toBe('No runs finished in the last 24 hours. 3 suites, 0 input files ready.');
 });
 
 it('does not turn contradictory host measurements into infinity or zero usage',()=>{

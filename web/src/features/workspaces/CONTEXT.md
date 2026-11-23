@@ -12,8 +12,10 @@ No placeholder previous data. Parent folders use a scoped named picker; the API
 still accepts the documented UUID representations.
 Inputs, Exports and Settings sections show shell/WorkspaceHeading (eyebrow and the
 workspace name as h1) above WorkspaceTabs, as Suites and Runs do in their own headers.
-Workspace Overview contains its dashboard only. Folder create/rename/move/delete
+Workspace Overview (view `overview`) contains its dashboard only, without heading or section tabs. Folder create/rename/move/delete
 live in Suites (FolderDialog, FolderActions and the bounded FolderPicker).
-The global Workspaces link opens Suites when a workspace is selected; otherwise
-it opens the organisation's workspace list. Overview remains independently reachable.
+Opening a workspace (`routes.workspace`) lands on Suites; the global Workspaces link opens the
+organisation's workspace list. Overview is reached from the header Overview only.
+The organization page is OrganizationOverview wrapping WorkspaceList (`variant="organization"`):
+no heading row; Organization settings, its note and Create workspace sit below the table.
 Check: npx vitest run web/src/app/mutations.test.tsx web/src/features/suites/boards.test.tsx.

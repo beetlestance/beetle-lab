@@ -39,7 +39,7 @@ export function navigation(context: SearchContext): CommandItem[] {
   }
   if (org && workspace)
     items.push(
-      item('Workspace folders', routes.workspace(org, workspace)),
+      item('Workspace overview', routes.workspaceOverview(org, workspace)),
       item('Inputs', routes.inputs(org, workspace)),
       item('Suites', routes.suites(org, workspace)),
       item('Runs', routes.runs(org, workspace)),

@@ -62,13 +62,13 @@ function usedOf(label: string, total: number | null, free: number | null): Gauge
   return { label, text: `${gibibytes(used)} of ${gibibytes(total)} GiB`, share: used / total };
 }
 
-/** "Agent": reachability, engine images and host gauges from the installation status read. */
+/** "Local agent": reachability, engine images and host gauges from the installation status read. */
 export function AgentPanel() {
   const heading = useId();
   const query = useInstallationStatus();
   return (
     <section className="overview-agent" aria-labelledby={heading}>
-      <h2 id={heading}>Agent</h2>
+      <h2 id={heading}>Local agent</h2>
       {query.isPending && <p className="overview-muted">Checking the agent…</p>}
       {query.isError && (
         <div className="overview-agent-error">
@@ -83,16 +83,22 @@ export function AgentPanel() {
   );
 }
 
+type EngineImage = InstallationStatus['engines'][number];
+
+/** "k6 0.54 image cached" when the agent verified the image at start; the profile name otherwise. */
+function imageLine(engine: EngineImage): string {
+  const name = engine.engine ? `${engine.engine.id} ${engine.engine.version}` : `${engine.profileId} engine`;
+  return `${name} image ${engine.image === 'verified_at_agent_start' ? 'cached' : 'not verified'}`;
+}
+
 function AgentFacts({ status }: { status: InstallationStatus }) {
-  const images = status.engines.map(
-    (engine) =>
-      `${engine.profileId} engine image ${engine.image === 'verified_at_agent_start' ? 'verified at agent start' : 'not verified'}`,
-  );
+  const images = status.engines.map(imageLine);
   return (
     <>
       <p className="overview-muted">
         {agentLine(status.agent)}
         {images.length > 0 && ` ${images.join('; ')}.`}
+        {status.agent.state === 'ready' && ' Runs execute in their own container.'}
       </p>
       <dl className="overview-gauges">
         {gauges(status).map((gauge) => (
