@@ -19,7 +19,7 @@ screen offers Create organization. The header switcher is the only organization 
 Direct Compare resolves one scoped organization label independently of its comparison reads.
 Settings (installation, organization) lazy-loads one feature with two level tabs; a
 workspace's settings are its Settings section. The shell remembers the organization.
-Settings query keys include full scope. Page and tab entry honor reduced motion.
+Settings query keys include full scope. Page and tab changes dissolve and honor reduced motion.
 Parent saves invalidate descendant effective settings; null removes scoped overrides.
 The Darkroom or Scarab skin is the only persisted browser preference; no credentials.
 SessionApp also supplies InputTransferClient through InputTransferContext. Omitted
