@@ -132,7 +132,7 @@
   top: 50%;
   width: 24px;
   height: 24px;
-  transform: translate(50%, -50%);
+  /* Centred by the shared `translate` in progress.css; a transform here would offset it twice. */
   border: 4px solid var(--panel);
   border-radius: var(--r-pill);
   background: var(--amber);
@@ -146,7 +146,6 @@
   .overview-live .live-stage.is-now .live-stage-track > span::after {
     width: 16px;
     height: 16px;
-    transform: none;
     box-shadow: 0 0 0 2px var(--amber);
   }
 }
