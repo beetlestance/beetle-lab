@@ -54,13 +54,13 @@ it('pages exact usage by revision, flags current revisions and names delete bloc
   expect(await metadata.inputs.get(key)).toMatchObject({ usedByCount: 3 });
   const first = await metadata.inputs.usage({ key, limit: 2 });
   expect(first).toMatchObject({ total: 3, items: [
-    { suiteId: uuid(50), suiteName: 'Suite 50', revisionId: uuid(60), ordinal: 1, current: false },
-    { suiteId: uuid(50), revisionId: uuid(61), ordinal: 2, current: true },
+    { suiteId: uuid(50), suiteName: 'Suite 50', revisionId: uuid(60), ordinal: 1, current: false, currentOrdinal: 2 },
+    { suiteId: uuid(50), revisionId: uuid(61), ordinal: 2, current: true, currentOrdinal: 2 },
   ] });
   expect(first.nextCursor).toEqual(expect.any(String));
   const second = await metadata.inputs.usage({ key, limit: 2, cursor: first.nextCursor! });
   expect(second).toEqual({ total: 3, nextCursor: null, items: [
-    { suiteId: uuid(51), suiteName: 'Suite 51', revisionId: uuid(62), ordinal: 1, current: true },
+    { suiteId: uuid(51), suiteName: 'Suite 51', revisionId: uuid(62), ordinal: 1, current: true, currentOrdinal: 1 },
   ] });
   await expect(metadata.inputs.usage({ key, limit: 3, cursor: first.nextCursor! })).rejects.toMatchObject({ code: 'invalid_input' });
   await expect(metadata.inputs.usage({ key: { ...key, id: unused.id }, limit: 2, cursor: first.nextCursor! })).rejects.toMatchObject({

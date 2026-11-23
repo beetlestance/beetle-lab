@@ -91,7 +91,7 @@ it('protects real retained revision pins and fences a changed-byte retry', async
   const usage = await app.server.inject({ method: 'GET', url: `${base}/${record.id}/usage?limit=1`, headers: app.headers });
   expect(usage.statusCode).toBe(200);
   expect(usage.json()).toEqual({ scope, inputId: record.id, total: 1, nextCursor: null,
-    items: [{ suiteId: suite.id, suiteName: suite.name, revisionId: uuid(60), ordinal: 1, current: true }] });
+    items: [{ suiteId: suite.id, suiteName: suite.name, revisionId: uuid(60), ordinal: 1, current: true, currentOrdinal: 1 }] });
   const tampered = await app.server.inject({ method: 'GET', url: `${base}/${record.id}/usage?limit=1&cursor=e30`, headers: app.headers });
   expect(tampered.statusCode).toBe(400); expect(tampered.json().code).toBe('malformed_request');
   const listed = await app.server.inject({ method: 'GET', url: `${base}/${record.id}`, headers: app.headers });

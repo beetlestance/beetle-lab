@@ -55,7 +55,11 @@
         "suiteName": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Name" },
         "revisionId": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" },
         "ordinal": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/PositiveInteger" },
-        "current": { "type": "boolean" }
+        "current": { "type": "boolean" },
+        "currentOrdinal": {
+          "description": "Additive. Ordinal of the suite's current revision, whether or not it uses the input; null when the suite has no current revision.",
+          "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/PositiveInteger" }, { "type": "null" }]
+        }
       },
       "required": ["suiteId", "suiteName", "revisionId", "ordinal", "current"], "additionalProperties": false
     },

@@ -211,7 +211,7 @@ stopped installation. Operator steps are in the guide.
 | Code | Reviewed |
 | --- | --- |
 | `agent/src/admission/` | `4be6ea6f0ff8` |
-| `agent/src/observation/` | `81f032dbe4da` |
+| `agent/src/observation/` | `fab8b3cb1c87` |
 | `agent/src/bootstrap/capacity-observation.ts` | `00e0adf781b6` |
 | `agent/src/timeout/` | `d08c24a94279` |
 | `agent/src/telemetry/` | `adae7a0b7973` |

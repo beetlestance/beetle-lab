@@ -14,11 +14,13 @@ const columns = [
   sqlTextColumn('id', 45, false, 's.', 'suite_id'),
   sqlTextColumn('name', 512, false, 's.'),
   sqlTextColumn('current_revision_id', 45, true, 's.'),
+  sqlIntegerColumn('ordinal', true, 'c.', 'current_ordinal'),
 ].join(',');
-/** Covering pin index drives order; revision and suite rows are primary-key lookups. */
+/** Covering pin index drives order; revision, suite and current-revision rows are primary-key lookups. */
 export const inputUsageSql = `SELECT ${columns} FROM revision_input_pins p INDEXED BY input_pins_usage
  JOIN suite_revisions r ON r.id=p.revision_id AND r.organization_id=p.organization_id AND r.workspace_id=p.workspace_id
  JOIN suites s ON s.id=r.suite_id AND s.organization_id=p.organization_id AND s.workspace_id=p.workspace_id
+ LEFT JOIN suite_revisions c ON c.id=s.current_revision_id AND c.suite_id=s.id
  WHERE p.organization_id=? AND p.workspace_id=? AND p.input_id=? AND p.revision_id>?
  ORDER BY p.revision_id LIMIT ?`;
 
@@ -47,6 +49,7 @@ function dependency(row: Record<string, unknown>): RevisionDependency {
     revisionId: row.revision_id,
     ordinal: row.ordinal,
     current: row.current_revision_id === row.revision_id,
+    currentOrdinal: row.current_ordinal,
   });
   if (!checked.ok) throw new StorageError('unavailable');
   return checked.value;

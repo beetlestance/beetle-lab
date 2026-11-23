@@ -48,6 +48,8 @@ export interface RevisionDependency {
   revisionId: string;
   ordinal: number;
   current: boolean;
+  /** Ordinal of the suite's current revision even when it does not pin the input. */
+  currentOrdinal?: number | null;
 }
 export interface InputUsageQuery {
   key: InputKey;

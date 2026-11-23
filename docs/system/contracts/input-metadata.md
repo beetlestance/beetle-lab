@@ -73,11 +73,13 @@ re-upload or persistent cache is required for existing published inputs.
 `GET /api/v2/organizations/{o}/workspaces/{w}/inputs/{id}/usage?limit&cursor`
 (`listInputUsage`) returns `InputUsagePage`: `scope`, `inputId`, exact `total`,
 at most `limit` (1 to 100) `RevisionDependency` items `{suiteId, suiteName,
-revisionId, ordinal, current}` ordered by revision ID, and `nextCursor`.
+revisionId, ordinal, current, currentOrdinal}` ordered by revision ID, and `nextCursor`.
 
 - The cursor binds limit, scope and input; any change is 400
   `malformed_request`. An unknown input or wrong scope is 404. The reply is capped at 256 KiB.
-- `current` compares the suite's current revision at read time.
+- `current` compares the suite's current revision at read time; additive
+  `currentOrdinal` names that revision's ordinal (null without one) even when it
+  does not pin the input, so a client can say the current revision does not use it.
 - The statement is driven by the covering index `input_pins_usage`
   (organisation, workspace, input, revision) with primary-key joins and no sort;
   a test asserts the plan of the real prepared SQL. The index replaces
@@ -107,4 +109,4 @@ returned unchanged; the store decision stays authoritative.
 | `app/src/application/inputs/shape.ts` | `f3ebf9108d94` |
 | `app/src/application/inputs/dependencies.ts` | `a1572a1cd7b4` |
 | `app/src/adapters/outbound/sqlite/migration032.ts` | `dc3df90bc722` |
-| `app/src/adapters/outbound/sqlite/input-usage.ts` | `0a3924115432` |
+| `app/src/adapters/outbound/sqlite/input-usage.ts` | `0a272d428248` |
