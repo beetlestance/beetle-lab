@@ -199,8 +199,8 @@ it('reads requests a second and failed share from the run totals when not every 
     ...frame,
     series: [
       ...frame.series,
-      { ...requests, unit: 'count', total: { kind: 'counter' as const, sum: 1500 } },
-      { ...failed, unit: 'ratio', total: { kind: 'rate' as const, numerator: 6, sampleCount: 1500, ratio: 0.004 } },
+      { ...requests, unit: 'count' as const, total: { kind: 'counter' as const, sum: 1500 } },
+      { ...failed, unit: 'ratio' as const, total: { kind: 'rate' as const, numerator: 6, sampleCount: 1500, ratio: 0.004 } },
     ],
   };
   const figures = liveFigures(withTotals, plan);
@@ -224,7 +224,7 @@ it('keeps run totals unknown when the live subset never selected them', () => {
   const plan = readPlan({ ...config, requests: [...config.requests, { ...config.requests[0], name: 'Third', path: '/third' }] });
   const { frame } = liveFrame(liveRun());
   const stray = { ordinal: 0, metric: K6_LIVE_REQUESTS, kind: 'counter' as const, scope: 'execute' as const, tags: { phase: 'execute' as const } };
-  const figures = liveFigures({ ...frame, series: [...frame.series, { ...stray, unit: 'count', total: { kind: 'counter' as const, sum: 9 } }] }, plan);
+  const figures = liveFigures({ ...frame, series: [...frame.series, { ...stray, unit: 'count' as const, total: { kind: 'counter' as const, sum: 9 } }] }, plan);
   expect(figures.rps).toBeNull();
   expect(figures.failedRatio).toBeNull();
 });
