@@ -30,31 +30,34 @@ function totalsMatch(value: OrganizationOverview, rows: readonly OrganizationWor
   return totalKeys.every((key) => (complete ? sum[key] === value.counts[key] : sum[key] <= value.counts[key]));
 }
 
+type ActiveRun = OrganizationOverview['active'][number];
+
+/** One listed active run against its workspace's summary; `count` is its 1-based position for that workspace. */
+function runMatches(row: OrganizationWorkspaceSummary, run: ActiveRun, count: number): boolean {
+  if (count > row.active) return false;
+  if (count > 1) return true;
+  return (
+    row.running?.runId.toLowerCase() === run.id.toLowerCase() &&
+    row.running.suiteId.toLowerCase() === run.suiteId.toLowerCase()
+  );
+}
+
 /**
  * The active list is the organization's newest active runs, so the first one for a
  * covered workspace is that workspace's newest active run and names its running suite.
  */
 function activeMatches(value: OrganizationOverview, rows: readonly OrganizationWorkspaceSummary[]): boolean {
   const byWorkspace = new Map(rows.map((row) => [row.workspaceId.toLowerCase(), row]));
+  const complete = rows.length === value.workspaces;
   const listed = new Map<string, number>();
   for (const run of value.active) {
     const workspaceId = run.workspaceId.toLowerCase();
     const row = byWorkspace.get(workspaceId);
     const count = (listed.get(workspaceId) ?? 0) + 1;
     listed.set(workspaceId, count);
-    if (!row) {
-      if (rows.length === value.workspaces) return false;
-      continue;
-    }
-    if (count > row.active) return false;
-    if (count === 1 && (row.running?.runId.toLowerCase() !== run.id.toLowerCase() || !sameSuite(row, run.suiteId)))
-      return false;
+    if (row ? !runMatches(row, run, count) : complete) return false;
   }
   return value.activeHasMore || rows.every((row) => row.active === (listed.get(row.workspaceId.toLowerCase()) ?? 0));
-}
-
-function sameSuite(row: OrganizationWorkspaceSummary, suiteId: string): boolean {
-  return row.running?.suiteId.toLowerCase() === suiteId.toLowerCase();
 }
 
 /** After schema validation: absent summaries are allowed (older servers); present ones must be exact. */
