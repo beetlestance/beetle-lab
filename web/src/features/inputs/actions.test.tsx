@@ -21,7 +21,7 @@ it('supplies only selected successful status records and retires actions during 
   });
   const renderActions = vi.fn((record: InputRecord) => <span>Action version {record.version}</span>);
   const view = mount(api.client, workspace(), renderActions);
-  fireEvent.click(await screen.findByRole('button', { name: 'Read current status for Synthetic dataset' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for Synthetic dataset' }));
   await waitFor(() => expect(statusReads).toBe(1));
   expect(renderActions).not.toHaveBeenCalled();
   await act(async () => first.resolve(json(input({ version: 9 }))));
@@ -53,7 +53,7 @@ it('retires pre-write actions and ignores a status observation started before an
   });
   const renderActions = vi.fn((record: InputRecord) => <span>Action version {record.version}</span>);
   mount(api.client, workspace(), renderActions);
-  fireEvent.click(await screen.findByRole('button', { name: 'Read current status for Synthetic dataset' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for Synthetic dataset' }));
   await screen.findByText('Action version 7');
   fireEvent.click(screen.getByRole('button', { name: 'Delete input' }));
   fireEvent.click(screen.getByRole('button', { name: 'Refresh current status' }));
@@ -83,7 +83,7 @@ it.each(['while deletion remains pending', 'after deletion becomes unknown'] as 
     });
     const renderActions = vi.fn((record: InputRecord) => <span>Action version {record.version}</span>);
     mount(api.client, workspace(), renderActions);
-    fireEvent.click(await screen.findByRole('button', { name: 'Read current status for Synthetic dataset' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Details for Synthetic dataset' }));
     await screen.findByText('Action version 7');
     fireEvent.click(screen.getByRole('button', { name: 'Delete input' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm deletion' }));

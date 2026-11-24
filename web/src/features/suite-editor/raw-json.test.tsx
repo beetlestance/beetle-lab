@@ -63,7 +63,7 @@ function fixture(configure?: (config: Config) => void) {
   return api;
 }
 const openRequest = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit request 1' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for request 1' }));
   return screen.findByRole('textbox', { name: 'Inline JSON body' });
 };
 const done = () => fireEvent.click(screen.getByRole('button', { name: 'Done' }));
@@ -128,7 +128,7 @@ it('jumps from a retained body problem to its restored raw text', async () => {
   fixture();
   fireEvent.change(await openRequest(), { target: { value: '{' } });
   done();
-  fireEvent.click(screen.getByRole('button', { name: 'Request 1 JSON body is not valid JSON. Fix it before saving.' }));
+  fireEvent.click(screen.getByRole('button', { name: /Request 1 JSON body is not valid JSON\. Fix it before saving\.$/ }));
   const field = await screen.findByRole('textbox', { name: 'Inline JSON body' });
   await waitFor(() => expect(document.activeElement).toBe(field));
   expect(field).toHaveValue('{');

@@ -33,11 +33,11 @@ it('retires a held status read and cannot paint it over a new scope with the sam
     return isA ? late.promise : json(bInput);
   });
   const view = mount(api.client);
-  fireEvent.click(await screen.findByRole('button', { name: 'Read current status for Synthetic dataset' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for Synthetic dataset' }));
   await waitFor(() => expect(api.records).toHaveLength(2));
   view.switchScope(workspace(ids.b));
   expect(screen.queryByRole('region', { name: 'Current input status' })).not.toBeInTheDocument();
-  fireEvent.click(await screen.findByRole('button', { name: 'Read current status for Synthetic dataset' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for Synthetic dataset' }));
   const status = await screen.findByRole('region', { name: 'Current input status' });
   expect(await within(status).findByText('b'.repeat(64))).toBeVisible();
   expect(api.records[1]?.signal?.aborted).toBe(true);
@@ -57,7 +57,7 @@ it('aborts scoped deletion on departure and ignores its late accepted receipt', 
     return isA ? json(input()) : json(bInput);
   });
   const view = mount(api.client);
-  fireEvent.click(await screen.findByRole('button', { name: 'Read current status for Synthetic dataset' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for Synthetic dataset' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Delete input' }));
   fireEvent.click(screen.getByRole('button', { name: 'Confirm deletion' }));
   await waitFor(() => expect(api.records.filter(request => request.method === 'DELETE')).toHaveLength(1));

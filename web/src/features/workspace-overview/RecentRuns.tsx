@@ -41,20 +41,17 @@ export function RecentRuns({
             const latency = p95(summary);
             return (
               <li key={row.id}>
-                <Link
-                  to={routes.run(organizationId, workspaceId, row.id)}
-                  aria-label={`${status.label}, ${suiteNames?.get(row.suiteId) ?? 'unknown suite'}, run ${row.id}`}
-                >
-                  <Status tone={status.tone}>{status.label}</Status>
+                <Link to={routes.run(organizationId, workspaceId, row.id)}>
+                  <Status tone={status.tone}>{status.label}</Status>{' '}
                   <span className="overview-run-description">
                     <span className="overview-run-name">
                       {suiteNames?.get(row.suiteId) ?? <span className="overview-muted">Unknown suite</span>}
-                    </span>
-                    <span className="overview-id">{shortId(row.id)}</span>
+                    </span>{' '}
+                    <span className="overview-id">{shortId(row.id)}</span>{' '}
                     <time dateTime={row.requestedAt} className="overview-muted">
                       {when(row.requestedAt)}
                     </time>
-                  </span>
+                  </span>{' '}
                   <span className="overview-run-figure">
                     {live
                       ? 'live'

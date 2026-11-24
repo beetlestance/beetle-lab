@@ -8,3 +8,8 @@
   font-size: 0.8125rem;
   white-space: pre;
 }
+/* WCAG 2.5.8: each disclosure row is at least 24px tall. */
+.reference-transfer > summary {
+  padding-block: var(--s-2);
+  cursor: pointer;
+}

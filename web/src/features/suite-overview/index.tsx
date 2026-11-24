@@ -53,11 +53,8 @@ export function RecentRuns({ suite, ordinals }: { suite: Suite; ordinals: Readon
             const ordinal = ordinals.get(run.revisionId.toLowerCase());
             return (
               <li key={run.id}>
-                <Link
-                  to={routes.run(params.organizationId, params.workspaceId, run.id)}
-                  aria-label={`${status.label} run ${run.id}`}
-                >
-                  <Status tone={status.tone}>{status.label}</Status>
+                <Link to={routes.run(params.organizationId, params.workspaceId, run.id)}>
+                  <Status tone={status.tone}>{status.label}</Status>{' '}
                   <span className="muted">
                     {ordinal !== undefined && `rev ${ordinal}, `}
                     <time dateTime={run.requestedAt}>{when(run.requestedAt)}</time>

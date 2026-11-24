@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test as base } from '@playwright/test';
 import type { Page, Request, Route } from '@playwright/test';
+import { a11yEnabled, a11yOnly, scanPage } from './a11y.js';
 
 /** Board sizes from Penpot: desktop 1440, phone 390, tablet 834, ultrawide 2560. */
 export const viewports = {
@@ -176,10 +177,12 @@ export async function shoot(page: Page, path: string, name: string, options: Sho
   }
 }
 
-/** Screenshot of the current page state, for states reached by clicking or typing. */
+/** Screenshot of the current page state, for states reached by clicking or typing; then the accessibility scan. */
 export async function capture(page: Page, name: string, options: Pick<ShotOptions, 'viewportOnly'> = {}) {
   await page.evaluate(() => document.fonts.ready);
-  await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: !options.viewportOnly });
+  if (!a11yOnly) await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: !options.viewportOnly });
+  // After the screenshot settles, so the scan can never change what was captured.
+  if (a11yEnabled) await scanPage(page, name, viewports);
 }
 
 export async function settle(page: Page, ready?: (page: Page) => Promise<void>): Promise<void> {

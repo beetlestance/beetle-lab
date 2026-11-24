@@ -22,7 +22,7 @@ test('inputs: empty', async ({ page, api }) => {
 async function openDetail(page: Parameters<typeof shoot>[0]) {
   await page.goto(`${base}/inputs`);
   await expect(page.getByText('users.csv')).toBeVisible();
-  await page.getByRole('button', { name: 'Read current status for users.csv' }).click();
+  await page.getByRole('button', { name: 'Details for users.csv' }).click();
   await expect(page).toHaveURL(new RegExp(`/inputs/${String(usersCsv.id)}$`));
   await expect(page.getByRole('heading', { name: 'users.csv', level: 1 })).toBeVisible();
   await expect(page.getByRole('table', { name: 'Workspace inputs' })).toHaveCount(0);

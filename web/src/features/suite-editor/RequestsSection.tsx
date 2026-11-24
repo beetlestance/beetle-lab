@@ -126,7 +126,7 @@ function CheckChips({
         </li>
       ))}
       <li>
-        <Button variant="text" size="sm" aria-label={`Edit request ${index + 1}`} onClick={edit}>
+        <Button variant="text" size="sm" aria-label={`Details for request ${index + 1}`} onClick={edit}>
           Details
         </Button>
       </li>

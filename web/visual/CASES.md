@@ -7,6 +7,9 @@ has the state but no board draws it (still captured, so a reviewer sees it).
 
 Viewports: `D` desktop 1440, `P` phone 390, `T` tablet 834, `U` ultrawide 2560.
 Overlays and menus are captured with the page behind them at the viewport size.
+Every capture is also scanned for accessibility (axe WCAG 2.2 A/AA and a small-text check;
+serious or critical violations fail the case). `web/visual/run.sh --a11y-only` runs just the
+scan; the report is `web/visual/dist/a11y/report.md`. See [README](README.md#accessibility-scan).
 
 Status: `[ ]` not written, `[x]` captured and looked at, `[!]` captured but the app is
 missing the state or renders it wrongly (note says what; this is a finding, not a skip).

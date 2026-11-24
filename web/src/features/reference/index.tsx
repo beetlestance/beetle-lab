@@ -95,7 +95,7 @@ function BinaryTransfers() {
       <h2>Binary transfers</h2>
       <p>These routes use the administrator session. Mutations also need the exact Origin and CSRF headers.</p>
       {apiBinaryOperations.map((operation) => (
-        <details key={operation.name}>
+        <details key={operation.name} className="reference-transfer">
           <summary>
             {operation.method} {operation.path}
           </summary>
