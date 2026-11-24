@@ -9,7 +9,7 @@ HistorySuites reads 100 filter/fallback names; failed reads retire cached names;
 History rows expand colliding IDs; the pin column shares receipt-only PinControl.
 No row reads are added; restored pins show Pinned at backup; no empty authoring.
 Details poll every two seconds while nonterminal, stop on errors/terminal states,
-and suspend interval work when hidden. Unmount cancels/removes scoped run queries.
+and suspend interval work when hidden. Unmount cancels unfinished run reads; organization departure removes them.
 Submission fetches effective settings only after explicit opening; form state
 survives background settings changes. One captured body/requestId is retained
 for explicit unknown-outcome replay. No automatic mutation retries occur.

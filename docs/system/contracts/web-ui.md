@@ -9,15 +9,7 @@ feature's `CONTEXT.md`; the stack choice is [decision 019](../../decisions/019-f
 
 | Concern                      | Owner                                                                                                                                                                       |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Routes and route builders    | `web/src/features/runs/RunHistory.tsx` | `000000000000` |
-| `web/src/features/runs/HistoryEmpty.tsx` | `000000000000` |
-| `web/src/features/runs/HistoryHeader.tsx` | `000000000000` |
-| `web/src/app/navigation.ts` | `000000000000` |
-| `web/src/app/shell/AppShell.tsx` | `000000000000` |
-| `web/src/features/runs/HistoryTable.tsx` | `000000000000` |
-| `web/src/features/runs/result/PinControl.tsx` | `000000000000` |
-| `web/src/features/runs/result/usePin.ts` | `000000000000` |
-| `web/src/app/routes.ts`, the only source of in-app URLs                                                                                                                     |
+| Routes and route builders    | `web/src/app/routes.ts`, the only source of in-app URLs |
 | Server state                 | One TanStack Query client; keys from `web/src/app/queries.ts`, nested organisation → workspace → run → attempt                                                              |
 | API access                   | The generated client from `contracts/`; no hand-written DTOs, no second client factory                                                                                      |
 | Session access               | The session gate's one verified read, passed down as `SessionContext` (`web/src/app/session.tsx`: read-only and restored backup); features never read the session           |
@@ -36,6 +28,9 @@ feature's `CONTEXT.md`; the stack choice is [decision 019](../../decisions/019-f
   previous scope's values.
 - Session replacement remounts the application. Logout and unmount remove global
   listeners and never focus a disconnected node.
+- Within one organisation a cached reply stays until GC (60 s) so a returning page shows
+  it at once while it refreshes; leaving a page cancels only its unfinished reads.
+  Entering another organisation cancels and removes the one left (`app/scope-retention.ts`).
 - At most one read per query is in flight. Manual refresh never cancels and
   overlaps an issued read (`cancelRefetch: false`; controls disabled while fetching).
 
@@ -194,8 +189,8 @@ The last column shares receipt-only pinning: unfinished runs hide it, restored p
 Accepted writes refresh history; uncertain writes permit identical replay; retention refusals preserve state.
 Row and checkbox labels expand colliding source UUIDs, never inventing an ordinal.
 
-`/` and Workspaces open the remembered or first organization; the header switcher is the only organization list and ends with Create organization. Opening a workspace (`routes.workspace`, the bare workspace address) lands on Suites; its Overview (`/overview`) has no section tabs and is reached from the header Overview, which is current only there. Settings
-offers Installation (Run limits, Shared capacity, Upgrade at `?view=upgrade`) and Organization; a workspace's settings are its own Settings section,
+`/` and Workspaces open the remembered or first organization; the header switcher is the only organization list and ends with Create organization. Header Overview is always the organization overview and current only there. A workspace is one persistent frame (`app/shell/WorkspaceFrame.tsx`): its heading and section tabs (Overview, Suites, Runs, Inputs, Exports, Settings) stay mounted while the section below dissolves; every workspace page is Workspaces in the header. Opening a workspace (`routes.workspace`, the bare workspace address, a replace redirect) lands on Suites; its Overview tab keeps `/overview`. Each header item and workspace tab returns to the last location visited inside it (per organisation and workspace, in memory); a current item leads to its root. Back and Forward restore scroll. Settings
+offers Installation (Run limits, Shared capacity, Upgrade at `?view=upgrade`) and Organization in one persistent frame; a workspace's settings are its own Settings section,
 under the workspace heading and tabs, linking to both levels. A selected workspace retention batch uses its own view at `?retentionBatch=<id>`. Page and tab entry fade in at 220 ms and honor reduced motion. The Connection lost banner identifies transport and timeout failures. Runs retains its last verified page on a failed transport refresh and pauses affected actions until recovery. An `upgrade_pending` refusal raises one Paused for upgrade banner. Docs opens the bundled `/docs/` site as a full
 document navigation. `/reference` remains the standalone generated API viewer.
 
@@ -213,7 +208,11 @@ document navigation. `/reference` remains the standalone generated API viewer.
 | `web/src/features/runs/result/PinControl.tsx` | `cf04755d6025` |
 | `web/src/features/runs/result/usePin.ts` | `722f5660f124` |
 | `web/src/app/routes.ts` | `c6b01547f51e` |
-| `web/src/app/queries.ts` | `0506a02b2a19` |
+| `web/src/app/queries.ts` | `0a352aa89e8d` |
+| `web/src/app/navigation.ts` | `fd4a803a91cc` |
+| `web/src/app/shell/AppShell.tsx` | `4d27e558f67c` |
+| `web/src/app/shell/WorkspaceFrame.tsx` | `1d9ed45606d0` |
+| `web/src/app/scope-retention.ts` | `9bbb1664ef80` |
 | `web/src/features/runs/timeline/read.ts` | `cbd57b66d9b4` |
 | `web/src/features/runs/timeline/projection.ts` | `7f2e1e258344` |
 | `web/src/features/command-search/model.ts` | `88ca924e38b8` |

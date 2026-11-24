@@ -1,7 +1,9 @@
 # Workspace overview
 
-Penpot "Overview" (+ Empty, Loading; phone and ultrawide layouts in overview.css).
-One scoped overview GET under the workspace key per visit, no polling; Refresh only after a failure.
+Penpot "Overview" (+ Empty, Loading; phone and ultrawide layouts in overview.css), the first
+section tab inside the workspace frame (its heading and tabs stay above).
+One scoped overview GET under the workspace key per visit (a return shows the cached snapshot
+while it refreshes), no polling; Refresh only after a failure.
 The summary counts finished runs as the 24-hour window's submissions no longer in progress.
 Errors hide counts and mean unknown, never zero; zero runs shows the empty board.
 Recent labels come from shared first pages; the featured suite has one scoped read

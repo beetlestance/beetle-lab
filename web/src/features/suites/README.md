@@ -13,12 +13,13 @@ configuration reads are bounded to eight per page and reuse the current revision
 Rename on the suite header (RenameSuite.tsx) sends `patchSuite` with the read version; a
 bare conflict re-reads the suite and offers Rename again with the latest version, and a
 `/name` or `/metadata/name` conflict shows the taken name on the field.
-Tabs are set by `?tab=edit|revisions`. `?start=1` opens Start run.
+Tabs are set by `?tab=edit|revisions` (a tab change pushes, so Back returns to it); `?start=1`
+opens Start run (replaces). Suites renders inside the workspace frame (heading and tabs above).
 The editor view is `&view=run-setup|json` and one request `&request=<id>` (useSuitePage;
 build links with `routes.suitePage`/`routes.suitesFolder`, never by hand).
 Uses the paired generated API client and the shared route and query registry. Reads are
-bounded: 100 folders, revisions or suites per request. Scope retirement aborts
-reads and writes and removes scoped caches.
+bounded: 100 folders, revisions or suites per request. Leaving a page aborts its unfinished
+reads and writes; the cache stays for a quick return until organization departure removes it.
 Draft config uses the shared bounded encoder (1 MiB UTF-8, depth and collection limits).
 Invalid JSON stays local. About metadata is part of the same versioned revision save. The revision editor on the Edit tab (form, Run setup, JSON, save
 panel, conflict overlay) lives in `../suite-editor`; see its CONTEXT.md. Writes freeze
