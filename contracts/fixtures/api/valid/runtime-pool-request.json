@@ -1,0 +1,11 @@
+{
+  "scope": {
+    "kind": "installation"
+  },
+  "requestId": "00000000-0000-4000-8000-000000000011",
+  "expectedVersion": 0,
+  "pool": {
+    "cpuMillis": 6000,
+    "memoryBytes": 12884901888
+  }
+}

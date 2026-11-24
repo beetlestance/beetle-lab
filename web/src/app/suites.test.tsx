@@ -106,7 +106,7 @@ it('names form problems with jump-to and sends nothing until they are fixed', as
   fireEvent.change(field, { target: { value: 'no-slash' } });
   fireEvent.click(saveButton());
   await screen.findByRole('heading', { name: 'Fix 1 thing to save' });
-  fireEvent.click(screen.getByRole('button', { name: 'Request 1 path must start with /.' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Requests › GET no-slash Request 1 path must start with /.' }));
   await waitFor(() => expect(document.activeElement).toBe(field));
   expect(fixture.records.filter((record) => record.method === 'POST')).toHaveLength(0);
   fireEvent.change(field, { target: { value: '/fixed' } });

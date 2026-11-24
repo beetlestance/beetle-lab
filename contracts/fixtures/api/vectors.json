@@ -978,5 +978,20 @@
     "path": "invalid/revision-script.json",
     "schema": "RevisionScript",
     "valid": false
+  },
+  {
+    "path": "valid/patch-input.json",
+    "schema": "PatchInputRequest",
+    "valid": true
+  },
+  {
+    "path": "valid/runtime-pool-request.json",
+    "schema": "RuntimePoolRequest",
+    "valid": true
+  },
+  {
+    "path": "valid/runtime-pool-reply.json",
+    "schema": "RuntimePoolReply",
+    "valid": true
   }
 ]

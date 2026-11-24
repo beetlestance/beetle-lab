@@ -12,7 +12,7 @@ describe('schema-derived compiler provenance', () => {
     for (const [path, hash] of Object.entries(manifest.outputSha256)) expect(sha256(await readFile(new URL(path, directory), 'utf8'))).toBe(hash);
     expect((await readdir(directory)).sort()).toEqual(manifest.outputs);
     const schemaFiles = await readdir(new URL('contracts/engines/k6/v1/', root));
-    expect(schemaFiles.filter(name => name.endsWith('.schema.json')).sort()).toEqual(Object.keys(manifest.sources).map(path => path.split('/').at(-1)!).sort());
+    expect(schemaFiles.filter(name => name.endsWith('.schema.json')).sort()).toEqual(Object.keys(manifest.sources).filter(path => path.startsWith('contracts/engines/k6/v1/')).map(path => path.split('/').at(-1)!).sort());
     expect(Object.keys(manifest.outputSha256).sort()).toEqual(manifest.outputs.filter(name => name !== 'manifest.json'));
   });
 });

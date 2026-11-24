@@ -14,7 +14,7 @@ it('preserves an actual pending rejected receipt, funding debt, original bytes a
   expect(current.length).toBeLessThanOrEqual(16);
   for(const row of current)db.exec(`DROP TRIGGER "${String(row.name).replaceAll('"','""')}"`);
   db.exec('ALTER TABLE output_no_task_cleanup_receipts RENAME TO rejected_cleanup_receipts');
-  for(const row of oldTriggers)db.exec(String(row.sql));revert027(db);db.exec('PRAGMA user_version=25');
+  for(const row of oldTriggers)db.exec(String(row.sql));revert027(db);db.exec('ALTER TABLE admission_settings DROP COLUMN capacity_policy_json');db.exec('PRAGMA user_version=25');
   const receipt=db.prepare('SELECT * FROM rejected_cleanup_receipts').all();const originals=db.prepare('SELECT * FROM accepted_attempts').all();
   const controls=db.prepare('SELECT * FROM rejected_cleanup_controls').all();const counters=db.prepare('SELECT * FROM rejected_cleanup_storage').all();
   const page=db.prepare("SELECT rootpage FROM sqlite_schema WHERE name='rejected_cleanup_receipts'").get()?.rootpage;
