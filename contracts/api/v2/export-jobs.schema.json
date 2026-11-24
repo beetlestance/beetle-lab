@@ -136,6 +136,13 @@
         "cancellationRequested": {
           "type": "boolean"
         },
+        "cancelledBy": {
+          "description": "Who asked for the cancellation: `user` through cancelExport, or `system` when the agent stopped the work itself. Present only with cancellationRequested (a semantic check); absent when not recorded.",
+          "enum": [
+            "user",
+            "system"
+          ]
+        },
         "reason": {
           "anyOf": [
             {

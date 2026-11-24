@@ -19,6 +19,7 @@ const files: Partial<Record<keyof ApiTypes, string>> = {
   ExportJob: 'export-job',
   ExportJobPage: 'export-job-page',
   LatestRevisionExport: 'latest-revision-export',
+  RevisionScript: 'revision-script',
   ExportProfiles: 'export-profiles',
   CreateExportRequest: 'create-export',
   CancelExportRequest: 'cancel-export',

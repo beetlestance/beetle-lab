@@ -45,12 +45,15 @@ export class ExportObservations {
     if (['ready', 'failed', 'cancelled'].includes(retained.state)) return this.reads.get(retained.key);
     const next = projection(merged);
     const json = encodeCanonicalJson(merged, 32768);
+    // A cancellation first reported by the agent is the system's own stop, never a user's request.
+    const cancel = Number(merged.cancelRequested);
     if (row?.snapshot_json === json && retained.state === next.state) return this.reads.get(retained.key);
     this.db
       .prepare(
-        `UPDATE export_jobs SET last_agent_report_at=CASE WHEN snapshot_json IS NOT ? THEN ? ELSE last_agent_report_at END,snapshot_json=?,state=?,reason=?,cancellation_requested=MAX(cancellation_requested,?),version=version+1 WHERE id=?`,
+        `UPDATE export_jobs SET last_agent_report_at=CASE WHEN snapshot_json IS NOT ? THEN ? ELSE last_agent_report_at END,snapshot_json=?,state=?,reason=?,cancelled_by=CASE WHEN cancellation_requested=0 AND ?=1 THEN 'system' ELSE cancelled_by END,
+cancellation_requested=MAX(cancellation_requested,?),version=version+1 WHERE id=?`,
       )
-      .run(json, this.now(), json, next.state, next.reason, Number(merged.cancelRequested), retained.key.id);
+      .run(json, this.now(), json, next.state, next.reason, cancel, cancel, retained.key.id);
     return this.reads.get(retained.key);
   }
   private requirePurpose(

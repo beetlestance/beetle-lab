@@ -51,6 +51,8 @@ export interface ExportStore {
   get(key: ExportKey): Promise<ExportJob>;
   /** Most recently accepted job for this revision, independent of workspace page windows. */
   latest(key: ExportKey): Promise<LatestRevisionExport>;
+  /** Newest ready job for a secret-free revision (secret-bearing revisions are refused). */
+  latestReady(key: ExportKey): Promise<LatestRevisionExport>;
   list(query: ExportList): Promise<ExportJobPage>;
   profiles(scope: WorkspaceScope): Promise<ExportProfiles>;
 }

@@ -13,6 +13,7 @@
   "state": "generating",
   "activeAttemptId": "00000000-0000-4000-8000-000000000006",
   "cancellationRequested": true,
+  "cancelledBy": "user",
   "reason": null,
   "engine": {
     "id": "k6",

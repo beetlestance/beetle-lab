@@ -61,6 +61,7 @@ export function exportJobClient(send: Send, fresh: Send = send): ExportStore {
     cancel: (command) => send({ kind: 'exportJob', command }) as ReturnType<ExportStore['cancel']>,
     get: (key) => send({ kind: 'getExport', key }) as ReturnType<ExportStore['get']>,
     latest: (key) => send({ kind: 'getLatestRevisionExport', key }) as ReturnType<ExportStore['latest']>,
+    latestReady: (key) => send({ kind: 'getReadyRevisionExport', key }) as ReturnType<ExportStore['latestReady']>,
     list: (query) => send({ kind: 'listExports', query }) as ReturnType<ExportStore['list']>,
     profiles: (scope) => send({ kind: 'getExportProfiles', scope }) as ReturnType<ExportStore['profiles']>,
   };

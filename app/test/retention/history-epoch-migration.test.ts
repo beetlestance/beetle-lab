@@ -55,9 +55,13 @@ it('upgrades populated shipped schema 37 with no row, receipt or accounting drif
         ),
       ).toEqual(before);
       const beforeByName = new Map(schema.map((row) => [row.name, row.sql]));
-      const current = graph(upgraded).filter((row) => !String(row.name).includes('stopped_history'));
+      const added043 = ['exports_cancelled_by', 'exports_revision_ready'];
+      const current = graph(upgraded).filter(
+        (row) => !String(row.name).includes('stopped_history') && !added043.includes(String(row.name)),
+      );
       expect(current.map((row) => row.name)).toEqual(schema.map((row) => row.name));
       expect(current.filter((row) => beforeByName.get(row.name) !== row.sql).map((row) => row.name)).toEqual([
+        'export_jobs',
         'output_header_update',
         'retention_run_update',
         'output_absence_evidence',

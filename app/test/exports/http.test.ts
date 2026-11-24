@@ -53,6 +53,9 @@ it('enqueues via authorized public API, replays one immutable receipt, automatic
   expect((await server.inject({url:`${base}/exports/profiles`,headers})).json()).toMatchObject({profiles:['standard']});
   const content=exportContentPath({organizationId:scope.organizationId,workspaceId:scope.workspaceId,exportId:job.id});
   expect((await server.inject({url:content,headers})).statusCode).toBe(409);
+  const script=`${base}/revisions/${revision.id}/script`;expect((await server.inject({url:script,headers:{host,origin}})).statusCode).toBe(401);
+  expect((await server.inject({url:script,headers})).json()).toEqual({scope,revisionId:revision.id,source:null});
+  expect((await server.inject({url:`${base}/revisions/${uuid(999)}/script`,headers})).statusCode).toBe(404);
   gateway.exportAttempt=()=>({offerExport:async()=>{
    offers++;const key={scope,id:job.id};const original=await metadata.exportExecutions.original(key);const control=await metadata.exportExecutions.control(key);
    source=sourceFixture(original,control,bytes);return {ok:true as const,value:source.snapshot};
@@ -73,6 +76,10 @@ it('enqueues via authorized public API, replays one immutable receipt, automatic
   const next=await server.inject({method:'POST',url,headers,payload:{...input,requestId:requestId()}});const second=next.json<ExportJob>();
   const cancelled=await server.inject({method:'POST',url:`${base}/exports/${second.id}/cancel`,headers,payload:{scope,requestId:requestId()}});
   expect(cancelled.statusCode).toBe(200);expect(cancelled.json()).toMatchObject({cancellationRequested:true});
-  expect((await server.inject({url:`${url}/latest`,headers})).json()).toMatchObject({job:{id:second.id,state:'cancelled',cancellationRequested:true}});
+  expect((await server.inject({url:`${url}/latest`,headers})).json()).toMatchObject({job:{id:second.id,state:'cancelled',cancellationRequested:true,cancelledBy:'user'}});
+  const read=await server.inject({url:script,headers});expect(read.statusCode).toBe(200);expect(read.headers['cache-control']).toBe('no-store');
+  expect(read.json()).toEqual({scope,revisionId:revision.id,source:{exportId:job.id,revisionDigest:revision.digest,madeAt:'2026-11-12T00:00:01.000Z',
+   artifact:expect.objectContaining({bytes:bytes.length,sha256:hash(bytes)}),script:bytes.toString('utf8')}});
+  expect((await server.inject({url:script.replace(scope.workspaceId,uuid(999)),headers})).statusCode).toBe(404);
  }finally{await runtime?.close();await transfers.close();session.close();await routes.close();await server.close();await files.dispose();}
 });

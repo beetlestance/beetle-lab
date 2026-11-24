@@ -1,4 +1,5 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import { prepareK6SecretReferences } from '@beetle/contracts/engine-config/k6';
 import { validateApi } from '@beetle/contracts/api';
 import type { ExportJob, ExportJobPage, LatestRevisionExport } from '@beetle/contracts/api';
 import type { ExportKey, ExportList } from '../../../../ports/exports.js';
@@ -8,11 +9,14 @@ import { normalizedScope } from '../suites.js';
 import type { Suites } from '../suites.js';
 import { StorageError } from '../protocol.js';
 export type ExportRow = Record<string, SQLOutputValue>;
-const header = `id,organization_id,workspace_id,attempt_id,version,state,cancellation_requested,reason,last_agent_report_at,
+const header = `id,organization_id,workspace_id,attempt_id,version,state,cancellation_requested,cancelled_by,reason,last_agent_report_at,
  CASE WHEN length(CAST(intent_json AS BLOB))<=32768 THEN intent_json END intent_json`;
 /** Real indexed statement, also exercised by native EXPLAIN qualification. */
 export const latestRevisionExportSql = `SELECT ${header} FROM export_jobs
  WHERE organization_id=? AND workspace_id=? AND revision_id=? ORDER BY queue_order DESC LIMIT 1`;
+/** Newest ready job only, through the partial ready index (migration 043); never a page or state scan. */
+export const readyRevisionExportSql = `SELECT ${header} FROM export_jobs INDEXED BY exports_revision_ready
+ WHERE organization_id=? AND workspace_id=? AND revision_id=? AND state='ready' ORDER BY queue_order DESC LIMIT 1`;
 export function projectExport(db: DatabaseSync, row: ExportRow): ExportJob {
   if (typeof row.intent_json !== 'string') throw new StorageError('unavailable');
   const original = JSON.parse(row.intent_json) as ExportJob;
@@ -51,6 +55,7 @@ export function projectExport(db: DatabaseSync, row: ExportRow): ExportJob {
     version: row.version,
     state: row.state,
     cancellationRequested: row.cancellation_requested === 1,
+    ...(row.cancelled_by === null ? {} : { cancelledBy: row.cancelled_by }),
     reason: row.reason,
     artifact,
     madeAt,
@@ -86,6 +91,26 @@ export class ExportReads {
       .get(scope.organizationId, scope.workspaceId, revisionId);
     if (!revision) throw new StorageError('not_found');
     const row = this.db.prepare(latestRevisionExportSql).get(scope.organizationId, scope.workspaceId, revisionId);
+    return { scope, revisionId, job: row ? projectExport(this.db, row) : null };
+  }
+  /** Same refusal as export submission: a revision declaring secrets never has a script to read. */
+  latestReady(key: ExportKey): LatestRevisionExport {
+    const scope = normalizedScope(key.scope);
+    this.suites.workspace(scope);
+    const revisionId = lower(key.id);
+    const revision = this.db
+      .prepare(
+        `SELECT CASE WHEN json_type(config_json,'$.secrets')='array'
+ AND length(CAST(json_extract(config_json,'$.secrets') AS BLOB))<=131072 THEN json_extract(config_json,'$.secrets') END secrets
+ FROM suite_revisions WHERE organization_id=? AND workspace_id=? AND id=?`,
+      )
+      .get(scope.organizationId, scope.workspaceId, revisionId);
+    if (!revision) throw new StorageError('not_found');
+    const secrets = prepareK6SecretReferences(
+      typeof revision.secrets === 'string' ? (JSON.parse(revision.secrets) as unknown) : undefined,
+    );
+    requireRule(secrets.ok && secrets.value.length === 0);
+    const row = this.db.prepare(readyRevisionExportSql).get(scope.organizationId, scope.workspaceId, revisionId);
     return { scope, revisionId, job: row ? projectExport(this.db, row) : null };
   }
   list(query: ExportList): ExportJobPage {
