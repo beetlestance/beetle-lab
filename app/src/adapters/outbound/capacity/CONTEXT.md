@@ -21,3 +21,4 @@ outcomes; its faults never change the lease, and nothing is recorded after close
 
 Status facts carry installed profile/id/version/config/digest from the checked frame;
 these labels never grant admission. The status board owns their detached receipt.
+Facts also carry the frame's `capacityPolicy` (copied) and `journalAuthority`, which binds runtime pool requests.

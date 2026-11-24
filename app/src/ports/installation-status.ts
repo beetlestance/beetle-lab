@@ -1,4 +1,5 @@
 import type { PoolUsage, RunQueueStatus, SlotUsage } from '@beetle/contracts/api';
+import type { CapacityPolicyStatus } from '@beetle/contracts';
 import type { RunKey } from './runs.js';
 
 export interface EngineVersionFact {
@@ -18,6 +19,10 @@ export interface AgentFacts {
   readonly hostUsage?: { readonly cpuUsedMillis: number | null; readonly memoryAvailableBytes: number };
   /** Daemon totals minus the agent's control reserve and headroom; informational, never admission. */
   readonly poolLimit?: { readonly cpuMillis: number; readonly memoryBytes: number };
+  /** The agent's live CPU/memory pool policy from the same frame; absent from agents that predate it. */
+  readonly capacityPolicy?: CapacityPolicyStatus;
+  /** The frame's journal authority; a live pool request is bound to it, never to a guess. */
+  readonly journalAuthority?: string;
   readonly stagingFreeBytes: number;
   readonly backendDisk: { readonly totalBytes: number; readonly availableBytes: number };
   /** Image digests the agent reported for the configured pins in that frame. */

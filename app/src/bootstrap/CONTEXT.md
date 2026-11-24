@@ -30,7 +30,7 @@ Check: npx vitest run app/test/bootstrap app/src/bootstrap/api.integration.test.
 
 `runtime-poller.ts` owns one sample/publication at a time and coalesces unknown
 periods; `runtime-publication.ts` preserves explicit SQLite refusal versus failure.
-`agent-runtime.ts` and `agent-owners.ts` wire one shared gateway, capacity and
+`agent-runtime.ts` and `agent-owners.ts` wire one shared gateway (and the authority-bound `runtimePool` agent), capacity and
 automatic delivery. Fatal errors fence work; shutdown owns both loop originals
 before the gateway and metadata. `cleanupState` gives retention its advisory
 driverState from in-memory loop/failure flags: `running` means only loop availability,
