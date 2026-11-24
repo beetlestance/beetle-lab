@@ -51,13 +51,32 @@ That download includes the root schemaId and all k6 configuration schemas. Use t
 transfer/seal workflow for files; existing secret references are resolved by the
 installation, not embedded credentials. Raw shell hooks are unsupported.
 
+### Size budgets to the target, then check the pool
+
+Choose each per-run budget (duration, VUs, CPU, memory, output bytes) from what
+the target and test will need, not from what happens to be free. Before enqueue,
+read `getInstallationStatus` for pool limits and usage, and
+`getWorkspaceRetentionStatus`/`listWorkspaceRetention` for retained results.
+Retained results stay charged against the output pool until removed, so a pool
+can be nearly full with nothing running. Never shrink a run's output allowance
+below what it will write just to fit a nearly full pool: the run then stops at
+`output_limit` and its result is incomplete. If the needed output does not fit,
+report the shortfall and ask the user to remove retained runs they no longer
+need or to raise the pool. Do not delete retained results without authorization.
+
+Run isolated or pool-sized runs one at a time. While a run waits, read
+`getRunQueue`: `waiting` says whether the backend queue or the agent's admission
+holds it, and `capacityBlockReason` names the latest known reason (for example
+`output_unavailable`). Report that reason, not just "queued"; null means none
+is reported yet, not that capacity is free.
+
 Each logical mutation uses a new UUID requestId and any required expectedVersion.
 Retain the exact body and requestId until its outcome is known. For a retryable
 lost reply, replay that same command; never create a second run with a fresh UUID.
 Limit automatic replay to one retry, then report the unresolved original.
 
 After enqueue, retain the returned run/attempt IDs. Poll bounded reads with at
-least 250 ms between polls; stop at the user's waiting deadline or100 reads. Report
+least 250 ms between polls; stop at the user's waiting deadline or 100 reads. Report
 pending/unknown honestly. Reaching a waiting deadline does not itself cancel the
 job. Use explicit cancellation only when authorized by the current task.
 
