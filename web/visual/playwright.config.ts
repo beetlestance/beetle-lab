@@ -12,6 +12,8 @@ export default defineConfig({
   snapshotPathTemplate: '{testDir}/../baselines/{projectName}/{testFilePath}/{arg}{ext}',
   // Output goes under dist/, which Git and the lint walk already ignore.
   outputDir: './dist/results',
+  // Clears the accessibility scan's raw output and merges it into dist/a11y/ afterwards (a11y-report.ts).
+  globalSetup: './a11y-report.ts',
   fullyParallel: true,
   workers: process.env.VISUAL_WORKERS ? Number(process.env.VISUAL_WORKERS) : 4,
   retries: 0,

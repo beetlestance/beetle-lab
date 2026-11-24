@@ -9,6 +9,8 @@ Penpot board sizes. The checklist covers [session, shell and authoring](CASES.md
 web/visual/run.sh                          # build web/dist, compare against baselines
 web/visual/run.sh --update-snapshots       # write new baselines
 VISUAL_SKIP_BUILD=1 web/visual/run.sh specs/runs.visual.ts --project=darkroom
+web/visual/run.sh --a11y-only              # accessibility scan only, no screenshot comparison
+VISUAL_A11Y=0 web/visual/run.sh            # screenshots only, no accessibility scan
 ```
 
 `run.sh` builds the app on the host, then runs Playwright inside the pinned
@@ -34,6 +36,30 @@ report lands in `web/visual/dist/report/` (open `index.html`).
 - `shoot(page, path, name, { viewports })` opens a route and captures
   `<name>-<viewport>.png` per viewport. For states reached by clicking or typing, act on
   the page and call `capture(page, name)`.
+
+## Accessibility scan
+
+Every `capture` (so every case, skin and viewport) is scanned after its screenshot
+settles, so the scan never changes what was captured (`a11y.ts`):
+
+- axe-core via `@axe-core/playwright`, WCAG 2.2 A/AA tags (`wcag2a`, `wcag2aa`, `wcag21a`,
+  `wcag21aa`, `wcag22aa`), colour contrast included.
+- A readability probe (`a11y-readability.ts`): visible text under 12px
+  (`readability-min-size`, moderate) and body text under 14px (`readability-body-size`,
+  minor). Body text is prose (four or more words) in a paragraph, list item, description or
+  cell, or any run of 80+ characters, outside labels, captions, controls, navigation, code
+  and charts.
+- `serious` and `critical` axe violations fail the case (soft, so every viewport still
+  runs); `moderate` and `minor` are only reported.
+- The report lands in `web/visual/dist/a11y/`: `report.md` (counts by rule and impact,
+  grouped details) and `report.json` (every finding: rule, impact, case, shot, skin,
+  viewport, selector, contrast ratio, font size). `a11y-report.ts` merges the per-shot files
+  from `dist/a11y/raw/` after the run.
+- Rules are never switched off to pass. A rule in `DISABLED_RULES` needs a one-line reason,
+  which the report repeats.
+
+`--a11y-only` (first argument to `run.sh`, or `VISUAL_A11Y_ONLY=1`) skips screenshot
+comparison, so it also runs where baselines would differ.
 
 Baselines live in `baselines/<skin>/<spec>/`. A changed screenshot is a review item:
 look at the diff in the report before accepting it with `--update-snapshots`.
