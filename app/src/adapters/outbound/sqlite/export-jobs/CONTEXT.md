@@ -21,4 +21,8 @@ project a bounded seal time from the retained source. Both optional public times
 are diagnostics, never liveness, ordering or custody authority; old receipts remain
 valid and old records are not backfilled.
 
+Migration 043 records `cancelled_by` (`user` from cancel, `system` when an agent
+snapshot first reports cancellation) in the same write, guarded immutable, legacy null;
+its partial ready index serves latestReady, which refuses secret-bearing revisions.
+
 Checks: app/test/exports. Spec: docs/system/contracts/exports.md.

@@ -317,6 +317,8 @@ export class Store {
         return this.mutation(operation);
       case 'getLatestRevisionExport':
         return this.exports.reads.latest(operation.key);
+      case 'getReadyRevisionExport':
+        return this.exports.reads.latestReady(operation.key);
       case 'getExport':
         return this.exports.reads.get(operation.key);
       case 'listExports':

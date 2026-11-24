@@ -7,6 +7,8 @@ import { Button } from '../../components/Button.js';
 import { EmptyState, LoadingState } from '../../components/States.js';
 import { maximumShownScriptBytes } from '../exports/scriptText.js';
 import type { RevisionExport } from '../exports/ExportDialog.js';
+import { EarlierScript } from './EarlierScript.js';
+import { useRevisionScript } from './useRevisionScript.js';
 
 /** Names of the input files the script opens, from the revision's input manifest (bounded). */
 function useInputNames(revision: SuiteRevision): string[] | undefined {
@@ -25,7 +27,17 @@ function useInputNames(revision: SuiteRevision): string[] | undefined {
   return reads.map((read) => read.data!.name);
 }
 
-function NoScript({ job, flow, open }: { job: ExportJob | undefined; flow: RevisionExport; open: () => void }) {
+function NoScript({
+  job,
+  flow,
+  open,
+  earlier,
+}: {
+  job: ExportJob | undefined;
+  flow: RevisionExport;
+  open: () => void;
+  earlier: boolean;
+}) {
   if (job && job.state !== 'ready' && job.state !== 'failed' && job.state !== 'cancelled')
     return (
       <EmptyState title="The script is being prepared" compact actions={<Button onClick={open}>Show progress</Button>}>
@@ -34,7 +46,7 @@ function NoScript({ job, flow, open }: { job: ExportJob | undefined; flow: Revis
     );
   return (
     <EmptyState
-      title="No standalone k6 script yet"
+      title={earlier ? 'The newest script attempt did not finish' : 'No standalone k6 script yet'}
       compact
       actions={
         <Button variant="primary" onClick={open}>
@@ -90,6 +102,25 @@ function ReadyScript({ job, names, script }: { job: ExportJob; names: string[] |
   );
 }
 
+/** No ready latest export: the last ready script of the revision when one exists, else the saved definition. */
+function PendingScript({ revision, flow, open }: { revision: SuiteRevision; flow: RevisionExport; open: () => void }) {
+  const job = flow.job;
+  const secretFree = !(revision.config as { secrets?: unknown[] }).secrets?.length;
+  // With no export at all there is no earlier script; a secret-bearing revision is refused by the read.
+  const earlier = useRevisionScript(revision, secretFree && !!job);
+  return (
+    <>
+      <NoScript job={job} flow={flow} open={open} earlier={!!earlier.data} />
+      {earlier.isError && (
+        <p role="alert" className="field-error">
+          {earlier.error.message}
+        </p>
+      )}
+      {earlier.data ? <EarlierScript earlier={earlier.data} job={job} /> : <SavedDefinition revision={revision} />}
+    </>
+  );
+}
+
 /** "Script / revision": the exported script with line numbers, or a way to prepare one. */
 export function ScriptTab({
   revision,
@@ -119,13 +150,7 @@ export function ScriptTab({
       </div>
     );
   if (flow.listing.isPending) return <LoadingState label="Looking for this revision’s script…" />;
-  if (job?.state !== 'ready' || !job.artifact)
-    return (
-      <>
-        <NoScript job={job} flow={flow} open={open} />
-        <SavedDefinition revision={revision} />
-      </>
-    );
+  if (job?.state !== 'ready' || !job.artifact) return <PendingScript revision={revision} flow={flow} open={open} />;
   if (job.artifact.bytes > maximumShownScriptBytes)
     return (
       <EmptyState

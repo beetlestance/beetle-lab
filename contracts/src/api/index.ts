@@ -14,6 +14,7 @@ export { validateApi } from './validate.js';
 export {
   API_MAXIMUM_JSON_BYTES,
   SUITE_MAXIMUM_CONFIG_BYTES,
+  REVISION_SCRIPT_INLINE_BYTES,
   RUN_EVENT_PAGE_BYTES,
   RUN_ARTIFACT_PAGE_BYTES,
   RUN_METRIC_PAGE_BYTES,
@@ -115,7 +116,7 @@ export type { RunHistoryMetrics } from './run-history-summary.js';
 export { encodeRevisionListCursor, revisionListPosition, revisionListPageMatches } from './revision-list.js';
 export type { RevisionListPosition } from './revision-list.js';
 
-export { latestRevisionExportMatches } from './export-latest.js';
+export { latestRevisionExportMatches, revisionScriptMatches } from './export-latest.js';
 
 export {
   LIVE_HISTORY_BYTES,

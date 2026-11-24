@@ -104,7 +104,9 @@ export class ExportJobs {
     const state = row.possible_delivery === 0 ? 'cancelled' : job.state;
     const reason = state === 'cancelled' ? 'cancelled' : job.reason;
     this.db
-      .prepare('UPDATE export_jobs SET cancellation_requested=1,state=?,reason=?,version=version+1 WHERE id=?')
+      .prepare(
+        "UPDATE export_jobs SET cancellation_requested=1,cancelled_by='user',state=?,reason=?,version=version+1 WHERE id=?",
+      )
       .run(state, reason, job.id);
     return this.reads.get(key);
   }

@@ -78,7 +78,10 @@ function summary(value: SuiteRevision) {
     previousRevisionId: ordinal === 1 ? null : earlierId,
   };
 }
-function routes(job: ExportJob | null, overrides: { revision?: SuiteRevision; comparedJob?: ExportJob } = {}) {
+function routes(
+  job: ExportJob | null,
+  overrides: { revision?: SuiteRevision; comparedJob?: ExportJob; script?: unknown } = {},
+) {
   const { second, first } = revisions();
   const page = {
     scope: current.scope,
@@ -99,6 +102,10 @@ function routes(job: ExportJob | null, overrides: { revision?: SuiteRevision; co
     [
       (path) => path.endsWith(`/revisions/${earlierId}/exports/latest`),
       { scope: current.scope, revisionId: earlierId, job: overrides.comparedJob ?? null },
+    ],
+    [
+      (path) => path.endsWith(`/revisions/${current.id}/script`),
+      overrides.script ?? { scope: current.scope, revisionId: current.id, source: null },
     ],
     [(path) => !!job && path.endsWith(`/exports/${job.id}`), job],
     [(path) => path.endsWith(`/workspaces/${workspaceId}`), workspace(organizationId)],
@@ -194,6 +201,25 @@ it('reads the ready script once through the content route and checks its SHA-256
     expect.objectContaining({ method: 'GET' }),
   ]);
   expect(screen.getByRole('button', { name: 'Copy script' })).toBeEnabled();
+});
+
+it('shows the last ready script read-only when the newest export failed, keeping Prepare script', async () => {
+  const ready = await readyJob();
+  const failed = {
+    ...exportJob(),
+    id: '66666666-6666-4666-8666-666666666666',
+    state: 'failed',
+    reason: 'build_failed',
+  };
+  const source = { exportId: ready.id, revisionDigest: current.digest, madeAt: null, artifact: ready.artifact, script };
+  const api = mount(routes(failed as ExportJob, { script: { scope: current.scope, revisionId: current.id, source } }));
+  const region = await screen.findByRole('region', { name: 'Last ready script source' });
+  expect(within(region).getByText("import http from 'k6/http';")).toBeInTheDocument();
+  expect(screen.getByText('The newest script attempt did not finish')).toBeInTheDocument();
+  expect(screen.getByText(/The newest attempt failed/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Prepare script' })).toBeEnabled();
+  expect(screen.queryByRole('region', { name: 'Saved definition' })).toBeNull();
+  expect(api.records.every((record) => record.method === 'GET')).toBe(true);
 });
 
 it('refuses a script whose bytes do not match the published SHA-256', async () => {

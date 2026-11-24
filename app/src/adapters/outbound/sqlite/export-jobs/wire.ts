@@ -17,6 +17,11 @@ import { privateExportOperation, captureExecutionOperation, captureExecutionRepl
 import { captureExportOriginal } from './original-wire.js';
 import { closed } from '../output-custody/values.js';
 
+function revisionRead(
+  operation: ExportOperation,
+): operation is Extract<ExportOperation, { kind: 'getLatestRevisionExport' | 'getReadyRevisionExport' }> {
+  return operation.kind === 'getLatestRevisionExport' || operation.kind === 'getReadyRevisionExport';
+}
 export function exportOperation(input: unknown): input is ExportOperation {
   if (input === null || typeof input !== 'object') return false;
   const kind = Object.getOwnPropertyDescriptor(input, 'kind');
@@ -27,6 +32,7 @@ export function exportOperation(input: unknown): input is ExportOperation {
       'exportJob',
       'getExport',
       'getLatestRevisionExport',
+      'getReadyRevisionExport',
       'listExports',
       'getExportProfiles',
       'scanExportJobs',
@@ -61,7 +67,7 @@ function capturePublicOperation(
     requireRule(expected.intentDigest === value.command.intentDigest);
     return { ...value, command: expected };
   }
-  if (value.kind === 'getExport' || value.kind === 'getLatestRevisionExport') {
+  if (value.kind === 'getExport' || revisionRead(value)) {
     closed(value.key, ['scope', 'id']);
     requireRule(validateApi('WorkspaceScope', value.key.scope).ok && validateApi('Uuid', value.key.id).ok);
   } else if (value.kind === 'listExports') {
@@ -75,7 +81,7 @@ export function exportRequestLimit(operation: ExportOperation): number {
 }
 export function exportReplyLimit(operation: ExportOperation): number {
   if (operation.kind === 'exportOutput') return exportOutputReplyBytes(operation.operation);
-  if (operation.kind === 'getLatestRevisionExport') return 65536;
+  if (revisionRead(operation)) return 65536;
   return operation.kind === 'getExportOriginal' ? 2109440 : operation.kind === 'listExports' ? 262144 : 32768;
 }
 export function captureExportReply(operation: ExportOperation, input: unknown): ExportValue {
@@ -89,12 +95,7 @@ function capturePublicReply(
   input: unknown,
 ): ExportValue {
   const value = boundedCopy(input, exportReplyLimit(operation));
-  if (operation.kind === 'getLatestRevisionExport') {
-    const latest = validateApi('LatestRevisionExport', value);
-    requireRule(latest.ok);
-    requireRule(latestRevisionExportMatches(latest.value, operation.key.scope, operation.key.id));
-    return latest.value;
-  }
+  if (revisionRead(operation)) return captureRevisionReply(operation, value);
   const name =
     operation.kind === 'listExports'
       ? 'ExportJobPage'
@@ -116,6 +117,16 @@ function capturePublicReply(
   if (name === 'ExportJobPage')
     requireRule((checked.value as ExportJobPage).items.every((item) => sameScope(item.scope, expected)));
   return checked.value;
+}
+function captureRevisionReply(
+  operation: Extract<ExportOperation, { kind: 'getLatestRevisionExport' | 'getReadyRevisionExport' }>,
+  value: unknown,
+): ExportValue {
+  const latest = validateApi('LatestRevisionExport', value);
+  requireRule(latest.ok);
+  requireRule(latestRevisionExportMatches(latest.value, operation.key.scope, operation.key.id));
+  if (operation.kind === 'getReadyRevisionExport') requireRule((latest.value.job?.state ?? 'ready') === 'ready');
+  return latest.value;
 }
 function captureJobReply(operation: ExportOperation, job: ExportJob): ExportJob {
   if (operation.kind === 'getExport') requireRule(sameUuid(job.id, operation.key.id));
@@ -146,7 +157,7 @@ function publicHeader(value: Exclude<ExportOperation, ExecutionOperation | { kin
   const field =
     value.kind === 'exportJob'
       ? 'command'
-      : value.kind === 'getExport' || value.kind === 'getLatestRevisionExport'
+      : value.kind === 'getExport' || revisionRead(value)
         ? 'key'
         : value.kind === 'listExports'
           ? 'query'

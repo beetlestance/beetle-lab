@@ -213,7 +213,7 @@ document navigation. `/reference` remains the standalone generated API viewer.
 | `web/src/features/runs/result/PinControl.tsx` | `cf04755d6025` |
 | `web/src/features/runs/result/usePin.ts` | `722f5660f124` |
 | `web/src/app/routes.ts` | `c6b01547f51e` |
-| `web/src/app/queries.ts` | `0506a02b2a19` |
+| `web/src/app/queries.ts` | `de68d3389d66` |
 | `web/src/features/runs/timeline/read.ts` | `cbd57b66d9b4` |
 | `web/src/features/runs/timeline/projection.ts` | `7f2e1e258344` |
 | `web/src/features/command-search/model.ts` | `88ca924e38b8` |

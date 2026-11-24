@@ -16,6 +16,7 @@ import {
 import { requireRule, sameScope, sameUuid } from '../../../../domain/namespaces/index.js';
 import { registerApiOperation } from '../api-route.js';
 import { registerExportContent } from './content.js';
+import { registerRevisionScript } from './script.js';
 interface Options {
   readonly store: ExportStore;
   /** Reads the run a run export reproduces. */
@@ -103,5 +104,7 @@ export function registerExportRoutes(server: FastifyInstance, options: Options):
     );
     registerApiOperation(scoped, 'getExportProfiles', ({ params }) => options.store.profiles(exportScope(params)));
   });
-  return registerExportContent(server, options);
+  const content = registerExportContent(server, options);
+  const script = registerRevisionScript(server, options);
+  return Object.freeze({ close: () => Promise.all([content.close(), script.close()]).then(() => undefined) });
 }

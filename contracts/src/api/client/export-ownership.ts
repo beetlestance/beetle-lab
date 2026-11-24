@@ -1,5 +1,9 @@
-import { exportJobStateMatches as validJob, latestRevisionExportMatches } from '../export-latest.js';
-import type { LatestRevisionExport } from '../generated/types.js';
+import {
+  exportJobStateMatches as validJob,
+  latestRevisionExportMatches,
+  revisionScriptMatches,
+} from '../export-latest.js';
+import type { LatestRevisionExport, RevisionScript } from '../generated/types.js';
 import type { ApiOperation } from '../generated/operations.js';
 import type { CreateExportRequest, ExportJob, ExportJobPage } from '../generated/types.js';
 import type { PreparedInput } from './input.js';
@@ -41,6 +45,12 @@ export function exportOwnership(operation: ApiOperation, input: PreparedInput, v
       input.params.revisionId!,
     );
   }
+  if (operation.response === 'RevisionScript')
+    return revisionScriptMatches(
+      value as RevisionScript,
+      { kind: 'workspace', organizationId: input.params.organizationId!, workspaceId: input.params.workspaceId! },
+      input.params.revisionId!,
+    );
   if (operation.response === 'ExportJobPage') return (value as ExportJobPage).items.every(validJob);
   if (operation.response !== 'ExportJob') return true;
   const job = value as ExportJob;

@@ -34,6 +34,7 @@ const reads = new Set<Operation['kind']>([
   'inputStorage',
   'getExport',
   'getLatestRevisionExport',
+  'getReadyRevisionExport',
   'listExports',
   'getPoolUsage',
   'getUnfinishedWork',

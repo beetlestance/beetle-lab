@@ -19,12 +19,11 @@ board with its Changes and One column variants.
 - `ScriptSource` keeps at most 34 visible rows and a bounded Uint32 line index;
   Copy and Export use the full verified source, independent of the visible window.
   Export read errors offer retry and never claim the revision has no script.
-- `ScriptTab.tsx` shows the exact latest accepted export when ready. There is no direct script
-  read: text comes only from an export job, through `exports/scriptText.ts` (one
-  bounded GET of exactly the published bytes, checked against the SHA-256). Scripts
-  over 1 MiB are offered as a download. Input file names come from bounded
-  `getInput` reads of the manifest (at most 64).
-  Without a ready export it shows the revision's saved definition (`config`, read-only JSON).
+- `ScriptTab.tsx` shows the exact latest accepted export when ready, through `exports/scriptText.ts`
+  (one bounded GET of the published bytes, checked against the SHA-256); over 1 MiB is a download.
+  Input file names come from bounded `getInput` reads of the manifest (at most 64). When the latest
+  job exists but is not ready, `useRevisionScript` (getRevisionScript: newest ready export, digest
+  and SHA-256 rechecked) feeds `EarlierScript`; otherwise the saved definition (read-only JSON).
 - Changes compares two verified generated JavaScript artifacts, using the scoped
   latest export for each revision (revision choices: first page of 100). The shared
   `script-read.ts` binds scope, revision digest and artifact identity before reading

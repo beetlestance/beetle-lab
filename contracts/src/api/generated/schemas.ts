@@ -29,6 +29,7 @@ import { schema as ApiParameters } from './parameters.js';
 import { schema as ApiRetentionStatus } from './retention-status.js';
 import { schema as ApiRetentionTraversal } from './retention-traversal.js';
 import { schema as ApiRetention } from './retention.js';
+import { schema as ApiRevisionScript } from './revision-script.js';
 import { schema as ApiRunArtifacts } from './run-artifacts.js';
 import { schema as ApiRunChartHistory } from './run-chart-history.js';
 import { schema as ApiRunComparison } from './run-comparison.js';
@@ -49,7 +50,7 @@ import { schema as ApiSuiteRequests } from './suite-requests.js';
 import { schema as ApiSuite } from './suite.js';
 import { schema as ApiUpgrade } from './upgrade.js';
 /** Complete reference closure; runner result schemas are shared, never copied. */
-export const apiSchemas = freezeSchema([Common, EngineResult, StandaloneExportResult, ResultEvidence, ResultExecution, AgentEvent, EventEnvelope, WrapperEvents, SupervisorEvents, TargetRuntimeReport, TargetRuntimeUnits, ApiCommon, ApiEngineCatalogue, ApiExportJobs, ApiInputColumns, ApiInputRequests, ApiInput, ApiInstallationStatus, LiveHistoryPrefix, LiveHistory, LiveMetrics, ApiNamespaceRequests, ApiNamespace, ApiOrganizationWorkspaceSummary, ApiOverview, ApiParameters, ApiRetentionStatus, ApiRetentionTraversal, ApiRetention, ApiRunArtifacts, ApiRunChartHistory, ApiRunComparison, ApiRunEvents, ApiRunHistoryCounts, ApiRunHistory, ApiRunMetricOverview, ApiRunMetrics, ApiRunRequests, ApiRunResult, ApiRun, ApiSession, ApiSettingsOverrides, ApiSettingsValues, ApiSettings, ApiSuiteListing, ApiSuiteRequests, ApiSuite, ApiUpgrade] as const);
+export const apiSchemas = freezeSchema([Common, EngineResult, StandaloneExportResult, ResultEvidence, ResultExecution, AgentEvent, EventEnvelope, WrapperEvents, SupervisorEvents, TargetRuntimeReport, TargetRuntimeUnits, ApiCommon, ApiEngineCatalogue, ApiExportJobs, ApiInputColumns, ApiInputRequests, ApiInput, ApiInstallationStatus, LiveHistoryPrefix, LiveHistory, LiveMetrics, ApiNamespaceRequests, ApiNamespace, ApiOrganizationWorkspaceSummary, ApiOverview, ApiParameters, ApiRetentionStatus, ApiRetentionTraversal, ApiRetention, ApiRevisionScript, ApiRunArtifacts, ApiRunChartHistory, ApiRunComparison, ApiRunEvents, ApiRunHistoryCounts, ApiRunHistory, ApiRunMetricOverview, ApiRunMetrics, ApiRunRequests, ApiRunResult, ApiRun, ApiSession, ApiSettingsOverrides, ApiSettingsValues, ApiSettings, ApiSuiteListing, ApiSuiteRequests, ApiSuite, ApiUpgrade] as const);
 export const apiMessageSchemas = freezeSchema({
   Uuid: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid' },
   Budget: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Budget' },
@@ -165,6 +166,8 @@ export const apiMessageSchemas = freezeSchema({
   RetentionApplyRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/retention#/$defs/RetentionApplyRequest' },
   RetentionApplyReceipt: { $ref: 'https://beetle-lab.dev/contracts/api/v2/retention#/$defs/RetentionApplyReceipt' },
   ManualRunDeletionPreviewRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/retention#/$defs/ManualRunDeletionPreviewRequest' },
+  RevisionScriptSource: { $ref: 'https://beetle-lab.dev/contracts/api/v2/revision-script#/$defs/RevisionScriptSource' },
+  RevisionScript: { $ref: 'https://beetle-lab.dev/contracts/api/v2/revision-script#/$defs/RevisionScript' },
   RunArtifactPage: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-artifacts#/$defs/RunArtifactPage' },
   RunChartPoint: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-chart-history#/$defs/RunChartPoint' },
   RunChartHistory: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-chart-history#/$defs/RunChartHistory' },

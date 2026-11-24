@@ -968,5 +968,15 @@
     "path": "valid/run-chart-point.json",
     "schema": "RunChartPoint",
     "valid": true
+  },
+  {
+    "path": "valid/revision-script.json",
+    "schema": "RevisionScript",
+    "valid": true
+  },
+  {
+    "path": "invalid/revision-script.json",
+    "schema": "RevisionScript",
+    "valid": false
   }
 ]

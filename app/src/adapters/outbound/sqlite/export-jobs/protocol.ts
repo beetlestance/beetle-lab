@@ -21,6 +21,7 @@ export type ExportOperation =
   | { kind: 'exportJob'; command: CreateExportCommand | CancelExportCommand }
   | { kind: 'getExport'; key: ExportKey }
   | { kind: 'getLatestRevisionExport'; key: ExportKey }
+  | { kind: 'getReadyRevisionExport'; key: ExportKey }
   | { kind: 'listExports'; query: ExportList }
   | { kind: 'getExportProfiles'; scope: WorkspaceScope }
   | { kind: 'scanExportJobs'; query: ExportScan }

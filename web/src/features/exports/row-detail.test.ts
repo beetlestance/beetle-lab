@@ -9,9 +9,10 @@ const input = (n: number) => ({ id: `00000000-0000-4000-8000-00000000000${n}`, s
 
 it('explains waiting, cancelled and unconfirmed rows from the job alone', () => {
   expect(rowDetail(job({ state: 'queued' }), undefined)).toBe('waiting for a free slot');
-  expect(rowDetail(job({ state: 'cancelled', cancellationRequested: true, reason: 'cancelled' }), undefined)).toBe(
-    'cancelled on request',
-  );
+  const cancelled = { state: 'cancelled', cancellationRequested: true, reason: 'cancelled' } as const;
+  expect(rowDetail(job({ ...cancelled, cancelledBy: 'user' }), undefined)).toBe('cancelled on request');
+  expect(rowDetail(job({ ...cancelled, cancelledBy: 'system' }), undefined)).toBe('stopped by the agent');
+  expect(rowDetail(job(cancelled), undefined)).toBe('cancelled');
   expect(rowDetail(job({ state: 'unknown', reason: 'execution_lost' }), undefined)).toBe('agent stopped mid-build');
   expect(rowDetail(job({ state: 'unknown', reason: 'ownership_unknown' }), undefined)).toBe('outcome not confirmed');
 });

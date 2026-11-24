@@ -655,6 +655,16 @@
     "implementation": "implemented"
   },
   {
+    "name": "getRevisionScript",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/revisions/{revisionId}/script",
+    "response": "RevisionScript",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "SuiteRevisionParams",
+    "implementation": "implemented"
+  },
+  {
     "name": "listExports",
     "method": "GET",
     "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/exports",
