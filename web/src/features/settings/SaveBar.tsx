@@ -2,6 +2,7 @@ import { errorMessage, unknownOutcome } from '../../app/api.js';
 import { Banner } from '../../components/Banner.js';
 import { Button } from '../../components/Button.js';
 import { Dialog } from '../../components/Dialog.js';
+import type { ConflictLine } from './conflict.js';
 import type { SavePhase } from './useSave.js';
 
 const changes = (count: number) => (count === 1 ? '1 unsaved change' : `${count} unsaved changes`);
@@ -106,20 +107,37 @@ export function SaveFailure({ state, onReplay }: { state: SavePhase; onReplay: (
 export function ChangedElsewhere({
   name,
   count,
+  lines,
   onReload,
   onClose,
 }: {
   name: string;
   count: number;
+  /** Each drafted value next to the value saved now, once the level has been read again. */
+  lines?: readonly ConflictLine[] | undefined;
   onReload: () => void;
   onClose: () => void;
 }) {
+  const summary = `Someone saved ${name} settings after this page read them. Your ${changes(count)} ${count === 1 ? 'was' : 'were'} kept here; reload to see theirs, then apply yours again.`;
   return (
     <Dialog
       title="Settings changed since you opened them"
       role="alertdialog"
       onClose={onClose}
-      description={`Someone saved ${name} settings after this page read them. Your ${changes(count)} ${count === 1 ? 'was' : 'were'} kept here; reload to see theirs, then apply yours again.`}
+      description={
+        <>
+          <p>{summary}</p>
+          {lines && lines.length > 0 && (
+            <ul className="settings-conflict-lines" aria-label="Your changes and the saved values">
+              {lines.map((line) => (
+                <li key={line.id}>
+                  <strong>{line.label}</strong>: yours {line.yours}, now {line.now}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      }
       actions={
         <>
           <Button variant="text" onClick={onClose}>

@@ -122,3 +122,13 @@ it('validates mutation output scope, identity and provenance before publication'
       schemaVersion: 2, patch: { retention: { mode: 'manual' } } }, reader: reader(), store: { execute }, digest })).rejects.toThrow();
   }
 });
+
+it('requires inherited values below the installation from a strict ancestor only', async () => {
+  const own = view();
+  own.effective.runDefaults.budget.pids.inherited = { value: 5, source: scope };
+  await expect(getSettings(scope, reader(own))).rejects.toMatchObject({ code: 'not_found' });
+  const missing = view();
+  delete missing.effective.retention.inherited;
+  await expect(getSettings(scope, reader(missing))).rejects.toMatchObject({ code: 'not_found' });
+  await expect(getSettings(scope, reader(view()))).resolves.toMatchObject({ scope });
+});

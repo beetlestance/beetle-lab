@@ -88,7 +88,11 @@
             "type": "object",
             "properties": {
               "path": { "type": "string", "maxLength": 256, "pattern": "^(/[A-Za-z][A-Za-z0-9]*|/[0-9]{1,6})*$" },
-              "code": { "enum": ["required", "type", "format", "range", "unknown_field", "conflict", "scope", "protected"] }
+              "code": { "enum": ["required", "type", "format", "range", "unknown_field", "conflict", "scope", "protected"] },
+              "reason": {
+                "description": "Settings refusals only: a fixed plain reason for the leaf at path.",
+                "enum": ["out_of_range", "above_ceiling", "above_pool", "above_storage", "above_runtime", "unsupported_profile", "rule_required"]
+              }
             },
             "required": ["path", "code"], "additionalProperties": false
           }

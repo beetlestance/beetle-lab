@@ -48,13 +48,20 @@ function checkedView(scope: SettingsScope, input: unknown): SettingsView {
   const value = result.value;
   requireRule(sameScope(value.scope, scope), 'not_found');
   const defaults = value.effective.runDefaults;
-  const sources = [
-    defaults.engineProfile.source,
-    value.effective.retention.source,
-    ...Object.values(defaults.budget).map((item) => item.source),
-  ];
+  const leaves = [defaults.engineProfile, value.effective.retention, ...Object.values(defaults.budget)];
   requireRule(
-    sources.every((source) => ancestor(source, scope)),
+    leaves.every((leaf) => ancestor(leaf.source, scope)),
+    'not_found',
+  );
+  // Inherited values exist exactly below the installation and come from a strict ancestor.
+  requireRule(
+    leaves.every((leaf) =>
+      scope.kind === 'installation'
+        ? leaf.inherited === undefined
+        : leaf.inherited !== undefined &&
+          ancestor(leaf.inherited.source, scope) &&
+          leaf.inherited.source.kind !== scope.kind,
+    ),
     'not_found',
   );
   return immutableSnapshot(value);

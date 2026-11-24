@@ -10,6 +10,9 @@ Null patches remove overrides; omission preserves; installation groups replace w
 Pool output is aggregate accounting, storage includes its free-space reserve;
 output plus reserve must fit storage, and per-run ceilings must fit the shared pool.
 Unknown runtime ceilings fail settings reads/patches, never valid run enqueue.
+Organisation/workspace leaves add `inherited {value, source}`: the parent chain's resolution.
+Refusals name owned leaves (`fields.ts`): `/values/...` (installation) or `/overrides/...`
+with a fixed reason; leaves of other levels and run-level resolution stay unnamed.
 Accounting does not claim runtime hard enforcement.
 Snapshots are copied and deeply frozen. Lowered pool limits emit a drain signal;
 admission owns its delivery, existing reservations and active work lifecycle.

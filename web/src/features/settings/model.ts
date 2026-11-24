@@ -33,8 +33,10 @@ export interface RowFacts {
   canInherit: boolean;
   options?: readonly string[] | undefined;
   note?: string | undefined;
-  /** The level an "Inherit instead" value comes from, when only one level is above. */
+  /** The level an "Inherit instead" value comes from: the server's inherited source, else the only level above. */
   inheritsFrom?: string | undefined;
+  /** The value this level would get without its own override, e.g. "0.5 GB" (scoped levels only). */
+  inheritedValue?: string | undefined;
   /** Retention age rule that is on: offers "Turn off" (an explicit Off, not inheritance). */
   canTurnOff?: boolean | undefined;
 }
@@ -47,30 +49,54 @@ const scopeName: Record<SettingsScope['kind'], string> = {
   workspace: 'workspace',
 };
 
-function origin(data: SettingsData, source: SettingsScope) {
+/** A leaf's inherited value already formatted for its row. */
+type Inherited = { text: string; source: SettingsScope } | undefined;
+
+function origin(data: SettingsData, source: SettingsScope, inherited?: Inherited) {
   const setHere = source.kind === data.scope.kind;
-  // An organization inherits only from the installation; a workspace may inherit from either level.
-  const inheritsFrom = data.scope.kind === 'organization' ? 'installation' : undefined;
-  return { origin: setHere ? 'Set here' : `Inherited from ${scopeName[source.kind]}`, setHere, inheritsFrom };
+  // Without an inherited source: an organization inherits only from the installation; a workspace from either.
+  const inheritsFrom = inherited
+    ? scopeName[inherited.source.kind]
+    : data.scope.kind === 'organization'
+      ? 'installation'
+      : undefined;
+  return {
+    origin: setHere ? 'Set here' : `Inherited from ${scopeName[source.kind]}`,
+    setHere,
+    inheritsFrom,
+    inheritedValue: inherited?.text,
+  };
 }
 
-function numeric(id: string, copy: NumericCopy, base: number, data: SettingsData, source: SettingsScope): RowFacts {
+function quantity(base: number, unit: Unit): string {
+  const shown = displayUnit(base, unit);
+  return `${toUnit(base, shown)} ${shown.label}`;
+}
+
+type NumericLeaf = SettingsData['effective']['runDefaults']['budget']['cpuMillis'];
+function numeric(id: string, copy: NumericCopy, leaf: NumericLeaf, data: SettingsData): RowFacts {
   const scoped = data.scope.kind !== 'installation';
-  const where = origin(data, source);
-  const unit = displayUnit(base, copy.unit);
-  return { id, ...copy, unit, text: toUnit(base, unit), ...where, canInherit: scoped && where.setHere };
+  const inherited = leaf.inherited && {
+    text: quantity(leaf.inherited.value, copy.unit),
+    source: leaf.inherited.source,
+  };
+  const where = origin(data, leaf.source, inherited);
+  const unit = displayUnit(leaf.value, copy.unit);
+  return { id, ...copy, unit, text: toUnit(leaf.value, unit), ...where, canInherit: scoped && where.setHere };
 }
 
 export function budgetRows(data: SettingsData): RowFacts[] {
   const leaves = data.effective.runDefaults.budget;
-  return budgetOrder.map((key) =>
-    numeric(`budget.${key}`, budgetCopy[key], leaves[key].value, data, leaves[key].source),
-  );
+  return budgetOrder.map((key) => numeric(`budget.${key}`, budgetCopy[key], leaves[key], data));
 }
 
 export function profileRow(data: SettingsData): RowFacts {
   const leaf = data.effective.runDefaults.engineProfile;
-  const where = origin(data, leaf.source);
+  const where = origin(
+    data,
+    leaf.source,
+    leaf.inherited && { text: leaf.inherited.value, source: leaf.inherited.source },
+  );
   return {
     id: 'engineProfile',
     label: 'Engine for new runs',
@@ -90,9 +116,16 @@ const otherRules = (policy: RetentionPolicy) =>
       ].filter(Boolean)
     : [];
 
+const ageText = (policy: RetentionPolicy) =>
+  policy.mode === 'enabled' && policy.ageDays ? `${policy.ageDays.toLocaleString()} days` : 'Off';
+
 export function retentionRow(data: SettingsData): RowFacts {
   const leaf = data.effective.retention;
-  const where = origin(data, leaf.source);
+  const where = origin(
+    data,
+    leaf.source,
+    leaf.inherited && { text: ageText(leaf.inherited.value), source: leaf.inherited.source },
+  );
   const policy = leaf.value;
   const rest = otherRules(policy);
   return {

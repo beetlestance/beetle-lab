@@ -120,10 +120,24 @@ describe('settings save bar', () => {
   });
   it('opens Changed elsewhere on a conflict and saves the kept draft against the refreshed version', async () => {
     let version = 1;
-    const api = testClient(request => request.method === 'PATCH' ? json(apiError('conflict'), 409) : json(settings(orgScope, version)));
+    // Someone else saved version 2 (CPU per run 1.2 here) before this page's save arrived.
+    const theirs = () => {
+      const data = settings(orgScope, 2);
+      if ('overrides' in data) data.overrides.runDefaults = { budget: { cpuMillis: 1200 } };
+      data.effective.runDefaults.budget.cpuMillis = { value: 1200, source: orgScope, allowedRange: { minimum: 1, maximum: 2000 },
+        inherited: { value: 1000, source: { kind: 'installation' } } };
+      return data;
+    };
+    const api = testClient(request => {
+      if (request.method !== 'PATCH') return json(version === 1 ? settings(orgScope) : theirs());
+      version = 2; return json(apiError('conflict'), 409);
+    });
     mount(api.client, routes.organizationSettings(ids.a));
     await screen.findByLabelText('CPU per run'); change('CPU per run', '1.5'); save('this organization');
-    const dialog = await screen.findByRole('alertdialog', { name: 'Settings changed since you opened them' }); version = 2;
+    const dialog = await screen.findByRole('alertdialog', { name: 'Settings changed since you opened them' });
+    // The 409 carries no values: the overlay reads the level once more and shows yours next to now.
+    expect(await within(dialog).findByText((_, node) => node?.tagName === 'LI'
+      && node.textContent === 'CPU per run: yours 1.5 CPUs, now 1.2 CPUs')).toBeVisible();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reload settings' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(screen.getByLabelText('CPU per run')).toHaveValue('1.5');
@@ -131,6 +145,30 @@ describe('settings save bar', () => {
     save('this organization');
     await waitFor(() => expect(patches(api.records)).toHaveLength(2));
     expect(patches(api.records)[1]?.body?.expectedVersion).toBe(2);
+  });
+  it('shows the inherited value on an override and when Inherit instead is drafted', async () => {
+    const data = settings(orgScope);
+    if ('overrides' in data) data.overrides.runDefaults = { budget: { cpuMillis: 1500 } };
+    data.effective.runDefaults.budget.cpuMillis = { value: 1500, source: orgScope, allowedRange: { minimum: 1, maximum: 2000 },
+      inherited: { value: 500, source: { kind: 'installation' } } };
+    mount(testClient(() => json(data)).client, routes.organizationSettings(ids.a));
+    expect(await screen.findByLabelText('CPU per run')).toHaveValue('1.5');
+    expect(within(row('CPU per run')).getByText('If inherited: 0.5 CPUs from installation')).toBeVisible();
+    fireEvent.click(within(row('CPU per run')).getByRole('button', { name: 'Inherit instead' }));
+    expect(within(row('CPU per run')).getByText('Will inherit 0.5 CPUs from installation, not saved yet')).toBeVisible();
+    expect(within(row('CPU per run')).queryByText(/^If inherited/)).not.toBeInTheDocument();
+  });
+  it('puts each refused leaf named by the reply on its own row with its reason', async () => {
+    const refusal = { ...apiError('invalid_value'), fields: [
+      { path: '/overrides/runDefaults/budget/cpuMillis', code: 'range' as const, reason: 'above_ceiling' as const }] };
+    const api = testClient(request => request.method === 'PATCH' ? json(refusal, 422) : json(settings(orgScope)));
+    mount(api.client, routes.organizationSettings(ids.a));
+    await screen.findByLabelText('CPU per run');
+    change('CPU per run', '1.5'); change('Processes per run', '20'); save('this organization');
+    expect(await within(row('CPU per run')).findByText('Above the installation’s per-run ceiling. Beetle did not save it.')).toBeVisible();
+    expect(screen.getByLabelText('CPU per run')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Processes per run')).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t save: CPU per run is outside the allowed range. Nothing was changed.');
   });
   it('keeps a draft when leaving the level and shows its count on the level tab', async () => {
     const api = testClient(request => request.path.endsWith('/settings') ? json(settings(orgScope)) : readNamespace(request));

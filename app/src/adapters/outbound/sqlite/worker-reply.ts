@@ -1,12 +1,14 @@
 import { requireRule } from '../../../domain/namespaces/index.js';
 import type { ErrorCode } from './protocol.js';
+import type { SemanticField } from '../../../domain/namespaces/index.js';
+import { checkedSettingsFields } from '../../../domain/settings/index.js';
 import { STORAGE_ERROR_CODES } from './protocol.js';
 
 export type WorkerReply =
   | { kind: 'ready' }
   | { kind: 'startup_error'; code: ErrorCode }
   | { kind: 'result'; messageId: number; ok: true; value: unknown }
-  | { kind: 'result'; messageId: number; ok: false; code: ErrorCode };
+  | { kind: 'result'; messageId: number; ok: false; code: ErrorCode; fields?: SemanticField[] };
 
 function fields(input: object, names: readonly string[]): void {
   const keys = Reflect.ownKeys(input);
@@ -41,8 +43,15 @@ export function captureWorkerReply(input: unknown): WorkerReply {
   const ok = data(input, 'ok');
   requireRule(typeof messageId === 'number' && Number.isSafeInteger(messageId) && messageId > 0);
   requireRule(typeof ok === 'boolean');
-  fields(input, ok ? ['kind', 'messageId', 'ok', 'value'] : ['kind', 'messageId', 'ok', 'code']);
-  return ok
-    ? { kind, messageId, ok, value: data(input, 'value') }
-    : { kind, messageId, ok, code: errorCode(data(input, 'code')) };
+  if (ok) {
+    fields(input, ['kind', 'messageId', 'ok', 'value']);
+    return { kind, messageId, ok, value: data(input, 'value') };
+  }
+  const named = Object.hasOwn(input, 'fields');
+  fields(input, named ? ['kind', 'messageId', 'ok', 'code', 'fields'] : ['kind', 'messageId', 'ok', 'code']);
+  const code = errorCode(data(input, 'code'));
+  if (!named) return { kind, messageId, ok, code };
+  const settings = checkedSettingsFields(data(input, 'fields'));
+  requireRule(code === 'invalid_value' && settings.length > 0);
+  return { kind, messageId, ok, code, fields: settings };
 }

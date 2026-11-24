@@ -12,14 +12,16 @@ import type {
   WorkspaceScope,
 } from '@beetle/contracts/api';
 import { immutableSnapshot, requireRule, sameScope, sameUuid } from '../namespaces/index.js';
+import { budgetKeys } from './fields.js';
+import type { BudgetKey, SettingsRoot } from './fields.js';
 import {
-  budgetKeys,
+  installationPaths,
   validateInstallation,
   validateInstallationPolicy,
   validateRetention,
   validateRunDefaults,
 } from './validation.js';
-import type { RuntimeCeilings } from './validation.js';
+import type { RunDefaultPaths, RuntimeCeilings } from './validation.js';
 
 export type InstallationRecord = Omit<InstallationSettings, 'effective'>;
 export type OrganizationRecord = Omit<OrganizationSettings, 'effective'>;
@@ -62,9 +64,31 @@ function scopedLayers(scope: SettingsScope, chain: SettingsChain): Layer[] {
   return layers;
 }
 
+/** Names refusal leaves owned by the settings resource being read or patched; others stay unnamed. */
+type Owner = (source: ResolutionSource) => SettingsRoot | undefined;
+const unowned: Owner = () => undefined;
+function ownerOf(scope: SettingsScope): Owner {
+  const root = scope.kind === 'installation' ? '/values' : '/overrides';
+  return (source) => (typeof source !== 'string' && source.kind === scope.kind ? root : undefined);
+}
+
+function defaultPaths(owner: Owner, sources: RunResolution['sources']): RunDefaultPaths {
+  const installation = owner({ kind: 'installation' }) !== undefined;
+  const leaf = (source: ResolutionSource, rest: string) => {
+    const root = owner(source);
+    return root === undefined ? undefined : `${root}/runDefaults/${rest}`;
+  };
+  return {
+    ...installationPaths(installation),
+    engineProfile: leaf(sources.engineProfile, 'engineProfile'),
+    budget: (key: BudgetKey) => leaf(sources.budget[key], `budget/${key}`),
+  };
+}
+
 function resolveDefaults(input: {
   chain: SettingsChain;
   layers: readonly { scope: ResolutionSource; overrides: RunDefaultOverrides }[];
+  owner?: Owner;
 }): RunResolution {
   const { chain, layers } = input;
   const values = chain.installation.values;
@@ -93,21 +117,65 @@ function resolveDefaults(input: {
       }
     });
     // Invalid ancestor policy must not be hidden by a valid descendant override.
-    validateRunDefaults(defaults, values);
+    validateRunDefaults(defaults, values, defaultPaths(input.owner ?? unowned, sources));
   });
   return immutableSnapshot({ defaults, sources });
 }
 
-function resolveRetention(chain: SettingsChain, layers: readonly Layer[]): EffectiveSettings['retention'] {
+function resolveRetention(
+  chain: SettingsChain,
+  layers: readonly Layer[],
+  owner: Owner = unowned,
+): EffectiveSettings['retention'] {
+  const path = (source: SettingsScope) => {
+    const root = owner(source);
+    return root === undefined ? undefined : `${root}/retention`;
+  };
   let retention = { value: chain.installation.values.retention, source: chain.installation.scope as SettingsScope };
-  validateRetention(retention.value);
+  validateRetention(retention.value, path(retention.source));
   layers.forEach((layer) => {
     if (layer.overrides.retention !== undefined) {
-      validateRetention(layer.overrides.retention);
+      validateRetention(layer.overrides.retention, path(layer.scope));
       retention = { value: layer.overrides.retention, source: layer.scope };
     }
   });
   return retention;
+}
+
+function settingsSource(source: ResolutionSource): SettingsScope {
+  requireRule(typeof source !== 'string');
+  return source;
+}
+
+function scopedDefaults(chain: SettingsChain, layers: readonly Layer[], owner: Owner): RunResolution {
+  const runLayers = layers.map((layer) => ({ scope: layer.scope, overrides: layer.overrides.runDefaults ?? {} }));
+  return resolveDefaults({ chain, layers: runLayers, owner });
+}
+
+/** What each leaf would be without the scope's own layer: the parent chain's resolution. */
+function inheritedSettings(chain: SettingsChain, layers: readonly Layer[]) {
+  if (layers.length === 0) return undefined;
+  const parent = layers.slice(0, -1);
+  return { defaults: scopedDefaults(chain, parent, unowned), retention: resolveRetention(chain, parent) };
+}
+
+function effectiveBudget(
+  values: SettingsChain['installation']['values'],
+  resolved: RunResolution,
+  inherited: RunResolution | undefined,
+): EffectiveBudget {
+  const budget = {} as EffectiveBudget;
+  budgetKeys.forEach((key) => {
+    budget[key] = {
+      value: resolved.defaults.budget[key],
+      source: settingsSource(resolved.sources.budget[key]),
+      allowedRange: { minimum: 1, maximum: values.perRunCeilings[key] },
+      ...(inherited && {
+        inherited: { value: inherited.defaults.budget[key], source: settingsSource(inherited.sources.budget[key]) },
+      }),
+    };
+  });
+  return budget;
 }
 
 export function resolveEffectiveSettings(input: {
@@ -115,36 +183,27 @@ export function resolveEffectiveSettings(input: {
   chain: SettingsChain;
   runtime: RuntimeCeilings | null;
 }): EffectiveSettings {
-  validateInstallation(input.chain.installation.values, input.runtime);
+  const owner = ownerOf(input.scope);
+  validateInstallation(input.chain.installation.values, input.runtime, input.scope.kind === 'installation');
   const layers = scopedLayers(input.scope, input.chain);
-  const resolved = resolveDefaults({
-    ...input,
-    layers: layers.map((layer) => ({ scope: layer.scope, overrides: layer.overrides.runDefaults ?? {} })),
-  });
+  const resolved = scopedDefaults(input.chain, layers, owner);
+  const retention = resolveRetention(input.chain, layers, owner);
+  const inherited = inheritedSettings(input.chain, layers);
   const values = input.chain.installation.values;
-  const budget = {} as EffectiveBudget;
-  budgetKeys.forEach((key) => {
-    const source = resolved.sources.budget[key];
-    requireRule(typeof source !== 'string');
-    budget[key] = {
-      value: resolved.defaults.budget[key],
-      source,
-      allowedRange: { minimum: 1, maximum: values.perRunCeilings[key] },
-    };
-  });
-  const retention = resolveRetention(input.chain, layers);
-  const profileSource = resolved.sources.engineProfile;
-  requireRule(typeof profileSource !== 'string');
+  const profile = inherited?.defaults;
   return immutableSnapshot({
     runDefaults: {
       engineProfile: {
         value: resolved.defaults.engineProfile,
-        source: profileSource,
+        source: settingsSource(resolved.sources.engineProfile),
         allowedValues: values.supportedProfiles,
+        ...(profile && {
+          inherited: { value: profile.defaults.engineProfile, source: settingsSource(profile.sources.engineProfile) },
+        }),
       },
-      budget,
+      budget: effectiveBudget(values, resolved, profile),
     },
-    retention,
+    retention: { ...retention, ...(inherited && { inherited: inherited.retention }) },
   });
 }
 

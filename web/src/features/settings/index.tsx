@@ -19,6 +19,7 @@ import { settingsRead } from './intents.js';
 import type { SettingsData } from './intents.js';
 import type { DraftValue, RowFacts } from './model.js';
 import { budgetRows, installationRows, profileRow, retentionRow } from './model.js';
+import { conflictLines, useLatestSettings } from './conflict.js';
 import { allRows, buildPatch } from './patch.js';
 import { refusalSummary, refusedRows, refusedRowText } from './refusal.js';
 import { SettingRow } from './Row.js';
@@ -104,7 +105,13 @@ function useSettingsForm(data: SettingsData) {
     clear();
     save.reset();
   };
-  return { draft, built, refusal, placed: refused.length > 0, save, rowProps, refresh, discard };
+  // After a conflict the level was already read again: show that read instead of fetching a third time.
+  const reload = (latest: SettingsData | undefined) => {
+    if (!latest) return refresh();
+    client.setQueryData(settingsKey(scope), latest);
+    return Promise.resolve();
+  };
+  return { draft, built, refusal, placed: refused.length > 0, save, rowProps, reload, discard };
 }
 
 type SettingsView = 'limits' | 'capacity' | 'upgrade';
@@ -180,6 +187,8 @@ function SettingsForm({
   const { save, built } = form;
   const count = Object.keys(form.draft).length;
   const installation = 'values' in data ? data : undefined;
+  const conflict = isConflict(save.state);
+  const latest = useLatestSettings(settingsKey(data.scope), data.scope, conflict);
   return (
     <>
       <p className="settings-editing">
@@ -201,12 +210,13 @@ function SettingsForm({
         onDiscard={form.discard}
         onSave={() => built.patch && save.save(data, built.patch)}
       />
-      {isConflict(save.state) && (
+      {conflict && (
         <ChangedElsewhere
           name={name}
           count={count}
+          lines={latest.data && conflictLines(data, latest.data, form.draft)}
           onClose={save.reset}
-          onReload={() => void form.refresh().then(save.reset)}
+          onReload={() => void form.reload(latest.data).then(save.reset)}
         />
       )}
       {!capacity && <Retention data={data} />}

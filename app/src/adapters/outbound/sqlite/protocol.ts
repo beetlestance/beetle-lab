@@ -99,6 +99,7 @@ export type { EntityKind, EntityKey, ListQuery, EntityPage } from '../../../port
 import type { SettingsCommand, SettingsChange } from '../../../ports/settings.js';
 import type { SettingsIdentity } from '../../../ports/settings-reader.js';
 import type { InstallationRecord } from '../../../domain/settings/index.js';
+import type { SemanticField } from '../../../domain/namespaces/index.js';
 
 export const STORAGE_ERROR_CODES = Object.freeze([
   'invalid_input',
@@ -128,7 +129,11 @@ export const STORAGE_ERROR_CODES = Object.freeze([
 ] as const);
 export type ErrorCode = (typeof STORAGE_ERROR_CODES)[number];
 export class StorageError extends Error {
-  constructor(readonly code: ErrorCode) {
+  constructor(
+    readonly code: ErrorCode,
+    /** Closed settings leaf pointers carried from a settings refusal; empty otherwise. */
+    readonly fields: readonly SemanticField[] = [],
+  ) {
     super(`Storage ${code}`);
     this.name = 'StorageError';
   }
@@ -257,7 +262,7 @@ export type Reply =
   | { kind: 'ready' }
   | { kind: 'startup_error'; code: ErrorCode }
   | { kind: 'result'; messageId: number; ok: true; value: Value }
-  | { kind: 'result'; messageId: number; ok: false; code: ErrorCode };
+  | { kind: 'result'; messageId: number; ok: false; code: ErrorCode; fields?: SemanticField[] };
 export interface Bootstrap {
   installation: InstallationRecord;
   runtime: RuntimeObservation | null;

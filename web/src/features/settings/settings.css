@@ -141,3 +141,12 @@
   color: inherit;
   text-decoration: underline;
 }
+.settings-conflict-lines {
+  margin-top: var(--s-10);
+  padding-left: var(--s-20);
+  list-style: disc;
+}
+.settings-conflict-lines strong {
+  color: var(--ink);
+  font-weight: 500;
+}

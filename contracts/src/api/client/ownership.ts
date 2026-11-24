@@ -149,7 +149,12 @@ function sourceAncestry(scope: SettingsScope, effective: EffectiveSettings): boo
     effective.retention,
     ...Object.values(effective.runDefaults.budget),
   ];
-  return leaves.every((leaf) => contains(leaf.source, scope));
+  // An inherited value comes from strictly above the scope it is reported for.
+  return leaves.every(
+    (leaf) =>
+      contains(leaf.source, scope) &&
+      (!leaf.inherited || (contains(leaf.inherited.source, scope) && !equal(leaf.inherited.source, scope))),
+  );
 }
 
 function retentionOwnership(operation: ApiOperation, input: PreparedInput, value: unknown): boolean | undefined {

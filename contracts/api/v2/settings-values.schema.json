@@ -74,6 +74,15 @@
             "maximum": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/PositiveInteger" }
           },
           "required": ["minimum", "maximum"], "additionalProperties": false
+        },
+        "inherited": {
+          "description": "Organization and workspace scopes only: the value and source this scope would get if its own override were removed.",
+          "type": "object",
+          "properties": {
+            "value": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/PositiveInteger" },
+            "source": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/SettingsScope" }
+          },
+          "required": ["value", "source"], "additionalProperties": false
         }
       },
       "required": ["value", "source", "allowedRange"], "additionalProperties": false
@@ -100,7 +109,16 @@
               "properties": {
                 "value": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/EngineProfile" },
                 "source": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/SettingsScope" },
-                "allowedValues": { "type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true, "items": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/EngineProfile" } }
+                "allowedValues": { "type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true, "items": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/EngineProfile" } },
+                "inherited": {
+                  "description": "Organization and workspace scopes only, as on NumericEffectiveLeaf.",
+                  "type": "object",
+                  "properties": {
+                    "value": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/EngineProfile" },
+                    "source": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/SettingsScope" }
+                  },
+                  "required": ["value", "source"], "additionalProperties": false
+                }
               },
               "required": ["value", "source", "allowedValues"], "additionalProperties": false
             },
@@ -113,7 +131,16 @@
           "type": "object",
           "properties": {
             "value": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/RetentionPolicy" },
-            "source": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/SettingsScope" }
+            "source": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/SettingsScope" },
+            "inherited": {
+              "description": "Organization and workspace scopes only, as on NumericEffectiveLeaf.",
+              "type": "object",
+              "properties": {
+                "value": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/RetentionPolicy" },
+                "source": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/SettingsScope" }
+              },
+              "required": ["value", "source"], "additionalProperties": false
+            }
           },
           "required": ["value", "source"], "additionalProperties": false
         }

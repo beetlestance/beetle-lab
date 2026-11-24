@@ -15,6 +15,8 @@ it('captures only the fixed worker control envelope before operation-specific pa
 it.each([
   { kind: 'ready' }, { kind: 'startup_error', code: 'schema_newer' },
   { kind: 'result', messageId: Number.MAX_SAFE_INTEGER, ok: false, code: 'owned' },
+  { kind: 'result', messageId: 1, ok: false, code: 'invalid_value',
+    fields: [{ path: '/overrides/retention', code: 'range', reason: 'rule_required' }] },
 ])('accepts the closed control envelope %j', input => {
   expect(captureWorkerReply(input)).toEqual(input);
 });
@@ -28,6 +30,11 @@ it.each([
   { kind: 'result', messageId: 1, ok: 'true', value: null },
   { kind: 'result', messageId: 1, ok: false, code: 'invented' },
   { kind: 'result', messageId: 1, ok: true, value: null, code: 'unavailable' },
+  { kind: 'result', messageId: 1, ok: false, code: 'conflict',
+    fields: [{ path: '/overrides/retention', code: 'range', reason: 'rule_required' }] },
+  { kind: 'result', messageId: 1, ok: false, code: 'invalid_value', fields: [] },
+  { kind: 'result', messageId: 1, ok: false, code: 'invalid_value',
+    fields: [{ path: '/name', code: 'range', reason: 'rule_required' }] },
 ])('rejects malformed native worker control %j', input => {
   expect(() => captureWorkerReply(input)).toThrow();
 });
