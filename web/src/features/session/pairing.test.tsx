@@ -93,6 +93,17 @@ describe('typed browser pairing boundary', () => {
     expect(calls(api.records, '/auth/session')).toHaveLength(1);
     expect(calls(api.records, '/auth/pair')).toHaveLength(0);
   });
+  it('offers the expected address only when the refusal names a loopback origin (decision 035)', async () => {
+    const refusal = (allowedOrigin: string) => json({ ...apiError('forbidden'), message: 'Access denied', allowedOrigin }, 403);
+    browser(() => refusal('http://127.0.0.1:4567'));
+    expect(await screen.findByRole('link', { name: 'Open 127.0.0.1:4567' })).toHaveAttribute('href', 'http://127.0.0.1:4567');
+    expect(screen.getByLabelText('Expected address')).toHaveTextContent('http://127.0.0.1:4567');
+    cleanup();
+    browser(() => refusal('https://foreign.example'));
+    expect(await screen.findByRole('heading', { name: 'Open Beetle from its own address' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: /^Open / })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Expected address')).not.toBeInTheDocument();
+  });
   it('shows service errors without mounting App or treating a failed status check as pairing', async () => {
     let available = false;
     const api = browser(record => record.path.endsWith('/auth/session')

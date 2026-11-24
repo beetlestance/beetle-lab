@@ -30,6 +30,14 @@ describe('session address', () => {
     render(<SessionScreen state={{ kind: 'unavailable', screen: 'address-denied', message: 'Beetle only signs in a browser that opens it at the address it was started on.' }} address={sessionAddress('http://beetle.local:8080', true)} check={() => {}} />);
     expect(screen.getByRole('alert')).toHaveTextContent('This page was opened at beetle.local:8080.');
     expect(screen.getByText(/forward the port over SSH/)).toBeVisible();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Expected address')).not.toBeInTheDocument();
+  });
+  it('shows the expected address and an Open link when the service named it', () => {
+    render(<SessionScreen state={{ kind: 'unavailable', screen: 'address-denied', allowedOrigin: 'http://[::1]:8080', message: 'Refused.' }} address={sessionAddress('http://localhost:8080', true)} check={() => {}} />);
+    expect(screen.getByLabelText('Expected address')).toHaveTextContent('http://[::1]:8080');
+    expect(screen.getByRole('link', { name: 'Open [::1]:8080' })).toHaveAttribute('href', 'http://[::1]:8080');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });
 

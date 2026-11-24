@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button } from '../../components/Button.js';
+import { Button, buttonClass } from '../../components/Button.js';
 import { useSkin } from '../../components/ThemeSwitch.js';
 import { RetryCountdown } from './Retry.js';
 import type { SessionState } from './session.js';
@@ -57,18 +57,33 @@ function Intro({ state, address }: { state: PendingSession; address: SessionAddr
           : 'Beetle is checking whether this browser already has a session.'}
       </p>
     );
-  if (screenOf(state) === 'address-denied')
-    return (
-      <>
-        <p className="session-message" role="alert">
-          {state.message} This page was opened at {address.host}.
-        </p>
-        <small className="session-hint">
-          On a remote machine, forward the port over SSH and open the forwarded address.
-        </small>
-      </>
-    );
+  if (screenOf(state) === 'address-denied') return <AddressDenied state={state} address={address} />;
   return null;
+}
+
+/** Address not allowed board; the expected address and Open link appear only when the service named it. */
+function AddressDenied({ state, address }: { state: PendingSession; address: SessionAddress }) {
+  const allowed = 'allowedOrigin' in state ? state.allowedOrigin : undefined;
+  return (
+    <>
+      <p className="session-message" role="alert">
+        {state.message} This page was opened at {address.host}.
+      </p>
+      {allowed && (
+        <code className="session-origin" aria-label="Expected address">
+          {allowed}
+        </code>
+      )}
+      <small className="session-hint">
+        On a remote machine, forward the port over SSH and open the forwarded address.
+      </small>
+      {allowed && (
+        <a className={buttonClass('primary', 'md', 'session-open')} href={allowed}>
+          Open {new URL(allowed).host}
+        </a>
+      )}
+    </>
+  );
 }
 
 function SessionMessage({ state }: { state: PendingSession }) {
@@ -87,6 +102,8 @@ function SessionMessage({ state }: { state: PendingSession }) {
 
 function actionLabel(state: PendingSession): string | null {
   const screen = screenOf(state);
+  // The board's Open link replaces the status check once the service names the address.
+  if (screen === 'address-denied' && 'allowedOrigin' in state && state.allowedOrigin) return null;
   if (screen === 'signed-out' || screen === 'expired') return 'Reconnect';
   if (screen === 'unreachable') return 'Try now';
   if (screen === 'recovery') return 'Check session status';
