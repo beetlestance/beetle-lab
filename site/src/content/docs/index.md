@@ -11,6 +11,9 @@ hero:
     - text: How it works
       link: concepts/how-it-works/
       variant: secondary
+    - text: Use with an AI agent
+      link: guides/ai-agents/
+      variant: minimal
 ---
 
 <section class="bl-life" aria-labelledby="life-title">
@@ -29,7 +32,7 @@ hero:
 <nav class="bl-paths" aria-label="Documentation sections">
 <div><h2>Start</h2><ul><li><a href="start/install/">Install<span>Docker Compose on one machine</span></a></li><li><a href="start/first-test/">Your first test<span>A suite, a run and its result</span></a></li></ul></div>
 <div><h2>Concepts</h2><ul><li><a href="concepts/how-it-works/">How it works<span>Four containers and the trust model</span></a></li><li><a href="concepts/runs/">Runs<span>States, outcomes, cancelling</span></a></li><li><a href="concepts/results/">Results<span>Reports, warnings, comparison</span></a></li></ul></div>
-<div><h2>Guides</h2><ul><li><a href="guides/suites-and-inputs/">Suites and inputs<span>Revisions, datasets, templates</span></a></li><li><a href="guides/automation/">Automate from CI<span>Run and gate from a pipeline</span></a></li><li><a href="guides/change-capacity/">Change capacity<span>More memory or output space</span></a></li><li><a href="guides/backup-and-restore/">Back up and restore<span>Cold backup, read-only history</span></a></li></ul></div>
+<div><h2>Guides</h2><ul><li><a href="guides/suites-and-inputs/">Suites and inputs<span>Revisions, datasets, templates</span></a></li><li><a href="guides/ai-agents/">Use with an AI agent<span>Install the skill, then ask in plain words</span></a></li><li><a href="guides/automation/">Automate from CI<span>Run and gate from a pipeline</span></a></li><li><a href="guides/change-capacity/">Change capacity<span>More memory or output space</span></a></li><li><a href="guides/backup-and-restore/">Back up and restore<span>Cold backup, read-only history</span></a></li></ul></div>
 <div><h2>Reference</h2><ul><li><a href="reference/limits/">Limits<span>Every fixed size and time</span></a></li><li><a href="reference/troubleshooting/">Troubleshooting<span>Waiting, errored, inconclusive</span></a></li></ul></div>
 </nav>
 

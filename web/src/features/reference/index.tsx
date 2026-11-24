@@ -39,8 +39,8 @@ export function Reference() {
         </a>
       </div>
       <p>
-        Save the agent instructions as SKILL.md in your agent’s skill folder. They use this installation’s public HTTP
-        API and matching downloadable contracts.
+        Using an AI coding agent? Save the agent instructions as SKILL.md in its skill folder. It can then write suites,
+        run tests, explain results and export scripts through this installation’s public HTTP API.
       </p>
       <label htmlFor={filter}>Filter JSON operations</label>
       <input
