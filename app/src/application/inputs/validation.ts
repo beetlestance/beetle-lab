@@ -48,7 +48,7 @@ export function commandSnapshot(value: InputControl, digest: IntentDigest): Inpu
   fields(copy, ['kind', 'id', 'request']);
   const key = keySnapshot({ id: copy.id, scope: copy.request.scope });
   const request = { ...copy.request, scope: key.scope, requestId: uuid(copy.request.requestId) };
-  if (copy.kind === 'createInput' && 'name' in request) {
+  if (copy.kind === 'createInput' && 'sha256' in request) {
     fields(request, ['scope', 'requestId', 'name', 'folderId', 'sha256', 'bytes']);
     requireRule(typeof request.name === 'string');
     requireRule(/^[a-f0-9]{64}$/.test(request.sha256));
@@ -65,15 +65,33 @@ export function commandSnapshot(value: InputControl, digest: IntentDigest): Inpu
       intentDigest: digestMutationIntent({ kind: 'createInput', request: creation }, digest),
     });
   }
-  requireRule(copy.kind === 'sealInput' || copy.kind === 'deleteInput');
-  fields(request, ['scope', 'requestId', 'expectedVersion']);
-  requireRule(
-    'expectedVersion' in request && Number.isSafeInteger(request.expectedVersion) && request.expectedVersion >= 1,
-  );
-  const transition = { kind: copy.kind, id: key.id, request } as Extract<
-    InputControl,
-    { kind: 'sealInput' | 'deleteInput' }
-  >;
+  requireRule(copy.kind === 'sealInput' || copy.kind === 'deleteInput' || copy.kind === 'renameInput');
+  return versionedSnapshot(copy.kind, key.id, request, digest);
+}
+/** Seal, delete and rename bind the expected version; rename also binds the normalised name. */
+function versionedSnapshot(
+  kind: 'sealInput' | 'deleteInput' | 'renameInput',
+  id: string,
+  request: object,
+  digest: IntentDigest,
+): InputCommand {
+  fields(request, ['scope', 'requestId', 'expectedVersion', ...(kind === 'renameInput' ? ['name'] : [])]);
+  const expected = 'expectedVersion' in request ? request.expectedVersion : undefined;
+  requireRule(typeof expected === 'number' && Number.isSafeInteger(expected) && expected >= 1);
+  return kind === 'renameInput' ? renameSnapshot(id, request, digest) : transitionSnapshot(kind, id, request, digest);
+}
+function renameSnapshot(id: string, request: object, digest: IntentDigest): InputCommand {
+  requireRule('name' in request && typeof request.name === 'string');
+  const rename = { kind: 'renameInput', id, request: { ...request, name: normalizedName(request.name) } };
+  return snapshot({ ...rename, intentDigest: digestMutationIntent(rename, digest) }) as InputCommand;
+}
+function transitionSnapshot(
+  kind: 'sealInput' | 'deleteInput',
+  id: string,
+  request: object,
+  digest: IntentDigest,
+): InputCommand {
+  const transition = { kind, id, request } as Extract<InputControl, { kind: 'sealInput' | 'deleteInput' }>;
   return snapshot({ ...transition, intentDigest: digestMutationIntent(transition, digest) });
 }
 export function pageSnapshot<T extends InputList | InputRecoveryPage>(value: T, scoped: boolean): T {

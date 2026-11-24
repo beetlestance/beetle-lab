@@ -1,7 +1,7 @@
 export { safeCode, settingsFields } from './safe-code.js';
 import { requireVisibleMutation, visibleEntity, type Mutation } from './workspace-retirement/public.js';
 import { assertHistoricalRead } from './historical.js';
-import { deleteNamespaceRows } from './namespace-deletion/index.js';
+import { deleteNamespaceRows, readNamespaceBlockers } from './namespace-deletion/index.js';
 import { ParentRetentionSnapshots } from './retention-parent/index.js';
 import { ManualRunDeletionSnapshots } from './retention-manual/index.js';
 import { retentionOperation, captureRetentionOperation } from './retention-wire/index.js';
@@ -291,6 +291,7 @@ export class Store {
   }
   private executeOutput(operation: Operation): Value {
     if (operation.kind === 'deleteNamespace') return deleteNamespaceRows(this.db, operation.command, this.entities);
+    if (operation.kind === 'getNamespaceBlockers') return readNamespaceBlockers(this.db, operation.query);
     if (runPinOperation(operation)) return this.runPins.execute(operation);
     if (outputOperation(operation)) return this.outputs.execute(operation);
     if (eventOperation(operation)) return this.events.execute(operation);

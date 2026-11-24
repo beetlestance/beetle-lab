@@ -9,15 +9,15 @@ with the identical versioned body. Board copy lives in copy.ts. Delete workspace
 "What stays" (suite and run totals from the workspace overview).
 Beetle owns refusals; Refusal.tsx explains them in plain words, never the protocol message:
 
-- organization conflict with reason `active`: one page of active workspace names and a
-  link to the directory;
-- workspace conflict: runs in progress from the overview (suite name, short ID, state)
-  with a link to the run, plus a note pointing at Exports and Inputs, whose unfinished
-  jobs and uploads the API does not list;
-- folder conflict: subfolder and suite counts from the folder summaries and a link to
-  the folder (inputs are not counted).
+- organization conflict with reason `active`: the named active workspaces with their
+  suite and run totals (from `blockers.workspaces`) and a link to the directory;
+- workspace conflict with reason `unfinished`: runs (linked), exports and uploads in
+  progress with exact totals and "N more", plus links to Exports and Inputs;
+- folder conflict with reason `not_empty`: direct subfolder, suite and input counts
+  (inputs include deleted records) and a link to the folder.
 
-A bare conflict carries no reason or blocker list, so a version mismatch reads the same;
-the copy says so. Blockers.tsx holds these reads. No cascade, automatic retry or polling.
+Blockers come in the refusal itself (at most 10 rows per kind); the dialogs make no
+extra reads. A conflict with no reason is a stale version and says so. Blockers.tsx
+renders them. No cascade, automatic retry or polling.
 Root folders disable deletion.
 Check: vitest run web/src/features/namespace-deletion.

@@ -47,6 +47,7 @@ it('upgrades populated schema 38 with only the output evidence DDL changes and n
         'export_jobs',
         'exports_cancelled_by',
         'exports_revision_ready',
+        'inputs_identity',
       ]);
       expect(schema(next).filter((row) => !changed.has(String(row.name)))).toEqual(
         prior.filter((row) => !changed.has(String(row.name))),

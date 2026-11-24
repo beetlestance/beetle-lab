@@ -50,6 +50,7 @@ export class Inputs {
   }
   control(command: InputCommand): InputRecord | InputReceipt {
     if (command.kind === 'createInput') return this.create(command);
+    if (command.kind === 'renameInput') return this.rename(command);
     const key = canonicalInputKey({ scope: command.request.scope, id: command.id });
     const previous = this.get(key);
     requireRule(previous.version === command.request.expectedVersion, 'conflict');
@@ -75,6 +76,17 @@ export class Inputs {
       operation: command.kind === 'sealInput' ? 'seal' : 'delete',
       acceptedVersion: version,
     };
+  }
+  /** Published only, so an upload's version chain is never raced; SQL allows only the name to change. */
+  private rename(command: Extract<InputCommand, { kind: 'renameInput' }>): InputRecord {
+    const key = canonicalInputKey({ scope: command.request.scope, id: command.id });
+    const previous = this.get(key);
+    requireRule(previous.version === command.request.expectedVersion && previous.state === 'published', 'conflict');
+    const version = nextVersion(previous.version);
+    this.db
+      .prepare('UPDATE input_blobs SET name=?,version=? WHERE organization_id=? AND workspace_id=? AND id=?')
+      .run(normalizedName(command.request.name), version, key.scope.organizationId, key.scope.workspaceId, key.id);
+    return this.get(key);
   }
   private create(command: Extract<InputCommand, { kind: 'createInput' }>): InputRecord {
     const request = command.request;

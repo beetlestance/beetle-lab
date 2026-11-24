@@ -20,6 +20,8 @@ const codes = {
   pin_limit: 'conflict',
   run_active: 'conflict',
   organization_has_active_workspaces: 'conflict',
+  namespace_unfinished: 'conflict',
+  namespace_not_empty: 'conflict',
   run_pinned: 'protected_dependency',
   cleanup_in_progress: 'conflict',
   folder_name_conflict: 'conflict',
@@ -32,6 +34,8 @@ const reasons = {
   pin_limit: 'pin_limit',
   run_active: 'active',
   organization_has_active_workspaces: 'active',
+  namespace_unfinished: 'unfinished',
+  namespace_not_empty: 'not_empty',
   run_pinned: 'pinned',
   cleanup_in_progress: 'cleanup_in_progress',
 } as const satisfies Partial<Record<ErrorCode, NonNullable<ApiError['reason']>>>;

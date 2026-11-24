@@ -56,7 +56,10 @@ test.describe('folder dialogs', () => {
     await shot(page, 'new-folder-too-deep');
   });
   test('delete-folder-not-empty', async ({ page, api }) => {
-    api.on('deleteFolder', refusal('conflict', { reason: 'active' }));
+    api.on(
+      'deleteFolder',
+      refusal('conflict', { reason: 'not_empty', blockers: { contents: { folders: 2, suites: 6, inputs: 1 } } }),
+    );
     await open(page, suites);
     await openDelete(page, 'load-tests');
     await page.getByRole('button', { name: 'Delete load-tests', exact: true }).last().click();

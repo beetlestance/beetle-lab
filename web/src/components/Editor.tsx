@@ -36,6 +36,10 @@ export function useEditor() {
   if (!editor) throw new Error('Editor provider required');
   return editor;
 }
+/** For panels also rendered outside the app shell (tests, embeds): null there, so edit actions stay hidden. */
+export function useOptionalEditor(): EditorContextValue | null {
+  return useContext(EditorContext);
+}
 export function EditorProvider({ children }: { children: ReactNode }) {
   const [intent, setIntent] = useState<EditorIntent | null>(null);
   return (

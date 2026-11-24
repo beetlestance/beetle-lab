@@ -10,6 +10,7 @@ import { QueryState } from '../../components/QueryState.js';
 import { DeletionDialog, DeletionRefusal } from './DeletionDialog.js';
 import { InputUsage } from './Usage.js';
 import { InputMetadata } from './Metadata.js';
+import { RenameInputAction } from './RenameInput.js';
 import type { FolderContext } from './Metadata.js';
 import { useDeletion } from './useDeletion.js';
 
@@ -65,7 +66,14 @@ export function InputStatus({
   return (
     <section className="input-status" aria-label="Current input status">
       <DetailHeading workspaceName={workspaceName} input={input} />
-      <DetailActions query={query} record={actionRecord} deletion={deletion} close={close} {...actions} />
+      <DetailActions
+        query={query}
+        record={actionRecord}
+        deletion={deletion}
+        close={close}
+        rename={<RenameInputAction params={params} input={input} disabled={query.isFetching} refresh={refresh} />}
+        {...actions}
+      />
       <div className="input-detail-grid">
         <StatusRead
           query={query}
@@ -107,18 +115,21 @@ function DetailActions({
   record,
   deletion,
   close,
+  rename,
   renderActions,
 }: {
   query: UseQueryResult<InputRecord>;
   record: InputRecord | null;
   deletion: ReturnType<typeof useDeletion>;
   close: () => void;
+  rename: ReactNode;
   renderActions?: (record: InputRecord) => ReactNode;
 }) {
   const pending = deletion.phase === 'pending';
   return (
     <div className="input-detail-actions">
       <CurrentActions query={query} record={record} pending={pending} {...(renderActions ? { renderActions } : {})} />
+      {deletion.phase === 'idle' && rename}
       <DeleteInputAction query={query} deletion={deletion} />
       <Button size="sm" variant="text" disabled={query.isFetching} onClick={() => void query.refetch()}>
         Refresh current status

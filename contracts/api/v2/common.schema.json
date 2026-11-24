@@ -74,6 +74,86 @@
       },
       "required": ["total", "items"], "additionalProperties": false
     },
+    "NamespaceBlockers": {
+      "description": "Additive. Bounded detail on an organisation (reason active), workspace (unfinished) or folder (not_empty) refusal: exact counts plus at most 10 sample rows each, read after the refusal in a separate snapshot.",
+      "type": "object",
+      "properties": {
+        "workspaces": {
+          "type": "object",
+          "properties": {
+            "total": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
+            "items": {
+              "type": "array", "maxItems": 10,
+              "items": {
+                "type": "object",
+                "properties": { "id": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" }, "name": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Name" }, "suites": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" }, "runs": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" } },
+                "required": ["id", "name", "suites", "runs"], "additionalProperties": false
+              }
+            }
+          },
+          "required": ["total", "items"], "additionalProperties": false
+        },
+        "runs": {
+          "type": "object",
+          "properties": {
+            "total": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
+            "items": {
+              "type": "array", "maxItems": 10,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" }, "suiteId": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" },
+                  "suiteName": { "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Name" }, { "type": "null" }] },
+                  "state": { "enum": ["queued", "dispatching", "active", "finalizing", "finished", "cancelled", "errored"] }
+                },
+                "required": ["id", "suiteId", "suiteName", "state"], "additionalProperties": false
+              }
+            }
+          },
+          "required": ["total", "items"], "additionalProperties": false
+        },
+        "exports": {
+          "type": "object",
+          "properties": {
+            "total": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
+            "items": {
+              "type": "array", "maxItems": 10,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" }, "suiteId": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" },
+                  "suiteName": { "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Name" }, { "type": "null" }] },
+                  "state": { "enum": ["queued", "dispatching", "generating", "publishing", "ready", "failed", "cancelled", "unknown"] }
+                },
+                "required": ["id", "suiteId", "suiteName", "state"], "additionalProperties": false
+              }
+            }
+          },
+          "required": ["total", "items"], "additionalProperties": false
+        },
+        "uploads": {
+          "type": "object",
+          "properties": {
+            "total": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
+            "items": {
+              "type": "array", "maxItems": 10,
+              "items": {
+                "type": "object",
+                "properties": { "id": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" }, "name": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Name" }, "state": { "enum": ["staging", "publishing", "deleting"] } },
+                "required": ["id", "name", "state"], "additionalProperties": false
+              }
+            }
+          },
+          "required": ["total", "items"], "additionalProperties": false
+        },
+        "contents": {
+          "type": "object",
+          "properties": { "folders": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" }, "suites": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" }, "inputs": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" } },
+          "required": ["folders", "suites", "inputs"], "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
     "ApiError": {
       "type": "object",
       "properties": {
@@ -81,7 +161,7 @@
         "message": { "enum": ["Malformed request", "Pairing required", "Access denied", "Resource not found", "Version or intent conflict", "Body limit exceeded", "Invalid value", "Capacity unavailable", "Storage unavailable", "Cursor expired", "Protected dependency", "Internal error", "Too many requests", "Search is too broad; refine the query", "Search index is being prepared; retry this query", "Paused for upgrade"] },
         "retryable": { "type": "boolean" },
         "requestId": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" },
-        "reason": { "enum": ["active", "pinned", "pin_limit", "cleanup_in_progress"] },
+        "reason": { "enum": ["active", "pinned", "pin_limit", "cleanup_in_progress", "unfinished", "not_empty"] },
         "fields": {
           "type": "array", "maxItems": 16,
           "items": {
@@ -102,7 +182,8 @@
           "description": "Additive, decision 035. Only on a forbidden Host/Origin refusal, only when the allowed origin is a loopback origin and the request came from a loopback peer; otherwise absent.",
           "type": "string", "maxLength": 64,
           "pattern": "^https?://(localhost|127\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}|\\[::1\\])(:[0-9]{1,5})?$"
-        }
+        },
+        "blockers": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/NamespaceBlockers" }
       },
       "required": ["code", "message", "retryable", "requestId", "fields"], "additionalProperties": false
     }

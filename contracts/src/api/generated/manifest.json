@@ -12,11 +12,11 @@
     "runner/v1/supervisor-events.schema.json": "c55be82182f18875f3902b106a1c6d14655dda64e9f70509d5126fb7b2e2d62a",
     "runner/v1/target-runtime-report.schema.json": "57771e3c2d2448194f32a30ac9e75e0886f6311857fb37ebdea382aed1883c40",
     "runner/v1/target-runtime-units.schema.json": "061efb4a78d48ed632df848959cded132dce847a9991f1e6917e5e00f71b158b",
-    "api/v2/common.schema.json": "8817c0c3e1f72fb2fcdbf17a65f35f50e058b79eefa3e696cb76788ff767fb22",
+    "api/v2/common.schema.json": "311c9cb6fd0782d66a1cf4544741e9999f15bc435181d61323568dc5ca03071d",
     "api/v2/engine-catalogue.schema.json": "fcabe61579088705f2faa90f82049d616c4e7dc2dc2dd19cb76fe3db229e14f3",
     "api/v2/export-jobs.schema.json": "1a56f2a11f4c4306312126a65f9d5657a8443476a5941d1b070ba7ebb06aabdf",
     "api/v2/input-columns.schema.json": "1c67bd9f3374844f39c7362ab7f82d3bbbc34146d84046cc131eb57cf7ec00ed",
-    "api/v2/input-requests.schema.json": "e5970ad4ad54d9f229436e83b6e8cededa3eccab878554f2896c19c927de3897",
+    "api/v2/input-requests.schema.json": "27f890ffbf048244a602dafed7347fbde2bdcd275bc071d9edea459d65a9eee4",
     "api/v2/input.schema.json": "f514537351425f79cb013907cd830c812465d369b7dea14788bbf75fd49578fd",
     "api/v2/installation-status.schema.json": "629bd1c852095e45d0cd2befd140460c3c25cf1fb29b640b00e5a7d70e81b6c4",
     "api/v2/live-history-prefix.schema.json": "1259a6c0577d108662da27fb6371f689c412f8ee4fdd2b20a04c64ede4b6afeb",
@@ -51,7 +51,7 @@
     "api/v2/suite.schema.json": "5124e1b8a2c85bb5107af81743bcf1d3a153cd5d4bd0f0c4345a01b15da353b5",
     "api/v2/upgrade.schema.json": "5ddf526ffd1f61d2416f41609a2a86cf17d18069cbc0ea18f48d04851c7abf2e"
   },
-  "operationsSha256": "d67cb182662ae2f867e14dfc32ff84cb35f8065bd84f7363f08fd02e195d1668",
+  "operationsSha256": "e7a28536ed864259520f65c9f7552f1972b9f0bff32fda4069d49bb259f7bc40",
   "outputs": [
     "common.inference.ts",
     "common.ts",

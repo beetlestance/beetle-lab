@@ -6,7 +6,9 @@ append, verified content reads and one-page custody recovery.
 Dependencies are the sole metadata `InputStore`, native `InputByteStore` and an
 injected synchronous SHA256 intent digest. No concrete storage imports.
 
-Create is metadata-only. Seal/delete return their original acceptance receipt;
+Create and rename are metadata-only (no byte owner); rename requires `published` and
+returns the renamed record (same identity and bytes, version+1) as its receipt.
+Seal/delete return their original acceptance receipt;
 status is authoritative. Only explicit deletion or deleting recovery removes bytes.
 Metadata outcomes are never retried or compensated internally.
 

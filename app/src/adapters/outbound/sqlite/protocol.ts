@@ -1,7 +1,7 @@
 import type { OrganizationOverview } from '@beetle/contracts/api';
 import type { OrganizationOverviewQuery } from '../../../ports/overview.js';
-import type { NamespaceDeletionOperation } from '../../../ports/namespace-deletion.js';
-import type { DeletionReceipt } from '@beetle/contracts/api';
+import type { NamespaceBlockersOperation, NamespaceDeletionOperation } from '../../../ports/namespace-deletion.js';
+import type { DeletionReceipt, NamespaceBlockers } from '@beetle/contracts/api';
 import type { RetentionOperation, RetentionValue } from '../../../ports/retention.js';
 import type { HistoryJobRetirement } from '../../../ports/run-history.js';
 import type { BackendSettlementOperation, BackendSettlementValue } from '../../../ports/output-settlement-metadata.js';
@@ -119,6 +119,8 @@ export const STORAGE_ERROR_CODES = Object.freeze([
   'pin_limit',
   'run_active',
   'organization_has_active_workspaces',
+  'namespace_unfinished',
+  'namespace_not_empty',
   'run_pinned',
   'cleanup_in_progress',
   'folder_name_conflict',
@@ -144,6 +146,7 @@ export type SettingsView = InstallationSettings | OrganizationSettings | Workspa
 export type Operation =
   | { kind: 'getOrganizationOverview'; query: OrganizationOverviewQuery }
   | NamespaceDeletionOperation
+  | NamespaceBlockersOperation
   | RetentionOperation
   | BackendSettlementOperation
   | HistoryOperation
@@ -205,6 +208,7 @@ export type Operation =
 export type Value =
   | OrganizationOverview
   | DeletionReceipt
+  | NamespaceBlockers
   | RetentionValue
   | HistoryJobRetirement
   | BackendSettlementValue

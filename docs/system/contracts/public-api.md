@@ -34,8 +34,7 @@ automation client and agents following the embedded reference.
 
 `ApiError` is `{code, message, retryable, requestId, fields}` with a fixed message per code
 (`api-errors.ts`); raw exceptions, config and environment values never appear, except a Host/Origin `forbidden` may add `allowedOrigin`, a loopback origin, for a loopback peer ([decision 035](../../decisions/035-loopback-origin-hint.md)). Only `conflict` and
-`protected_dependency` add a fixed `reason` (`active`, `pinned`, `pin_limit`, `cleanup_in_progress`; [run pinning](run-lifecycle.md#pinning));
-Folder fields: [refusals](namespaces.md#mutation-refusals); input delete adds bounded `dependencies` ([input metadata](input-metadata.md)). `no-store`.
+`protected_dependency` add a fixed `reason` (`active`, `pinned`, `pin_limit`, `cleanup_in_progress`; [run pinning](run-lifecycle.md#pinning); `unfinished`, `not_empty`); Folder fields: [refusals](namespaces.md#mutation-refusals); namespace deletes add bounded `blockers` ([refusal detail](namespaces.md#refusal-detail)); input delete adds bounded `dependencies` ([input metadata](input-metadata.md)). `no-store`.
 
 | Status | Codes |
 | --- | --- |
@@ -212,9 +211,9 @@ characters and shows at most 80 matches.
 
 | Code | Reviewed |
 | --- | --- |
-| `contracts/api/v2/` | `fd4111c964ef` |
+| `contracts/api/v2/` | `e09a5bb4624e` |
 | `contracts/src/api/client/` | `9035f9b18362` |
 | `contracts/src/api/run-list.ts` | `1c4b7b193309` |
-| `app/src/adapters/inbound/http/api-errors.ts` | `aa31658e4991` |
+| `app/src/adapters/inbound/http/api-errors.ts` | `8ae5f0501c1c` |
 | `app/src/adapters/inbound/http/session/` | `0490a5f3f65c` |
 | `app/src/client/cli/` | `6ad28393ff6c` |

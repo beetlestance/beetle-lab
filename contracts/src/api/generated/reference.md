@@ -45,6 +45,7 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/inputs/{inputId}/usage | implemented | InputParams | PageQuery | none | 200 | InputUsagePage |
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/inputs/{inputId}/seal | implemented | InputParams | none | TransitionInputRequest | 202 | InputReceipt |
 | DELETE | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/inputs/{inputId} | implemented | InputParams | none | TransitionInputRequest | 202 | InputReceipt |
+| PATCH | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/inputs/{inputId} | implemented | InputParams | none | PatchInputRequest | 200 | InputRecord |
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs | implemented | WorkspaceParams | none | CreateRunRequest | 202 | Run |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs | implemented | WorkspaceParams | RunListQuery | none | 200 | RunPage |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId} | implemented | RunParams | none | none | 200 | Run |

@@ -62,6 +62,7 @@ it('upgrades populated shipped schema 37 with no row, receipt or accounting drif
       expect(current.map((row) => row.name)).toEqual(schema.map((row) => row.name));
       expect(current.filter((row) => beforeByName.get(row.name) !== row.sql).map((row) => row.name)).toEqual([
         'export_jobs',
+        'inputs_identity',
         'output_header_update',
         'retention_run_update',
         'output_absence_evidence',

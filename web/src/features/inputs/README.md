@@ -14,7 +14,10 @@ each page by suite (revisions that pin it; whether the current revision is one, 
 `currentOrdinal` — "does not use it" only when the whole usage list fits one page).
 Given the workspace name and root folder, the File panel names the input's folder:
 the root needs no read, a nested folder comes from the shared one-page folder read.
-Rename is not offered: the API has no input rename operation. The delete refusal names the blockers from
+Rename (`RenameInput.tsx`) opens the shared editor for a published input only and sends
+`patchInput` with the read version; names need not be unique, so a stale version is the
+only refusal (the editor offers Refresh latest version). It is hidden outside the app
+shell's editor provider. The delete refusal names the blockers from
 `ApiError.dependencies` and counts the rest from `total`.
 Optional children render after its heading and before the index, for scoped controls.
 Uses the generated JSON API, shared input query keys and existing Beetle tokens.

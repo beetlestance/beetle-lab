@@ -51,9 +51,7 @@ import type {
 } from './protocol.js';
 
 export { StorageError } from './protocol.js';
-
 export type { RunConfiguration, RunProfilePin } from '../../../ports/runs.js';
-
 export type {
   Bootstrap,
   EntityKey,
@@ -63,7 +61,6 @@ export type {
   RuntimeObservation,
   SettingsView,
 } from './protocol.js';
-
 export type { MetadataOptions } from './options.js';
 
 /** Feature port composition over one owned metadata connection. */
@@ -337,6 +334,8 @@ export class Metadata extends MetadataWorker {
   readonly namespaceDeletions: NamespaceDeletionStore = {
     delete: (command) =>
       this.call({ kind: 'deleteNamespace', command }) as ReturnType<NamespaceDeletionStore['delete']>,
+    blockers: (query) =>
+      this.call({ kind: 'getNamespaceBlockers', query }) as ReturnType<NamespaceDeletionStore['blockers']>,
   };
 
   readonly namespaces: NamespaceStore = {

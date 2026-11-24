@@ -47,8 +47,19 @@ function createAcceptance(
   requireRule(command.request.folderId === undefined || sameUuid(record.folderId, command.request.folderId));
   return record;
 }
+/** The renamed record: same identity and bytes, the requested name, exactly one version later. */
+function renameAcceptance(
+  value: InputControlResult,
+  command: Extract<InputCommand, { kind: 'renameInput' }>,
+): InputRecord {
+  const record = checkedRecord(value as InputRecord, { id: command.id, scope: command.request.scope });
+  requireRule(record.state === 'published' && record.version === command.request.expectedVersion + 1);
+  requireRule(record.name === command.request.name);
+  return record;
+}
 function acceptance(value: InputControlResult, command: InputCommand): InputControlResult {
   if (command.kind === 'createInput') return createAcceptance(value, command);
+  if (command.kind === 'renameInput') return renameAcceptance(value, command);
   const receipt = snapshot(value);
   requireRule(
     'acceptedVersion' in receipt &&
@@ -101,7 +112,9 @@ class Service implements InputService {
     const signal = capturedSignal(context);
     return this.ownership.call(async () => {
       if (signal?.aborted) throw new InputByteError('cancelled');
-      if (captured.kind === 'createInput') return acceptance(await this.deps.store.control(captured), captured);
+      // Metadata only: create and rename never touch bytes, so they take no byte ownership slot.
+      if (captured.kind === 'createInput' || captured.kind === 'renameInput')
+        return acceptance(await this.deps.store.control(captured), captured);
       const key = keySnapshot({ scope: captured.request.scope, id: captured.id });
       return this.owned(key, signal, async (owner) => {
         const result = acceptance(

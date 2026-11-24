@@ -1,6 +1,7 @@
 # Public input HTTP
 
-`registerInputRoutes` composes generated JSON controls, lazy octet-stream chunks
+`registerInputRoutes` composes generated JSON controls (create, seal, delete, `patchInput`
+rename), lazy octet-stream chunks
 and verified content reads behind the supplied local-session guard.
 The service, ID allocator and authorization are required; no storage is created here.
 
