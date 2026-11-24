@@ -25,6 +25,8 @@ export const queryKeys = {
   },
   latestRevisionExport: (org: string, workspace: string, revision: string) =>
     [...queryKeys.exports(org, workspace), 'latest', 'revision', revision.toLowerCase()] as const,
+  revisionScript: (org: string, workspace: string, revision: string) =>
+    [...queryKeys.exports(org, workspace), 'script', 'revision', revision.toLowerCase()] as const,
   exports: (org: string, workspace: string) => [...queryKeys.workspace(org, workspace), 'exports'] as const,
   export: (org: string, workspace: string, id: string) =>
     [...queryKeys.exports(org, workspace), id.toLowerCase()] as const,
