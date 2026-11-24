@@ -55,6 +55,8 @@ export interface ApplicationOptions {
   readonly localAccess?: 'paired' | 'automatic';
   /** Decision 032: 'network' also admits one canonical HTTPS origin on another host. */
   readonly access?: 'local' | 'network';
+  /** Decision 035: 'loopback-proxy' when the listener serves only the bundled frontend proxy. */
+  readonly ingress?: 'socket' | 'loopback-proxy';
   readonly metadata: MetadataOptions;
   readonly agent?: AgentRuntimeOptions;
   /** Canonical installation-owned child of the private data directory. */

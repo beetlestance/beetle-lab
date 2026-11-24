@@ -10,12 +10,16 @@ import { checkOrigin, externalOrigin, requestHeaders, sessionCookie, singleHeade
 import { equalSecret, SessionAuthority } from './state.js';
 import type { SessionClocks, Grant } from './state.js';
 import type { OriginAccess } from './headers.js';
+import { originRefusal } from './disclosure.js';
+import type { SessionIngress } from './disclosure.js';
 
 export type { SessionClocks } from './state.js';
 export interface LocalSessionOptions {
   readonly externalOrigin: string;
   /** Network access (decision 032) also admits one canonical HTTPS origin on another host. */
   readonly access?: OriginAccess;
+  /** Decision 035: how browsers reach the listener; `socket` (default) trusts only the TCP peer. */
+  readonly ingress?: SessionIngress;
   readonly readOnly?: true;
   readonly cookieName?: string;
   /** Sealed-manifest backup identity of a historical viewer; never the restore time. */
@@ -90,7 +94,8 @@ export function createLocalSession(options: LocalSessionOptions): LocalSession {
     : undefined;
   const authenticate = (value: string | undefined, logoutReplay = false) =>
     automatic ? automatic.authenticate(value, logoutReplay) : authority.authenticate(value);
-  const guard = createGuard({ origin, name, authority, automatic: automatic !== undefined, authenticate });
+  const ingress = sessionIngress(options.ingress);
+  const guard = createGuard({ origin, ingress, name, authority, automatic: automatic !== undefined, authenticate });
   const authorize = guard();
   const registerRoutes = (server: FastifyInstance): void => {
     server.route({
@@ -151,6 +156,13 @@ export function createLocalSession(options: LocalSessionOptions): LocalSession {
 
 export { externalOrigin as captureLocalExternalOrigin, loopbackOrigin } from './headers.js';
 export type { OriginAccess } from './headers.js';
+export type { SessionIngress } from './disclosure.js';
+
+function sessionIngress(value: unknown): SessionIngress {
+  if (value === undefined || value === 'socket') return 'socket';
+  if (value === 'loopback-proxy') return value;
+  throw new TypeError('Invalid session ingress');
+}
 
 function localAccessError(error: unknown): unknown {
   return error instanceof ApiFault && error.code === 'unpaired' ? new ApiFault('storage_unavailable') : error;
@@ -191,6 +203,7 @@ function cookieName(options: LocalSessionOptions): string {
 
 interface GuardOptions {
   origin: ReturnType<typeof externalOrigin>;
+  ingress: SessionIngress;
   name: string;
   authority: SessionAuthority;
   automatic: boolean;
@@ -202,7 +215,11 @@ function createGuard(options: GuardOptions) {
       reply.header('Cache-Control', 'no-store');
       const headers = requestHeaders(request);
       const mutation = request.method !== 'GET' && request.method !== 'HEAD';
-      checkOrigin(headers, options.origin, mutation);
+      try {
+        checkOrigin(headers, options.origin, mutation);
+      } catch (error) {
+        throw originRefusal(error, request, headers, options.origin, options.ingress);
+      }
       if (exchange) {
         admitExchange(exchange, headers, options.authority, options.automatic);
         return;

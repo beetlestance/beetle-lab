@@ -17,7 +17,13 @@ export interface SessionOptions {
 export type SessionScreen = 'signed-out' | 'expired' | 'address-denied' | 'pairing-failed' | 'unreachable' | 'recovery';
 export type SessionState =
   | { kind: 'checking' | 'pairing' | 'logging-out'; message: string }
-  | { kind: 'unpaired' | 'unavailable'; message: string; screen?: SessionScreen | undefined }
+  | {
+      kind: 'unpaired' | 'unavailable';
+      message: string;
+      screen?: SessionScreen | undefined;
+      /** The loopback origin a refusal named for a loopback browser (decision 035). */
+      allowedOrigin?: string | undefined;
+    }
   | { kind: 'paired'; session: BrowserSession; client: ApiClient; transfers: InputTransferClient; generation: number };
 interface Epoch {
   generation: number;
@@ -261,11 +267,15 @@ function failureScreen(error: ApiClientFailure): SessionScreen {
   return error.status === 403 || error.protocol?.code === 'forbidden' ? 'address-denied' : 'unreachable';
 }
 
-/** Board copy for a refused or unanswered session request. */
-function refused(error: ApiClientFailure, context = ''): { screen: SessionScreen; message: string } {
+/** Board copy for a refused or unanswered session request; only a contract-checked origin is kept. */
+function refused(
+  error: ApiClientFailure,
+  context = '',
+): { screen: SessionScreen; message: string; allowedOrigin?: string } {
   const screen = failureScreen(error);
   const copy = screen === 'address-denied' ? addressDenied : unreachable;
-  return { screen, message: context ? `${context} ${copy}` : copy };
+  const allowedOrigin = screen === 'address-denied' ? error.protocol?.allowedOrigin : undefined;
+  return { screen, message: context ? `${context} ${copy}` : copy, ...(allowedOrigin ? { allowedOrigin } : {}) };
 }
 
 function rejectedSession(error: ApiClientFailure, context: string): SessionState {

@@ -2,6 +2,7 @@ import { constants } from 'node:fs';
 import { join } from 'node:path';
 import { openApplication } from '../../../../app/src/bootstrap/api.js';
 import type { Application } from '../../../../app/src/bootstrap/api.js';
+import { listenerIngress } from '../../../../app/src/bootstrap/configuration.js';
 import {
   inspectHistoricalRecovery,
   openBackendHistorical,
@@ -22,9 +23,14 @@ interface HistoryViewerOptions {
   root: string;
   externalOrigin: string;
   liveOrigin?: string;
+  /** Listener host; decides how a refusal may name the origin (decision 035). */
+  host?: string;
   metadataWorkerUrl: URL;
   limits: RecoveryLimits;
   operation: RecoveryOperation;
+}
+function viewerIngress(host: string | undefined) {
+  return host ? { ingress: listenerIngress(host) } : {};
 }
 export async function openHistoryViewer(input: HistoryViewerOptions): Promise<Application> {
   const io = new RecoveryIO(input.operation);
@@ -78,6 +84,7 @@ export async function openHistoryViewer(input: HistoryViewerOptions): Promise<Ap
     return await openApplication({
       externalOrigin: input.externalOrigin,
       localAccess: 'automatic',
+      ...viewerIngress(input.host),
       metadata,
       historical: {
         historyId: claim.historyId,

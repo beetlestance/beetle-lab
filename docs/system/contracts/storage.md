@@ -135,6 +135,10 @@ metadata worker persists it (`local-session/`, migration 014). Shapes are in
   body parsing. Forwarded headers are ignored; duplicates reject;
   `Sec-Fetch-Site: cross-site` is `403 forbidden`. Mutations need exact Origin and
   `X-Beetle-CSRF`. No CORS.
+- A Host/Origin refusal adds `allowedOrigin` only for a loopback origin, no forwarding
+  header and a loopback peer: the TCP peer on a direct listener, or the loopback-published
+  proxy topology on the `0.0.0.0` container listener
+  ([decision 035](../../decisions/035-loopback-origin-hint.md), `disclosure.ts`).
 - Automatic profile (`POST /api/v2/auth/local`, `{}` with `X-Beetle-Local: 1`)
   refuses pairing (`403 forbidden`) and prints no token; paired profile refuses
   the automatic exchange (`401 unpaired`). Invalid, consumed or expired pairing
@@ -154,6 +158,7 @@ metadata worker persists it (`local-session/`, migration 014). Shapes are in
 - [Overview](../overview.md)
 - [Installation](installation.md), [Resources](resources.md)
 - [Decision 015: automatic local access](../../decisions/015-automatic-local-access.md)
+- [Decision 035: loopback origin hint](../../decisions/035-loopback-origin-hint.md)
 - [Backup and restore guide](../../../site/src/content/docs/guides/backup-and-restore.md)
 
 ## Anchors
@@ -167,4 +172,4 @@ metadata worker persists it (`local-session/`, migration 014). Shapes are in
 | `app/src/adapters/outbound/sqlite/mutation-receipts.ts` | `afeddcda3d25` |
 | `app/src/domain/attempt-observation/sequence.ts` | `a8b4b42df321` |
 | `app/src/bootstrap/private-roots.ts` | `f20ea87eecc9` |
-| `app/src/adapters/inbound/http/session/` | `4730d8aa11c6` |
+| `app/src/adapters/inbound/http/session/` | `0490a5f3f65c` |

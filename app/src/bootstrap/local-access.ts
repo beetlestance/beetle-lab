@@ -1,4 +1,4 @@
-import type { LocalSessionOptions, OriginAccess } from '../adapters/inbound/http/session/index.js';
+import type { LocalSessionOptions, OriginAccess, SessionIngress } from '../adapters/inbound/http/session/index.js';
 import { createLocalSession } from '../adapters/inbound/http/session/index.js';
 import type { LocalSessionStore } from '../ports/local-session.js';
 /** Programmatic clients retain explicit pairing unless automatic access is chosen. */
@@ -19,13 +19,14 @@ export async function openApplicationSession(
   mode: 'paired' | 'automatic',
   store: LocalSessionStore,
   historical?: Pick<LocalSessionOptions, 'readOnly' | 'cookieName' | 'restoredBackup' | 'liveOrigin'>,
-  access?: OriginAccess,
+  reach: { readonly access?: OriginAccess | undefined; readonly ingress?: SessionIngress | undefined } = {},
 ) {
   const automatic = mode === 'automatic' ? { initial: await store.load(), store } : undefined;
   return createLocalSession({
     ...historical,
     externalOrigin,
-    ...(access ? { access } : {}),
+    ...(reach.access ? { access: reach.access } : {}),
+    ...(reach.ingress ? { ingress: reach.ingress } : {}),
     ...(automatic ? { automatic } : {}),
   });
 }

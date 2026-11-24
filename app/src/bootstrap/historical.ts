@@ -27,6 +27,7 @@ interface HistoricalApplication {
   readonly externalOrigin: string;
   readonly localAccess?: 'paired' | 'automatic';
   readonly access?: 'local' | 'network';
+  readonly ingress?: 'socket' | 'loopback-proxy';
   readonly historical?: HistoricalOptions;
   readonly metadata: { readonly readOnly?: true; readonly runtime: unknown };
   readonly agent?: unknown;
@@ -97,7 +98,7 @@ export function applicationMode(options: HistoricalApplication) {
               ...(history.liveOrigin !== undefined ? { liveOrigin: history.liveOrigin } : {}),
             }
           : undefined,
-        history ? 'local' : options.access,
+        { access: history ? 'local' : options.access, ingress: options.ingress },
       ),
     inputs: (store: InputStore) => history?.openInputs(store),
     reads: (runtime: AgentRuntime | undefined) => (history ? { publishedBytes: history.bytes } : runtime),

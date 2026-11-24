@@ -38,6 +38,16 @@ export class ApiFault extends Error {
     this.statusCode = knownCode(code) ? errors[code][0] : 500;
   }
 }
+/**
+ * A Host/Origin refusal that names the allowed origin (decision 035). Only the session guard
+ * creates it, after its loopback-peer check; the reply still carries the schema-checked value only.
+ */
+export class OriginRefusal extends ApiFault {
+  constructor(readonly allowedOrigin: string) {
+    super('forbidden');
+    this.name = 'OriginRefusal';
+  }
+}
 export interface ApiErrorOptions {
   /** Composition maps concrete adapter errors without coupling HTTP to storage. */
   classify?: (error: unknown) => Code | undefined;
@@ -142,6 +152,13 @@ function dependencies(error: unknown): Pick<ApiError, 'dependencies'> {
     return {};
   }
 }
+/** Only a schema-valid loopback origin is named; anything else keeps the bare refusal. */
+function allowedOrigin(error: unknown, code: Code): Pick<ApiError, 'allowedOrigin'> {
+  if (code !== 'forbidden' || !(error instanceof OriginRefusal)) return {};
+  const value = error.allowedOrigin;
+  const checked = validateApi('ApiError', { ...apiErrorResponse('forbidden').body, allowedOrigin: value });
+  return checked.ok ? { allowedOrigin: value } : {};
+}
 /** Each field issue names one field and the only top-level code it may refine. */
 const fieldIssues = {
   suite_name_conflict: { code: 'conflict', field: { path: '/metadata/name', code: 'conflict' } },
@@ -166,7 +183,9 @@ function sendFailure(error: unknown, reply: FastifyReply, options: ApiErrorOptio
   const failure = apiErrorResponse(code, reason);
   failure.body.fields = fieldErrors(error, code, options.fieldIssue);
   const result =
-    code === 'protected_dependency' ? { ...failure, body: { ...failure.body, ...dependencies(error) } } : failure;
+    code === 'protected_dependency'
+      ? { ...failure, body: { ...failure.body, ...dependencies(error) } }
+      : { ...failure, body: { ...failure.body, ...allowedOrigin(error, code) } };
   return reply.header('Cache-Control', 'no-store').code(result.status).type('application/json').send(result.body);
 }
 

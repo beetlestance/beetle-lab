@@ -119,3 +119,19 @@
   font-size: var(--fs-sm);
   line-height: 16px;
 }
+.session-origin {
+  display: block;
+  min-width: 0;
+  padding: var(--s-8) var(--s-12);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--field);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-control);
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.session-panel > .session-open {
+  justify-self: start;
+}

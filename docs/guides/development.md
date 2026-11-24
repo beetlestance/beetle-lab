@@ -56,7 +56,8 @@ An unreachable agent, mismatched profile or expired source leaves capacity unava
 The backend samples its own storage independently and retains original source expiry.
 
 Backend defaults to loopback port 4311. `BEETLE_LISTEN_PORT` selects 1–65535;
-`BEETLE_LISTEN_HOST=0.0.0.0` is reserved for the private backend container network.
+`BEETLE_LISTEN_HOST=0.0.0.0` is reserved for the private backend container network behind the
+bundled frontend proxy; refusal hints rely on it ([decision 035](../decisions/035-loopback-origin-hint.md)).
 The externally visible origin must remain canonical loopback in this release.
 The data directory must exist, belong to the backend user and have mode 0700.
 Config must be regular, single-linked, 32 KiB or smaller and not group/other writable.
