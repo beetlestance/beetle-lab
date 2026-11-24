@@ -34,6 +34,7 @@ export function SettingRow({
 }) {
   const id = useId();
   const state = rowState(row, value, error);
+  const hint = inheritedHint(row, value, error);
   return (
     <li className={`setting-row setting-row-${state.tone}`} id={settingAnchor(row.id)}>
       <div className="setting-copy">
@@ -50,6 +51,7 @@ export function SettingRow({
             </>
           )}
         </p>
+        {hint && <p className="setting-inherited">{hint}</p>}
       </div>
       <div className="setting-control">
         <Field id={id} row={row} value={value} invalid={!!error} disabled={disabled} onChange={onChange} />
@@ -97,12 +99,21 @@ function RowActions({
 function rowState(row: RowFacts, value: DraftValue | undefined, error: string | undefined) {
   if (error) return { tone: 'error', origin: error };
   if (!value) return { tone: row.setHere ? 'here' : 'inherited', origin: row.origin };
-  if (value.kind === 'inherit')
-    return {
-      tone: 'changed',
-      origin: row.inheritsFrom ? `Will inherit from ${row.inheritsFrom}, not saved yet` : 'Will inherit, not saved yet',
-    };
+  if (value.kind === 'inherit') return { tone: 'changed', origin: inheritText(row) };
   return { tone: 'changed', origin: 'Changed here, not saved yet' };
+}
+
+/** "Will inherit 0.5 GB from installation, not saved yet", as far as the reply says. */
+function inheritText(row: RowFacts): string {
+  if (!row.inheritsFrom) return 'Will inherit, not saved yet';
+  const value = row.inheritedValue ? `${row.inheritedValue} ` : '';
+  return `Will inherit ${value}from ${row.inheritsFrom}, not saved yet`;
+}
+
+/** On a value set at this level: what Inherit instead would give, "If inherited: 0.5 GB from installation". */
+function inheritedHint(row: RowFacts, value: DraftValue | undefined, error: string | undefined): string | undefined {
+  if (value || error || !row.canInherit || !row.inheritedValue || !row.inheritsFrom) return undefined;
+  return `If inherited: ${row.inheritedValue} from ${row.inheritsFrom}`;
 }
 
 interface FieldProps {
