@@ -49,6 +49,11 @@ function control(command: InputCommand): void {
         command.request.bytes >= 0 &&
         command.request.bytes <= INPUT_MAXIMUM_BYTES,
     );
+  } else if (command.kind === 'renameInput') {
+    fields(command.request, ['scope', 'requestId', 'expectedVersion', 'name']);
+    version(command.request.expectedVersion);
+    requireRule(typeof command.request.name === 'string');
+    normalizedName(command.request.name);
   } else {
     requireRule(command.kind === 'sealInput' || command.kind === 'deleteInput');
     fields(command.request, ['scope', 'requestId', 'expectedVersion']);

@@ -22,17 +22,13 @@ interface Props {
  * A definitive refusal. Beetle names the reason (`active`, `unfinished`, `not_empty`) and a
  * bounded list of what blocks it; a conflict without a reason is a stale version.
  */
+/** The reason that explains each kind of refusal; any other conflict is a stale version. */
+const explained = { organization: 'active', workspace: 'unfinished', folder: 'not_empty' } as const;
+
 export function Refusal({ target, mode, copy, failure, onClose }: Props) {
-  const protocol = failure.protocol;
-  const conflict = protocol?.code === 'conflict';
-  const reason = conflict ? protocol.reason : undefined;
-  const blockers = conflict ? protocol.blockers : undefined;
-  if (target.kind === 'organization' && reason === 'active')
-    return <OrganizationBlocked organization={target.entity} mode={mode} blockers={blockers} onClose={onClose} />;
-  if (target.kind === 'workspace' && reason === 'unfinished')
-    return <WorkspaceBlocked workspace={target.entity} copy={copy} blockers={blockers} onClose={onClose} />;
-  if (target.kind === 'folder' && reason === 'not_empty')
-    return <FolderNotEmpty folder={target.entity} copy={copy} blockers={blockers} onClose={onClose} />;
+  const conflict = failure.protocol?.code === 'conflict' ? failure.protocol : undefined;
+  if (conflict && conflict.reason === explained[target.kind])
+    return <Blocked target={target} mode={mode} copy={copy} blockers={conflict.blockers} onClose={onClose} />;
   return (
     <Dialog
       title={copy.refused}
@@ -42,6 +38,23 @@ export function Refusal({ target, mode, copy, failure, onClose }: Props) {
       actions={<Button onClick={onClose}>Close</Button>}
     />
   );
+}
+
+function Blocked({
+  target,
+  mode,
+  copy,
+  blockers,
+  onClose,
+}: Omit<Props, 'failure'> & { blockers: NamespaceBlockers | undefined }) {
+  switch (target.kind) {
+    case 'organization':
+      return <OrganizationBlocked organization={target.entity} mode={mode} blockers={blockers} onClose={onClose} />;
+    case 'workspace':
+      return <WorkspaceBlocked workspace={target.entity} copy={copy} blockers={blockers} onClose={onClose} />;
+    case 'folder':
+      return <FolderNotEmpty folder={target.entity} copy={copy} blockers={blockers} onClose={onClose} />;
+  }
 }
 
 function Unlisted() {

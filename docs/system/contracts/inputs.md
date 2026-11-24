@@ -12,12 +12,12 @@ inputs; the installed provider and stager read them for execution.
 Every operation binds organisation, workspace and input UUIDs, compared without
 case and persisted lowercase. An input has an opaque server-allocated ID, a name
 (namespace normalisation; never a file path), a same-workspace folder (omission
-selects the workspace root folder) and an immutable expected SHA-256 and size.
+selects the workspace root folder) and an immutable expected SHA-256 and size. Names are not unique; only a published input's name can change (rename; migration 045 lets SQL change it only published→published, version+1). Revision pins bind ID and hash, so a rename never changes what a saved revision reads.
 
 | Route under `/api/v2/organizations/{o}/workspaces/{w}/inputs` | Owner | Success |
 | --- | --- | --- |
 | `POST` (create), `GET` (page) | generated JSON operation | 201 staging record / 200 page |
-| `GET /{id}` | generated JSON operation | 200 authoritative record |
+| `GET /{id}`, `PATCH /{id}` (`patchInput`: rename) | generated JSON operation | 200 authoritative / renamed record |
 | `GET /{id}/usage`, `GET /{id}/columns` | generated JSON operation | 200 pinning revisions or verified column discovery ([metadata](input-metadata.md)) |
 | `PUT /{id}/chunks?offset=N` | byte route | 200 latest `InputRecord` |
 | `POST /{id}/seal`, `DELETE /{id}` | generated JSON operation | 202 `InputReceipt` |
@@ -51,7 +51,7 @@ secret or content.
 | --- | --- | --- |
 | `staging` | append; begin publishing; begin deletion | committed prefix only |
 | `publishing` | verify and promote; commit published; begin deletion | no revision pin yet |
-| `published` | read, pin; begin deletion when unpinned | verified publication |
+| `published` | read, pin, rename; begin deletion when unpinned | verified publication |
 | `deleting` | durable cleanup; commit deleted | fenced from new pins and reads |
 | `deleted` | tombstone only | durable absence established |
 | `failed` | explicit deletion | unknown custody stays charged |
@@ -75,6 +75,7 @@ secret or content.
 | --- | --- | --- |
 | Create | `requestId`, scope, name, optional folder, hash, size | metadata only; replay returns the original allocation |
 | Seal, delete | `requestId`, scope, `expectedVersion` | original receipt, even when work is still pending |
+| Rename | `requestId`, scope, `expectedVersion`, name | the renamed record is the receipt; replay returns it. Not `published` or a stale version: bare 409 (no name conflict) |
 
 - Receipt lookup precedes current-state and version checks; a changed intent
   under the same key conflicts across operation kinds.
@@ -204,17 +205,16 @@ use published inputs rather than inline configuration.
 ## Related
 
 - [Public API](public-api.md): authentication, scoping and receipts.
-- [Retirement](retirement.md)
-- [Decision 006: agent staging](../../decisions/006-agent-staging.md)
+- [Retirement](retirement.md), [Decision 006: agent staging](../../decisions/006-agent-staging.md)
 - [Decision 018: Docker host trust boundary](../../decisions/018-docker-host-trust-boundary.md)
 
 ## Anchors
 
 | Code | Reviewed |
 | --- | --- |
-| `app/src/ports/inputs.ts` | `bbd3b378e8d3` |
-| `app/src/application/inputs/` | `f49feac59a9b` |
-| `app/src/adapters/inbound/http/inputs/` | `6bb4f71cd9d0` |
+| `app/src/ports/inputs.ts` | `b9bdee261cbf` |
+| `app/src/application/inputs/` | `e5e3201e543e` |
+| `app/src/adapters/inbound/http/inputs/` | `db54fa177bbe` |
 | `contracts/src/api/input-content.ts` | `b62f8df109dd` |
 | `contracts/src/api/input-transfer/` | `09d9ef68653c` |
 | `engines/k6/compiler/suite/limits.ts` | `2196d65f1ff5` |

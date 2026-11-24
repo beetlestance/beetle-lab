@@ -4,7 +4,7 @@ What the rewrite provides today. Open gaps live in the [backlog](../plans/backlo
 measurements live in [evidence](../evidence/README.md).
 
 - Docker Compose starts separate frontend, backend, agent and k6 engine containers.
-- Administrator browser sessions, organisations/workspaces, suites and immutable inputs;
+- Administrator browser sessions, organisations/workspaces, suites and inputs with immutable bytes (renamable once published);
   suite descriptions, stamped revisions, captured run-requester labels and editable run notes; folder-first suite
   listing by latest run, with inline current names, recorded timing, group counts,
   filters and suite-name search; ordinal revision history with exact predecessors.
@@ -41,4 +41,4 @@ The Docker host trust boundary is recorded in
 
 | Code | Reviewed |
 | --- | --- |
-| `contracts/api/v2/` | `21fd573fa833` |
+| `contracts/api/v2/` | `2d1925520e7d` |

@@ -2,9 +2,10 @@ import type { FastifyInstance } from 'fastify';
 import { encodeJson } from '@beetle/contracts';
 import type { InputReceipt, WorkspaceScope } from '@beetle/contracts/api';
 import { requireRule, sameScope } from '../../../../domain/namespaces/index.js';
-import type { InputControl, InputPage, InputUsagePage } from '../../../../ports/inputs.js';
+import type { InputControl, InputControlResult, InputPage, InputUsagePage } from '../../../../ports/inputs.js';
 import { registerInputColumns } from './columns.js';
 import { registerApiOperation } from '../api-route.js';
+import type { ApiRouteOptions } from '../api-route.js';
 import { ResponseContractError } from '../schema-compilers.js';
 import type { RequestLifetimes } from './lifetime.js';
 import type { InputRouteOptions } from './types.js';
@@ -81,6 +82,12 @@ export function registerJson(server: FastifyInstance, options: InputRouteOptions
     routeOptions,
   );
   registerInputColumns(server, options, owners, routeOptions);
+  registerControls(server, control, routeOptions);
+}
+
+type Control = (command: InputControl, signal: AbortSignal | undefined) => Promise<InputControlResult>;
+/** Seal and delete return a 202 acceptance receipt; rename returns the renamed record. */
+function registerControls(server: FastifyInstance, control: Control, routeOptions: ApiRouteOptions): void {
   const transition = async (command: InputControl, signal: AbortSignal | undefined): Promise<InputReceipt> => {
     const result = await control(command, signal);
     if (!('acceptedVersion' in result)) throw new ResponseContractError();
@@ -101,6 +108,17 @@ export function registerJson(server: FastifyInstance, options: InputRouteOptions
     async ({ params, body, signal }) => {
       matchScope(scope(params), body.scope);
       return transition({ kind: 'deleteInput', id: params.inputId, request: body }, signal);
+    },
+    routeOptions,
+  );
+  registerApiOperation(
+    server,
+    'patchInput',
+    async ({ params, body, signal }) => {
+      matchScope(scope(params), body.scope);
+      const result = await control({ kind: 'renameInput', id: params.inputId, request: body }, signal);
+      if (!('state' in result)) throw new ResponseContractError();
+      return checkedRecord(result);
     },
     routeOptions,
   );

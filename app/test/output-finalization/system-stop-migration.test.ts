@@ -44,6 +44,7 @@ it('upgrades populated schema 38 with only the output evidence DDL changes and n
         'source_stopped_history_update',
         'source_stopped_history_delete',
         'sqlite_autoindex_execution_source_stopped_history_1',
+        'inputs_identity',
       ]);
       expect(schema(next).filter((row) => !changed.has(String(row.name)))).toEqual(
         prior.filter((row) => !changed.has(String(row.name))),

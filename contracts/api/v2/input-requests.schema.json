@@ -56,6 +56,31 @@
         "expectedVersion"
       ],
       "additionalProperties": false
+    },
+    "PatchInputRequest": {
+      "description": "Rename a published input. Names are not unique among inputs, so no name conflict exists.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/WorkspaceScope"
+        },
+        "requestId": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"
+        },
+        "expectedVersion": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Version"
+        },
+        "name": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Name"
+        }
+      },
+      "required": [
+        "scope",
+        "requestId",
+        "expectedVersion",
+        "name"
+      ],
+      "additionalProperties": false
     }
   }
 }

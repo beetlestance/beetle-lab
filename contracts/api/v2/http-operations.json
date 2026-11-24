@@ -422,6 +422,17 @@
     "implementation": "implemented"
   },
   {
+    "name": "patchInput",
+    "method": "PATCH",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/inputs/{inputId}",
+    "response": "InputRecord",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "InputParams",
+    "request": "PatchInputRequest",
+    "implementation": "implemented"
+  },
+  {
     "name": "createRun",
     "method": "POST",
     "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs",

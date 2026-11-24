@@ -66,65 +66,86 @@ function Row({ label, state, live = false }: { label: ReactNode; state: string; 
   );
 }
 
+function RunsPanel({ workspace, runs }: { workspace: Workspace; runs: Runs | undefined }) {
+  if (!runs?.total) return null;
+  return (
+    <Panel label="Runs in progress" total={runs.total} shown={runs.items.length}>
+      {runs.items.map((run) => (
+        <Row
+          key={run.id}
+          live={run.state === 'active'}
+          state={runStates[run.state]}
+          label={
+            <Link to={routes.run(workspace.scope.organizationId, workspace.id, run.id)}>
+              {run.suiteName ?? 'Suite name unavailable'}, run {shortId(run.id)}
+            </Link>
+          }
+        />
+      ))}
+    </Panel>
+  );
+}
+
+function ExportsPanel({ exports }: { exports: Exports | undefined }) {
+  if (!exports?.total) return null;
+  return (
+    <Panel label="Exports in progress" total={exports.total} shown={exports.items.length}>
+      {exports.items.map((item) => (
+        <Row
+          key={item.id}
+          state={exportStates[item.state]}
+          label={`${item.suiteName ?? 'Suite name unavailable'}, export ${shortId(item.id)}`}
+        />
+      ))}
+    </Panel>
+  );
+}
+
+function UploadsPanel({ workspace, uploads }: { workspace: Workspace; uploads: Uploads | undefined }) {
+  if (!uploads?.total) return null;
+  return (
+    <Panel label="Unfinished uploads" total={uploads.total} shown={uploads.items.length}>
+      {uploads.items.map((item) => (
+        <Row
+          key={item.id}
+          state={uploadStates[item.state]}
+          label={
+            <Link to={routes.inputDetail(workspace.scope.organizationId, workspace.id, item.id)}>{item.name}</Link>
+          }
+        />
+      ))}
+    </Panel>
+  );
+}
+
+function WorkNote({ workspace, none }: { workspace: Workspace; none: boolean }) {
+  const organizationId = workspace.scope.organizationId;
+  if (none)
+    return (
+      <p className="deletion-note">The work that blocked this finished after Beetle refused. Close and try again.</p>
+    );
+  return (
+    <p className="deletion-note">
+      Runs settle after they stop; exports and uploads finish or can be deleted from{' '}
+      <Link to={routes.exports(organizationId, workspace.id)}>Exports</Link> and{' '}
+      <Link to={routes.inputs(organizationId, workspace.id)}>Inputs</Link>.
+    </p>
+  );
+}
+
 /**
  * "Still in progress" on Delete workspace / Blocked and Retire workspace / Refused: the
  * runs, exports and uploads Beetle's `unfinished` refusal names (counts plus a short sample).
  */
 export function WorkspaceWork({ workspace, blockers }: { workspace: Workspace; blockers: NamespaceBlockers }) {
-  const organizationId = workspace.scope.organizationId;
   const { runs, exports, uploads } = blockers;
-  const none = !runs?.total && !exports?.total && !uploads?.total;
+  const none = [runs, exports, uploads].every((kind) => !kind?.total);
   return (
     <div className="deletion-blockers">
-      {!!runs?.total && (
-        <Panel label="Runs in progress" total={runs.total} shown={runs.items.length}>
-          {runs.items.map((run) => (
-            <Row
-              key={run.id}
-              live={run.state === 'active'}
-              state={runStates[run.state]}
-              label={
-                <Link to={routes.run(organizationId, workspace.id, run.id)}>
-                  {run.suiteName ?? 'Suite name unavailable'}, run {shortId(run.id)}
-                </Link>
-              }
-            />
-          ))}
-        </Panel>
-      )}
-      {!!exports?.total && (
-        <Panel label="Exports in progress" total={exports.total} shown={exports.items.length}>
-          {exports.items.map((item) => (
-            <Row
-              key={item.id}
-              state={exportStates[item.state]}
-              label={`${item.suiteName ?? 'Suite name unavailable'}, export ${shortId(item.id)}`}
-            />
-          ))}
-        </Panel>
-      )}
-      {!!uploads?.total && (
-        <Panel label="Unfinished uploads" total={uploads.total} shown={uploads.items.length}>
-          {uploads.items.map((item) => (
-            <Row
-              key={item.id}
-              state={uploadStates[item.state]}
-              label={<Link to={routes.inputDetail(organizationId, workspace.id, item.id)}>{item.name}</Link>}
-            />
-          ))}
-        </Panel>
-      )}
-      <p className="deletion-note">
-        {none
-          ? `The work that blocked this finished after Beetle refused. Close and try again.`
-          : `Runs settle after they stop; exports and uploads finish or can be deleted from `}
-        {!none && (
-          <>
-            <Link to={routes.exports(organizationId, workspace.id)}>Exports</Link> and{' '}
-            <Link to={routes.inputs(organizationId, workspace.id)}>Inputs</Link>.
-          </>
-        )}
-      </p>
+      <RunsPanel workspace={workspace} runs={runs} />
+      <ExportsPanel exports={exports} />
+      <UploadsPanel workspace={workspace} uploads={uploads} />
+      <WorkNote workspace={workspace} none={none} />
     </div>
   );
 }

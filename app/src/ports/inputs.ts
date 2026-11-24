@@ -74,9 +74,14 @@ export interface InputTransitionRequest {
   requestId: string;
   expectedVersion: number;
 }
+/** Display name only; names are not unique, so there is no name conflict. */
+export interface InputRenameRequest extends InputTransitionRequest {
+  name: string;
+}
 export type InputControl =
   | { kind: 'createInput'; id: string; request: InputCreateRequest }
-  | { kind: 'sealInput' | 'deleteInput'; id: string; request: InputTransitionRequest };
+  | { kind: 'sealInput' | 'deleteInput'; id: string; request: InputTransitionRequest }
+  | { kind: 'renameInput'; id: string; request: InputRenameRequest };
 export type InputCommand = InputControl & { intentDigest: string };
 /** Acceptance only; actual custody is read from the latest record. */
 export interface InputReceipt extends InputKey {
@@ -117,7 +122,8 @@ export interface InputStorage {
  * Offset advances follow durable flush; publish follows verified promotion; delete
  * release follows durable absence. All advances check exact state and row version.
  * Failure during deletion records its reason but remains deleting for recovery;
- * failed inputs otherwise admit deletion only. Scoped pins and delete intent
+ * failed inputs otherwise admit deletion only. Rename requires published and returns the
+ * renamed record (version+1) as its receipt; bytes, digest and revision pins stay. Scoped pins and delete intent
  * serialize in this same worker transaction owner.
  */
 export interface InputStore {
