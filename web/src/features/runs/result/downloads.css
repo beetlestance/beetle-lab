@@ -41,7 +41,7 @@
   background: var(--control-hover);
 }
 .result-download-menu small {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   line-height: 16px;
   color: var(--mute);
 }

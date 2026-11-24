@@ -9,7 +9,7 @@
 }
 .script-picker-dialog .dialog-description {
   margin-bottom: 12px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   line-height: 19.5px;
 }
 .script-picker-dialog .live-picker {
@@ -44,7 +44,7 @@
 }
 .live-picker-date,
 .live-picker-meta {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   line-height: 20px;
   color: var(--mute);
 }

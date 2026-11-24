@@ -120,7 +120,7 @@
   --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
   /* Type scale (font.size.*) */
   --fs-xs: 12px;
-  --fs-sm: 13px;
+  --fs-sm: 14px; /* 13px read too small; secondary text is 14px, labels and chips use --fs-xs */
   --fs-md: 14px;
   --fs-control: 15px;
   --fs-base: 16px;
