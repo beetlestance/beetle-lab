@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import type { RunMetricSeries } from '@beetle/contracts/api';
+import { duration } from '../live/format.js';
 import { dropped, planning } from './model.js';
 import type { Coverage } from './model.js';
 interface Source {
@@ -79,9 +80,8 @@ export function RecordedLoadAdvice({ rows, coverage }: Source) {
               Candidate preAllocatedVUs: {plan.vus.toLocaleString()} VUs (heuristic).
             </output>
             <p>
-              Estimated iteration median {plan.median.estimate.toLocaleString()} ms; bounds{' '}
-              {plan.median.lower.toLocaleString()}–{plan.median.upper.toLocaleString()} ms;{' '}
-              {plan.median.count.toLocaleString()} samples.
+              Estimated iteration median {duration(plan.median.estimate)}; bounds {duration(plan.median.lower)}–
+              {duration(plan.median.upper)}; {plan.median.count.toLocaleString()} samples.
             </p>
             <p>Formula: ceil(median seconds × desired iterations/second × (1 + headroom/100)).</p>
           </>

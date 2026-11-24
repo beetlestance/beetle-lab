@@ -31,6 +31,8 @@ export interface ChartProps {
   readonly domain: readonly [number, number];
   readonly series: readonly ChartSeries[];
   readonly format: (value: number) => string;
+  /** Optional exact presentation for legend titles when `format` rounds or abbreviates. */
+  readonly exact?: ((value: number) => string) | undefined;
   readonly limit?: { readonly value: number; readonly label: string } | undefined;
   readonly tightLimitScale?: boolean | undefined;
   readonly bands?: readonly { readonly from: number; readonly to: number }[] | undefined;
@@ -102,12 +104,19 @@ function paddedCeiling(value: number, factor: number): number {
 
 type LegendEntry = { s: ChartSeries; value: number | null };
 
-function Legend({ entries, format }: { entries: readonly LegendEntry[]; format: ChartProps['format'] }) {
+function Legend({
+  entries,
+  format,
+  exact,
+}: { entries: readonly LegendEntry[] } & Pick<ChartProps, 'format' | 'exact'>) {
   return (
     <span className="live-legend">
       {entries.map(({ s, value }) => (
         <span key={s.key} className={`live-key tone-${s.tone}`}>
-          {s.label} <strong>{value === null ? '–' : format(value)}</strong>
+          {s.label}{' '}
+          <strong title={value === null || !exact ? undefined : exact(value)}>
+            {value === null ? '–' : format(value)}
+          </strong>
         </span>
       ))}
     </span>
@@ -230,13 +239,15 @@ export function LiveChart(props: ChartProps) {
     <figure className={['live-chart', props.className].filter(Boolean).join(' ')}>
       <figcaption className="live-chart-head">
         <span className="live-chart-title">{props.title}</span>
-        <Legend entries={entries} format={format} />
+        <Legend entries={entries} format={format} exact={props.exact} />
       </figcaption>
       {empty ? (
         <p className="live-chart-empty">{props.emptyMessage}</p>
       ) : (
         <>
-          <span className="live-chart-max">{format(scale.yMax)}</span>
+          <span className="live-chart-max" title={props.exact?.(scale.yMax)}>
+            {format(scale.yMax)}
+          </span>
           <svg
             viewBox={`0 0 ${W} ${scale.H}`}
             preserveAspectRatio="none"

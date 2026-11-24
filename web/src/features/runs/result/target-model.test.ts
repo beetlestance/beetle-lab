@@ -20,7 +20,7 @@ it('projects all four cards with declared compatible units and native signed sou
  expect(plot.cards).toHaveLength(4);expect(plot.cards[0]!.normalized).toBe(true);
  expect(plot.cards[0]!.series[0]!.values[0]).toBeCloseTo(4.194304);expect(plot.cards[0]!.series[1]!.values).toEqual([8,0]);
  expect(plot.cards[1]!.series[0]!.values).toEqual([50,null]);expect(plot.cards[2]!.series[0]!.values[0]).toBe(1.5);
- expect(targetCardReading(plot.cards[0]!,8)).toBe('8 MB');expect(targetCardReading(plot.cards[1]!,50)).toBe('50%');
+ expect(targetCardReading(plot.cards[0]!,8)).toBe('7.63 MiB');expect(targetCardReading(plot.cards[1]!,50)).toBe('50%');
  expect(plot.ticks[0]!.label).toBe('−00:01');
 });
 

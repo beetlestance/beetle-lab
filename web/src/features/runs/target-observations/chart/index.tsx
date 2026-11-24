@@ -1,17 +1,29 @@
 import { targetReading } from '@beetle/contracts/target-runtime';
-import type { TargetMetricName, TargetRuntimeSample } from '@beetle/contracts/target-runtime';
+import type { TargetMetricName, TargetRuntimeSample, TargetUnit } from '@beetle/contracts/target-runtime';
+import { localClock } from '../../live/format.js';
+import { targetValue } from '../../charts/target-format.js';
 
-const LEFT = 40;
-const RIGHT = 760;
-const TOP = 30;
-const BOTTOM = 180;
+/** Plot box in viewBox units; the SVG stretches to the card width at a fixed CSS height. */
+const LEFT = 0;
+const RIGHT = 1000;
+const TOP = 6;
+const BOTTOM = 194;
+
+type Phase = TargetRuntimeSample['phase'];
+interface Plotted {
+  readonly sample: TargetRuntimeSample;
+  readonly value: number;
+  readonly time: number;
+}
 
 export function TargetObservationChart({
   samples,
   metric,
+  unit,
 }: {
   samples: readonly TargetRuntimeSample[];
   metric: TargetMetricName;
+  unit?: TargetUnit | undefined;
 }) {
   const values = samples.map((sample) => targetReading(sample, metric));
   const times = samples.map((sample) => Date.parse(sample.observedAt));
@@ -20,67 +32,95 @@ export function TargetObservationChart({
   const finiteTimes = times.filter(Number.isFinite);
   const firstTime = Math.min(...finiteTimes);
   const lastTime = Math.max(...finiteTimes);
-  const maxValue = Math.max(...measured);
+  const low = Math.min(0, ...measured);
+  const high = Math.max(0, ...measured);
+  // Halved operands keep the span finite for near-maximum readings.
+  const span = high / 2 - low / 2;
   const x = (time: number) => LEFT + ((time - firstTime) / Math.max(1, lastTime - firstTime)) * (RIGHT - LEFT);
-  const y = (value: number) => BOTTOM - (maxValue === 0 ? 0 : value / maxValue) * (BOTTOM - TOP);
-  const paths: string[] = [];
-  let path = '';
-  const flush = () => {
-    if (path) paths.push(path);
-    path = '';
-  };
-  let previous: { phase: TargetRuntimeSample['phase']; time: number } | undefined;
-  for (const [index, sample] of samples.entries()) {
-    const value = values[index];
-    const time = times[index];
-    if (value == null || time === undefined || !Number.isFinite(time)) {
-      flush();
-      previous = undefined;
-      continue;
-    }
-    if (segmentBreak(previous, sample, time)) flush();
-    path += `${path ? ' L' : 'M'}${x(time)},${y(value)}`;
-    previous = { phase: sample.phase, time };
-  }
-  if (path) paths.push(path);
-
+  const y = (value: number) => BOTTOM - (span === 0 ? 0 : (value / 2 - low / 2) / span) * (BOTTOM - TOP);
+  const plotted = plottedPoints(samples, values, times);
+  const label = (value: number) => targetValue(value, unit);
   return (
-    <section aria-label={`Target-reported ${metric}`}>
-      <h3>Target-reported {metric}</h3>
+    <figure className="target-observation-chart" aria-label={`Target-reported ${metric}`}>
+      <figcaption>
+        <h3>Target-reported {metric}</h3>
+      </figcaption>
       <TimestampNotice missing={finiteTimes.length < times.length} />
-      <svg viewBox="0 0 800 220" role="img" aria-label={`Target-reported ${metric} observations over time`}>
-        <line x1={LEFT} y1={BOTTOM} x2={RIGHT} y2={BOTTOM} className="target-observation-axis" />
-        {paths.map((data, index) => (
-          <path key={index} d={data} className="target-observation-line" />
-        ))}
-        {samples.map((sample, index) => {
-          const value = values[index];
-          const time = times[index];
-          if (value == null || time === undefined || !Number.isFinite(time)) return null;
-          const label = `${sample.observedAt} · ${sample.phase} · target-reported ${metric}: ${value}`;
-          return (
-            <circle
+      <div className="target-observation-plot">
+        <span className="target-observation-scale" data-edge="max" title={label(high).exact}>
+          {label(high).text}
+        </span>
+        <svg
+          viewBox={`0 0 ${RIGHT} 200`}
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={`Target-reported ${metric} observations over time`}
+        >
+          <line x1={LEFT} y1={TOP} x2={RIGHT} y2={TOP} className="target-observation-grid" />
+          <line x1={LEFT} y1={y(0)} x2={RIGHT} y2={y(0)} className="target-observation-axis" />
+          {linePaths(plotted, x, y).map((data, index) => (
+            <path key={index} d={data} className="target-observation-line" />
+          ))}
+          {plotted.map(({ sample, value, time }, index) => (
+            <line
               key={`${sample.observedAt}-${index}`}
-              cx={x(time)}
-              cy={y(value)}
-              r="3"
+              x1={x(time)}
+              y1={y(value)}
+              x2={x(time)}
+              y2={y(value)}
               className="target-observation-dot"
             >
-              <title>{label}</title>
-            </circle>
-          );
-        })}
-      </svg>
-    </section>
+              <title>{`${sample.observedAt} · ${sample.phase} · target-reported ${metric}: ${label(value).exact}`}</title>
+            </line>
+          ))}
+        </svg>
+        <span className="target-observation-scale" data-edge="min" title={label(low).exact}>
+          {label(low).text}
+        </span>
+        <span className="target-observation-times" aria-hidden="true">
+          <span>{localClock(firstTime)}</span>
+          <span>{localClock((firstTime + lastTime) / 2)}</span>
+          <span>{localClock(lastTime)}</span>
+        </span>
+      </div>
+    </figure>
   );
 }
 
-function segmentBreak(
-  previous: { phase: TargetRuntimeSample['phase']; time: number } | undefined,
-  sample: TargetRuntimeSample,
-  time: number,
-): boolean {
-  return previous !== undefined && (previous.phase !== sample.phase || time <= previous.time);
+function plottedPoints(
+  samples: readonly TargetRuntimeSample[],
+  values: readonly (number | null)[],
+  times: readonly number[],
+): (Plotted & { readonly gap: boolean })[] {
+  const points: (Plotted & { readonly gap: boolean })[] = [];
+  let previous: { phase: Phase; time: number } | undefined;
+  samples.forEach((sample, index) => {
+    const value = values[index];
+    const time = times[index];
+    if (value == null || time === undefined || !Number.isFinite(time)) {
+      previous = undefined;
+      return;
+    }
+    const gap = previous === undefined || previous.phase !== sample.phase || time <= previous.time;
+    points.push({ sample, value, time, gap });
+    previous = { phase: sample.phase, time };
+  });
+  return points;
+}
+
+/** Paths split at missing readings, phase changes and non-increasing time; nothing is interpolated. */
+function linePaths(
+  points: readonly (Plotted & { readonly gap: boolean })[],
+  x: (time: number) => number,
+  y: (value: number) => number,
+): string[] {
+  const paths: string[] = [];
+  for (const point of points) {
+    const step = `${x(point.time)},${y(point.value)}`;
+    if (point.gap || paths.length === 0) paths.push(`M${step}`);
+    else paths[paths.length - 1] += ` L${step}`;
+  }
+  return paths;
 }
 
 function NoReadings({ metric, values }: { metric: TargetMetricName; values: readonly (number | null)[] }) {

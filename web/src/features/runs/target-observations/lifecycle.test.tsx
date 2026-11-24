@@ -34,14 +34,14 @@ it.each(['scope', 'attempt', 'session'] as const)('retires late responses across
   expect(screen.getByRole('combobox', {name: 'Target metric'})).toHaveValue('rss');
   expect(screen.getByText('777', {selector: 'dd'})).toBeInTheDocument();
   await act(async () => {first.resolve(report());});
-  expect(screen.queryByText('1024', {selector: 'dd'})).toBeNull(); expect(screen.getByText('777', {selector: 'dd'})).toBeInTheDocument();
+  expect(screen.queryByText('1,024', {selector: 'dd'})).toBeNull(); expect(screen.getByText('777', {selector: 'dd'})).toBeInTheDocument();
 });
 it('retires previously displayed values immediately when a new owner is loading', async () => {
   const f = fixture(); const pending = deferred<TargetRuntimeReport>(); let calls = 0;
   const reads = {read: vi.fn(async () => ++calls === 1 ? report() : pending.promise)}; const api = session();
-  const view = render(surface(api, f.input, reads)); await screen.findByText('1024', {selector: 'dd'});
+  const view = render(surface(api, f.input, reads)); await screen.findByText('1,024', {selector: 'dd'});
   view.rerender(surface(api, {...f.input, params: {...f.params, runId: '00000000-0000-4000-8000-000000000009'}}, reads));
-  expect(screen.queryByText('1024', {selector: 'dd'})).toBeNull(); expect(screen.getByRole('status')).toHaveTextContent('Loading target');
+  expect(screen.queryByText('1,024', {selector: 'dd'})).toBeNull(); expect(screen.getByRole('status')).toHaveTextContent('Loading target');
   await act(async () => {pending.resolve(changedReport());});
 });
 it('requires an explicit retry after errors and keeps missing values explicit', async () => {
