@@ -17,6 +17,7 @@ import { RunWarnings } from '../warnings/index.js';
 
 import { PhoneDisclosure, useResultPhone } from './PhoneDisclosure.js';
 import { RunCause } from './RunCause.js';
+import { RunnerLoadFacts } from './RunnerPressure.js';
 
 export type ReportTab = 'report' | 'activity' | 'artifacts' | 'diagnostics';
 const phoneDetailHashes = ['result-report', 'result-chart-details', 'result-charts', 'result-script'];
@@ -81,6 +82,7 @@ function Diagnostics({ view, overview }: { view: ResultView; overview: RunMetric
           dropped={overview?.droppedIterations ?? null}
         />
       )}
+      <RunnerLoadFacts run={view.run} />
       <PublishedDiagnostics params={params} artifacts={view.result.artifacts} />
     </>
   );

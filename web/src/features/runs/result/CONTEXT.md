@@ -26,8 +26,8 @@ Read-only/restored state comes from useSessionAccess, never a new session read.
   name filter, explicit missing values/omissions. Histogram estimates stay labelled.
 - Sections: fallback history tiles, exact native threshold readings with verified
   pinned limits (no histogram substitution), native verdicts and script version.
-- What happened/Diagnostics: RunCause (cause.ts) leads errored/unjudged runs with one cause line, then
-  fact rows (codes in monospace); milestones and native rise follow, source clocks separate.
+- What happened/Diagnostics: RunCause (cause.ts) leads errored/unjudged runs: cause line, fact rows
+  (codes monospace); milestones, native rise follow. RunnerPressure: k6 CPU/memory banner + facts.
 - ReportTabs: one selected desktop tab shared with top section links; permanent
   anchors target Report/Artifacts/Diagnostics. Phone panels defer first mount, then retain
   visited state; stable Notes survives resize. Phase mode keeps target/Back visible.

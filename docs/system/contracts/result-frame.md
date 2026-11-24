@@ -109,6 +109,15 @@ figures stall, a peak within 2% of the budget or an exit record names the engine
 Diagnostics passes the overview's dropped iterations to Warnings: drops with no logged
 insufficient-VUs record never read as a clean run, and VU guidance becomes a lower bound.
 
+Runner pressure (`runner-pressure.ts`) judges the load generator, not the target, from
+the same timeline query: `timeline/cpu-load.ts` folds consecutive execute-phase
+`resource.summary` CPU counters into constant-space 50-millicore rate buckets (phase
+change, null counter or reset breaks the chain). Intervals under 10% of the run's CPU
+budget are idle and excluded. At least 10 s of active time at or above 90% of the
+budget for half of it is starved: a warning banner below the header says latency is
+overstated. A sampled memory peak of 85% of the budget warns unless the run stopped
+at `memory_limit`. Diagnostics always lists the Load generator facts.
+
 ## Anchors
 
 | Code | Reviewed |
@@ -119,11 +128,11 @@ insufficient-VUs record never read as a clean run, and VU guidance becomes a low
 | `web/src/features/runs/result/RunNote.tsx` | `77d15ea26068` |
 | `web/src/features/runs/result/PhoneDisclosure.tsx` | `476db0bf7a25` |
 | `web/src/features/runs/result/phone.css` | `f760b964db68` |
-| `web/src/features/runs/result/ReportTabs.tsx` | `05a15d9ce936` |
+| `web/src/features/runs/result/ReportTabs.tsx` | `8ed9dc86f4c4` |
 | `web/src/features/runs/result/EndpointTable.tsx` | `992cc7cfab59` |
 | `web/src/features/runs/result/overview.css` | `5d868a563f67` |
 | `web/src/features/runs/result/PhoneSummary.tsx` | `68d10e26b948` |
 | `web/src/features/runs/result/RecordedCharts.tsx` | `5b673f28a315` |
 | `web/src/features/runs/result/charts.css` | `16f39f9e223b` |
-| `web/src/features/runs/result/index.tsx` | `ed4e3c2d0544` |
+| `web/src/features/runs/result/index.tsx` | `b7c82931b49c` |
 | `web/src/features/runs/result/ResultReadProblem.tsx` | `acab58611569` |

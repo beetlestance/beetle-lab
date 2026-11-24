@@ -70,6 +70,21 @@ when the load generator is short of CPU. The Warnings panel then reports the dro
 instead of a clean run, and marks the estimate as a lower bound, because a few very
 long iterations hold VUs far longer than the median suggests.
 
+## When k6 itself is the limit
+
+While a run executes, the agent samples the k6 container's CPU and memory every few
+seconds. If k6 used at least 90 % of its CPU budget for half or more of the time it
+was sending load, the result opens with **k6 ran short of CPU, so latency here is
+overstated**. A k6 waiting for CPU counts that wait as request time and drops
+iterations, so the service looks slower than it is. Raise the run's CPU budget, or
+lower the rate, and run again before judging the service. Time when k6 was idle,
+such as the cooldown, does not count.
+
+A peak at 85 % or more of the memory budget shows **k6 came close to its memory
+limit**: lower `maxVUs` or raise the memory budget. **Diagnostics → Load generator**
+always lists the CPU budget, the time at the CPU limit, the highest CPU use and the
+peak memory.
+
 ## Comparing runs
 
 Compare two to four finished runs of the same workspace:

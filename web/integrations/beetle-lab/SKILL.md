@@ -5,24 +5,21 @@ description: Write k6 suite configurations, start and watch HTTP load tests, rea
 
 # Beetle Lab
 
-You drive the user's own Beetle Lab installation over its public HTTP API, as the
-web app does. This skill does not install an MCP server and gives no permission to
-test a target the user has not named. Keep to the target, workspace and resource
-budget the user asked for.
+You drive the user's own Beetle Lab installation over its public HTTP API, as the web
+app does. This gives no permission to test a target the user has not named. Keep to
+the target, workspace and resource budget the user asked for.
 
 ## Before the first call
 
 1. Get the exact origin the user opens Beetle Lab on, port included (for example
-   `http://127.0.0.1:8080`; a private-network installation uses its `https://` address).
-2. Download `/reference/public-api.json` (operations and schemas) and
-   `/reference/k6-config.json` (the suite schema) from that origin. Keep them on
-   disk and extract only the operations and `$ref` definitions you need. Use only
-   operations marked `implementation: implemented`.
-3. Open a session. Keep a cookie jar. POST `{}` to `openLocalBrowserSession`
-   (`/api/v2/auth/local`) with `Content-Type: application/json`, `X-Beetle-Local: 1`
-   and `Origin` equal to the origin. Send the returned CSRF value as `X-Beetle-CSRF`
-   on every later change. A paired installation needs the user's pairing token instead;
-   never guess one. Never print cookies or CSRF values, or put them in files or URLs.
+   `http://127.0.0.1:8080`, or a private-network `https://` address).
+2. Download `/reference/public-api.json` (operations, schemas) and `/reference/k6-config.json`
+   (the suite schema). Keep them on disk; extract only the operations and `$ref`
+   definitions you need. Use only operations marked `implementation: implemented`.
+3. Open a session with a cookie jar: POST `{}` to `openLocalBrowserSession` (`/api/v2/auth/local`)
+   with `Content-Type: application/json`, `X-Beetle-Local: 1` and `Origin` set to the origin.
+   Send the returned CSRF value as `X-Beetle-CSRF` on every change. A paired installation
+   needs the user's pairing token; never guess one. Never print cookies or CSRF values.
 4. `listOrganizations`, then `listWorkspaces`; use the workspace the user names.
    Every scoped body carries `"scope": {"kind": "workspace", "organizationId": …, "workspaceId": …}`.
 
@@ -31,13 +28,14 @@ or work around a refusal. A 401 or 403 is an access problem to report.
 
 ## Worked example
 
-A suite revision's `config`. It checks a product API at a held arrival rate, and
-fails if p95 latency reaches 300 ms or more than 1% of requests fail.
+A suite revision's `config`. It checks a product API at a held arrival rate, records
+the service's own memory and CPU, and fails if p95 reaches 300 ms or over 1% of requests fail.
 
 ```json
 {
   "version": 1, "target": "https://shop.example.test",
   "readiness": {"path": "/health", "attempts": 10, "intervalMs": 1000, "timeoutMs": 2000, "wallBudgetMs": 30000, "expectedStatus": 200, "assertions": []},
+  "targetSampling": {"path": "/debug/procstats", "intervalMs": 2000, "timeoutMs": 1000, "cooldownMs": 30000},
   "datasets": [
     {"id": "users", "kind": "inline", "selection": "byVu", "rows": [{"name": "ada", "plan": "pro"}, {"name": "lin", "plan": "free"}]},
     {"id": "products", "kind": "range", "selection": "random", "column": "id", "start": 1, "end": 500, "step": 1}
@@ -77,19 +75,22 @@ What to change, and the rules the schema and compiler enforce:
   `headerEquals`, `headerContains`, `jsonExists`, `jsonEquals`, `jsonContains`,
   `jsonCompare` (`lt`, `lte`, `gt`, `gte`). JSON paths are simple: `$.a.b[0]`.
   `required: true` failures count against the run; others are reported only.
-- Executors and their fields beyond `id`, `name`, `startTime`, `gracefulStop`:
-  `constant-arrival-rate` (`rate`, `timeUnit`, `duration`, `preAllocatedVUs`, `maxVUs`);
-  `ramping-arrival-rate` (`startRate`, `timeUnit`, `stages` of `{duration, target}`,
-  `preAllocatedVUs`, `maxVUs`); `constant-vus` (`vus`, `duration`); `ramping-vus`
-  (`startVUs`, `stages`, `gracefulRampDown`); `shared-iterations` and
+- Executors, with fields beyond `id`, `name`, `startTime`, `gracefulStop`: `constant-arrival-rate`
+  (`rate`, `timeUnit`, `duration`, `preAllocatedVUs`, `maxVUs`); `ramping-arrival-rate` (`startRate`,
+  `timeUnit`, `stages` of `{duration, target}`, `preAllocatedVUs`, `maxVUs`); `constant-vus` (`vus`,
+  `duration`); `ramping-vus` (`startVUs`, `stages`, `gracefulRampDown`); `shared-iterations`,
   `per-vu-iterations` (`iterations`, `vus`, `maxDuration`); `ramp-until` (below).
 - Durations are whole numbers with `ms`, `s`, `m` or `h`. IDs match
   `^[A-Za-z_][A-Za-z0-9_-]{0,63}$` and must be unique; request names must be unique.
-- Every scenario needs a `selections` entry; weights pick which request each
-  iteration sends.
+- Every scenario needs a `selections` entry; weights pick each iteration's request.
 - SLO stats must suit the metric: latency metrics take `avg`, `min`, `max`, `med`,
   `p50`, `p90`, `p95`, `p99`; `http_reqs`, `iterations`, `dropped_iterations` take
   `count` or `rate`; `http_req_failed` takes `rate`; `vus` takes `value`.
+- `targetSampling` (optional) polls a GET path on the target that reports the service's
+  own figures (heap, RSS, CPU, event-loop delay, GC) as JSON, and adds a Target runtime
+  section to the result. Include it whenever the service has such a path: ask the user,
+  or GET it once and keep it only on a 200 JSON reply. At most 256 samples, so
+  `intervalMs` × 256 must cover the run plus `cooldownMs`.
 - No shell hooks, scripts or free-form JavaScript exist. If the schema cannot express
   the test, say so; do not invent fields.
 
@@ -109,46 +110,45 @@ What to change, and the rules the schema and compiler enforce:
 4. Poll `getRun` at least 250 ms apart, up to the user's deadline or 100 reads.
    While `state` is `queued`, read `getRunQueue` and report its `waiting` and
    `capacityBlockReason` rather than just "queued".
-5. When `state` is `finished`, `cancelled` or `errored`, report the run's `outcome`
-   and `reason`, and read `getRunResult` for the SLO and check results. Give the result page link
-   `/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}`.
+5. At `finished`, `cancelled` or `errored`, report `outcome` and `reason`, read `getRunResult`
+   for SLOs and checks, and link `/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}`.
 
 A deadline passing does not cancel the run. Use `cancelRun` only when the user asks.
 
 ### Compare runs
 
-`compareRuns` with `scope`, `runIds` (2 to 4 finished runs, baseline first) and
-`"metric": null`. Compare runs of the same revision, or say what changed between
-revisions; also say when budgets or engine profiles differ.
+`compareRuns` with `scope`, `runIds` (2 to 4 finished runs, baseline first), `"metric": null`.
+Say what changed between revisions, and when budgets or engine profiles differ.
 
 ### Find the saturation rate
 
-Use `ramp-until`: `startRate`, `stepRate`, `stepDuration`, `maxRate` (at most 128
-steps), `timeUnit`, `preAllocatedVUs`, `maxVUs` and a `stopRule` shaped like an SLO,
-for example `{"id": "too_slow", "metric": "http_req_duration", "stat": "p95",
-"operator": ">", "value": 500}`. When the rule fires, every scenario stops and the
-rate at that point is the limit. Reaching `maxRate` first is `inconclusive`: raise
-`maxRate` and run again. Give `maxVUs` room for the slow end of the ramp.
+Use `ramp-until`: `startRate`, `stepRate`, `stepDuration`, `maxRate` (at most 128 steps),
+`timeUnit`, `preAllocatedVUs`, `maxVUs` and an SLO-shaped `stopRule`, such as `{"id": "slow",
+"metric": "http_req_duration", "stat": "p95", "operator": ">", "value": 500}`. When it fires,
+the rate then is the limit; reaching `maxRate` first is `inconclusive`. Check k6 had CPU
+at the top of the ramp, or the limit found is k6's, not the service's.
 
 ### Export a standalone script
 
-`getExportProfiles`, then `createExport` for the revision (the `createRun` fields
-plus `options` with `scriptTimeoutMs` and `maximumBuildBytes`), or `createRunExport`
-for what a run executed. Poll `getExport`; when it finishes, download the script and
-check its SHA-256. An export builds a script and sends no traffic. No profile means
-exports are unavailable here; do not fall back to running k6 yourself.
+`getExportProfiles`, then `createExport` for the revision (the `createRun` fields plus
+`options` with `scriptTimeoutMs`, `maximumBuildBytes`) or `createRunExport` for what a
+run executed. Poll `getExport`, download the script and check its SHA-256. Exports send
+no traffic. No profile means none here; do not run k6 yourself instead.
 
 ## Size budgets to the target, then check the pool
 
-Pick each run's budget from what the test needs, not from what is free: `timeoutMs`
-above the load plan's total duration plus grace periods, memory for `maxVUs`, and
-`outputBytes` for the metrics and logs it will write. Before `createRun`, read
-`getInstallationStatus` (pool limits and use) and `getWorkspaceRetentionStatus` or
-`listWorkspaceRetention`. Kept results stay charged to the output pool, so a pool can
-be full with nothing running. Never shrink `outputBytes` to fit a full pool: the run
-then stops at `output_limit` with an incomplete result. Report the shortfall and ask
-the user to delete runs they no longer need or raise the pool. Never delete results
-yourself unless asked. Run `isolated` or pool-sized tests one at a time.
+Size each budget from what the test needs, not from what is free: `timeoutMs` above
+the plan's duration plus grace periods, `outputBytes` for its metrics and logs.
+k6 needs CPU too: plan about one CPU per 50 to 80 requests a second when assertions
+parse JSON bodies. Set `maxVUs` near rate × expected iteration seconds × 2: every VU
+costs memory, and spare VUs on a slow run end in `memory_limit`. `getWorkspaceSettings`
+shows the per-run ceilings; if the test needs more, ask the user to raise them rather
+than run a starved test. Before `createRun`, read `getInstallationStatus` (pool limits
+and use) and `getWorkspaceRetentionStatus`. Kept results stay charged to the output
+pool, so it can be full with nothing running. Never shrink `outputBytes` to fit: the
+run then stops at `output_limit`, incomplete. Report the shortfall; ask the user to
+delete runs or raise the pool. Never delete results unless asked. Run `isolated` or
+pool-sized tests one at a time.
 
 ## What an outcome means
 
@@ -163,7 +163,8 @@ yourself unless asked. Run `isolated` or pool-sized tests one at a time.
 | `clock_integrity` | The host clock jumped, so timing cannot be trusted | Run again; report it if it repeats |
 | `artifact_incomplete`, `execution_lost` | Results are partial | Keep the partial figures marked as partial |
 | Queue `output_unavailable` | Waiting for output space in the pool | See the budget section; do not shrink the run |
-| `dropped_iterations` above 0 | Too few VUs for the arrival rate: a config problem, not a service one | Raise `preAllocatedVUs` and `maxVUs` |
+| `dropped_iterations` above 0 | Too few VUs, or k6 short of CPU: a test problem, not a service one | Check CPU (below), then raise `preAllocatedVUs` |
+| k6 short of CPU | `listRunEvents` `resource.summary` `cpuMillis` grew at 90%+ of the budget for most of the load; latency is overstated | Report it as a test problem; rerun with more CPU or a lower rate |
 | Required check failures with 2xx responses | The service answered, but with the wrong body or headers | Check the assertion and the response |
 | `http_req_failed` above 0 | Requests k6 counted as failed: transport errors or error statuses | Report them by endpoint |
 
@@ -171,9 +172,8 @@ Queued or accepted is not passed. Keep missing metrics and partial coverage visi
 
 ## Changes and retries
 
-Each change carries a new UUID `requestId`, plus `expectedVersion` where the schema
-asks. Keep the exact body until you know the outcome. If a reply is lost, send the
-same body with the same `requestId` once; never retry with a new ID, which can start
+Each change carries a new UUID `requestId`, plus `expectedVersion` where asked. If a
+reply is lost, send the same body with the same `requestId` once; a new ID can start
 a second run. Report anything still unknown after that one retry.
 
 Download artifacts through `listRunArtifacts` and their content routes, within their

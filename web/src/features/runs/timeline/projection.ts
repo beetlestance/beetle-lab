@@ -1,5 +1,6 @@
 import type { RunEventPage } from '@beetle/contracts/api';
 import { formatBytes, formatNumber } from '../../run-results/format.js';
+import { emptyCpuLoad, foldCpu, type CpuLoad } from './cpu-load.js';
 export type Event = RunEventPage['items'][number];
 export interface Row {
   seq: number;
@@ -29,6 +30,8 @@ export interface Timeline {
   resources: string | null;
   /** Latest container sample: its peak is cumulative, so pruned rows never lose the maximum. */
   memory: { peakBytes: number | null; at: string } | null;
+  /** Execute-phase engine CPU use, folded from every resource sample this view read. */
+  cpu: CpuLoad;
   /** The agent's record of the engine process ending, when it has arrived. */
   exit: RuntimeExit | null;
 }
@@ -137,6 +140,7 @@ function emptyTimeline(page: RunEventPage): Timeline {
     progress: null,
     resources: null,
     memory: null,
+    cpu: emptyCpuLoad(),
     exit: null,
     omitted: false,
     cursor: page.resumeCursor,
@@ -173,6 +177,7 @@ export function project(page: RunEventPage, previous?: Timeline, skipped = false
     if (event.kind === 'resource.summary') {
       data.resources = resourceText(event.payload);
       data.memory = { peakBytes: event.payload.peakMemoryBytes, at: event.observedAt };
+      data.cpu = foldCpu(data.cpu, event);
     }
     if (event.kind === 'runtime.exited') data.exit = exitOf(event.payload, event.observedAt);
   }

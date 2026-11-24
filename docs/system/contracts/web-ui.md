@@ -76,7 +76,7 @@ cursor is backlog to drain at the normal cadence, not a tight loop.
 | Surface                  | Bound                                                                                                                                                           |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lists and folder pickers | Pages of 100; folder history 20 pages; one selected label across pages                                                                                          |
-| Run timeline             | 100 rows and 64 KiB of projected rows, oldest evicted with a visible notice; bootstrap uses at most 2 requests (limit 1, then a seek to `durableThrough - 100`) |
+| Run timeline             | 100 rows and 64 KiB of projected rows, oldest evicted with a visible notice; bootstrap uses at most 2 requests (limit 1, then a seek to `durableThrough - 100`); execute CPU folds into fixed rate buckets |
 | Artifact inventory       | One current page of 100 descriptors; pages never appended across attempts or manifests                                                                          |
 | Result panel             | At most 128 declared artifacts, shown as declarations, never as download receipts                                                                               |
 | Live chart buffers | At most 900 received windows; run-relative coordinates do not imply historical backfill |
@@ -214,6 +214,6 @@ document navigation. `/reference` remains the standalone generated API viewer.
 | `web/src/app/shell/WorkspaceFrame.tsx` | `a3781568ee75` |
 | `web/src/app/scope-retention.ts` | `9bbb1664ef80` |
 | `web/src/features/runs/timeline/read.ts` | `cbd57b66d9b4` |
-| `web/src/features/runs/timeline/projection.ts` | `7f2e1e258344` |
+| `web/src/features/runs/timeline/projection.ts` | `d570ba052071` |
 | `web/src/features/command-search/model.ts` | `88ca924e38b8` |
 | `web/src/features/input-directory/plan.ts` | `f0ec22cf9b89` |

@@ -33,12 +33,17 @@
     gap: var(--s-8);
   }
 }
-.result-guidance {
+.result-guidance,
+.runner-load {
   display: grid;
   gap: var(--s-16);
   margin-top: var(--s-40);
 }
-.result-guidance h3 {
+.result-guidance h3,
+.runner-load h3 {
+  margin: 0;
+}
+.runner-load .result-cause {
   margin: 0;
 }
 .result-guidance dd {

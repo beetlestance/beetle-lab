@@ -36,6 +36,7 @@ import {
   stoppedResultUnavailable,
 } from './RecoveredHistory.js';
 import { ResultReadProblem } from './ResultReadProblem.js';
+import { RunnerPressureBanner } from './RunnerPressure.js';
 import type { ResultReads } from './useResultReads.js';
 import './result.css';
 import './phone.css';
@@ -107,6 +108,7 @@ function ResultBody({ run, refresh }: { run: Run; refresh: RefreshControl | unde
         refresh={refresh}
       />
       <ResultReadProblem read={reads.result} />
+      <RunnerPressureBanner run={run} />
       {beforeNote}
       {!phone && (
         <ResultSectionNav

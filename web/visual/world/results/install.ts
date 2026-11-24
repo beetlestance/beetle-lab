@@ -32,6 +32,16 @@ function events(c: ResultCase): Json[] {
     source: 'agent',
   });
   const budget = { phase: 'validate', timeoutMs: 30_000, workUnits: 4, outputBytes: 4096 };
+  const mid = Math.round(end / 2);
+  const summary = {
+    scope: 'container',
+    peakPids: 58,
+    outputBytes: 524_288,
+    enforcedControls: ['cpu', 'memory', 'pids'],
+    source: 'docker-stats',
+    missedSamples: 0,
+    reason: null,
+  };
   return [
     wrapper(1, 'phase.started', 0, { budget }, 'validate'),
     wrapper(2, 'phase.finished', 3, { completedUnits: 4, outputBytes: 812 }, 'validate'),
@@ -41,23 +51,28 @@ function events(c: ResultCase): Json[] {
     agent(4, 'runtime.started', 6, { runtimeId: 'k6-local' }),
     wrapper(5, 'phase.started', 20, { budget: { ...budget, phase: 'execute', workUnits: 100 } }),
     wrapper(6, 'progress', end / 2, { completedUnits: 50, totalUnits: 100, heartbeat: false, usefulProgress: true }),
+    // A mid-run sample, so the Load generator facts have an interval: about 0.6 of the 2-CPU budget.
+    agent(7, 'resource.summary', mid + 1, {
+      ...summary,
+      cpuMillis: 412_000 - (end - mid) * 600,
+      peakMemoryBytes: 1_610_612_736,
+      lastSampleAt: at(mid),
+      samples: 59,
+    }),
     c.variant === 'cancelled'
-      ? agent(7, 'cancellation.requested', end - 2, { requestedAt: at(end - 2) })
-      : wrapper(7, 'phase.finished', end, { completedUnits: 100, outputBytes: 1_048_576 }),
-    agent(8, 'resource.summary', end + 2, {
-      scope: 'container',
+      ? agent(8, 'cancellation.requested', end - 2, { requestedAt: at(end - 2) })
+      : wrapper(8, 'phase.finished', end, { completedUnits: 100, outputBytes: 1_048_576 }),
+    agent(9, 'resource.summary', end + 2, {
+      ...summary,
       cpuMillis: 412_000,
       peakMemoryBytes: c.variant === 'oom' ? 4294967296 : 1_932_735_283,
-      peakPids: 58,
       outputBytes: c.variant === 'output-full' ? 2147483648 : 1_048_576,
-      enforcedControls: ['cpu', 'memory', 'pids'],
-      source: 'docker-stats',
       lastSampleAt: at(end + 1),
       samples: 118,
       missedSamples: 0,
       reason: null,
     }),
-    agent(9, 'runtime.exited', end + 3, {
+    agent(10, 'runtime.exited', end + 3, {
       exitCode: c.variant === 'passed' ? 0 : 137,
       oomKilled: c.variant === 'oom',
       observedAt: at(end + 3),
