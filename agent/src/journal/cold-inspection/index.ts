@@ -7,7 +7,11 @@ const named = [
   ['journal_admission_queue', 'SELECT 1 FROM admission_queue WHERE pending!=0 LIMIT 1'],
   [
     'journal_attempts',
-    `SELECT 1 FROM accepted_attempts a WHERE a.state!='exited' AND NOT(a.state='offered' AND EXISTS(
+    // An output absence closure is final and freezes the attempt row, so a never-started or
+    // refused attempt it closed stays 'admitted'/'offered' forever without being live work.
+    `SELECT 1 FROM accepted_attempts a WHERE a.state!='exited'
+    AND NOT EXISTS(SELECT 1 FROM output_absence_closures c WHERE c.attempt_id=a.attempt_id)
+    AND NOT(a.state='offered' AND EXISTS(
     SELECT 1 FROM admission_queue q WHERE q.attempt_id=a.attempt_id AND q.pending=0 AND json_extract(q.decision_json,'$.kind')='reject')) LIMIT 1`,
   ],
   [

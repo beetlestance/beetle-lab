@@ -11,8 +11,8 @@ charges. ACK/prune releases event bytes only. Native free disk is independent.
 
 Migration 011 preserves bounded original scheduling records and active/released
 ownership. Unsafe identity/staging/totals/debt fail upgrade atomically; never enlarge
-quotas or infer absent bytes. Admission reads scalar counters,64 active and100 queue
-candidates; SQL hold guards remain bounded. Startup readiness is process-local.
+quotas or infer absent bytes. Admission reads scalar counters,64 active and100 queue candidates;
+SQL hold guards stay bounded; readiness is process-local; cold inspection: absence-closed = terminal.
 
 Contract: [disk retention](../../../docs/system/contracts/outputs-collection.md#storage-accounting).
 Scoped proof: `vitest run agent/test/disk-retention agent/test/admission --maxWorkers=1`.

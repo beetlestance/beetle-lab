@@ -46,7 +46,7 @@ upgrade_blocked engine_containers,runs
 | `runs`, `executions`, `dispatch_outbox`              | A run has not ended. Start the services, wait for it or cancel it                                         |
 | `exports`                                            | An export has not ended. Wait for it or cancel it                                                         |
 | `output_deletions`, `output_sources`, `output_slots` | Run output is still being collected or deleted. Start the services and let it settle                      |
-| `attempt_ownership`, names starting `journal_`       | The agent still holds work. Start the services and let it settle                                          |
+| `attempt_ownership`, names starting `journal_`       | The agent still holds work. Start the services and let it settle. An attempt the agent closed without starting does not block |
 | `engine_containers`, `agent_container`               | A container is still running. Stop the services and wait for engine containers to exit                    |
 | `docker_daemon`                                      | This is not the Docker daemon the installation was set up on                                              |
 

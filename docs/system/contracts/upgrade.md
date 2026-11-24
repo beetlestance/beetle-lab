@@ -17,7 +17,8 @@ host command; normal startup never re-pins. Default action is `prepare`.
   (created-but-not-started is allowed); metadata schema 29 to current and Journal schema 26 to
   current, with no nonterminal runs, exports, executions, dispatch outbox rows, output
   deletions, output sources or slots, attempt ownership, Journal reservations, admission
-  queue, attempts, delivery or staging. Unfinished input uploads, publications and deletions
+  queue, attempts, delivery or staging. An attempt with an output absence closure is terminal
+  even though the closure freezes it before `exited` (a never-started or refused attempt). Unfinished input uploads, publications and deletions
   are not blockers: no process owns them while the services are stopped, so the sealed copy
   carries their rows and bytes, and the backend's startup recovery resumes or finishes them
   as after a restart. A migration that changes `input_blobs` converts such rows. Each blocker is named:
@@ -73,5 +74,5 @@ Tests: `tools/install/test/upgrade-operation.test.ts`, `app/test/bootstrap/upgra
 | `tools/install/upgrade/` | `3841500b3847` |
 | `tools/install/src/selection.ts` | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts` | `1c42b48f2278` |
-| `agent/src/journal/cold-inspection/` | `5a89d6d464a1` |
+| `agent/src/journal/cold-inspection/` | `b2d2ead5196b` |
 | `app/src/adapters/outbound/sqlite/cold-inspection/` | `a17c6c4b650a` |
