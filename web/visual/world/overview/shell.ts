@@ -21,7 +21,7 @@ export const serverError = (): Json => ({
 /** k6 installed, every other engine planned. */
 export function engineCatalogue(): Obj {
   const base = fixture<{ engines: Obj[] }>('engine-catalogue');
-  const planned = ['unit-tests', 'integration-tests', 'lint', 'formatting', 'mutation-testing'];
+  const planned = ['unit-tests', 'integration-tests', 'snapshot-testing', 'lint', 'formatting', 'mutation-testing'];
   return {
     ...base,
     generatedAt: NOW,

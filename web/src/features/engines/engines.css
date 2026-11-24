@@ -15,8 +15,8 @@
   margin-bottom: var(--s-32);
 }
 .engines-page h2 {
-  font-size: var(--fs-md);
-  color: var(--mute);
+  font-size: var(--fs-xl);
+  color: var(--ink);
   font-weight: 500;
   margin-bottom: var(--s-16);
 }
@@ -69,12 +69,14 @@
 .engines-section {
   margin-bottom: var(--s-32);
 }
+/* A section title with its note directly beneath it. */
 .engines-section-head {
-  display: flex;
-  gap: var(--s-12);
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  display: grid;
+  gap: var(--s-4);
+  margin-bottom: var(--s-16);
+}
+.engines-section-head h2 {
+  margin-bottom: 0;
 }
 .engines-section-head p,
 .engine-sample-caption,

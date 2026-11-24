@@ -13,6 +13,7 @@ const engines = [
     name: 'Integration tests',
     text: 'Tests against real dependencies started from a compose file.',
   },
+  { id: 'snapshot', name: 'Snapshot testing', text: 'Jest, Vitest or syrupy compare output with approved snapshots.' },
   { id: 'lint', name: 'Lint checks', text: 'ESLint, Ruff or golangci-lint on a revision of the code.' },
   { id: 'format', name: 'Formatting', text: 'Prettier, Black or gofmt in check mode.' },
   {

@@ -7,7 +7,7 @@
       "type": "object",
       "description": "One engine. installed engines list the profiles the agent pins, with the image facts it reported at start; planned engines have no profiles and cannot run.",
       "properties": {
-        "id": { "enum": ["k6", "unit-tests", "integration-tests", "lint", "formatting", "mutation-testing"] },
+        "id": { "enum": ["k6", "unit-tests", "integration-tests", "snapshot-testing", "lint", "formatting", "mutation-testing"] },
         "availability": { "enum": ["installed", "planned"] },
         "state": { "enum": ["ready", "unavailable", "unknown", "disabled", "planned"] },
         "profiles": {

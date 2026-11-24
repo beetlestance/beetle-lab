@@ -46,12 +46,9 @@ export function engineCatalogue(status: InstallationStatus = installationStatus(
     generatedAt: status.generatedAt,
     engines: [
       { id: 'k6', availability: 'installed', state: 'ready', profiles: status.engines },
-      ...(['unit-tests', 'integration-tests', 'lint', 'formatting', 'mutation-testing'] as const).map((id) => ({
-        id,
-        availability: 'planned' as const,
-        state: 'planned' as const,
-        profiles: [],
-      })),
+      ...(
+        ['unit-tests', 'integration-tests', 'snapshot-testing', 'lint', 'formatting', 'mutation-testing'] as const
+      ).map((id) => ({ id, availability: 'planned' as const, state: 'planned' as const, profiles: [] })),
     ],
   };
 }

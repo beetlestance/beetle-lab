@@ -3,7 +3,14 @@ import { validateApi } from '@beetle/contracts/api';
 import { requireRule } from '../../domain/namespaces/index.js';
 
 /** Product catalogue: engines that plug into suites, runs and results, in display order. */
-export const PLANNED_ENGINES = ['unit-tests', 'integration-tests', 'lint', 'formatting', 'mutation-testing'] as const;
+export const PLANNED_ENGINES = [
+  'unit-tests',
+  'integration-tests',
+  'snapshot-testing',
+  'lint',
+  'formatting',
+  'mutation-testing',
+] as const;
 
 function installedState(agent: InstallationStatus['agent']['state']): EngineCatalogue['engines'][number]['state'] {
   if (agent === 'ready' || agent === 'disabled' || agent === 'unknown') return agent;

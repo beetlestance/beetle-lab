@@ -59,8 +59,9 @@ it('labels planned engines and their sample bars as samples', async () => {
   const api = client(json(installationStatus()));
   mount(api.client, routes.engines);
   const planned = (await screen.findByRole('heading', { name: 'Planned' })).closest('section')!;
-  expect(within(planned).getAllByText('Planned')).toHaveLength(6);
+  expect(within(planned).getAllByText('Planned')).toHaveLength(7);
   expect(within(planned).getByRole('heading', { name: 'Mutation testing' })).toBeVisible();
+  expect(within(planned).getByRole('heading', { name: 'Snapshot testing' })).toBeVisible();
   expect(within(planned).getByText('The bar on each card is a sample of what its runs would report.')).toBeVisible();
 });
 

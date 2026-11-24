@@ -37,6 +37,15 @@ const planned: readonly Planned[] = [
     sample: 'Sample: 58 passed, 2 skipped',
   },
   {
+    id: 'snapshot-testing',
+    name: 'Snapshot testing',
+    runs: 'Jest, Vitest or syrupy compare output with approved snapshots.',
+    passOrFail: 'Every snapshot matches, and none is left obsolete.',
+    resultShows: 'Changed snapshots with their diff, new and obsolete ones.',
+    bar: [1180 / 1200, 6 / 1200, 14 / 1200],
+    sample: 'Sample: 1,180 matched, 6 changed, 14 new',
+  },
+  {
     id: 'lint',
     name: 'Lint checks',
     runs: 'ESLint, Ruff or golangci-lint on a revision of the code.',

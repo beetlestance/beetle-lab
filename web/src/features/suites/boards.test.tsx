@@ -102,7 +102,7 @@ describe('Suites board', () => {
     mount(testClient(handler()).client, routes.suites(ids.a, ids.workspace));
     fireEvent.click(await screen.findByRole('button', { name: 'New suite' }));
     const dialog = screen.getByRole('dialog', { name: 'What should this suite run?' });
-    expect(within(dialog).getAllByText('Planned')).toHaveLength(5);
+    expect(within(dialog).getAllByText('Planned')).toHaveLength(6);
     expect(within(dialog).getAllByRole('button')).toHaveLength(2);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Not now' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
