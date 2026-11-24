@@ -7,6 +7,15 @@ import { deferred, ids, input, json, mount, page, receipt, testClient, workspace
 
 afterEach(cleanup);
 
+// The departed scope keeps no observer; whatever stays cached for a quick return (until
+// the shell's organization departure removes it) never holds a late reply.
+function departed(view: ReturnType<typeof mount>, late: string) {
+  const left = view.cache.getQueryCache().findAll({ queryKey: queryKeys.inputs(ids.a, ids.workspace) });
+  expect(left.every((query) => query.getObserversCount() === 0)).toBe(true);
+  expect(left.some((query) => JSON.stringify(query.state.data ?? null).includes(late))).toBe(false);
+  return left;
+}
+
 it('aborts a departed list, resets pagination and never caches or paints its held late reply', async () => {
   const late = deferred<Response>();
   const bInput = input({ scope: { ...input().scope, organizationId: ids.b }, name: 'Dataset B' });
@@ -19,7 +28,7 @@ it('aborts a departed list, resets pagination and never caches or paints its hel
   expect(api.records[0]?.signal?.aborted).toBe(true);
   await act(async () => late.resolve(page([input({ name: 'Late A dataset' })])));
   expect(screen.queryByText('Late A dataset')).not.toBeInTheDocument();
-  expect(view.cache.getQueryCache().findAll({ queryKey: queryKeys.inputs(ids.a, ids.workspace) })).toHaveLength(0);
+  expect(departed(view, 'Late A dataset').every((query) => query.state.data === undefined)).toBe(true);
   expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
   expect(api.records).toHaveLength(2);
 });
@@ -44,7 +53,7 @@ it('retires a held status read and cannot paint it over a new scope with the sam
   await act(async () => late.resolve(json(input({ name: 'Late A status' }))));
   expect(screen.queryByText('Late A status')).not.toBeInTheDocument();
   expect(within(status).getByText('12')).toBeVisible();
-  expect(view.cache.getQueryCache().findAll({ queryKey: queryKeys.inputs(ids.a, ids.workspace) })).toHaveLength(0);
+  departed(view, 'Late A status');
 });
 
 it('aborts scoped deletion on departure and ignores its late accepted receipt', async () => {
@@ -69,5 +78,5 @@ it('aborts scoped deletion on departure and ignores its late accepted receipt', 
   await act(async () => late.resolve(receipt(deletion?.body)));
   expect(screen.queryByText(/Deletion accepted/)).not.toBeInTheDocument();
   expect(api.records).toHaveLength(readsBefore);
-  expect(view.cache.getQueryCache().findAll({ queryKey: queryKeys.inputs(ids.a, ids.workspace) })).toHaveLength(0);
+  departed(view, 'Deletion accepted');
 });

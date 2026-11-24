@@ -5,6 +5,8 @@ import { routes } from '../routes.js';
 import { useSessionAccess } from '../session.js';
 import { SettingsScopeContext, useSettingsScope } from '../settings-scope.js';
 import { badgeScope, navItems, shellScope } from '../navigation.js';
+import type { ShellScope } from '../navigation.js';
+import { useNavMemory, useRememberLocation } from '../nav-memory.js';
 import { Badge, Status } from '../../components/Badge.js';
 import { ThemeSwitch } from '../../components/ThemeSwitch.js';
 import { BeetleMark } from './BeetleMark.js';
@@ -24,6 +26,7 @@ export type AppShellProps = {
 export function AppShell({ children, onSearch }: AppShellProps) {
   const { pathname } = useLocation();
   const settingsScope = useSettingsScope(pathname);
+  useRememberLocation(settingsScope);
   const { readOnly, signOut } = useSessionAccess();
   const { menuOpen, menuButton, setMenuOpen } = usePhoneMenu(pathname);
   return (
@@ -48,7 +51,7 @@ export function AppShell({ children, onSearch }: AppShellProps) {
           {menuOpen ? 'Close' : 'Menu'}
         </button>
         <div className="shell-menu" id="shell-menu">
-          <ShellNav pathname={pathname} onNavigate={() => setMenuOpen(false)} />
+          <ShellNav pathname={pathname} remembered={settingsScope} onNavigate={() => setMenuOpen(false)} />
           <div className="shell-tools">
             {readOnly && (
               <Badge tone="history">
@@ -121,11 +124,21 @@ function usePhoneMenu(pathname: string) {
   return { menuOpen, menuButton, setMenuOpen };
 }
 
-function ShellNav({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
+/** Each item returns to the last location visited inside it; the current item to its root. */
+function ShellNav({
+  pathname,
+  remembered,
+  onNavigate,
+}: {
+  pathname: string;
+  remembered: ShellScope;
+  onNavigate: () => void;
+}) {
+  const { recall } = useNavMemory();
   return (
     <nav aria-label="Main navigation" className="shell-nav">
       <ul role="list">
-        {navItems(pathname).map((item) => (
+        {navItems(pathname, recall, remembered).map((item) => (
           <li key={item.key}>
             <Link
               to={item.to}

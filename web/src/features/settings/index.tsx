@@ -28,7 +28,10 @@ import { SettingsScopeChooser, useSettingsChoice } from './ScopeChooser.js';
 import { ScopeTabs, useScopeName } from './ScopeTabs.js';
 import { useDraft, useSave } from './useSave.js';
 import type { SavePhase } from './useSave.js';
+import { initialView, settingsPresentation } from './presentation.js';
+import type { SettingsView as View } from './presentation.js';
 import './settings.css';
+export { SettingsFrame } from './Frame.js';
 
 function settingsKey(scope: SettingsScope): readonly string[] {
   if (scope.kind === 'installation') return queryKeys.installationSettings;
@@ -36,12 +39,17 @@ function settingsKey(scope: SettingsScope): readonly string[] {
   return queryKeys.workspaceSettings(scope.organizationId, scope.workspaceId);
 }
 
-export function Settings({ scope }: { scope: SettingsScope }) {
-  if (useSettingsChoice(scope)) return <SettingsScopeChooser />;
-  return <SettingsQuery scope={scope} />;
+/**
+ * One settings level. `framed` levels (installation, organization) render inside
+ * SettingsFrame, which owns their heading and level tabs; the workspace level renders
+ * its own h2 heading and tabs inside the workspace frame.
+ */
+export function Settings({ scope, framed = false }: { scope: SettingsScope; framed?: boolean }) {
+  if (useSettingsChoice(scope)) return <SettingsScopeChooser framed={framed} />;
+  return <SettingsQuery scope={scope} framed={framed} />;
 }
 
-function SettingsQuery({ scope }: { scope: SettingsScope }) {
+function SettingsQuery({ scope, framed }: { scope: SettingsScope; framed: boolean }) {
   const api = useApi();
   const client = useQueryClient();
   const key = settingsKey(scope);
@@ -50,24 +58,17 @@ function SettingsQuery({ scope }: { scope: SettingsScope }) {
   useEffect(
     () => () => {
       const queryKey: readonly string[] = JSON.parse(identity) as string[];
-      void client.cancelQueries({ queryKey, exact: true });
-      client.removeQueries({ queryKey, exact: true });
+      // Cancel an unfinished read; the level stays cached so returning shows it at once.
+      void client.cancelQueries({ queryKey, exact: true, type: 'inactive' });
     },
     [client, identity],
   );
   return (
     <QueryState query={query} loading={<LoadingState label="Loading settings…" variant="cards" rows={6} />}>
-      {(data) => <SettingsView data={data} />}
+      {(data) => <SettingsView data={data} framed={framed} />}
     </QueryState>
   );
 }
-
-const intro =
-  'Each setting is inherited from installation to organization to workspace. Set a value to override what comes from above, or inherit again. Each level saves on its own, and a run keeps the values it started with.';
-const upgradeIntro =
-  'Which release this installation runs and how to move it to the next one. Upgrades run on the host, one release at a time.';
-const capacityIntro =
-  'Capacity every run on this installation shares. A run that does not fit waits in the queue; nothing running is ever stopped to make room.';
 
 function useSettingsForm(data: SettingsData) {
   const client = useQueryClient();
@@ -114,17 +115,10 @@ function useSettingsForm(data: SettingsData) {
   return { draft, built, refusal, placed: refused.length > 0, save, rowProps, reload, discard };
 }
 
-type SettingsView = 'limits' | 'capacity' | 'upgrade';
-/** `?view=upgrade` opens Upgrade directly, as the paused-for-upgrade banner links. */
-function initialView(search: string): SettingsView {
-  const view = new URLSearchParams(search).get('view');
-  return view === 'capacity' || view === 'upgrade' ? view : 'limits';
-}
-
 function useSettingsNavigation(scope: SettingsScope) {
   const [search, updateSearch] = useSearchParams();
   const view = initialView(search.toString());
-  const setView = (next: SettingsView) => {
+  const setView = (next: View) => {
     if (next === view) return;
     const params = new URLSearchParams(search);
     if (next === 'limits') params.delete('view');
@@ -143,7 +137,7 @@ function useSettingsNavigation(scope: SettingsScope) {
   return { view, setView, workspace, batch, selectBatch };
 }
 
-function SettingsView({ data }: { data: SettingsData }) {
+function SettingsView({ data, framed }: { data: SettingsData; framed: boolean }) {
   const name = useScopeName(data.scope);
   const { view, setView, workspace, batch, selectBatch } = useSettingsNavigation(data.scope);
   const form = useSettingsForm(data);
@@ -153,11 +147,15 @@ function SettingsView({ data }: { data: SettingsData }) {
     <section className="content-section settings-page">
       {!batch && (
         <>
-          <header className="settings-header">
-            {workspace ? <h2>Settings</h2> : <h1>Settings</h1>}
-            <p>{description}</p>
-          </header>
-          <ScopeTabs scope={data.scope} />
+          {!framed && (
+            <>
+              <header className="settings-header">
+                {workspace ? <h2>Settings</h2> : <h1>Settings</h1>}
+                <p>{description}</p>
+              </header>
+              <ScopeTabs scope={data.scope} />
+            </>
+          )}
           {installation && <ViewSwitch view={view} onChange={setView} />}
           {upgrade ? <Upgrade /> : <SettingsForm data={data} name={name} capacity={!!capacity} form={form} />}
         </>
@@ -165,12 +163,6 @@ function SettingsView({ data }: { data: SettingsData }) {
       {workspace && <WorkspaceRetention scope={workspace} batch={batch} selectBatch={selectBatch} />}
     </section>
   );
-}
-
-function settingsPresentation(installation: boolean, view: SettingsView) {
-  const capacity = installation && view === 'capacity';
-  const upgrade = installation && view === 'upgrade';
-  return { capacity, upgrade, description: upgrade ? upgradeIntro : capacity ? capacityIntro : intro };
 }
 
 function SettingsForm({
@@ -233,7 +225,7 @@ function isConflict(state: SavePhase): boolean {
   return state.phase === 'failed' && state.failure.protocol?.code === 'conflict';
 }
 
-function ViewSwitch({ view, onChange }: { view: SettingsView; onChange: (view: SettingsView) => void }) {
+function ViewSwitch({ view, onChange }: { view: View; onChange: (view: View) => void }) {
   return (
     <SegmentedFilter
       label="Installation settings"

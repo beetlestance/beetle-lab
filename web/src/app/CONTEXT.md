@@ -4,30 +4,36 @@ App accepts an ApiClient and host Router; production main mounts SessionApp with
 the same-origin URL. The session feature verifies access before App mounts and
 retires its requests, cache and editor state on session transitions.
 One QueryClient per App; queryKeys owns scoped resource identities (including
-installationStatus, runQueue, runLatencyAttribution, pinned runsPage)
-and routes owns URLs. `shell/WorkspaceTabs` is the one workspace section bar (Suites, Runs, Inputs,
-Exports, Workspace settings). `routes.workspace` (and the bare workspace address, a redirect) opens
-Suites, which shows an unknown organization or workspace as not found; the workspace Overview is `routes.workspaceOverview`, has no section tabs and is the header
-Overview target in a workspace. navItems: Overview is current only on the Overview; every other
-workspace page is Workspaces. UUID validation precedes every route-scoped read. No router data loaders.
-No automatic retry, prefetch, previous-scope placeholder data, or fake API fallback.
-Each list retains one active page; inactive prior pages are removed on navigation.
-Cache GC is 60 seconds; page limit 100; cursor history 20. Scope departure removes
-its remaining queries. UUID validation uses the public API schema, including URNs.
+installationStatus, runQueue, runLatencyAttribution, pinned runsPage) and routes owns URLs.
+Frames are layout routes that stay mounted while their outlet swaps (220 ms dissolve,
+reduced motion swaps at once): `shell/WorkspaceFrame` (WorkspaceHeading + WorkspaceTabs:
+Overview, Suites, Runs, Inputs, Exports, Settings) once per workspace, and the Settings
+frame (installation and organization levels). Suspense sits inside each frame; navigations
+are transitions, so a lazy page keeps the previous one visible. Compare and the suite script
+page are outside the frame. `routes.workspace` (and the bare workspace address, a replace
+redirect) opens Suites; the frame shows an unknown organization or workspace as not found.
+Header Overview is always the organization overview and current only there; every workspace
+page, its Overview tab (`routes.workspaceOverview`) included, is Workspaces.
+Nav memory (`nav-memory.ts`, in memory per App): each header item and workspace tab returns
+to the last pathname+search visited inside it, keyed by organization/workspace; a current
+item leads to its root. Back/Forward restore scroll; a pushed new page starts at the top.
+UUID validation (public API schema, URNs included; every route param, before the frame reads)
+precedes route-scoped reads. Omitted transfer clients cannot enable transfer controls.
+No router data loaders, automatic retry, prefetch, previous-scope placeholder data or fake fallback.
+Cache: GC 60 s, staleTime 0, so a return shows cached data while it refreshes. Lists keep
+their first page; paging removes the page left. Unmounts cancel inactive reads only.
+Organization departure (entering another organization, `scope-retention.ts`) cancels and
+removes the left organization's namespace and settings queries. Page limit 100; cursor history 20.
 EditorProvider retains one draft across navigation and snapshots mutation intents.
 Unknown results allow identical replay; editing begins a new request ID.
 `/` and `/workspaces` open the remembered or first organization; with none, a first-run
 screen offers Create organization. The header switcher is the only organization list:
 20 at a time on demand, Show more, then Create organization (EditorProvider wraps the shell).
 Direct Compare resolves one scoped organization label independently of its comparison reads.
-Settings (installation, organization) lazy-loads one feature with two level tabs; a
-workspace's settings are its Settings section. The shell remembers the organization.
-Settings query keys include full scope. Page and tab changes dissolve and honor reduced motion.
+Settings query keys include full scope; a workspace's settings are its Settings section.
 Parent saves invalidate descendant effective settings; null removes scoped overrides.
 The Darkroom or Scarab skin is the only persisted browser preference; no credentials.
-SessionApp also supplies InputTransferClient through InputTransferContext. Omitted
-transfer clients in composition tests cannot produce enabled transfer controls.
-SessionContext (app/session.tsx) carries the verified session's readOnly and
-restoredBackup; SessionApp supplies them from its one session read and features use
-useSessionAccess, never getBrowserSession. App without a session prop is writable.
+SessionApp also supplies InputTransferClient through InputTransferContext; SessionContext
+(app/session.tsx) carries readOnly and restoredBackup from the one session read; features
+use useSessionAccess, never getBrowserSession. App without a session prop is writable.
 Check: npx --no-install vitest run web/src --maxWorkers=2.

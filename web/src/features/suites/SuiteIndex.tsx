@@ -14,7 +14,7 @@ import { EmptyState, LoadingState } from '../../components/States.js';
 import { Table, Td } from '../../components/Table.js';
 import { runStatus, StartRun, when } from '../suite-overview/index.js';
 import { folderLink, folderName, summaryOf, useFolders } from './folders.js';
-import { mixText, plural, searchTerm, useDebounced, WorkspaceTabs } from './listing.js';
+import { mixText, plural, searchTerm, useDebounced } from './listing.js';
 import { FolderActions, NewFolderButton } from './FolderActions.js';
 import { NewSuite } from './NewSuite.js';
 import { emptySuiteInventory, SuitesEmpty, SuitesLoading } from './SuiteStates.js';
@@ -92,17 +92,13 @@ function SuiteIndexHeader({
   const { readOnly } = useSessionAccess();
   return (
     <>
-      <header className="suites-header">
-        <p className="suites-eyebrow">Workspaces</p>
-        <h1>{workspace.name}</h1>
+      {/* The workspace frame above owns the eyebrow, the workspace name (h1) and the section tabs. */}
+      <div className="suites-toolbar">
         {!empty && (
           <p className="suites-lede">
             {page ? `${totals(page, workspace)} ` : ''}Open a folder to filter and run its suites.
           </p>
         )}
-      </header>
-      <div className="suites-toolbar">
-        <WorkspaceTabs workspace={workspace} />
         {!empty && (
           <div className="suites-actions">
             <NewFolderButton workspace={workspace} />

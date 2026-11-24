@@ -115,7 +115,9 @@ it('keeps history readable without requesting unavailable settings or capacity',
     return runRead(request);
   });
   mount(fixture.client, routes.runs(ids.a, ids.workspace)); await screen.findByRole('link', { name: new RegExp(runId) });
-  expect(fixture.records.filter(record => !record.path.includes('/suites?'))).toHaveLength(1);
+  // One history read beside suite names and the workspace frame's organization and workspace reads.
+  const frameRead = (path: string) => path.endsWith(`/organizations/${ids.a}`) || path.endsWith(`/workspaces/${ids.workspace}`);
+  expect(fixture.records.filter(record => !record.path.includes('/suites?') && !frameRead(record.path))).toHaveLength(1);
 });
 /** The switch lands on the workspace's Suites; its Runs tab is the way to the runs list. */
 function runsTab() { return within(screen.getByRole('navigation', { name: 'Workspace sections' })).getByRole('link', { name: 'Runs' }); }

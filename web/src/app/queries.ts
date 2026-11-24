@@ -69,6 +69,13 @@ export const queryKeys = {
     [...root, 'organization', org.toLowerCase(), 'workspace', id.toLowerCase(), 'folders'] as const,
 };
 
+/**
+ * Organization and workspace reads are shared by the workspace frame and the section
+ * inside it. A section mounting just after the frame's read settled reuses that answer
+ * instead of repeating it; invalidation (rename, retirement) still refetches at once.
+ */
+export const namespaceStaleTime = 30_000;
+
 export function createQueryClient() {
   return new QueryClient({
     defaultOptions: {

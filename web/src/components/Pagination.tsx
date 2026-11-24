@@ -15,9 +15,16 @@ export function usePage(queryPrefix: readonly string[]) {
     position: 1,
   });
   useEffect(() => {
-    // The newly observed page survives; prior pages cannot accumulate until GC.
+    // Paging drops pages no longer observed (a key ends with its cursor). The first page
+    // is kept so returning to the list shows it at once while it refreshes. The page just
+    // left may still be observed here; it goes on the next move, or by GC.
+    const current = state.cursor ?? '';
     const prefix = JSON.parse(prefixIdentity) as string[];
-    client.removeQueries({ queryKey: prefix, type: 'inactive' });
+    client.removeQueries({
+      queryKey: prefix,
+      type: 'inactive',
+      predicate: (query) => query.queryKey.at(-1) !== '' && query.queryKey.at(-1) !== current,
+    });
   }, [client, prefixIdentity, state.cursor]);
   return {
     query: { limit: 100, ...(state.cursor ? { cursor: state.cursor } : {}) },

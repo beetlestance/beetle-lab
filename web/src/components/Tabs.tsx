@@ -105,7 +105,14 @@ export function TabPanel({ idBase, id, children }: { idBase: string; id: string;
   );
 }
 
-export type NavTabItem = { to: string; label: ReactNode; current: boolean; count?: ReactNode | undefined };
+export type NavTabItem = {
+  /** Stable identity when `to` changes with remembered locations. */
+  key?: string | undefined;
+  to: string;
+  label: ReactNode;
+  current: boolean;
+  count?: ReactNode | undefined;
+};
 
 /** Tabs that navigate (for example a workspace's Suites, Runs, Inputs, Settings). */
 export function NavTabs({
@@ -121,7 +128,7 @@ export function NavTabs({
     <nav aria-label={label}>
       <ul className={size === 'sm' ? 'tabs tabs-sm' : 'tabs'} role="list">
         {items.map((item) => (
-          <li key={item.to}>
+          <li key={item.key ?? item.to}>
             <Link className="tab" to={item.to} aria-current={item.current ? 'page' : undefined}>
               {item.label}
               {item.count !== undefined && (

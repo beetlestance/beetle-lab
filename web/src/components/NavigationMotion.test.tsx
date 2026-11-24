@@ -2,7 +2,8 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import type { ReactNode } from 'react';
 import { PageTransition } from './NavigationMotion.js';
 
 const timing = vi.hoisted(() => ({ value: { duration: 220, easing: 'ease-out' } as KeyframeAnimationOptions | null }));
@@ -41,10 +42,13 @@ afterEach(() => {
   delete (HTMLElement.prototype as { offsetParent?: unknown }).offsetParent;
 });
 
+function PathTransition({ children }: { children: ReactNode }) {
+  return <PageTransition motionKey={useLocation().pathname}>{children}</PageTransition>;
+}
 function pages() {
   return render(
     <MemoryRouter initialEntries={['/a']}>
-      <PageTransition>
+      <PathTransition>
         <Routes>
           <Route
             path="/a"
@@ -58,7 +62,7 @@ function pages() {
           />
           <Route path="/b" element={<h1>Page B</h1>} />
         </Routes>
-      </PageTransition>
+      </PathTransition>
     </MemoryRouter>,
   );
 }

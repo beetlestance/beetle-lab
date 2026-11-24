@@ -50,7 +50,7 @@ it('presents list failure without retry loops and explicitly retries into an emp
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
 
-it('retains only the current page and bounds cursor history at twenty pages', async () => {
+it('retains only the first, previous and current pages and bounds cursor history at twenty pages', async () => {
   const api = testClient(request => {
     const cursor = new URL('http://localhost' + request.path).searchParams.get('cursor');
     const number = cursor ? Number(cursor.slice(1)) : 0;
@@ -61,7 +61,9 @@ it('retains only the current page and bounds cursor history at twenty pages', as
   for (let index = 1; index <= 22; index++) {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     await screen.findByText(`Page ${index}`);
-    await waitFor(() => expect(cache.getQueryCache().findAll({ queryKey: [...queryKeys.inputs(ids.a, ids.workspace), 'pages'] })).toHaveLength(1));
+    // The first page stays cached for a quick return to the section; the page just left
+    // goes on the next move, so at most three pages are ever held.
+    await waitFor(() => expect(cache.getQueryCache().findAll({ queryKey: [...queryKeys.inputs(ids.a, ids.workspace), 'pages'] })).toHaveLength(Math.min(index + 1, 3)));
   }
   for (let index = 21; index >= 2; index--) {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));

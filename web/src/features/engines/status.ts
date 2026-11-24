@@ -4,7 +4,8 @@ import type { InstallationStatus } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 
-/** Installation status (035), one read per mount; unmount cancels and removes it. No polling. */
+/** Installation status (035), one read per mount (a return shows the cached reply while it refreshes); unmount
+ * cancels an unfinished read. No polling. */
 export function useInstallationStatus() {
   const api = useApi();
   const client = useQueryClient();
@@ -14,15 +15,14 @@ export function useInstallationStatus() {
   });
   useEffect(
     () => () => {
-      void client.cancelQueries({ queryKey: queryKeys.installationStatus, exact: true });
-      client.removeQueries({ queryKey: queryKeys.installationStatus, exact: true });
+      void client.cancelQueries({ queryKey: queryKeys.installationStatus, exact: true, type: 'inactive' });
     },
     [client],
   );
   return query;
 }
 
-/** Engine catalogue (`listEngines`), one read per mount; unmount cancels and removes it. */
+/** Engine catalogue (`listEngines`), one read per mount; unmount cancels an unfinished read. */
 export function useEngineCatalogue() {
   const api = useApi();
   const client = useQueryClient();
@@ -32,8 +32,7 @@ export function useEngineCatalogue() {
   });
   useEffect(
     () => () => {
-      void client.cancelQueries({ queryKey: queryKeys.engineCatalogue, exact: true });
-      client.removeQueries({ queryKey: queryKeys.engineCatalogue, exact: true });
+      void client.cancelQueries({ queryKey: queryKeys.engineCatalogue, exact: true, type: 'inactive' });
     },
     [client],
   );

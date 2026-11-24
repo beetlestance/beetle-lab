@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
 import { animationTiming } from './motion.js';
 
 /**
@@ -73,8 +72,11 @@ export function useNavigationMotion(key: string) {
   return element;
 }
 
-export function PageTransition({ children }: { children: ReactNode }) {
-  const { pathname, search } = useLocation();
-  const motion = useNavigationMotion(pathname.endsWith('/settings') ? pathname + search : pathname);
+/**
+ * Dissolves its children when `motionKey` changes. A frame passes the key of the surface it
+ * swaps (the workspace frame passes the section path), so its own heading and tabs stay still.
+ */
+export function PageTransition({ motionKey, children }: { motionKey: string; children: ReactNode }) {
+  const motion = useNavigationMotion(motionKey);
   return <div ref={motion}>{children}</div>;
 }

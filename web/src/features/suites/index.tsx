@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { ApiFailure, useApi, readResult } from '../../app/api.js';
-import { queryKeys } from '../../app/queries.js';
+import { namespaceStaleTime, queryKeys } from '../../app/queries.js';
 import { useWorkspaceSnapshot } from '../../app/overview.js';
 import { useSessionAccess } from '../../app/session.js';
 import { routes, validId } from '../../app/routes.js';
@@ -35,22 +35,21 @@ export function Suites({
   const key = queryKeys.workspace(organizationId, workspaceId);
   const organization = useQuery({
     queryKey: queryKeys.organization(organizationId),
+    staleTime: namespaceStaleTime,
     queryFn: ({ signal }) => readResult(api.getOrganization({ params: { organizationId }, signal })),
   });
   const workspace = useQuery({
     queryKey: key,
+    staleTime: namespaceStaleTime,
     enabled: organization.data !== undefined,
     queryFn: ({ signal }) => readResult(api.getWorkspace({ params, signal })),
   });
   const { readOnly } = useSessionAccess();
   useWorkspaceSnapshot(organizationId, workspaceId, !readOnly && workspace.isSuccess && organization.isSuccess);
+  // Leaving cancels this page's unfinished reads; the cache stays for a quick return and
+  // organization departure (the shell's scope retention) removes it.
   useEffect(
-    () => () => {
-      void client.cancelQueries({ queryKey: key });
-      client.removeQueries({ queryKey: key });
-      void client.cancelQueries({ queryKey: queryKeys.organization(organizationId) });
-      client.removeQueries({ queryKey: queryKeys.organization(organizationId) });
-    },
+    () => () => void client.cancelQueries({ queryKey: key, type: 'inactive' }),
     [client, organizationId, workspaceId],
   );
   const folders = search.getAll('folder');

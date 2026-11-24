@@ -56,8 +56,7 @@ function useInstallationSettings() {
   });
   useEffect(
     () => () => {
-      void client.cancelQueries({ queryKey: key, exact: true });
-      client.removeQueries({ queryKey: key, exact: true });
+      void client.cancelQueries({ queryKey: key, exact: true, type: 'inactive' });
     },
     [client, key],
   );

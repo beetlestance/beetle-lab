@@ -9,8 +9,8 @@ unconverted features; new code uses the new tokens. Optional props accept undefi
 - TextInput, Select, Checkbox: label, hideLabel, hint, error (aria-invalid plus
   described-by). Select adds loading (disabled, aria-busy) and placeholder.
 - Tabs: label, items {id,label,count,disabled}, selected, onSelect, idBase, size;
-  arrows, Home, End; TabPanel {idBase,id}. NavTabs: link tabs, items {to,label,current,count}.
-  TabPanel/PageTransition: 220 ms two-surface dissolve; reduced motion swaps at once.
+  arrows, Home, End; TabPanel {idBase,id}. NavTabs: link tabs, items {key,to,label,current,count}.
+  TabPanel/PageTransition {motionKey}: 220 ms two-surface dissolve; reduced motion swaps at once.
 - SegmentedFilter: label, options {value,label,count,disabled}, value, onChange.
   Radiogroup; a missing count is omitted, never shown as zero.
 - Badge tone neutral|strong|amber|pass|fail|history; Status tone

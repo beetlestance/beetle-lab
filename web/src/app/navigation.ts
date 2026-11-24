@@ -4,8 +4,22 @@ import { routes, validId } from './routes.js';
 export type ShellScope = { organizationId?: string; workspaceId?: string };
 export type NavKey = 'overview' | 'workspaces' | 'engines' | 'settings' | 'docs';
 export type NavItem = { key: NavKey; label: string; to: string; current: boolean };
+export type WorkspaceSection = 'overview' | 'suites' | 'runs' | 'inputs' | 'exports' | 'settings';
+/** The last location (pathname + search) remembered under a key, if any. */
+export type Recall = (key: string) => string | undefined;
 
 const scopePattern = /^\/organizations\/([^/]+)(?:\/workspaces\/([^/]+))?/;
+const sectionPattern = /^\/organizations\/[^/]+\/workspaces\/[^/]+\/([^/]+)(\/[^/]+)?$/;
+const detailSections = new Set<WorkspaceSection>(['suites', 'runs', 'inputs']);
+const remembered = new Set<NavKey>(['overview', 'workspaces', 'engines', 'settings']);
+export const workspaceSections: readonly WorkspaceSection[] = [
+  'overview',
+  'suites',
+  'runs',
+  'inputs',
+  'exports',
+  'settings',
+];
 
 function decoded(segment: string | undefined) {
   if (segment === undefined) return undefined;
@@ -30,43 +44,127 @@ function trimmed(pathname: string) {
   return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
 }
 
-function overviewTarget({ organizationId, workspaceId }: ShellScope) {
-  if (organizationId && workspaceId) return routes.workspaceOverview(organizationId, workspaceId);
-  if (organizationId) return routes.organization(organizationId);
-  return routes.organizations;
+/**
+ * The workspace section a path belongs to: the section's list and its detail pages
+ * (a run, a suite, an input). Compare and the suite script page sit outside the
+ * workspace frame and belong to no section.
+ */
+export function workspaceSection(pathname: string): WorkspaceSection | undefined {
+  const path = trimmed(pathname);
+  if (!shellScope(path).workspaceId) return undefined;
+  const [, section, detail] = sectionPattern.exec(path) ?? [];
+  const known = workspaceSections.find((candidate) => candidate === section);
+  if (!known || detail === undefined) return known;
+  return detailSections.has(known) && detail !== '/compare' ? known : undefined;
 }
 
-function workspacesTarget({ organizationId }: ShellScope) {
-  return organizationId ? routes.organizationWorkspaces(organizationId) : routes.workspaces;
+/** The root address of one workspace section, where its tab leads when it is current. */
+export function sectionRoot(organizationId: string, workspaceId: string, section: WorkspaceSection): string {
+  if (section === 'overview') return routes.workspaceOverview(organizationId, workspaceId);
+  if (section === 'settings') return routes.workspaceSettings(organizationId, workspaceId);
+  return routes[section](organizationId, workspaceId);
 }
 
-function settingsTarget({ organizationId }: ShellScope) {
-  if (organizationId) return routes.organizationSettings(organizationId);
-  return routes.settings;
+/** Memory keys carry the scope, so a remembered location never leads into another scope. */
+export function headerMemoryKey(key: NavKey, organizationId: string | undefined) {
+  return key === 'engines' ? 'header:engines' : `header:${key}:${organizationId?.toLowerCase() ?? ''}`;
+}
+export function sectionMemoryKey(organizationId: string, workspaceId: string, section: WorkspaceSection) {
+  return `section:${organizationId.toLowerCase()}:${workspaceId.toLowerCase()}:${section}`;
+}
+
+function rootTargets(scope: ShellScope): Record<NavKey, string> {
+  const { organizationId } = scope;
+  return {
+    overview: organizationId ? routes.organization(organizationId) : routes.organizations,
+    workspaces: organizationId ? routes.organizationWorkspaces(organizationId) : routes.workspaces,
+    engines: routes.engines,
+    settings: organizationId ? routes.organizationSettings(organizationId) : routes.settings,
+    docs: routes.docs,
+  };
+}
+
+/** Which header item a path belongs to; undefined for unknown addresses. */
+export function currentNavKey(pathname: string): NavKey | undefined {
+  const path = trimmed(pathname);
+  const { organizationId, workspaceId } = shellScope(path);
+  // Every workspace page, its Overview tab and its Settings section included, is Workspaces.
+  if (workspaceId) return 'workspaces';
+  const exact = new Map<string, NavKey>([
+    [routes.organizations, 'overview'],
+    [routes.workspaces, 'workspaces'],
+    [routes.engines, 'engines'],
+    [routes.settings, 'settings'],
+    [routes.reference, 'docs'],
+  ]);
+  if (organizationId) {
+    exact.set(routes.organization(organizationId), 'overview');
+    exact.set(routes.organizationWorkspaces(organizationId), 'workspaces');
+    exact.set(routes.organizationSettings(organizationId), 'settings');
+  }
+  return exact.get(path);
 }
 
 /**
- * Header navigation, scoped to the current organisation and workspace. Overview is
- * the current scope's overview and is current only there; Workspaces is current on
- * every other workspace page (suites, runs, run pages, inputs, exports, settings,
- * compare); Settings is the installation or organization level.
+ * Header navigation. Overview is always the organization overview; Workspaces is
+ * current on the workspace list and on every workspace page (its Overview tab, suites,
+ * runs, inputs, exports, settings, compare); Settings is the installation or
+ * organization level. A current item leads to its root; any other item leads to the
+ * last location remembered inside it for the scope (`recall`), else to its root.
+ * `remembered` is the shell's remembered organization, used on pages outside one.
  */
-export function navItems(pathname: string): NavItem[] {
-  const path = trimmed(pathname);
-  const scope = shellScope(path);
-  const overview = overviewTarget(scope);
-  const workspaces = workspacesTarget(scope);
-  const onOverview = path === overview;
-  // A workspace's settings are one of its sections, so they belong to Workspaces.
-  const workspacePage = !onOverview && /^\/organizations\/[^/]+\/workspaces\/[^/]+(\/|$)/.test(path);
-  const settings = !workspacePage && (path.endsWith('/settings') || path === routes.settings);
-  return [
-    { key: 'overview', label: 'Overview', to: overview, current: onOverview },
-    { key: 'workspaces', label: 'Workspaces', to: workspaces, current: path === workspaces || workspacePage },
-    { key: 'engines', label: 'Engines', to: routes.engines, current: path === routes.engines },
-    { key: 'settings', label: 'Settings', to: settingsTarget(scope), current: settings },
-    { key: 'docs', label: 'Docs', to: routes.docs, current: path === routes.reference },
+export function navItems(pathname: string, recall: Recall = () => undefined, rememberedScope: ShellScope = {}) {
+  const scope = shellScope(trimmed(pathname));
+  const organizationId = scope.organizationId ?? rememberedScope.organizationId;
+  const roots = rootTargets(organizationId ? { organizationId } : {});
+  const current = currentNavKey(pathname);
+  const labels: [NavKey, string][] = [
+    ['overview', 'Overview'],
+    ['workspaces', 'Workspaces'],
+    ['engines', 'Engines'],
+    ['settings', 'Settings'],
+    ['docs', 'Docs'],
   ];
+  return labels.map(([key, label]): NavItem => {
+    const memory = remembered.has(key) && key !== current ? recall(headerMemoryKey(key, organizationId)) : undefined;
+    return { key, label, to: memory ?? roots[key], current: key === current };
+  });
+}
+
+/**
+ * The memory keys under which a location is remembered: its header item (scoped to the
+ * path's organization, or the remembered one on pages outside an organization) and,
+ * inside a workspace, its section.
+ */
+export function navMemoryKeys(pathname: string, rememberedScope: ShellScope = {}): string[] {
+  const path = trimmed(pathname);
+  const key = rememberedKey(path);
+  if (!key) return [];
+  const { organizationId, workspaceId } = shellScope(path);
+  const keys = [headerMemoryKey(key, organizationId ?? rememberedScope.organizationId)];
+  const section = workspaceSection(path);
+  if (section && organizationId && workspaceId) keys.push(sectionMemoryKey(organizationId, workspaceId, section));
+  return keys;
+}
+
+/** `/` and `/workspaces` only redirect to the remembered organization: nothing to remember there. */
+function rememberedKey(path: string): NavKey | undefined {
+  const key = currentNavKey(path);
+  if (!key || !remembered.has(key)) return undefined;
+  return shellScope(path).organizationId || key === 'engines' || key === 'settings' ? key : undefined;
+}
+
+/**
+ * The identity of the surface the shell swaps: one per workspace frame (its sections
+ * swap inside it), one for the Settings frame (installation and organization levels),
+ * otherwise the page path.
+ */
+export function surfaceKey(pathname: string): string {
+  const path = trimmed(pathname);
+  const frame = /^\/organizations\/[^/]+\/workspaces\/[^/]+/.exec(path)?.[0];
+  if (frame && (path === frame || workspaceSection(path) !== undefined)) return frame;
+  if (path === routes.settings || /^\/organizations\/[^/]+\/settings$/.test(path)) return 'settings';
+  return path;
 }
 
 const badgeRoutes = [

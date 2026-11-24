@@ -15,7 +15,7 @@ import { SegmentedFilter } from '../../components/SegmentedFilter.js';
 import { LoadingState } from '../../components/States.js';
 import { groupText, StartRun } from '../suite-overview/index.js';
 import { childrenOf, findFolder, folderLink, folderName, summaryOf, useFolders } from './folders.js';
-import { plural, searchTerm, useDebounced, WorkspaceTabs } from './listing.js';
+import { plural, searchTerm, useDebounced } from './listing.js';
 import { FolderActions, NewFolderButton } from './FolderActions.js';
 import { NewSuite } from './NewSuite.js';
 import { SuiteTable } from './SuiteTable.js';
@@ -58,7 +58,6 @@ export function FolderView({ workspace, folderId }: { workspace: Workspace; fold
             </nav>
             <FolderHeading name={name} summary={summary} empty={empty} />
             <div className="suites-toolbar">
-              <WorkspaceTabs workspace={workspace} />
               <div className="suites-actions">
                 <NewFolderButton workspace={workspace} parentFolderId={folderId} />
                 <FolderActions workspace={workspace} folder={folder} />

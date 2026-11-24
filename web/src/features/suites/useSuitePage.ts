@@ -4,8 +4,8 @@ import type { SuitePage } from '../../app/routes.js';
 
 /**
  * The suite page's tab, editor view, open request and Start run flag, read from
- * and written to the URL (routes.suitePage). Tab and dialog changes replace the
- * entry; editor view changes push one, so back and forward move between views.
+ * and written to the URL (routes.suitePage). Dialog changes replace the entry; tab
+ * and editor view changes push one (`push`), so back and forward move between them.
  */
 export function useSuitePage() {
   const [search, setSearch] = useSearchParams();

@@ -1,11 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { FolderSummary, SuiteGroup, Workspace } from '@beetle/contracts/api';
-import { WorkspaceTabs as SharedTabs } from '../../app/shell/WorkspaceTabs.js';
+import type { FolderSummary, SuiteGroup } from '@beetle/contracts/api';
 
-/** Workspace section tabs shown on the Suites boards; Suites is current. */
-export function WorkspaceTabs({ workspace }: { workspace: Workspace }) {
-  return <SharedTabs organizationId={workspace.scope.organizationId} workspaceId={workspace.id} current="suites" />;
-}
 export function useDebounced<T>(value: T, ms = 300): T {
   const [current, setCurrent] = useState(value);
   useEffect(() => {
