@@ -38,7 +38,7 @@ function OrganizationChoices() {
     queryFn: ({ signal }) => readResult(api.listOrganizations({ query: page.query, signal })),
   });
   return (
-    <div>
+    <div className="settings-choose">
       <h2>Choose an organization</h2>
       <QueryState query={query}>
         {({ items, nextCursor }) => (
@@ -71,7 +71,7 @@ function Choices({
   return (
     <>
       {items.length ? (
-        <ul>
+        <ul className="settings-choices" role="list">
           {items.map(({ id, name }) => (
             <li key={id}>
               <Link to={href(id)}>{name}</Link>

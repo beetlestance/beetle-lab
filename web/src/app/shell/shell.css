@@ -171,10 +171,6 @@
 .shell-main:focus {
   outline: none;
 }
-/* Shell-level notices (connection, upgrade) sit above the page title, never touching it. */
-.shell-main > .banner {
-  margin-bottom: var(--s-24);
-}
 
 @media (max-width: 1100px) {
   .shell-header {

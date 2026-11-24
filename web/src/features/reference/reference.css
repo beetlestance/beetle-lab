@@ -13,3 +13,7 @@
   padding-block: var(--s-2);
   cursor: pointer;
 }
+/* Downloads sit apart from the header above and the note below. */
+.reference-downloads {
+  margin-block: var(--s-16) var(--s-12);
+}

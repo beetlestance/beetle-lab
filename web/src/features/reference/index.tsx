@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { apiBinaryOperations } from '@beetle/contracts/api';
+import { buttonClass } from '../../components/Button.js';
 import { referenceDownloads } from '../../app/routes.js';
 import { filterOperations, schemaText } from './catalogue.js';
 import type { MessageName, SchemaFields } from './catalogue.js';
@@ -24,17 +25,17 @@ export function Reference() {
           <p>Explore the matching operations and schemas. Planned operations have no shipped route.</p>
         </div>
       </header>
-      <div className="button-row">
-        <a href={referenceDownloads.markdown} download="public-api.md">
+      <div className="actions reference-downloads">
+        <a className={buttonClass()} href={referenceDownloads.markdown} download="public-api.md">
           Download API reference
         </a>
-        <a href={referenceDownloads.catalogue} download="public-api.json">
+        <a className={buttonClass()} href={referenceDownloads.catalogue} download="public-api.json">
           Download schema catalogue
         </a>
-        <a href={referenceDownloads.k6} download="k6-config.json">
+        <a className={buttonClass()} href={referenceDownloads.k6} download="k6-config.json">
           Download k6 configuration schemas
         </a>
-        <a href={referenceDownloads.skill} download="SKILL.md">
+        <a className={buttonClass()} href={referenceDownloads.skill} download="SKILL.md">
           Download agent instructions
         </a>
       </div>

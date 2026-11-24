@@ -270,6 +270,11 @@ tbody tr:nth-child(even) {
   border-radius: var(--r-lg);
   background: var(--panel);
 }
+/* A banner or notice never touches what follows it (page title, crumbs, content). */
+.banner:not(:last-child),
+.notice:not(:last-child) {
+  margin-bottom: var(--s-24);
+}
 .notice p + button,
 .notice p + p {
   margin-top: var(--s-12);

@@ -21,6 +21,37 @@
 .settings-page > .segmented {
   margin-top: var(--s-32);
 }
+/* Whatever loads under the level tabs keeps the same gap as loaded content. */
+.settings-page .skeleton,
+.settings-choose {
+  margin-top: var(--s-24);
+}
+.settings-choose h2 {
+  margin: 0 0 var(--s-12);
+  font-size: var(--fs-xl);
+}
+/* The organization choice reads like the header switcher's list, not a bulleted list. */
+.settings-choices {
+  width: min(320px, 100%);
+  margin: 0;
+  padding: var(--s-8);
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+}
+.settings-choices a {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: var(--s-8) var(--s-10);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  text-decoration: none;
+}
+.settings-choices a:hover,
+.settings-choices a:focus-visible {
+  background: var(--line);
+}
 .settings-editing {
   margin: var(--s-16) 0 var(--s-32);
   color: var(--mute);
