@@ -34,3 +34,19 @@ it.each([
   render(<WarningSummary report={report} cleanExit={cleanExit} />);
   expect(screen.queryByText('No warnings. k6 exited cleanly.') !== null).toBe(expected);
 });
+
+it('does not report a clean run when k6 dropped iterations without a warning', () => {
+  const report = captureK6Warnings({ ...source, configuration: { scenarioCount: 1,
+    arrival: { executor: 'constant-arrival-rate', peakIterationsPerSecond: 30, preAllocatedVUs: 15, maxVUs: 60 } },
+    iteration: { estimate: 35, lower: 32, upper: 38, count: 1787 } });
+  render(<WarningSummary report={report} cleanExit dropped={3603} />);
+  expect(screen.getByText('k6 dropped 3,603 iterations without logging a warning.')).toBeInTheDocument();
+  expect(screen.queryByText(/k6 exited cleanly/)).not.toBeInTheDocument();
+  expect(screen.getByText(/only once it reaches maxVUs/)).toBeInTheDocument();
+  expect(screen.getByText(/Treat the estimate as a lower bound/)).toBeInTheDocument();
+});
+it('keeps the clean lead when no iterations were dropped', () => {
+  render(<WarningSummary report={captureK6Warnings(source)} cleanExit dropped={0} />);
+  expect(screen.getByText('No warnings. k6 exited cleanly.')).toBeInTheDocument();
+  expect(screen.queryByText(/lower bound/)).not.toBeInTheDocument();
+});

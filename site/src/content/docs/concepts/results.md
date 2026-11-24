@@ -64,6 +64,12 @@ the requested rate: the median iteration duration × rate × (1 + headroom). Hea
 defaults to 20 %. It needs complete coverage of the execute phase; otherwise it
 says it cannot advise.
 
+k6 logs an insufficient-VUs warning only when it reaches `maxVUs`. It also drops
+iterations below that, when it cannot start virtual users fast enough, for example
+when the load generator is short of CPU. The Warnings panel then reports the drops
+instead of a clean run, and marks the estimate as a lower bound, because a few very
+long iterations hold VUs far longer than the median suggests.
+
 ## Comparing runs
 
 Compare two to four finished runs of the same workspace:

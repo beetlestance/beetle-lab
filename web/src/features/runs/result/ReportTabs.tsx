@@ -78,6 +78,7 @@ function Diagnostics({ view, overview }: { view: ResultView; overview: RunMetric
           params={{ ...params, artifactId: warnings[0]!.artifactId }}
           artifact={warnings[0]!}
           cleanExit={execution.status === 'completed' && execution.exitCode === 0}
+          dropped={overview?.droppedIterations ?? null}
         />
       )}
       <PublishedDiagnostics params={params} artifacts={view.result.artifacts} />

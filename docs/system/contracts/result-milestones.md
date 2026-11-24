@@ -70,4 +70,4 @@ These source checks do not qualify a packaged native deployment.
 | `web/src/features/runs/timeline/Milestones.tsx` | `ba2b2f78e6f1` |
 | `web/src/features/runs/live/Extras.tsx` | `9e304d336e54` |
 | `web/src/features/runs/live/rise-position.ts` | `f258dd76cd10` |
-| `web/src/features/runs/result/ReportTabs.tsx` | `3bd9f48ed865` |
+| `web/src/features/runs/result/ReportTabs.tsx` | `05a15d9ce936` |

@@ -106,6 +106,8 @@ engine result, metric overview and the timeline's `runtime.exited` and sampled m
 peak: a memory stop states the budget and peak; every request failing with a 0 ms
 longest request reads as no response, so no check could be evaluated. While live
 figures stall, a peak within 2% of the budget or an exit record names the engine stop.
+Diagnostics passes the overview's dropped iterations to Warnings: drops with no logged
+insufficient-VUs record never read as a clean run, and VU guidance becomes a lower bound.
 
 ## Anchors
 
@@ -117,7 +119,7 @@ figures stall, a peak within 2% of the budget or an exit record names the engine
 | `web/src/features/runs/result/RunNote.tsx` | `77d15ea26068` |
 | `web/src/features/runs/result/PhoneDisclosure.tsx` | `476db0bf7a25` |
 | `web/src/features/runs/result/phone.css` | `f760b964db68` |
-| `web/src/features/runs/result/ReportTabs.tsx` | `3bd9f48ed865` |
+| `web/src/features/runs/result/ReportTabs.tsx` | `05a15d9ce936` |
 | `web/src/features/runs/result/EndpointTable.tsx` | `992cc7cfab59` |
 | `web/src/features/runs/result/overview.css` | `5d868a563f67` |
 | `web/src/features/runs/result/PhoneSummary.tsx` | `68d10e26b948` |
