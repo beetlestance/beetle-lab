@@ -1,5 +1,8 @@
 const intro =
-  'Each setting is inherited from installation to organization to workspace. Set a value to override what comes from above, or inherit again. Each level saves on its own, and a run keeps the values it started with.';
+  "Each setting is inherited from installation to organization to workspace. Set a value to override what comes from above, or inherit again. Each level saves on its own, and a run keeps the values it started with. A workspace's own values are in its Settings tab.";
+/** Inside a workspace (its Settings tab) only the workspace level is edited. */
+export const workspaceIntro =
+  'Values set here apply to this workspace only. Anything left to inherit follows the organization and installation settings.';
 const upgradeIntro =
   'Which release this installation runs and how to move it to the next one. Upgrades run on the host, one release at a time.';
 const capacityIntro =

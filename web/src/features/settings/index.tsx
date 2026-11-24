@@ -25,10 +25,10 @@ import { refusalSummary, refusedRows, refusedRowText } from './refusal.js';
 import { SettingRow } from './Row.js';
 import { ChangedElsewhere, refusedText, SaveBar, SaveFailure } from './SaveBar.js';
 import { SettingsScopeChooser, useSettingsChoice } from './ScopeChooser.js';
-import { ScopeTabs, useScopeName } from './ScopeTabs.js';
+import { useScopeName } from './ScopeTabs.js';
 import { useDraft, useSave } from './useSave.js';
 import type { SavePhase } from './useSave.js';
-import { initialView, settingsPresentation } from './presentation.js';
+import { initialView, settingsPresentation, workspaceIntro } from './presentation.js';
 import type { SettingsView as View } from './presentation.js';
 import './settings.css';
 export { SettingsFrame } from './Frame.js';
@@ -142,19 +142,16 @@ function SettingsView({ data, framed }: { data: SettingsData; framed: boolean })
   const { view, setView, workspace, batch, selectBatch } = useSettingsNavigation(data.scope);
   const form = useSettingsForm(data);
   const installation = 'values' in data ? data : undefined;
-  const { capacity, upgrade, description } = settingsPresentation(!!installation, view);
+  const { capacity, upgrade } = settingsPresentation(!!installation, view);
   return (
     <section className="content-section settings-page">
       {!batch && (
         <>
           {!framed && (
-            <>
-              <header className="settings-header">
-                {workspace ? <h2>Settings</h2> : <h1>Settings</h1>}
-                <p>{description}</p>
-              </header>
-              <ScopeTabs scope={data.scope} />
-            </>
+            <header className="settings-header settings-header-workspace">
+              <h2 className="sr-only">Settings</h2>
+              <p>{workspaceIntro}</p>
+            </header>
           )}
           {installation && <ViewSwitch view={view} onChange={setView} />}
           {upgrade ? <Upgrade /> : <SettingsForm data={data} name={name} capacity={!!capacity} form={form} />}

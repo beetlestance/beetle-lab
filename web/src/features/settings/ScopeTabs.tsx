@@ -4,7 +4,6 @@ import type { SettingsScope } from '@beetle/contracts/api';
 import { queryKeys } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
 import { useRememberedSettingsScope } from '../../app/settings-scope.js';
-import type { ShellScope } from '../../app/navigation.js';
 import { NavTabs } from '../../components/Tabs.js';
 import type { NavTabItem } from '../../components/Tabs.js';
 
@@ -40,11 +39,14 @@ function draftCount(get: (key: readonly unknown[]) => unknown, key: readonly str
   return count > 0 ? count : undefined;
 }
 
-/** Each available scope keeps its own unsaved changes while browsing other levels. */
+/**
+ * Header Settings levels: Installation and Organization. A workspace's own values live in
+ * its Settings tab, never here. Each level keeps its own unsaved changes while browsing.
+ */
 export function ScopeTabs({ scope, choose }: { scope: SettingsScope; choose?: 'organization' }) {
   const remembered = useRememberedSettingsScope();
-  const { organizationId, workspaceId } = scopeDestinations(scope, remembered);
-  const [installation, organization, workspace] = useScopeDraftCounts(organizationId, workspaceId);
+  const organizationId = scope.kind === 'installation' ? remembered.organizationId : scope.organizationId;
+  const [installation, organization] = useScopeDraftCounts(organizationId);
   const items: NavTabItem[] = [
     {
       to: routes.settings,
@@ -59,36 +61,14 @@ export function ScopeTabs({ scope, choose }: { scope: SettingsScope; choose?: 'o
       count: organization ?? undefined,
     },
   ];
-  if (organizationId && workspaceId) {
-    items.push({
-      to: routes.workspaceSettings(organizationId, workspaceId),
-      label: 'Workspace',
-      current: scope.kind === 'workspace',
-      count: workspace ?? undefined,
-    });
-  }
   return <NavTabs label="Settings level" items={items} size="md" />;
 }
 
-function scopeDestinations(scope: SettingsScope, remembered: ShellScope) {
-  const organizationId = scope.kind === 'installation' ? remembered.organizationId : scope.organizationId;
-  const workspaceId =
-    scope.kind === 'workspace'
-      ? scope.workspaceId
-      : organizationId === remembered.organizationId
-        ? remembered.workspaceId
-        : undefined;
-  return { organizationId, workspaceId };
-}
-
-function useScopeDraftCounts(organizationId: string | undefined, workspaceId: string | undefined) {
+function useScopeDraftCounts(organizationId: string | undefined) {
   const counts = useCached((get) =>
     JSON.stringify([
       draftCount(get, queryKeys.installationSettings),
       organizationId ? draftCount(get, queryKeys.organizationSettings(organizationId)) : undefined,
-      organizationId && workspaceId
-        ? draftCount(get, queryKeys.workspaceSettings(organizationId, workspaceId))
-        : undefined,
     ]),
   );
   return JSON.parse(counts) as (number | null)[];

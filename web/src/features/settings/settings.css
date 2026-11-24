@@ -12,6 +12,11 @@
   max-width: 64ch;
   font-size: var(--fs-xl);
 }
+.settings-header-workspace p {
+  margin-top: 0;
+  font-size: var(--fs-base);
+  color: var(--mute);
+}
 .settings-page > nav,
 .settings-page > .segmented {
   margin-top: var(--s-32);

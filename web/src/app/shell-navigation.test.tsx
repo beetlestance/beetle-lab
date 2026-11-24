@@ -70,17 +70,19 @@ it('keeps workspace settings inside the workspace and the levels above in Settin
   await screen.findByRole('list', { name: 'Settings for Same workspace' });
   expect(screen.getByRole('heading', { level: 1, name: 'Same workspace' })).toBeVisible();
   expect(mainNav().getByRole('link', { name: 'Workspaces' })).toHaveAttribute('aria-current', 'page');
-  expect(settingsNav().getByRole('link', { name: 'Workspace' })).toHaveAttribute('aria-current', 'page');
+  expect(screen.queryByRole('navigation', { name: 'Settings level' })).not.toBeInTheDocument();
   fireEvent.click(mainNav().getByRole('link', { name: 'Settings' }));
   await waitFor(() =>
     expect(settingsNav().getByRole('link', { name: 'Organization' })).toHaveAttribute('aria-current', 'page'),
   );
   fireEvent.click(settingsNav().getByRole('link', { name: 'Installation' }));
   await screen.findByRole('list', { name: 'Settings for installation' });
-  const workspaceSettings = settingsNav().getByRole('link', { name: 'Workspace' });
-  expect(workspaceSettings).toHaveAttribute('href', routes.workspaceSettings(ids.a, ids.workspace));
-  fireEvent.click(workspaceSettings);
-  await screen.findByRole('list', { name: 'Settings for Same workspace' });
+  // Header Settings holds only the levels above a workspace.
+  expect(
+    settingsNav()
+      .getAllByRole('link')
+      .map((link) => link.textContent),
+  ).toEqual(['Installation', 'Organization']);
 });
 
 it('lets a user entering settings from installation choose an organization', async () => {

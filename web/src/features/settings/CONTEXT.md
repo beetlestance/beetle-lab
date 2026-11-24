@@ -3,7 +3,7 @@
 Penpot "Settings", "Settings / Installation", "Settings / Installation / Capacity",
 "Settings / Workspace" and "Settings / Loading". Inputs: validated installation,
 organization or workspace scope and the required ApiClient.
-Workspace scope renders inside the workspace frame (h2 and level tabs); installation and
+Workspace scope renders inside the workspace frame (hidden h2, one-line intro, no level tabs); installation and
 organization render inside SettingsFrame (Frame.tsx: h1, description, ScopeTabs stay mounted
 while the level or `?view` below dissolves). The chooser picks an organization only.
 Rows (`model.ts`) show each value in a display unit (`units.ts`: min, GB, CPUs; exact

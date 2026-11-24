@@ -49,10 +49,9 @@ describe('settings scope reads and values', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Same workspace' })).toBeVisible();
     const sections = screen.getByRole('navigation', { name: 'Workspace sections' });
     expect(within(sections).getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
-    const levels = screen.getByRole('navigation', { name: 'Settings level' });
-    expect(within(levels).getByRole('link', { name: 'Organization' }))
-      .toHaveAttribute('href', routes.organizationSettings(ids.a));
-    expect(within(levels).getByRole('link', { name: 'Workspace' })).toHaveAttribute('aria-current', 'page');
+    // The workspace tab edits only the workspace: no level tabs to jump elsewhere.
+    expect(screen.queryByRole('navigation', { name: 'Settings level' })).not.toBeInTheDocument();
+    expect(screen.getByText(/apply to this workspace only/)).toBeVisible();
   });
   it.each(['/organizations/bad/settings', `/organizations/${ids.a}/workspaces/bad/settings`])('rejects malformed settings IDs at %s before fetch', async path => {
     const api = testClient(() => json(settings())); mount(api.client, path);
