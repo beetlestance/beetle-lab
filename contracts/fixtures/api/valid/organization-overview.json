@@ -288,5 +288,15 @@
   "recent": [],
   "active": [],
   "activeHasMore": false,
-  "workspaces": 1
+  "workspaces": 1,
+  "workspaceSummaries": [
+    {
+      "workspaceId": "00000000-0000-4000-8000-000000000002",
+      "suites": 0,
+      "submitted24h": 0,
+      "failed24h": 0,
+      "active": 0,
+      "running": null
+    }
+  ]
 }

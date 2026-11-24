@@ -17,6 +17,10 @@
   color: var(--ink);
   font-weight: 500;
 }
+.organization-count {
+  font-variant-numeric: tabular-nums;
+}
+.organization-now,
 .organization-last-run {
   display: inline-flex;
   flex-wrap: wrap;
@@ -76,13 +80,23 @@
     padding: 0;
     grid-column: 1;
   }
+  /* Running and the suite name flow after the label; a long name wraps under it. */
+  .organization-workspaces .data-table .organization-now {
+    display: inline;
+  }
+  .organization-workspaces .data-table .organization-now > * + * {
+    display: inline-block;
+    max-width: 100%;
+    margin-left: var(--s-12);
+    overflow-wrap: anywhere;
+  }
   .organization-workspaces .data-table td[data-label]::before {
     content: attr(data-label) ': ';
     color: var(--mute);
   }
   .organization-workspaces .data-table .organization-row-actions {
     grid-column: 2;
-    grid-row: 1 / span 3;
+    grid-row: 1 / span 5;
     display: grid;
     justify-items: end;
     gap: var(--s-4);

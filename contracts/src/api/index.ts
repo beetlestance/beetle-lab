@@ -81,6 +81,7 @@ export {
 export { EXPORT_CONTENT_ROUTE, exportContentPath } from './export-content.js';
 
 export { workspaceOverviewMatches, organizationOverviewMatches } from './overview.js';
+export { workspaceSummaryLimit } from './organization-workspace-summaries.js';
 
 export {
   normalizeRunListQuery,

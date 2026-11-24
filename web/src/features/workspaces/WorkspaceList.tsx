@@ -16,10 +16,14 @@ import {
   useOrganizationOverview,
   WorkspaceLastRun,
   WorkspaceNow,
+  WorkspaceRuns24h,
+  WorkspaceSuites,
 } from '../organization-overview/index.js';
 
 const columns = [
   { key: 'workspace', label: 'Workspace' },
+  { key: 'suites', label: 'Suites' },
+  { key: 'runs24h', label: 'Runs, 24 hours' },
   { key: 'now', label: 'Right now' },
   { key: 'last', label: 'Last run' },
   { key: 'actions', label: <span className="sr-only">Actions</span> },
@@ -97,6 +101,12 @@ function WorkspaceRows({
           <th scope="row">
             <Link to={routes.workspace(organizationId, workspace.id)}>{workspace.name}</Link>
           </th>
+          <Td data-label="Suites" className="organization-count">
+            <WorkspaceSuites snapshot={snapshot} workspaceId={workspace.id} />
+          </Td>
+          <Td data-label="Runs, 24 hours" className="organization-count">
+            <WorkspaceRuns24h snapshot={snapshot} workspaceId={workspace.id} />
+          </Td>
           <Td data-label="Right now">
             <WorkspaceNow snapshot={snapshot} workspaceId={workspace.id} />
           </Td>
@@ -122,9 +132,10 @@ function WorkspaceRows({
 }
 
 /**
- * Penpot "Organization" workspace table (+ Empty, Loading). Per-workspace suite
- * and 24-hour run counts are not in the organization snapshot, so those columns
- * are left out rather than fanned out per row. On the organization page
+ * Penpot "Organization" workspace table (+ Empty, Loading). Suites, 24-hour runs and
+ * the running suite come from the organization snapshot's per-workspace summaries
+ * (its first 100 workspaces, the same first page as this list), never from per-row
+ * reads; rows the snapshot does not cover read Unknown. On the organization page
  * (`variant="organization"`) the table has no heading row and Organization settings
  * and Create workspace sit below it, as on the board.
  */

@@ -21,6 +21,8 @@ const row = (id: string, workspaceId: string, requestedAt: string, state: 'activ
 });
 function base(organizationId = ids.a): Snapshot {
   const value = structuredClone(valid) as Snapshot;
+  // Without summaries (an older server) the rows fall back to the bounded lists.
+  delete value.workspaceSummaries;
   value.scope = { kind: 'organization', organizationId };
   value.workspaces = 2;
   value.counts = { ...value.counts, folders: 2 };
@@ -86,13 +88,42 @@ it('renders the organization hero and per-workspace figures the snapshot can pro
   expect(api.records.every((record) => record.method === 'GET')).toBe(true);
 });
 
+/** The same two runs with per-workspace summaries for both workspaces (sorted by id). */
+function summarised(): Snapshot {
+  const value = snapshot();
+  const running = value.active[0]!;
+  value.counts.suites = 5;
+  value.workspaceSummaries = [
+    { workspaceId: other, suites: 1, submitted24h: 1, failed24h: 1, active: 0, running: null },
+    { workspaceId: ids.workspace, suites: 4, submitted24h: 1, failed24h: 0, active: 1, running: { runId: running.id, suiteId: running.suiteId, suiteName: 'steady-1.2k' } },
+  ];
+  return value;
+}
+
+it('shows suites, 24-hour runs and the running suite from the snapshot summaries without per-row reads', async () => {
+  const api = testClient(reads(() => json(summarised())));
+  mount(api.client, routes.organization(ids.a));
+  const table = await screen.findByRole('table', { name: 'Workspaces' });
+  expect(within(table).getByRole('columnheader', { name: 'Suites' })).toBeInTheDocument();
+  expect(within(table).getByRole('columnheader', { name: 'Runs, 24 hours' })).toBeInTheDocument();
+  const row = within(table).getByRole('row', { name: /Same workspace/ });
+  await waitFor(() => expect(within(row).getByText('steady-1.2k')).toBeVisible());
+  const cells = within(row).getAllByRole('cell');
+  expect(cells[0]).toHaveTextContent('4');
+  expect(cells[1]).toHaveTextContent('1');
+  expect(cells[2]).toHaveTextContent('Running');
+  expect(api.records.filter((record) => record.path.endsWith('/overview'))).toHaveLength(1);
+  expect(api.records.filter((record) => /\/workspaces\/[^/?]+\/(overview|suites)/.test(record.path))).toHaveLength(0);
+});
+
 it('labels per-workspace figures unknown when the snapshot cannot prove them', async () => {
   const api = testClient(reads(() => json(crowded())));
   mount(api.client, routes.organization(ids.a));
   const table = await screen.findByRole('table', { name: 'Workspaces' });
   const row = within(table).getByRole('row', { name: /Same workspace/ });
   await waitFor(() => expect(within(row).getByText('Not among the 8 latest')).toBeVisible());
-  expect(within(row).getByText('Unknown')).toBeVisible();
+  // Right now, and Suites and Runs, 24 hours without summaries.
+  expect(within(row).getAllByText('Unknown')).toHaveLength(3);
 });
 
 it('hides counts when the overview fails, keeps the workspace list usable and recovers on an explicit refresh', async () => {
@@ -102,7 +133,7 @@ it('hides counts when the overview fails, keeps the workspace list usable and re
   expect(await screen.findByText('Organization overview unavailable. Counts are unknown.')).toBeVisible();
   expect(screen.queryByText(/in the last 24 hours/)).not.toBeInTheDocument();
   const table = await screen.findByRole('table', { name: 'Workspaces' });
-  expect(within(table).getAllByText('Unknown')).toHaveLength(2);
+  expect(within(table).getAllByText('Unknown')).toHaveLength(4);
   fail = false;
   fireEvent.click(screen.getByRole('button', { name: 'Refresh organization overview' }));
   expect(await screen.findByText(/2 in the last 24 hours/)).toBeVisible();

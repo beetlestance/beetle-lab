@@ -162,8 +162,8 @@ as current work; run, pending metric/artifact and timeline polling stays off.
 Organisation and workspace overviews are one scoped GET each, built from metadata
 in a single SQLite read transaction against the trusted server clock: exact
 counts, 24 hourly UTC submission buckets over `[generatedAt − 24 h, generatedAt)`,
-8 recent and at most 20 active run headers. Replies are capped at 32 KiB
-(`app/src/application/overview/`, `organization-overview/`). Noncanonical stored timestamps make the snapshot
+8 recent and at most 20 active run headers. The organisation snapshot also summarises the workspace list's first page (100 by id, `workspaceSummaries`): suites, 24-hour submitted/failed, active count and the newest active run's suite, as indexed correlated counts in the same read, never per-row reads; rows beyond it show unknown.
+Workspace replies are capped at 32 KiB, organisation replies at 128 KiB (`app/src/application/overview/`, `organization-overview/`). Noncanonical stored timestamps make the snapshot
 unavailable rather than miscounted; future submissions are excluded; active means
 an active record, not a reachable engine; failed outcomes and execution errors are
 counted separately. A missing scope is not found, never an empty dashboard.

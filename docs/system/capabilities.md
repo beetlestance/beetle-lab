@@ -14,7 +14,7 @@ measurements live in [evidence](../evidence/README.md).
 - Run/cancel, persisted results, metric history, comparison, reports and exports.
 - A scoped result-metric overview supplies pooled latency, checks and bounded endpoint totals; the result UI renders these tiles and filtered endpoints.
 - A source-bound recorded-chart read supplies sampled actual windows, observed peak traffic and recorded native-window VU means; the result UI plots it with shared hover.
-- Scoped overviews include exact hourly submission counts and current outcomes.
+- Scoped overviews include exact hourly submission counts and current outcomes; the organisation overview also summarises its first 100 workspaces (suites, 24-hour runs, running suite).
 - Public HTTP API, generated schemas and downloadable AI-agent instructions under
   `/reference`. An MCP server is not shipped.
 - Configurable run budgets within installed limits and explicit retention controls;

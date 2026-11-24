@@ -104,6 +104,19 @@ function overview(): Json {
     active: [],
     activeHasMore: false,
     workspaces: 3,
+    // Ids sort checkout (…0002), search (…0258), platform (…0259); totals equal the counts above.
+    workspaceSummaries: [
+      [nsIds.checkout, 12, 48, 4],
+      [nsIds.search, 5, 16, 2],
+      [nsIds.platform, 3, 8, 0],
+    ].map(([workspaceId, suites, submitted24h, failed24h]) => ({
+      workspaceId,
+      suites,
+      submitted24h,
+      failed24h,
+      active: 0,
+      running: null,
+    })),
   };
 }
 

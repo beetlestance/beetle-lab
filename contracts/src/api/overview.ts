@@ -6,6 +6,7 @@ import type {
   OrganizationOverview,
   OrganizationScope,
 } from './generated/types.js';
+import { workspaceSummariesMatch } from './organization-workspace-summaries.js';
 type OverviewFacts = Omit<WorkspaceOverview, 'scope'>;
 const hour = 3600000;
 const states = ['queued', 'dispatching', 'active', 'finalizing', 'finished', 'cancelled', 'errored'] as const;
@@ -173,7 +174,7 @@ export function organizationOverviewMatches(
   )
     return false;
   const workspaces = new Set([...value.recent, ...value.active].map((row) => row.workspaceId.toLowerCase()));
-  if (workspaces.size > value.workspaces) return false;
+  if (workspaces.size > value.workspaces || !workspaceSummariesMatch(value)) return false;
   return value.recent.every((row) => {
     const active = value.active.find((peer) => peer.id.toLowerCase() === row.id.toLowerCase());
     return !active || active.workspaceId.toLowerCase() === row.workspaceId.toLowerCase();
