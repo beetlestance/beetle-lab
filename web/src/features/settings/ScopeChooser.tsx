@@ -14,13 +14,17 @@ export function useSettingsChoice(scope: SettingsScope): boolean {
   return scope.kind === 'installation' && search.get('level') === 'organization';
 }
 
-export function SettingsScopeChooser() {
+export function SettingsScopeChooser({ framed = false }: { framed?: boolean }) {
   return (
     <section className="content-section settings-page">
-      <header className="settings-header">
-        <h1>Settings</h1>
-      </header>
-      <ScopeTabs scope={{ kind: 'installation' }} choose="organization" />
+      {!framed && (
+        <>
+          <header className="settings-header">
+            <h1>Settings</h1>
+          </header>
+          <ScopeTabs scope={{ kind: 'installation' }} choose="organization" />
+        </>
+      )}
       <OrganizationChoices />
     </section>
   );

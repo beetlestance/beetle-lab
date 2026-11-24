@@ -45,14 +45,14 @@ function InventoryScope({ workspace, children, actions, renderActions, openDetai
   const [selected, select] = useState<string | null>(null);
   const query = useQuery({
     queryKey: [...key, 'pages', page.cursor],
-    gcTime: 0,
     queryFn: ({ signal }) => readResult(api.listInputs({ params, query: page.query, signal })),
   });
+  // Leaving cancels unfinished inventory reads; the listed page stays cached for a quick
+  // return until GC or organization departure removes it.
   useEffect(
     () => () => {
       const prefix = JSON.parse(identity) as string[];
-      void client.cancelQueries({ queryKey: prefix });
-      client.removeQueries({ queryKey: prefix });
+      void client.cancelQueries({ queryKey: prefix, type: 'inactive' });
     },
     [client, identity],
   );

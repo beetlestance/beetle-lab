@@ -8,6 +8,7 @@ import { createQueryClient } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
 import { historyPage, run, mount, testClient, ids, json, scope } from './test-fixtures.js';
 import { suitesPage } from './history-fixtures.js';
+import { org, workspace } from '../../app/test-fixtures.js';
 import { useSuiteNames } from './HistorySuites.js';
 afterEach(cleanup);
 it('uses same-page names and revision ordinals beyond the suite index without row reads', async () => {
@@ -33,17 +34,20 @@ it('withdraws suite-index names after a failed refresh',async()=>{
   view.unmount();client.clear();
 });
 
-it('uses its history page workspace name and retires it after a failed refresh',async()=>{
+// The workspace name is the workspace frame's own scoped read; a failed history refresh
+// hides the rows and leaves the frame as it is.
+it('names the workspace from the frame read and hides history after a failed refresh',async()=>{
  let failed=false;
- const value={...historyPage([run()]),workspaceName:'Captured workspace'};
- const f=testClient(request=>request.path.includes('/suites?')?json(suitesPage()):failed?new Response(null,{status:503}):json(value));
+ const value=historyPage([run()]);
+ const f=testClient(request=>request.path.endsWith(`/organizations/${ids.a}`)?json(org()):request.path.endsWith(`/workspaces/${ids.workspace}`)?json({...workspace(),name:'Captured workspace'}):request.path.includes('/suites?')?json(suitesPage()):failed?new Response(null,{status:503}):json(value));
  mount(f.client,routes.runs(ids.a,ids.workspace));
- await screen.findByRole('heading',{name:'Captured workspace'});
+ expect(await screen.findByRole('heading',{level:1,name:'Captured workspace'})).toBeVisible();
+ await screen.findAllByRole('checkbox');
  expect(f.records.filter(r=>r.path.includes('/runs?'))).toHaveLength(1);
  failed=true;fireEvent.click(screen.getByRole('button',{name:'Refresh'}));
  await screen.findByRole('alert');
- expect(screen.queryByRole('heading',{name:'Captured workspace'})).not.toBeInTheDocument();
- expect(screen.getByRole('heading',{name:'Workspace name unavailable'})).toBeInTheDocument();
+ expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+ expect(screen.getByRole('heading',{level:1,name:'Captured workspace'})).toBeVisible();
 });
 it('keeps restored empty history navigable without an authoring link',async()=>{
  const f=testClient(request=>request.path.includes('/suites?')?json(suitesPage()):json({...historyPage([]),workspaceName:'Backup workspace'}));

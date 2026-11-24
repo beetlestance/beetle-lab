@@ -13,6 +13,7 @@ const finished = { ...run(), state: 'finished' as const, outcome: 'passed' as co
 function overviewRead(path: string) {
   return path.endsWith('/overview') ? json({...overviewFixture,counts:{...overviewFixture.counts,runs:1,finished:1,suites:1},recent:[{id:runId,suiteId:finished.suiteId,revisionId:finished.revisionId,requestedAt:'2026-11-10T00:00:00.000Z',state:'finished',outcome:'passed'}],scope:{...scope,organizationId:path.includes(ids.b)?ids.b:ids.a}}) : undefined;
 }
+const frameRead = (path: string) => path.endsWith(`/organizations/${ids.a}`) || path.endsWith(`/workspaces/${ids.workspace}`);
 const runLink = (id = runId) => screen.findByRole('link', { name: new RegExp(id) });
 it('pages opaque cursors with a 100 item bound and one suite-name read, no per-row fanout', async () => {
   const rows = Array.from({ length: 100 }, (_, i) => ({ ...finished, id: i === 0 ? runId : '00000000-0000-4000-8000-' + String(100 - i).padStart(12, '0') }));
@@ -42,7 +43,8 @@ it('pages opaque cursors with a 100 item bound and one suite-name read, no per-r
   expect(fixture.records.at(-1)?.path).not.toContain('cursor=');
   expect(screen.getByText(/1 selected/)).toBeInTheDocument();
   expect(fixture.records.filter(r => r.path.includes('/suites?'))).toHaveLength(1);
-  expect(fixture.records.every(r => r.path.includes('/runs?') || r.path.includes('/suites?limit=100'))).toBe(true);
+  // Besides the workspace frame's organization and workspace reads, only runs and one suite-name page.
+  expect(fixture.records.every(r => r.path.includes('/runs?') || r.path.includes('/suites?limit=100') || frameRead(r.path))).toBe(true);
 });
 it('enables Compare from two finished runs and links baseline first', async () => {
   const other = { ...finished, id: '00000000-0000-4000-8000-000000000002' };
@@ -94,10 +96,12 @@ it('aborts detail ownership and ignores a late old reply after changing scope', 
   const late = deferred<Response>();
   const fixture = testClient(request => request.path.endsWith(`/runs/${runId}`) ? late.promise : overviewRead(request.path) ?? runRead(request));
   mount(fixture.client, routes.run(ids.a, ids.workspace, runId));
-  await waitFor(() => expect(fixture.records).toHaveLength(1));
+  // The workspace frame also reads the organization and workspace; the detail read is held.
+  const detail = () => fixture.records.find(record => record.path.endsWith(`/runs/${runId}`));
+  await waitFor(() => expect(detail()).toBeDefined());
   fireEvent.click(screen.getByRole('button', { name: 'Switch workspace B' }));
   await waitFor(() => expect(runsTab()).toHaveAttribute('href', routes.runs(ids.b, ids.workspace)));
-  expect(fixture.records[0]?.signal?.aborted).toBe(true);
+  expect(detail()?.signal?.aborted).toBe(true);
   late.resolve(json(run())); await Promise.resolve();
   expect(screen.queryByText('Run detail')).not.toBeInTheDocument();
 });

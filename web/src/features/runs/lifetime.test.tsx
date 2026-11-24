@@ -24,7 +24,9 @@ function environment(api: ApiClient) {
   }
   return { client, Frame };
 }
-it('discards the actual retired scope cache while retaining the new scoped history', async () => {
+// Leaving a scope's page stops observing its cache (kept until GC so a return is instant;
+// organization departure in the shell removes it) and never shows it in the new scope.
+it('retires the old scope view while retaining the new scoped history', async () => {
   const fixture = testClient(runRead); const { client, Frame } = environment(fixture.client);
   const view = render(<Frame><Runs organizationId={ids.a} workspaceId={ids.workspace} /></Frame>);
   await screen.findByRole('link', { name: new RegExp(runId) });
@@ -33,11 +35,11 @@ it('discards the actual retired scope cache while retaining the new scoped histo
   view.rerender(<Frame><Runs organizationId={ids.b} workspaceId={ids.workspace} /></Frame>);
   await waitFor(() => expect(screen.getByRole('link', { name: new RegExp(runId) }))
     .toHaveAttribute('href', routes.run(ids.b, ids.workspace, runId)));
-  expect(client.getQueryCache().findAll({ queryKey: old })).toHaveLength(0);
-  expect(client.getQueryCache().findAll({ queryKey: current })).toHaveLength(1);
-  view.unmount(); expect(client.getQueryCache().findAll({ queryKey: current })).toHaveLength(0);
+  expect(client.getQueryCache().findAll({ queryKey: old, type: 'active' })).toHaveLength(0);
+  expect(client.getQueryCache().findAll({ queryKey: current, type: 'active' })).toHaveLength(1);
+  view.unmount(); expect(client.getQueryCache().findAll({ queryKey: current, type: 'active' })).toHaveLength(0);
 });
-it('aborts an unresolved detail original and cannot repopulate its removed cache after unmount', async () => {
+it('aborts an unresolved detail original and cannot populate its cache after unmount', async () => {
   const late = deferred<Response>(); const fixture = testClient(() => late.promise);
   const { client, Frame } = environment(fixture.client);
   const view = render(<Frame><Runs organizationId={ids.a} workspaceId={ids.workspace} runId={runId} /></Frame>);
@@ -46,7 +48,7 @@ it('aborts an unresolved detail original and cannot repopulate its removed cache
   expect(client.getQueryCache().findAll({ queryKey: key })).toHaveLength(1);
   view.unmount(); expect(fixture.records[0]?.signal?.aborted).toBe(true);
   await act(async () => late.resolve(json(run())));
-  expect(client.getQueryCache().findAll({ queryKey: key })).toHaveLength(0);
+  expect(client.getQueryData(key)).toBeUndefined();
   expect(client.isFetching()).toBe(0);
 });
 it('guards two submissions in the same event before React can disable a button', async () => {

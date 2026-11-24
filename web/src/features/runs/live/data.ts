@@ -3,7 +3,7 @@ import { installedEngineVersion } from './engine-version.js';
 import { useQuery } from '@tanstack/react-query';
 import type { Run } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../../app/api.js';
-import { queryKeys } from '../../../app/queries.js';
+import { namespaceStaleTime, queryKeys } from '../../../app/queries.js';
 
 /**
  * Reads the live view adds next to RunDetail's polled run: the saved revision
@@ -77,11 +77,13 @@ export function useLiveNamespace(run: Run) {
   const params = workspace(run);
   const organization = useQuery({
     queryKey: queryKeys.organization(params.organizationId),
+    staleTime: namespaceStaleTime,
     queryFn: ({ signal }) =>
       readResult(api.getOrganization({ params: { organizationId: params.organizationId }, signal })),
   });
   const current = useQuery({
     queryKey: queryKeys.workspace(params.organizationId, params.workspaceId),
+    staleTime: namespaceStaleTime,
     enabled: organization.isSuccess,
     queryFn: ({ signal }) => readResult(api.getWorkspace({ params, signal })),
   });

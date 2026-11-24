@@ -3,19 +3,18 @@ import { Link } from 'react-router-dom';
 import { routes } from '../../app/routes.js';
 import type { RunScope } from './types.js';
 
-/** Workspace metadata belongs to this history read, never a cached foreign page. */
+/**
+ * The run history's own lines under the workspace frame, which owns the eyebrow, the
+ * workspace name (h1) and the section tabs. Counts belong to this history read.
+ */
 export function HistoryHeader({
   scope,
-  workspaceName,
-  pending,
   counts,
   countsUnavailable,
   suiteId,
   suiteName,
 }: {
   scope: RunScope;
-  workspaceName: string | undefined;
-  pending: boolean;
   counts: RunHistoryCounts | undefined;
   countsUnavailable: 'search_too_broad' | undefined;
   suiteId: string | undefined;
@@ -23,14 +22,6 @@ export function HistoryHeader({
 }) {
   return (
     <header className="history-header">
-      <p className="history-eyebrow">Workspaces</p>
-      <h1 className={pending ? 'history-title-loading skeleton-bar' : undefined}>
-        {pending ? (
-          <span className="sr-only">Loading workspace name…</span>
-        ) : (
-          (workspaceName ?? 'Workspace name unavailable')
-        )}
-      </h1>
       <span className="sr-only">Run history</span>
       {countsUnavailable && (
         <p className="history-lede">

@@ -5,7 +5,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router-dom';
 import { isConnectionFailure, readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
-import { WorkspaceTabs } from '../../app/shell/WorkspaceTabs.js';
 import { routes } from '../../app/routes.js';
 import { Button, buttonClass } from '../../components/Button.js';
 import { QueryState } from '../../components/QueryState.js';
@@ -75,7 +74,7 @@ function HistoryPage({ scope, filters, reset, controls }: HistoryPageProps) {
   const { filtered, stale, current, empty } = historyView(query, filters, controls.suiteId, page.hasBack);
   return (
     <div className="history">
-      <HistoryIntro scope={scope} controls={controls} current={current} pending={query.isPending} />
+      <HistoryIntro scope={scope} controls={controls} current={current} />
       {stale && (
         <p className="history-stale" role="status">
           Showing runs from {formatHistoryTime(query.dataUpdatedAt)}. Run actions are paused until refresh succeeds.
@@ -128,25 +127,20 @@ function HistoryIntro({
   scope,
   controls,
   current,
-  pending,
 }: {
   scope: RunScope;
   controls: HistoryPageProps['controls'];
   current: RunPage | undefined;
-  pending: boolean;
 }) {
   return (
     <div className="history-intro">
       <HistoryHeader
         scope={scope}
-        workspaceName={current?.workspaceName}
-        pending={pending}
         counts={current?.counts}
         countsUnavailable={current?.countsUnavailable}
         suiteId={controls.suiteId}
         suiteName={controls.suiteId ? controls.suites.name(controls.suiteId) : undefined}
       />
-      <WorkspaceTabs organizationId={scope.organizationId} workspaceId={scope.workspaceId} current="runs" />
     </div>
   );
 }

@@ -320,9 +320,22 @@
   color: var(--mute);
   font-size: var(--fs-sm);
 }
-.workspace-heading h1 {
+.workspace-heading-title {
   margin: 0;
   font-size: var(--fs-4xl);
+  font-weight: 500;
+  letter-spacing: var(--tracking-display);
   line-height: var(--lh-heading);
   overflow-wrap: anywhere;
+}
+.workspace-heading-title.skeleton-bar {
+  height: 38px;
+  max-width: min(320px, 100%);
+}
+.workspace-heading-retry {
+  margin-top: var(--s-8);
+}
+/* The persistent workspace frame: heading and section tabs stay; the section dissolves below. */
+.workspace-frame > nav {
+  margin-bottom: var(--s-32);
 }

@@ -19,12 +19,10 @@ export function Runs(props: RunScope & { runId?: string }) {
 }
 function ScopedRuns({ organizationId, workspaceId, runId }: RunScope & { runId?: string }) {
   const client = useQueryClient();
+  // Leaving cancels unfinished run reads; cached pages stay for a quick return until GC or
+  // organization departure (the shell's scope retention) removes them.
   useEffect(
-    () => () => {
-      const queryKey = queryKeys.runs(organizationId, workspaceId);
-      void client.cancelQueries({ queryKey });
-      client.removeQueries({ queryKey });
-    },
+    () => () => void client.cancelQueries({ queryKey: queryKeys.runs(organizationId, workspaceId), type: 'inactive' }),
     [client, organizationId, workspaceId],
   );
   const scope = { organizationId, workspaceId };

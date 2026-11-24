@@ -7,6 +7,7 @@ import { LiveMetricReads } from './live-metrics/read.js';
 import { HistoryReads } from './live-history/read.js';
 import { routes } from '../../app/routes.js';
 import { ids, json, testClient, mount, run, runId, resultSnapshot } from './test-fixtures.js';
+import { org, workspace } from '../../app/test-fixtures.js';
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
@@ -46,11 +47,20 @@ it.each(['finished', 'cancelled', 'errored'] as const)(
       cancellationRequested: state === 'cancelled',
     };
     const fixture = testClient((request) =>
-      json(request.path.endsWith('/result') ? resultSnapshot(terminal) : terminal),
+      json(
+        request.path.endsWith('/result')
+          ? resultSnapshot(terminal)
+          : request.path.endsWith(`/organizations/${ids.a}`)
+            ? org()
+            : request.path.endsWith(`/workspaces/${ids.workspace}`)
+              ? workspace()
+              : terminal,
+      ),
     );
     const view = mount(fixture.client, path);
     await screen.findByText(/No engine result was published, so thresholds are unavailable/);
-    // Terminal metadata, recorded metrics and namespace reads settle once; no session read.
+    // Terminal metadata, recorded metrics and namespace reads (shared by the workspace
+    // frame and the run page) settle once; no session read.
     const reads = () =>
       fixture.records.filter(
         (record) =>
@@ -58,7 +68,7 @@ it.each(['finished', 'cancelled', 'errored'] as const)(
           !record.path.includes('/artifacts?') &&
           !record.path.includes('/metrics?'),
       );
-    await waitFor(() => expect(reads()).toHaveLength(8));
+    await waitFor(() => expect(reads()).toHaveLength(9));
     const settledPaths = reads().map(record => record.path);
     expect(new Set(settledPaths).size).toBe(settledPaths.length);
     await act(() => vi.advanceTimersByTimeAsync(6000));

@@ -13,6 +13,11 @@ import { NotFound } from '../components/NotFound.js';
 import { ToastProvider } from '../components/Toast.js';
 import { PageTransition } from '../components/NavigationMotion.js';
 import { AppShell } from './shell/AppShell.js';
+import { WorkspaceFrame } from './shell/WorkspaceFrame.js';
+import { createNavMemory, NavMemoryContext } from './nav-memory.js';
+import { surfaceKey } from './navigation.js';
+import { useScopeRetention } from './scope-retention.js';
+import { useScrollRestoration } from './scroll-restoration.js';
 import { UpgradeWatch } from '../features/upgrade/watch.js';
 import { CommandPalette, useCommandNavigation } from '../features/command-search/index.js';
 import type { WorkspaceView } from '../features/workspaces/index.js';
@@ -20,6 +25,12 @@ import type { WorkspaceView } from '../features/workspaces/index.js';
 const Home = lazy(() => import('../features/organizations/index.js').then((module) => ({ default: module.Home })));
 const OrganizationScope = lazy(() =>
   import('../features/workspaces/index.js').then((module) => ({ default: module.OrganizationScope })),
+);
+const WorkspaceSection = lazy(() =>
+  import('../features/workspaces/index.js').then((module) => ({ default: module.WorkspaceSection })),
+);
+const SettingsFrame = lazy(() =>
+  import('../features/settings/index.js').then((module) => ({ default: module.SettingsFrame })),
 );
 
 const RunComparison = lazy(() =>
@@ -47,6 +58,7 @@ export function App({
   session?: SessionAccess | undefined;
 }) {
   const [client] = useState(createQueryClient);
+  const [memory] = useState(createNavMemory);
   const commands = useCommandNavigation();
   const location = useLocation();
   return (
@@ -59,13 +71,11 @@ export function App({
                 <ToastProvider>
                   {/* Outside the shell: the header's organization menu opens the same editor. */}
                   <EditorProvider>
-                    <AppShell onSearch={commands.show}>
-                      <Suspense fallback={<LoadingState label="Loading view…" />}>
-                        <PageTransition>
-                          <AppRoutes />
-                        </PageTransition>
-                      </Suspense>
-                    </AppShell>
+                    <NavMemoryContext.Provider value={memory}>
+                      <AppShell onSearch={commands.show}>
+                        <Surface />
+                      </AppShell>
+                    </NavMemoryContext.Provider>
                   </EditorProvider>
                 </ToastProvider>
               </div>
@@ -77,6 +87,24 @@ export function App({
     </ApiContext.Provider>
   );
 }
+/**
+ * The shell's swapped surface. A frame (a workspace, Settings) is one surface: its own
+ * heading and tabs stay mounted and only its outlet dissolves. Navigations are React
+ * transitions, so a lazy page keeps the previous one visible until it is ready.
+ */
+function Surface() {
+  const { pathname } = useLocation();
+  useScopeRetention(pathname);
+  useScrollRestoration();
+  return (
+    <Suspense fallback={<LoadingState label="Loading view…" />}>
+      <PageTransition motionKey={surfaceKey(pathname)}>
+        <AppRoutes />
+      </PageTransition>
+    </Suspense>
+  );
+}
+
 /** The route table. Every URL comes from routes.ts; each feature owns its page component. */
 function AppRoutes() {
   return (
@@ -84,47 +112,71 @@ function AppRoutes() {
       <Route path={routes.reference} element={<Reference />} />
       <Route path={routes.engines} element={<Engines />} />
       <Route path={routes.comparisonPattern} element={<ComparisonRoute />} />
-      <Route path={routes.runsPattern} element={<RunsRoute />} />
-      <Route path={routes.runPattern} element={<RunsRoute />} />
-      <Route path={routes.inputDetailPattern} element={<ScopeRoute view="inputs" />} />
-      <Route path={routes.inputsPattern} element={<ScopeRoute view="inputs" />} />
-      <Route path={routes.exportsPattern} element={<ScopeRoute view="exports" />} />
-      <Route path={routes.suitesPattern} element={<SuitesRoute />} />
-      <Route path={routes.suitePattern} element={<SuitesRoute />} />
       <Route path={routes.suiteScriptPattern} element={<SuiteScriptRoute />} />
-      <Route path={routes.settings} element={<Settings scope={{ kind: 'installation' }} />} />
-      <Route path={routes.organizationSettingsPattern} element={<SettingsRoute />} />
-      <Route path={routes.workspaceSettingsPattern} element={<ScopeRoute view="settings" />} />
+      <Route element={<SettingsFrame />}>
+        <Route
+          path={routes.settings}
+          element={<Settings key="installation" framed scope={{ kind: 'installation' }} />}
+        />
+        <Route path={routes.organizationSettingsPattern} element={<SettingsRoute />} />
+      </Route>
       <Route path={routes.workspaces} element={<Home to="workspaces" />} />
       <Route path={routes.organizationWorkspacesPattern} element={<ScopeRoute directory />} />
       <Route path={routes.organizations} element={<Home to="overview" />} />
       <Route path={routes.organizationPattern} element={<ScopeRoute />} />
-      <Route path={routes.workspaceOverviewPattern} element={<ScopeRoute view="overview" />} />
-      <Route path={routes.workspacePattern} element={<WorkspaceLanding />} />
+      {/* The workspace frame (heading and section tabs) stays mounted across its sections. */}
+      <Route path={routes.workspacePattern} element={<WorkspaceFrameRoute />}>
+        <Route index element={<WorkspaceLanding />} />
+        <Route path="overview" element={<SectionRoute view="overview" />} />
+        <Route path="suites" element={<SuitesRoute />} />
+        <Route path="suites/:suiteId" element={<SuitesRoute />} />
+        <Route path="runs" element={<RunsRoute />} />
+        <Route path="runs/:runId" element={<RunsRoute />} />
+        <Route path="inputs" element={<SectionRoute view="inputs" />} />
+        <Route path="inputs/:inputId" element={<SectionRoute view="inputs" />} />
+        <Route path="exports" element={<SectionRoute view="exports" />} />
+        <Route path="settings" element={<SectionRoute view="settings" />} />
+        <Route path="*" element={<InvalidRoute />} />
+      </Route>
       <Route path="*" element={<InvalidRoute />} />
     </Routes>
   );
 }
 
-function ScopeRoute({ view, directory }: { view?: WorkspaceView; directory?: boolean }) {
-  const { organizationId, workspaceId, inputId } = useParams();
-  if (
-    !validId(organizationId) ||
-    (workspaceId !== undefined && !validId(workspaceId)) ||
-    (inputId !== undefined && !validId(inputId)) ||
-    (view !== undefined && !validId(workspaceId))
-  )
+/** Every route UUID, the section's own included, is validated before the frame reads anything. */
+function WorkspaceFrameRoute() {
+  const params = useParams();
+  const { organizationId, workspaceId } = params;
+  if (!validId(organizationId) || !validId(workspaceId) || !Object.values(params).every(validId))
     return <InvalidRoute />;
   return (
-    <OrganizationScope
-      key={organizationId}
+    <WorkspaceFrame
+      key={`${organizationId}/${workspaceId}`}
       organizationId={organizationId}
-      directory={directory ?? false}
       workspaceId={workspaceId}
-      inputId={inputId}
-      view={view}
     />
   );
+}
+
+function SectionRoute({ view }: { view: WorkspaceView }) {
+  const { organizationId, workspaceId, inputId } = useParams();
+  if (!validId(organizationId) || !validId(workspaceId) || (inputId !== undefined && !validId(inputId)))
+    return <InvalidRoute />;
+  return (
+    <WorkspaceSection
+      key={`${view}/${inputId ?? ''}`}
+      organizationId={organizationId}
+      workspaceId={workspaceId}
+      view={view}
+      inputId={inputId}
+    />
+  );
+}
+
+function ScopeRoute({ directory }: { directory?: boolean }) {
+  const { organizationId } = useParams();
+  if (!validId(organizationId)) return <InvalidRoute />;
+  return <OrganizationScope key={organizationId} organizationId={organizationId} directory={directory ?? false} />;
 }
 /** The bare workspace address opens the workspace on Suites; its Overview has its own address. */
 function WorkspaceLanding() {
@@ -144,7 +196,7 @@ function SettingsRoute() {
   const { organizationId } = useParams();
   if (!validId(organizationId)) return <InvalidRoute />;
   const scope = { kind: 'organization' as const, organizationId };
-  return <Settings key={JSON.stringify(scope)} scope={scope} />;
+  return <Settings key={JSON.stringify(scope)} framed scope={scope} />;
 }
 
 function SuitesRoute() {

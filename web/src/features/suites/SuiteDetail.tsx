@@ -30,13 +30,8 @@ export function SuiteDetail({ workspace, suiteId }: { workspace: Workspace; suit
   const params = { organizationId: workspace.scope.organizationId, workspaceId: workspace.id, suiteId };
   const key = queryKeys.suite(params.organizationId, params.workspaceId, suiteId);
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => readResult(api.getSuite({ params, signal })) });
-  useEffect(
-    () => () => {
-      void client.cancelQueries({ queryKey: key });
-      client.removeQueries({ queryKey: key });
-    },
-    [client, suiteId],
-  );
+  // Leaving cancels an unfinished read; the suite stays cached for a quick return.
+  useEffect(() => () => void client.cancelQueries({ queryKey: key, type: 'inactive' }), [client, suiteId]);
   const refresh = () =>
     client.invalidateQueries({ queryKey: queryKeys.suites(params.organizationId, params.workspaceId) });
   if (query.data === undefined && notFound(query))
@@ -54,7 +49,8 @@ export function SuiteDetail({ workspace, suiteId }: { workspace: Workspace; suit
 }
 function useTab(): [Tab, (tab: Tab) => void, boolean, (open: boolean) => void] {
   const { page, update } = useSuitePage();
-  return [page.tab, (tab) => update({ tab }), page.start, (start) => update({ start })];
+  // A tab is a place: it pushes, so Back returns to the previous tab. The Start run dialog replaces.
+  return [page.tab, (tab) => update({ tab }, { push: true }), page.start, (start) => update({ start })];
 }
 /** Tabs opened so far; the Edit tab stays mounted once visited so its draft survives tab switches. */
 function useVisited(tab: Tab): ReadonlySet<Tab> {
@@ -253,7 +249,6 @@ function useCurrentRevision(suite: Suite) {
   useEffect(
     () => () => {
       void client.cancelQueries({ queryKey: key, type: 'inactive' });
-      client.removeQueries({ queryKey: key, type: 'inactive' });
     },
     [client, params.organizationId, params.workspaceId, params.revisionId],
   );

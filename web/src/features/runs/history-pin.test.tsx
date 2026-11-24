@@ -32,7 +32,9 @@ it('waits for a pin receipt, refreshes history and permits a later unpin without
   await waitFor(() => expect(api.records.filter(r => r.path.includes('/runs?'))).toHaveLength(2));
   fireEvent.click(unpin);
   await screen.findByRole('button', { name: 'Pin run 1111' });
-  expect(api.records.filter(r => r.method === 'GET').every(r => r.path.includes('/runs?') || r.path.includes('/suites?'))).toBe(true);
+  // Besides the workspace frame's organization and workspace reads: history pages and suite names only.
+  const frameRead = (path: string) => path.endsWith(`/organizations/${ids.a}`) || path.endsWith(`/workspaces/${ids.workspace}`);
+  expect(api.records.filter(r => r.method === 'GET').every(r => r.path.includes('/runs?') || r.path.includes('/suites?') || frameRead(r.path))).toBe(true);
 });
 
 it('retains an unknown pin intent and permits only identical replay', async () => {
