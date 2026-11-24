@@ -17,7 +17,7 @@ const cpus = (millis: number) => {
 
 /**
  * "This machine can give up to 7.6 GiB." for the pool memory and CPU rows, from the agent's
- * measured daemon limit. Information only: the installed pool stays the maximum a save accepts.
+ * measured daemon limit. Information only: the adopted runtime pool is the maximum a save accepts.
  * Absent or unmeasured limits say nothing.
  */
 export function poolLimitText(status: InstallationStatus | undefined, rowId: string): string | null {
@@ -30,7 +30,9 @@ export function poolLimitText(status: InstallationStatus | undefined, rowId: str
   return null;
 }
 
-export function PoolLimitNote({ text }: { text: string }): ReactNode {
+/** With a live runtime pool the note points at it; an agent without one keeps the offline guide. */
+export function PoolLimitNote({ text, live = false }: { text: string; live?: boolean }): ReactNode {
+  if (live) return <p className="setting-limit">{text} Raise the runtime pool below to go past it.</p>;
   return (
     <p className="setting-limit">
       {text} Raising the pool beyond what was installed needs a <a href={changeCapacityHref}>capacity change</a>.
