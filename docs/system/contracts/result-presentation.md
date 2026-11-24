@@ -44,8 +44,8 @@ whole-run metrics or verdicts.
 ## Recorded target charts
 
 Four cards share one verified target report and its 256-sample / 1 MiB bounds.
-Compatible declared groups normalize to MB, %, ms and counts; any missing unit
-keeps that whole group raw, with source labels and a self-comparison warning.
+Declared groups normalize to MB, %, ms and counts (memory shown in binary units); a missing
+unit keeps the group raw, abbreviated with exact titles, source labels and a self-comparison warning.
 Nulls, zeros, ordinal gaps and duplicate/rollback timestamps stay explicit.
 Unplottable UTC observations are counted and retained in advanced source details.
 Native marker time shares workload hover only with safe target chronology;
@@ -184,8 +184,8 @@ output allowance, v4 carries the scalar p95. The list adds no metric reads.
 | `contracts/src/api/run-chart-history.ts` | `2dd377350a07` |
 | `web/src/features/runs/result/RecordedCharts.tsx` | `5b673f28a315` |
 | `web/src/features/runs/result/chart-model.ts` | `7c592a7f4bd7` |
-| `web/src/features/runs/charts/` | `326688f9fb02` |
-| `web/src/features/runs/result/TargetReport.tsx` | `e84e0d48d7cc` |
+| `web/src/features/runs/charts/` | `a6b2dcc201da` |
+| `web/src/features/runs/result/TargetReport.tsx` | `f7b5f7e1951a` |
 | `web/src/features/runs/result/TargetRuntime.tsx` | `pending` |
 | `web/src/features/runs/result/target-model.ts` | `a9726ba3526f` |
 | `web/src/features/runs/result/phase-model.ts` | `5ff3d54b4aa0` |
@@ -201,7 +201,7 @@ output allowance, v4 carries the scalar p95. The list adds no metric reads.
 | `web/src/features/runs/comparison/RecordedCharts.tsx` | `b71b02134b93` |
 | `web/src/features/runs/comparison/overlay-model.ts` | `ca773531ae9e` |
 | `web/src/features/runs/comparison/recorded-source.ts` | `04e94c1c9f79` |
-| `web/src/features/runs/live/LiveChart.tsx` | `63e4933d8d58` |
+| `web/src/features/runs/live/LiveChart.tsx` | `b85beebaf884` |
 | `app/src/application/run-comparison/failed-slo.ts` | `6e0a7894448f` |
 | `app/src/application/run-comparison/serialize.ts` | `0afc9d598903` |
 | `contracts/api/v2/run-comparison.schema.json` | `894f2795a40b` |

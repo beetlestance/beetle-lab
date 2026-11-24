@@ -56,3 +56,59 @@ export function span(ms: number): string {
   const seconds = Math.max(0, Math.round(ms / 1000));
   return seconds < 90 ? `${seconds} s` : `${Math.round(seconds / 60)} min`;
 }
+
+/** Three significant digits, grouped, with no trailing zeroes: 24.8, 1,230, 0.00123. */
+export function significant(value: number, digits = 3): string {
+  if (value === 0 || !Number.isFinite(value)) return String(value);
+  return value.toLocaleString('en-US', { maximumSignificantDigits: digits });
+}
+
+const scales = [
+  [1e12, 'T'],
+  [1e9, 'G'],
+  [1e6, 'M'],
+  [1e3, 'k'],
+] as const;
+
+/** Large undeclared readings: 54.3 M. Smaller magnitudes stay grouped and exact enough. */
+export function compact(value: number): string {
+  const magnitude = Math.abs(value);
+  if (magnitude < 1e4) return reading(value);
+  const [size, suffix] = scales.find(([limit]) => magnitude >= limit) ?? [1, ''];
+  return `${significant(value / size)} ${suffix}`;
+}
+
+/** Exact source reading with digit grouping only. */
+export function exact(value: number): string {
+  return value.toLocaleString('en-US', { maximumFractionDigits: 20 });
+}
+
+/** Duration in ms to three significant digits, switching to s or µs where that reads better. */
+export function duration(milliseconds: number): string {
+  const magnitude = Math.abs(milliseconds);
+  if (magnitude >= 1000) return `${significant(milliseconds / 1000)} s`;
+  if (magnitude > 0 && magnitude < 1) return `${significant(milliseconds * 1000)} µs`;
+  return `${significant(milliseconds)} ms`;
+}
+
+/** Local date and time to the second; callers keep the ISO source in a title or dateTime. */
+export function localDateTime(value: string | number): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+}
+
+export function localClock(value: number): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+}

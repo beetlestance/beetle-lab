@@ -5,12 +5,14 @@ import type { TargetRuntimeReport, TargetRuntimeSample } from '@beetle/contracts
 import { Button } from '../../../components/Button.js';
 import type { ChartHover } from '../charts/types.js';
 import { LiveChart, recordedHoverIndex } from '../live/LiveChart.js';
+import { exact, localDateTime } from '../live/format.js';
 import { useTargetReport } from '../target-observations/useReport.js';
 import { TargetReportDetails } from '../target-observations/index.js';
 import type { TargetReportReads } from '../target-observations/read.js';
 import { recordedTargetPlot, targetCardReading } from './target-model.js';
 import type { TargetCard, RecordedTargetPlot } from './target-model.js';
 import { TargetPhases } from './TargetPhases.js';
+import './cause.css';
 import './target.css';
 
 interface TargetReportProps {
@@ -66,14 +68,7 @@ export function TargetReportContent({
         onToggle={(event) => setDetails(event.currentTarget.open)}
       >
         <summary>Recorded target values and checkpoints</summary>
-        {details && (
-          <>
-            <Button size="sm" variant="text" onClick={retry}>
-              Reload target report
-            </Button>
-            <TargetReportDetails report={state.report} />
-          </>
-        )}
+        {details && <TargetReportDetails report={state.report} onReload={retry} />}
       </details>
     </>
   );
@@ -130,11 +125,12 @@ function TargetCardFigure({ card, plot, cursor }: { card: TargetCard; plot: Reco
         ticks={plot.ticks}
         series={card.series}
         format={(value) => targetCardReading(card, value)}
+        exact={card.normalized ? undefined : exact}
       />
       {!card.anyReading ? (
-        <p className="result-muted">No usable observations were recorded for this chart.</p>
+        <p className="result-muted">No usable observations were recorded.</p>
       ) : (
-        !card.normalized && <p className="result-muted">Raw source units. Compare each series only with itself.</p>
+        !card.normalized && <p className="result-muted">Raw source units; compare a series only with itself.</p>
       )}
     </div>
   );
@@ -173,21 +169,39 @@ function TargetReadout({
   hovered: boolean;
 }) {
   return (
-    <>
-      <p className="result-muted">
-        {report.samples.length} recorded target observations; {report.missed} missed. All retained phases are shown.{' '}
-        {plot.nativeTime
-          ? 'Time follows the recorded native measurement marker.'
-          : 'Time is relative to the first usable target observation; workload time is unavailable.'}
-      </p>
-      {hovered && !sample && <p className="result-muted">No target observation covers this time.</p>}
-      {sample && (
-        <p className="result-muted">
-          {hovered ? 'Nearest recorded target observation' : 'Last recorded target observation'}:{' '}
-          <time dateTime={sample.observedAt}>{sample.observedAt}</time> ({sample.phase})
-          {sample.reason && ` · ${sample.reason}`}.
-        </p>
-      )}
-    </>
+    <dl className="result-cause-rows result-target-facts">
+      <div>
+        <dt>Target observations</dt>
+        <dd>
+          {report.samples.length} recorded, {report.missed} missed · all phases shown
+        </dd>
+      </div>
+      <div>
+        <dt>Time axis</dt>
+        <dd>
+          {plot.nativeTime
+            ? 'Native measurement marker'
+            : 'From the first usable observation; workload time is unavailable'}
+        </dd>
+      </div>
+      <div>
+        <dt>{hovered ? 'Nearest observation' : 'Last observation'}</dt>
+        <dd>
+          {sample ? (
+            <>
+              <time dateTime={sample.observedAt} title={sample.observedAt}>
+                {localDateTime(sample.observedAt)}
+              </time>{' '}
+              · {sample.phase}
+              {sample.reason && ` · ${sample.reason}`}
+            </>
+          ) : hovered ? (
+            'No target observation covers this time'
+          ) : (
+            'None recorded'
+          )}
+        </dd>
+      </div>
+    </dl>
   );
 }

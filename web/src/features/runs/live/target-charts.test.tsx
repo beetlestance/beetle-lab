@@ -110,9 +110,9 @@ it('renders converted legends while retaining source times, gaps and explicit ra
       units={units}
     />,
   );
-  expect(screen.getByRole('img', { name: 'Heap and RSS: heap 0 MB, RSS 0 MB' })).toBeVisible();
+  expect(screen.getByRole('img', { name: 'Heap and RSS: heap 0 B, RSS 0 B' })).toBeVisible();
   expect(
-    screen.getByRole('img', { name: 'Heap and RSS: heap 0 MB, RSS 0 MB' }).querySelectorAll('.live-single-point'),
+    screen.getByRole('img', { name: 'Heap and RSS: heap 0 B, RSS 0 B' }).querySelectorAll('.live-single-point'),
   ).toHaveLength(4);
   view.rerender(
     <TargetRuntime

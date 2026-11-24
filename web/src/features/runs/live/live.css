@@ -118,8 +118,40 @@
 .live-chart-head {
   display: flex;
   justify-content: space-between;
-  gap: var(--s-12);
+  align-items: baseline;
+  align-content: start;
+  gap: var(--s-4) var(--s-12);
   flex-wrap: wrap;
+}
+/*
+ * Cards in one row share their tracks: heading (title and wrapping legend), scale
+ * label, plot and, for wrapped cards, the caption. A longer legend grows the shared
+ * heading track instead of pushing one plot lower than its neighbours.
+ */
+.live-charts > * {
+  grid-row: span 3;
+  align-self: start;
+}
+.live-charts > .live-chart {
+  align-self: stretch;
+  grid-template-rows: subgrid;
+}
+.live-charts:has(> div) > * {
+  grid-row: span 4;
+}
+.live-charts > div {
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: var(--s-8);
+  align-self: stretch;
+  min-width: 0;
+}
+.live-charts > div > .live-chart {
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+.live-charts .live-chart-empty {
+  grid-row: span 2;
 }
 .live-chart-title {
   font-size: var(--fs-control);

@@ -5,6 +5,7 @@ import type { K6WarningArtifact } from '@beetle/contracts/k6-warnings';
 import { useApi } from '../../../app/api.js';
 import { useArtifactReport } from '../../../lib/use-artifact-report.js';
 import { planningWithMedian } from '../load-advice/model.js';
+import { duration, significant, whole } from '../live/format.js';
 import { warningReads } from './read.js';
 import '../result/cause.css';
 export function RunWarnings({
@@ -93,40 +94,61 @@ function ConfiguredGuidance({ report }: { report: K6WarningArtifact }) {
     headroom.trim() === '' ? NaN : Number(headroom),
   );
   return (
-    <>
+    <div className="result-guidance">
       <h3>Configured arrival guidance</h3>
-      <p>
-        Configured peak: {arrival.peakIterationsPerSecond} iterations/s. Preallocated VUs: {arrival.preAllocatedVUs};
-        maximum: {arrival.maxVUs}.
-      </p>
+      <dl className="result-cause-rows">
+        <div>
+          <dt>Configured peak</dt>
+          <dd>{significant(arrival.peakIterationsPerSecond)} iterations/s</dd>
+        </div>
+        <div>
+          <dt>Virtual users</dt>
+          <dd>
+            {whole(arrival.preAllocatedVUs)} preallocated · {whole(arrival.maxVUs)} maximum
+          </dd>
+        </div>
+        <div>
+          <dt>Iteration median</dt>
+          <dd>
+            {duration(median.estimate)}{' '}
+            <span className="result-guidance-detail">
+              (range {duration(median.lower)}–{duration(median.upper)}, {whole(median.count)} samples)
+            </span>
+          </dd>
+        </div>
+      </dl>
       {arrival.executor !== 'constant-arrival-rate' && (
-        <p>Ramping/discovery guidance assumes the configured peak rate, not the measured average.</p>
+        <p className="result-muted">
+          Ramping/discovery guidance assumes the configured peak rate, not the measured average.
+        </p>
       )}
-      <p>
-        Completed iteration median: {median.estimate} ms (histogram bounds {median.lower}–{median.upper} ms;{' '}
-        {median.count} samples).
-      </p>
-      <label htmlFor={id}>Headroom (%)</label>
-      <input
-        id={id}
-        type="number"
-        min="0"
-        max="500"
-        value={headroom}
-        onChange={(event) => setHeadroom(event.target.value)}
-      />
+      <div className="result-guidance-field">
+        <label htmlFor={id}>Headroom (%)</label>
+        <input
+          id={id}
+          type="number"
+          min="0"
+          max="500"
+          inputMode="decimal"
+          aria-describedby={`${id}-help`}
+          value={headroom}
+          onChange={(event) => setHeadroom(event.target.value)}
+        />
+        <p id={`${id}-help`} className="result-muted">
+          Extra capacity added to the estimate, 0 to 500 percent.
+        </p>
+      </div>
       {plan.status === 'ready' ? (
-        <p>
-          Planning estimate: {plan.vus} VUs.{' '}
+        <p className="result-guidance-estimate">
+          Planning estimate: {whole(plan.vus)} VU{plan.vus === 1 ? '' : 's'}.{' '}
           {plan.vus > arrival.maxVUs ? 'Above configured maximum.' : 'Within configured maximum.'}
         </p>
       ) : (
         <p>Enter valid headroom from 0 to 500; the estimate must fit a safe integer.</p>
       )}
-      <p>
-        This heuristic excludes unscheduled and interrupted work. It does not establish machine capacity or change your
-        configuration.
+      <p className="result-muted">
+        Excludes unscheduled and interrupted work. Not a measure of machine capacity; your configuration is unchanged.
       </p>
-    </>
+    </div>
   );
 }

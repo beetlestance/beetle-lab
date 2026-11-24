@@ -1,36 +1,54 @@
+import type { TargetUnit } from '@beetle/contracts/target-runtime';
+import { signedTargetValue, targetValue } from '../charts/target-format.js';
+import type { TargetValueText } from '../charts/target-format.js';
 import type { observationSummary } from './summary.js';
-export function TargetPointComparison({ summary }: { summary: ReturnType<typeof observationSummary> }) {
+
+function Value({ value }: { value: TargetValueText | null }) {
+  return <dd title={value?.exact}>{value === null ? 'Unavailable' : value.text}</dd>;
+}
+
+function signedPercent(percent: number | null): string {
+  if (percent === null) return 'Unavailable';
+  const sign = percent > 0 ? '+' : percent < 0 ? '−' : '';
+  return `${sign}${Math.abs(percent).toFixed(1)}%`;
+}
+
+export function TargetPointComparison({
+  summary,
+  unit,
+}: {
+  summary: ReturnType<typeof observationSummary>;
+  unit?: TargetUnit | undefined;
+}) {
+  const shown = (value: number | null) => (value === null ? null : targetValue(value, unit));
   return (
     <>
       {(!summary.clockOrdered || !summary.phaseOrdered) && (
         <p role="status">Observation times or phases are inconsistent; comparisons are unavailable.</p>
       )}
-      <dl className="run-facts" aria-label="Target point comparison">
+      <dl className="run-facts target-points" aria-label="Target point comparison">
         <div>
           <dt>Before point</dt>
-          <dd>{summary.baseline ?? 'Unavailable'}</dd>
+          <Value value={shown(summary.baseline)} />
         </div>
         <div>
           <dt>Observed during peak</dt>
-          <dd>{summary.peak ?? 'Unavailable'}</dd>
+          <Value value={shown(summary.peak)} />
         </div>
         <div>
           <dt>Last after point</dt>
-          <dd>{summary.final ?? 'Unavailable'}</dd>
+          <Value value={shown(summary.final)} />
         </div>
         <div>
           <dt>After minus before</dt>
-          <dd>{summary.delta ?? 'Unavailable'}</dd>
+          <Value value={summary.delta === null ? null : signedTargetValue(summary.delta, unit)} />
         </div>
         <div>
-          <dt>After change from before (%)</dt>
-          <dd>{summary.percent === null ? 'Unavailable' : summary.percent.toPrecision(4) + '%'}</dd>
+          <dt>Change from before</dt>
+          <dd>{signedPercent(summary.percent)}</dd>
         </div>
       </dl>
-      <p>
-        Before is a single point observation; a steady baseline needs repeated measurements. Source field names and
-        units are preserved.
-      </p>
+      <p className="target-note">Before is one observation, not a steady baseline. Field names are as reported.</p>
       {summary.final === null && <p>No usable last after point was recorded; cooldown recovery is unknown.</p>}
       {summary.investigateMemory && (
         <p>

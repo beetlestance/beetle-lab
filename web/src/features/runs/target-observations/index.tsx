@@ -8,6 +8,8 @@ import type { TargetReportReads } from './read.js';
 import { TargetPointComparison } from './comparison.js';
 import { observationSummary } from './summary.js';
 import { TargetObservationChart } from './chart/index.js';
+import { TargetObservationTable } from './table.js';
+import { Button } from '../../../components/Button.js';
 import './target.css';
 export function RunTargetObservations({
   params,
@@ -44,64 +46,54 @@ function initialMetric(report: TargetRuntimeReport): TargetMetricName {
     targetMetricNames.find((name) => report.samples.some((sample) => targetReading(sample, name) !== null)) ?? 'rss'
   );
 }
-export function TargetReportDetails({ report }: { report: TargetRuntimeReport }) {
+/** Pure view of one verified report: toolbar, coverage facts, point comparison, chart and table. */
+export function TargetReportDetails({ report, onReload }: { report: TargetRuntimeReport; onReload?: () => void }) {
   const [metric, setMetric] = useState<TargetMetricName>(() => initialMetric(report));
   const id = useId();
   const summary = observationSummary(report, metric);
+  const unit = report.units?.[metric];
   return (
-    <>
-      <label htmlFor={id}>Target metric</label>
-      <select
-        id={id}
-        value={metric}
-        onChange={(event) => {
-          const next = targetMetricNames.find((name) => name === event.target.value);
-          if (next) setMetric(next);
-        }}
-      >
-        {targetMetricNames.map((name) => (
-          <option key={name} value={name}>
-            {name}
-          </option>
-        ))}
-      </select>
-      <p>Source unit: {report.units?.[metric] ?? 'not declared; readings are raw'}.</p>
-      <p>
-        {summary.known} of {report.samples.length} observations contain this metric. Recorded missed count:{' '}
-        {report.missed}.
-      </p>
-      {report.limited && <p role="status">Collection reached its limit; later target activity may be absent.</p>}
-      <TargetPointComparison summary={summary} />
-      <TargetObservationChart samples={report.samples} metric={metric} />
-      <details>
-        <summary>Target observations</summary>
-        <div className="metric-table" tabIndex={0} role="region" aria-label="Target observation samples">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Observed at (UTC)</th>
-                <th scope="col">Phase</th>
-                <th scope="col">Status</th>
-                <th scope="col">{metric}</th>
-                <th scope="col">Reason</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.samples.map((sample, index) => (
-                <tr key={index}>
-                  <td>
-                    <time dateTime={sample.observedAt}>{sample.observedAt}</time>
-                  </td>
-                  <td>{sample.phase}</td>
-                  <td>{sample.status}</td>
-                  <td>{sample.values[metric] ?? 'Unavailable'}</td>
-                  <td>{sample.reason ?? 'None reported'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <div className="target-details">
+      <div className="target-toolbar">
+        <label className="target-toolbar-field" htmlFor={id}>
+          <span>Target metric</span>
+          <select
+            id={id}
+            value={metric}
+            onChange={(event) => {
+              const next = targetMetricNames.find((name) => name === event.target.value);
+              if (next) setMetric(next);
+            }}
+          >
+            {targetMetricNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {onReload && (
+          <Button size="sm" onClick={onReload}>
+            Reload target report
+          </Button>
+        )}
+      </div>
+      <dl className="target-facts" aria-label="Target metric source">
+        <div>
+          <dt>Source unit</dt>
+          <dd>{unit ?? 'Not declared; values are shown as reported'}</dd>
         </div>
-      </details>
-    </>
+        <div>
+          <dt>Coverage</dt>
+          <dd>
+            {summary.known} of {report.samples.length} observations contain this metric · {report.missed} missed
+          </dd>
+        </div>
+      </dl>
+      {report.limited && <p role="status">Collection reached its limit; later target activity may be absent.</p>}
+      <TargetPointComparison summary={summary} unit={unit} />
+      <TargetObservationChart samples={report.samples} metric={metric} unit={unit} />
+      <TargetObservationTable samples={report.samples} metric={metric} unit={unit} />
+    </div>
   );
 }
