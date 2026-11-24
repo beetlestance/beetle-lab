@@ -16,8 +16,8 @@ image as the app, so it describes the version you are running and works offline.
 ## Find your way around
 
 The header is the same on every page: the organization switcher next to the logo,
-then **Overview**, **Workspaces**, **Engines**, **Settings** and **Docs**, and
-**Search** on the right. Inside a workspace, tabs lead to its **Suites**, **Runs**,
+then **Workspaces**, **Engines**, **Settings** and **Docs**, and **Search** on the
+right. Inside a workspace, tabs lead to its **Overview**, **Suites**, **Runs**,
 **Inputs**, **Exports** and **Settings**.
 
 ## 1. Make a place for it

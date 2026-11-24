@@ -67,9 +67,9 @@ it('keeps the workspace heading and section tabs mounted while the section chang
     'href',
     routes.workspaceOverview(ids.a, ids.workspace),
   );
-  // In a workspace the header marks Workspaces; Overview is the organization overview.
+  // In a workspace the header marks Workspaces; the workspace tab is the only Overview.
   expect(header().getByRole('link', { name: /Workspaces/ })).toHaveAttribute('aria-current', 'page');
-  expect(header().getByRole('link', { name: 'Overview' })).toHaveAttribute('href', routes.organization(ids.a));
+  expect(header().queryByRole('link', { name: 'Overview' })).not.toBeInTheDocument();
 });
 
 it('shows a returned section from cache at once and refreshes it in the background', async () => {
@@ -100,13 +100,13 @@ it('returns each tab and header item to its last location and a current item to 
   fireEvent.click(tabs().getByRole('link', { name: 'Suites' }));
   await screen.findByRole('link', { name: 'Same folder' }, wait);
   expect(tabs().getByRole('link', { name: 'Exports' })).toHaveAttribute('href', exportsPage);
-  fireEvent.click(header().getByRole('link', { name: 'Overview' }));
+  // The current header item leads to the organization's workspace list.
+  fireEvent.click(header().getByRole('link', { name: /Workspaces/ }));
   expect(await screen.findByRole('link', { name: 'Same workspace' }, wait)).toBeVisible();
-  expect(header().getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
-  // Workspaces returns to where the reader left the workspace.
-  const workspaces = header().getByRole('link', { name: /Workspaces/ });
-  expect(workspaces).toHaveAttribute('href', routes.suites(ids.a, ids.workspace));
-  fireEvent.click(workspaces);
+  expect(location()).toBe(routes.organizationWorkspaces(ids.a));
+  expect(header().getByRole('link', { name: /Workspaces/ })).toHaveAttribute('aria-current', 'page');
+  // Reopening the workspace finds each tab where the reader left it.
+  fireEvent.click(screen.getByRole('link', { name: 'Same workspace' }));
   await screen.findByRole('link', { name: 'Same folder' }, wait);
   expect(tabs().getByRole('link', { name: 'Exports' })).toHaveAttribute('href', exportsPage);
 });
@@ -129,7 +129,7 @@ it('moves back and forward through sections inside the same frame', async () => 
 
 it('redirects the bare workspace address with replace, so Back does not bounce', async () => {
   render(
-    <MemoryRouter initialEntries={[routes.organization(ids.a), `/organizations/${ids.a}/workspaces/${ids.workspace}`]}>
+    <MemoryRouter initialEntries={[routes.organizationWorkspaces(ids.a), `/organizations/${ids.a}/workspaces/${ids.workspace}`]}>
       <Driver />
       <App apiClient={testClient(handler).client} />
     </MemoryRouter>,
@@ -137,5 +137,17 @@ it('redirects the bare workspace address with replace, so Back does not bounce',
   expect(await screen.findByRole('link', { name: 'Same folder' }, wait)).toBeVisible();
   expect(location()).toBe(routes.suites(ids.a, ids.workspace));
   fireEvent.click(screen.getByRole('button', { name: 'Browser back' }));
-  await waitFor(() => expect(location()).toBe(routes.organization(ids.a)));
+  await waitFor(() => expect(location()).toBe(routes.organizationWorkspaces(ids.a)));
+});
+
+it('opens the bare organization address on its workspace list with replace', async () => {
+  render(
+    <MemoryRouter initialEntries={[routes.engines, routes.organization(ids.a)]}>
+      <Driver />
+      <App apiClient={testClient(handler).client} />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByRole('link', { name: 'Same workspace' }, wait)).toBeVisible();
+  expect(location()).toBe(routes.organizationWorkspaces(ids.a));
+  expect(header().queryByRole('link', { name: 'Overview' })).not.toBeInTheDocument();
 });

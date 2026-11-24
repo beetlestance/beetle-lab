@@ -12,8 +12,9 @@ frame (installation and organization levels). Suspense sits inside each frame; n
 are transitions, so a lazy page keeps the previous one visible. Compare and the suite script
 page are outside the frame. `routes.workspace` (and the bare workspace address, a replace
 redirect) opens Suites; the frame shows an unknown organization or workspace as not found.
-Header Overview is always the organization overview and current only there; every workspace
-page, its Overview tab (`routes.workspaceOverview`) included, is Workspaces.
+The header has no Overview: the workspace tab is the app's one Overview. Workspaces leads to
+the organization's workspace list with its summary (the bare organization address redirects
+there) and is current there and on every workspace page, its Overview tab included.
 Nav memory (`nav-memory.ts`, in memory per App): each header item and workspace tab returns
 to the last pathname+search visited inside it, keyed by organization/workspace; a current
 item leads to its root. Back/Forward restore scroll; a pushed new page starts at the top.

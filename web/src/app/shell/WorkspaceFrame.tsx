@@ -59,7 +59,7 @@ export function WorkspaceFrame({ organizationId, workspaceId }: { organizationId
     queryFn: ({ signal }) => readResult(api.getWorkspace({ params: { organizationId, workspaceId }, signal })),
   });
   if (organization.isError && missing(organization.error))
-    return <NotFound kind="organization" back={{ to: routes.organizations, label: 'Back to overview' }} />;
+    return <NotFound kind="organization" back={{ to: routes.organizations, label: 'Back to workspaces' }} />;
   if (workspace.isError && missing(workspace.error))
     return (
       <NotFound

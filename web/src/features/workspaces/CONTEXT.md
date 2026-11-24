@@ -1,7 +1,7 @@
 # Workspace and folder browser
 
-Public entries (index.tsx, validated URL UUIDs): OrganizationScope (organization overview and
-directory) and WorkspaceSection (Overview, Inputs, Exports, Settings inside app/shell/WorkspaceFrame).
+Public entries (index.tsx, validated URL UUIDs): OrganizationScope (the organization's workspace
+list with its summary, header Workspaces) and WorkspaceSection (Overview, Inputs, Exports, Settings inside app/shell/WorkspaceFrame).
 Organization/workspace reads gate scoped lists; every query consumes AbortSignal.
 A `not_found` organization or workspace renders the shared NotFound, never an
 empty dashboard. Organization departure cancels and removes its queries (app scope retention).

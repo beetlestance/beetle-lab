@@ -2,7 +2,7 @@ import { matchRoutes } from 'react-router-dom';
 import { routes, validId } from './routes.js';
 
 export type ShellScope = { organizationId?: string; workspaceId?: string };
-export type NavKey = 'overview' | 'workspaces' | 'engines' | 'settings' | 'docs';
+export type NavKey = 'workspaces' | 'engines' | 'settings' | 'docs';
 export type NavItem = { key: NavKey; label: string; to: string; current: boolean };
 export type WorkspaceSection = 'overview' | 'suites' | 'runs' | 'inputs' | 'exports' | 'settings';
 /** The last location (pathname + search) remembered under a key, if any. */
@@ -11,7 +11,7 @@ export type Recall = (key: string) => string | undefined;
 const scopePattern = /^\/organizations\/([^/]+)(?:\/workspaces\/([^/]+))?/;
 const sectionPattern = /^\/organizations\/[^/]+\/workspaces\/[^/]+\/([^/]+)(\/[^/]+)?$/;
 const detailSections = new Set<WorkspaceSection>(['suites', 'runs', 'inputs']);
-const remembered = new Set<NavKey>(['overview', 'workspaces', 'engines', 'settings']);
+const remembered = new Set<NavKey>(['workspaces', 'engines', 'settings']);
 export const workspaceSections: readonly WorkspaceSection[] = [
   'overview',
   'suites',
@@ -76,7 +76,6 @@ export function sectionMemoryKey(organizationId: string, workspaceId: string, se
 function rootTargets(scope: ShellScope): Record<NavKey, string> {
   const { organizationId } = scope;
   return {
-    overview: organizationId ? routes.organization(organizationId) : routes.organizations,
     workspaces: organizationId ? routes.organizationWorkspaces(organizationId) : routes.workspaces,
     engines: routes.engines,
     settings: organizationId ? routes.organizationSettings(organizationId) : routes.settings,
@@ -91,14 +90,14 @@ export function currentNavKey(pathname: string): NavKey | undefined {
   // Every workspace page, its Overview tab and its Settings section included, is Workspaces.
   if (workspaceId) return 'workspaces';
   const exact = new Map<string, NavKey>([
-    [routes.organizations, 'overview'],
+    [routes.organizations, 'workspaces'],
     [routes.workspaces, 'workspaces'],
     [routes.engines, 'engines'],
     [routes.settings, 'settings'],
     [routes.reference, 'docs'],
   ]);
   if (organizationId) {
-    exact.set(routes.organization(organizationId), 'overview');
+    exact.set(routes.organization(organizationId), 'workspaces');
     exact.set(routes.organizationWorkspaces(organizationId), 'workspaces');
     exact.set(routes.organizationSettings(organizationId), 'settings');
   }
@@ -106,8 +105,9 @@ export function currentNavKey(pathname: string): NavKey | undefined {
 }
 
 /**
- * Header navigation. Overview is always the organization overview; Workspaces is
- * current on the workspace list and on every workspace page (its Overview tab, suites,
+ * Header navigation. There is one Overview, the workspace tab: Workspaces leads to the
+ * organization's workspace list (with its summary) and is current there and on every
+ * workspace page (its Overview tab, suites,
  * runs, inputs, exports, settings, compare); Settings is the installation or
  * organization level. A current item leads to its root; any other item leads to the
  * last location remembered inside it for the scope (`recall`), else to its root.
@@ -119,7 +119,6 @@ export function navItems(pathname: string, recall: Recall = () => undefined, rem
   const roots = rootTargets(organizationId ? { organizationId } : {});
   const current = currentNavKey(pathname);
   const labels: [NavKey, string][] = [
-    ['overview', 'Overview'],
     ['workspaces', 'Workspaces'],
     ['engines', 'Engines'],
     ['settings', 'Settings'],

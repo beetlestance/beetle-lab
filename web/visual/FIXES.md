@@ -134,7 +134,7 @@ menus and tooltips. Reduced motion already works and must keep working.
 - [x] nav-frames — workspace and settings are persistent layout frames; only the page inside changes, with the 220 ms dissolve (reduced motion swaps at once). No full reloads between sections
 - [x] nav-history — every section, tab and settings level is a history entry; Back restores the page, its filters and its scroll position (per-scope memory, 200 entries)
 - [x] nav-cache — returning to a section shows its cached data at once and refreshes in place; inactive reads are cancelled, not dropped; cache clears on organization change
-- [x] nav-one-overview — header Overview is always the organization page; the workspace Overview is a workspace tab, so one name no longer leads to two screens
+- [x] nav-one-overview — the header has no Overview: the workspace tab is the only Overview, header Workspaces leads to the organization's workspace list with its summary, and the bare organization address redirects there
 - [x] chart-alignment — chart cards share rows (subgrid) so plots line up at one 200 px height whatever the legend length; diagnostics rows and toolbar formatted, local times
 - [x] accessibility-scan — axe-core runs on every screenshot (`run.sh --a11y-only`); serious and critical findings gate, plus readability rules for text under 12 px and body text under 14 px
 - [x] readable-text — `--dim` meets AA in both skins; secondary text is 14 px (`--fs-sm`); numbers never below 12 px; accessible names include the visible label

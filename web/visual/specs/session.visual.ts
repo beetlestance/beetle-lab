@@ -73,10 +73,10 @@ test('connection-lost', async ({ page, api }) => {
   await page.goto('/');
   await settle(page);
   // Leave and return with the connection cut: the cached page stays, its refresh fails.
-  await page.getByRole('link', { name: 'Workspaces' }).click();
+  await page.getByRole('link', { name: 'Engines' }).click();
   await settle(page);
   connection.down = true;
-  await page.getByRole('link', { name: 'Overview' }).click();
+  await page.getByRole('link', { name: /^Workspaces/ }).click();
   await expect(page.getByText(/^Lost connection to Beetle/)).toBeVisible();
   await capture(page, 'connection-lost-desktop');
   await page.setViewportSize({ width: 390, height: 844 });

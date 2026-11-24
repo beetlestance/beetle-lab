@@ -135,18 +135,15 @@ function WorkspaceRows({
  * Penpot "Organization" workspace table (+ Empty, Loading). Suites, 24-hour runs and
  * the running suite come from the organization snapshot's per-workspace summaries
  * (its first 100 workspaces, the same first page as this list), never from per-row
- * reads; rows the snapshot does not cover read Unknown. On the organization page
- * (`variant="organization"`) the table has no heading row and Organization settings
- * and Create workspace sit below it, as on the board.
+ * reads; rows the snapshot does not cover read Unknown. Create workspace heads the
+ * table, so it is ready while the rows load; Organization settings sits below it.
  */
 export function WorkspaceList({
   organizationId,
   organizationName,
-  variant = 'directory',
 }: {
   organizationId: string;
   organizationName: string;
-  variant?: 'directory' | 'organization';
 }) {
   const api = useApi();
   const editor = useWorkspaceEditor(organizationId, organizationName);
@@ -159,13 +156,11 @@ export function WorkspaceList({
   });
   return (
     <section className="organization-workspaces" aria-label="Workspaces">
-      {variant === 'directory' && (
-        <header className="overview-section-head organization-workspaces-head">
-          <Button variant="primary" disabled={editor.busy} onClick={() => editor.edit()}>
-            Create workspace
-          </Button>
-        </header>
-      )}
+      <header className="overview-section-head organization-workspaces-head">
+        <Button variant="primary" disabled={editor.busy} onClick={() => editor.edit()}>
+          Create workspace
+        </Button>
+      </header>
       <QueryState query={query} loading={<LoadingState variant="table" rows={3} label="Loading workspaces…" />}>
         {(data) =>
           !data.items.length && !page.cursor ? (
@@ -173,16 +168,9 @@ export function WorkspaceList({
               compact
               title={`No workspaces in ${organizationName} yet`}
               actions={
-                <>
-                  {variant === 'organization' && (
-                    <Button variant="primary" size="sm" disabled={editor.busy} onClick={() => editor.edit()}>
-                      Create workspace
-                    </Button>
-                  )}
-                  <Link className={buttonClass('secondary', 'sm')} to={routes.organizationSettings(organizationId)}>
-                    Organization settings
-                  </Link>
-                </>
+                <Link className={buttonClass('secondary', 'sm')} to={routes.organizationSettings(organizationId)}>
+                  Organization settings
+                </Link>
               }
             >
               A workspace holds one team’s or service’s suites, inputs and runs. Create one to start writing suites.
@@ -191,13 +179,7 @@ export function WorkspaceList({
             <>
               <WorkspaceRows organizationId={organizationId} items={data.items} snapshot={snapshot} {...editor} />
               <Pagination page={page} next={data.nextCursor} />
-              {variant === 'organization' && (
-                <OrganizationFooter organizationId={organizationId}>
-                  <Button variant="text" disabled={editor.busy} onClick={() => editor.edit()}>
-                    Create workspace
-                  </Button>
-                </OrganizationFooter>
-              )}
+              <OrganizationFooter organizationId={organizationId} />
             </>
           )
         }

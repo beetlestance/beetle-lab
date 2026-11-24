@@ -120,10 +120,10 @@ function AppRoutes() {
         />
         <Route path={routes.organizationSettingsPattern} element={<SettingsRoute />} />
       </Route>
-      <Route path={routes.workspaces} element={<Home to="workspaces" />} />
-      <Route path={routes.organizationWorkspacesPattern} element={<ScopeRoute directory />} />
-      <Route path={routes.organizations} element={<Home to="overview" />} />
-      <Route path={routes.organizationPattern} element={<ScopeRoute />} />
+      <Route path={routes.workspaces} element={<Home />} />
+      <Route path={routes.organizationWorkspacesPattern} element={<ScopeRoute />} />
+      <Route path={routes.organizations} element={<Home />} />
+      <Route path={routes.organizationPattern} element={<OrganizationLanding />} />
       {/* The workspace frame (heading and section tabs) stays mounted across its sections. */}
       <Route path={routes.workspacePattern} element={<WorkspaceFrameRoute />}>
         <Route index element={<WorkspaceLanding />} />
@@ -173,10 +173,17 @@ function SectionRoute({ view }: { view: WorkspaceView }) {
   );
 }
 
-function ScopeRoute({ directory }: { directory?: boolean }) {
+function ScopeRoute() {
   const { organizationId } = useParams();
   if (!validId(organizationId)) return <InvalidRoute />;
-  return <OrganizationScope key={organizationId} organizationId={organizationId} directory={directory ?? false} />;
+  return <OrganizationScope key={organizationId} organizationId={organizationId} />;
+}
+/** The bare organization address opens its workspace list; the app has one Overview, the workspace tab. */
+function OrganizationLanding() {
+  const { organizationId } = useParams();
+  const { search, hash } = useLocation();
+  if (!validId(organizationId)) return <InvalidRoute />;
+  return <Navigate replace to={`${routes.organizationWorkspaces(organizationId)}${search}${hash}`} />;
 }
 /** The bare workspace address opens the workspace on Suites; its Overview has its own address. */
 function WorkspaceLanding() {
@@ -187,7 +194,7 @@ function WorkspaceLanding() {
 }
 function InvalidRoute() {
   return (
-    <NotFound reason="This address is not valid." back={{ to: routes.organizations, label: 'Back to overview' }} />
+    <NotFound reason="This address is not valid." back={{ to: routes.organizations, label: 'Back to workspaces' }} />
   );
 }
 

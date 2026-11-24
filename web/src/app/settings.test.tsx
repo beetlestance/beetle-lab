@@ -71,7 +71,7 @@ describe('settings scope reads and values', () => {
     const api = testClient(request => request.path.endsWith('/settings') ? reply.promise : json({ scope: { kind: 'installation' }, items: [], nextCursor: null }));
     mount(api.client, routes.settings);
     await waitFor(() => expect(api.records).toHaveLength(1));
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: 'Overview' }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: /^Workspaces/ }));
     await waitFor(() => expect(api.records[0]?.signal?.aborted).toBe(true));
     reply.resolve(json(settings()));
     await screen.findByRole('heading', { name: 'Create your first organization' });

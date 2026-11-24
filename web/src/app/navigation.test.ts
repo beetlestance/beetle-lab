@@ -26,8 +26,7 @@ it('scopes navigation targets to the organisation and workspace in the path', ()
   expect(shellScope('/organizations/not-a-uuid')).toEqual({});
   const items = navItems(routes.runs(org, ws));
   expect(items.map((item) => [item.label, item.to])).toEqual([
-    // Overview is always the organization overview, also inside a workspace.
-    ['Overview', routes.organization(org)],
+    // One Overview, the workspace tab: the header has none.
     ['Workspaces', routes.organizationWorkspaces(org)],
     ['Engines', routes.engines],
     ['Settings', routes.organizationSettings(org)],
@@ -36,14 +35,14 @@ it('scopes navigation targets to the organisation and workspace in the path', ()
 });
 
 it('marks exactly one current item per destination', () => {
-  expect(current('/')).toEqual(['overview']);
+  expect(current('/')).toEqual(['workspaces']);
   expect(navItems('/').find((item) => item.key === 'workspaces')?.to).toBe(routes.workspaces);
   expect(current(routes.workspaces)).toEqual(['workspaces']);
   expect(current(routes.organizationWorkspaces(org))).toEqual(['workspaces']);
-  // Overview is current only on the organization overview; every workspace page, its
+  // The bare organization address opens its workspace list; every workspace page, its
   // Overview tab included, belongs to Workspaces.
   expect(current(routes.workspaceOverview(org, ws))).toEqual(['workspaces']);
-  expect(current(routes.organization(org))).toEqual(['overview']);
+  expect(current(routes.organization(org))).toEqual(['workspaces']);
   expect(current(routes.workspace(org, ws))).toEqual(['workspaces']);
   expect(current(`/organizations/${org}/workspaces/${ws}`)).toEqual(['workspaces']);
   expect(current(routes.suites(org, ws))).toEqual(['workspaces']);
@@ -136,10 +135,9 @@ it('remembers locations per header item and section, scoped so they never cross 
   const recall = (key: string) => memory.get(key);
   const targets = (path: string) => Object.fromEntries(navItems(path, recall).map((item) => [item.key, item.to]));
   // Elsewhere in the organization each item returns to its last location.
-  expect(targets(routes.organization(org))).toMatchObject({
+  expect(targets(routes.organizationSettings(org))).toMatchObject({
     workspaces: runPage,
     engines: `${routes.engines}?view=planned`,
-    settings: routes.settings,
   });
   // The current item leads to its root.
   expect(targets(runPage).workspaces).toBe(routes.organizationWorkspaces(org));
@@ -149,5 +147,5 @@ it('remembers locations per header item and section, scoped so they never cross 
   expect(targets(routes.organization(other)).workspaces).toBe(routes.organizationWorkspaces(other));
   // Pages outside an organization use the shell's remembered organization.
   expect(Object.fromEntries(navItems(routes.engines, recall, { organizationId: org }).map((i) => [i.key, i.to])))
-    .toMatchObject({ overview: routes.organization(org), workspaces: runPage });
+    .toMatchObject({ workspaces: runPage });
 });

@@ -75,7 +75,7 @@ it('renders the organization hero and per-workspace figures the snapshot can pro
   const settings = screen.getByRole('link', { name: 'Organization settings' });
   expect(settings).toHaveAttribute('href', routes.organizationSettings(ids.a));
   expect(table.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(screen.getByText(/apply to every workspace below unless a workspace overrides them/)).toBeVisible();
+  expect(screen.getByText(/apply to every workspace in this organization unless a workspace overrides them/)).toBeVisible();
   expect(screen.getByRole('button', { name: 'Create workspace' })).toBeEnabled();
   const row = within(table).getByRole('row', { name: /Same workspace/ });
   // Right now and Last run both read "Running" for the one active run.
@@ -195,7 +195,7 @@ it('shows not found for a missing organization instead of an empty dashboard', a
   const api = testClient(() => json(apiError('not_found'), 404));
   mount(api.client, routes.organization(ids.a));
   expect(await screen.findByRole('heading', { name: "That organization isn't here" })).toBeVisible();
-  expect(screen.getByRole('link', { name: 'Back to overview' })).toHaveAttribute('href', routes.organizations);
+  expect(screen.getByRole('link', { name: 'Back to workspaces' })).toHaveAttribute('href', routes.organizations);
   expect(api.records).toHaveLength(1);
 });
 

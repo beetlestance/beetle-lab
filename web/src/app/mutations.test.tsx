@@ -167,11 +167,11 @@ describe('mutation identity and draft ownership', () => {
   });
   it('preserves one scoped draft across organization navigation', async () => {
     const api = testClient(readNamespace);
-    mount(api.client, routes.organization(ids.a));
+    mount(api.client, routes.organizationWorkspaces(ids.a));
     fireEvent.click(await screen.findByRole('button', { name: 'Create workspace' }));
     field('Name', 'Draft A');
     fireEvent.click(screen.getByRole('button', { name: 'Switch organization B' }));
-    expect(await screen.findByRole('link', { name: 'Return to draft' })).toHaveAttribute('href', routes.organization(ids.a));
+    expect(await screen.findByRole('link', { name: 'Return to draft' })).toHaveAttribute('href', routes.organizationWorkspaces(ids.a));
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Create workspace' })).toBeDisabled();
     fireEvent.click(screen.getByRole('link', { name: 'Return to draft' }));

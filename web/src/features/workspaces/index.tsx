@@ -53,17 +53,11 @@ function ScopeState<T>({
 }
 
 /**
- * The organization overview and its workspace directory. Organization departure (the
+ * The organization's workspace list with its summary (header Workspaces). Organization departure (the
  * shell's scope retention) cancels and removes the organization's queries; moving
  * between pages of one organization keeps them, so returning shows them at once.
  */
-export function OrganizationScope({
-  organizationId,
-  directory = false,
-}: {
-  organizationId: string;
-  directory?: boolean;
-}) {
+export function OrganizationScope({ organizationId }: { organizationId: string }) {
   const api = useApi();
   const org = useQuery({
     queryKey: queryKeys.organization(organizationId),
@@ -73,34 +67,16 @@ export function OrganizationScope({
     <ScopeState
       query={org}
       kind="organization"
-      back={{ to: routes.organizations, label: 'Back to overview' }}
+      back={{ to: routes.organizations, label: 'Back to workspaces' }}
       loading={<LoadingState variant="page" label="Loading organization…" />}
     >
-      {(organization) =>
-        directory ? (
-          <>
-            <header className="section-header">
-              <div>
-                <p className="eyebrow">{organization.name}</p>
-                <h1>Workspaces</h1>
-              </div>
-            </header>
-            <WorkspaceList organizationId={organizationId} organizationName={organization.name} />
-          </>
-        ) : (
-          <OrganizationOverview
-            key={organizationId}
-            organization={organization}
-            table={
-              <WorkspaceList
-                organizationId={organizationId}
-                organizationName={organization.name}
-                variant="organization"
-              />
-            }
-          />
-        )
-      }
+      {(organization) => (
+        <OrganizationOverview
+          key={organizationId}
+          organization={organization}
+          table={<WorkspaceList organizationId={organizationId} organizationName={organization.name} />}
+        />
+      )}
     </ScopeState>
   );
 }

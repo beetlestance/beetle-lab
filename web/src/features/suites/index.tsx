@@ -56,7 +56,7 @@ export function Suites({
   const folderId = folders.length === 1 && validId(folders[0]) ? folders[0] : undefined;
   // Opening a workspace lands here, so an unknown organization or workspace is not found, never a read error.
   if (organization.isError && missing(organization.error))
-    return <NotFound kind="organization" back={{ to: routes.organizations, label: 'Back to overview' }} />;
+    return <NotFound kind="organization" back={{ to: routes.organizations, label: 'Back to workspaces' }} />;
   if (workspace.isError && missing(workspace.error))
     return (
       <NotFound

@@ -64,7 +64,7 @@ export const routes = {
   organization: (organizationId: string) => `/organizations/${encodeURIComponent(organizationId)}`,
   /** Opening a workspace (lists, search, breadcrumbs) lands on Suites, never on its Overview. */
   workspace: (organizationId: string, workspaceId: string) => routes.suites(organizationId, workspaceId),
-  /** The workspace's Overview: reached from the header's Overview entry only. */
+  /** The workspace's Overview tab, the app's one Overview. */
   workspaceOverview: (organizationId: string, workspaceId: string) =>
     `/organizations/${encodeURIComponent(organizationId)}/workspaces/${encodeURIComponent(workspaceId)}/overview`,
 };

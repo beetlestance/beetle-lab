@@ -95,7 +95,7 @@ export function useOrganizationEditor() {
  * `/` and `/workspaces` open an organization: the one in use this session if it still
  * exists, otherwise the first listed. With none, the first-run screen offers to create one.
  */
-export function Home({ to }: { to: 'overview' | 'workspaces' }) {
+export function Home() {
   const api = useApi();
   const remembered = useRememberedSettingsScope().organizationId;
   const query = useQuery({
@@ -107,8 +107,7 @@ export function Home({ to }: { to: 'overview' | 'workspaces' }) {
       {({ items }) => {
         const chosen = items.find((org) => org.id === remembered) ?? items[0];
         if (!chosen) return <FirstOrganization />;
-        const target = to === 'workspaces' ? routes.organizationWorkspaces(chosen.id) : routes.organization(chosen.id);
-        return <Navigate replace to={target} />;
+        return <Navigate replace to={routes.organizationWorkspaces(chosen.id)} />;
       }}
     </QueryState>
   );

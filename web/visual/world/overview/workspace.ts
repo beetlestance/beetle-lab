@@ -134,6 +134,6 @@ export function workspaceWorld(api: Api, options: OverviewOptions & { status?: O
   return liveRunHandlers(api);
 }
 
-/** The workspace's Overview (header Overview); opening a workspace lands on its Suites instead. */
+/** The workspace's Overview tab; opening a workspace lands on its Suites instead. */
 export const workspaceUrl = `/organizations/${ids.organization}/workspaces/${ids.workspace}/overview`;
 export { suiteIds };

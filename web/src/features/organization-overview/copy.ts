@@ -4,4 +4,4 @@ export const settingsNote =
 
 /** Organization: the note beside Organization settings, below the workspace table. */
 export const tableSettingsNote =
-  'Limits and retention set here apply to every workspace below unless a workspace overrides them.';
+  'Limits and retention set here apply to every workspace in this organization unless a workspace overrides them.';

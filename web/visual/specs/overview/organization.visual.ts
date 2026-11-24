@@ -64,18 +64,20 @@ test('organizations-home: / with several organizations opens the first', async (
   await shoot(page, '/', 'organizations-home', {
     viewports: ['desktop', 'phone'],
     ready: async (p) => {
-      await expect(p).toHaveURL(new RegExp(`${orgUrl}$`));
+      await expect(p).toHaveURL(new RegExp(`${orgUrl}/workspaces$`));
       await expect(p.getByRole('link', { name: 'Payments' })).toBeVisible();
       await expect(p.getByText(/in the last 24 hours/)).toBeVisible();
     },
   });
 });
 
+// Header Workspaces and the bare organization address both open the organization's page.
 test('workspaces: the organization workspace directory', async ({ page, api }) => {
   organizationWorld(api);
   api.on('listOrganizations', organizationsHandler(organizationList(4)));
   const ready = async (p: Page) => {
-    await expect(p.getByRole('heading', { name: 'Workspaces', level: 1 })).toBeVisible();
+    await expect(p).toHaveURL(new RegExp(`${orgUrl}/workspaces$`));
+    await expect(p.getByText(/in the last 24 hours/)).toBeVisible();
     await expect(p.getByRole('link', { name: 'Payments' })).toBeVisible();
     await expect(p.getByText('Idle').first()).toBeVisible();
   };
