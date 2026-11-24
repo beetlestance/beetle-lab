@@ -173,7 +173,7 @@ it('keeps the compare action disabled with an explanation, and lists script vers
   fireEvent.mouseEnter(compare);
   expect(compare.parentElement).toHaveAttribute('data-dismissed', 'false');
   fireEvent.click(screen.getByRole('button', { name: 'Download' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Script for revision 4' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Script for revision 4 (.js)' }));
   const dialog = await screen.findByRole('dialog', { name: 'Scripts for steady-1.2k' });
   expect(await within(dialog).findByRole('link', { name: /Revision 4/ })).toHaveTextContent(
     /This run.*Latest.*3 runs, by Meera/,
@@ -336,7 +336,7 @@ it('keeps this run’s verified revision available beyond the first twenty saved
   mountLive(fixture.client, { run: current });
   await screen.findByRole('heading', { name: 'Holding 1,200 a second' });
   fireEvent.click(screen.getByRole('button', { name: 'Download' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Script for revision 4' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Script for revision 4 (.js)' }));
   const picker = await screen.findByRole('dialog', { name: 'Scripts for steady-1.2k' });
   expect(await within(picker).findByRole('link', { name: /Revision 4This run/ })).toHaveAttribute(
     'aria-current',

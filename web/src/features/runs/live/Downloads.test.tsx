@@ -18,7 +18,7 @@ it('dismisses on Escape/outside press and closes before handing off script selec
   fireEvent.pointerDown(document.body);
   expect(details.open).toBe(false);
   fireEvent.click(button);
-  fireEvent.click(screen.getByRole('button', { name: 'Script for revision 4' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Script for revision 4 (.js)' }));
   expect(details.open).toBe(false);
   expect(select).toHaveBeenCalledTimes(1);
 });

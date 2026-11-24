@@ -77,7 +77,7 @@ it('reads usage for a used input and names revisions', async () => {
     return request.path.includes('?') ? page([ready]) : json(ready);
   });
   mount(api.client);
-  fireEvent.click(await screen.findByRole('button', { name: 'Read current status for users.csv' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for users.csv' }));
   const usage = await screen.findByRole('region', { name: 'Used by' });
   expect(within(usage).getByRole('heading')).toHaveTextContent('Used by 3 saved revisions');
   const row = await within(usage).findByRole('row', { name: /steady-1\.2k/ });
@@ -106,7 +106,7 @@ it('names the current revision of a suite that no longer pins the input', async 
     return request.path.includes('?') ? page([ready]) : json(ready);
   });
   mount(api.client);
-  fireEvent.click(await screen.findByRole('button', { name: 'Read current status for users.csv' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for users.csv' }));
   const usage = await screen.findByRole('region', { name: 'Used by' });
   expect(await within(usage).findByRole('row', { name: /soak-27m/ })).toHaveTextContent(
     'soak-27mrev 1no, rev 2 does not use it',
@@ -115,7 +115,7 @@ it('names the current revision of a suite that no longer pins the input', async 
   cleanup();
   next = 'more';
   mount(api.client);
-  fireEvent.click(await screen.findByRole('button', { name: 'Read current status for users.csv' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for users.csv' }));
   const paged = await screen.findByRole('region', { name: 'Used by' });
   // Another page may hold rev 2, so a paged list only names the current revision.
   expect(await within(paged).findByRole('row', { name: /soak-27m/ })).toHaveTextContent('soak-27mrev 1rev 2 is current');
@@ -139,7 +139,7 @@ it('names the delete blockers from the refusal and counts the rest', async () =>
     return request.path.includes('?') ? page([unused]) : json(unused);
   });
   mount(api.client);
-  fireEvent.click(await screen.findByRole('button', { name: 'Read current status for users.csv' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for users.csv' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Delete input' }));
   const dialog = screen.getByRole('alertdialog', { name: 'Delete users.csv?' });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm deletion' }));

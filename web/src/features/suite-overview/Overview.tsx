@@ -71,6 +71,7 @@ function RequestTable({ requests, inputName }: { requests: RequestRow[]; inputNa
   return (
     <Table
       caption="Requests"
+      scrollLabel="Requests table"
       columns={[
         { key: 'request', label: 'Request' },
         { key: 'share', label: 'Share', numeric: true },

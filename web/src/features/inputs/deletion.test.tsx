@@ -7,7 +7,7 @@ import { apiError, deferred, ids, input, json, mount, page, receipt, testClient 
 afterEach(cleanup);
 
 async function openDeletion() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Read current status for Synthetic dataset' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for Synthetic dataset' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Delete input' }));
   return screen.findByRole('button', { name: 'Confirm deletion' });
 }

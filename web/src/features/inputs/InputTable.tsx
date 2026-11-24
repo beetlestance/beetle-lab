@@ -82,7 +82,7 @@ export function InputTable({
                   variant="text"
                   disabled={selected !== null}
                   onClick={() => select(input.id)}
-                  aria-label={`Read current status for ${input.name}`}
+                  aria-label={`Details for ${input.name}`}
                 >
                   Details
                 </Button>

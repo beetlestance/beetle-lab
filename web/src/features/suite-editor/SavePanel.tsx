@@ -39,13 +39,8 @@ export function ProblemList({
       <ul>
         {problems.map((problem, index) => (
           <li key={`${problem.path}-${index}`}>
-            <button
-              type="button"
-              className="problem-link"
-              aria-label={problem.message}
-              onClick={() => jump(problem.path)}
-            >
-              {embedded && <span className="problem-context">{problemContext(problem.path, config ?? null)}</span>}
+            <button type="button" className="problem-link" onClick={() => jump(problem.path)}>
+              {embedded && <span className="problem-context">{problemContext(problem.path, config ?? null)}</span>}{' '}
               <span>{problem.message}</span>
             </button>
           </li>

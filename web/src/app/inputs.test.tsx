@@ -21,7 +21,7 @@ it('opens the scoped inventory from its workspace link and reads selected curren
   mount(api.client, routes.exports(ids.a, ids.workspace));
   fireEvent.click(await screen.findByRole('link', { name: 'Inputs' }));
   expect(await screen.findByRole('heading', { name: 'Inputs' })).toBeTruthy();
-  fireEvent.click(await screen.findByRole('button', { name: `Read current status for ${record.name}` }));
+  fireEvent.click(await screen.findByRole('button', { name: `Details for ${record.name}` }));
   expect(await screen.findByRole('heading', { level: 1, name: record.name })).toBeTruthy();
   expect(screen.queryByRole('table', { name: 'Workspace inputs' })).toBeNull();
   expect(await screen.findByRole('button', { name: 'Delete input' })).toBeTruthy();

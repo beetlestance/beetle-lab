@@ -204,7 +204,7 @@ describe('Suite / Overview and Start run', () => {
     expect(screen.getByRole('heading', { name: 'Requests against http://checkout-api:8080' })).toBeInTheDocument();
     expect(screen.getByText('status is 201')).toBeInTheDocument();
     expect(screen.getByText('p95 under 250 ms')).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: `Passed run ${runIdLatest}` })).toHaveTextContent('rev 4,');
+    expect(await screen.findByRole('link', { name: /^Passed rev 4, / })).toHaveTextContent('rev 4,');
   });
   it('reads exact predecessor configs across an eight-card page boundary and labels the actual page size', async () => {
     const id = (ordinal: number) => `88888888-8888-4888-8888-${String(ordinal).padStart(12, '0')}`;
@@ -246,7 +246,7 @@ describe('Suite / Overview and Start run', () => {
     mount(fixture.client, suitePath, { readOnly: true, restoredBackup: null });
     expect(await screen.findByRole('button', { name: 'Start run' })).toBeDisabled();
     fireEvent.click(await screen.findByRole('tab', { name: 'Revisions (1)' }));
-    expect(await screen.findByRole('button', { name: 'Run revision 4' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Run this revision 4' })).toBeDisabled();
     fireEvent.click(screen.getByRole('tab', { name: 'Edit' }));
     expect(await screen.findByRole('textbox', { name: 'Name' })).toBeDisabled();
     expect(screen.getByRole('textbox', { name: 'What this suite checks' })).toBeDisabled();

@@ -14,7 +14,7 @@ it('reads bounded metadata and explicit authoritative status without content or 
   expect(await screen.findByRole('table', { name: 'Workspace inputs' })).toBeVisible();
   expect(screen.getByRole('columnheader', { name: 'Status' })).toBeVisible();
   expect(api.records).toHaveLength(1);
-  fireEvent.click(screen.getByRole('button', { name: 'Read current status for Synthetic dataset' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Details for Synthetic dataset' }));
   const status = await screen.findByRole('region', { name: 'Current input status' });
   expect(await within(status).findByText('Input integrity verification failed.')).toBeVisible();
   expect(within(status).getByText('a'.repeat(64))).toBeVisible();
@@ -31,7 +31,7 @@ it('shows upload progress only while bytes are still missing from a file that ex
   const current = input({ state: 'deleted', offset: 0, version: 3 });
   const api = testClient(request => request.path.includes('?') ? page() : json(current));
   mount(api.client);
-  fireEvent.click(await screen.findByRole('button', { name: 'Read current status for Synthetic dataset' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for Synthetic dataset' }));
   const status = await screen.findByRole('region', { name: 'Current input status' });
   expect(await within(status).findByText('Deleted. The backend has confirmed absence.')).toBeVisible();
   expect(within(status).queryByRole('progressbar')).not.toBeInTheDocument();

@@ -67,7 +67,7 @@ export function LiveDownloads({
 
         <Button
           variant="text"
-          aria-label={label}
+          aria-label={`${label} (.js)`}
           aria-describedby={descriptionId}
           onClick={() => {
             if (ref.current) ref.current.open = false;

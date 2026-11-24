@@ -22,23 +22,23 @@ function mount(api:ReturnType<typeof testClient>,latest=true,url='/'){
 }
 it('reads five suite-filtered rows, labels the revision ordinal, links history and hides rows after a failed retry',async()=>{
  let fail=false;const api=testClient(()=>fail?json(apiError('storage_unavailable'),503):json(historyPage([source])));mount(api);
- const link=await screen.findByRole('link',{name:`Queued run ${source.id}`});
+ const link=await screen.findByRole('link',{name:/^Queued\b/});
  expect(link).toHaveAttribute('href',expect.stringContaining(source.id));expect(link).toHaveTextContent('rev 4,');
  expect(api.records).toHaveLength(1);const query=new URL(api.records[0]!.path,'http://synthetic.invalid').searchParams;
  expect(query.get('suiteId')).toBe(suite.id);expect(query.get('limit')).toBe('5');
  expect(screen.getByRole('link',{name:'All runs of this suite'})).toHaveAttribute('href',expect.stringContaining('suiteId='+suite.id));
  fail=true;cleanup();mount(api);await screen.findByRole('alert');
  fireEvent.click(screen.getByRole('button',{name:'Retry'}));await screen.findByRole('alert');
- expect(screen.queryByRole('link',{name:`Queued run ${source.id}`})).not.toBeInTheDocument();
+ expect(screen.queryByRole('link',{name:/^Queued\b/})).not.toBeInTheDocument();
 });
 it('omits the rev label when the run revision is not on the loaded revision page',async()=>{
  const other={...source,revisionId:'00000000-0000-4000-8000-000000000042'};
  const api=testClient(()=>json(historyPage([other])));mount(api);
- const link=await screen.findByRole('link',{name:`Queued run ${source.id}`});expect(link).not.toHaveTextContent('rev ');
+ const link=await screen.findByRole('link',{name:/^Queued\b/});expect(link).not.toHaveTextContent('rev ');
 });
 it('fences old-suite replies and keeps the suite context while ordinary filters reset',async()=>{
  const held=deferred<Response>();const api=testClient(()=>held.promise);const view=mount(api);view.change({...suite,id:'00000000-0000-4000-8000-000000000099'});
- await act(async()=>held.resolve(json(historyPage([source]))));await screen.findByRole('alert');expect(screen.queryByRole('link',{name:`Queued run ${source.id}`})).not.toBeInTheDocument();
+ await act(async()=>held.resolve(json(historyPage([source]))));await screen.findByRole('alert');expect(screen.queryByRole('link',{name:/^Queued\b/})).not.toBeInTheDocument();
  cleanup();const scoped=testClient(request=>json(historyPage(request.path.includes('outcome=')?[]:[source])));mount(scoped,false,'/?suiteId='+suite.id);
  const runs=()=>scoped.records.filter(row=>row.path.includes('/runs?'));const row=new RegExp(source.id.slice(0,8));
  await screen.findByRole('link',{name:row});fireEvent.click(screen.getByRole('radio',{name:'Passed'}));

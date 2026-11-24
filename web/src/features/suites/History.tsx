@@ -99,7 +99,7 @@ function RevisionItem({
           size="sm"
           disabled={readOnly}
           onClick={() => run(revision.id)}
-          aria-label={`Run revision ${revision.ordinal}`}
+          aria-label={`Run this revision ${revision.ordinal}`}
         >
           Run this revision
         </Button>

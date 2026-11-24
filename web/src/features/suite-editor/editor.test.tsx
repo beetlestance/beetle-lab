@@ -118,7 +118,7 @@ it('names a deleted input file and refuses to save until it is replaced', async 
   const fixture = testClient(reader(config, [input(usersId, 'users.csv', 'deleted')]));
   mount(fixture.client, path);
   await screen.findByRole('heading', { name: 'Fix 1 thing to save' });
-  fireEvent.click(screen.getByRole('button', { name: 'users.csv was deleted.' }));
+  fireEvent.click(screen.getByRole('button', { name: /users\.csv was deleted\.$/ }));
   await waitFor(() =>
     expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Dataset 1 rows from' })),
   );
@@ -148,7 +148,7 @@ it('maps server field errors to the fields and sends the revision message', asyn
   });
   expect(screen.getByRole('heading', { name: 'Save as revision 5' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Save revision' }));
-  const problem = await screen.findByRole('button', { name: 'Request 1 (GET /) path is not in the expected format.' });
+  const problem = await screen.findByRole('button', { name: /Request 1 \(GET \/\) path is not in the expected format\.$/ });
   fireEvent.click(problem);
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Request 1 Path' })));
   const post = fixture.records.find((record) => record.method === 'POST');
@@ -314,7 +314,7 @@ it('keeps both header values when a duplicate name is refused and Done returns w
   request.headers = { authorization: 'Bearer {{secret.api_token}}', 'content-type': 'application/json' };
   const fixture = testClient(reader(config));
   mount(fixture.client, path);
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit request 1' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for request 1' }));
   expect(await screen.findByRole('heading', { name: 'Request: GET /' })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Save revision' })).not.toBeInTheDocument();
   fireEvent.change(screen.getByRole('textbox', { name: 'Headers 2 name' }), { target: { value: 'AUTHORIZATION' } });
@@ -333,7 +333,7 @@ it('keeps optional checks and request edits when returning from the full-page ed
   ];
   const fixture = testClient(reader(config));
   mount(fixture.client, path);
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit request 1' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for request 1' }));
   fireEvent.change(await screen.findByRole('textbox', { name: 'Path' }), { target: { value: '/new-path' } });
   fireEvent.change(screen.getByRole('combobox', { name: 'Check 1 counts' }), { target: { value: 'optional' } });
   fireEvent.click(screen.getByRole('button', { name: 'Back to requests' }));

@@ -218,10 +218,11 @@
     flex-direction: column;
   }
 }
-/* "Overlay / Engine picker": Choose is the accent text action; planned engines read as unavailable. */
+/* "Overlay / Engine picker": Choose is the accent text action; planned engines read as unavailable
+   through the quieter ink tokens (not opacity, which would drop their text below AA contrast). */
 .engine-option-ready .btn-text {
   color: var(--amber);
 }
-.engine-option:not(.engine-option-ready) {
-  opacity: 0.7;
+.engine-option:not(.engine-option-ready) .engine-option-text {
+  color: var(--dim);
 }
