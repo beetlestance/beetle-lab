@@ -70,7 +70,7 @@ One administrator per installation; no accounts, roles, invitations or SSO. Orga
 Installation → organisation → workspace → optional nested folders → suites and
 inputs. Folders group; they never grant permissions or create agents.
 
-- Installation routes: organisations, settings, auth, status, upgrade, `listEngines`; the rest sit under `/organizations/{organizationId}`.
+- Installation routes: organisations, settings, auth, status, upgrade, runtime pool, `listEngines`; the rest sit under `/organizations/{organizationId}`.
 - Repository methods require scope; an object UUID alone is insufficient. The
   route resolves scope, never ambient state. Wrong organisation, workspace or
   parent returns scoped 404. Composite foreign keys enforce parent consistency;
@@ -98,7 +98,7 @@ at acceptance and never changed afterwards.
 - PATCH takes `expectedVersion` and returns effective settings and the new
   version. Out-of-range values fail; nothing silently clamps. A ceiling lowered
   below active reservations blocks admissions and drains; it never kills work.
-  An increase beyond runtime-reported capacity is rejected.
+  An increase beyond runtime-reported capacity is rejected; the CPU/memory runtime pool is raised live with `requestRuntimePool` ([live pool](resources.md#live-pool-policy)).
 - Retention is an atomic leaf, `manual` by default; preview and apply are explicit.
 
 ## Suites and revisions
@@ -212,7 +212,7 @@ characters and shows at most 80 matches.
 
 | Code | Reviewed |
 | --- | --- |
-| `contracts/api/v2/` | `21fd573fa833` |
+| `contracts/api/v2/` | `7e7e0b6b5218` |
 | `contracts/src/api/client/` | `c16b8c7af732` |
 | `contracts/src/api/run-list.ts` | `1c4b7b193309` |
 | `app/src/adapters/inbound/http/api-errors.ts` | `c67e69ad2a5c` |

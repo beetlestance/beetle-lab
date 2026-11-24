@@ -9,6 +9,13 @@ This maintenance operation changes the installation's default run memory or its
 total output pool. It keeps history, credentials, retention and every other
 setting, including organisation and workspace overrides.
 
+:::tip[Shared CPU and memory]
+To let all runs together use more CPU or memory, raise the runtime pool in
+**Settings › Capacity**, up to what the machine can give. It applies without a
+restart. Lowering it waits until no run is active. Use this guide only for
+per-run memory and the output pool.
+:::
+
 :::caution[Stop work first]
 Stop the backend and the agent before you begin. The operation refuses while any
 run is active, queued or unfinished. Do not delete that work to force it through.

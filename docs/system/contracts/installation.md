@@ -41,7 +41,7 @@ agent, because the daemon resolves engine bind sources. Staging is an exact priv
 | `config/agent-token` | provisioner | 43–128 character base64url credential, never printed |
 | `config/configuration-state.json` | capacity change, offline upgrade, origin change | mutable selector ([resources](resources.md#offline-capacity-change)); `upgradeFence` while an upgrade awaits activation; `origin` after an [origin change](origin-change.md) |
 | `backend/` | backend | `metadata.sqlite`, `inputs/{staging,published}`, `outputs/` |
-| `agent/journal/journal.sqlite` | agent | journal and its authority UUID |
+| `agent/journal/journal.sqlite` | agent | journal, its authority UUID and the adopted [live pool](resources.md#live-pool-policy) (the installed pool stays the baseline) |
 | `agent/staging/` | agent | per-attempt staging |
 
 Files are 0600, directories 0700, single-link, no-follow, owned by the common positive
