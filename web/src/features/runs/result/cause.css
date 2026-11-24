@@ -48,13 +48,10 @@
 }
 .result-guidance-field {
   display: grid;
-  grid-template-columns: 12rem 7rem;
+  grid-template-columns: 12rem 7rem minmax(0, 1fr);
   align-items: center;
   column-gap: var(--s-16);
   row-gap: var(--s-4);
-}
-.result-guidance-field > .result-muted {
-  grid-column: 1 / -1;
 }
 .result-guidance-estimate {
   margin: 0;
@@ -64,5 +61,8 @@
   .result-guidance-field {
     grid-template-columns: 8rem 6rem;
     column-gap: var(--s-8);
+  }
+  .result-guidance-field > .result-muted {
+    grid-column: 1 / -1;
   }
 }
