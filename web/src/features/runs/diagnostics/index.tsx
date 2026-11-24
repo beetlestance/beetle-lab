@@ -28,7 +28,7 @@ export function PublishedDiagnostics({ params, artifacts }: { params: Params; ar
 function DiagnosticSelection({ params, artifact }: { params: RunArtifactParams; artifact: Artifact }) {
   const [open, setOpen] = useState(false);
   return (
-    <section aria-label="Native diagnostic history">
+    <section className="result-log-entry" aria-label="Native diagnostic history">
       <Button size="sm" onClick={() => setOpen(true)}>
         Open the sanitized log
       </Button>

@@ -16,28 +16,48 @@
 .upgrade-facts {
   display: grid;
   grid-template-columns: minmax(8rem, max-content) 1fr;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--s-12) var(--s-24);
   margin: 0;
+  padding-block: var(--s-16);
+  border-block: 1px solid var(--line);
 }
 .upgrade-facts dt {
-  font-weight: 600;
+  color: var(--mute);
+  font-size: var(--fs-sm);
+  line-height: inherit;
 }
 .upgrade-facts dd {
   margin: 0;
 }
+/* The subhead's own top margin; the grid gap already separates it from the facts. */
+.upgrade .settings-subhead {
+  margin: var(--s-8) 0 0;
+}
+/* Each step is a command with its description beneath, separated from the next. */
 .upgrade-steps {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--s-16);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .upgrade-steps li {
   display: grid;
-  gap: var(--space-1);
+  justify-items: start;
+  gap: var(--s-6);
 }
 .upgrade-steps code {
+  max-width: 100%;
+  padding: var(--s-6) var(--s-10);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field);
+  color: var(--ink);
   overflow-wrap: anywhere;
+}
+.upgrade-steps span {
+  color: var(--mute);
+  font-size: var(--fs-sm);
 }
 @media (max-width: 40rem) {
   .upgrade-facts {

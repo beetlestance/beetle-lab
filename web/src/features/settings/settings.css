@@ -26,9 +26,9 @@
 }
 .settings-subhead {
   margin: var(--s-32) 0 var(--s-12);
-  font-size: var(--fs-md);
+  font-size: var(--fs-base);
   font-weight: 500;
-  color: var(--mute);
+  color: var(--ink);
 }
 .setting-rows {
   display: grid;

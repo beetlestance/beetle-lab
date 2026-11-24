@@ -42,6 +42,21 @@ h3,
 p {
   margin: 0;
 }
+/* Flow rhythm. Prose next to structured content (definition rows, tables, lists,
+   disclosures, code) gets room, so a note reads as a caption and not a stray
+   line. Element selectors only: a component that sets its own margin wins. */
+p + p {
+  margin-top: var(--s-8);
+}
+:is(dl, table, ul, ol, pre, details, figure) + p {
+  margin-top: var(--s-12);
+}
+p + :is(dl, table, ul, ol, pre, details, figure) {
+  margin-top: var(--s-16);
+}
+:is(p, dl, table, ul, ol, pre, details, figure) + :is(h2, h3) {
+  margin-top: var(--s-24);
+}
 h1 {
   font-size: var(--fs-4xl);
   line-height: var(--lh-heading);

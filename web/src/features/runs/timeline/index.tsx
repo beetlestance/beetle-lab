@@ -49,15 +49,17 @@ export function ExecutionActivity({
       )}
       {data && (
         <>
-          <p role="status">{coverage(data)}</p>
-          {data.retainedStart !== null && (
-            <p>Retained activity starts at sequence {data.retainedStart}; earlier coverage has a gap.</p>
-          )}
-          {data.omitted && <p>Recent history only: earlier activity was omitted to keep this view bounded.</p>}
+          <div className="timeline-notes">
+            <p role="status">{coverage(data)}</p>
+            {data.retainedStart !== null && (
+              <p>Retained activity starts at sequence {data.retainedStart}; earlier coverage has a gap.</p>
+            )}
+            {data.omitted && <p>Recent history only: earlier activity was omitted to keep this view bounded.</p>}
+          </div>
           {narrative ? (
-            <details>
+            <details className="timeline-details">
               <summary>Inspect recorded activity and resource observations</summary>
-              <p>Activity timestamps use the source clock.</p>
+              <p className="timeline-clock">Activity timestamps use the source clock.</p>
               <Milestones rows={data.rows} />
               <ActivityFacts data={data} />
             </details>

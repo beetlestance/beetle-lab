@@ -7,6 +7,7 @@
 }
 .result-cause-rows {
   margin: 0;
+  border-bottom: 1px solid var(--line);
 }
 .result-cause-rows > div {
   display: grid;
@@ -34,8 +35,8 @@
 }
 .result-guidance {
   display: grid;
-  gap: var(--s-12);
-  margin-top: var(--s-16);
+  gap: var(--s-16);
+  margin-top: var(--s-40);
 }
 .result-guidance h3 {
   margin: 0;
@@ -65,4 +66,27 @@
   .result-guidance-field > .result-muted {
     grid-column: 1 / -1;
   }
+}
+/* Notes caption the block above them: a closed table, a small gap under it, then room
+   before the next block, so a note never reads as a stray row or a line of the next part. */
+.result-cause-rows + .result-muted {
+  margin-top: var(--s-8);
+}
+.result-guidance-outcome {
+  display: grid;
+  gap: var(--s-4);
+}
+.result-guidance-outcome p {
+  margin: 0;
+}
+.result-log-entry {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-8);
+  margin-top: var(--s-40);
+  padding-top: var(--s-24);
+  border-top: 1px solid var(--line);
+}
+.result-log-entry .result-muted {
+  margin: 0;
 }

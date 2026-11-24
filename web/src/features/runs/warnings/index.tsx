@@ -138,17 +138,19 @@ function ConfiguredGuidance({ report }: { report: K6WarningArtifact }) {
           Extra capacity added to the estimate, 0 to 500 percent.
         </p>
       </div>
-      {plan.status === 'ready' ? (
-        <p className="result-guidance-estimate">
-          Planning estimate: {whole(plan.vus)} VU{plan.vus === 1 ? '' : 's'}.{' '}
-          {plan.vus > arrival.maxVUs ? 'Above configured maximum.' : 'Within configured maximum.'}
+      <div className="result-guidance-outcome">
+        {plan.status === 'ready' ? (
+          <p className="result-guidance-estimate">
+            Planning estimate: {whole(plan.vus)} VU{plan.vus === 1 ? '' : 's'}.{' '}
+            {plan.vus > arrival.maxVUs ? 'Above configured maximum.' : 'Within configured maximum.'}
+          </p>
+        ) : (
+          <p>Enter valid headroom from 0 to 500; the estimate must fit a safe integer.</p>
+        )}
+        <p className="result-muted">
+          Excludes unscheduled and interrupted work. Not a measure of machine capacity; your configuration is unchanged.
         </p>
-      ) : (
-        <p>Enter valid headroom from 0 to 500; the estimate must fit a safe integer.</p>
-      )}
-      <p className="result-muted">
-        Excludes unscheduled and interrupted work. Not a measure of machine capacity; your configuration is unchanged.
-      </p>
+      </div>
     </div>
   );
 }
