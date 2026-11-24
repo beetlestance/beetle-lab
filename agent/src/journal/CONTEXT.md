@@ -37,4 +37,4 @@ responsibility. Contract: docs/system/contracts/outputs-settlement.md; proof:
 Schema 021 retains exact runtime/mailbox association before container DELETE, in a
 named2048-byte cell inside unchanged C1 capacity; opaque Docker observations and joined
 failed termination are not IO proof. Contract: docs/system/contracts/execution-protocol.md.
-Schema 027 task `reconciliation_json` (decision 030): no clear/other retirement/post-plan write.
+Schema 027 task `reconciliation_json` (decision 030): no clear/other retirement/post-plan write. Schema 031 `admission_settings.capacity_policy_json` (`capacity-policy.ts`): configure reapplies an adopted live pool over an unchanged baseline; `capacityPolicy` decides/adopts in one transaction.

@@ -15,6 +15,8 @@ import { CallCredits } from './lifetime.js';
 import type { NativeIo } from './native.js';
 import { createTransport } from './transport.js';
 import { createSourceClient } from './source.js';
+import { requestCapacityPolicy } from './capacity-policy.js';
+import type { RunnerCapacityPolicyGateway } from '../../../ports/runtime-pool.js';
 
 function captureOrigin(originText: string): URL {
   const origin = new URL(originText);
@@ -43,7 +45,8 @@ export function openGateway(
   RunnerLiveHistoryGateway &
   RunnerExportGateway &
   RunnerRetirementGateway &
-  RunnerSettlementGateway {
+  RunnerSettlementGateway &
+  RunnerCapacityPolicyGateway {
   const connection = { ...capture(loaded), credits: new CallCredits(), io };
   const client = createRunnerClient(createTransport(connection));
   return Object.freeze({
@@ -53,6 +56,8 @@ export function openGateway(
     liveHistory: (identity, signal) => readLiveHistory(connection, captureIdentity(identity), signal),
     liveMetrics: (identity, signal) => readLiveMetrics(connection, captureIdentity(identity), signal),
     capabilities: (signal?: AbortSignal) => client.capabilities(signal),
+    capacityPolicy: (journalAuthority, change, signal) =>
+      requestCapacityPolicy(connection, journalAuthority, change, signal),
     output: (identity) => createSourceClient(connection, captureIdentity(identity)),
     attempt: (identity) => {
       const captured = captureIdentity(identity);
@@ -72,5 +77,6 @@ export function openGateway(
     RunnerLiveHistoryGateway &
     RunnerExportGateway &
     RunnerRetirementGateway &
-    RunnerSettlementGateway);
+    RunnerSettlementGateway &
+    RunnerCapacityPolicyGateway);
 }

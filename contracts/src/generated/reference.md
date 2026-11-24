@@ -5,6 +5,7 @@ Source: `contracts/runner/v1`; regenerate with `node --import tsx contracts/scri
 | Method | Route | Request | Success | Response |
 | --- | --- | --- | --- | --- |
 | GET | /runner/v1/capabilities | none | 200 | Capabilities |
+| PUT | /runner/v1/capacity-policy | CapacityPolicyChange | 200 | CapacityPolicyReply |
 | PUT | /runner/v1/attempts/{attemptId} | Offer | 202 | AttemptSnapshot |
 | PUT | /runner/v1/attempts/{attemptId}/export | StandaloneExportAssignment | 202 | AttemptSnapshot |
 | POST | /runner/v1/attempts/{attemptId}/export/cancel-original | StandaloneExportAssignment | 200 | AttemptSnapshot |
@@ -22,4 +23,4 @@ Source: `contracts/runner/v1`; regenerate with `node --import tsx contracts/scri
 All error replies use ProtocolError. Events accept the `after` cursor query.
 GET sealed artifact streams/ranges belong to the artifact transport owner.
 
-Shipped schemas: AckReceipt, Ack, AgentEvent, AttemptAdmission, AttemptSnapshot, Cancellation, Capabilities, CapacityObservation, Common, ControlEvent, EngineManifest, EngineResult, ProtocolError, EventBatch, EventEnvelope, ExecutionResult, StandaloneExportAssignment, StandaloneExportResult, InstalledIdentity, LoadWarningArtifact, NativeDiagnosticArtifact, Offer, OutputAbsence, OutputManifestCore, OutputManifest, OutputRetirementReply, OutputRetirementRequest, OutputSettlementReply, OutputSettlementRequest, RecoveryRecord, ResultEvidence, ResultExecution, SourceBinding, SourceChunkRequest, SourceChunk, SourceEnvelope, SourceValues, StagedAttempt, SupervisorEvents, TargetRuntimeReport, TargetRuntimeUnits, WrapperEvents.
+Shipped schemas: AckReceipt, Ack, AgentEvent, AttemptAdmission, AttemptSnapshot, Cancellation, Capabilities, CapacityObservation, CapacityPolicyChange, CapacityPolicyReply, CapacityPolicyStatus, Common, ControlEvent, EngineManifest, EngineResult, ProtocolError, EventBatch, EventEnvelope, ExecutionResult, StandaloneExportAssignment, StandaloneExportResult, InstalledIdentity, LoadWarningArtifact, NativeDiagnosticArtifact, Offer, OutputAbsence, OutputManifestCore, OutputManifest, OutputRetirementReply, OutputRetirementRequest, OutputSettlementReply, OutputSettlementRequest, RecoveryRecord, ResultEvidence, ResultExecution, SourceBinding, SourceChunkRequest, SourceChunk, SourceEnvelope, SourceValues, StagedAttempt, SupervisorEvents, TargetRuntimeReport, TargetRuntimeUnits, WrapperEvents.

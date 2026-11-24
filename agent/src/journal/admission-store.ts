@@ -22,6 +22,7 @@ import { appendAtomic } from './spool.js';
 import { Failure, owner, transaction } from './sql.js';
 import { diskRetention } from './disk-retention/facts.js';
 import { persistRefusal } from './admission-refusal.js';
+import { capacityPolicyCommand, configureWithPolicy } from './capacity-policy.js';
 
 function mergeSensors(incoming: RuntimeObservation, old: RuntimeObservation | null): RuntimeObservation {
   if (!old) return incoming;
@@ -59,10 +60,10 @@ export class AdmissionStore {
   private executeAtomic(request: AdmissionCommand): AdmissionValue {
     switch (request.kind) {
       case 'configure':
-        this.db
-          .prepare('UPDATE admission_settings SET configuration_json=? WHERE id=1')
-          .run(encodeJson(request.configuration, 65_536));
+        configureWithPolicy(this.db, request.configuration, Date.now());
         return { stored: true };
+      case 'capacityPolicy':
+        return capacityPolicyCommand(this.db, request);
       case 'observe':
         return this.observe(request);
       case 'offer':

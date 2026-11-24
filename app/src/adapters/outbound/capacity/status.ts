@@ -22,6 +22,8 @@ export function agentFacts(
       ? { hostUsage: { cpuUsedMillis: usage.cpuUsedMillis ?? null, memoryAvailableBytes: usage.memoryAvailableBytes } }
       : {}),
     ...(limit ? { poolLimit: { cpuMillis: limit.cpuMillis, memoryBytes: limit.memoryBytes } } : {}),
+    ...(frame.capacityPolicy ? { capacityPolicy: structuredClone(frame.capacityPolicy) } : {}),
+    journalAuthority: frame.journalAuthority,
     stagingFreeBytes: frame.observation.freeStagingDiskBytes,
     backendDisk: { totalBytes: disk.total, availableBytes: disk.available },
     engines: frame.engines

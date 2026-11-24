@@ -1,5 +1,6 @@
 import type { Offer, StandaloneExportAssignment } from '@beetle/contracts';
 import type { StagingEstimate } from './staging.js';
+import type { CapacityPolicyChange, CapacityPolicyStatus, PolicyReceipt } from './capacity-policy-types.js';
 
 export const resourceNames = ['cpuMillis', 'memoryBytes', 'pids', 'outputBytes', 'stagingBytes'] as const;
 export const MAX_ENGINE_PROFILES = 32;
@@ -126,6 +127,8 @@ export interface AdmissionSnapshot {
 }
 export type AdmissionCommand =
   | { kind: 'configure'; configuration: PoolConfiguration }
+  /** Decide an optional live CPU/memory pool request, then adopt a pending one when nothing is charged. */
+  | { kind: 'capacityPolicy'; now: number; request?: CapacityPolicyChange }
   | { kind: 'observe'; observation: RuntimeObservation }
   | {
       kind: 'offer';
@@ -148,4 +151,12 @@ export type AdmissionValue =
   | Reservation
   | { reservation: Reservation; dispatchAllowed: boolean; token: string }
   | { reservations: Reservation[]; cursor?: number }
-  | { stored: boolean };
+  | { stored: boolean }
+  | CapacityPolicyValue;
+/** The durable policy and the effective configuration admission now reads. */
+export interface CapacityPolicyValue {
+  policy: CapacityPolicyStatus;
+  configuration: PoolConfiguration;
+  pending: boolean;
+  receipt?: PolicyReceipt;
+}

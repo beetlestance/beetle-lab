@@ -38,6 +38,7 @@ carry a shell command, host path, mount option, environment map or Docker flag.
 | Route | Behaviour |
 | --- | --- |
 | `GET /runner/v1/capabilities` | Policy ceilings clipped by the latest daemon observation and required `journalAuthority`; advisory, not a reservation; unavailable without fresh evidence |
+| `PUT /runner/v1/capacity-policy` | Live CPU/memory pool change bound to `x-beetle-journal-authority`, no organisation scope; 200 receipt `pending`, `adopted` or `refused` ([resources](resources.md#live-pool-policy)) |
 | `PUT /attempts/{id}` | Idempotent Offer: 202 accepted, 409 `conflicting_digest`, 429 `budget_unavailable` deferral, 422 unsupported engine or refused budget |
 | `PUT /attempts/{id}/export` | Same, for a standalone export assignment |
 | `GET /attempts/{id}` | Journaled snapshot: state, generation, phase, exit evidence |
@@ -48,8 +49,7 @@ carry a shell command, host path, mount option, environment map or Docker flag.
 | `GET /attempts/{id}/live-metrics`, `/live-history` | Advisory window (64 KiB, 5 s) or verified sampled prefix (2 MiB, 65536 nodes, 30 s); neither grants output custody |
 | `source`, `source/chunk`, `source/absence`, `source/absence/history`, `source/history`, `output-retirement`, `output-settlement` | Output custody routes; see [outputs collection](outputs-collection.md) and [retirement](retirement.md) |
 
-Paths are under `/runner/v1`. The initial Offer always uses generation 1; later
-ownership generations cannot be requested through an Offer.
+Paths are under `/runner/v1`. The initial Offer always uses generation 1; later ownership generations cannot be requested through an Offer.
 
 ## Authentication and scope
 
@@ -212,9 +212,9 @@ Container removal requires a stopped, sealed and application-acknowledged attemp
 
 | Code | Reviewed |
 | --- | --- |
-| `contracts/runner/v1/` | `2ec0ece86020` |
-| `agent/src/transport/` | `87bda8d9d226` |
+| `contracts/runner/v1/` | `74c1e68b3802` |
+| `agent/src/transport/` | `b062334d2e48` |
 | `agent/src/journal/projection.ts` | `7c77ac77f06a` |
 | `agent/src/controller/` | `230594aa2b66` |
 | `agent/src/supervisor/time.ts` | `9594485cfc76` |
-| `app/src/adapters/outbound/runner/` | `d46ee9695558` |
+| `app/src/adapters/outbound/runner/` | `327e92e7ff11` |

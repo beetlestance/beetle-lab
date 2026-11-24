@@ -70,7 +70,7 @@ One administrator per installation; no accounts, roles, invitations or SSO. Orga
 Installation → organisation → workspace → optional nested folders → suites and
 inputs. Folders group; they never grant permissions or create agents.
 
-- Installation routes: organisations, settings, auth, status, upgrade, `listEngines`; the rest sit under `/organizations/{organizationId}`.
+- Installation routes: organisations, settings, auth, status, upgrade, runtime pool, `listEngines`; the rest sit under `/organizations/{organizationId}`.
 - Repository methods require scope; an object UUID alone is insufficient. The
   route resolves scope, never ambient state. Wrong organisation, workspace or
   parent returns scoped 404. Composite foreign keys enforce parent consistency;
@@ -91,14 +91,14 @@ Installation settings are complete values (pool, reserve, concurrency, profiles)
 and workspace store present overrides only, `null` removing one to inherit; revisions and runs
 carry explicit values snapshotted at acceptance and never changed afterwards.
 
-- Resolution: installation → organisation → workspace → revision → run, then the installed
-  ceilings; effective settings also require live runtime capability. Leaves carry their source;
-  organisation/workspace leaves add `inherited {value, source}`, the value without their override.
-  Installation PATCH groups replace whole groups; omitted groups stay.
+- Resolution: installation → organisation → workspace → revision → run, then the installed ceilings,
+  with live runtime capability. Leaves carry their source; organisation/workspace leaves add
+  `inherited {value, source}` (the value without their override); PATCH replaces whole groups.
 - PATCH takes `expectedVersion` and returns effective settings and the new version. Out-of-range
   values fail, never clamp; `invalid_value` `fields` name owned leaves (`/values/perRunCeilings/cpuMillis`,
   `/overrides/retention`) with a fixed `reason` (`settings/fields.ts`). A ceiling lowered below active
-  reservations blocks admissions and drains, never kills work; beyond runtime capacity is rejected.
+  reservations blocks admissions and drains, never kills work; above runtime capacity is rejected,
+  but the CPU/memory pool rises live via `requestRuntimePool` ([live pool](resources.md#live-pool-policy)).
 - Retention is an atomic leaf, `manual` by default; preview and apply are explicit.
 
 ## Suites and revisions
@@ -212,7 +212,7 @@ characters and shows at most 80 matches.
 
 | Code | Reviewed |
 | --- | --- |
-| `contracts/api/v2/` | `57022eac78a1` |
+| `contracts/api/v2/` | `fd4111c964ef` |
 | `contracts/src/api/client/` | `9035f9b18362` |
 | `contracts/src/api/run-list.ts` | `1c4b7b193309` |
 | `app/src/adapters/inbound/http/api-errors.ts` | `aa31658e4991` |

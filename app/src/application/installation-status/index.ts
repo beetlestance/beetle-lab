@@ -12,6 +12,7 @@ import { requireRule } from '../../domain/namespaces/index.js';
 export { AgentStatusBoard } from './board.js';
 
 import { AGENT_STALE_AFTER_MS } from './freshness.js';
+import { runtimePoolPolicy } from '../runtime-pool/policy.js';
 export { AGENT_STALE_AFTER_MS } from './freshness.js';
 type Quantity = InstallationStatus['host']['cpuCores'];
 type AgentState = InstallationStatus['agent']['state'];
@@ -103,7 +104,11 @@ export async function getInstallationStatus(input: InstallationStatusInput): Pro
     host: host(facts),
     disk: disk(facts, usage),
     engines,
-    pool: { ...usage.pool, limit: poolLimit(facts) },
+    pool: {
+      ...usage.pool,
+      limit: poolLimit(facts),
+      ...(facts?.capacityPolicy ? { policy: runtimePoolPolicy(facts.capacityPolicy) } : {}),
+    },
   });
 }
 /** Scoped queue view: names only same-workspace holders; other workspaces are a count. */

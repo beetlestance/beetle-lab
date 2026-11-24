@@ -91,7 +91,7 @@ neither contacts the agent nor grants dispatch. [Engine metadata](engine-metadat
 - Agent state comes from the last capacity sample held in memory (no migration). Without a runtime
   it is `disabled`; before a sample, `unknown`. No HTTP reply is `unreachable`; a refusal or failed
   check is `unavailable`; a ready sample older than 5000 ms, or future-dated, is `stale`.
-- Host and disk quantities are `measured` only from a fresh ready sample, else `unknown`. Additive 1.0 `daemonCapacity` (raw Docker-info totals when both were measured, else `not_measured`) brings `poolLimit` (totals minus control reserve and headroom; `pool.limit`, informational, never admission or a settings limit) and `hostUsage`: a procfs read (`observation/host-usage.ts`) whose CPU count and MemTotal equal Docker info's; CPU use is the busy share since the previous matching read. Otherwise `not_measured`.
+- Host and disk quantities are `measured` only from a fresh ready sample, else `unknown`. Additive 1.0 `daemonCapacity` (raw Docker-info totals when both were measured, else `not_measured`) brings `poolLimit` (totals minus control reserve and headroom; `pool.limit`, informational, never admission or a settings limit; `pool.policy` mirrors the [live pool policy](#live-pool-policy)) and `hostUsage`: a procfs read (`observation/host-usage.ts`) whose CPU count and MemTotal equal Docker info's; CPU use is the busy share since the previous matching read. Otherwise `not_measured`.
   Image presence means the pinned digest was verified at agent start (`verifyInstalledImages`); no later re-inspection.
 - Pool usage mirrors backend dispatch accounting (charged runs and exports, ≤ 64); agent admission
   stays final. Queue position counts uncancelled queued runs and exports ahead by `queue_order`.
@@ -174,29 +174,26 @@ count, increment and merge sum is overflow-checked.
 
 ## Offline capacity change
 
-`tools/install/capacity/` grows per-run memory or the aggregate output pool on a
-stopped installation. Operator steps are in the guide.
+`tools/install/capacity/` grows per-run memory or the aggregate output pool on a stopped installation. Operator steps are in the guide.
 
-- `config/installation.json` stays immutable provisioning evidence;
-  `config/configuration-state.json` (≤ 128 KiB,
-  `contracts/src/installation-generation/`) is the sole mutable selector.
-  Services must see it through the shared read-only `config` directory mount; a
-  single-file bind keeps the replaced inode and serves a stale selector.
-- Both serving loaders require a `ready` selector, check unchanged baseline bytes
-  and recheck the selector after taking their serving leases. Missing, malformed
-  or `reconfiguring` selectors refuse serving.
-- The change requires both startup leases and a cold source: no queued, charged
-  or active work, unacknowledged delivery, unfinished mutation or live runtime.
-- Order: publish a `reconfiguring` selector with operation UUID, expected
-  settings, kind/amount and proposed generation; apply one settings CAS; close
-  the metadata writer; publish `ready`. Generation digests bind kind and amount.
-- Grow-only: a request above the installed pool is refused. Memory changes keep
-  the pool; output changes grow only aggregate output within the existing storage
-  allocation and reserve. Completed Offers and baseline files are never rewritten.
-- Replay with the same UUID after completion is unchanged; an unfinished selector
-  requires the same UUID, kind and amount and an identical derived generation.
-- A selector carrying an offline upgrade fence refuses every capacity change with
-  `upgrade_blocked` until activation or rollback ([upgrade](upgrade.md)); an `origin` field ([origin change](origin-change.md)) is carried unchanged.
+- `config/installation.json` stays immutable provisioning evidence; `config/configuration-state.json` (≤ 128 KiB, `contracts/src/installation-generation/`) is the sole mutable selector. Services must see it through the shared read-only `config` directory mount; a single-file bind keeps the replaced inode and serves a stale selector.
+- Both serving loaders require a `ready` selector, check unchanged baseline bytes and recheck the selector after taking their serving leases. Missing, malformed or `reconfiguring` selectors refuse serving.
+- The change requires both startup leases and a cold source: no queued, charged or active work, unacknowledged delivery, unfinished mutation or live runtime.
+- Order: publish a `reconfiguring` selector with operation UUID, expected settings, kind/amount and proposed generation; apply one settings CAS; close the metadata writer; publish `ready`. Generation digests bind kind and amount.
+- Grow-only: a request above the installed pool is refused. Memory changes keep the pool; output changes grow only aggregate output within the existing storage allocation and reserve. Completed Offers and baseline files are never rewritten.
+- Replay with the same UUID after completion is unchanged; an unfinished selector requires the same UUID, kind and amount and an identical derived generation.
+- A selector carrying an offline upgrade fence refuses every capacity change with `upgrade_blocked` until activation or rollback ([upgrade](upgrade.md)); an `origin` field ([origin change](origin-change.md)) is carried unchanged.
+
+## Live pool policy
+
+`PUT /runner/v1/capacity-policy` (bearer and `x-beetle-journal-authority`, no organisation scope) changes only the CPU and memory pool admission uses, without a restart. The backend exposes it as session-guarded `requestRuntimePool` (`POST /api/v2/installation/runtime-pool`); Settings › Capacity shows it as the runtime pool.
+
+- The installed pool stays the baseline and fallback. Journal column `admission_settings.capacity_policy_json` (migration 031, ≤ 64 KiB) binds the adopted pool to a digest of installed pool, per-run, reserve and headroom. A changed baseline (offline capacity change or setup) restarts from it, bumps the version and refuses a pending request `baseline_changed`; a restart otherwise reapplies the adopted pool.
+- Each request carries a lowercase `requestId` and `expectedVersion`. A replay returns the stored receipt; a reused id with a different body is 409. The newest 64 receipts are kept, never dropping a pending one first.
+- Refused receipts name `version_conflict`, `capacity_unknown` (no known Docker-info CPU and memory sample ≤ 5000 ms old), `above_limit` (above daemon totals minus control reserve and headroom) or `below_run_ceiling` (below per-run CPU or memory). The backend refuses a pool below the installation settings pool with `invalid_value` before any agent call, so saved settings always fit the adopted pool.
+- Growing both CPU and memory is adopted at once: admission re-sums charged reservations against the pool on every decision, so a larger pool still holds them and observed capacity still clips it. Any lowering stays `pending` until nothing is charged (checked every second), then is adopted; a newer accepted request refuses it `superseded`.
+- Adoption rewrites the effective `configuration_json`. Capabilities add `capacityPolicy` and a recomputed `policyDigest`; `validateInstallation` checks settings against the published `observation.pool`. The upgrade fence refuses the backend route with `upgrade_pending`; the offline tool keeps `upgrade_blocked`.
+- An agent 409 (authority mismatch or reused id) maps to API `conflict`; any other agent failure is `capacity_unavailable`. Capabilities may briefly show the previous pool; admission stays final.
 
 ## Related
 
@@ -210,9 +207,12 @@ stopped installation. Operator steps are in the guide.
 
 | Code | Reviewed |
 | --- | --- |
-| `agent/src/admission/` | `4be6ea6f0ff8` |
+| `agent/src/admission/` | `59c419117ee1` |
 | `agent/src/observation/` | `fab8b3cb1c87` |
 | `agent/src/bootstrap/capacity-observation.ts` | `00e0adf781b6` |
 | `agent/src/timeout/` | `d08c24a94279` |
 | `agent/src/telemetry/` | `adae7a0b7973` |
 | `tools/install/capacity/` | `194ee990a5b7` |
+| `agent/src/bootstrap/capacity-policy.ts` | `86020eda735b` |
+| `agent/src/journal/capacity-policy.ts` | `13a6e8a1e4de` |
+| `app/src/application/runtime-pool/` | `a2c346c14e75` |

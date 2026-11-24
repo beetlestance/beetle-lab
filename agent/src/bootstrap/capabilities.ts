@@ -1,7 +1,7 @@
 import { encodeJson, validatePrimitive } from '@beetle/contracts';
 import type { Capabilities } from '@beetle/contracts';
 import { addResources, effectivePool } from '../admission/index.js';
-import type { PoolConfiguration } from '../admission/index.js';
+import type { CapacityPolicyStatus, PoolConfiguration } from '../admission/index.js';
 import type { Catalog } from '../catalog/index.js';
 import type { PublishedObservation } from '../observation/index.js';
 import { AgentHttpError } from '../transport/index.js';
@@ -9,12 +9,14 @@ import { capacityObservation, capacityPolicyDigest } from './capacity-observatio
 
 /** One informational frame; only the full publisher/journal can authorize admission. */
 export class CapabilityView {
-  private readonly configuration: PoolConfiguration;
-  private readonly policyDigest: string;
+  private policyDigest: { configuration: PoolConfiguration; digest: string } | undefined;
   private readonly journalAuthority: string;
+  private readonly current: () => PoolConfiguration;
   constructor(
     private readonly options: {
-      configuration: PoolConfiguration;
+      /** The installed policy, or a reader of the live adopted policy (capacity-policy.ts). */
+      configuration: PoolConfiguration | (() => PoolConfiguration);
+      policy?: () => CapacityPolicyStatus;
       catalog: Catalog;
       journalAuthority: string;
       published(): PublishedObservation | null;
@@ -26,16 +28,29 @@ export class CapabilityView {
       throw new AgentHttpError(503, 'authority_mismatch');
     }
     this.journalAuthority = id;
-    this.configuration = JSON.parse(encodeJson(options.configuration, 65536)) as PoolConfiguration;
-    this.policyDigest = capacityPolicyDigest(this.configuration, options.catalog);
+    const source = options.configuration;
+    if (typeof source === 'function') this.current = source;
+    else {
+      const fixed = JSON.parse(encodeJson(source, 65536)) as PoolConfiguration;
+      this.current = () => fixed;
+    }
+    this.digest(this.current());
+  }
+  /** Recomputed only when the adopted configuration object changes. */
+  private digest(configuration: PoolConfiguration): string {
+    if (this.policyDigest?.configuration !== configuration)
+      this.policyDigest = { configuration, digest: capacityPolicyDigest(configuration, this.options.catalog) };
+    return this.policyDigest.digest;
   }
   async capabilities(): Promise<Capabilities> {
     const frame = this.options.published();
     if (!frame) throw new AgentHttpError(503, 'budget_unavailable', 'transport');
     const latest = frame.observation;
     if (latest.status !== 'known' || !latest.guards) throw new AgentHttpError(503, 'budget_unavailable', 'transport');
-    const configuration = this.configuration;
+    const configuration = this.current();
+    const policyDigest = this.digest(configuration);
     const { catalog } = this.options;
+    const policy = this.options.policy?.();
     const overhead = addResources(configuration.controlReserve, configuration.headroom);
     const pool = effectivePool(configuration.pool, latest.capacity, overhead);
     const limit = configuration.perRun;
@@ -54,13 +69,7 @@ export class CapabilityView {
       journalAuthority: this.journalAuthority,
       capacity,
       observation: capacityObservation(
-        {
-          frame,
-          configuration,
-          pool,
-          installationId: catalog.engines[0]!.profile.installationId,
-          policyDigest: this.policyDigest,
-        },
+        { frame, configuration, pool, installationId: catalog.engines[0]!.profile.installationId, policyDigest },
         (this.options.wallNow ?? Date.now)(),
       ),
       supportedControls: [
@@ -77,6 +86,7 @@ export class CapabilityView {
         installedIdentity: engine.installedIdentity,
         capabilities: [...engine.manifest.capabilities],
       })),
+      ...(policy ? { capacityPolicy: policy } : {}),
     };
   }
 }

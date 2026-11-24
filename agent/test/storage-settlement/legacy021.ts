@@ -17,7 +17,7 @@ function triggers(db:DatabaseSync){
 /** Synthetic empty-prefix projection only. Never discard settled replay identity/debt. */
 export function asSchema21(db:DatabaseSync):void{
  const version=db.prepare('PRAGMA user_version').get()?.user_version;if(version===21)return;
- if(![22,23,24,25,26,27,28,29,30].includes(Number(version))||db.prepare('SELECT 1 FROM retired_attempts LIMIT 1').get())throw Error('Cannot project settled replay identity');
+ if(![22,23,24,25,26,27,28,29,30,31].includes(Number(version))||db.prepare('SELECT 1 FROM retired_attempts LIMIT 1').get())throw Error('Cannot project settled replay identity');
  if(Number(version)>=28&&db.prepare('SELECT 1 FROM stopped_history_observations LIMIT 1').get())throw Error('Cannot discard stopped history');
  if(Number(version)>=29&&db.prepare('SELECT 1 FROM stopped_delivery_observations LIMIT 1').get())throw Error('Cannot discard stopped delivery history');
  requireUnfundedPrefix(db,version);
@@ -37,6 +37,7 @@ export function asSchema21(db:DatabaseSync):void{
 }
 
 function dropPostSettlementSchema(db: DatabaseSync, version: number): void {
+  if(version>=31)db.exec('ALTER TABLE admission_settings DROP COLUMN capacity_policy_json');
   if(version>=30)db.exec('DROP VIEW output_absence_facts;'+absenceFacts);
   if(version>=29)db.exec('DROP TABLE stopped_delivery_observations');
   if(version>=28)db.exec('DROP TABLE stopped_history_observations');

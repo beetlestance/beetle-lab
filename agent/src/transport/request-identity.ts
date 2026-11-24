@@ -3,6 +3,7 @@ import type { FastifyRequest } from 'fastify';
 import type { GenerationKey } from '../journal/index.js';
 import { authenticate, attemptId, credentialHash, scopeFromHeaders } from './auth.js';
 import { AgentHttpError } from './types.js';
+import { CAPACITY_POLICY_ROUTE } from './capacity-policy.js';
 import type { HttpScope } from './types.js';
 
 function authority(value: unknown): value is string {
@@ -27,10 +28,15 @@ export class RequestIdentity {
     const raw = authenticate(request, this.credential);
     if ((request.raw.url?.length ?? 0) > 2048) throw new AgentHttpError(414, 'invalid_protocol');
     if (request.routeOptions.url === '/runner/v1/capabilities') return;
+    // Installation-wide write: no namespace scope, but bound to the opened journal.
+    if (request.routeOptions.url === CAPACITY_POLICY_ROUTE) return this.bindAuthority(raw);
     const scope = scopeFromHeaders(raw);
     this.scopes.set(request, scope);
     if (!request.routeOptions.url?.startsWith('/runner/v1/attempts/:attemptId')) return;
     this.scopes.set(request, Object.freeze({ ...scope, attemptId: attemptId(request.params) }));
+    this.bindAuthority(raw);
+  }
+  private bindAuthority(raw: ReturnType<typeof authenticate>): void {
     const expected = raw.get('x-beetle-journal-authority');
     if (!authority(expected)) throw new AgentHttpError(400, 'invalid_protocol');
     if (expected !== this.journalAuthority) throw new AgentHttpError(409, 'authority_mismatch');

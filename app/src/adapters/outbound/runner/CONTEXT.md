@@ -28,3 +28,4 @@ Internal `gateway`/`native` seams exist for controlled original-custody tests on
 
 Live reads use two of the same ordinary credits, separate from source transfer;
 fixed path,64 KiB frame/freshness and late-abort checks follow actual native close.
+`capacity-policy.ts`: PUT /runner/v1/capacity-policy on an ordinary credit with the observed journal authority; the reply's receipt must match the request.

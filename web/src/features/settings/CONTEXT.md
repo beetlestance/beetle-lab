@@ -11,8 +11,8 @@ BigInt conversion, never truncated) with where it comes from: "Set here",
 there, showing the leaf's `inherited` value ("If inherited: 0.5 GB from installation";
 drafted: "Will inherit 0.5 GB from installation, not saved yet"); the installation has no inheritance and adds the administrator name (031),
 shared pool and per-run ceilings, with host facts from `getInstallationStatus` (035).
-Pool memory/CPU rows add the measured `pool.limit` (`PoolLimit.tsx`) as information with a
-link to the change-capacity guide; validation still caps at the installed pool.
+Pool memory/CPU rows add the measured `pool.limit` (`PoolLimit.tsx`). With an agent `pool.policy`,
+`RuntimePool.tsx` raises the CPU/memory runtime pool live (`requestRuntimePool`, one request ID per intent) and shows adopted/pending/refused; without one the note links the change-capacity guide.
 Unsaved changes (`useSave.ts`) live in the query client under `settings-draft`, so a
 level keeps its draft when left; the level tab shows the count. `patch.ts` turns the
 draft into one PATCH: changed leaves for scoped levels, complete groups for the

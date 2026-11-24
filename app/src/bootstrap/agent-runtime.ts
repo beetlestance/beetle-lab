@@ -12,6 +12,7 @@ import { openOutputRuntime } from './output-runtime/index.js';
 import { captureDeliveryMetadata, captureOutputMetadata, captureGateway } from './output-parent/capture.js';
 import type { AgentRuntime } from './agent-owners.js';
 import { AgentStatusBoard } from '../application/installation-status/index.js';
+import type { RuntimePoolAgent } from '../ports/runtime-pool.js';
 export type { AgentRuntime } from './agent-owners.js';
 
 export interface AgentRuntimeOptions {
@@ -121,5 +122,12 @@ export async function openAgentRuntime(options: AgentRuntimeOptions, metadata: M
       return outputs;
     },
   });
-  return Object.freeze({ ...runtime, agentStatus: () => board.snapshot() });
+  const runtimePool: RuntimePoolAgent = {
+    request: async (change, signal) => {
+      const authority = board.snapshot().lastFacts?.journalAuthority;
+      if (authority === undefined) return { ok: false, error: { kind: 'unavailable' } };
+      return gateway.capacityPolicy(authority, change, signal);
+    },
+  };
+  return Object.freeze({ ...runtime, agentStatus: () => board.snapshot(), runtimePool: Object.freeze(runtimePool) });
 }

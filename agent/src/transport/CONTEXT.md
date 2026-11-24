@@ -37,3 +37,4 @@ History GET uses one separate shared credit and 30 s SourceWork lifetime. Its re
 is <=2 MiB and 65536 JSON nodes, <=900 actual source windows with explicit sampled
 coverage. Scope/subset checks precede encoding; byte/node pressure compacts actual
 windows, preserving endpoints. It grants no sealed source or publication authority.
+`PUT /runner/v1/capacity-policy` (`capacity-policy.ts`): bearer + journal-authority header, no org scope; 503 without a policy owner.

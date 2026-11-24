@@ -19,6 +19,7 @@ import {
 } from '../admission/index.js';
 import { canonical } from './input.js';
 import { captureAdmissionOffer } from './admission-offer.js';
+import { capacityPolicyInput } from './capacity-policy-input.js';
 
 function requireValid(condition: unknown): asserts condition {
   if (!condition) throw new Error('invalid_input');
@@ -239,6 +240,9 @@ export function admissionInput(input: AdmissionCommand): AdmissionCommand {
       break;
     case 'observe':
       observation(copy.observation);
+      break;
+    case 'capacityPolicy':
+      capacityPolicyInput(copy);
       break;
     case 'reservations':
       admissionPage(copy);

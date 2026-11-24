@@ -4,6 +4,7 @@ import type { RunnerRetirementGateway } from '../../../ports/runner-retirement.j
 import type { RunnerExportGateway } from '../../../ports/export-runner.js';
 import type { LoadedAgentConfiguration } from '../../../ports/runner.js';
 import type { RunnerLiveMetricGateway } from '../../../ports/run-live-metrics.js';
+import type { RunnerCapacityPolicyGateway } from '../../../ports/runtime-pool.js';
 import { openGateway } from './gateway.js';
 import { nativeIo } from './native.js';
 
@@ -14,7 +15,8 @@ export function createRunnerGateway(
   RunnerLiveHistoryGateway &
   RunnerExportGateway &
   RunnerRetirementGateway &
-  RunnerSettlementGateway {
+  RunnerSettlementGateway &
+  RunnerCapacityPolicyGateway {
   return openGateway(loaded, nativeIo);
 }
 

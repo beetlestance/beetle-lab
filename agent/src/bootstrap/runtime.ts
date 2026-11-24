@@ -39,6 +39,7 @@ import { readOutputRange } from '../collection/output/index.js';
 import { AgentHttpError, createAgentServer } from '../transport/index.js';
 import type { FastifyInstance } from 'fastify';
 import { CapabilityView } from './capabilities.js';
+import { CapacityPolicyService } from './capacity-policy.js';
 import { installationStatePath } from './authority-state.js';
 import { verifyInstalledImages } from './installed-images.js';
 import { AgentRuntimeError, type AgentRuntime, type AgentRuntimeOptions, type ReconcileRuntime } from './types.js';
@@ -61,6 +62,7 @@ class RuntimeOwner {
   private observer?: ResourceObserver;
   private publisher?: ObservationPublisher;
   private scheduler?: Scheduler;
+  private policy?: CapacityPolicyService;
   private server?: FastifyInstance;
   private readonly stagers = new Map<object, Stager>();
   private closed = false;
@@ -110,7 +112,10 @@ class RuntimeOwner {
     if (mode === 'reconcile') return this.compose(options, configuration, verified.value, authority, mode);
     await this.journal.admission({ kind: 'configure', configuration });
     this.check(options);
-    this.compose(options, configuration, verified.value, authority, mode);
+    // The installed policy is the baseline; a live adopted CPU/memory pool overlays it (resources.md).
+    this.policy = await CapacityPolicyService.open((input) => this.journal!.admission(input));
+    this.check(options);
+    this.compose(options, this.policy.configuration(), verified.value, authority, mode);
     this.check(options);
     this.output!.start();
     this.timeout!.start();
@@ -235,8 +240,10 @@ class RuntimeOwner {
       configuration,
       hostCounters: procfsCounters(),
     });
+    const policy = this.policy!;
     const view = new CapabilityView({
-      configuration,
+      configuration: () => policy.configuration(),
+      policy: () => policy.status(),
       catalog: options.catalog,
       journalAuthority,
       published: () => (this.closed ? null : (this.publisher?.snapshot() ?? null)),
@@ -274,6 +281,7 @@ class RuntimeOwner {
       absences: journal,
       deliveries: journal,
       capabilities: () => view.capabilities(),
+      capacityPolicy: (change) => this.policy!.request(change),
     });
     this.server.addHook('onRequest', async (request) => {
       if (this.closed && request.routeOptions.url !== '/healthz')
@@ -322,6 +330,7 @@ class RuntimeOwner {
     const first: Close[] = [];
     if (this.namespace) first.push(() => this.namespace!.close());
     if (this.server) first.push(() => this.server!.close());
+    if (this.policy) first.push(() => this.policy!.close());
     if (this.publisher) first.push(() => this.publisher!.close());
     if (this.scheduler) first.push(() => this.scheduler!.close());
     if (this.installation) first.push(() => this.installation!.close());

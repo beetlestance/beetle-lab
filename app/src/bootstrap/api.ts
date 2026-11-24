@@ -8,6 +8,7 @@ import type { BackendServingLease } from './recovery-control/index.js';
 import { openBackendServing } from './recovery-control/index.js';
 import { registerRetentionRoutes } from '../adapters/inbound/http/retention/index.js';
 import { registerInstallationStatusRoutes } from '../adapters/inbound/http/installation-status/index.js';
+import { registerRuntimePoolRoutes } from '../adapters/inbound/http/runtime-pool/index.js';
 import { openHistoryIndex } from './history-index.js';
 import type { RunHistoryIndexerState } from '../ports/run-history.js';
 import { registerOverviewRoute } from '../adapters/inbound/http/overview/index.js';
@@ -157,6 +158,7 @@ class ApplicationOwner {
         nowMs: () => Date.now(),
         upgrade: upgradeFacts(this.options),
       });
+      registerRuntimePoolRoutes(this.server, store, () => this.agentRuntime?.runtimePool ?? null, publicAuthorize);
       const inputs = readInputs(this.historicalInputs, this.inputRuntime);
       if (inputs)
         this.inputHttp = registerInputRoutes(this.server, { inputs, newId: randomUUID, authorize: publicAuthorize });
