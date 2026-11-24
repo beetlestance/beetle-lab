@@ -149,7 +149,7 @@ a.btn-inverse:hover {
 }
 .field-error {
   color: var(--red);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
 }
 .input,
 .select {

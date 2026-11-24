@@ -205,7 +205,7 @@ document navigation. `/reference` remains the standalone generated API viewer.
 | Code                                           | Reviewed       |
 | ---------------------------------------------- | -------------- |
 | `web/src/features/runs/HistoryTable.tsx` | `207ab5f796ef` |
-| `web/src/features/runs/result/PinControl.tsx` | `cf04755d6025` |
+| `web/src/features/runs/result/PinControl.tsx` | `ed6f156380e4` |
 | `web/src/features/runs/result/usePin.ts` | `722f5660f124` |
 | `web/src/app/routes.ts` | `c6b01547f51e` |
 | `web/src/app/queries.ts` | `41c21635d73c` |

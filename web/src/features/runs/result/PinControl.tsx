@@ -47,9 +47,7 @@ function PinButton({
     <Button
       size="sm"
       variant={compact ? 'text' : shortLabel ? 'inverse' : 'secondary'}
-      aria-label={
-        label ? `${pin.pinned ? 'Unpin' : 'Pin'} run ${label}` : shortLabel && !pin.pinned ? 'Pin this run' : undefined
-      }
+      aria-label={label ? `${pinWord(pin)} run ${label}` : shortLabel && !pin.pinned ? 'Pin this run' : undefined}
       aria-pressed={pin.pinned}
       loading={pin.write.pending}
       loadingLabel={pin.pinned ? 'Unpinning…' : 'Pinning…'}
@@ -86,6 +84,12 @@ function PinFeedback({ pin, run }: { pin: Pin; run: Run }) {
       )}
     </>
   );
+}
+
+/** The visible word leads the accessible name (WCAG 2.5.3); pressed state says pinned or not. */
+function pinWord(pin: Pin): string {
+  if (pin.write.pending) return pin.pinned ? 'Unpinning…' : 'Pinning…';
+  return pin.pinned ? 'Pinned' : 'Pin';
 }
 
 function PinLabel({ compact, pinned, shortLabel }: { compact: boolean; pinned: boolean; shortLabel: boolean }) {

@@ -63,6 +63,11 @@
   color: var(--error);
   font-size: var(--fs-sm);
 }
+.result-inline-error a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .result-nav {
   display: flex;
   flex-wrap: wrap;

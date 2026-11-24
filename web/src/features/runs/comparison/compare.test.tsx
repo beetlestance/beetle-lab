@@ -86,7 +86,7 @@ it('labels client deltas from the baseline, offers Make baseline and lists what 
   const failed = within(table).getByRole('rowheader', { name: 'Failed requests' }).closest('tr')!;
   expect(failed).toHaveTextContent('+4 pp');
   expect(screen.getByText('Baseline', { selector: '.badge' })).toBeVisible();
-  const make = screen.getByRole('link', { name: /Make .* the baseline/ });
+  const make = screen.getByRole('link', { name: /^Make baseline: / });
   expect(make).toHaveAttribute(
     'href',
     routes.comparison(scope.organizationId, scope.workspaceId, [runIds[1]!, runIds[0]!]),

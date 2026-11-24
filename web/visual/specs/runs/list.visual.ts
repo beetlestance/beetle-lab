@@ -47,7 +47,7 @@ test('runs-connection-lost keeps cached rows and disables actions until recovery
   await expect(cached).toBeVisible();
   await expect(cached).toBeDisabled();
   await expect(page.getByRole('radio', { name: /^Passed/ })).toBeDisabled();
-  await expect(page.getByRole('button', { name: /Unpin run b089/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Pinned run b089/ })).toBeDisabled();
   await capture(page, 'runs-connection-lost-desktop');
   connection.down = false;
   await page.getByRole('button', { name: 'Try now' }).click();
@@ -105,7 +105,7 @@ test('pinning-states-pending', async ({ page, api }) => {
   api.on('pinRun', 'pending');
   await openRuns(page);
   await page.getByRole('button', { name: /^Pin run 405b/ }).click();
-  await expect(page.getByRole('button', { name: /^Pin run 405b/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Pinning… run 405b/ })).toBeDisabled();
   await capture(page, 'pinning-states-pending-desktop');
 });
 

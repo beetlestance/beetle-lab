@@ -27,7 +27,7 @@ it('waits for a pin receipt, refreshes history and permits a later unpin without
   await waitFor(() => expect(api.records.filter(r => r.method === 'POST')).toHaveLength(1));
   pinned = true;
   await act(async () => held.resolve(json({ id: finished.id, scope, requestId: api.records.find(r => r.method === 'POST')!.body!.requestId, pinned: true, pinnedAt: '2026-11-19T00:00:00Z' })));
-  const unpin = await screen.findByRole('button', { name: 'Unpin run 1111' });
+  const unpin = await screen.findByRole('button', { name: 'Pinned run 1111' });
   expect(unpin).toHaveAttribute('aria-pressed', 'true');
   await waitFor(() => expect(api.records.filter(r => r.path.includes('/runs?'))).toHaveLength(2));
   fireEvent.click(unpin);
@@ -51,7 +51,7 @@ it('retains an unknown pin intent and permits only identical replay', async () =
   await screen.findByText(/The outcome is unknown/);
   expect(screen.getByRole('button', { name: 'Pin run 1111' })).toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-  await screen.findByRole('button', { name: 'Unpin run 1111' });
+  await screen.findByRole('button', { name: 'Pinned run 1111' });
   const posts = api.records.filter(r => r.method === 'POST');
   expect(posts).toHaveLength(2); expect(posts[0]!.body).toEqual(posts[1]!.body);
 });
@@ -74,6 +74,6 @@ it('hides unfinished controls, marks restored pins and expands colliding row and
   expect(await screen.findByText('Pinned at backup')).toBeVisible();
   expect(screen.getByRole('checkbox', { name: 'Compare run abcd…1111' })).toBeEnabled();
   expect(screen.getByRole('checkbox', { name: 'Compare run abcd…2222' })).toBeEnabled();
-  expect(screen.queryByRole('button', { name: /Pin run|Unpin run/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Pin run|Pinned run/ })).toBeNull();
   expect(api.records.every(r => r.method === 'GET')).toBe(true);
 });

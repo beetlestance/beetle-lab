@@ -67,7 +67,6 @@ export function LiveDownloads({
 
         <Button
           variant="text"
-          aria-label={`${label} (.js)`}
           aria-describedby={descriptionId}
           onClick={() => {
             if (ref.current) ref.current.open = false;
@@ -75,9 +74,15 @@ export function LiveDownloads({
             onScript();
           }}
         >
-          <span>{label}</span>
-          <Kind id={descriptionId} ext=".js" description="Standalone JavaScript, runs with plain k6" />
+          <span>{label}</span>{' '}
+          <small>
+            <span aria-hidden="true">.js</span>
+            <span className="sr-only">(.js)</span>
+          </small>
         </Button>
+        <span id={descriptionId} hidden>
+          Standalone JavaScript, runs with plain k6
+        </span>
       </div>
     </details>
   );

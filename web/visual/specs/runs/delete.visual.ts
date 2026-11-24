@@ -14,10 +14,17 @@ test.beforeEach(async ({ page, api }) => {
   await page.setViewportSize(viewports.desktop);
 });
 
+// A failed run keeps Delete in the header's More actions menu.
+const readyFailed = async (page: Page) => {
+  await expect(page.getByText('More actions', { exact: true })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+};
+
 test('delete-run', async ({ page, api }) => {
   installResultPage(api, unpinned);
   await page.goto(resultPagePath(unpinned.short));
-  await settle(page, ready);
+  await settle(page, readyFailed);
+  await page.getByText('More actions', { exact: true }).click();
   await page.getByRole('button', { name: 'Delete run…' }).click();
   await page.getByRole('button', { name: 'Preview this run deletion' }).click();
   await expect(page.getByRole('button', { name: 'Keep run' })).toBeVisible();

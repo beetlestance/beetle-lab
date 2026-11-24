@@ -210,7 +210,7 @@ function RunColumn({
         <Link
           className={buttonClass('text', 'sm')}
           to={routes.comparison(organizationId, workspaceId, [item.run.id.toLowerCase(), ...others])}
-          aria-label={`Make ${label} the baseline`}
+          aria-label={`Make baseline: ${label}`}
         >
           Make baseline
         </Link>

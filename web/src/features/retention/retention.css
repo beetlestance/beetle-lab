@@ -83,7 +83,7 @@
 }
 .retention-stat .retention-stat-note {
   color: var(--dim);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
 }
 .retention-run {
   font-family: var(--font-mono);

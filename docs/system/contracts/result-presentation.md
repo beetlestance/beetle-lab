@@ -217,4 +217,4 @@ output allowance, v4 carries the scalar p95. The list adds no metric reads.
 | `web/src/features/runs/comparison/scenario-intent.ts` | `8911ac4e106b` |
 | `app/src/adapters/outbound/sqlite/run-reads.ts` | `b72b1b69b123` |
 | `web/src/features/runs/comparison/Advanced.tsx` | `76c8a8aa6442` |
-| `web/src/features/runs/comparison/index.tsx` | `a69c66318fee` |
+| `web/src/features/runs/comparison/index.tsx` | `e35a4ad840d4` |

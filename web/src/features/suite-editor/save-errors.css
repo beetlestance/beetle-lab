@@ -47,8 +47,8 @@
 }
 .problem-jump-hint {
   margin: 0;
-  font-size: var(--fs-xs);
-  line-height: 16px;
+  font-size: var(--fs-sm);
+  line-height: 20px;
   color: var(--mute);
 }
 .save-panel-errors .save-actions {

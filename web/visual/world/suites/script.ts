@@ -130,6 +130,8 @@ export function scriptWorld(api: Api, states: ExportStates = { 1: 'ready', 4: 'r
       const ordinal = Number(call.params.exportId!.slice(-1));
       return (job(ordinal) as Json) ?? safeError('not_found', 'Not found', 404);
     })
+    // No earlier ready export exists in this world, so the script read has no source to offer.
+    .on('getRevisionScript', (call) => ({ scope, revisionId: call.params.revisionId!, source: null }))
     .on('getExportProfiles', { ...fixture('export-profiles'), scope })
     .on('getRun', (call) => {
       const run = fixture<Obj>('run');
