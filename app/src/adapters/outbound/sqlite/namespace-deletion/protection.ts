@@ -1,6 +1,6 @@
 import { requireRetirableOrganization, requireRetirableWorkspace } from '../workspace-retirement/visibility.js';
 import type { DatabaseSync } from 'node:sqlite';
-import { requireRule } from '../../../../domain/namespaces/index.js';
+import { StorageError } from '../protocol.js';
 type Kind = 'organization' | 'workspace' | 'folder';
 export const namespaceTables = { organization: 'organizations', workspace: 'workspaces', folder: 'folders' } as const;
 /** Fixed SQL only. EXISTS stops at one indexed child; FKs remain the final guard. */
@@ -36,5 +36,5 @@ export function requireEmptyNamespace(db: DatabaseSync, kind: Kind, id: string):
       `SELECT (${namespaceProtectionSql(kind)}) protected FROM ${namespaceTables[kind]} target WHERE target.id=?`,
     )
     .get(id);
-  requireRule(row?.protected === 0, 'conflict');
+  if (row?.protected !== 0) throw new StorageError(row ? 'namespace_not_empty' : 'conflict');
 }

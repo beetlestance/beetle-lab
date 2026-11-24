@@ -43,7 +43,7 @@ export const workspaces = [checkout, searchWs, platformWs];
 /** A safe error as Beetle sends it: fixed message per code, optional field issues and reason. */
 export function refusal(
   code: 'conflict' | 'invalid_value' | 'protected_dependency',
-  extra: { fields?: { path: string; code: string }[]; reason?: string } = {},
+  extra: { fields?: { path: string; code: string }[]; reason?: string; blockers?: Json } = {},
 ): { status: number; body: Json } {
   const message = {
     conflict: 'Version or intent conflict',
@@ -52,8 +52,25 @@ export function refusal(
   }[code];
   const status = code === 'invalid_value' ? 422 : 409;
   const body = { code, message, retryable: false, requestId: nsIds.request, fields: extra.fields ?? [] };
-  return { status, body: (extra.reason ? { ...body, reason: extra.reason } : body) as Json };
+  const detail = {
+    ...(extra.reason ? { reason: extra.reason } : {}),
+    ...(extra.blockers ? { blockers: extra.blockers } : {}),
+  };
+  return { status, body: { ...body, ...detail } as Json };
 }
+
+/** Delete workspace / Blocked: one run, one export and one upload still in progress. */
+export const unfinished = {
+  reason: 'unfinished',
+  blockers: {
+    runs: { total: 1, items: [{ id: uuid(0x501), suiteId: uuid(0x601), suiteName: 'steady-1.2k', state: 'active' }] },
+    exports: {
+      total: 1,
+      items: [{ id: uuid(0x502), suiteId: uuid(0x601), suiteName: 'steady-1.2k', state: 'generating' }],
+    },
+    uploads: { total: 1, items: [{ id: uuid(0x503), name: 'users.csv', state: 'staging' }] },
+  } as Json,
+};
 
 /** Organization snapshot: the contract checks its arithmetic, so counts, buckets and rows agree. */
 function overview(): Json {

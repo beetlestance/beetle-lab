@@ -1,4 +1,4 @@
-import type { ApiClientFailure, Folder, Organization, Workspace } from '@beetle/contracts/api';
+import type { ApiClientFailure, Folder, NamespaceBlockers, Organization, Workspace } from '@beetle/contracts/api';
 import { Link } from 'react-router-dom';
 import { errorMessage } from '../../app/api.js';
 import { routes } from '../../app/routes.js';
@@ -6,7 +6,7 @@ import { Button, buttonClass } from '../../components/Button.js';
 import { Dialog } from '../../components/Dialog.js';
 import { shortId } from '../workspace-overview/format.js';
 import { ActiveWorkspaces } from './ActiveWorkspaces.js';
-import { FolderContents, useRunsInProgress, WorkspaceWork } from './Blockers.js';
+import { FolderContents, WorkspaceWork } from './Blockers.js';
 import type { Copy, Mode } from './copy.js';
 import type { Target } from './useDeletion.js';
 
@@ -19,38 +19,44 @@ interface Props {
 }
 
 /**
- * A definitive refusal. Beetle's reply names only a code and, for organizations, the
- * `active` reason; what blocks the action is read from the lists the page can see.
+ * A definitive refusal. Beetle names the reason (`active`, `unfinished`, `not_empty`) and a
+ * bounded list of what blocks it; a conflict without a reason is a stale version.
  */
 export function Refusal({ target, mode, copy, failure, onClose }: Props) {
   const protocol = failure.protocol;
   const conflict = protocol?.code === 'conflict';
-  if (target.kind === 'organization' && conflict && protocol.reason === 'active')
-    return <OrganizationBlocked organization={target.entity} mode={mode} onClose={onClose} />;
-  if (target.kind === 'workspace' && conflict)
-    return <WorkspaceBlocked workspace={target.entity} copy={copy} onClose={onClose} />;
-  if (target.kind === 'folder' && conflict)
-    return <FolderNotEmpty folder={target.entity} copy={copy} onClose={onClose} />;
+  const reason = conflict ? protocol.reason : undefined;
+  const blockers = conflict ? protocol.blockers : undefined;
+  if (target.kind === 'organization' && reason === 'active')
+    return <OrganizationBlocked organization={target.entity} mode={mode} blockers={blockers} onClose={onClose} />;
+  if (target.kind === 'workspace' && reason === 'unfinished')
+    return <WorkspaceBlocked workspace={target.entity} copy={copy} blockers={blockers} onClose={onClose} />;
+  if (target.kind === 'folder' && reason === 'not_empty')
+    return <FolderNotEmpty folder={target.entity} copy={copy} blockers={blockers} onClose={onClose} />;
   return (
     <Dialog
       title={copy.refused}
       role="alertdialog"
       onClose={onClose}
-      description={
-        conflict ? `${copy.refusedBody} It changed since this page loaded; close and try again.` : errorMessage(failure)
-      }
+      description={conflict ? 'It changed since this page loaded; close and try again.' : errorMessage(failure)}
       actions={<Button onClick={onClose}>Close</Button>}
     />
   );
 }
 
+function Unlisted() {
+  return <p className="deletion-muted">Beetle could not list what blocks it.</p>;
+}
+
 function OrganizationBlocked({
   organization,
   mode,
+  blockers,
   onClose,
 }: {
   organization: Organization;
   mode: Mode;
+  blockers: NamespaceBlockers | undefined;
   onClose: () => void;
 }) {
   const verb = mode === 'retire' ? 'retired' : 'deleted';
@@ -69,20 +75,31 @@ function OrganizationBlocked({
         </>
       }
     >
-      <ActiveWorkspaces organization={organization} />
+      <ActiveWorkspaces workspaces={blockers?.workspaces} />
     </Dialog>
   );
 }
 
-function WorkspaceBlocked({ workspace, copy, onClose }: { workspace: Workspace; copy: Copy; onClose: () => void }) {
-  const progress = useRunsInProgress(workspace);
+/** The run to open from Delete workspace / Blocked: the only one when Beetle named exactly one. */
+function openRuns(workspace: Workspace, runs: NamespaceBlockers['runs']) {
   const organizationId = workspace.scope.organizationId;
-  const only = progress.runs.length === 1 && !progress.more ? progress.runs[0] : undefined;
-  const open = only
-    ? { to: routes.run(organizationId, workspace.id, only.id), label: `Open run ${shortId(only.id)}` }
-    : progress.runs.length
-      ? { to: routes.runs(organizationId, workspace.id), label: 'Open runs' }
-      : undefined;
+  const only = runs?.total === 1 ? runs.items[0] : undefined;
+  if (only) return { to: routes.run(organizationId, workspace.id, only.id), label: `Open run ${shortId(only.id)}` };
+  return runs?.total ? { to: routes.runs(organizationId, workspace.id), label: 'Open runs' } : undefined;
+}
+
+function WorkspaceBlocked({
+  workspace,
+  copy,
+  blockers,
+  onClose,
+}: {
+  workspace: Workspace;
+  copy: Copy;
+  blockers: NamespaceBlockers | undefined;
+  onClose: () => void;
+}) {
+  const open = openRuns(workspace, blockers?.runs);
   return (
     <Dialog
       title={copy.refused}
@@ -102,12 +119,22 @@ function WorkspaceBlocked({ workspace, copy, onClose }: { workspace: Workspace; 
         </>
       }
     >
-      <WorkspaceWork workspace={workspace} progress={progress} />
+      {blockers ? <WorkspaceWork workspace={workspace} blockers={blockers} /> : <Unlisted />}
     </Dialog>
   );
 }
 
-function FolderNotEmpty({ folder, copy, onClose }: { folder: Folder; copy: Copy; onClose: () => void }) {
+function FolderNotEmpty({
+  folder,
+  copy,
+  blockers,
+  onClose,
+}: {
+  folder: Folder;
+  copy: Copy;
+  blockers: NamespaceBlockers | undefined;
+  onClose: () => void;
+}) {
   const { organizationId, workspaceId } = folder.scope;
   return (
     <Dialog
@@ -130,7 +157,7 @@ function FolderNotEmpty({ folder, copy, onClose }: { folder: Folder; copy: Copy;
         </>
       }
     >
-      <FolderContents folder={folder} />
+      {blockers?.contents ? <FolderContents folder={folder} blockers={blockers} /> : <Unlisted />}
     </Dialog>
   );
 }

@@ -6,6 +6,7 @@ import type { ApiError } from '@beetle/contracts/api';
 import { SemanticError } from '../../../domain/namespaces/index.js';
 import { InputByteError } from '../../../ports/input-bytes.js';
 import { InputDependencyError } from '../../../ports/inputs.js';
+import { NamespaceBlockedError } from '../../../ports/namespace-deletion.js';
 import { validateApi } from '@beetle/contracts/api';
 import type { InputByteErrorCode } from '../../../ports/input-bytes.js';
 
@@ -55,10 +56,10 @@ export interface ApiErrorOptions {
     | undefined;
 }
 type Reason = NonNullable<ApiError['reason']>;
-const reasons: readonly Reason[] = ['active', 'pinned', 'pin_limit', 'cleanup_in_progress'];
+const reasons: readonly Reason[] = ['active', 'pinned', 'pin_limit', 'cleanup_in_progress', 'unfinished', 'not_empty'];
 function reasonFor(error: unknown, explain: ApiErrorOptions['explain']): Reason | undefined {
   try {
-    const reason = explain?.(error);
+    const reason = error instanceof NamespaceBlockedError ? error.reason : explain?.(error);
     return reasons.includes(reason as Reason) ? reason : undefined;
   } catch {
     return undefined;
@@ -110,6 +111,7 @@ function portCode(error: unknown, code: unknown): Code | undefined {
   if (error instanceof MetricReadError) return metricCode(code);
   if (error instanceof InputByteError) return inputCode(code);
   if (error instanceof InputDependencyError) return 'protected_dependency';
+  if (error instanceof NamespaceBlockedError) return 'conflict';
   return undefined;
 }
 function codeFor(error: unknown, classify: ApiErrorOptions['classify']): Code {
@@ -133,9 +135,13 @@ export function apiErrorResponse(code: Code, reason?: Reason): { status: number;
   return { status, body: reason === undefined ? body : { ...body, reason } };
 }
 /** Only a schema-valid bounded blocker list is echoed; anything else keeps the fixed body. */
-function dependencies(error: unknown): Pick<ApiError, 'dependencies'> {
-  if (!(error instanceof InputDependencyError)) return {};
+function dependencies(error: unknown): Pick<ApiError, 'dependencies' | 'blockers'> {
   try {
+    if (error instanceof NamespaceBlockedError) {
+      const checked = validateApi('NamespaceBlockers', JSON.parse(JSON.stringify(error.blockers)));
+      return checked.ok ? { blockers: checked.value } : {};
+    }
+    if (!(error instanceof InputDependencyError)) return {};
     const checked = validateApi('ProtectedDependencies', JSON.parse(JSON.stringify(error.dependencies)));
     return checked.ok ? { dependencies: checked.value } : {};
   } catch {
@@ -165,8 +171,8 @@ function sendFailure(error: unknown, reply: FastifyReply, options: ApiErrorOptio
   const reason = code === 'conflict' || code === 'protected_dependency' ? reasonFor(error, options.explain) : undefined;
   const failure = apiErrorResponse(code, reason);
   failure.body.fields = fieldErrors(error, code, options.fieldIssue);
-  const result =
-    code === 'protected_dependency' ? { ...failure, body: { ...failure.body, ...dependencies(error) } } : failure;
+  const detailed = code === 'protected_dependency' || code === 'conflict';
+  const result = detailed ? { ...failure, body: { ...failure.body, ...dependencies(error) } } : failure;
   return reply.header('Cache-Control', 'no-store').code(result.status).type('application/json').send(result.body);
 }
 

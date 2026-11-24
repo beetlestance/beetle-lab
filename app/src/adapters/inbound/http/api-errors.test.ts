@@ -10,6 +10,7 @@ import { ApiFault, createApiServer } from './api-errors.js';
 import type { ApiErrorOptions } from './api-errors.js';
 import { InputByteError } from '../../../ports/input-bytes.js';
 import { InputDependencyError } from '../../../ports/inputs.js';
+import { NamespaceBlockedError } from '../../../ports/namespace-deletion.js';
 
 const canary = 'SYNTHETIC_PRIVATE_EXCEPTION_CANARY';
 const uuid = '00000000-0000-4000-8000-000000000001';
@@ -53,6 +54,20 @@ it('names bounded delete blockers only after contract validation', async () => {
   expect(check(blocked.statusCode, blocked.body, 'protected_dependency').dependencies).toEqual({ total: 12, items: [item] });
   const invalid = await app.inject('/invalid'); expect(invalid.statusCode).toBe(409);
   expect(check(invalid.statusCode, invalid.body, 'protected_dependency').dependencies).toBeUndefined();
+});
+
+it('echoes namespace refusal reasons and only schema-valid blockers on a conflict', async () => {
+  const app = server();
+  const uploads = { total: 11, items: [{ id: uuid, name: 'rows.csv', state: 'staging' as const }] };
+  const runs = { total: 0, items: [] }; const exports = { total: 0, items: [] };
+  app.get('/busy', async () => { throw new NamespaceBlockedError('unfinished', { runs, exports, uploads }); });
+  app.get('/full', async () => { throw new NamespaceBlockedError('not_empty', { contents: { folders: 1, suites: 2, inputs: 3 } }); });
+  app.get('/invalid', async () => { throw new NamespaceBlockedError('active', { workspaces: { total: 1, items: [{ id: uuid, name: canary.repeat(40), suites: 0, runs: 0 }] } }); });
+  const busy = check(...(await app.inject('/busy').then(r => [r.statusCode, r.body] as const)), 'conflict');
+  expect(busy).toMatchObject({ reason: 'unfinished', blockers: { runs, exports, uploads } });
+  expect(check(...(await app.inject('/full').then(r => [r.statusCode, r.body] as const)), 'conflict')).toMatchObject({ reason: 'not_empty', blockers: { contents: { folders: 1, suites: 2, inputs: 3 } } });
+  const invalid = check(...(await app.inject('/invalid').then(r => [r.statusCode, r.body] as const)), 'conflict');
+  expect(invalid.reason).toBe('active'); expect(invalid.blockers).toBeUndefined();
 });
 
 it('prevents caching failures that occur before auth route hooks can run', async () => {

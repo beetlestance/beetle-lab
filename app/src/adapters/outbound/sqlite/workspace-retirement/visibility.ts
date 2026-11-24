@@ -24,7 +24,7 @@ export function requireRetirableWorkspace(db: DatabaseSync, id: string): void {
     .prepare(`SELECT retired,(${workspaceBusySql}) busy FROM workspaces target WHERE target.id=?`)
     .get(lower(id));
   if (!row || row.retired !== 0) throw new StorageError('not_found');
-  if (row.busy !== 0) throw new StorageError('conflict');
+  if (row.busy !== 0) throw new StorageError('namespace_unfinished');
 }
 /** Public organisation visibility; historical read-only mode keeps retired organisations readable. */
 export function requireVisibleOrganization(db: DatabaseSync, organizationId: string): void {

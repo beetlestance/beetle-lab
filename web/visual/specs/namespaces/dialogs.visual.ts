@@ -2,9 +2,8 @@
 import type { Page } from '@playwright/test';
 import { capture, expect, settle, test, viewports } from '../../harness.js';
 import type { Api, Json } from '../../harness.js';
-import { acmeWorld, checkout, nsIds, refusal, searchWs, settingsWorld } from '../../world/namespaces.js';
+import { acmeWorld, checkout, nsIds, refusal, searchWs, settingsWorld, unfinished } from '../../world/namespaces.js';
 
-import { fixture } from '../../world/index.js';
 import { steadySuite } from '../../world/suites/data.js';
 import { base, steady } from '../../world/suites/ids.js';
 import { safeError, suitesWorld } from '../../world/suites/wire.js';
@@ -68,7 +67,7 @@ test.describe('retire dialogs', () => {
   });
   test('retire-workspace-refused', async ({ page, api }) => {
     settingsApi(api);
-    api.on('deleteWorkspace', refusal('conflict', { reason: 'active' }));
+    api.on('deleteWorkspace', refusal('conflict', unfinished));
     await open(page, workspaceSettings);
     await confirmRetire(page, 'Retire workspace…', 'checkout-team');
     await page.getByRole('button', { name: 'Retire workspace', exact: true }).click();
@@ -89,22 +88,22 @@ test.describe('retire dialogs', () => {
   });
   test('retire-organization-refused', async ({ page, api }) => {
     settingsApi(api);
-    api.on('deleteOrganization', refusal('conflict', { reason: 'active' }));
-    api.on('listWorkspaces', { scope: checkout.scope, items: [checkout, searchWs], nextCursor: null });
-    const overview = fixture<Record<string, Json>>('workspace-overview');
-    const counts = overview.counts as Record<string, Json>;
-    api.on('getWorkspaceOverview', ({ params }) => ({
-      ...overview,
-      scope: { kind: 'workspace', organizationId: org, workspaceId: params.workspaceId! },
-      counts: { ...counts, suites: params.workspaceId === checkout.id ? 4 : 2 },
-    }));
+    const runs = 12;
+    const items = [
+      { id: checkout.id, name: checkout.name, suites: 4, runs },
+      { id: searchWs.id, name: searchWs.name, suites: 2, runs },
+    ];
+    api.on(
+      'deleteOrganization',
+      refusal('conflict', { reason: 'active', blockers: { workspaces: { total: 2, items } } }),
+    );
     await open(page, organizationSettings);
     await confirmRetire(page, 'Retire organization…', 'acme');
     await page.getByRole('button', { name: 'Retire organization', exact: true }).click();
     const dialog = page.getByRole('alertdialog', { name: 'acme still has active workspaces' });
     await expect(dialog.getByRole('list', { name: 'Active workspaces' }).getByRole('listitem')).toHaveText([
-      `${checkout.name}4 suites, ${String(counts.runs)} runs`,
-      `${searchWs.name}2 suites, ${String(counts.runs)} runs`,
+      `${checkout.name}4 suites, ${String(runs)} runs`,
+      `${searchWs.name}2 suites, ${String(runs)} runs`,
     ]);
     await expect(dialog.getByRole('button', { name: /retire organization|retry/i })).toHaveCount(0);
     await shot(page, 'retire-organization-refused');
@@ -139,7 +138,7 @@ test.describe('workspace list dialogs', () => {
     await shot(page, 'delete-workspace');
   });
   test('delete-workspace-blocked', async ({ page, api }) => {
-    api.on('deleteWorkspace', refusal('conflict', { reason: 'active' }));
+    api.on('deleteWorkspace', refusal('conflict', unfinished));
     await open(page, list);
     await page.getByRole('button', { name: `Delete ${checkout.name}` }).click();
     await page.getByLabel(`Type ${checkout.name} to confirm`).fill(checkout.name);

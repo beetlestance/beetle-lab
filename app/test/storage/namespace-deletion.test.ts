@@ -30,7 +30,8 @@ it('refuses root, nonempty, foreign and stale deletions without changing storage
  const before=await metadata.inputs.storage();
  for(const intent of [folder(uuid(3)),folder(),folder(uuid(5),2),
    prepareNamespaceDeletion({kind:'folder',id:uuid(4),request:{scope:{...scope,organizationId:uuid(20),workspaceId:uuid(21)},expectedVersion:1,requestId:requestId()}},digest)]){
-  await expect(metadata.namespaceDeletions.delete(intent)).rejects.toMatchObject({code:intent.request.scope.kind==='workspace'&&intent.request.scope.organizationId===uuid(20)?'not_found':'conflict'});
+  const code=intent.request.scope.kind==='workspace'&&intent.request.scope.organizationId===uuid(20)?'not_found':intent.id===uuid(4)?'namespace_not_empty':'conflict';
+  await expect(metadata.namespaceDeletions.delete(intent)).rejects.toMatchObject({code});
  }
  expect(await metadata.inputs.storage()).toEqual(before);expect((await metadata.get({kind:'folder',id:uuid(4),scope})).id).toBe(uuid(4));
 });
@@ -62,7 +63,7 @@ it('retains original create replay without resurrecting a deleted folder and pro
  expect(await metadata.namespaces.execute(create)).toEqual(original);
  await expect(metadata.get({kind:'folder',id:uuid(4),scope})).rejects.toMatchObject({code:'not_found'});
  const input=await metadata.inputs.control(createInput());const before=await metadata.inputs.storage();
- await expect(metadata.namespaceDeletions.delete(workspace())).rejects.toMatchObject({code:'conflict'});
+ await expect(metadata.namespaceDeletions.delete(workspace())).rejects.toMatchObject({code:'namespace_unfinished'});
  expect(await metadata.inputs.storage()).toEqual(before);expect(input.id).toBe(uuid(90));
 });
 it('deletes existing URN UUID identities without aliasing their bare spelling',async()=>{

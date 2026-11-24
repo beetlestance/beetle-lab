@@ -66,7 +66,8 @@ it('explains retained workspace contents, removes the acknowledged list entry an
 });
 
 it('explains a workspace refusal in plain words instead of the protocol message, without replay',async()=>{
- const api=testClient(request=>request.method==='GET'?readNamespace(request):json(apiError('conflict'),409));
+ const none={total:0,items:[]};const unfinished={reason:'unfinished',blockers:{runs:none,exports:none,uploads:none}};
+ const api=testClient(request=>request.method==='GET'?readNamespace(request):json({...apiError('conflict'),...unfinished},409));
  mount(api.client,`/organizations/${ids.a}`);
  fireEvent.click(await screen.findByRole('button',{name:'Delete Same workspace'}));
  fireEvent.change(screen.getByLabelText('Type Same workspace to confirm'),{target:{value:'Same workspace'}});

@@ -1,54 +1,37 @@
-import type { Organization } from '@beetle/contracts/api';
-import { useQuery } from '@tanstack/react-query';
-import { readResult, useApi } from '../../app/api.js';
-import { useWorkspaceSnapshot } from '../../app/overview.js';
-import { queryKeys } from '../../app/queries.js';
-import { QueryState } from '../../components/QueryState.js';
+import type { NamespaceBlockers } from '@beetle/contracts/api';
+import { plural } from '../workspace-overview/format.js';
 
-export function ActiveWorkspaces({ organization }: { organization: Organization }) {
-  const api = useApi();
-  const organizationId = organization.id;
-  const limit = 10;
-  const query = useQuery({
-    queryKey: [...queryKeys.workspaces(organizationId), 'retirement-blockers', limit],
-    queryFn: ({ signal }) => readResult(api.listWorkspaces({ params: { organizationId }, query: { limit }, signal })),
-  });
+type Workspaces = NonNullable<NamespaceBlockers['workspaces']>;
+
+/** The active workspaces Beetle's `active` refusal names, each with the suite and run totals it reported. */
+export function ActiveWorkspaces({ workspaces }: { workspaces: Workspaces | undefined }) {
+  if (!workspaces) return <p className="deletion-muted">Beetle could not list the active workspaces.</p>;
+  const { total, items } = workspaces;
   return (
     <div tabIndex={-1} ref={focusActiveWorkspaces}>
-      <QueryState query={query}>
-        {({ items, nextCursor }) =>
-          items.length > 0 ? (
-            <>
-              <ul className="retirement-blockers" aria-label="Active workspaces">
-                {items.map((workspace) => (
-                  <li key={workspace.id}>
-                    <span>{workspace.name}</span>
-                    <WorkspaceCounts organizationId={organizationId} workspaceId={workspace.id} />
-                  </li>
-                ))}
-              </ul>
-              {nextCursor && <p>More active workspaces are listed in Workspaces.</p>}
-            </>
-          ) : (
-            <p>No active workspaces were returned by the latest check. Close this message and try retiring again.</p>
-          )
-        }
-      </QueryState>
+      {items.length > 0 ? (
+        <>
+          <ul className="retirement-blockers" aria-label="Active workspaces">
+            {items.map((workspace) => (
+              <li key={workspace.id}>
+                <span>{workspace.name}</span>
+                <span className="retirement-blocker-counts">
+                  {plural(workspace.suites, 'suite')}, {plural(workspace.runs, 'run')}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {total > items.length && (
+            <p>
+              {plural(total - items.length, 'more active workspace')} {total - items.length === 1 ? 'is' : 'are'} listed
+              in Workspaces.
+            </p>
+          )}
+        </>
+      ) : (
+        <p>No active workspaces were returned by the latest check. Close this message and try again.</p>
+      )}
     </div>
-  );
-}
-
-function WorkspaceCounts({ organizationId, workspaceId }: { organizationId: string; workspaceId: string }) {
-  const query = useWorkspaceSnapshot(organizationId, workspaceId);
-  const counts = query.isSuccess ? query.data.counts : undefined;
-  return (
-    <span className="retirement-blocker-counts">
-      {counts
-        ? `${counts.suites.toLocaleString()} ${counts.suites === 1 ? 'suite' : 'suites'}, ${counts.runs.toLocaleString()} ${counts.runs === 1 ? 'run' : 'runs'}`
-        : query.isError
-          ? 'Counts unavailable'
-          : 'Reading counts…'}
-    </span>
   );
 }
 

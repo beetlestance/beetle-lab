@@ -2,6 +2,7 @@ import { encodeCanonicalJson, validatePrimitive } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
 import { immutableSnapshot, requireRule, sameScope, sameUuid } from '../../domain/namespaces/index.js';
 import { digestMutationIntent } from '../namespaces/index.js';
+import { explainedRefusal } from './blockers.js';
 import type { IntentDigest } from '../namespaces/index.js';
 import type {
   NamespaceDeletionIntent,
@@ -49,5 +50,6 @@ export async function deleteNamespace(
   digest: IntentDigest,
 ) {
   const command = prepareNamespaceDeletion(intent, digest);
-  return captureNamespaceDeletionReply(command, await store.delete(command));
+  const reply = await store.delete(command).catch((error: unknown) => explainedRefusal(store, command, error));
+  return captureNamespaceDeletionReply(command, reply);
 }
