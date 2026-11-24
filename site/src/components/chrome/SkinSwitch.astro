@@ -16,9 +16,14 @@ const { name } = Astro.props;
 <script>
   const key = 'beetle.theme';
   const inputs = () => document.querySelectorAll<HTMLInputElement>('[data-skin-switch] input');
+  const icon = (skin: string) =>
+    document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]').forEach((link) => {
+      link.href = link.href.replace(/favicon(-scarab)?\.svg$/, skin === 'scarab' ? 'favicon-scarab.svg' : 'favicon.svg');
+    });
   const sync = () => {
     const skin = document.documentElement.dataset.theme === 'scarab' ? 'scarab' : 'darkroom';
     inputs().forEach((input) => (input.checked = input.value === skin));
+    icon(skin);
   };
   sync();
   inputs().forEach((input) =>
