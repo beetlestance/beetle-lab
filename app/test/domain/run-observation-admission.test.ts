@@ -47,3 +47,13 @@ it('leaves unknown and merely charged snapshots nonterminal', () => {
   expect(merge(snapshot()).runState).toBe('dispatching');
   expect(merge(snapshot({ state: 'running', admission: { state: 'charged' } })).runState).toBe('active');
 });
+it('keeps the newest advisory admission wait only while the attempt is offered and queued', () => {
+  const queued = { state: 'queued' } as const;
+  const first = snapshot({ state: 'offered', lastSeq: 0, admission: queued, admissionWait: 'output_unavailable' });
+  const later = snapshot({ state: 'offered', lastSeq: 0, admission: queued, admissionWait: 'earlier_attempt' });
+  expect(merge(later, first).snapshot.admissionWait).toBe('earlier_attempt');
+  expect(merge(snapshot({ state: 'offered', lastSeq: 0, admission: queued }), first).snapshot.admissionWait).toBeUndefined();
+  const admitted = snapshot({ state: 'admitted', lastSeq: 1, admission: { state: 'charged' } });
+  expect(merge(admitted, first).snapshot).not.toHaveProperty('admissionWait');
+  expect(merge(first, admitted).snapshot).not.toHaveProperty('admissionWait');
+});

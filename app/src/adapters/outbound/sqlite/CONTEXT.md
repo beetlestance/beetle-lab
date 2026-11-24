@@ -32,7 +32,7 @@ triggers fence retention frames, retirement, admitted removal and pinned-run int
 Migrations are transactional; legacy rows stay unadopted and indexed.\nRun history uses one scoped read snapshot, fixed covering indexes (migration 017),\nlimit+1 time/UUID keys and a strict query-bound cursor; no native/metric reads.
 Immutable indexed pins serialize with deletion; tombstones stay charged; counts/shapes: input-metadata.md.
 execution_intents: order/identity/profile digest/budget/mode/policy 1 staging scalars.
-execution_records: immutable intent/order, charge, bounded snapshot/gen1/outbox custody.
+execution_records: immutable intent/order, charge, bounded snapshot/gen1/outbox custody; header admissionWait only while offered (045).
 attempt_output_allocations: scoped immutable maximum+65536/version 1; no settlement.
 Deferred claim links need record/output/possible delivery together; usage charges input/output once.
 Private reserveRunOutput requires a caller transaction; hasUntrackedOwnership uses partial indices, independent of Run state/Offer bytes.

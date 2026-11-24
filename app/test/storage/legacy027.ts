@@ -20,6 +20,7 @@ import {migration037} from '../../src/adapters/outbound/sqlite/migration037.js';
 import {migration042} from '../../src/adapters/outbound/sqlite/migration042.js';
 import {migration043} from '../../src/adapters/outbound/sqlite/migration043.js';
 import {migration044} from '../../src/adapters/outbound/sqlite/migration044.js';
+import {migration045} from '../../src/adapters/outbound/sqlite/migration045.js';
 import {migration041} from '../../src/adapters/outbound/sqlite/migration041.js';
 import {migration040} from '../../src/adapters/outbound/sqlite/migration040.js';
 import {migration039} from '../../src/adapters/outbound/sqlite/migration039.js';
@@ -34,7 +35,7 @@ export function shipped(version:number):DatabaseSync{
  transaction(reference,()=>reference.exec(migration024));transaction(reference,()=>migrate025(reference));
  const later=[migration026,migration027,migration028,migration029,migration030,migration031,migration032,migration033].slice(0,Math.min(version,33)-25);
  for(const sql of later)transaction(reference,()=>reference.exec(sql));
- const additions:[number,string][]=[[34,migration034],[35,migration035],[36,migration036],[37,migration037],[38,migration038],[39,migration039],[40,migration040],[41,migration041],[42,migration042],[43,migration043],[44,migration044]];
+ const additions:[number,string][]=[[34,migration034],[35,migration035],[36,migration036],[37,migration037],[38,migration038],[39,migration039],[40,migration040],[41,migration041],[42,migration042],[43,migration043],[44,migration044],[45,migration045]];
  for(const [step,sql] of additions)if(step<=version)transaction(reference,()=>reference.exec(sql));
  return reference;
 }
@@ -46,7 +47,7 @@ function assertShipped(db:DatabaseSync,version:number):void{
 /** Test-only projection of an exact shipped synthetic schema; no retired identity may be rewound. */
 export function asSchema27(db:DatabaseSync):void{
  const initial=Number(db.prepare('PRAGMA user_version').get()?.user_version);if(initial===27)return;
- assert([28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44].includes(initial),'Cannot project fixture to schema27');
+ assert([28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45].includes(initial),'Cannot project fixture to schema27');
  assert(!db.prepare('SELECT 1 FROM workspaces WHERE retired!=0 LIMIT 1').get(),'Cannot project fixture with retired workspace data');
  if(initial>=30)assert(!db.prepare('SELECT 1 FROM organizations WHERE retired!=0 LIMIT 1').get(),'Cannot project fixture with retired organization data');
  if(initial>=31){assertShipped(db,initial);asSchema30(db);}

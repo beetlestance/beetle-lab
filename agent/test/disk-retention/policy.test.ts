@@ -19,7 +19,7 @@ it('defers representable debt without overflow, including candidate additions ne
   const item = candidate();
   for (const outputBytes of [4001, Number.MAX_SAFE_INTEGER]) {
     expect(decideAdmission(item, snapshot(), { cleanupBytes:0,replayBytes:0, heldCount: 1, outputBytes, stagingBytes: 0 }))
-      .toEqual({ kind: 'defer', reason: 'budget_unavailable' });
+      .toEqual({ kind: 'defer', reason: 'output_unavailable' });
   }
   const s = snapshot(); s.configuration.pool.outputBytes = MAX_RESOURCE_VALUE;
   s.observation!.capacity.outputBytes = MAX_RESOURCE_VALUE;

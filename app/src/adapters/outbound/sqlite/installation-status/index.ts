@@ -8,6 +8,7 @@ import { normalizedScope } from '../suites.js';
 import { lower } from '../input-values.js';
 import { StorageError } from '../protocol.js';
 import { transaction } from '../transaction.js';
+import { agentWaitReason } from './agent-wait.js';
 import type { StatusOperation } from './wire.js';
 export { statusOperation, checkStatusOperation } from './wire.js';
 export type { StatusOperation } from './wire.js';
@@ -130,9 +131,7 @@ class InstallationStatusReads {
       runId: lower(run.id),
       state: run.state,
       waiting,
-      ...(this.capacityReason
-        ? { capacityBlockReason: waiting === 'backend_queue' ? this.capacityReason(run) : null }
-        : {}),
+      ...(this.capacityReason ? { capacityBlockReason: this.blockReason(run, waiting) } : {}),
       position: waiting === 'backend_queue' ? this.position(lower(run.id), scope) : null,
       slots: this.pool(charged).pool.slots,
       holders: charged.runs
@@ -140,6 +139,13 @@ class InstallationStatusReads {
         .map((row) => ({ runId: row.runId, suiteId: row.suiteId, suiteName: row.suiteName })),
       otherWorkspaceRuns: charged.runs.filter((row) => !own(row)).length,
     };
+  }
+  private blockReason(
+    run: Run,
+    waiting: RunQueueFacts['waiting'],
+  ): Exclude<RunQueueFacts['capacityBlockReason'], undefined> {
+    if (waiting === 'backend_queue') return this.capacityReason!(run);
+    return waiting === 'agent_admission' ? agentWaitReason(this.db, lower(run.id)) : null;
   }
   private position(runId: string, scope: { organizationId: string; workspaceId: string }): number | null {
     const row = this.db

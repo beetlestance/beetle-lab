@@ -21,14 +21,14 @@ it('serializes two competing last-byte admissions and preserves the winner acros
   await f.enqueue(journal, a); await f.enqueue(journal, b);
   const result = await Promise.all([f.admit(journal, a), f.admit(journal, b)]);
   expect(result[0]).toMatchObject({ status: 'charged' });
-  expect(result[1]).toEqual({ kind: 'defer', reason: 'budget_unavailable' });
+  expect(result[1]).toEqual({ kind: 'defer', reason: 'output_unavailable' });
   // Discard this successful reply, reopen, then retry the original call.
   await journal.admission({ kind: 'abortUnstarted', key: scope(a) });
   await f.close(journal); journal = await f.open(path);
   expect(await journal.admission({ kind: 'abortUnstarted', key: scope(a) })).toMatchObject({ status: 'released' });
   expect(await f.admit(journal, a)).toMatchObject({ status: 'released' });
   await journal.admission({ kind: 'observe', observation: observation(now + 1) });
-  expect(await f.admit(journal, b, now + 1)).toEqual({ kind: 'defer', reason: 'budget_unavailable' });
+  expect(await f.admit(journal, b, now + 1)).toEqual({ kind: 'defer', reason: 'output_unavailable' });
   await f.close(journal); const db = new DatabaseSync(path, { enableForeignKeyConstraints: true });
   try {
     expect(db.prepare('SELECT * FROM disk_retention_stats').get()).toMatchObject({ held_count: 2,

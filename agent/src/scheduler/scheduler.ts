@@ -129,7 +129,8 @@ class Loop implements Scheduler {
     const original = Promise.resolve()
       .then(async () => {
         if (this.closed || abort.signal.aborted) return;
-        await this.options.installation.drive(key, { deadline, signal: abort.signal });
+        const progress = await this.options.installation.drive(key, { deadline, signal: abort.signal });
+        this.options.onProgress?.(key, progress);
       })
       .catch(() => {
         this.lastError = 'drive';

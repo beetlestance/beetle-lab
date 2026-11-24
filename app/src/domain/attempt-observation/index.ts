@@ -16,13 +16,29 @@ export function mergeAttemptSnapshot(input: AttemptObservationInput): Readonly<A
   const admission = mergeAdmission(previous?.admission, incoming.admission);
   const systemStopReason = mergeSystemStop(previous, incoming, sequence.lastSeq);
   const snapshot: AttemptSnapshot = {
-    ...sequence,
+    ...withoutWait(sequence),
+    ...currentWait(sequence.state, admission, incoming),
     cancelRequested: (previous?.cancelRequested ?? false) || incoming.cancelRequested,
     retainedStartSeq: Math.max(previous?.retainedStartSeq ?? 0, incoming.retainedStartSeq),
     ...(admission === undefined ? {} : { admission }),
     ...(systemStopReason === undefined ? {} : { systemStopReason }),
   };
   return immutableSnapshot(snapshot);
+}
+
+function withoutWait(value: AttemptSnapshot): AttemptSnapshot {
+  const copy = { ...value };
+  delete copy.admissionWait;
+  return copy;
+}
+/** Advisory and latest-wins: the newest reply names the current wait, and admission ends it. */
+function currentWait(
+  state: AttemptSnapshot['state'],
+  admission: AttemptSnapshot['admission'],
+  incoming: AttemptSnapshot,
+): Pick<AttemptSnapshot, 'admissionWait'> {
+  if (state !== 'offered' || (admission !== undefined && admission.state !== 'queued')) return {};
+  return incoming.admissionWait === undefined ? {} : { admissionWait: incoming.admissionWait };
 }
 
 function mergeSystemStop(previous: AttemptSnapshot | null, incoming: AttemptSnapshot, lastSeq: number) {

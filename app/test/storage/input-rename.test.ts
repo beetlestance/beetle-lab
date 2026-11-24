@@ -39,7 +39,7 @@ it('migration 044 lets SQL change a name only in the published to published tran
   const db = rawConnection(path);
   try {
     expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(METADATA_SCHEMA_VERSION);
-    expect(METADATA_SCHEMA_VERSION).toBe(44);
+    expect(METADATA_SCHEMA_VERSION).toBeGreaterThanOrEqual(44);
     expect(migration044).toContain('PRAGMA user_version=44;');
     const update = (sql: string, id: string, ...args: (string | number)[]) => () => db.prepare(sql).run(...args, id);
     expect(update("UPDATE input_blobs SET name='x',version=version+1 WHERE id=?", staging.id)).toThrow('immutable input');

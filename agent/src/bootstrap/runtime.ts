@@ -32,7 +32,7 @@ import {
   type ObservationPublisher,
   type ResourceObserver,
 } from '../observation/index.js';
-import { createScheduler, type Scheduler } from '../scheduler/index.js';
+import { AdmissionWaits, createScheduler, type Scheduler } from '../scheduler/index.js';
 import { createOutputSourceReader } from '../output-transfer/index.js';
 import { readLiveHistory } from '../collection/live-history/index.js';
 import { readOutputRange } from '../collection/output/index.js';
@@ -65,6 +65,7 @@ class RuntimeOwner {
   private policy?: CapacityPolicyService;
   private server?: FastifyInstance;
   private readonly stagers = new Map<object, Stager>();
+  private readonly waits = new AdmissionWaits();
   private closed = false;
   private closing?: Promise<void>;
   async open(input: AgentRuntimeOptions, mode: Mode): Promise<void> {
@@ -255,7 +256,7 @@ class RuntimeOwner {
       timeout: this.timeout,
       ...(options.onStorageFailure ? { onFailure: options.onStorageFailure } : {}),
     });
-    this.scheduler = createScheduler({ journal, installation: this.installation });
+    this.scheduler = createScheduler({ journal, installation: this.installation, onProgress: this.waits.record });
     this.createServer(options, journalAuthority, supervisor, gate, view);
   }
   private createServer(
@@ -282,6 +283,7 @@ class RuntimeOwner {
       deliveries: journal,
       capabilities: () => view.capabilities(),
       capacityPolicy: (change) => this.policy!.request(change),
+      admissionWaits: this.waits,
     });
     this.server.addHook('onRequest', async (request) => {
       if (this.closed && request.routeOptions.url !== '/healthz')

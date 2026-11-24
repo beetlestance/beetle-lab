@@ -11,3 +11,6 @@ No test retry/state, capacity producer, shadow job queue or release authority.
 Timeout aborts signals but retains originals and their slots until settlement.
 Close stops scheduling and drains original calls, never asserts runtime termination.
 Bootstrap still owns installation cancellation/cleanup and journal/server lifetime.
+AdmissionWaits (admission-waits.ts) keeps each offered attempt's latest deferral in memory,
+bounded to 1024 attempts, via the optional onProgress callback. Transport only adds it to an
+offered, uncharged snapshot as advisory admissionWait; it is never journaled or granting.

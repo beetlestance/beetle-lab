@@ -90,7 +90,7 @@ it('preserves debt and replay under lower settings while releasing native CPU, c
   config.pool.outputBytes = 100;
   f.store.execute({ kind: 'configure', configuration: config });
   expect(f.admit(a)).toEqual(released);
-  expect(f.admit(b)).toEqual({ kind: 'defer', reason: 'budget_unavailable' });
+  expect(f.admit(b)).toEqual({ kind: 'defer', reason: 'output_unavailable' });
   expect(stats(f.db)).toMatchObject({ held_count: 1, retained_output_bytes: 100 });
   config.pool.outputBytes = 200; f.store.execute({ kind: 'configure', configuration: config });
   expect(f.admit(b)).toMatchObject({ status: 'charged', mode: 'isolated' });

@@ -5,7 +5,7 @@
     "runner/v1/ack.schema.json": "8240195b820336b47e272e09717a766649732f17b385ff1804b17ec0c6be2d7f",
     "runner/v1/agent-event.schema.json": "063ad52fb49ddcb837e7c348d37350ddb00f44de3e5a7ff302d4657525f113d6",
     "runner/v1/attempt-admission.schema.json": "04cabdc2e5391d70758e0f031d22b04ad0b849a32f396d1a4ecccff46e447521",
-    "runner/v1/attempt-snapshot.schema.json": "3a0a0fc97c757f49e17f06f29d4b12f98049e44ef56af8694dd08101071db90a",
+    "runner/v1/attempt-snapshot.schema.json": "26a8b6bd4417473398c29dcf357d7068878baa38c5d976c4df39d343cf086da4",
     "runner/v1/cancellation.schema.json": "4eb66b6d93f50ab262db4f145f9c312660659a9e960b43593c1642ee81fd872d",
     "runner/v1/capabilities.schema.json": "d66159f32556c6acdcfc6577e2c89cfdcfefce13aeb6ebd086895b604a658a5f",
     "runner/v1/capacity-observation.schema.json": "efad072f97e16535fa72de86e7389cfcde58061e05cf05c15dfee292143a6d7c",

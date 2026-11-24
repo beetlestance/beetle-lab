@@ -57,6 +57,13 @@ const capacityReasons: Record<NonNullable<RunQueueStatus['capacityBlockReason']>
   storage_unavailable: 'Waiting for enough storage capacity.',
   ownership_unknown: 'Dispatch is paused until existing execution ownership is reconciled.',
   isolated: 'Waiting for isolated execution.',
+  output_unavailable:
+    'Waiting for output space on the agent. Results it still holds fill the output pool; remove old runs or raise the pool.',
+  disk_unavailable: 'Waiting for enough free disk on the agent host.',
+  retention_capacity: 'Waiting while the agent holds the most finished results it can keep.',
+  earlier_run: 'Waiting for an earlier run to be admitted first.',
+  host_busy: 'Waiting for the agent host to be idle or cool enough to start.',
+  clock_rollback: 'Waiting for the agent host clock to catch up with its last recorded time.',
 };
 
 function waitLabel(queue: RunQueueStatus): string {
@@ -207,7 +214,10 @@ function Steps({ steps, showTimes = true }: { steps: readonly Step[]; showTimes?
 export function queueSentence(queue: RunQueueStatus | undefined, mode: Run['executionPolicy']['mode']): string {
   if (!queue) return 'Reading capacity and queue position…';
   if (queue.waiting === 'not_waiting') return 'No longer queued; refreshing the run state.';
-  if (queue.waiting === 'agent_admission') return 'Sent to the agent and waiting for admission.';
+  if (queue.waiting === 'agent_admission')
+    return queue.capacityBlockReason
+      ? `Sent to the agent. ${capacityReasons[queue.capacityBlockReason]}`
+      : 'Sent to the agent and waiting for admission.';
   if (queue.capacityBlockReason === 'isolated') {
     const reason =
       mode === 'isolated'

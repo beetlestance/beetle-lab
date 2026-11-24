@@ -34,6 +34,8 @@ attempt identity with generation 1. Each method is its own worker transaction.
 
 The run-queue advisory reuses individual-fit and active isolation checks without claiming,
 scanning pending work or predicting fairness. A null reason does not grant admission.
+Once dispatched, the agent scheduler records each deferral in memory (`AdmissionWaits`, ≤ 1024 attempts)
+and the snapshot carries it as advisory `admissionWait`; the queue reads it from the persisted header.
 
 ### Capacity and isolation at claim
 
@@ -156,5 +158,5 @@ journal authority; acknowledged generation 1 and an output allocation are requir
 | `app/src/ports/events.ts` | `6b1e3a6da027` |
 | `app/src/adapters/outbound/sqlite/dispatch-claims.ts` | `aa3ee348b9f1` |
 | `app/src/adapters/outbound/runner/delivery/` | `d0bb503ece86` |
-| `agent/src/scheduler/` | `09e94ef48418` |
+| `agent/src/scheduler/` | `a7374423968c` |
 | `app/src/bootstrap/runtime-poller.ts` | `d4493d903f21` |

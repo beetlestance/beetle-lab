@@ -101,7 +101,7 @@ it.each(['release', 'abortUnstarted'] as const)('recovers a committed %s after w
   // Retiring execution does not return its disk promise to the logical pool.
   await journal.admission({ kind: 'observe', observation: observation(now + 3) });
   const next = f.job(2); await f.enqueue(journal, next, now + 3);
-  expect(await f.admit(journal, next, now + 3)).toEqual({ kind: 'defer', reason: 'budget_unavailable' });
+  expect(await f.admit(journal, next, now + 3)).toEqual({ kind: 'defer', reason: 'output_unavailable' });
   await f.close(journal);
   expect(persisted(path, offer.attemptId)).toEqual(beforeReplay);
 });

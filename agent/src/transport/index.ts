@@ -3,6 +3,7 @@ import { registerStorageHealth } from './storage-health.js';
 import { registerSettlement, settlementRoute } from './settlement.js';
 import { registerRetirement, retirementRoute } from './retirement.js';
 import { EXPORT_ASSIGNMENT_BYTES } from '@beetle/contracts';
+import type { AttemptSnapshot } from '@beetle/contracts';
 import Fastify from 'fastify';
 import { RUNNER_MAXIMUM_OFFER_BYTES } from '@beetle/contracts';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -103,18 +104,7 @@ function ingress(
     }
   });
 }
-/** Private HTTP composition; caller owns listening, installation scheduling and journal shutdown. */
-export function createAgentServer(options: AgentHttpOptions): FastifyInstance {
-  const identity = new RequestIdentity(options.credential, options.journalAuthority);
-  const services = Object.freeze({
-    installation: options.installation,
-    journal: options.journal,
-    capabilities: options.capabilities,
-  });
-  const server = createTransportServer(options);
-  const operations = new RequestWork();
-  const offers = new OfferIngress();
-  ingress(server, identity, operations, offers);
+function handleErrors(server: FastifyInstance, identity: RequestIdentity): void {
   server.setErrorHandler((error, request, reply) => {
     try {
       sendError(
@@ -130,11 +120,26 @@ export function createAgentServer(options: AgentHttpOptions): FastifyInstance {
   server.setNotFoundHandler(() => {
     throw new AgentHttpError(404, 'invalid_protocol');
   });
+}
+/** Private HTTP composition; caller owns listening, installation scheduling and journal shutdown. */
+export function createAgentServer(options: AgentHttpOptions): FastifyInstance {
+  const identity = new RequestIdentity(options.credential, options.journalAuthority);
+  const annotate = (body: AttemptSnapshot) => options.admissionWaits?.annotate(body) ?? body;
+  const services = Object.freeze({
+    installation: options.installation,
+    journal: options.journal,
+    capabilities: options.capabilities,
+  });
+  const server = createTransportServer(options);
+  const operations = new RequestWork();
+  const offers = new OfferIngress();
+  ingress(server, identity, operations, offers);
+  handleErrors(server, identity);
   const work = <T>(operation: () => Promise<T>) => operations.run(operation);
   const key = (request: FastifyRequest): GenerationKey => identity.key(request);
   const snapshot = async (request: FastifyRequest) => {
     const scope = key(request);
-    return snapshotBody(await services.journal.get(scope as AttemptKey), scope);
+    return annotate(snapshotBody(await services.journal.get(scope as AttemptKey), scope));
   };
   server.get('/runner/v1/capabilities', async (request, reply) => {
     query(request);

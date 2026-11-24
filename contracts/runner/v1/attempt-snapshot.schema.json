@@ -46,6 +46,22 @@
     "systemStopReason": {
       "enum": [null, "timeout", "output_limit", "artifact_incomplete", "clock_integrity"]
     },
+    "admissionWait": {
+      "description": "Advisory. While an offered attempt waits in agent admission, the latest reason it was deferred. Never an admission, reservation or refusal.",
+      "enum": [
+        "capacity_unknown",
+        "clock_rollback",
+        "concurrency",
+        "isolated",
+        "earlier_attempt",
+        "retention_capacity",
+        "budget_unavailable",
+        "output_unavailable",
+        "staging_unavailable",
+        "disk_unavailable",
+        "host_busy"
+      ]
+    },
     "exitEvidence": {
       "type": "object",
       "properties": {
@@ -103,6 +119,10 @@
   ],
   "additionalProperties": false,
   "allOf": [
+    {
+      "if": { "required": ["admissionWait"], "properties": { "admissionWait": {} } },
+      "then": { "properties": { "state": { "const": "offered" } } }
+    },
     {
       "if": { "required": ["systemStopReason"], "properties": { "systemStopReason": {} } },
       "then": {

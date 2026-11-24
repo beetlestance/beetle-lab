@@ -41,7 +41,7 @@ carry a shell command, host path, mount option, environment map or Docker flag.
 | `PUT /runner/v1/capacity-policy` | Live CPU/memory pool change bound to `x-beetle-journal-authority`, no organisation scope; 200 receipt `pending`, `adopted` or `refused` ([resources](resources.md#live-pool-policy)) |
 | `PUT /attempts/{id}` | Idempotent Offer: 202 accepted, 409 `conflicting_digest`, 429 `budget_unavailable` deferral, 422 unsupported engine or refused budget |
 | `PUT /attempts/{id}/export` | Same, for a standalone export assignment |
-| `GET /attempts/{id}` | Journaled snapshot: state, generation, phase, exit evidence |
+| `GET /attempts/{id}` | Journaled snapshot: state, generation, phase, exit evidence; an offered, uncharged attempt may add advisory `admissionWait` (in-memory latest deferral, never journaled or granting) |
 | `POST /attempts/{id}/cancel` | Persists cancel intent; idempotent; returns the terminal snapshot once closed |
 | `POST /attempts/{id}/cancel-original`, `/export/cancel-original` | Cancels an original whose delivery is uncertain without enqueueing it |
 | `GET /attempts/{id}/events?after=N` | Ordered batch of at most 100 events / 256 KiB |
@@ -212,8 +212,8 @@ Container removal requires a stopped, sealed and application-acknowledged attemp
 
 | Code | Reviewed |
 | --- | --- |
-| `contracts/runner/v1/` | `74c1e68b3802` |
-| `agent/src/transport/` | `b062334d2e48` |
+| `contracts/runner/v1/` | `a76313b1503a` |
+| `agent/src/transport/` | `c773cea97d47` |
 | `agent/src/journal/projection.ts` | `7c77ac77f06a` |
 | `agent/src/controller/` | `230594aa2b66` |
 | `agent/src/supervisor/time.ts` | `9594485cfc76` |

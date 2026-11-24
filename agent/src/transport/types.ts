@@ -4,7 +4,13 @@ import type { RetirementPipeline } from '../retirement-pipeline/index.js';
 import type { Scope } from '../admission/index.js';
 import type { LiveMetricRead } from '../live-metrics/index.js';
 import type { Operation } from '../backends/docker/index.js';
-import type { Capabilities, CapacityPolicyChange, CapacityPolicyReply, ProtocolError } from '@beetle/contracts';
+import type {
+  AttemptSnapshot,
+  Capabilities,
+  CapacityPolicyChange,
+  CapacityPolicyReply,
+  ProtocolError,
+} from '@beetle/contracts';
 import type { InstallationController } from '../installation/index.js';
 import type { Journal } from '../journal/index.js';
 import type { JournalOutputAbsence } from '../journal/index.js';
@@ -34,6 +40,8 @@ export interface AgentHttpOptions {
   /** Read-only access to the immutable delivery and checkpoint transaction. */
   readonly deliveries?: Pick<Journal, 'readStoppedDeliveryClosure'>;
   capabilities(): Promise<Capabilities>;
+  /** Advisory admission waits added to offered attempt snapshots; absent adds none. */
+  readonly admissionWaits?: { annotate(snapshot: AttemptSnapshot): AttemptSnapshot };
   /** Live CPU/memory pool request; absent (reconcile or tests) replies 503. */
   readonly capacityPolicy?: (change: CapacityPolicyChange) => Promise<CapacityPolicyReply>;
 }

@@ -58,10 +58,10 @@ function assertNoInputMetadata(db: DatabaseSync): void {
   );
   assert(!db.prepare('SELECT 1 FROM input_shapes LIMIT 1').get(), 'Cannot project fixture with input shapes');
 }
-/** Test-only projection of synthetic schema34–44 fixtures to schema33; refuse recorded newer facts. */
+/** Test-only projection of synthetic schema34–45 fixtures to schema33; refuse recorded newer facts. */
 export function asSchema33(db: DatabaseSync): void {
   const initial = version(db);
-  assert([34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44].includes(initial), 'Cannot project fixture to schema33');
+  assert([34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45].includes(initial), 'Cannot project fixture to schema33');
   if (initial >= 39) assertNoSystemStop(db);
   if (initial >= 36) assert(!db.prepare('SELECT 1 FROM export_jobs WHERE last_agent_report_at IS NOT NULL LIMIT 1').get(),
     'Cannot project recorded agent report time');
@@ -79,7 +79,7 @@ export function asSchema33(db: DatabaseSync): void {
   });
 }
 /**
- * Test-only projection of a synthetic schema31–44 fixture to schema30, peeling 036 (only without report times), 035, 034, 033, 032
+ * Test-only projection of a synthetic schema31–45 fixture to schema30, peeling 036 (only without report times), 035, 034, 033, 032
  * then 031. Derived 034 listing state is dropped; run pins, authored
  * notes, descriptions, messages and input facts can never be rewound; server-stamped
  * savedAt/savedBy did not exist before 031, so they are dropped with their columns.
@@ -88,7 +88,7 @@ export function asSchema33(db: DatabaseSync): void {
 export function asSchema30(db: DatabaseSync): void {
   const initial = version(db);
   if (initial === 30) return;
-  assert([31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44].includes(initial), 'Cannot project fixture to schema30');
+  assert([31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45].includes(initial), 'Cannot project fixture to schema30');
   if (initial >= 33) assert(!db.prepare('SELECT 1 FROM run_pins LIMIT 1').get(), 'Cannot project fixture with run pins');
   assert(!db.prepare('SELECT 1 FROM run_notes LIMIT 1').get(), 'Cannot project fixture with run notes');
   assert(!db.prepare('SELECT 1 FROM suites WHERE description IS NOT NULL LIMIT 1').get(), 'Cannot project descriptions');
@@ -185,14 +185,23 @@ function dropCancellationSource(db: DatabaseSync): void {
   db.exec('DROP INDEX exports_revision_ready;DROP TRIGGER exports_cancelled_by;ALTER TABLE export_jobs DROP COLUMN cancelled_by');
 }
 
-/** Migration 045 only widened the input identity guard; restore the migration 003 trigger. */
+/** Migration 044 only widened the input identity guard; restore the migration 003 trigger. */
 function restoreInputIdentity(db: DatabaseSync): void {
   const original = /CREATE TRIGGER inputs_identity [\s\S]*?(?=CREATE TRIGGER inputs_release)/.exec(inputLifecycleGuards)?.[0];
   assert(original, 'Missing migration 003 input identity guard');
   db.exec(`DROP TRIGGER inputs_identity;${original}`);
 }
 
+/** Migration 045 only admits an advisory wait in the header; a recorded one cannot be rewound. */
+function assertNoAdmissionWait(db: DatabaseSync): void {
+  assert(
+    !db.prepare("SELECT 1 FROM execution_records WHERE json_type(snapshot_json,'$.admissionWait') IS NOT NULL LIMIT 1").get(),
+    'Cannot project recorded admission wait',
+  );
+}
+
 function dropOutputHistory(db: DatabaseSync, initial: number): void {
+    if (initial >= 45) assertNoAdmissionWait(db);
     if (initial >= 44) restoreInputIdentity(db);
     if (initial >= 43) dropCancellationSource(db);
     if (initial >= 42) dropSourceStoppedHistory(db);

@@ -10,7 +10,7 @@ import { addResources, effectivePool, fits, zeroResources } from './resources.js
 import { supportedStaging } from './staging.js';
 import { captureDiskRetention, DISK_HOLD_LIMIT } from './retention.js';
 import type { DiskRetention } from './retention.js';
-import { retainedFit } from './retention-policy.js';
+import { retainedFit, retainedShortfall } from './retention-policy.js';
 
 export const PROMOTION_MS = 30_000;
 export const MAX_SCAN = 100;
@@ -136,7 +136,10 @@ function capacityDecision(
   const fair = fairness(candidate, snapshot, pool, used, retention);
   if (fair.kind !== 'admit') return fair;
   if (retention.heldCount >= DISK_HOLD_LIMIT) return { kind: 'defer', reason: 'retention_capacity' };
-  if (!retainedFit(candidate.resources, used, pool, retention)) return { kind: 'defer', reason: 'budget_unavailable' };
+  const short = retainedShortfall(candidate.resources, used, pool, retention);
+  // Output is named apart: retained results, not running work, usually fill it.
+  if (short !== null)
+    return { kind: 'defer', reason: short === 'outputBytes' ? 'output_unavailable' : 'budget_unavailable' };
   return nativeDiskDecision(used, candidate.resources, freeDiskBytes, retention.cleanupBytes);
 }
 function nativeDiskDecision(

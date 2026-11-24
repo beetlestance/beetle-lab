@@ -25,7 +25,7 @@ export const systemStopProjection = finalProjection
     `CASE WHEN r.cancellation_requested=0 AND ${systemStop} IS NULL AND`,
   );
 
-const headerUpdate = headerGuards
+export const headerUpdate = headerGuards
   .slice(headerGuards.indexOf('CREATE TRIGGER output_header_update'))
   .replace("'cancelRequested','exitEvidence'", "'cancelRequested','systemStopReason','exitEvidence'")
   .replace(

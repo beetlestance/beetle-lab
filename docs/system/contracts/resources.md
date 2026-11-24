@@ -96,6 +96,7 @@ neither contacts the agent nor grants dispatch. [Engine metadata](engine-metadat
 - Pool usage mirrors backend dispatch accounting (charged runs and exports, ≤ 64); agent admission
   stays final. Queue position counts uncancelled queued runs and exports ahead by `queue_order`.
   Holders are named only within the workspace; others are counted. `capacityBlockReason` is individual fit only; null never grants dispatch.
+  While `waiting` is `agent_admission` it is the agent's latest reported deferral (advisory `admissionWait`, e.g. `output_unavailable` when retained results fill the output pool), or null if none reported.
 
 ## Timeout watchdog
 
@@ -207,7 +208,7 @@ count, increment and merge sum is overflow-checked.
 
 | Code | Reviewed |
 | --- | --- |
-| `agent/src/admission/` | `59c419117ee1` |
+| `agent/src/admission/` | `50bf3477dbf7` |
 | `agent/src/observation/` | `fab8b3cb1c87` |
 | `agent/src/bootstrap/capacity-observation.ts` | `00e0adf781b6` |
 | `agent/src/timeout/` | `d08c24a94279` |

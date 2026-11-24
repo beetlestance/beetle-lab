@@ -46,3 +46,29 @@ it.each([
   fireEvent.click(screen.getByRole('button', { name: 'Cancel run' }));
   expect(cancel.request).toHaveBeenCalledOnce();
 });
+
+it('names the agent\'s reported wait once the run is with the agent', async () => {
+  const run = liveRun({ state: 'queued', startedAt: null });
+  const fixture = routesFor(
+    () => run,
+    (request) =>
+      request.path.endsWith('/queue')
+        ? json({
+            ...queueData,
+            scope: run.scope,
+            runId: run.id,
+            state: 'queued',
+            waiting: 'agent_admission',
+            capacityBlockReason: 'output_unavailable',
+            position: null,
+            holders: [],
+            otherWorkspaceRuns: 0,
+            slots: { used: 1, runs: 1, exports: 0, configured: 2, effective: 2 },
+          })
+        : undefined,
+  );
+  const cancel = { pending: false, unknown: false, accepted: false, message: null, request: vi.fn(async () => undefined) };
+  mountLive(fixture.client, { run, cancel });
+  expect(await screen.findAllByText(/Waiting for output space on the agent/)).not.toHaveLength(0);
+  expect(screen.queryByText('Sent to the agent and waiting for admission.')).not.toBeInTheDocument();
+});

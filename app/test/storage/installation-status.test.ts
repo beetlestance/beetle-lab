@@ -3,6 +3,7 @@ import { validateApi } from '@beetle/contracts/api';
 import { claimsFixture } from './dispatch-claim-fixtures.js';
 import type { ClaimsFixture } from './dispatch-claim-fixtures.js';
 import { uuid } from './fixture.js';
+import { snapshotFor } from './execution-foundation-fixtures.js';
 import type { DispatchKey } from '../../src/ports/dispatch.js';
 import type { PoolUsageFacts, RunQueueFacts } from '../../src/ports/installation-status.js';
 import {
@@ -76,6 +77,29 @@ it('reports an isolated charge without naming a holder in another workspace', ()
   expect(facts).toMatchObject({ capacityBlockReason: 'isolated', holders: [], otherWorkspaceRuns: 1 });
   expect(validateApi('RunQueueStatus', { scope, generatedAt: new Date(0).toISOString(), ...facts }).ok).toBe(true);
   expect(JSON.stringify(facts)).not.toContain(holder.runId);
+});
+
+it('names the agent\'s reported wait for a dispatching run, and nothing it has not reported', () => {
+  const key = f.add(70);
+  expect(f.claims.claim(key).kind).toBe('claimed');
+  const read = () => readInstallationStatus(f.db, f.settings, reads(), { kind: 'getRunQueue', key: { scope: own, id: key.runId } },
+    (run) => f.claims.capacityReason(run)) as RunQueueFacts;
+  expect(read()).toMatchObject({ waiting: 'agent_admission', capacityBlockReason: null });
+  const offered = { state: 'offered' as const, lastSeq: 0, admission: { state: 'queued' as const } };
+  f.observations.observe({ key, journalAuthority: f.runtime.journalAuthority,
+    snapshot: snapshotFor(key, { ...offered, admissionWait: 'output_unavailable' }) });
+  const facts = read();
+  expect(facts).toMatchObject({ waiting: 'agent_admission', capacityBlockReason: 'output_unavailable' });
+  expect(validateApi('RunQueueStatus', { scope: own, generatedAt: new Date(0).toISOString(), ...facts }).ok).toBe(true);
+  f.observations.observe({ key, journalAuthority: f.runtime.journalAuthority,
+    snapshot: snapshotFor(key, { ...offered, admissionWait: 'earlier_attempt' }) });
+  expect(read().capacityBlockReason).toBe('earlier_run');
+  f.observations.observe({ key, journalAuthority: f.runtime.journalAuthority, snapshot: snapshotFor(key, offered) });
+  expect(read().capacityBlockReason).toBeNull();
+  const raw = (patch: string) => () => f.db.prepare(
+    `UPDATE execution_records SET snapshot_json=json_patch(snapshot_json,?) WHERE attempt_id=?`).run(patch, key.attempt.attemptId);
+  expect(raw('{"admissionWait":"made_up"}')).toThrow('invalid advisory admission wait');
+  expect(raw('{"admissionWait":"host_busy","state":"running"}')).toThrow('invalid advisory admission wait');
 });
 
 it('stops waiting once cancellation is requested and denies cross-workspace queue reads', () => {
