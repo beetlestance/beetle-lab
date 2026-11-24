@@ -313,13 +313,11 @@ export class Store {
     throw new StorageError('invalid_input');
   }
   private exportOperation(operation: ExportOperation): Value {
+    if (operation.kind === 'getLatestRevisionExport') return this.exports.reads.latest(operation.key);
+    if (operation.kind === 'getReadyRevisionExport') return this.exports.reads.latestReady(operation.key);
     switch (operation.kind) {
       case 'exportJob':
         return this.mutation(operation);
-      case 'getLatestRevisionExport':
-        return this.exports.reads.latest(operation.key);
-      case 'getReadyRevisionExport':
-        return this.exports.reads.latestReady(operation.key);
       case 'getExport':
         return this.exports.reads.get(operation.key);
       case 'listExports':
