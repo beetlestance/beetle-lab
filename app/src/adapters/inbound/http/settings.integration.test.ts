@@ -8,7 +8,7 @@ import { createApiServer, ApiFault } from './api-errors.js';
 import { configureSchemaCompilers } from './schema-compilers.js';
 import { registerSettingsRoutes } from './settings/index.js';
 import type { SettingsRouteOptions } from './settings/index.js';
-import { classifyMetadataError } from '../../../bootstrap/metadata-errors.js';
+import { classifyMetadataError, metadataSettingsFields } from '../../../bootstrap/metadata-errors.js';
 import { storageFixture, digest, requestId, seed, scope, uuid, command, settingsFixture } from '../../../../test/storage/fixture.js';
 
 const fixture = storageFixture();
@@ -24,7 +24,7 @@ function route(owner: SettingsScope): string {
 async function setup() {
   const metadata = await fixture.open(undefined, { runtimeTtlMs: 60000 });
   await seed(metadata); await seed(metadata, 21, 22, 23);
-  const server = createApiServer({ classify: classifyMetadataError }); servers.push(server);
+  const server = createApiServer({ classify: classifyMetadataError, settingsFields: metadataSettingsFields }); servers.push(server);
   configureSchemaCompilers(server, { schemas: apiSchemas, encodeJson });
   const authorize = vi.fn(async (request: FastifyRequest) => {
     if (request.headers.authorization !== auth.authorization) throw new ApiFault('unpaired');
@@ -73,7 +73,8 @@ it('keeps independent scopes isolated and refuses wrong route/body/owner IDs', a
   const { read, patch } = await setup();
   const other = { kind: 'workspace', organizationId: uuid(21), workspaceId: uuid(22) } as const;
   expect((await patch(scope, { retention: { mode: 'enabled', ageDays: 30 } })).statusCode).toBe(200);
-  expect((await read(other)).json().effective.retention).toEqual({ value: { mode: 'manual' }, source: installation });
+  expect((await read(other)).json().effective.retention).toEqual({ value: { mode: 'manual' }, source: installation,
+    inherited: { value: { mode: 'manual' }, source: installation } });
   expect((await patch(other, { retention: { mode: 'manual' } }, 1, requestId(), scope)).statusCode).toBe(404);
   const wrongOwner = { ...scope, organizationId: uuid(21) };
   expect((await read(wrongOwner)).statusCode).toBe(404);
@@ -125,6 +126,14 @@ it('rejects malformed fields and out-of-policy capacity without publishing submi
   }
   const response = await patch(scope, { runDefaults: { budget: { cpuMillis: 1001 } } });
   expect(response.statusCode).toBe(422); expect(response.json().code).toBe('invalid_value');
+  expect(validateApi('ApiError', response.json()).ok).toBe(true);
+  expect(response.json().fields).toEqual([
+    { path: '/overrides/runDefaults/budget/cpuMillis', code: 'range', reason: 'above_ceiling' }]);
+  const ceilings = { ...settingsFixture().chain.installation.values.perRunCeilings, pids: 1 };
+  const lowered = await patch(installation, { perRunCeilings: ceilings });
+  expect(lowered.statusCode).toBe(422); expect(lowered.json().fields).toEqual([
+    { path: '/values/runDefaults/budget/pids', code: 'range', reason: 'above_ceiling' },
+    { path: '/values/perRunCeilings/pids', code: 'range', reason: 'above_ceiling' }]);
   const pool = settingsFixture().chain.installation.values.pool;
   const overCapacity = await patch(installation, { pool: { ...pool, cpuMillis: 4001 } });
   expect(overCapacity.statusCode).toBe(503); expect(overCapacity.json().code).toBe('capacity_unavailable');

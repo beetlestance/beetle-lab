@@ -4,6 +4,7 @@ import Fastify from 'fastify';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { ApiError } from '@beetle/contracts/api';
 import { SemanticError } from '../../../domain/namespaces/index.js';
+import { checkedSettingsFields } from '../../../domain/settings/index.js';
 import { InputByteError } from '../../../ports/input-bytes.js';
 import { InputDependencyError } from '../../../ports/inputs.js';
 import { validateApi } from '@beetle/contracts/api';
@@ -53,6 +54,8 @@ export interface ApiErrorOptions {
     | 'organization_slug_conflict'
     | 'workspace_name_conflict'
     | undefined;
+  /** Settings leaf pointers from a settings refusal; only the closed settings set is echoed. */
+  settingsFields?: (error: unknown) => readonly unknown[];
 }
 type Reason = NonNullable<ApiError['reason']>;
 const reasons: readonly Reason[] = ['active', 'pinned', 'pin_limit', 'cleanup_in_progress'];
@@ -150,9 +153,13 @@ const fieldIssues = {
   workspace_name_conflict: { code: 'conflict', field: { path: '/name', code: 'conflict' } },
   folder_depth: { code: 'invalid_value', field: { path: '/parentFolderId', code: 'range' } },
 } as const;
-function fieldErrors(error: unknown, code: Code, describe: ApiErrorOptions['fieldIssue']): ApiError['fields'] {
+function fieldErrors(error: unknown, code: Code, options: ApiErrorOptions): ApiError['fields'] {
   try {
-    const issue = describe?.(error);
+    if (code === 'invalid_value') {
+      const settings = checkedSettingsFields(options.settingsFields?.(error));
+      if (settings.length > 0) return settings;
+    }
+    const issue = options.fieldIssue?.(error);
     const known = issue ? fieldIssues[issue] : undefined;
     if (known && known.code === code) return [{ ...known.field }];
   } catch {
@@ -164,7 +171,7 @@ function sendFailure(error: unknown, reply: FastifyReply, options: ApiErrorOptio
   const code = codeFor(error, options.classify);
   const reason = code === 'conflict' || code === 'protected_dependency' ? reasonFor(error, options.explain) : undefined;
   const failure = apiErrorResponse(code, reason);
-  failure.body.fields = fieldErrors(error, code, options.fieldIssue);
+  failure.body.fields = fieldErrors(error, code, options);
   const result =
     code === 'protected_dependency' ? { ...failure, body: { ...failure.body, ...dependencies(error) } } : failure;
   return reply.header('Cache-Control', 'no-store').code(result.status).type('application/json').send(result.body);

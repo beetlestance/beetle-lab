@@ -18,7 +18,7 @@ describe('transactional settings inheritance', () => {
     expect(ancestor.settings).toMatchObject({ overrides: { runDefaults: { budget: { cpuMillis: 200 } } } });
     const inherited = await metadata.getSettings(scope);
     expect(inherited.effective.runDefaults.budget.cpuMillis).toEqual({ value: 200, source: organizationScope,
-      allowedRange: { minimum: 1, maximum: 1000 } });
+      allowedRange: { minimum: 1, maximum: 1000 }, inherited: { value: 200, source: organizationScope } });
     await metadata.settings.execute(settingsCommand(workspace.id, { scope, schemaVersion: 2, requestId: requestId(), expectedVersion: 1,
       patch: { runDefaults: { budget: { cpuMillis: 300 } } } }));
     const clear = await metadata.settings.execute(settingsCommand(workspace.id, { scope, schemaVersion: 2, requestId: requestId(), expectedVersion: 2,

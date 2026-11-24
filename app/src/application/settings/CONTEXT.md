@@ -5,7 +5,8 @@ Public `index.ts` exports mutation preparation/decision plus `getSettings`,
 injected; no framework, storage implementation or runtime effect lives here.
 Queries freeze separate authority and effect copies before awaiting reads.
 Settings responses are bounded to 64 KiB, schema checked and scope checked;
-every effective source must identify installation or a requested ancestor.
+every effective source must identify installation or a requested ancestor;
+inherited values exist exactly below the installation, from a strict ancestor.
 Identity responses are bounded to 2 KiB with exact UUID/scope shape checks.
 PATCH snapshots/validates the complete intent before identity I/O and delegates
 receipt/version/transaction ownership to the existing mutation/store path.

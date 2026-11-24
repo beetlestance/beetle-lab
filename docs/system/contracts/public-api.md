@@ -87,18 +87,18 @@ inputs. Folders group; they never grant permissions or create agents.
 
 ## Settings
 
-Installation settings are complete values (shared pool, reserve, concurrency,
-profiles); organisation and workspace store present overrides only, `null`
-removing one to inherit; revisions and runs carry explicit values snapshotted
-at acceptance and never changed afterwards.
+Installation settings are complete values (pool, reserve, concurrency, profiles); organisation
+and workspace store present overrides only, `null` removing one to inherit; revisions and runs
+carry explicit values snapshotted at acceptance and never changed afterwards.
 
-- Resolution: installation → organisation → workspace → revision → run, then the
-  installed ceilings; effective settings also require live runtime capability. Leaves carry their
-  source. Installation PATCH groups replace whole groups; omitted groups stay.
-- PATCH takes `expectedVersion` and returns effective settings and the new
-  version. Out-of-range values fail; nothing silently clamps. A ceiling lowered
-  below active reservations blocks admissions and drains; it never kills work.
-  An increase beyond runtime-reported capacity is rejected.
+- Resolution: installation → organisation → workspace → revision → run, then the installed
+  ceilings; effective settings also require live runtime capability. Leaves carry their source;
+  organisation/workspace leaves add `inherited {value, source}`, the value without their override.
+  Installation PATCH groups replace whole groups; omitted groups stay.
+- PATCH takes `expectedVersion` and returns effective settings and the new version. Out-of-range
+  values fail, never clamp; `invalid_value` `fields` name owned leaves (`/values/perRunCeilings/cpuMillis`,
+  `/overrides/retention`) with a fixed `reason` (`settings/fields.ts`). A ceiling lowered below active
+  reservations blocks admissions and drains, never kills work; beyond runtime capacity is rejected.
 - Retention is an atomic leaf, `manual` by default; preview and apply are explicit.
 
 ## Suites and revisions
@@ -212,9 +212,9 @@ characters and shows at most 80 matches.
 
 | Code | Reviewed |
 | --- | --- |
-| `contracts/api/v2/` | `21fd573fa833` |
-| `contracts/src/api/client/` | `c16b8c7af732` |
+| `contracts/api/v2/` | `b2b4eaac587f` |
+| `contracts/src/api/client/` | `6387cc85b4ed` |
 | `contracts/src/api/run-list.ts` | `1c4b7b193309` |
-| `app/src/adapters/inbound/http/api-errors.ts` | `c67e69ad2a5c` |
+| `app/src/adapters/inbound/http/api-errors.ts` | `80c07bb73de7` |
 | `app/src/adapters/inbound/http/session/` | `4730d8aa11c6` |
 | `app/src/client/cli/` | `6ad28393ff6c` |

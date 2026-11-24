@@ -255,7 +255,7 @@ export abstract class MetadataWorker {
         return;
       }
       this.release(reply.messageId);
-      pending.reject(new StorageError(reply.code));
+      pending.reject(new StorageError(reply.code, reply.fields));
     }
   }
 

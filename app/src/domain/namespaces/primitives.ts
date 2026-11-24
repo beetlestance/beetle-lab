@@ -8,12 +8,16 @@ const messages = {
   capacity_unavailable: 'Capacity unavailable',
 } as const;
 
+/** One closed field pointer and fixed reason; built from schema keys, never submitted text. */
+export type SemanticField = Readonly<ApiError['fields'][number]>;
+
 /** Static messages only: submitted values/IDs never become error text. */
 export class SemanticError extends Error {
   readonly code: ErrorCode;
   constructor(
     code: ErrorCode,
     readonly detail?: 'folder_depth',
+    readonly fields: readonly SemanticField[] = [],
   ) {
     super(messages[code]);
     this.name = 'SemanticError';

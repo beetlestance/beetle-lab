@@ -113,3 +113,15 @@ it('rejects effective sources from a different organization/workspace or a deepe
   fetcher.mockResolvedValueOnce(Response.json(installation));
   expect(await client.getInstallationSettings()).toEqual({ ok: false, error: { kind: 'response' } });
 });
+
+it('accepts inherited values only from strictly above the settings scope', async () => {
+  const data = await load('workspace-settings', 'WorkspaceSettings');
+  data.effective.runDefaults.budget.memoryBytes.inherited = { value: 536870912, source: { kind: 'organization', organizationId } };
+  const fetcher = reply(data); const client = createApiClient({ baseUrl, fetch: fetcher });
+  expect(await client.getWorkspaceSettings({ params })).toEqual({ ok: true, value: data });
+  for (const source of [data.scope, { kind: 'organization' as const, organizationId: otherId }]) {
+    const wrong = structuredClone(data); wrong.effective.runDefaults.budget.memoryBytes.inherited = { value: 1, source };
+    fetcher.mockResolvedValueOnce(Response.json(wrong));
+    expect(await client.getWorkspaceSettings({ params })).toEqual({ ok: false, error: { kind: 'response' } });
+  }
+});

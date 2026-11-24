@@ -13,7 +13,7 @@ reads validate scope/UUID only, preserving receipt replay without policy/runtime
 Folder paths query <=9 ancestors. Subtree evidence uses a bounded iterative walk:
 <=10,000 queued/visited nodes, depth<8 edges, indexed remaining-budget+1 child
 queries before enqueue (<=10,000 child rows enumerated, including overflow).
-Only settings values/overrides persist; domain resolution computes effective views. `updateRuntime(observation|null)` preserves the producer's source timestamp.
+Only settings values/overrides persist; domain resolution computes effective views; a refused settings/getSettings reply may add closed settings `fields` (invalid_value only, re-checked on capture). `updateRuntime(observation|null)` preserves the producer's source timestamp.
 runtimeTtlMs defaults to 5000 ms, bounds 1..60000; stale/future/invalid incoming timestamps
 are rejected at caller ingress and worker dequeue, preserving fresh state.
 Worker reads/decisions treat expired observations and clock rollback as unknown.

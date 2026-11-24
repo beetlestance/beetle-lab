@@ -1,4 +1,4 @@
-export { safeCode } from './safe-code.js';
+export { safeCode, settingsFields } from './safe-code.js';
 import { requireVisibleMutation, visibleEntity, type Mutation } from './workspace-retirement/public.js';
 import { assertHistoricalRead } from './historical.js';
 import { deleteNamespaceRows } from './namespace-deletion/index.js';

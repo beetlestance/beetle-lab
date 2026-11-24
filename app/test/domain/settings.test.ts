@@ -64,15 +64,26 @@ describe('one effective settings resolver', () => {
       value: 200,
       source: chain.organization!.scope,
       allowedRange: { minimum: 1, maximum: 1000 },
+      inherited: { value: 200, source: chain.organization!.scope },
     });
     expect(result.runDefaults.budget.memoryBytes.source).toEqual(scope);
+    // Removing the workspace override would fall back to the installation default.
+    expect(result.runDefaults.budget.memoryBytes.inherited).toEqual({
+      value: chain.installation.values.runDefaults.budget.memoryBytes,
+      source: { kind: 'installation' },
+    });
     expect(result.runDefaults.budget.pids.source).toEqual({ kind: 'installation' });
     expect(result.runDefaults.engineProfile).toEqual({
       value: 'isolated',
       source: chain.organization!.scope,
       allowedValues: ['standard', 'isolated'],
+      inherited: { value: 'isolated', source: chain.organization!.scope },
     });
-    expect(result.retention).toEqual({ value: { mode: 'enabled', ageDays: 30 }, source: chain.organization!.scope });
+    expect(result.retention).toEqual({
+      value: { mode: 'enabled', ageDays: 30 },
+      source: chain.organization!.scope,
+      inherited: { value: { mode: 'enabled', ageDays: 30 }, source: chain.organization!.scope },
+    });
     expect(Object.keys(result).sort()).toEqual(['retention', 'runDefaults']);
   });
 

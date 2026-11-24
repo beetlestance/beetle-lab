@@ -16,7 +16,7 @@ import { parentPort, workerData } from 'node:worker_threads';
 import { checkedBootstrap, checkedOperation, boundedCopy, operationReplyLimit } from './input.js';
 import { dispatchOperation, captureDispatchReply } from './dispatch-wire.js';
 import { initialize, initializeHistorical } from './schema.js';
-import { Store, safeCode } from './store.js';
+import { Store, safeCode, settingsFields } from './store.js';
 import type { Bootstrap, Command, Reply, Operation, Value } from './protocol.js';
 
 const port = parentPort;
@@ -86,7 +86,9 @@ function start(): void {
       port.postMessage({ kind: 'result', messageId, ok: true, value } satisfies Reply);
       if (operation.kind === 'close') port.close();
     } catch (error) {
-      port.postMessage({ kind: 'result', messageId, ok: false, code: safeCode(error) } satisfies Reply);
+      const failure = { kind: 'result', messageId, ok: false, code: safeCode(error) } satisfies Reply;
+      const fields = settingsFields(message, error);
+      port.postMessage((fields.length > 0 ? { ...failure, fields } : failure) satisfies Reply);
     }
   });
   port?.postMessage({ kind: 'ready' } satisfies Reply);

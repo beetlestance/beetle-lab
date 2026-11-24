@@ -52,6 +52,10 @@ export function metadataFieldIssue(error: unknown): FieldIssue | undefined {
   if (!(error instanceof StorageError)) return undefined;
   return (fieldIssues as readonly string[]).includes(error.code) ? (error.code as FieldIssue) : undefined;
 }
+/** Settings leaf pointers the storage worker already reduced to the closed set. */
+export function metadataSettingsFields(error: unknown): readonly unknown[] {
+  return error instanceof StorageError && error.code === 'invalid_value' ? error.fields : [];
+}
 const fieldIssues = [
   'folder_name_conflict',
   'folder_depth',
@@ -60,3 +64,11 @@ const fieldIssues = [
   'workspace_name_conflict',
 ] as const;
 type FieldIssue = (typeof fieldIssues)[number];
+
+/** Every metadata error bridge the API server takes, in one place for composition. */
+export const metadataErrorOptions = Object.freeze({
+  classify: classifyMetadataError,
+  explain: explainMetadataError,
+  fieldIssue: metadataFieldIssue,
+  settingsFields: metadataSettingsFields,
+});
