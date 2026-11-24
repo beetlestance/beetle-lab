@@ -55,7 +55,7 @@ it('keeps an empty old journal quarantined through latest initialization and rep
   const path = f.path(); const old = v8(path, true); const before = durableRows(old);
   const settings = before.find(entry => entry.table === 'admission_settings')?.rows[0];
   if (!settings) throw new Error('Missing synthetic settings');
-  settings.observation_json = null; old.close();
+  settings.observation_json = null; settings.capacity_policy_json = null; old.close();
   for (let count = 0; count < 2; count++) {
     const journal = await f.open(path);
     await expect(journal.journalAuthority()).rejects.toMatchObject({ code: 'recovery_required' });

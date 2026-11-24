@@ -8,7 +8,7 @@ import { Failure } from './sql.js';
 
 type OwnershipCommand = Exclude<
   AdmissionCommand,
-  { kind: 'configure' | 'observe' | 'offer' | 'admit' | 'reservations' }
+  { kind: 'configure' | 'capacityPolicy' | 'observe' | 'offer' | 'admit' | 'reservations' }
 >;
 function createClaim(db: DatabaseSync, value: Reservation, specDigest: string): AdmissionValue {
   if (value.specDigest !== null && value.specDigest !== specDigest) throw new Failure('conflict');

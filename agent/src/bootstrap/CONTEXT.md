@@ -33,7 +33,7 @@ Startup order: reserve the single process owner, then check installation root,
 daemon binding, installed images and the ready authority gate against the journal
 UUID before opening the journal; then start guards, the publisher, then the
 scheduler. Ready to admit only after the publisher commits an observation. At most
-one failed runtime owner is kept.
+one failed runtime owner is kept. `CapacityPolicyService` mirrors the journal's live pool for capabilities and polls each second only while a lowering is pending.
 
 container-entry.ts (built as container.js) records early stops (early-stop.ts), then loads main.
 `main.js` serves or runs `reconcile [--apply]` (decision 030; stop-signal.ts first): same

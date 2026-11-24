@@ -17,6 +17,7 @@ import { RequestIdentity } from './request-identity.js';
 import { OfferIngress } from './offers.js';
 import { liveRoute, registerLiveMetrics } from './live-metrics.js';
 import { registerSources, sourceRoute } from './sources.js';
+import { registerCapacityPolicy } from './capacity-policy.js';
 export { AgentHttpError, HTTP_LIMITS } from './types.js';
 export type { AgentHttpOptions } from './types.js';
 
@@ -139,6 +140,7 @@ export function createAgentServer(options: AgentHttpOptions): FastifyInstance {
     query(request);
     sendCapabilities(reply, await work(() => services.capabilities()), identity.journalAuthority);
   });
+  registerCapacityPolicy(server, { operations, request: options.capacityPolicy, query });
   const assignmentRoutes = { identity, operations, offers, installation: services.installation };
   registerAssignments(server, assignmentRoutes);
   registerOriginalCancellation(server, assignmentRoutes);
