@@ -29,28 +29,27 @@ export function TargetHeader({
 }) {
   return (
     <header className="live-section-head">
-      <div>
-        {phaseView ? (
-          <>
-            <h1 id="result-target-title">
-              How {plan.targetOrigin ?? 'the target'} behaved before, during and after load
-            </h1>
-            <TargetSourceNote plan={plan} />
-          </>
-        ) : (
-          <h2 id="result-target-title" className="result-section-title">
-            Target runtime
-          </h2>
-        )}
-      </div>
-      <div>
-        {!phaseView && <TargetSourceNote plan={plan} />}
-        {(phaseView || canCompare) && (
-          <Button size="sm" variant="text" onClick={togglePhases}>
-            {phaseView ? 'Back to run result' : 'Compare recorded phases'}
-          </Button>
-        )}
-      </div>
+      {phaseView ? (
+        <h1 id="result-target-title">How {plan.targetOrigin ?? 'the target'} behaved before, during and after load</h1>
+      ) : (
+        <h2 id="result-target-title" className="result-section-title">
+          Target runtime
+        </h2>
+      )}
+      <TargetSourceNote plan={plan} />
+      {(phaseView || canCompare) && (
+        <Button size="sm" className="result-target-compare" onClick={togglePhases}>
+          {phaseView ? (
+            <>
+              <span aria-hidden="true">←</span> Back to run result
+            </>
+          ) : (
+            <>
+              Compare recorded phases <span aria-hidden="true">→</span>
+            </>
+          )}
+        </Button>
+      )}
     </header>
   );
 }

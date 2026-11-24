@@ -26,14 +26,15 @@
   display: grid;
   gap: var(--s-16);
 }
+.result-target-compare {
+  gap: var(--s-6);
+  border: var(--border-width) solid var(--border-strong);
+}
+.result-target-compare:hover {
+  border-color: var(--ink);
+}
 .result-target-source {
   min-width: 0;
   max-width: 65ch;
   overflow-wrap: anywhere;
-  text-align: right;
-}
-@media (max-width: 759px) {
-  .result-target-source {
-    text-align: left;
-  }
 }

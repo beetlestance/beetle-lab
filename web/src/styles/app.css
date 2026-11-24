@@ -57,6 +57,27 @@ p + :is(dl, table, ul, ol, pre, details, figure) {
 :is(p, dl, table, ul, ol, pre, details, figure) + :is(h2, h3) {
   margin-top: var(--s-24);
 }
+/* A section title's description sits beneath it, never across the row from it; actions
+   (buttons, links, toggles) stay at the end of the title row. [class] lifts this above a
+   feature's single-class flex head; each element keeps its own margins. */
+header[class]:has(> :is(h1, h2, h3)):has(> p) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--s-16);
+  row-gap: 0;
+}
+header[class]:has(> :is(h1, h2, h3)):has(> p) > :is(h1, h2, h3, p) {
+  grid-column: 1;
+}
+header[class]:has(> :is(h1, h2, h3)):has(> p) > :is(h2, h3):has(+ p) {
+  margin-bottom: var(--s-4);
+}
+header[class]:has(> :is(h1, h2, h3)):has(> p) > :not(h1, h2, h3, p) {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  justify-self: end;
+}
 h1 {
   font-size: var(--fs-4xl);
   line-height: var(--lh-heading);
