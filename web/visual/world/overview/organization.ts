@@ -3,7 +3,7 @@
 import { NOW } from '../../harness.js';
 import type { Api, Json } from '../../harness.js';
 import { fixture, ids, organization, signedIn, workspace } from '../index.js';
-import { HOUR, NOW_MS, iso, revisionId, suiteIds, today, uuid, workspaceIds } from './ids.js';
+import { HOUR, NOW_MS, iso, revisionId, suiteIds, suiteNames, today, uuid, workspaceIds } from './ids.js';
 import { snapshotFacts } from './facts.js';
 
 type Obj = Record<string, Json>;
@@ -46,8 +46,34 @@ export const orgRuns: Row[] = [
   row(['f61e', 6, suiteIds.steady, checkout, '15:50', 'cancelled', 'inconclusive']),
   row(['5a0c', 7, suiteIds.smoke, checkout, '03:50', 'finished', 'passed']),
 ];
+const suiteCounts: Record<string, number> = { [checkout]: 3, [payments]: 2 };
+/** Per-workspace summaries in list order (id), derived from the same rows as the snapshot. */
+function workspaceSummaries(items: Obj[], runs: Row[], empty: boolean): Json[] {
+  const start = iso(NOW_MS - 24 * HOUR);
+  return items
+    .map((item) => String(item.id))
+    .sort()
+    .map((workspaceId) => {
+      const own = runs.filter((r) => r.workspaceId === workspaceId);
+      const inWindow = own.filter((r) => r.requestedAt >= start && r.requestedAt < NOW);
+      const active = own.filter((r) => r.state === 'active');
+      const newest = active[0];
+      return {
+        workspaceId,
+        suites: empty ? 0 : (suiteCounts[workspaceId] ?? 0),
+        submitted24h: inWindow.length,
+        failed24h: inWindow.filter((r) => r.outcome === 'failed').length,
+        active: active.length,
+        running: newest
+          ? { runId: newest.id, suiteId: newest.suiteId, suiteName: suiteNames[newest.suiteId] ?? 'suite' }
+          : null,
+      };
+    });
+}
+
 /** A contract OrganizationOverview; `empty` is an organization whose workspaces have no runs. */
-export function organizationOverview(empty = false, workspaceCount = 3): Obj {
+export function organizationOverview(empty = false, items: Obj[] = workspaces): Obj {
+  const workspaceCount = items.length;
   const base = fixture<{ counts: Obj }>('organization-overview');
   const runs = empty ? [] : orgRuns.map((r) => ({ ...r, revisionId }));
   const facts = snapshotFacts(runs, [], 0);
@@ -62,6 +88,7 @@ export function organizationOverview(empty = false, workspaceCount = 3): Obj {
     active: runs.filter((r) => r.state === 'active'),
     activeHasMore: false,
     workspaces: workspaceCount,
+    workspaceSummaries: workspaceSummaries(items, runs, empty),
   };
 }
 
@@ -72,7 +99,7 @@ export function organizationWorld(api: Api, options: { empty?: boolean; items?: 
   const items = options.items ?? workspaces;
   return signedIn(api)
     .on('listWorkspaces', workspacePage(items))
-    .on('getOrganizationOverview', organizationOverview(options.empty ?? false, items.length));
+    .on('getOrganizationOverview', organizationOverview(options.empty ?? false, items));
 }
 
 const orgNames = [

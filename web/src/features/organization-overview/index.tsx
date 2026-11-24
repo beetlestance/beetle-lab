@@ -5,11 +5,11 @@ import type { Organization, OrganizationOverview as Snapshot } from '@beetle/con
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
-import { Status } from '../../components/Badge.js';
 import { Button, buttonClass } from '../../components/Button.js';
-import { inProgress, plural, runStatus, when } from '../workspace-overview/format.js';
+import { inProgress, plural } from '../workspace-overview/format.js';
 import { tableSettingsNote } from './copy.js';
 import { OrganizationEmpty } from './OrganizationEmpty.js';
+export { WorkspaceLastRun, WorkspaceNow, WorkspaceRuns24h, WorkspaceSuites } from './WorkspaceCells.js';
 import '../workspace-overview/overview.css';
 import './organization.css';
 
@@ -104,43 +104,5 @@ export function OrganizationFooter({ organizationId, children }: { organizationI
       <p className="overview-muted">{tableSettingsNote}</p>
       {children}
     </div>
-  );
-}
-
-/**
- * Per-workspace figures that the organization snapshot can support honestly:
- * runs in progress from its active list and the last run from its 8 recent
- * headers. Anything the snapshot cannot prove is labelled unknown.
- */
-export function WorkspaceNow({ snapshot, workspaceId }: { snapshot: Snapshot | undefined; workspaceId: string }) {
-  if (!snapshot) return <span className="overview-muted">Unknown</span>;
-  const running = snapshot.active.filter((row) => row.workspaceId === workspaceId).length;
-  if (running === 0) return <span className="overview-muted">{snapshot.activeHasMore ? 'Unknown' : 'Idle'}</span>;
-  if (running === 1 && !snapshot.activeHasMore) return <Status tone="running">Running</Status>;
-  return (
-    <Status tone="running">
-      {snapshot.activeHasMore ? 'At least ' : ''}
-      {running.toLocaleString()} running
-    </Status>
-  );
-}
-
-export function WorkspaceLastRun({ snapshot, workspaceId }: { snapshot: Snapshot | undefined; workspaceId: string }) {
-  if (!snapshot) return <span className="overview-muted">Unknown</span>;
-  const last = snapshot.recent.find((row) => row.workspaceId === workspaceId);
-  if (!last)
-    return (
-      <span className="overview-muted">
-        {snapshot.counts.runs <= snapshot.recent.length ? 'Never' : 'Not among the 8 latest'}
-      </span>
-    );
-  const status = runStatus(last.state, last.outcome);
-  return (
-    <span className="organization-last-run">
-      <Status tone={status.tone}>{status.label}</Status>
-      <time dateTime={last.requestedAt} className="overview-muted">
-        {when(last.requestedAt)}
-      </time>
-    </span>
   );
 }
