@@ -7,6 +7,14 @@
     "successStatus": 200
   },
   {
+    "name": "capacityPolicy",
+    "method": "PUT",
+    "path": "/runner/v1/capacity-policy",
+    "request": "CapacityPolicyChange",
+    "response": "CapacityPolicyReply",
+    "successStatus": 200
+  },
+  {
     "name": "offer",
     "method": "PUT",
     "path": "/runner/v1/attempts/{attemptId}",

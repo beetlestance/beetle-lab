@@ -82,6 +82,9 @@
       "type": "string",
       "format": "uuid",
       "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+    },
+    "capacityPolicy": {
+      "$ref": "https://beetle-lab.dev/contracts/runner/v1/capacity-policy-status"
     }
   },
   "required": [

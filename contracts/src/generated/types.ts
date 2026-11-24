@@ -10,6 +10,9 @@ import type { schema as AttemptSnapshotSchema } from './attempt-snapshot.inferen
 import type { schema as CancellationSchema } from './cancellation.inference.js';
 import type { schema as CapabilitiesSchema } from './capabilities.inference.js';
 import type { schema as CapacityObservationSchema } from './capacity-observation.inference.js';
+import type { schema as CapacityPolicyChangeSchema } from './capacity-policy-change.inference.js';
+import type { schema as CapacityPolicyReplySchema } from './capacity-policy-reply.inference.js';
+import type { schema as CapacityPolicyStatusSchema } from './capacity-policy-status.inference.js';
 import type { schema as ControlEventSchema } from './control-event.inference.js';
 import type { schema as EngineManifestSchema } from './engine-manifest.inference.js';
 import type { schema as EngineResultSchema } from './engine-result.inference.js';
@@ -61,6 +64,9 @@ export type AttemptSnapshot = FromSchema<typeof AttemptSnapshotSchema, { referen
 export type Cancellation = FromSchema<typeof CancellationSchema, { references: [...typeof schemas] }>;
 export type Capabilities = FromSchema<typeof CapabilitiesSchema, { references: [...typeof schemas] }>;
 export type CapacityObservation = FromSchema<typeof CapacityObservationSchema, { references: [...typeof schemas] }>;
+export type CapacityPolicyChange = FromSchema<typeof CapacityPolicyChangeSchema, { references: [...typeof schemas] }>;
+export type CapacityPolicyReply = FromSchema<typeof CapacityPolicyReplySchema, { references: [...typeof schemas] }>;
+export type CapacityPolicyStatus = FromSchema<typeof CapacityPolicyStatusSchema, { references: [...typeof schemas] }>;
 export type ControlEvent = FromSchema<typeof ControlEventSchema, { references: [...typeof schemas] }>;
 export type EngineManifest = FromSchema<typeof EngineManifestSchema, { references: [...typeof schemas] }>;
 export type EngineResult = FromSchema<typeof EngineResultSchema, { references: [...typeof schemas] }>;
@@ -97,6 +103,9 @@ export interface ProtocolTypes {
   Cancellation: Cancellation;
   Capabilities: Capabilities;
   CapacityObservation: CapacityObservation;
+  CapacityPolicyChange: CapacityPolicyChange;
+  CapacityPolicyReply: CapacityPolicyReply;
+  CapacityPolicyStatus: CapacityPolicyStatus;
   ControlEvent: ControlEvent;
   EngineManifest: EngineManifest;
   EngineResult: EngineResult;
