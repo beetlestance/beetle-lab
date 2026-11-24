@@ -31,6 +31,7 @@ export { MAX_MESSAGE_BYTES, boundedCopy, checkedScope, uuid, sha256, lower, scop
 import { validateApi } from '@beetle/contracts/api';
 import { prepareNamespaceCommand } from '../../../application/namespaces/index.js';
 import { prepareSettingsCommand } from '../../../application/settings/index.js';
+import { ORGANIZATION_OVERVIEW_BYTES } from '../../../application/organization-overview/index.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import { StorageError } from './protocol.js';
 import type { Bootstrap, EntityKey, ListQuery, Operation, RuntimeObservation } from './protocol.js';
@@ -321,7 +322,7 @@ export function largeOperation(operation: Operation): boolean {
   );
 }
 const fixedReplyLimits: Partial<Record<Operation['kind'], number>> = {
-  getOrganizationOverview: 32768,
+  getOrganizationOverview: ORGANIZATION_OVERVIEW_BYTES,
   deleteNamespace: 2048,
   historySummary: 16384,
   getWorkspaceOverview: 32768,

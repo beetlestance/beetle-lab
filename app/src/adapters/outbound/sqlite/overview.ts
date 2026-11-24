@@ -14,6 +14,7 @@ import { normalizedScope } from './suites.js';
 import { transaction } from './transaction.js';
 import { overviewFilter } from './overview-filter.js';
 import { readOverviewActivity } from './overview-activity.js';
+import { readWorkspaceSummaries } from './workspace-summaries.js';
 const hour = 3600000;
 const summary = 'id,suite_id AS suiteId,revision_id AS revisionId,requested_at AS requestedAt,state,outcome';
 export class Overviews {
@@ -62,11 +63,17 @@ export class Overviews {
         ? {
             workspaces: this.db
               .prepare(
-                isHistorical(this.db)
+                historical
                   ? 'SELECT COUNT(*) n FROM workspaces WHERE organization_id=?'
                   : 'SELECT COUNT(*) n FROM workspaces INDEXED BY workspaces_visible WHERE retired=0 AND organization_id=?',
               )
               .get(scope.organizationId)!.n,
+            workspaceSummaries: readWorkspaceSummaries(this.db, {
+              organizationId: scope.organizationId,
+              from: windowStart,
+              to: query.now,
+              historical,
+            }),
           }
         : {}),
     };
