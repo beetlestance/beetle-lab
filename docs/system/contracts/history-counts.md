@@ -70,5 +70,5 @@ refusals hide cached rows.
 | `web/src/features/runs/HistoryFilters.tsx` | `fc6db2179033` |
 | `web/src/features/runs/HistoryHeader.tsx` | `34fa1ea25a54` |
 | `web/src/features/runs/RunHistory.tsx` | `30906a945ba8` |
-| `web/src/app/queries.ts` | `0506a02b2a19` |
+| `web/src/app/queries.ts` | `de68d3389d66` |
 | `web/src/components/Pagination.tsx` | `816e526fb3d7` |

@@ -18,6 +18,7 @@ and use the authoring session, origin and CSRF policy. Shapes: `contracts/api/v2
 | Submit from a run | `POST /runs/{runId}/exports` | 202 `ExportJob` |
 | List | `GET /exports` | `ExportJobPage`, ≤ 262144 B |
 | Latest for revision | `GET /revisions/{revisionId}/exports/latest` | `LatestRevisionExport`, ≤ 65536 B |
+| Revision script | `GET /revisions/{revisionId}/script` | `RevisionScript` (`revision-script.schema.json`), ≤ 2 MiB |
 | Read | `GET /exports/{exportId}` | `ExportJob`, ≤ 32768 B |
 | Cancel | `POST /exports/{exportId}/cancel` | `ExportJob` |
 | Profiles | `GET /exports/profiles` | installed export profiles |
@@ -44,6 +45,27 @@ SDK validate the wrapper, nested scope/revision and existing job state semantics
 The Script view uses this lookup and rejects a followed job from another revision.
 Restored history permits this read without opening mutation paths.
 
+## Revision script read
+
+`getRevisionScript` (`app/src/application/exports/script.ts`, route
+`app/src/adapters/inbound/http/exports/script.ts`) returns the generated plain k6
+JavaScript of a revision without creating anything. Generation stays in the admitted
+export container ([decision 025](../../decisions/025-standalone-export-purpose.md)):
+the backend has no compiler or builder, so a synchronous build is impossible. The read
+serves the **newest ready** export of the revision instead, so a newer failed,
+cancelled or running job does not hide it; `source: null` means none is ready.
+
+| Rule | Behaviour |
+| --- | --- |
+| Scope | revision existence in the exact workspace; missing or foreign is not-found; restored history may read |
+| Secrets | a revision declaring secrets is refused with `invalid_value`, the same check as submission |
+| Lookup | migration 043 partial index `exports_revision_ready` (`state='ready'`, acceptance order); never a page or state scan |
+| Bytes | the published file through the shared byte owner, one request at a time, 30 s lifetime; size and SHA-256 must match the job; strict UTF-8 (clients recheck count, digest and SHA-256) |
+| Size | inline `script` only up to 1 MiB (`REVISION_SCRIPT_INLINE_BYTES`) and while the escaped reply fits 2 MiB; otherwise `script: null` and the content route serves it |
+
+The Script view uses it only while the latest job is not ready, showing that script
+read-only beside Prepare script (`web/src/features/suite-script/EarlierScript.tsx`).
+
 Optional diagnostic times preserve old receipt replies: `madeAt` comes from the
 ready artifact's retained seal time; `lastAgentReportAt` is backend wall time of the
 last changed, validated snapshot (migration 036; old records stay null). Identical
@@ -63,6 +85,7 @@ queued -> dispatching -> generating -> publishing -> ready
 | Replay | receipt-first: an exact logical replay returns the original job before current eligibility is checked; allocated IDs and time are excluded from create identity; cancel identity includes the job ID |
 | Create | one transaction captures revision, config and input pins, settings versions, installed profile and the complete assignment; the new job is `queued` with no reason |
 | Cancel | monotonic; it never erases a possible delivery, and terminal release waits for original-work and container quiescence |
+| Cancelled by | optional `cancelledBy`: `user` from cancelExport, `system` when an agent snapshot first reports a cancellation the backend did not request (its own deadline, output, integrity or shutdown stop); set in the same write as `cancellation_requested`, immutable, never filled for older rows (migration 043 guard) |
 | Unknown | ambiguous delivery, IO or stop stays `unknown` and charged; no terminal result is invented |
 | Verdict | no Run, target contact, assertion or performance verdict is synthesised |
 
@@ -181,11 +204,14 @@ is not a claim that the browser wrote a file.
 | Code | Reviewed |
 | --- | --- |
 | `contracts/src/export-job/` | `ee5dbee9e357` |
-| `app/src/application/exports/` | `ce13ac278d1a` |
+| `app/src/application/exports/` | `105092c23215` |
 | `app/src/application/export-runtime/` | `23cbf619a3fc` |
-| `app/src/adapters/outbound/sqlite/export-jobs/` | `e98230e78f90` |
+| `app/src/adapters/outbound/sqlite/export-jobs/` | `f1d09cb45ca4` |
 | `app/src/adapters/outbound/sqlite/migration035.ts` | `44762d1ad5ac` |
-| `contracts/src/api/export-latest.ts` | `5f08c834aac2` |
+| `app/src/adapters/outbound/sqlite/migration043.ts` | `4541acf149de` |
+| `app/src/adapters/inbound/http/exports/script.ts` | `270adea5d32a` |
+| `web/src/features/suite-script/EarlierScript.tsx` | `1636750b1a8a` |
+| `contracts/src/api/export-latest.ts` | `1f307358b153` |
 | `web/src/features/exports/prepare.ts` | `4f600d24a45a` |
 | `web/src/features/exports/Form.tsx` | `e22238cb12ce` |
 | `web/src/features/exports/ExportDialog.tsx` | `6e7458341a79` |
