@@ -92,3 +92,14 @@ it('lets a user entering settings from installation choose an organization', asy
   await screen.findByRole('list', { name: /Settings for/ });
   expect(settingsNav().getByRole('link', { name: 'Organization' })).toHaveAttribute('aria-current', 'page');
 });
+
+it('keeps naming the organization in the switcher on Engines, outside any organization', async () => {
+  const { client } = fixture();
+  mount(client, routes.organization(ids.a));
+  await screen.findByRole('link', { name: 'Same workspace' });
+  const before = screen.getByRole('button', { name: /switch organization/ }).textContent;
+  expect(before).not.toMatch(/^Organizations?$/);
+  fireEvent.click(mainNav().getByRole('link', { name: 'Engines' }));
+  await waitFor(() => expect(mainNav().getByRole('link', { name: 'Engines' })).toHaveAttribute('aria-current', 'page'));
+  expect(screen.getByRole('button', { name: /switch organization/ })).toHaveTextContent(before!);
+});

@@ -13,7 +13,8 @@ wording. Missing duration, rate, percentile or failure ratio remains unknown.
 
 The frame separates title/actions from a full-width sentence. Section navigation
 keeps real hash anchors, follows external/native hash changes, marks its selected
-location and calls the existing lower report-tab selector when required. It adds
+location and calls the existing lower report-tab selector when required. A plain
+click glides to the section (instant under reduced motion) and focuses it. It adds
 no reading or mutation ownership.
 
 Desktop notes live below the title; phone notes join the lower disclosures.
@@ -111,7 +112,7 @@ figures stall, a peak within 2% of the budget or an exit record names the engine
 | Code | Reviewed |
 | --- | --- |
 | `web/src/features/runs/result/headline.ts` | `17a82edc2afd` |
-| `web/src/features/runs/result/SectionNav.tsx` | `df2ddd83ae5c` |
+| `web/src/features/runs/result/SectionNav.tsx` | `4c1fcfbcfdd0` |
 | `web/src/features/runs/result/ResultHeader.tsx` | `3dc8f2170c71` |
 | `web/src/features/runs/result/RunNote.tsx` | `77d15ea26068` |
 | `web/src/features/runs/result/PhoneDisclosure.tsx` | `476db0bf7a25` |

@@ -23,6 +23,16 @@ export type AppShellProps = {
 };
 
 /** Header from every Penpot board plus the phone menu sheet ("Phone / Menu open"). */
+/**
+ * The organization the switcher names. Pages outside any organization (Engines,
+ * installation Settings) keep naming the one the person came from, as the nav does.
+ */
+function switcherScope(pathname: string, remembered: ShellScope): ShellScope {
+  const scope = shellScope(pathname);
+  if (scope.organizationId || !remembered.organizationId) return scope;
+  return { organizationId: remembered.organizationId };
+}
+
 export function AppShell({ children, onSearch }: AppShellProps) {
   const { pathname } = useLocation();
   const settingsScope = useSettingsScope(pathname);
@@ -39,7 +49,7 @@ export function AppShell({ children, onSearch }: AppShellProps) {
           <BeetleMark />
           <span className="shell-brand-name">Beetle Lab</span>
         </Link>
-        <ScopeSwitcher key={pathname} scope={shellScope(pathname)} path={pathname} />
+        <ScopeSwitcher key={pathname} scope={switcherScope(pathname, settingsScope)} path={pathname} />
         <button
           ref={menuButton}
           type="button"

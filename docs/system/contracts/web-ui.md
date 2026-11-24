@@ -189,7 +189,7 @@ The last column shares receipt-only pinning: unfinished runs hide it, restored p
 Accepted writes refresh history; uncertain writes permit identical replay; retention refusals preserve state.
 Row and checkbox labels expand colliding source UUIDs, never inventing an ordinal.
 
-`/` and Workspaces open the remembered or first organization; the header switcher is the only organization list and ends with Create organization. Header Overview is always the organization overview and current only there. A workspace is one persistent frame (`app/shell/WorkspaceFrame.tsx`): its heading and section tabs (Overview, Suites, Runs, Inputs, Exports, Settings) stay mounted while the section below dissolves; every workspace page is Workspaces in the header. Opening a workspace (`routes.workspace`, the bare workspace address, a replace redirect) lands on Suites; its Overview tab keeps `/overview`. Each header item and workspace tab returns to the last location visited inside it (per organisation and workspace, in memory); a current item leads to its root. Back and Forward restore scroll. Settings
+`/` and Workspaces open the remembered or first organization; the header switcher is the only organization list, keeps naming the remembered organization on pages outside one (Engines), and ends with Create organization. Header Overview is always the organization overview and current only there. A workspace is one persistent frame (`app/shell/WorkspaceFrame.tsx`): its heading and section tabs (Overview, Suites, Runs, Inputs, Exports, Settings) stay mounted while the section below dissolves; every workspace page is Workspaces in the header. Opening a workspace (`routes.workspace`, the bare workspace address, a replace redirect) lands on Suites; its Overview tab keeps `/overview`. Each header item and workspace tab returns to the last location visited inside it (per organisation and workspace, in memory); a current item leads to its root. Back and Forward restore scroll. Settings
 offers Installation (Run limits, Shared capacity, Upgrade at `?view=upgrade`) and Organization in one persistent frame; a workspace's settings are its own Settings section,
 under the workspace heading and tabs, linking to both levels. A selected workspace retention batch uses its own view at `?retentionBatch=<id>`. Page and tab entry fade in at 220 ms and honor reduced motion. The Connection lost banner identifies transport and timeout failures. Runs retains its last verified page on a failed transport refresh and pauses affected actions until recovery. An `upgrade_pending` refusal raises one Paused for upgrade banner. Docs opens the bundled `/docs/` site as a full
 document navigation. `/reference` remains the standalone generated API viewer.
@@ -210,7 +210,7 @@ document navigation. `/reference` remains the standalone generated API viewer.
 | `web/src/app/routes.ts` | `c6b01547f51e` |
 | `web/src/app/queries.ts` | `41c21635d73c` |
 | `web/src/app/navigation.ts` | `fd4a803a91cc` |
-| `web/src/app/shell/AppShell.tsx` | `4d27e558f67c` |
+| `web/src/app/shell/AppShell.tsx` | `295c8327583f` |
 | `web/src/app/shell/WorkspaceFrame.tsx` | `1d9ed45606d0` |
 | `web/src/app/scope-retention.ts` | `9bbb1664ef80` |
 | `web/src/features/runs/timeline/read.ts` | `cbd57b66d9b4` |
