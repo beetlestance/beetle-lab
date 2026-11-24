@@ -147,6 +147,8 @@ mismatches, and never accepts a complete prefix before actual EOF.
 - The operator can set a separate canonical live origin for the Results link.
   Only the historical session exposes it. The archive cannot set it, and the
   link suppresses the viewer referrer.
+- The `0.0.0.0` history container listener uses the loopback-proxy ingress, so an
+  address refusal can name its loopback origin ([decision 035](../../decisions/035-loopback-origin-hint.md)).
 
 ## Failure handling
 
@@ -197,6 +199,6 @@ Test: `app/test/storage/clock-reason/migration.test.ts`.
 | `contracts/src/recovery/` | `29c0467d1e7e` |
 | `tools/recovery/src/restore.ts` | `c750dcfc2872` |
 | `tools/recovery/src/backup.ts` | `9162094ddc58` |
-| `tools/recovery/src/viewer/` | `5299f29e6139` |
+| `tools/recovery/src/viewer/` | `fa58e23ab7e7` |
 | `tools/install/upgrade/backup.ts` | `c53a3ffdd8bf` |
 | `app/src/adapters/outbound/sqlite/migration020.ts` | `904e1235fc9a` |

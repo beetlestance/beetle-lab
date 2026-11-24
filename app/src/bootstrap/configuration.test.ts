@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { afterEach, expect, it } from 'vitest';
-import { loadBackendConfiguration } from './configuration.js';
+import { listenerIngress, loadBackendConfiguration } from './configuration.js';
 import { settingsFixture } from '../../test/domain/fixtures.js';
 import { pin, credential } from '../../test/bootstrap/agent-config/fixture.js';
 const roots: string[] = [];
@@ -38,6 +38,15 @@ it('loads only explicit installation settings and preserves unknown runtime capa
   expect(loaded.application.agent?.connection.configuration.profiles).toEqual([pin()]);
   expect(loaded.application.agent?.dataRoot).toBe(await realpath(value.data));
   expect(Object.isFrozen(loaded)).toBe(true);
+});
+it('treats only the reserved container listener as behind the bundled proxy (decision 035)', async () => {
+  expect(listenerIngress('0.0.0.0')).toBe('loopback-proxy');
+  expect(listenerIngress('127.0.0.1')).toBe('socket');
+  expect(listenerIngress('::1')).toBe('socket');
+  const value = await fixture();
+  expect((await loadBackendConfiguration(value.environment, worker)).application.ingress).toBe('socket');
+  const proxied = await loadBackendConfiguration({ ...value.environment, BEETLE_LISTEN_HOST: '0.0.0.0' }, worker);
+  expect(proxied.application.ingress).toBe('loopback-proxy');
 });
 it.each(['0', '-1', '65536', '1.5', '04311', '4311junk'])('rejects invalid listener port %s', async port => {
   const value = await fixture();

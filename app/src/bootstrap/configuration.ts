@@ -110,6 +110,13 @@ export function listener(environment: BackendEnvironment): BackendConfiguration[
   if (port > 65535) throw new BootstrapError('listener');
   return Object.freeze({ host, port });
 }
+/**
+ * Decision 035: `0.0.0.0` is reserved for the private container network behind the bundled
+ * frontend proxy, so its TCP peer is always that proxy; any other listener trusts its peer.
+ */
+export function listenerIngress(host: string): 'socket' | 'loopback-proxy' {
+  return host === '0.0.0.0' ? 'loopback-proxy' : 'socket';
+}
 /** Decision 032: an origin on another host needs explicit network access and HTTPS. */
 export function originAccess(value: string | undefined, origin: string): 'local' | 'network' {
   const mode = value ?? 'local';
@@ -174,6 +181,7 @@ export async function loadBackendConfiguration(
       ...(releaseName(environment.BEETLE_RELEASE) ? { release: releaseName(environment.BEETLE_RELEASE)! } : {}),
       externalOrigin,
       access: originMode,
+      ingress: listenerIngress(listen.host),
       configurationCheck: receipt.assertCurrent,
       recoveryControl: { path: join(directory, 'recovery-control.sqlite'), installationId: record.id },
       localAccess: localAccess as 'paired' | 'automatic',

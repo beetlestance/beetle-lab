@@ -33,7 +33,7 @@ automation client and agents following the embedded reference.
 ### Errors
 
 `ApiError` is `{code, message, retryable, requestId, fields}` with a fixed message per code
-(`api-errors.ts`); raw exceptions, config and environment values never appear. Only `conflict` and
+(`api-errors.ts`); raw exceptions, config and environment values never appear, except a Host/Origin `forbidden` may add `allowedOrigin`, a loopback origin, for a loopback peer ([decision 035](../../decisions/035-loopback-origin-hint.md)). Only `conflict` and
 `protected_dependency` add a fixed `reason` (`active`, `pinned`, `pin_limit`, `cleanup_in_progress`; [run pinning](run-lifecycle.md#pinning));
 Folder fields: [refusals](namespaces.md#mutation-refusals); input delete adds bounded `dependencies` ([input metadata](input-metadata.md)). `no-store`.
 
@@ -212,9 +212,9 @@ characters and shows at most 80 matches.
 
 | Code | Reviewed |
 | --- | --- |
-| `contracts/api/v2/` | `21fd573fa833` |
+| `contracts/api/v2/` | `4baada1d7776` |
 | `contracts/src/api/client/` | `c16b8c7af732` |
 | `contracts/src/api/run-list.ts` | `1c4b7b193309` |
-| `app/src/adapters/inbound/http/api-errors.ts` | `c67e69ad2a5c` |
-| `app/src/adapters/inbound/http/session/` | `4730d8aa11c6` |
+| `app/src/adapters/inbound/http/api-errors.ts` | `0a2001eadedc` |
+| `app/src/adapters/inbound/http/session/` | `0490a5f3f65c` |
 | `app/src/client/cli/` | `6ad28393ff6c` |

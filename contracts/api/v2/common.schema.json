@@ -93,7 +93,12 @@
             "required": ["path", "code"], "additionalProperties": false
           }
         },
-        "dependencies": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/ProtectedDependencies" }
+        "dependencies": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/ProtectedDependencies" },
+        "allowedOrigin": {
+          "description": "Additive, decision 035. Only on a forbidden Host/Origin refusal, only when the allowed origin is a loopback origin and the request came from a loopback peer; otherwise absent.",
+          "type": "string", "maxLength": 64,
+          "pattern": "^https?://(localhost|127\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}|\\[::1\\])(:[0-9]{1,5})?$"
+        }
       },
       "required": ["code", "message", "retryable", "requestId", "fields"], "additionalProperties": false
     }
