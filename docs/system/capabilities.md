@@ -41,4 +41,4 @@ The Docker host trust boundary is recorded in
 
 | Code | Reviewed |
 | --- | --- |
-| `contracts/api/v2/` | `605a0e3ed7aa` |
+| `contracts/api/v2/` | `66aa8901e339` |
