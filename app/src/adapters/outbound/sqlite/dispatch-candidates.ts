@@ -22,6 +22,7 @@ export interface DispatchFact {
   output_bytes: number;
   staging_bytes: number;
   mode: 'parallel' | 'isolated';
+  target: string | null;
   state: string;
   current_attempt: number;
   cancellation_requested: number;
@@ -47,6 +48,7 @@ export interface DispatchFact {
 const columns = `a.id attempt_id,a.run_id,a.organization_id,a.workspace_id,a.intent_digest,
  i.queue_order,i.profile_alias,i.registry_digest,i.cpu_millis,i.memory_bytes,i.pids,i.timeout_ms,
  i.output_bytes,i.staging_bytes,i.mode,
+ t.target,
  CAST(i.output_bytes AS REAL)+65536+CASE WHEN EXISTS(SELECT 1 FROM backend_cleanup_controls bc
   WHERE bc.attempt_id=a.id AND bc.run_id=a.run_id AND bc.organization_id=a.organization_id
   AND bc.workspace_id=a.workspace_id AND bc.policy_version=1 AND bc.reserved_bytes=65536)
@@ -56,7 +58,7 @@ const columns = `a.id attempt_id,a.run_id,a.organization_id,a.workspace_id,a.int
  CASE WHEN length(CAST(e.journal_authority AS BLOB))=36 THEN e.journal_authority ELSE NULL END journal_authority,
  (e.snapshot_json IS NOT NULL) snapshot_present,o.attempt_id output_id,o.maximum_payload_bytes,o.metadata_bytes,o.charged_bytes`;
 const joins = `JOIN runs r ON r.id=a.run_id AND r.organization_id=a.organization_id AND r.workspace_id=a.workspace_id
- LEFT JOIN execution_intents i ON i.attempt_id=a.id
+ LEFT JOIN execution_intents i ON i.attempt_id=a.id LEFT JOIN attempt_targets t ON t.attempt_id=a.id
  LEFT JOIN execution_records e ON e.attempt_id=a.id LEFT JOIN attempt_output_allocations o ON o.attempt_id=a.id`;
 /** Pending-index driven; LIMIT is applied before any interpretation or policy work. */
 export const pendingFactsSql = `SELECT ${columns} FROM dispatch_outbox d INDEXED BY outbox_due

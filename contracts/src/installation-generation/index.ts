@@ -2,10 +2,10 @@ import { encodeCanonicalJson, validatePrimitive } from '../index.js';
 export const INSTALLATION_RECEIPT_BYTES = 131072;
 export const configurationNames = ['installation.json', 'backend-agent.json', 'agent.json'] as const;
 export type ConfigurationName = (typeof configurationNames)[number];
-export interface CapacityIncrease {
-  readonly resource: 'memory' | 'outputPool';
-  readonly bytes: number;
-}
+/** A byte increase, or decision 036's machine share measured from these daemon totals. */
+export type CapacityIncrease =
+  | { readonly resource: 'memory' | 'outputPool'; readonly bytes: number }
+  | { readonly resource: 'share'; readonly daemon: { readonly cpuMillis: number; readonly memoryBytes: number } };
 export interface ConfigurationGeneration {
   readonly version: 1;
   readonly operationId: string;
@@ -77,11 +77,21 @@ export function selectInstalledConfiguration(
 
 /** The requested resource and amount are part of the committed generation digest. */
 export function captureCapacityIncrease(value: unknown): CapacityIncrease {
+  record(value);
+  if (value.resource === 'share') {
+    fields(value, ['resource', 'daemon']);
+    fields(value.daemon, ['cpuMillis', 'memoryBytes']);
+    const { cpuMillis, memoryBytes } = value.daemon;
+    valid(positive(cpuMillis) && positive(memoryBytes));
+    return Object.freeze({ resource: 'share', daemon: Object.freeze({ cpuMillis, memoryBytes }) });
+  }
   fields(value, ['resource', 'bytes']);
   valid(value.resource === 'memory' || value.resource === 'outputPool');
-  valid(typeof value.bytes === 'number' && Number.isSafeInteger(value.bytes) && value.bytes > 0);
+  valid(positive(value.bytes));
   return Object.freeze({ resource: value.resource, bytes: value.bytes });
 }
+const positive = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 
 function generationEnvelope(value: unknown): asserts value is Record<string, unknown> {
   record(value);

@@ -33,7 +33,7 @@ export function captureRequest(input: {
   settings: WorkspaceSettings;
   values: RunValues;
   requestId: string;
-}): CreateRunRequest {
+}): CreateRunRequest & { budget: Budget } {
   const { revision, settings, values, requestId } = input;
   if (!settings.effective.runDefaults.engineProfile.allowedValues.includes(values.profile))
     throw new Error('Choose an allowed engine profile.');

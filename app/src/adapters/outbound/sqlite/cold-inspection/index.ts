@@ -64,4 +64,9 @@ export function inspectColdMetadataForUpgrade(db: DatabaseSync, installationId: 
 
 export { scrubHistoricalCredentials } from '../schema.js';
 
-export { readColdSettings, applyColdMemoryChange, applyColdOutputPoolChange } from './capacity.js';
+export {
+  readColdSettings,
+  applyColdMemoryChange,
+  applyColdOutputPoolChange,
+  applyColdShareChange,
+} from './capacity.js';

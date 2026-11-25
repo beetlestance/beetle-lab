@@ -4,6 +4,7 @@ import { ProvisionError } from './types.js';
 import type { ProvisionRequest } from './types.js';
 import { canonical, capture, fields } from './src/capture.js';
 import { starterPolicy } from './starter/policy.js';
+import type { DaemonTotals } from './capacity/share.js';
 
 /** Explicit deployment inputs; policy values in the returned request remain editable. */
 export interface StarterOptions {
@@ -21,8 +22,11 @@ export interface StarterOptions {
   readonly targetNetwork: string;
 }
 
-/** Pure construction and existing provisioner validation; no inspection or IO. */
-export function createStarterRequest(options: StarterOptions): ProvisionRequest {
+/**
+ * Pure construction and existing provisioner validation; no inspection or IO. A fresh
+ * Compose setup passes the Docker totals it measured, so the share fits the machine.
+ */
+export function createStarterRequest(options: StarterOptions, daemon?: DaemonTotals): ProvisionRequest {
   try {
     const capturedOptions = JSON.parse(canonical(options)) as StarterOptions;
     fields(capturedOptions, [
@@ -40,7 +44,7 @@ export function createStarterRequest(options: StarterOptions): ProvisionRequest 
       ...(Object.hasOwn(capturedOptions, 'agentIdentity') ? ['agentIdentity'] : []),
     ]);
     const { exportEngineImage, ...baseOptions } = capturedOptions;
-    const policy = starterPolicy();
+    const policy = starterPolicy(daemon);
     const request = {
       ...baseOptions,
       ...policy,

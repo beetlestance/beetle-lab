@@ -49,7 +49,8 @@ export class DispatchClaims {
     const policy = new DispatchEligibilityOwner(this.db, this.settings, this.config, this.exports);
     const decision = policy.individual(row);
     if (decision.kind === 'blocked') return decision.reason;
-    return policy.isolationConflict(row) ? 'isolated' : null;
+    if (policy.isolationConflict(row)) return 'isolated';
+    return policy.sharingConflict(row);
   }
   scan(input: DispatchScan): DispatchPage {
     const query = captureScan(input);

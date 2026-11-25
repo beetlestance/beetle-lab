@@ -52,7 +52,7 @@ Missing data stays unknown, never zero.
 | Queue | default 32, maximum 64 including in-flight work; close keeps one slot |
 | Worker heap | ≤ 128 MiB |
 | Startup / stall | 5 s to start, then 5 s without a completed reply |
-| Schema | `user_version` 45 (045: header may hold an advisory `admissionWait` only while offered); a newer database refuses with `schema_newer` |
+| Schema | `user_version` 46 (045: header may hold an advisory `admissionWait` only while offered; 046: `attempt_targets` keeps each attempt's k6 target for dispatch, decision 036); a newer database refuses with `schema_newer` |
 
 - No adapter opens a connection outside the worker. Write transactions are short:
   no HTTP, file publication or engine call happens inside one.
@@ -66,7 +66,7 @@ Missing data stays unknown, never zero.
 | Operation | Rule |
 | --- | --- |
 | Public mutation | Receipt-first: scope + request ID + intent digest in `receipts`; same digest replays the stored reply, a different digest is `conflict` (`mutation-receipts.ts`) |
-| Enqueue | `runs`, `attempts` and `dispatch_outbox` rows insert in one transaction (`runs.ts`) |
+| Enqueue | `runs`, `attempts`, `attempt_targets` and `dispatch_outbox` rows insert in one transaction, with CPU and memory sized from the organisation cap and suite history (`runs.ts`, decision 036) |
 | State change | Optimistic row versions; a stale version is `conflict`, never an overwrite of a newer cancellation or completion |
 | Event ingest | `run_events` keys on attempt, generation and sequence behind `event_cursors`; one immediate transaction appends only a contiguous suffix (batch ≤ 100 records, 262144 bytes); a gap past retained agent history records `cursor_expired` with partial coverage; no ACK is sent inside the transaction (`event-custody/`, migration 007) |
 | Finalize | One immediate transaction requires settled release, published output slots, contiguous events and full acknowledgement, then inserts one immutable receipt that projects the terminal run (`output-finalization/`) |
@@ -165,8 +165,8 @@ metadata worker persists it (`local-session/`, migration 014). Shapes are in
 
 | Code | Reviewed |
 | --- | --- |
-| `app/src/adapters/outbound/sqlite/schema.ts` | `d8fa914bab0b` |
-| `app/src/adapters/outbound/sqlite/runs.ts` | `65bcf86f1368` |
+| `app/src/adapters/outbound/sqlite/schema.ts` | `6ad86e569c29` |
+| `app/src/adapters/outbound/sqlite/runs.ts` | `50ac037ea7e0` |
 | `app/src/adapters/outbound/sqlite/run-pins/` | `5b6f4e05f29b` |
 | `app/src/adapters/outbound/sqlite/migration033.ts` | `fc87dbbd4a35` |
 | `app/src/adapters/outbound/sqlite/mutation-receipts.ts` | `afeddcda3d25` |

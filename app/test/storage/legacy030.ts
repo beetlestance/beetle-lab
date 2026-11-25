@@ -58,10 +58,10 @@ function assertNoInputMetadata(db: DatabaseSync): void {
   );
   assert(!db.prepare('SELECT 1 FROM input_shapes LIMIT 1').get(), 'Cannot project fixture with input shapes');
 }
-/** Test-only projection of synthetic schema34–45 fixtures to schema33; refuse recorded newer facts. */
+/** Test-only projection of synthetic schema34–46 fixtures to schema33; refuse recorded newer facts. */
 export function asSchema33(db: DatabaseSync): void {
   const initial = version(db);
-  assert([34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45].includes(initial), 'Cannot project fixture to schema33');
+  assert([34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46].includes(initial), 'Cannot project fixture to schema33');
   if (initial >= 39) assertNoSystemStop(db);
   if (initial >= 36) assert(!db.prepare('SELECT 1 FROM export_jobs WHERE last_agent_report_at IS NOT NULL LIMIT 1').get(),
     'Cannot project recorded agent report time');
@@ -79,7 +79,7 @@ export function asSchema33(db: DatabaseSync): void {
   });
 }
 /**
- * Test-only projection of a synthetic schema31–45 fixture to schema30, peeling 036 (only without report times), 035, 034, 033, 032
+ * Test-only projection of a synthetic schema31–46 fixture to schema30, peeling 036 (only without report times), 035, 034, 033, 032
  * then 031. Derived 034 listing state is dropped; run pins, authored
  * notes, descriptions, messages and input facts can never be rewound; server-stamped
  * savedAt/savedBy did not exist before 031, so they are dropped with their columns.
@@ -88,7 +88,7 @@ export function asSchema33(db: DatabaseSync): void {
 export function asSchema30(db: DatabaseSync): void {
   const initial = version(db);
   if (initial === 30) return;
-  assert([31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45].includes(initial), 'Cannot project fixture to schema30');
+  assert([31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46].includes(initial), 'Cannot project fixture to schema30');
   if (initial >= 33) assert(!db.prepare('SELECT 1 FROM run_pins LIMIT 1').get(), 'Cannot project fixture with run pins');
   assert(!db.prepare('SELECT 1 FROM run_notes LIMIT 1').get(), 'Cannot project fixture with run notes');
   assert(!db.prepare('SELECT 1 FROM suites WHERE description IS NOT NULL LIMIT 1').get(), 'Cannot project descriptions');
@@ -118,7 +118,24 @@ export function asSchema30(db: DatabaseSync): void {
  * Migration 034 objects are never added: Store reads that would need its Run counts
  * use the revision projection modes that skip them.
  */
+/** Current run intake also records the attempt target (migration 046); predecessors drop it again. */
 export function withCurrentWrites<T>(db: DatabaseSync, seed: () => T): T {
+  if (exists(db, 'table', 'attempt_targets')) return withCurrentAuthoring(db, seed);
+  const initial = version(db);
+  transaction(db, () => {
+    db.exec(`CREATE TABLE attempt_targets (attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE,
+ target TEXT NOT NULL) WITHOUT ROWID;`);
+  });
+  try {
+    return withCurrentAuthoring(db, seed);
+  } finally {
+    transaction(db, () => {
+      db.exec('DROP TABLE attempt_targets');
+      db.exec(`PRAGMA user_version=${initial}`);
+    });
+  }
+}
+function withCurrentAuthoring<T>(db: DatabaseSync, seed: () => T): T {
   const initial = version(db);
   if (initial >= 33 || exists(db, 'table', 'run_pins')) return seed();
   const authoring = !(initial >= 31 || exists(db, 'table', 'run_notes'));
@@ -201,6 +218,7 @@ function assertNoAdmissionWait(db: DatabaseSync): void {
 }
 
 function dropOutputHistory(db: DatabaseSync, initial: number): void {
+    if (initial >= 46) db.exec('DROP TABLE attempt_targets');
     if (initial >= 45) assertNoAdmissionWait(db);
     if (initial >= 44) restoreInputIdentity(db);
     if (initial >= 43) dropCancellationSource(db);

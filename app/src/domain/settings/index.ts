@@ -1,4 +1,4 @@
-export { resolveEffectiveSettings, resolveRunSettings } from './resolve.js';
+export { resolveEffectiveSettings, resolveRunSettings, resolveRunCapacity } from './resolve.js';
 export type {
   InstallationRecord,
   OrganizationRecord,
@@ -15,3 +15,7 @@ export { checkedSettingsFields } from './fields.js';
 export type { SettingsRequest, SettingsCommand, SettingsEvidence, SettingsChange } from './types.js';
 export { storageFits } from './storage.js';
 export type { StorageFitInput } from './storage.js';
+export { resolveCapacity, sizeRun, requestLimits, capacityKeys, HISTORY_RUNS } from './capacity.js';
+export type { OrganizationCapacity, ResolvedCapacity, RunUsage, RunSizing } from './capacity.js';
+export { runUsage } from './usage.js';
+export type { ResourceSample } from './usage.js';

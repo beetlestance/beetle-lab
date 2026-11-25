@@ -45,13 +45,36 @@ export function applyColdOutputPoolChange(
   values.pool.outputBytes = input.outputBytes;
   return applyChange(db, { ...input, values, patch: { pool: values.pool } });
 }
+/** Decision 036: the runtime pool and per-run CPU and memory ceilings become the machine share. */
+export function applyColdShareChange(
+  db: DatabaseSync,
+  input: {
+    expected: InstallationRecord;
+    share: { cpuMillis: number; memoryBytes: number };
+    operationId: string;
+    ceilings: RuntimeCeilings;
+  },
+): 'changed' | 'unchanged' {
+  const { pool } = input.expected.values;
+  const { cpuMillis, memoryBytes } = input.share;
+  valid(Number.isSafeInteger(cpuMillis) && Number.isSafeInteger(memoryBytes));
+  valid(cpuMillis >= pool.cpuMillis && memoryBytes >= pool.memoryBytes);
+  const values = structuredClone(input.expected.values);
+  Object.assign(values.pool, input.share);
+  Object.assign(values.perRunCeilings, input.share);
+  return applyChange(db, {
+    ...input,
+    values,
+    patch: { pool: values.pool, perRunCeilings: values.perRunCeilings },
+  });
+}
 type Values = InstallationRecord['values'];
 interface PreparedChange {
   expected: InstallationRecord;
   operationId: string;
   ceilings: RuntimeCeilings;
   values: Values;
-  patch: Pick<Values, 'pool'> | Pick<Values, 'perRunCeilings' | 'runDefaults'>;
+  patch: Pick<Values, 'pool'> | Pick<Values, 'perRunCeilings' | 'runDefaults'> | Pick<Values, 'pool' | 'perRunCeilings'>;
 }
 function applyChange(db: DatabaseSync, input: PreparedChange): 'changed' | 'unchanged' {
   valid(validatePrimitive('uuid', input.operationId).ok);

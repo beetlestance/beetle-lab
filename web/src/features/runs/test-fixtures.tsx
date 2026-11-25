@@ -95,7 +95,7 @@ export function receipt(body: CreateRunRequest): Run {
     ...run(body.scope.organizationId),
     revisionId: body.revisionId,
     engine: { ...run().engine, profileId: body.engineProfile },
-    budget: body.budget,
+    budget: body.budget ?? run().budget,
     executionPolicy: body.executionPolicy,
   };
 }

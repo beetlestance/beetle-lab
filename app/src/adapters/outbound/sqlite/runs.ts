@@ -17,6 +17,8 @@ import type { Settings } from './settings.js';
 import type { RunConfiguration, RunProfilePin } from '../execution-profiles/index.js';
 import { checkedRunConfiguration } from '../execution-profiles/index.js';
 import { makeRunOffer } from './run-offer.js';
+import { insertAttemptTarget, readSuiteUsage } from './run-usage.js';
+import { requestLimits, sizeRun } from '../../../domain/settings/index.js';
 
 /** Called only inside Store's existing receipt-first immediate transaction. */
 export class Runs {
@@ -34,9 +36,18 @@ export class Runs {
     this.suites.workspace(scope);
     const revision = this.suites.getRevision({ scope, id: command.request.revisionId }, 'omit');
     checkRevisionPins(this.db, revision);
+    // Decision 036: CPU and memory in the request are accepted for older clients and ignored;
+    // the remaining limits (processes, time, output) are still honoured within the ceilings.
+    const limits = requestLimits(command.request.budget);
     const resolved = this.settings.resolveRun(scope, {
       engineProfile: command.request.engineProfile,
-      budget: command.request.budget,
+      ...(Object.keys(limits).length === 0 ? {} : { budget: limits }),
+    });
+    const sizing = sizeRun({
+      capacity: resolved.capacity,
+      ceilings: resolved.ceilings,
+      policy: command.request.executionPolicy,
+      history: readSuiteUsage(this.db, scope, revision.suiteId),
     });
     const profile = this.config.profiles.find((pin) => pin.engine.profileId === resolved.defaults.engineProfile);
     requireRule(profile !== undefined, 'capacity_unavailable');
@@ -58,13 +69,14 @@ export class Runs {
       cancellationRequested: false,
       reason: null,
       engine: profile.engine,
-      budget: resolved.defaults.budget,
+      budget: { ...resolved.defaults.budget, ...sizing.budget },
       executionPolicy: command.request.executionPolicy,
       settingsVersions: resolved.versions,
     };
     requireRule(validateApi('Run', run).ok);
     const offer = makeRunOffer(run, revision, profile);
     this.insert(run, offer, profile);
+    insertAttemptTarget(this.db, run.activeAttemptId, revision.config);
     const note = normalizedRunNote(command.request.note ?? null);
     if (note !== null)
       this.db

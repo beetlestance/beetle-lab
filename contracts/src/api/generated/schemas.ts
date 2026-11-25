@@ -242,6 +242,8 @@ export const apiMessageSchemas = freezeSchema({
   BudgetOverridePatch: { $ref: 'https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/BudgetOverridePatch' },
   RunDefaultOverrides: { $ref: 'https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/RunDefaultOverrides' },
   RunDefaultOverridePatch: { $ref: 'https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/RunDefaultOverridePatch' },
+  CapacityOverrides: { $ref: 'https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/CapacityOverrides' },
+  CapacityOverridePatch: { $ref: 'https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/CapacityOverridePatch' },
   ScopedOverrides: { $ref: 'https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/ScopedOverrides' },
   ScopedOverridePatch: { $ref: 'https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/ScopedOverridePatch' },
   InstallationPatch: { $ref: 'https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/InstallationPatch' },

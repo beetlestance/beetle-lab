@@ -39,7 +39,8 @@ it('keeps a valid installed budget queued when live limits shrink, and refuses b
   ceilings.perRun.memoryBytes = 50;
   await metadata.updateRuntime(observation(ceilings));
   const queued = await metadata.runs.execute(runCommand(revision.id));
-  expect(queued.budget.memoryBytes).toBe(100);
+  // Decision 036: memory is sized at intake to min(organisation cap, installed ceiling).
+  expect(queued.budget.memoryBytes).toBe(1000);
   expect(await metadata.installationStatus.runQueue({ scope, id: queued.id })).toMatchObject({
     capacityBlockReason: 'per_run_ceiling',
   });
@@ -48,7 +49,7 @@ it('keeps a valid installed budget queued when live limits shrink, and refuses b
     reason: 'per_run_ceiling',
   });
   const request = runRequest(revision.id);
-  request.budget.memoryBytes = 1001;
+  request.budget.timeoutMs = 1001;
   await expect(metadata.runs.execute(runCommand(revision.id, 72, request))).rejects.toMatchObject({
     code: 'invalid_value',
   });

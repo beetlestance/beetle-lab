@@ -35,7 +35,6 @@ function creationMatches(input: PreparedInput, run: Run): boolean {
     initialNoteMatches(body, run) &&
     run.revisionId.toLowerCase() === body.revisionId.toLowerCase() &&
     run.engine.profileId === body.engineProfile &&
-    Object.entries(body.budget).every(([key, value]) => run.budget[key as keyof Run['budget']] === value) &&
     run.executionPolicy.mode === body.executionPolicy.mode &&
     run.executionPolicy.preferIdle === body.executionPolicy.preferIdle &&
     initialReceipt(run)

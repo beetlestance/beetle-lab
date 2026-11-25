@@ -4,6 +4,11 @@ import { enqueueRun } from '../../../src/application/runs/index.js';
 import type { RunCommand } from '../../../src/ports/runs.js';
 import { deferred, digest, operation, otherId, runValue } from './fixture.js';
 
+it('accepts the computed budget the server chose instead of the ignored request budget', async () => {
+  const run = runValue(); const reply = { ...run, budget: { ...run.budget, cpuMillis: run.budget.cpuMillis + 250 } };
+  expect(await enqueueRun({ operation: operation(), digest, store: { execute: async () => reply } })).toEqual(reply);
+});
+
 it('accepts original receipt identities/time and freezes both command and reply', async () => {
   const original = runValue(); let sent!: RunCommand;
   const value = await enqueueRun({ operation: operation(), digest, store: { execute: async command => {
@@ -21,7 +26,7 @@ it('accepts original receipt identities/time and freezes both command and reply'
 it('captures caller intent across a held foreign await', async () => {
   const input = operation(); const held = deferred<Run>();
   const result = enqueueRun({ operation: input, digest, store: { execute: () => held.promise } });
-  input.request.budget.cpuMillis++; input.request.revisionId = otherId;
+  input.request.budget!.cpuMillis++; input.request.revisionId = otherId;
   input.request.scope.workspaceId = otherId;
   held.resolve(runValue());
   expect(await result).toEqual(runValue());
@@ -31,8 +36,6 @@ it('rejects every changed enqueue choice and any evolved receipt without retry',
   const run = runValue();
   const replies: Run[] = [{ ...run, revisionId: otherId },
     { ...run, engine: { ...run.engine, profileId: 'different' } },
-    ...Object.keys(run.budget).map(field => ({ ...run, budget: { ...run.budget,
-      [field]: run.budget[field as keyof Run['budget']] + 1 } })),
     { ...run, executionPolicy: { ...run.executionPolicy, mode: 'isolated' } },
     { ...run, executionPolicy: { ...run.executionPolicy, preferIdle: true } },
     { ...run, version: 2 }, { ...run, state: 'active' },
@@ -48,7 +51,7 @@ it('rejects every changed enqueue choice and any evolved receipt without retry',
 
 it('rejects invalid or oversized commands before the digest/store and propagates uncertain failure once', async () => {
   const execute = vi.fn(async () => runValue()); const hash = vi.fn(digest);
-  const invalid = operation(); invalid.request.budget.cpuMillis = 0;
+  const invalid = operation(); invalid.request.budget!.cpuMillis = 0;
   await expect(enqueueRun({ operation: invalid, digest: hash, store: { execute } })).rejects.toThrow();
   await expect(enqueueRun({ operation: { ...operation(), padding: 'x'.repeat(65536) } as ReturnType<typeof operation>,
     digest: hash, store: { execute } })).rejects.toThrow();

@@ -30,7 +30,7 @@ facts. Wire shapes live in `contracts/api/v2/` and `contracts/runner/v1/`.
 
 `POST …/workspaces/{workspaceId}/runs` (body at most 64 KiB, route and body scope
 must match) returns 202 only after the receipt transaction commits. The request
-names a saved revision, engine profile, budget, execution policy (`parallel` or
+names a saved revision, engine profile, optional budget, execution policy (`parallel` or
 `isolated`) and optional initial note; it carries no configuration, image, capability, path, credential or
 environment. GET detail and list are observational and never start work; a scope
 mismatch is a scoped not-found, and pages hold at most 100 items.
@@ -52,7 +52,7 @@ One immediate transaction in the metadata worker, receipt first:
 2. Verify workspace, revision and every published input pin; read the immutable
    configuration from the revision.
 3. Resolve installation, organisation and workspace settings against installed policy.
-   Budget/profile must fit installed ceilings; unknown or reduced live capacity queues until dispatch.
+   Profile and limits must fit installed ceilings; CPU and memory are sized per decision 036; unknown capacity queues.
    The three settings versions and [requester label](authoring.md#run-requester) are snapshotted into the run.
 4. Bind the trusted installed profile to the revision engine and config version,
    then build the complete immutable Offer. Its `intentDigest` is canonical JSON
@@ -208,7 +208,7 @@ ordering are in [run delivery](run-delivery.md).
 
 | Code | Reviewed |
 | --- | --- |
-| `app/src/adapters/outbound/sqlite/runs.ts` | `65bcf86f1368` |
+| `app/src/adapters/outbound/sqlite/runs.ts` | `50ac037ea7e0` |
 | `app/src/adapters/outbound/sqlite/run-list-context.ts` | `6cd619fdff36` |
 | `contracts/api/v2/run.schema.json` | `15d4a6199c19` |
 | `app/src/adapters/outbound/sqlite/run-cancellations.ts` | `60e439b897cb` |

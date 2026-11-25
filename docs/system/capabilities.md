@@ -17,8 +17,8 @@ measurements live in [evidence](../evidence/README.md).
 - Scoped overviews include exact hourly submission counts and current outcomes; the organisation overview also summarises its first 100 workspaces (suites, 24-hour runs, running suite).
 - Public HTTP API, generated schemas and downloadable AI-agent instructions under
   `/reference`. An MCP server is not shipped.
-- Configurable run budgets within installed limits and explicit retention controls;
-  run pinning protects up to 256 runs per workspace.
+- Organisation CPU and memory caps with computed per-run caps (decision 036), explicit
+  retention controls; run pinning protects up to 256 runs per workspace.
 - Read-only installation status (agent reachability, measured host facts, verified image/engine-version
   metadata, pool usage) and run queue position and capacity or isolation reasons. Host CPU use and available memory
   are measured from the daemon host's kernel when it matches Docker info, else not measured; the pool the daemon could hold is shown beside the installed pool, and Settings raises the CPU/memory runtime pool live up to it.
@@ -41,4 +41,4 @@ The Docker host trust boundary is recorded in
 
 | Code | Reviewed |
 | --- | --- |
-| `contracts/api/v2/` | `38ac807d0272` |
+| `contracts/api/v2/` | `860474c0a46f` |

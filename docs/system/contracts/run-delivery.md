@@ -54,6 +54,9 @@ and the snapshot carries it as advisory `admissionWait`; the queue reads it from
   active charges, concurrency and isolation locks are ignored for this test. Runtime
   ceilings are totals before reservations, so the claim subtracts active charges
   from them exactly once.
+- Decision 036: a claim also waits while a charged run aims at the same target
+  scheme, host and port (`same_target`), or while its organisation's charged CPU or
+  memory plus its own would exceed the organisation cap (`organization_capacity`).
 - The claim reads at most 4096 pending rows; overflow fails rather than truncates.
 - A queued claim requires `cancellationRequested=false`; claim and cancellation
   serialise through the same SQLite worker.
@@ -154,9 +157,9 @@ journal authority; acknowledged generation 1 and an output allocation are requir
 
 | Code | Reviewed |
 | --- | --- |
-| `app/src/ports/dispatch.ts` | `2866b93e0774` |
+| `app/src/ports/dispatch.ts` | `ee1cbb6ad7dd` |
 | `app/src/ports/events.ts` | `6b1e3a6da027` |
-| `app/src/adapters/outbound/sqlite/dispatch-claims.ts` | `aa3ee348b9f1` |
-| `app/src/adapters/outbound/runner/delivery/` | `d0bb503ece86` |
+| `app/src/adapters/outbound/sqlite/dispatch-claims.ts` | `2a9b35713fd1` |
+| `app/src/adapters/outbound/runner/delivery/` | `6d138b646e31` |
 | `agent/src/scheduler/` | `a7374423968c` |
 | `app/src/bootstrap/runtime-poller.ts` | `d4493d903f21` |

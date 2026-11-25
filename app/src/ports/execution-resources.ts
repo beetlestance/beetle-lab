@@ -12,4 +12,7 @@ export interface ExecutionResourceFact {
   readonly staging_bytes: number;
   readonly mode: 'parallel' | 'isolated';
   readonly storage_bytes?: number;
+  /** Performance runs only (decision 036): the owning organisation and k6 target URL. */
+  readonly organization_id?: string;
+  readonly target?: string | null;
 }

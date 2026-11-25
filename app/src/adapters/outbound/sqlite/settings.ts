@@ -1,8 +1,9 @@
 import { captureSettingsIdentity, captureSettingsRecord } from './settings-row.js';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { SettingsScope, RunDefaults, WorkspaceScope } from '@beetle/contracts/api';
+import type { SettingsScope, RunDefaultOverrides, RunDefaults, WorkspaceScope } from '@beetle/contracts/api';
 import {
+  resolveRunCapacity,
   resolveRunSettings,
   decideSettingsChange,
   resolveEffectiveSettings,
@@ -15,6 +16,7 @@ import type {
   SettingsRecord,
   SettingsChain,
   RuntimeCeilings,
+  OrganizationCapacity,
 } from '../../../domain/settings/index.js';
 import { immutableSnapshot, requireRule } from '../../../domain/namespaces/index.js';
 import type { SettingsCommand, SettingsChange } from '../../../ports/settings.js';
@@ -45,6 +47,19 @@ export class Settings {
   capacity(): Readonly<{ installation: InstallationRecord; runtime: Readonly<RuntimeObservation> | null }> {
     const installation = immutableSnapshot(this.record({ kind: 'installation' }) as InstallationRecord);
     return Object.freeze({ installation, runtime: this.runtime.currentObservation() });
+  }
+  /**
+   * An organisation's CPU and memory cap for dispatch (decision 036). Never above the
+   * installation pool: a stored cap left above a lowered pool admits only the pool.
+   */
+  organizationCapacity(organizationId: string): OrganizationCapacity {
+    const { installation, organization } = this.chain({ kind: 'organization', organizationId });
+    const pool = installation.values.pool;
+    const own = organization?.overrides.capacity ?? {};
+    return {
+      cpuMillis: Math.min(own.cpuMillis ?? pool.cpuMillis, pool.cpuMillis),
+      memoryBytes: Math.min(own.memoryBytes ?? pool.memoryBytes, pool.memoryBytes),
+    };
   }
   /** The single administrator's current display name; absent means "Administrator". */
   administratorName(): string {
@@ -98,15 +113,21 @@ export class Settings {
     const workspace = this.record(scope) as WorkspaceRecord;
     return { installation, organization, workspace };
   }
-  resolveRun(scope: WorkspaceScope, run: RunDefaults) {
-    return this.resolveIntent(scope, run, this.chain(scope));
+  /** Decision 036: CPU and memory come from the organisation cap, not the request. */
+  resolveRun(scope: WorkspaceScope, run: RunDefaultOverrides) {
+    const chain = this.chain(scope);
+    return {
+      ...this.resolveIntent(scope, run, chain),
+      capacity: resolveRunCapacity({ scope, chain }),
+      ceilings: chain.installation.values.perRunCeilings,
+    };
   }
   resolveExport(scope: WorkspaceScope, run: RunDefaults) {
     const chain = this.chain(scope);
     validateInstallation(chain.installation.values, this.runtime.snapshot());
     return this.resolveIntent(scope, run, chain);
   }
-  private resolveIntent(scope: WorkspaceScope, run: RunDefaults, chain: SettingsChain) {
+  private resolveIntent(scope: WorkspaceScope, run: RunDefaultOverrides, chain: SettingsChain) {
     const resolved = resolveRunSettings({ scope, chain, run });
     requireRule(chain.organization !== undefined && chain.workspace !== undefined, 'not_found');
     return {

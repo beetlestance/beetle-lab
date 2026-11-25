@@ -159,7 +159,7 @@ unchanged and that a late failure rolls back to the exact schema 030.
 | `app/src/adapters/outbound/sqlite/migration037.ts` | `3c3834e4839f` |
 | `web/src/features/runs/result/useRunNote.ts` | `e594c44a97e6` |
 | `web/src/features/runs/result/useNoteConflict.ts` | `d798ff0bbcd6` |
-| `app/src/adapters/outbound/sqlite/runs.ts` | `65bcf86f1368` |
+| `app/src/adapters/outbound/sqlite/runs.ts` | `50ac037ea7e0` |
 | `web/src/features/runs/RunRequester.tsx` | `355e1373a20b` |
 | `contracts/api/v2/run.schema.json` | `15d4a6199c19` |
 | `app/src/adapters/outbound/sqlite/suites.ts` | `d70508594376` |

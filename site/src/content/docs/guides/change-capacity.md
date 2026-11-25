@@ -1,6 +1,6 @@
 ---
 title: Change capacity
-description: Raise the per-run memory or grow the output pool of an existing installation without losing history.
+description: Use the machine share, raise the per-run memory or grow the output pool of an existing installation without losing history.
 sidebar:
   order: 3
 ---
@@ -13,7 +13,7 @@ setting, including organisation and workspace overrides.
 To let all runs together use more CPU or memory, raise the runtime pool in
 **Settings › Capacity**, up to what the machine can give. It applies without a
 restart. Lowering it waits until no run is active. Use this guide only for
-per-run memory and the output pool.
+the machine share, per-run memory and the output pool.
 :::
 
 :::caution[Stop work first]
@@ -44,12 +44,21 @@ an address changed earlier.
 ## Grow the output pool
 
 To give runs more total output space, use `--output-pool-mib 512` instead of
-`--memory-mib 1024`, with a new operation ID. Choose exactly one of the two flags
-per operation.
+`--memory-mib 1024`, with a new operation ID. Choose exactly one flag per
+operation.
 
 Growing the pool keeps per-run budgets, memory, history and existing reservations.
 It uses the storage already allocated and its free-space reserve; it does not add
 disk to the host or turn on retention.
+
+## Use the machine share
+
+An installation set up before organisation capacity has a small fixed pool. To give
+Beetle the whole machine share, the way Docker sizes a container, use `--share auto`
+instead, with a new operation ID. It reads the CPU count and memory from Docker, keeps
+the control reserve and headroom free, and sets the runtime pool and the per-run
+ceilings to what remains. New installations already start this way. Each organisation
+can then lower its own cap in **Settings**.
 
 ## Advanced installations
 
@@ -72,15 +81,11 @@ node /beetle/install/capacity.js \
 
 ## What it does not change
 
-The installed pool is fixed: a 1 GiB pool admits at most one 1 GiB run at a time.
-This operation does not enlarge the pool, the host VM, the control containers or
-their reserves. Workspace overrides stay in force, so choose a 1 GiB run budget in
-any workspace that overrides the default.
-
-The execution pool (CPU and memory for runs) is fixed by the installed agent
-configuration. Installation status shows the largest pool the Docker daemon could
-hold after the control reserve and headroom, as `pool.limit`. It is a measurement
-to guide reinstall choices; the app cannot raise the installed pool.
+None of these operations enlarges the host VM, the control containers or their
+reserves. `--memory-mib` and `--output-pool-mib` keep the pool as it is: a 1 GiB
+pool admits at most one 1 GiB run at a time. Installation status shows the largest
+share the Docker daemon could hold as `pool.limit`; give Docker more CPU or memory
+first, then run `--share auto` again to use it.
 
 Success means the new configuration is committed. After the restart, check that
 the agent is ready: it installs the new policy and takes fresh measurements before

@@ -37,7 +37,7 @@ function expectReopenedFacts(db: DatabaseSync, before: ReturnType<typeof rows>):
   const empty = ['backend_cleanup_controls', 'backend_output_cleanup_acks', 'backend_retired_runs', 'history_note_grams',
     'input_shapes', 'input_usage_counts', 'namespace_deletions', 'retention_progress', 'retention_snapshots',
     'retention_workspace_epochs', 'run_notes', 'run_pins'];
-  const expected = [...empty, 'backend_replay_storage', 'retention_storage', 'suite_revision_run_counts'].sort();
+  const expected = [...empty, 'attempt_targets', 'backend_replay_storage', 'retention_storage', 'suite_revision_run_counts'].sort();
   expect(current.filter(row => !priorNames.has(row.name)).map(row => row.name)).toEqual(expected);
   for (const table of empty) expect(db.prepare(`SELECT count(*) n FROM ${table}`).get()?.n).toBe(0);
   expect(db.prepare('SELECT * FROM backend_replay_storage').all()).toEqual([{id: 1, original_count: 0, charged_bytes: 0}]);

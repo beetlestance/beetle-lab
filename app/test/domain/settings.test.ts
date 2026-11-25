@@ -84,7 +84,7 @@ describe('one effective settings resolver', () => {
       source: chain.organization!.scope,
       inherited: { value: { mode: 'enabled', ageDays: 30 }, source: chain.organization!.scope },
     });
-    expect(Object.keys(result).sort()).toEqual(['retention', 'runDefaults']);
+    expect(Object.keys(result).sort()).toEqual(['capacity', 'retention', 'runDefaults']);
   });
 
   it('honors all five precedence levels through the same defaults rules', () => {

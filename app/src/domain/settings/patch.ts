@@ -9,6 +9,7 @@ import type {
 } from '@beetle/contracts/api';
 import { immutableSnapshot } from '../namespaces/index.js';
 import { budgetKeys } from './validation.js';
+import { capacityKeys } from './capacity.js';
 
 function patchBudget(current: BudgetOverrides, patch: NonNullable<RunDefaultOverridePatch['budget']>): BudgetOverrides {
   const result = { ...current };
@@ -35,6 +36,17 @@ export function patchScopedOverrides(current: ScopedOverrides, patch: ScopedOver
   const result = { ...current };
   if (patch.retention === null) delete result.retention;
   else if (patch.retention !== undefined) result.retention = patch.retention;
+  if (patch.capacity === null) delete result.capacity;
+  else if (patch.capacity !== undefined) {
+    const capacity = { ...current.capacity };
+    capacityKeys.forEach((key) => {
+      const value = patch.capacity![key];
+      if (value === null) delete capacity[key];
+      else if (value !== undefined) capacity[key] = value;
+    });
+    if (Object.keys(capacity).length === 0) delete result.capacity;
+    else result.capacity = capacity;
+  }
   if (patch.runDefaults === null) delete result.runDefaults;
   else if (patch.runDefaults !== undefined) {
     result.runDefaults = patchRunDefaults(current.runDefaults ?? {}, patch.runDefaults);

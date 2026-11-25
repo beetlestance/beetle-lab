@@ -143,6 +143,15 @@
             }
           },
           "required": ["value", "source"], "additionalProperties": false
+        },
+        "capacity": {
+          "description": "Additive (decision 036). The organisation's CPU and memory cap in force; at installation scope the default every organisation inherits (the pool).",
+          "type": "object",
+          "properties": {
+            "cpuMillis": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/NumericEffectiveLeaf" },
+            "memoryBytes": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/NumericEffectiveLeaf" }
+          },
+          "required": ["cpuMillis", "memoryBytes"], "additionalProperties": false
         }
       },
       "required": ["runDefaults", "retention"], "additionalProperties": false

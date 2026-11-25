@@ -98,13 +98,13 @@ is `$PWD/.beetle`, with the installation in its `data` child.
 
 ## Starter policy
 
-`tools/install/starter/policy.ts` supplies editable defaults, not measured capacity. Values
-are CPU in millicores.
+`tools/install/starter/policy.ts` supplies the defaults; CPU is in millicores. A fresh install
+reads Docker `GET /info` and sets the pool to the machine share (decision 036).
 
 | Policy | CPU | Memory | PIDs | Other |
 | --- | --- | --- | --- | --- |
-| Pool | 2000 | 1 GiB | 256 | output 128 MiB, staging 128 MiB, concurrency 2, storage 2 GiB, free-space reserve 256 MiB |
-| Per-run ceiling and default | 1000 | 512 MiB | 128 | timeout 300000 ms, output 64 MiB, staging 64 MiB |
+| Pool | share, at least 2000 | share, at least 1 GiB | 256 | output 128 MiB, staging 128 MiB, concurrency 2, storage 2 GiB, free-space reserve 256 MiB |
+| Per-run ceiling (default) | share (1000) | share (512 MiB) | 128 | timeout 300000 ms, output 64 MiB, staging 64 MiB; engine minimum 250 / 64 MiB |
 | Control reserve | 2100 | 576 MiB | 160 | equals the backend, agent and frontend hard caps; installations set up earlier keep 1350 (decision 031) |
 | Headroom | 250 | 128 MiB | 16 | output and staging 0 |
 
@@ -213,8 +213,8 @@ request alias never becomes an environment variable name or file path
 | Code | Reviewed |
 | --- | --- |
 | `tools/install/src/` | `b822ea245dd8` |
-| `tools/install/compose/` | `36edeeed0a02` |
-| `tools/install/starter/policy.ts` | `c6d6ef3e6999` |
+| `tools/install/compose/` | `fd4281698739` |
+| `tools/install/starter/policy.ts` | `2fe6200eff2a` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |
 | `agent/src/installation-state/` | `0beedc07f9a0` |
 | `contracts/src/installed-identity.ts` | `564605f73a36` |

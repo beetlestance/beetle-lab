@@ -30,6 +30,8 @@ const paths: ReadonlySet<string> = new Set([
   '/values/supportedProfiles',
   ...leaves('/values'),
   ...leaves('/overrides'),
+  '/overrides/capacity/cpuMillis',
+  '/overrides/capacity/memoryBytes',
 ]);
 const MAX_FIELDS = 16;
 

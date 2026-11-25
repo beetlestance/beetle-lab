@@ -14,6 +14,7 @@ import { ComposeHome } from './home.js';
 import { ComposeGate } from './gate.js';
 import { composeOptions } from './options.js';
 import { createStarterRequest } from '../starter.js';
+import { measureDaemon } from '../capacity/share.js';
 import { installedRequest } from '../src/installed-request.js';
 import { changeOrigin, originArguments } from './origin.js';
 import type { OriginArguments } from './origin.js';
@@ -112,8 +113,8 @@ async function composeRequest(
   origin: OriginArguments | undefined,
 ): Promise<ProvisionRequest> {
   if (origin && fresh) throw new ProvisionError('invalid_input');
+  if (fresh) return createStarterRequest(captured.options, await measureDaemon(context));
   const starter = createStarterRequest(captured.options);
-  if (fresh) return starter;
   const candidates = origin ? [origin.from, captured.options.externalOrigin] : undefined;
   return installedRequest(starter, context, captured.loopbackDefault, candidates);
 }

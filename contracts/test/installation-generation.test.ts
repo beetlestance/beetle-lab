@@ -53,5 +53,15 @@ it('binds a capacity resource and amount into the generation digest',()=>{
  expect(()=>captureGeneration({...generation,increase:{resource:'outputPool',bytes:1073741824}},installationId,f.receipt.requestDigest,digest)).toThrow();
 });
 it.each([null,{}, {resource:'storage',bytes:1},{resource:'memory',bytes:0},{resource:'outputPool',bytes:1.5},
- {resource:'outputPool',bytes:Number.MAX_SAFE_INTEGER+1},{resource:'memory',bytes:1,extra:true}])(
+ {resource:'outputPool',bytes:Number.MAX_SAFE_INTEGER+1},{resource:'memory',bytes:1,extra:true},
+ {resource:'share'},{resource:'share',bytes:1},{resource:'share',daemon:{cpuMillis:0,memoryBytes:1}},
+ {resource:'share',daemon:{cpuMillis:1000}},{resource:'share',daemon:{cpuMillis:1000,memoryBytes:1,extra:1}}])(
  'refuses invalid capacity increase metadata',input=>{expect(()=>captureCapacityIncrease(input)).toThrow();});
+it('binds the measured daemon totals of a share change into the generation digest',()=>{
+ const f=fixture();const {digest:_digest,...base}=f.generation;void _digest;
+ const intent={...base,increase:{resource:'share' as const,daemon:{cpuMillis:10000,memoryBytes:12526305280}}};
+ const generation={...intent,digest:generationDigest(intent,digest)};
+ expect(captureGeneration(generation,installationId,f.receipt.requestDigest,digest).increase).toEqual(intent.increase);
+ const changed={...generation,increase:{resource:'share',daemon:{cpuMillis:8000,memoryBytes:12526305280}}};
+ expect(()=>captureGeneration(changed,installationId,f.receipt.requestDigest,digest)).toThrow();
+});

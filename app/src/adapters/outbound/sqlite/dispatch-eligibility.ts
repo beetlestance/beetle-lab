@@ -6,6 +6,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { validateApi } from '@beetle/contracts/api';
 import type { DispatchBlockReason, DispatchEligibility } from '../../../ports/dispatch.js';
 import { storageFits } from '../../../domain/settings/index.js';
+import type { OrganizationCapacity } from '../../../domain/settings/index.js';
 import type { RunConfiguration } from '../../../ports/runs.js';
 import type { Settings } from './settings.js';
 import { executionRegistryDigest } from './execution-intents.js';
@@ -25,7 +26,13 @@ const budgetNames = {
 } as const;
 type IndividualReason = Exclude<
   DispatchBlockReason,
-  'isolated' | 'isolated_predecessor' | 'not_queued' | 'untracked_intent' | 'ownership_unknown'
+  | 'isolated'
+  | 'isolated_predecessor'
+  | 'organization_capacity'
+  | 'same_target'
+  | 'not_queued'
+  | 'untracked_intent'
+  | 'ownership_unknown'
 >;
 type IndividualEligibility = { kind: 'ready' } | { kind: 'blocked'; reason: IndividualReason };
 export function blocked<Reason extends DispatchBlockReason>(reason: Reason): { kind: 'blocked'; reason: Reason } {
@@ -34,6 +41,17 @@ export function blocked<Reason extends DispatchBlockReason>(reason: Reason): { k
 function safe(value: number): number {
   if (!Number.isSafeInteger(value) || value < 0) throw new StorageError('unavailable');
   return value;
+}
+/** One service is one scheme, host and port; an unparsable target compares as written. */
+export function targetKey(target: string | null | undefined): string | null {
+  if (target === null || target === undefined) return null;
+  try {
+    const url = new URL(target);
+    const port = url.port || (url.protocol === 'https:' ? '443' : url.protocol === 'http:' ? '80' : '');
+    return `${url.protocol}//${url.hostname.toLowerCase()}:${port}`;
+  } catch {
+    return target.trim().toLowerCase();
+  }
 }
 function checkedCosts(row: ExecutionResourceFact): void {
   for (const key of [...costs, 'timeout_ms'] as const) if (safe(row[key]) === 0) throw new StorageError('unavailable');
@@ -50,9 +68,10 @@ export class DispatchEligibilityOwner {
   private readonly unknown: boolean;
   private readonly registry: Map<string, string>;
   private readonly exportRegistry: Map<string, string>;
+  private readonly organizationCaps = new Map<string, OrganizationCapacity>();
   constructor(
     private readonly db: DatabaseSync,
-    settings: Settings,
+    private readonly settings: Settings,
     config: RunConfiguration,
     exports: ExportConfiguration = { profiles: [], pendingLimit: 4096 },
   ) {
@@ -163,12 +182,37 @@ export class DispatchEligibilityOwner {
     if (this.isolationConflict(row)) return blocked('isolated');
     if (row.mode === 'parallel' && predecessor !== null && row.queue_order! > predecessor)
       return blocked('isolated_predecessor');
-    return this.remaining(row);
+    const sharing = this.sharingConflict(row);
+    return sharing === null ? this.remaining(row) : blocked(sharing);
   }
   isolationConflict(row: ExecutionResourceFact): boolean {
     return (
       this.active.some((active) => active.mode === 'isolated') || (row.mode === 'isolated' && this.active.length > 0)
     );
+  }
+  /**
+   * Decision 036: never two charged runs against one service, and one organisation's
+   * charged runs stay within its CPU and memory cap.
+   */
+  sharingConflict(row: ExecutionResourceFact): 'same_target' | 'organization_capacity' | null {
+    const target = targetKey(row.target);
+    if (target !== null && this.active.some((active) => targetKey(active.target) === target)) return 'same_target';
+    const organization = row.organization_id;
+    if (organization === undefined) return null;
+    const cap = this.organizationCap(organization);
+    const charged = this.active.filter((active) => active.organization_id === organization);
+    const total = (key: 'cpu_millis' | 'memory_bytes') => charged.reduce((sum, active) => sum + active[key], row[key]);
+    return total('cpu_millis') > cap.cpuMillis || total('memory_bytes') > cap.memoryBytes
+      ? 'organization_capacity'
+      : null;
+  }
+  private organizationCap(organizationId: string): OrganizationCapacity {
+    let cap = this.organizationCaps.get(organizationId);
+    if (cap === undefined) {
+      cap = this.settings.organizationCapacity(organizationId);
+      this.organizationCaps.set(organizationId, cap);
+    }
+    return cap;
   }
   private remaining(row: ExecutionResourceFact): DispatchEligibility {
     const runtime = this.capacity.runtime;

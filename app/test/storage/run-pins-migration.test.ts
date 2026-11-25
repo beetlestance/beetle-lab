@@ -39,7 +39,7 @@ function upgrade(db:ReturnType<typeof prior032>){
 it('upgrades populated schema032 with only an empty pin owner and its guards',()=>{
  const db=prior032();try{
   const before=rows(db);upgrade(db);
-  expect(rows(db).filter(table=>table.name!=='run_pins')).toEqual(before);
+  expect(rows(db).filter(table=>!['run_pins','attempt_targets'].includes(table.name))).toEqual(before);
   expect(db.prepare('SELECT count(*) n FROM run_pins').get()?.n).toBe(0);
   expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(33);
   expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
@@ -61,7 +61,7 @@ it('rolls a late name collision back to the exact populated predecessor',()=>{
 });
 /** The serving path also applies 034, whose latest-Run columns and revision Run counts are derived. */
 function retained(tables:ReturnType<typeof rows>){
- return tables.filter(table=>!['run_pins','suite_revision_run_counts'].includes(table.name)).map(table=>table.name==='suites'
+ return tables.filter(table=>!['run_pins','suite_revision_run_counts','attempt_targets'].includes(table.name)).map(table=>table.name==='suites'
   ?{...table,rows:table.rows.map(row=>Object.fromEntries(Object.entries(row).filter(([key])=>!key.startsWith('latest_'))))}:table);
 }
 it('opens a populated schema032 file through the serving migration path',()=>{

@@ -19,9 +19,12 @@ it('binds accepted enqueue to the exact revision/profile/budget/policy and origi
   const body = await load('create-run', 'CreateRunRequest'); const run = await load('run', 'Run');
   expect(await createApiClient({ baseUrl, fetch: reply(run, 202) }).createRun({ params, body }))
     .toEqual({ ok: true, value: run });
+  // Decision 036: the server computes CPU and memory, so a different budget is accepted.
+  const sized = { ...run, budget: { ...run.budget, cpuMillis: run.budget.cpuMillis + 1 } };
+  expect(await createApiClient({ baseUrl, fetch: reply(sized, 202) }).createRun({ params, body }))
+    .toEqual({ ok: true, value: sized });
   const mismatches: Run[] = [{ ...run, revisionId: otherId },
     { ...run, engine: { ...run.engine, profileId: 'different-profile' } },
-    { ...run, budget: { ...run.budget, cpuMillis: run.budget.cpuMillis + 1 } },
     { ...run, executionPolicy: { ...run.executionPolicy, preferIdle: true } },
     { ...run, executionPolicy: { ...run.executionPolicy, mode: 'isolated' } },
     { ...run, version: 2 }, { ...run, state: 'active' }];

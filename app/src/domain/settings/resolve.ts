@@ -13,6 +13,8 @@ import type {
 } from '@beetle/contracts/api';
 import { immutableSnapshot, requireRule, sameScope, sameUuid } from '../namespaces/index.js';
 import { budgetKeys } from './fields.js';
+import { resolveCapacity } from './capacity.js';
+import type { CapacityKey, OrganizationCapacity } from './capacity.js';
 import type { BudgetKey, SettingsRoot } from './fields.js';
 import {
   installationPaths,
@@ -204,7 +206,23 @@ export function resolveEffectiveSettings(input: {
       budget: effectiveBudget(values, resolved, profile),
     },
     retention: { ...retention, ...(inherited && { inherited: inherited.retention }) },
+    capacity: effectiveCapacity(values, layers, input.scope),
   });
+}
+
+function effectiveCapacity(
+  values: InstallationRecord['values'],
+  layers: readonly Layer[],
+  scope: SettingsScope,
+): NonNullable<EffectiveSettings['capacity']> {
+  const resolved = resolveCapacity(values, layers, scope.kind);
+  const parent = layers.length === 0 ? undefined : resolveCapacity(values, layers.slice(0, -1));
+  const leaf = (key: CapacityKey) => ({
+    ...resolved[key],
+    allowedRange: { minimum: 1, maximum: values.pool[key] },
+    ...(parent && { inherited: parent[key] }),
+  });
+  return { cpuMillis: leaf('cpuMillis'), memoryBytes: leaf('memoryBytes') };
 }
 
 export function resolveRunSettings(input: {
@@ -224,4 +242,10 @@ export function resolveRunSettings(input: {
   if (input.suiteRevision !== undefined) layers.push({ scope: 'suiteRevision', overrides: input.suiteRevision });
   if (input.run !== undefined) layers.push({ scope: 'run', overrides: input.run });
   return resolveDefaults({ ...input, layers });
+}
+
+/** The run's organisation cap (decision 036); validated like the settings view. */
+export function resolveRunCapacity(input: { scope: WorkspaceScope; chain: SettingsChain }): OrganizationCapacity {
+  const resolved = resolveCapacity(input.chain.installation.values, scopedLayers(input.scope, input.chain));
+  return { cpuMillis: resolved.cpuMillis.value, memoryBytes: resolved.memoryBytes.value };
 }

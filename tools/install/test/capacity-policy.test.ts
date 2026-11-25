@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { performance } from 'node:perf_hooks';
 import { createStarterRequest } from '../starter.js';
-import { planMemoryChange, planOutputPoolChange } from '../capacity/policy.js';
+import { planMemoryChange, planOutputPoolChange, planShareChange } from '../capacity/policy.js';
 import type { ProvisionContext } from '../types.js';
 import type { InstallationRecord } from '../../../app/src/domain/settings/index.js';
 const MiB = 1048576;
@@ -66,4 +66,26 @@ it.each([0,-1,64*MiB,128*MiB,2048*MiB,1.5,NaN,Infinity,Number.MAX_SAFE_INTEGER])
 it('refuses output increases that would consume the existing free-space reserve',()=>{
  const f=fixture();f.settings.values.pool.storageBytes=700*MiB;
  expect(()=>planOutputPoolChange(f.request,f.settings,512*MiB,f.context)).toThrow();
+});
+
+const daemon = { cpuMillis: 10_000, memoryBytes: 12_526_305_280 };
+it('grows the CPU and memory share to the measured daemon less the reserve, for the pool and every run', () => {
+ const f = fixture(); f.settings.values.retention = { mode: 'enabled', completedRunCount: 7 };
+ const before = structuredClone({ request: f.request, settings: f.settings });
+ const plan = planShareChange(f.request, f.settings, daemon, f.context);
+ // 10 CPUs less the 2100 shipped control reserve and 250 headroom, rounded down to 250.
+ const share = { cpuMillis: 7500, memoryBytes: 11200 * MiB };
+ expect(plan.request.installationValues).toEqual({ ...f.settings.values,
+  pool: { ...f.settings.values.pool, ...share }, perRunCeilings: { ...f.settings.values.perRunCeilings, ...share } });
+ expect(plan.request.agentPolicy).toEqual({ ...f.request.agentPolicy, pool: { ...f.request.agentPolicy.pool, ...share },
+  perRun: { ...f.request.agentPolicy.perRun, ...share } });
+ expect(plan.request.engine.manifest.minimumBudget).toMatchObject({ cpuMillis: 250, memoryBytes: 64 * MiB });
+ expect(plan.request.engine.catalogVersion).toBe(f.request.engine.catalogVersion + 1);
+ expect({ request: f.request, settings: f.settings }).toEqual(before);
+});
+it('keeps the larger installed control reserve and refuses a share that would not grow', () => {
+ const f = fixture(); f.request.agentPolicy.controlReserve.cpuMillis = 3000;
+ expect(planShareChange(f.request, f.settings, daemon, f.context).request.agentPolicy.pool.cpuMillis).toBe(6750);
+ for (const totals of [{ cpuMillis: 4000, memoryBytes: 1792 * MiB }, { cpuMillis: 2000, memoryBytes: daemon.memoryBytes }])
+  expect(() => planShareChange(fixture().request, fixture().settings, totals, f.context)).toThrow();
 });

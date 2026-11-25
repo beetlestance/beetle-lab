@@ -1,4 +1,4 @@
-import { capacityTarget } from './capacity/arguments.js';
+import { capacityTarget, resolveTarget } from './capacity/arguments.js';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -56,7 +56,10 @@ export async function runComposeCapacity(
     } finally {
       await files.close();
     }
-    result = await changeInstalledCapacity({ request, increase, operationId: argv[3]! }, context);
+    result = await changeInstalledCapacity(
+      { request, increase: await resolveTarget(increase, context), operationId: argv[3]! },
+      context,
+    );
     gate.matchInstallation(result.installationId);
     await gate.assertPin();
     success = true;

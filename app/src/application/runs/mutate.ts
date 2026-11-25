@@ -25,13 +25,9 @@ export async function enqueueRun(input: {
   const value = checkedRun(await input.store.execute(runSnapshot(expected)));
   const request = expected.request;
   requireRule(sameScope(value.scope, request.scope), 'not_found');
-  const budgetMatches = Object.entries(request.budget).every(
-    ([key, amount]) => value.budget[key as keyof Run['budget']] === amount,
-  );
   if (
     !sameUuid(value.revisionId, request.revisionId) ||
     value.engine.profileId !== request.engineProfile ||
-    !budgetMatches ||
     value.executionPolicy.mode !== request.executionPolicy.mode ||
     value.executionPolicy.preferIdle !== request.executionPolicy.preferIdle ||
     !initialReceipt(value) ||

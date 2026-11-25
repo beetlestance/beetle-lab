@@ -14,7 +14,7 @@ it('rejects wrong namespace/revision, budgets, profiles and unknown capacity wit
   const cases = [
     { body: { ...original, scope: foreign }, code: 'not_found' },
     { body: { ...original, revisionId: uuid(999) }, code: 'not_found' },
-    { body: { ...original, budget: { ...original.budget, cpuMillis: 1001 } }, code: 'invalid_value' },
+    { body: { ...original, budget: { ...original.budget, timeoutMs: 1001 } }, code: 'invalid_value' },
     { body: { ...original, engineProfile: 'unknown' }, code: 'invalid_value' },
     { body: { ...original, engineProfile: 'isolated' }, code: 'capacity_unavailable' },
   ];

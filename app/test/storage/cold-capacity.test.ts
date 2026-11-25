@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
 import { storageFixture, seed, settingsFixture, uuid } from './fixture.js';
-import { readColdSettings, applyColdMemoryChange, applyColdOutputPoolChange } from '../../src/adapters/outbound/sqlite/cold-inspection/index.js';
+import { readColdSettings, applyColdMemoryChange, applyColdOutputPoolChange, applyColdShareChange } from '../../src/adapters/outbound/sqlite/cold-inspection/index.js';
 const f = storageFixture();
 async function setup() {
   const path = f.path(); const metadata = await f.open(path); await seed(metadata); await f.close(metadata);
@@ -73,5 +73,22 @@ it.each([0,2000,10000])('rolls back invalid or non-increasing output capacity %s
   const change={expected:input.expected,outputBytes,operationId:uuid(95),ceilings:{...input.ceilings,pool:{...input.ceilings.pool,outputBytes:20000}}};
   expect(()=>applyColdOutputPoolChange(db,change)).toThrow();
   expect(readColdSettings(db,input.expected)).toEqual(input.expected);
+ }finally{db.close();}
+});
+it('sets the pool and per-run CPU and memory ceilings to the machine share once, refusing a smaller share',async()=>{
+ const {db,input}=await setup();
+ try{
+  const {pool}=input.expected.values;
+  const share={cpuMillis:pool.cpuMillis*2,memoryBytes:pool.memoryBytes*2};
+  const ceilings={...input.ceilings,pool:{...input.ceilings.pool,...share},perRun:{...input.ceilings.perRun,...share}};
+  const change={expected:input.expected,share,operationId:uuid(94),ceilings};
+  expect(applyColdShareChange(db,change)).toBe('changed');
+  const current=readColdSettings(db,input.expected);
+  expect(current.values).toEqual({...input.expected.values,pool:{...pool,...share},
+   perRunCeilings:{...input.expected.values.perRunCeilings,...share}});
+  expect(applyColdShareChange(db,change)).toBe('unchanged');
+  const smaller={...change,expected:current,share:{...share,cpuMillis:pool.cpuMillis-1},operationId:uuid(93)};
+  expect(()=>applyColdShareChange(db,smaller)).toThrow();
+  expect(readColdSettings(db,input.expected)).toEqual(current);
  }finally{db.close();}
 });

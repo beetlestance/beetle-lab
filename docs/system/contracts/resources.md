@@ -16,6 +16,7 @@ host capacity. Offline capacity changes are owned by `tools/install/capacity/`.
 | FIFO within a class; smaller jobs may bypass for 30 s, then the queue drains for the oldest feasible job | `agent/src/admission/` |
 | Timeout never sums across attempts; lowering a pool preserves retained debt and drains | `agent/src/admission/` |
 | Raising a default never raises an installation cap; each accepted run stores its effective budget | settings resolver, `agent/src/admission/` |
+| Run CPU and memory are computed at intake from the organisation cap (default: the pool), the execution policy and the suite's last three runs (decision 036) | `app/src/domain/settings/capacity.ts` |
 | `isolated` runs wait until nothing else is charged, then hold the whole pool across organisations until release; `parallel` runs never start beside a charged isolated run | `agent/src/admission/policy.ts` |
 | An idle or thermal preference may defer a new start (`idle_unknown`, `thermal_busy`, `thermal_unknown`) but never alters an active run; an unknown sensor never counts as idle or cool | `agent/src/admission/policy.ts` |
 
@@ -175,13 +176,13 @@ count, increment and merge sum is overflow-checked.
 
 ## Offline capacity change
 
-`tools/install/capacity/` grows per-run memory or the aggregate output pool on a stopped installation. Operator steps are in the guide.
+`tools/install/capacity/` grows per-run memory, the aggregate output pool or (`--share auto`, decision 036) the machine share on a stopped installation. Operator steps are in the guide.
 
 - `config/installation.json` stays immutable provisioning evidence; `config/configuration-state.json` (≤ 128 KiB, `contracts/src/installation-generation/`) is the sole mutable selector. Services must see it through the shared read-only `config` directory mount; a single-file bind keeps the replaced inode and serves a stale selector.
 - Both serving loaders require a `ready` selector, check unchanged baseline bytes and recheck the selector after taking their serving leases. Missing, malformed or `reconfiguring` selectors refuse serving.
 - The change requires both startup leases and a cold source: no queued, charged or active work, unacknowledged delivery, unfinished mutation or live runtime.
 - Order: publish a `reconfiguring` selector with operation UUID, expected settings, kind/amount and proposed generation; apply one settings CAS; close the metadata writer; publish `ready`. Generation digests bind kind and amount.
-- Grow-only: a request above the installed pool is refused. Memory changes keep the pool; output changes grow only aggregate output within the existing storage allocation and reserve. Completed Offers and baseline files are never rewritten.
+- Grow-only: a request above the installed pool is refused. Memory changes keep the pool; output changes grow only aggregate output within the existing storage allocation and reserve. A share change binds the measured Docker totals, sets pool and per-run CPU and memory to the share (refused below the current pool) and lowers the engine minimum to 250 m / 64 MiB. Completed Offers and baseline files are never rewritten.
 - Replay with the same UUID after completion is unchanged; an unfinished selector requires the same UUID, kind and amount and an identical derived generation.
 - A selector carrying an offline upgrade fence refuses every capacity change with `upgrade_blocked` until activation or rollback ([upgrade](upgrade.md)); an `origin` field ([origin change](origin-change.md)) is carried unchanged.
 
@@ -213,7 +214,7 @@ count, increment and merge sum is overflow-checked.
 | `agent/src/bootstrap/capacity-observation.ts` | `00e0adf781b6` |
 | `agent/src/timeout/` | `d08c24a94279` |
 | `agent/src/telemetry/` | `adae7a0b7973` |
-| `tools/install/capacity/` | `194ee990a5b7` |
+| `tools/install/capacity/` | `57bf03c68522` |
 | `agent/src/bootstrap/capacity-policy.ts` | `86020eda735b` |
 | `agent/src/journal/capacity-policy.ts` | `13a6e8a1e4de` |
 | `app/src/application/runtime-pool/` | `a2c346c14e75` |

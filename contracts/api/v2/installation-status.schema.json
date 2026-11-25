@@ -212,6 +212,8 @@
                 "storage_unavailable",
                 "ownership_unknown",
                 "isolated",
+                "same_target",
+                "organization_capacity",
                 "output_unavailable",
                 "disk_unavailable",
                 "retention_capacity",

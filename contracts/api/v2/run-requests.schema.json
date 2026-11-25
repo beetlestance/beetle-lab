@@ -19,6 +19,7 @@
           "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/EngineProfile"
         },
         "budget": {
+          "description": "Optional (decision 036). cpuMillis and memoryBytes are accepted for older clients and ignored: the backend computes them from the organisation's capacity, the execution policy and the suite's history. pids, timeoutMs and outputBytes still override the run defaults within the per-run ceilings.",
           "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Budget"
         },
         "executionPolicy": {
@@ -41,7 +42,6 @@
         "requestId",
         "revisionId",
         "engineProfile",
-        "budget",
         "executionPolicy"
       ],
       "additionalProperties": false

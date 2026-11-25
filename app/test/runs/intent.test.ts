@@ -16,10 +16,10 @@ it('keeps one logical digest across fresh allocations/time and canonical object 
   const original = operation(); const first = prepareRunCommand(original, digest);
   const changed = { ...original, id: '00000000-0000-4000-8000-000000000007',
     attemptId: '00000000-0000-4000-8000-000000000008', requestedAt: '2026-11-10T00:00:00.000Z',
-    request: { ...original.request, budget: Object.fromEntries(Object.entries(original.request.budget).reverse()) as typeof original.request.budget } };
+    request: { ...original.request, budget: Object.fromEntries(Object.entries(original.request.budget!).reverse()) as NonNullable<typeof original.request.budget> } };
   expect(prepareRunCommand(changed, digest).intentDigest).toBe(first.intentDigest);
-  original.request.budget.cpuMillis++;
-  expect(first.request.budget.cpuMillis).toBe(1000);
+  original.request.budget!.cpuMillis++;
+  expect(first.request.budget!.cpuMillis).toBe(1000);
   expect(Object.isFrozen(first.request.budget)).toBe(true);
   expect(first.id).toBe('00000000-0000-4000-8000-000000000005');
 });
@@ -29,7 +29,7 @@ it('binds every execution request choice without hashing transient allocation va
   expect(prepareRunCommand(changed, digest).intentDigest).not.toBe(first.intentDigest);
   changed.request = { ...original.request, revisionId: '00000000-0000-4000-8000-000000000099' };
   expect(prepareRunCommand(changed, digest).intentDigest).not.toBe(first.intentDigest);
-  changed.request = { ...original.request, budget: { ...original.request.budget, cpuMillis: 2000 } };
+  changed.request = { ...original.request, budget: { ...original.request.budget!, cpuMillis: 2000 } };
   expect(prepareRunCommand(changed, digest).intentDigest).not.toBe(first.intentDigest);
 });
 it('rejects invalid allocations/time and caller-supplied runtime payloads', () => {

@@ -1,4 +1,4 @@
-import { capacityFlags, capacityTarget } from './capacity/arguments.js';
+import { capacityFlags, capacityTarget, resolveTarget } from './capacity/arguments.js';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
@@ -60,9 +60,11 @@ export async function runCapacityCli(argv: readonly string[]): Promise<number> {
     };
     const admitted = capture(raw, context);
     const flag = capacityFlags.find((value) => Object.hasOwn(args, value))!;
+    const docker = { ...context, docker: new UnixDockerTransport(args['--docker-socket'] ?? admitted.request.dockerSocket) };
+    const increase = await resolveTarget(capacityTarget(flag, args[flag]), docker);
     const result = await changeInstalledCapacity(
-      { request: admitted.request, operationId: args['--operation-id']!, increase: capacityTarget(flag, args[flag]) },
-      { ...context, docker: new UnixDockerTransport(args['--docker-socket'] ?? admitted.request.dockerSocket) },
+      { request: admitted.request, operationId: args['--operation-id']!, increase },
+      docker,
     );
     process.stdout.write(JSON.stringify(result) + '\n');
     return 0;

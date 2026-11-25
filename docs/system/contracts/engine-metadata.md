@@ -26,7 +26,7 @@ installed selector, not a persisted record of a historical run's engine version.
 
 | Code | Reviewed |
 | --- | --- |
-| `contracts/api/v2/installation-status.schema.json` | `b76d1055a039` |
+| `contracts/api/v2/installation-status.schema.json` | `ed21b811aa4d` |
 | `app/src/ports/installation-status.ts` | `5efaeab47126` |
 | `app/src/adapters/outbound/capacity/status.ts` | `adeb5d6f92af` |
 | `app/src/application/installation-status/` | `4bc229b92f6b` |

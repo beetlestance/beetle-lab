@@ -42,11 +42,29 @@
       },
       "additionalProperties": false
     },
+    "CapacityOverrides": {
+      "description": "Organisation scope only (decision 036): the CPU and memory its runs may use together. Omitted leaves inherit the installation pool; a workspace may not set it.",
+      "type": "object",
+      "properties": {
+        "cpuMillis": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/common#/$defs/budget/properties/cpuMillis" },
+        "memoryBytes": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/common#/$defs/budget/properties/memoryBytes" }
+      },
+      "additionalProperties": false
+    },
+    "CapacityOverridePatch": {
+      "type": "object", "minProperties": 1,
+      "properties": {
+        "cpuMillis": { "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/CapacityOverrides/properties/cpuMillis" }, { "type": "null" }] },
+        "memoryBytes": { "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/CapacityOverrides/properties/memoryBytes" }, { "type": "null" }] }
+      },
+      "additionalProperties": false
+    },
     "ScopedOverrides": {
       "type": "object",
       "properties": {
         "runDefaults": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/RunDefaultOverrides" },
-        "retention": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/RetentionPolicy" }
+        "retention": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/RetentionPolicy" },
+        "capacity": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/CapacityOverrides" }
       },
       "additionalProperties": false
     },
@@ -55,7 +73,8 @@
       "type": "object", "minProperties": 1,
       "properties": {
         "runDefaults": { "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/RunDefaultOverridePatch" }, { "type": "null" }] },
-        "retention": { "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/RetentionPolicy" }, { "type": "null" }] }
+        "retention": { "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/RetentionPolicy" }, { "type": "null" }] },
+        "capacity": { "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/CapacityOverridePatch" }, { "type": "null" }] }
       },
       "additionalProperties": false
     },

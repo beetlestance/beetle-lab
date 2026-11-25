@@ -57,6 +57,8 @@ const capacityReasons: Record<NonNullable<RunQueueStatus['capacityBlockReason']>
   storage_unavailable: 'Waiting for enough storage capacity.',
   ownership_unknown: 'Dispatch is paused until existing execution ownership is reconciled.',
   isolated: 'Waiting for isolated execution.',
+  organization_capacity: "Waiting for this organisation's other runs to free CPU or memory within its cap.",
+  same_target: 'Waiting for another run against the same target to finish, so the two do not skew each other.',
   output_unavailable:
     'Waiting for output space on the agent. Results it still holds fill the output pool; remove old runs or raise the pool.',
   disk_unavailable: 'Waiting for enough free disk on the agent host.',

@@ -28,6 +28,8 @@ export type DispatchBlockReason =
   | 'storage_unavailable'
   | 'isolated'
   | 'isolated_predecessor'
+  | 'organization_capacity'
+  | 'same_target'
   | 'not_queued'
   | 'untracked_intent'
   | 'ownership_unknown';

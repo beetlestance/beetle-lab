@@ -26,7 +26,7 @@ export class HistoricalRuns {
     const scope = normalizedScope(command.request.scope); this.suites.workspace(scope);
     const revision = this.suites.getRevision({ scope, id: command.request.revisionId }, 'omit');
     checkRevisionPins(this.db,revision);
-    const resolved = this.settings.resolveRun(scope, { engineProfile: command.request.engineProfile, budget: command.request.budget });
+    const resolved = this.settings.resolveRun(scope, { engineProfile: command.request.engineProfile, ...(command.request.budget === undefined ? {} : { budget: command.request.budget }) });
     const profile = this.config.profiles.find(pin => pin.engine.profileId === resolved.defaults.engineProfile);
     requireRule(profile !== undefined, 'capacity_unavailable');
     requireRule(profile.engine.id === revision.engineId && profile.engine.configVersion === revision.configVersion);

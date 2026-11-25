@@ -1,32 +1,47 @@
 import { createK6ConfigSchema } from '@beetle/contracts/engine-config/k6';
 import type { ProvisionRequest } from '../types.js';
 import { digest } from '../src/capture.js';
+import { machineShare, SHARE_STEP } from '../capacity/share.js';
+import type { DaemonTotals } from '../capacity/share.js';
 
 const MiB = 1_048_576;
-/** Shipped editable policy, never a claim about observed machine capacity. */
-export function starterPolicy(): Pick<ProvisionRequest, 'installationValues' | 'agentPolicy' | 'engine'> {
+const reserve = { cpuMillis: 250, memoryBytes: 128 * MiB, pids: 16, outputBytes: 0, stagingBytes: 0 };
+const controlReserve = { cpuMillis: 2100, memoryBytes: 576 * MiB, pids: 160, outputBytes: 0, stagingBytes: 0 };
+const starterShare = { cpuMillis: 2000, memoryBytes: 1024 * MiB };
+
+/**
+ * Shipped editable policy. With measured Docker totals (decision 036) the CPU and memory
+ * pool and per-run ceilings become the machine share, never less than the shipped share.
+ */
+export function starterPolicy(
+  daemon?: DaemonTotals,
+): Pick<ProvisionRequest, 'installationValues' | 'agentPolicy' | 'engine'> {
+  const measured = daemon ? machineShare(daemon, { controlReserve, headroom: reserve }) : null;
+  const share = {
+    cpuMillis: Math.max(starterShare.cpuMillis, measured?.cpuMillis ?? 0),
+    memoryBytes: Math.max(starterShare.memoryBytes, measured?.memoryBytes ?? 0),
+  };
   const budget = { cpuMillis: 1000, memoryBytes: 512 * MiB, pids: 128, timeoutMs: 300_000, outputBytes: 64 * MiB };
-  const reserve = { cpuMillis: 250, memoryBytes: 128 * MiB, pids: 16, outputBytes: 0, stagingBytes: 0 };
+  const ceilings = measured ? { ...budget, ...share } : { ...budget };
   return {
     installationValues: {
       pool: {
-        cpuMillis: 2000,
-        memoryBytes: 1024 * MiB,
+        ...share,
         pids: 256,
         outputBytes: 128 * MiB,
         concurrency: 2,
         storageBytes: 2048 * MiB,
         freeSpaceReserveBytes: 256 * MiB,
       },
-      perRunCeilings: { ...budget },
+      perRunCeilings: ceilings,
       supportedProfiles: ['k6-local'],
       runDefaults: { engineProfile: 'k6-local', budget: { ...budget } },
       retention: { mode: 'manual' },
     },
     agentPolicy: {
-      pool: { cpuMillis: 2000, memoryBytes: 1024 * MiB, pids: 256, outputBytes: 128 * MiB, stagingBytes: 128 * MiB },
-      perRun: { cpuMillis: 1000, memoryBytes: 512 * MiB, pids: 128, outputBytes: 64 * MiB, stagingBytes: 64 * MiB },
-      controlReserve: { cpuMillis: 2100, memoryBytes: 576 * MiB, pids: 160, outputBytes: 0, stagingBytes: 0 },
+      pool: { ...share, pids: 256, outputBytes: 128 * MiB, stagingBytes: 128 * MiB },
+      perRun: { cpuMillis: ceilings.cpuMillis, memoryBytes: ceilings.memoryBytes, pids: 128, outputBytes: 64 * MiB, stagingBytes: 64 * MiB },
+      controlReserve: { ...controlReserve },
       headroom: { ...reserve },
       maxConcurrent: 2,
       maxTimeoutMs: 300_000,
@@ -52,7 +67,7 @@ export function starterPolicy(): Pick<ProvisionRequest, 'installationValues' | '
         capabilities: ['http'],
         supportedControls: ['cpu', 'memory', 'pids', 'timeout', 'output'],
         defaultBudget: { ...budget },
-        minimumBudget: { ...budget, timeoutMs: 1, outputBytes: 1 },
+        minimumBudget: { ...budget, ...SHARE_STEP, timeoutMs: 1, outputBytes: 1 },
         backends: ['docker'],
         network: { required: true, profile: 'target-egress' },
         phases: (['validate', 'prepare', 'execute', 'collect', 'seal'] as const).map((phase) => ({

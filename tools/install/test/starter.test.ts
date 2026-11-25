@@ -39,7 +39,7 @@ it('ships the actual schema and explicit nonexecutable image template', () => {
     schemas: { config: createK6ConfigSchema(digest).schemaId, result: 'https://beetle-lab.dev/contracts/runner/v1/engine-result' },
     capabilities: ['http'], supportedControls: ['cpu', 'memory', 'pids', 'timeout', 'output'],
     defaultBudget: r.installationValues.runDefaults.budget,
-    minimumBudget: { cpuMillis: 1000, memoryBytes: 536870912, pids: 128, timeoutMs: 1, outputBytes: 1 },
+    minimumBudget: { cpuMillis: 250, memoryBytes: 67108864, pids: 128, timeoutMs: 1, outputBytes: 1 },
     backends: ['docker'], network: { required: true, profile: 'target-egress' },
     entrypoint: { executable: 'node', arguments: ['/beetle/bootstrap/main.js'] },
     phases: [
