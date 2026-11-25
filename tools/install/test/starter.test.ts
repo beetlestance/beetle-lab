@@ -39,7 +39,7 @@ it('ships the actual schema and explicit nonexecutable image template', () => {
     schemas: { config: createK6ConfigSchema(digest).schemaId, result: 'https://beetle-lab.dev/contracts/runner/v1/engine-result' },
     capabilities: ['http'], supportedControls: ['cpu', 'memory', 'pids', 'timeout', 'output'],
     defaultBudget: r.installationValues.runDefaults.budget,
-    minimumBudget: { cpuMillis: 250, memoryBytes: 67108864, pids: 128, timeoutMs: 1, outputBytes: 1 },
+    minimumBudget: { cpuMillis: 1000, memoryBytes: 536870912, pids: 128, timeoutMs: 1, outputBytes: 1 },
     backends: ['docker'], network: { required: true, profile: 'target-egress' },
     entrypoint: { executable: 'node', arguments: ['/beetle/bootstrap/main.js'] },
     phases: [
@@ -104,4 +104,13 @@ it('rejects missing fields, nonobjects, accessors, cycles and non-JSON values wi
     expect(() => createStarterRequest(value as StarterOptions)).toThrow(expect.objectContaining({ code: 'invalid_input' }));
   }
   expect(invoked).toBe(false);
+});
+it('sizes a fresh install from measured Docker totals and lowers only that engine minimum', () => {
+  const r = createStarterRequest(options, { cpuMillis: 10000, memoryBytes: 12526305280 });
+  const share = { cpuMillis: 7500, memoryBytes: 11200 * 1048576 };
+  expect(r.installationValues.pool).toMatchObject(share);
+  expect(r.installationValues.perRunCeilings).toMatchObject(share);
+  expect(r.agentPolicy.perRun).toMatchObject(share);
+  expect(r.engine.manifest.minimumBudget).toMatchObject({ cpuMillis: 250, memoryBytes: 67108864 });
+  expect(createStarterRequest(options).engine.manifest.minimumBudget).toMatchObject({ cpuMillis: 1000, memoryBytes: 536870912 });
 });

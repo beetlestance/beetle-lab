@@ -67,7 +67,8 @@ export function starterPolicy(
         capabilities: ['http'],
         supportedControls: ['cpu', 'memory', 'pids', 'timeout', 'output'],
         defaultBudget: { ...budget },
-        minimumBudget: { ...budget, ...SHARE_STEP, timeoutMs: 1, outputBytes: 1 },
+        // An existing installation's request must reproduce its recorded minimum; `--share auto` lowers it.
+        minimumBudget: { ...budget, ...(measured ? SHARE_STEP : {}), timeoutMs: 1, outputBytes: 1 },
         backends: ['docker'],
         network: { required: true, profile: 'target-egress' },
         phases: (['validate', 'prepare', 'execute', 'collect', 'seal'] as const).map((phase) => ({

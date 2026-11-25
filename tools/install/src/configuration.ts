@@ -127,20 +127,20 @@ export function generationRequest(
   const installation = captureInstallationRecord(
     selectInstalledConfiguration(receipt, 'installation.json', baseline.installation, digest),
   );
-  const version = (id: string) => {
-    const engine = agent.catalog.engines.find((engine) => engine.validation.profileId === id);
-    requireInput(engine !== undefined);
-    return engine.validation.catalogVersion;
+  // A committed generation owns the catalog version and, after `--share auto`, the engine minimum.
+  const installed = <T extends ProvisionRequest['engine']>(engine: T): T => {
+    const found = agent.catalog.engines.find((item) => item.validation.profileId === engine.profileId);
+    requireInput(found !== undefined);
+    const minimumBudget = { ...engine.manifest.minimumBudget, ...found.manifest.minimumBudget };
+    return { ...engine, catalogVersion: found.validation.catalogVersion, manifest: { ...engine.manifest, minimumBudget } };
   };
   return capture(
     {
       ...c.request,
       installationValues: installation.values,
       agentPolicy: agent.configuration,
-      engine: { ...c.request.engine, catalogVersion: version(c.request.engine.profileId) },
-      ...(c.request.exportEngine
-        ? { exportEngine: { ...c.request.exportEngine, catalogVersion: version(c.request.exportEngine.profileId) } }
-        : {}),
+      engine: installed(c.request.engine),
+      ...(c.request.exportEngine ? { exportEngine: installed(c.request.exportEngine) } : {}),
     },
     c.context,
   ).request;
