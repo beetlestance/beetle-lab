@@ -102,11 +102,11 @@ What to change, and the rules the schema and compiler enforce:
 2. `createSuiteRevision` with `scope`, `requestId`, `expectedVersion` (the suite's
    `version`), `"engineId": "k6"`, `"configVersion": 1` and `config`. A 4xx here
    names what is wrong with the config: fix that and save again.
-3. Size the budget (next section), then `createRun` with `scope`, `requestId`,
+3. Size the limits (next section), then `createRun` with `scope`, `requestId`,
    `revisionId`, `engineProfile` (one your settings allow; new installations have
-   `k6-local`), `budget` (`cpuMillis`, `memoryBytes`, `pids`, `timeoutMs`,
-   `outputBytes`) and `executionPolicy` (`{"mode": "parallel", "preferIdle": false}`;
-   `isolated` reserves the whole pool).
+   `k6-local`), optional `budget` (all five keys; `cpuMillis` and `memoryBytes`
+   are ignored) and `executionPolicy` (`{"mode": "parallel", "preferIdle": false}`;
+   `isolated` takes the whole organisation capacity).
 4. Poll `getRun` at least 250 ms apart, up to the user's deadline or 100 reads.
    While `state` is `queued`, read `getRunQueue` and report its `waiting` and
    `capacityBlockReason` rather than just "queued".
@@ -135,14 +135,13 @@ at the top of the ramp, or the limit found is k6's, not the service's.
 run executed. Poll `getExport`, download the script and check its SHA-256. Exports send
 no traffic. No profile means none here; do not run k6 yourself instead.
 
-## Size budgets to the target, then check the pool
+## Size limits to the target, then check the pool
 
-Size each budget from what the test needs, not from what is free: `timeoutMs` above
-the plan's duration plus grace periods, `outputBytes` for its metrics and logs.
-k6 needs CPU too: plan about one CPU per 50 to 80 requests a second when assertions
-parse JSON bodies. Set `maxVUs` near rate × expected iteration seconds × 2: every VU
-costs memory, and spare VUs on a slow run end in `memory_limit`. `getWorkspaceSettings`
-shows the per-run ceilings; if the test needs more, ask the user to raise them rather
+Beetle sizes CPU and memory from the suite's last three runs (else the whole
+organisation capacity) and never runs two runs against one target at once. Set
+`timeoutMs` above the plan's duration plus grace, `outputBytes` for metrics and logs. Set `maxVUs` near rate × expected iteration seconds × 2: every VU
+costs memory, and spare VUs on a slow run end in `memory_limit`. If k6 needs more CPU
+or memory than the organisation capacity, ask the user to raise it in Settings rather
 than run a starved test. Before `createRun`, read `getInstallationStatus` (pool limits
 and use) and `getWorkspaceRetentionStatus`. Kept results stay charged to the output
 pool, so it can be full with nothing running. Never shrink `outputBytes` to fit: the
@@ -158,13 +157,14 @@ pool-sized tests one at a time.
 | `inconclusive` | Not enough evidence to judge, or `ramp-until` reached `maxRate` | Say why; for a ramp raise `maxRate` |
 | `reason: invalid_config` | The engine rejected the saved config | Fix it and save a new revision |
 | `output_limit` | The run wrote more than `outputBytes` | Raise `outputBytes`, or free retained output first |
-| `memory_limit`, `timeout` | The budget was too small for the plan | Raise `memoryBytes` or `timeoutMs` |
+| `memory_limit` | k6 outgrew the memory Beetle sized; the next run uses the whole capacity | Lower `maxVUs`, or ask for more organisation capacity |
+| `timeout` | The time limit was too short for the plan | Raise `timeoutMs` |
 | `budget_unavailable` | The budget does not fit settings or the pool | Read settings and installation status |
 | `clock_integrity` | The host clock jumped, so timing cannot be trusted | Run again; report it if it repeats |
 | `artifact_incomplete`, `execution_lost` | Results are partial | Keep the partial figures marked as partial |
 | Queue `output_unavailable` | Waiting for output space in the pool | See the budget section; do not shrink the run |
 | `dropped_iterations` above 0 | Too few VUs, or k6 short of CPU: a test problem, not a service one | Check CPU (below), then raise `preAllocatedVUs` |
-| k6 short of CPU | `listRunEvents` `resource.summary` `cpuMillis` grew at 90%+ of the budget for most of the load; latency is overstated | Report it as a test problem; rerun with more CPU or a lower rate |
+| k6 short of CPU | `listRunEvents` `resource.summary` `cpuMillis` grew at 90%+ of the budget for most of the load; latency is overstated | Report it as a test problem; rerun with a lower rate, or ask for more organisation capacity |
 | Required check failures with 2xx responses | The service answered, but with the wrong body or headers | Check the assertion and the response |
 | `http_req_failed` above 0 | Requests k6 counted as failed: transport errors or error statuses | Report them by endpoint |
 

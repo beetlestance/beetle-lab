@@ -17,14 +17,16 @@ const byteUnits = [
   { unit: 'KB', scale: 1000 },
 ] as const;
 export type FriendlyKey = keyof Budget;
-export const friendly: readonly { key: FriendlyKey; label: string; unit: string; scale: number }[] = [
+const allFields: readonly { key: FriendlyKey; label: string; unit: string; scale: number }[] = [
   { key: 'cpuMillis', label: 'CPUs', unit: '', scale: 1000 },
   { key: 'memoryBytes', label: 'Memory', unit: 'GB', scale: GB },
   { key: 'pids', label: 'Processes', unit: '', scale: 1 },
   { key: 'outputBytes', label: 'Output', unit: 'GB', scale: GB },
   { key: 'timeoutMs', label: 'Time limit', unit: 'min', scale: 60_000 },
 ];
-const fieldOf = (key: FriendlyKey) => friendly.find((field) => field.key === key)!;
+/** Decision 036: CPU and memory are sized by Beetle, so a run only changes these limits. */
+export const friendly = allFields.filter((field) => field.key !== 'cpuMillis' && field.key !== 'memoryBytes');
+const fieldOf = (key: FriendlyKey) => allFields.find((field) => field.key === key)!;
 const trim = (value: number) => (Math.round(value * 100) / 100).toLocaleString('en-US');
 /** The unit a value is shown in: for bytes, the largest unit it is whole in. */
 function unitOf(key: FriendlyKey, value: number): { unit: string; scale: number } {
@@ -96,16 +98,11 @@ export function bytes(value: number): string {
   return value >= 1000 ? `${trim(value / 1000)} KB` : `${value} bytes`;
 }
 export function budgetSentence(budget: Record<FriendlyKey, number>): string {
-  const cpus = budget.cpuMillis / 1000;
-  return [
-    `${trim(cpus)} ${cpus === 1 ? 'CPU' : 'CPUs'}`,
-    bytes(budget.memoryBytes),
-    `${budget.pids.toLocaleString('en-US')} processes`,
-    `${bytes(budget.outputBytes)} output`,
-  ].join(', ');
+  return [`${budget.pids.toLocaleString('en-US')} processes`, `${bytes(budget.outputBytes)} output`].join(', ');
 }
 export function sourceText(settings: WorkspaceSettings, workspaceName: string): string {
-  const leaves = Object.values(settings.effective.runDefaults.budget);
+  const all = settings.effective.runDefaults.budget;
+  const leaves = friendly.map((field) => all[field.key]);
   const kinds = new Set(leaves.map((leaf) => leaf.source.kind));
   if (kinds.size !== 1) return 'from workspace, organization and installation settings';
   const kind = [...kinds][0];

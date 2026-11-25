@@ -3,13 +3,13 @@ import type { SettingsData } from './intents.js';
 import type { Draft, RowFacts } from './model.js';
 import type { RowLimit } from './limits.js';
 import { rowLimit } from './limits.js';
-import { budgetRows, installationRows, parseRow, profileRow, retentionRow } from './model.js';
+import { budgetRows, capacityRows, installationRows, parseRow, profileRow, retentionRow } from './model.js';
 
 export type Installation = Extract<SettingsData, { values: unknown }>;
 
 /** Every editable row for a settings record, keyed by row id. */
 export function allRows(data: SettingsData): Map<string, RowFacts> {
-  const rows = [...budgetRows(data), profileRow(data), retentionRow(data)];
+  const rows = [...capacityRows(data), ...budgetRows(data), profileRow(data), retentionRow(data)];
   if ('values' in data) {
     const extra = installationRows(data);
     rows.push(extra.admin, ...extra.pool, ...extra.ceilings);
@@ -70,8 +70,10 @@ function scopedPatch(leaves: Record<string, unknown>): ScopedOverridePatch {
     ...('engineProfile' in leaves ? { engineProfile: leaves.engineProfile as string | null } : {}),
     ...(budget ? { budget } : {}),
   };
+  const capacity = pick(leaves, 'capacity');
   return {
     ...(Object.keys(runDefaults).length > 0 ? { runDefaults } : {}),
+    ...(capacity ? { capacity } : {}),
     ...('retention.ageDays' in leaves
       ? { retention: leaves['retention.ageDays'] as ScopedOverridePatch['retention'] }
       : {}),

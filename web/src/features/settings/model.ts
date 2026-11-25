@@ -2,10 +2,12 @@ import type { Budget, RetentionPolicy, SettingsScope } from '@beetle/contracts/a
 import type { SettingsData } from './intents.js';
 import type { Leaves } from './limits.js';
 import { rowLimit } from './limits.js';
-import type { NumericCopy, Unit } from './units.js';
+import type { CapacityKey, NumericCopy, Unit } from './units.js';
 import {
   budgetCopy,
   budgetOrder,
+  capacityCopy,
+  capacityOrder,
   ceilingCopy,
   displayUnit,
   fromUnit,
@@ -85,9 +87,18 @@ function numeric(id: string, copy: NumericCopy, leaf: NumericLeaf, data: Setting
   return { id, ...copy, unit, text: toUnit(leaf.value, unit), ...where, canInherit: scoped && where.setHere };
 }
 
+/** Decision 036: CPU and memory are computed per run, so only the other limits are rows. */
+export const limitOrder = budgetOrder.filter((key) => key !== 'cpuMillis' && key !== 'memoryBytes');
 export function budgetRows(data: SettingsData): RowFacts[] {
   const leaves = data.effective.runDefaults.budget;
-  return budgetOrder.map((key) => numeric(`budget.${key}`, budgetCopy[key], leaves[key], data));
+  return limitOrder.map((key) => numeric(`budget.${key}`, budgetCopy[key], leaves[key], data));
+}
+
+/** The organization's CPU and memory cap; it defaults to the installation's shared pool. */
+export function capacityRows(data: SettingsData): RowFacts[] {
+  const leaves = data.effective.capacity;
+  if (data.scope.kind !== 'organization' || !leaves) return [];
+  return capacityOrder.map((key) => numeric(`capacity.${key}`, capacityCopy[key], leaves[key], data));
 }
 
 export function profileRow(data: SettingsData): RowFacts {
@@ -144,7 +155,7 @@ export function retentionRow(data: SettingsData): RowFacts {
 export function installationRows(data: Extract<SettingsData, { values: unknown }>) {
   const here = { origin: 'Set here', setHere: true, canInherit: false };
   const pool = poolOrder.map((key) => fixedRow(`pool.${key}`, poolCopy[key], data.values.pool[key], here));
-  const ceilings = budgetOrder.map((key) =>
+  const ceilings = limitOrder.map((key) =>
     fixedRow(`ceiling.${key}`, ceilingCopy[key], data.values.perRunCeilings[key], here),
   );
   const admin: RowFacts = {
@@ -175,6 +186,10 @@ function numericRange(data: SettingsData, id: string): [number, number] {
   const [group, key] = id.split('.') as [string, string];
   if (group === 'budget') {
     const range = data.effective.runDefaults.budget[key as keyof Budget].allowedRange;
+    return [range.minimum, range.maximum];
+  }
+  if (group === 'capacity' && data.effective.capacity) {
+    const range = data.effective.capacity[key as CapacityKey].allowedRange;
     return [range.minimum, range.maximum];
   }
   if (group === 'retention') return [1, 365_000];

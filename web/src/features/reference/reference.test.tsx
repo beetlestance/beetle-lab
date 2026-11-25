@@ -12,7 +12,7 @@ it('opens the shell reference without API calls and selects the generated exact 
  expect(screen.getByText(/2 of 2 matching operations/)).toBeVisible();
  fireEvent.click(screen.getByRole('button',{name:'Inspect createRun'}));
  const request=screen.getByRole('region',{name:'Request body schema'});const schema=JSON.parse(request.textContent!) as {required:string[];properties:Record<string,unknown>};
- expect(schema.required).toEqual(expect.arrayContaining(['scope','requestId','revisionId','budget']));expect(schema.properties).toHaveProperty('engineProfile');
+ expect(schema.required).toEqual(expect.arrayContaining(['scope','requestId','revisionId']));expect(schema.properties).toHaveProperty('engineProfile');
  expect(screen.getByRole('link',{name:'Download agent instructions'})).toHaveAttribute('href',referenceDownloads.skill);
  expect(screen.getByRole('link',{name:'Download schema catalogue'})).toHaveAttribute('download','public-api.json');expect(api.records).toEqual([]);
 });

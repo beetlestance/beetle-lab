@@ -106,7 +106,7 @@ describe('budget and time copy', () => {
     expect(fromFriendly('pids', 'abc')).toBe('abc');
     expect(limitText(1_800_000)).toBe('30-minute');
     expect(budgetSentence({ cpuMillis: 2000, memoryBytes: 4_000_000_000, pids: 512, outputBytes: 2_000_000_000, timeoutMs: 1 })).toBe(
-      '2 CPUs, 4 GB, 512 processes, 2 GB output',
+      '512 processes, 2 GB output',
     );
   });
   it('keeps binary budgets exact: 512 MiB shows and submits unchanged under a 512 MiB ceiling', () => {
@@ -118,7 +118,7 @@ describe('budget and time copy', () => {
     expect(budgetError('memoryBytes', '512 MiB', { minimum: 1, maximum: mib512 })).toBeNull();
     expect(budgetError('memoryBytes', '1 GiB', { minimum: 1, maximum: mib512 })).toBe('Over budget: the limit is 512 MiB.');
     expect(budgetSentence({ cpuMillis: 1000, memoryBytes: mib512, pids: 512, outputBytes: 1_073_741_824, timeoutMs: 1 })).toBe(
-      '1 CPU, 512 MiB, 512 processes, 1 GiB output',
+      '512 processes, 1 GiB output',
     );
   });
   it('says Today and Yesterday relative to now', () => {

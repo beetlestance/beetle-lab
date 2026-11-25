@@ -6,7 +6,8 @@ organization or workspace scope and the required ApiClient.
 Workspace scope renders inside the workspace frame (hidden h2, one-line intro, no level tabs); installation and
 organization render inside SettingsFrame (Frame.tsx: h1, description, ScopeTabs stay mounted
 while the level or `?view` below dissolves). The chooser picks an organization only.
-Rows (`model.ts`) show each value in a display unit (`units.ts`: min, GB, CPUs; exact
+Decision 036: no CPU or memory budget or ceiling rows; an organization shows its `capacity`
+CPU and memory rows (inherit allowed, maximum the shared pool). Rows (`model.ts`) show each value in a display unit (`units.ts`: min, GB, CPUs; exact
 BigInt conversion, never truncated) with where it comes from: "Set here",
 "Inherited from …". Scoped levels offer Inherit instead (explicit null) for values set
 there, showing the leaf's `inherited` value ("If inherited: 0.5 GB from installation";

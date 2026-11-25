@@ -16,6 +16,10 @@ export function settings(scope: SettingsScope = { kind: 'installation' }, versio
       },
     },
     retention: { value: { mode: 'manual' }, source },
+    capacity: {
+      cpuMillis: { value: 1000, source, allowedRange: { minimum: 1, maximum: 2000 } },
+      memoryBytes: { value: 4096, source, allowedRange: { minimum: 1, maximum: 4096 } },
+    },
   };
   const base = { id: ids.request, version, schemaVersion: 2 as const, effective };
   return scope.kind === 'installation'

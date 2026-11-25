@@ -18,7 +18,7 @@ import { Upgrade } from '../upgrade/index.js';
 import { settingsRead } from './intents.js';
 import type { SettingsData } from './intents.js';
 import type { DraftValue, RowFacts } from './model.js';
-import { budgetRows, installationRows, profileRow, retentionRow } from './model.js';
+import { budgetRows, capacityRows, installationRows, profileRow, retentionRow } from './model.js';
 import { conflictLines, useLatestSettings } from './conflict.js';
 import { allRows, buildPatch } from './patch.js';
 import { refusalSummary, refusedRows, refusedRowText } from './refusal.js';
@@ -249,7 +249,7 @@ function LimitRows({
   return (
     <ul className="setting-rows" aria-label={`Settings for ${name}`}>
       {'values' in data && <SettingRow {...rowProps(installationRows(data).admin)} />}
-      {budgetRows(data).map((row) => (
+      {[...capacityRows(data), ...budgetRows(data)].map((row) => (
         <SettingRow key={row.id} {...rowProps(row)} />
       ))}
       <SettingRow {...rowProps(profileRow(data))} />

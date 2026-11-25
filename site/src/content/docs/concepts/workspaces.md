@@ -88,20 +88,29 @@ inherited from the level above.
 | Setting | Installation | Organisation | Workspace |
 | --- | --- | --- | --- |
 | Execution pool and output space | Set | No | No |
-| Per-run ceilings | Set | No | No |
+| CPU and memory capacity | The pool | Override (lower only) | No |
+| Per-run ceilings: processes, time limit, output | Set | No | No |
 | Supported engine profiles | Set | No | No |
 | Default engine profile | Set | Override | Override |
-| Default run budget: CPU, memory, processes, time limit, output | Set | Override | Override |
+| Default run limits: processes, time limit, output | Set | Override | Override |
 | Retention policy | Set | Override | Override |
 
+Nobody sets CPU or memory for a workspace, suite or run. An organisation's runs
+share its capacity, which starts equal to the installation's pool. Beetle sizes
+each run when it accepts it: an isolated run gets the whole organisation
+capacity; a parallel run gets 1.5 times the highest memory and 1.25 times the
+highest CPU its suite used in its last three runs, or the whole capacity when
+there is no usable history. Two runs against the same target never run at once.
+
 The most specific value wins: a workspace override beats the organisation's,
-which beats the installation's. Each budget value is overridden on its own, so a
-workspace can change the memory budget and still inherit the time limit.
+which beats the installation's. Each limit is overridden on its own, so a
+workspace can change the output limit and still inherit the time limit.
 Retention is one policy and is replaced as a whole.
 
 Overrides cannot escape the installation's limits:
 
-- Every budget value must lie between 1 and the installation's per-run ceiling.
+- Organisation capacity must lie between 1 and the installation's pool.
+- Every run limit must lie between 1 and the installation's per-run ceiling.
 - The engine profile must be one the installation supports.
 - A value out of range is refused. Nothing is silently clamped.
 
@@ -112,8 +121,8 @@ keeps the values it started with.
 
 ### When settings apply
 
-A suite revision and a single run can also set their own budget, within the same
-ceilings. The final values are fixed when the run is accepted. Changing settings
+A suite revision and a single run can also set their own processes, time limit
+and output, within the same ceilings; CPU and memory they send are ignored. The final values are fixed when the run is accepted. Changing settings
 later never alters a run that is already queued or finished.
 
 ## Deleting

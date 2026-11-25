@@ -73,7 +73,7 @@ export function BudgetFacts({
     <dl className="start-run-facts">
       <dt>Length</dt>
       <dd>{lengthText(total, limitMs)}</dd>
-      <dt>Budget</dt>
+      <dt>Limits</dt>
       <dd>
         {changing ? (
           'Set for this run only. Settings stay as they are.'
@@ -86,6 +86,8 @@ export function BudgetFacts({
           </>
         )}
       </dd>
+      <dt>CPU and memory</dt>
+      <dd>Sized by Beetle from this suite’s recent runs, within the organization’s capacity.</dd>
       <dt>Target</dt>
       <dd className="number">{target ?? 'Unknown'}</dd>
     </dl>

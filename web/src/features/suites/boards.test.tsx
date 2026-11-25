@@ -259,40 +259,39 @@ describe('Suite / Overview and Start run', () => {
     mount(fixture.client, suitePath, { readOnly: true, restoredBackup: null });
     expect(await screen.findByRole('button', { name: 'Write the first revision' })).toBeDisabled();
   });
-  it('starts a run alone with a budget changed for this run only', async () => {
+  it('starts a run alone with a limit changed for this run only', async () => {
     const fixture = testClient(handler());
     mount(fixture.client, suitePath);
     fireEvent.click(await screen.findByRole('button', { name: 'Start run' }));
     const dialog = await screen.findByRole('dialog', { name: 'Start steady-1.2k' });
     expect(await within(dialog).findByText('10:00. Within the 30-minute limit.')).toBeInTheDocument();
-    expect(within(dialog).getByText(/2 CPUs, 4 GB, 512 processes, 2 GB output, from Same workspace\./)).toBeInTheDocument();
+    expect(within(dialog).getByText(/512 processes, 2 GB output, from Same workspace\./)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Sized by Beetle from this suite’s recent runs/)).toBeInTheDocument();
     expect(within(dialog).getByRole('combobox', { name: 'Revision' })).toHaveDisplayValue('Revision 4: Sale-day rate (latest)');
     fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Run alone. Other runs wait until this one ends.' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Change for this run' }));
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Memory, up to 8 GB' }), { target: { value: '6' } });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Processes, up to 4,096' }), { target: { value: '600' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Start run' }));
     await waitFor(() => expect(fixture.records.some((record) => record.method === 'POST')).toBe(true));
     const body = fixture.records.find((record) => record.method === 'POST')!.body;
     expect(body).toMatchObject({ revisionId, engineProfile: 'k6', executionPolicy: { mode: 'isolated', preferIdle: false },
-      budget: { cpuMillis: 2000, memoryBytes: 6_000_000_000, pids: 512, timeoutMs: 1_800_000, outputBytes: 2_000_000_000 } });
+      budget: { cpuMillis: 2000, memoryBytes: 4_000_000_000, pids: 600, timeoutMs: 1_800_000, outputBytes: 2_000_000_000 } });
   });
-  it('rejects a budget outside the allowed range before transport', async () => {
+  it('rejects a limit outside the allowed range before transport and offers no CPU or memory field', async () => {
     const fixture = testClient(handler());
     mount(fixture.client, `${suitePath}?start=1`);
     const dialog = await screen.findByRole('dialog', { name: 'Start steady-1.2k' });
     fireEvent.click(await within(dialog).findByRole('button', { name: 'Change for this run' }));
-    expect(within(dialog).getByRole('textbox', { name: 'Memory, up to 8 GB' })).toHaveValue('4 GB');
-    expect(within(dialog).getByRole('textbox', { name: 'Processes, up to 4,096' })).toHaveValue('512');
-    const cpus = within(dialog).getByRole('textbox', { name: 'CPUs, up to 8' });
-    fireEvent.change(cpus, { target: { value: '9' } });
-    expect(cpus).toHaveAttribute('aria-invalid', 'true');
-    expect(cpus).toHaveAccessibleDescription('Over budget: the limit is 8 CPUs.');
+    expect(within(dialog).queryByRole('textbox', { name: /^CPUs/ })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('textbox', { name: /^Memory/ })).not.toBeInTheDocument();
+    const pids = within(dialog).getByRole('textbox', { name: 'Processes, up to 4,096' });
+    expect(pids).toHaveValue('512');
+    fireEvent.change(pids, { target: { value: '5000' } });
+    expect(pids).toHaveAttribute('aria-invalid', 'true');
+    expect(pids).toHaveAccessibleDescription('Over budget: the limit is 4,096 processes.');
     expect(within(dialog).getByRole('button', { name: 'Start run' })).toBeDisabled();
-    fireEvent.submit(cpus.closest('form')!);
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Memory, up to 8 GB' }), { target: { value: '12 GB' } });
-    expect(within(dialog).getByText('Over budget: the limit is 8 GB.')).toBeInTheDocument();
-    fireEvent.change(cpus, { target: { value: '8' } });
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Memory, up to 8 GB' }), { target: { value: '6 GB' } });
+    fireEvent.submit(pids.closest('form')!);
+    fireEvent.change(pids, { target: { value: '600' } });
     expect(within(dialog).getByRole('button', { name: 'Start run' })).toBeEnabled();
     expect(fixture.records.some((record) => record.method === 'POST')).toBe(false);
   });

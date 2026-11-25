@@ -28,7 +28,9 @@ describe('settings scope reads and values', () => {
     const rows = await screen.findByRole('list', { name: list });
     expect(within(rows).getByRole('heading', { name: 'Longest run allowed' })).toBeVisible();
     expect(within(rows).getByRole('heading', { name: 'Remove finished runs older than' })).toBeVisible();
-    expect(within(rows).getByLabelText('CPU per run')).toHaveValue('1');
+    expect(within(rows).getByLabelText('Processes per run')).toHaveValue('10');
+    expect(within(rows).queryByLabelText('CPU per run')).not.toBeInTheDocument();
+    expect(within(rows).queryByLabelText('Memory per run')).not.toBeInTheDocument();
     expect(screen.getByText('No unsaved changes.')).toBeVisible();
     expect(settingsReads(api.records)).toHaveLength(1);
     expect(settingsReads(api.records)[0]).toHaveProperty('signal');
@@ -37,13 +39,13 @@ describe('settings scope reads and values', () => {
     const data = settings(workspaceScope);
     if ('overrides' in data) data.overrides.runDefaults = { budget: { pids: 50 } };
     data.effective.runDefaults.budget.pids = { value: 50, source: workspaceScope, allowedRange: { minimum: 1, maximum: 100 } };
-    data.effective.runDefaults.budget.cpuMillis.source = orgScope;
+    data.effective.runDefaults.budget.outputBytes.source = orgScope;
     const api = testClient(settingsOr(data));
     mount(api.client, routes.workspaceSettings(ids.a, ids.workspace));
     const pids = (await screen.findByRole('heading', { name: 'Processes per run' })).closest('li')!;
     expect(within(pids).getByText('Set here')).toBeVisible();
     expect(within(pids).getByRole('button', { name: 'Inherit instead' })).toBeVisible();
-    const cpu = screen.getByRole('heading', { name: 'CPU per run' }).closest('li')!;
+    const cpu = screen.getByRole('heading', { name: 'Output per run' }).closest('li')!;
     expect(within(cpu).getByText('Inherited from organization')).toBeVisible();
     expect(within(cpu).queryByRole('button', { name: 'Inherit instead' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Same workspace' })).toBeVisible();

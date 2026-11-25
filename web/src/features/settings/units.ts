@@ -85,6 +85,22 @@ export const poolOrder = [
   'freeSpaceReserveBytes',
 ] as const;
 
+/** Organization capacity rows (decision 036): every run of the organization shares these. */
+export type CapacityKey = 'cpuMillis' | 'memoryBytes';
+export const capacityOrder: readonly CapacityKey[] = ['cpuMillis', 'memoryBytes'];
+export const capacityCopy: Record<CapacityKey, NumericCopy> = {
+  cpuMillis: {
+    label: 'CPU for this organization',
+    help: 'Shared by its running runs. Beetle sizes each run from its suite’s recent runs within it.',
+    unit: units.cpus,
+  },
+  memoryBytes: {
+    label: 'Memory for this organization',
+    help: 'Shared by its running runs. A run that goes over its own size is stopped and marked out of memory.',
+    unit: units.gigabytes,
+  },
+};
+
 /** Per-run ceilings: the most any level may set for one run. */
 const ceilingLabels: Record<keyof Budget, string> = {
   timeoutMs: 'Longest run any level may set',

@@ -66,25 +66,40 @@ describe('limits set elsewhere', () => {
   const memory = (data: ReturnType<typeof settings>, id: string) => allRows(data).get(id)!;
   it('names the installation ceiling as the maximum of a budget row and links to it', () => {
     const data = settings(orgScope);
-    data.effective.runDefaults.budget.memoryBytes = { value: 256 * MIB, source: orgScope, allowedRange: { minimum: 1, maximum: 512 * MIB } };
-    const built = buildPatch(data, { 'budget.memoryBytes': { kind: 'set', text: '600' } });
-    expect(built.errors['budget.memoryBytes']).toBe('Must be from 1 byte to 512 MiB, the installation’s most memory per run.');
-    expect(built.raise['budget.memoryBytes']).toEqual({ label: 'Raise it in Installation settings.', href: '/settings?view=capacity#setting-ceiling-memoryBytes' });
-    expect(memory(data, 'budget.memoryBytes').unit?.label).toBe('MiB');
+    data.effective.runDefaults.budget.outputBytes = { value: 256 * MIB, source: orgScope, allowedRange: { minimum: 1, maximum: 512 * MIB } };
+    const built = buildPatch(data, { 'budget.outputBytes': { kind: 'set', text: '600' } });
+    expect(built.errors['budget.outputBytes']).toBe('Must be from 1 byte to 512 MiB, the installation’s most output per run.');
+    expect(built.raise['budget.outputBytes']).toEqual({ label: 'Raise it in Installation settings.', href: '/settings?view=capacity#setting-ceiling-outputBytes' });
+    expect(memory(data, 'budget.outputBytes').unit?.label).toBe('MiB');
   });
   it('names the shared pool as the maximum of a pooled ceiling', () => {
-    const built = buildPatch(settings(), { 'ceiling.memoryBytes': { kind: 'set', text: '0.000005' } });
-    expect(built.errors['ceiling.memoryBytes']).toBe('Must be from 1 byte to 4 KiB, the shared pool’s memory.');
-    expect(built.raise['ceiling.memoryBytes']?.label).toBe('Raise it in Shared capacity.');
+    const built = buildPatch(settings(), { 'ceiling.outputBytes': { kind: 'set', text: '0.000005' } });
+    expect(built.errors['ceiling.outputBytes']).toBe('Must be from 1 byte to 4 KiB, the shared pool’s output.');
+    expect(built.raise['ceiling.outputBytes']?.label).toBe('Raise it in Shared capacity.');
+  });
+  it('hides per-run CPU and memory and offers the organization capacity within the pool', () => {
+    const data = settings(orgScope);
+    data.effective.capacity = {
+      cpuMillis: { value: 2000, source: { kind: 'installation' }, allowedRange: { minimum: 1, maximum: 2000 } },
+      memoryBytes: { value: 4096, source: { kind: 'installation' }, allowedRange: { minimum: 1, maximum: 4096 } },
+    };
+    const ids = [...allRows(data).keys()];
+    expect(ids).toContain('capacity.cpuMillis');
+    expect(ids).not.toContain('budget.cpuMillis');
+    expect(ids).not.toContain('budget.memoryBytes');
+    expect(buildPatch(data, { 'capacity.cpuMillis': { kind: 'set', text: '1.5' } }).patch).toEqual({ capacity: { cpuMillis: 1500 } });
+    const over = buildPatch(data, { 'capacity.cpuMillis': { kind: 'set', text: '3' } });
+    expect(over.errors['capacity.cpuMillis']).toBe('Must be from 0.001 to 2 CPUs, the shared pool’s CPU.');
+    expect(allRows(settings()).has('capacity.cpuMillis')).toBe(false);
   });
   it('accepts a ceiling and a default raised together with the pool', () => {
     const built = buildPatch(settings(), {
-      'pool.memoryBytes': { kind: 'set', text: '0.00001' },
-      'ceiling.memoryBytes': { kind: 'set', text: '0.000009' },
-      'budget.memoryBytes': { kind: 'set', text: '0.000008' },
+      'pool.outputBytes': { kind: 'set', text: '0.00001' },
+      'ceiling.outputBytes': { kind: 'set', text: '0.000009' },
+      'budget.outputBytes': { kind: 'set', text: '0.000008' },
     });
     expect(built.errors).toEqual({});
-    expect(built.patch).toMatchObject({ pool: { memoryBytes: 10_000 }, perRunCeilings: { memoryBytes: 9000 }, runDefaults: { budget: { memoryBytes: 8000 } } });
+    expect(built.patch).toMatchObject({ pool: { outputBytes: 10_000 }, perRunCeilings: { outputBytes: 9000 }, runDefaults: { budget: { outputBytes: 8000 } } });
   });
 });
 

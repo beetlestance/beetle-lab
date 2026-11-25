@@ -3,7 +3,12 @@ import type { Draft, RowFacts } from './model.js';
 
 /** Request bodies nest under `patch`; settings refusals point into `values` or `overrides`. */
 const roots: ReadonlySet<string> = new Set(['patch', 'values', 'overrides']);
-const groups: Readonly<Record<string, string>> = { budget: 'budget', pool: 'pool', perRunCeilings: 'ceiling' };
+const groups: Readonly<Record<string, string>> = {
+  budget: 'budget',
+  pool: 'pool',
+  perRunCeilings: 'ceiling',
+  capacity: 'capacity',
+};
 
 /**
  * Maps an ApiError field path to its row id: settings refusals point into the resource
