@@ -41,6 +41,7 @@ feature's `CONTEXT.md`; the stack choice is [decision 019](../../decisions/019-f
   Exception: the run timeline keeps its rows on a read error and labels them
   retained, not current (`runs/timeline/index.tsx`). Authoring and Script retain
   local draft/export intent through cached metadata refresh failures, with a warning.
+- A query read refused with a retryable 503 (storage/capacity busy) retries 3 times within 350 ms; writes never retry.
 - Artifact states are pending, absent, ready-empty and ready; an empty ready page
   is not source-free absence.
 - Finalizing uses one indeterminate sealing card. Recorded events confirm files.
@@ -208,7 +209,7 @@ document navigation. `/reference` remains the standalone generated API viewer.
 | `web/src/features/runs/result/PinControl.tsx` | `ed6f156380e4` |
 | `web/src/features/runs/result/usePin.ts` | `722f5660f124` |
 | `web/src/app/routes.ts` | `7cce5b2554ef` |
-| `web/src/app/queries.ts` | `41c21635d73c` |
+| `web/src/app/queries.ts` | `acc724b38549` |
 | `web/src/app/navigation.ts` | `c389f2f34715` |
 | `web/src/app/shell/AppShell.tsx` | `295c8327583f` |
 | `web/src/app/shell/WorkspaceFrame.tsx` | `a3781568ee75` |

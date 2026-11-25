@@ -1,6 +1,7 @@
 import { normalizeRunListQuery } from '@beetle/contracts/api';
 import type { RunListQuery } from '@beetle/contracts/api';
 import { QueryClient } from '@tanstack/react-query';
+import { ApiFailure } from './errors.js';
 
 const root = ['namespace'] as const;
 export const queryKeys = {
@@ -76,10 +77,37 @@ export const queryKeys = {
  */
 export const namespaceStaleTime = 30_000;
 
+/** Reads retried after a momentary storage refusal; mutations never retry. */
+export const BUSY_READ_RETRIES = 3;
+
+/**
+ * The backend allows two large reads at once (suite lists, run events, results) and
+ * refuses a third at once with a retryable 503 rather than queueing it. A page firing
+ * several reads, or a run ingesting events, makes that routine, so a read retries a
+ * few times with short backoff before the refusal is shown.
+ */
+export function retryBusyRead(failures: number, error: unknown): boolean {
+  if (failures >= BUSY_READ_RETRIES || !(error instanceof ApiFailure)) return false;
+  const { status, protocol } = error.failure;
+  return (
+    status === 503 &&
+    protocol?.retryable === true &&
+    (protocol.code === 'storage_unavailable' || protocol.code === 'capacity_unavailable')
+  );
+}
+
+export const busyReadDelay = (attempt: number) => 50 * 2 ** attempt;
+
 export function createQueryClient() {
   return new QueryClient({
     defaultOptions: {
-      queries: { retry: false, gcTime: 60_000, staleTime: 0, refetchOnWindowFocus: false },
+      queries: {
+        retry: retryBusyRead,
+        retryDelay: busyReadDelay,
+        gcTime: 60_000,
+        staleTime: 0,
+        refetchOnWindowFocus: false,
+      },
       mutations: { retry: false },
     },
   });
