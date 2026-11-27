@@ -1,3 +1,4 @@
+import { planOutputDirectory } from '../backends/docker/index.js';
 import { encodeCanonicalJson } from '@beetle/contracts';
 import type { ReleaseEvidence, Reservation } from '../admission/index.js';
 import type { OutputRootIdentity } from '../collection/output/index.js';
@@ -13,9 +14,9 @@ export function sameSourceFact(left: unknown, right: unknown): boolean {
   return encodeCanonicalJson(left, 131_072) === encodeCanonicalJson(right, 131_072);
 }
 export function outputLocation(options: ControllerPorts): { directory: string; uid: number } {
-  const mount = options.input.plan.spec.HostConfig.Mounts.find((value) => value.Target === '/beetle/output');
-  if (!mount || mount.ReadOnly) throw new ControllerError('invalid_input');
-  return { directory: mount.Source, uid: Number(options.input.plan.spec.User.split(':')[0]) };
+  const directory = planOutputDirectory(options.input.plan);
+  if (directory === undefined) throw new ControllerError('invalid_input');
+  return { directory, uid: Number(options.input.plan.spec.User.split(':')[0]) };
 }
 export function checkRoot(options: ControllerPorts, root: Readonly<OutputRootIdentity>): void {
   const expected = outputLocation(options);

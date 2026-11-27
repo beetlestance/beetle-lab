@@ -24,11 +24,14 @@ x-socket: &socket
   read_only: true
   bind: {create_host_path: false}
 
+# Decision 037: all installation data lives in one named volume, mounted at the same
+# absolute paths the services have always used. Nothing is kept in a host folder.
 x-config: &config
-  type: bind
-  source: ${BEETLE_HOME:-${PWD:?Run Compose from the checkout}/.beetle}/data/config
-  target: ${BEETLE_HOME:-${PWD}/.beetle}/data/config
+  type: volume
+  source: data
+  target: ${BEETLE_HOME:-${PWD:?Run Compose from the checkout}/.beetle}/data/config
   read_only: true
+  volume: {nocopy: true, subpath: data/config}
 
 services:
   engine-image:
@@ -77,11 +80,17 @@ services:
       BEETLE_COMPOSE_ORIGIN: ${BEETLE_ORIGIN:-}
       BEETLE_COMPOSE_BIND: ${BEETLE_BIND:-127.0.0.1}
       BEETLE_COMPOSE_ACCESS: ${BEETLE_ACCESS:-local}
+      # Read-only view of a pre-volume host folder: setup refuses to start fresh over it,
+      # and `setup move-data` copies it into the volume once. Docker may create it empty.
+      BEETLE_COMPOSE_HOST_HOME: /beetle/host-home
     volumes:
       - *socket
-      - type: bind
-        source: ${BEETLE_HOME:-${PWD}/.beetle}
+      - type: volume
+        source: data
         target: ${BEETLE_HOME:-${PWD}/.beetle}
+        volume: {nocopy: true}
+      # Short syntax so a missing host folder is created (empty) rather than failing.
+      - ${BEETLE_HOME:-${PWD}/.beetle}:/beetle/host-home:ro
     networks: [targets]
 
   agent:
@@ -110,16 +119,19 @@ services:
     volumes:
       - *config
       - *socket
-      - type: bind
-        source: ${BEETLE_HOME:-${PWD}/.beetle}/data/agent/journal
+      - type: volume
+        source: data
         target: ${BEETLE_HOME:-${PWD}/.beetle}/data/agent/journal
-      - type: bind
-        source: ${BEETLE_HOME:-${PWD}/.beetle}/data/agent/staging
+        volume: {nocopy: true, subpath: data/agent/journal}
+      - type: volume
+        source: data
         target: ${BEETLE_HOME:-${PWD}/.beetle}/data/agent/staging
-      - type: bind
-        source: ${BEETLE_HOME:-${PWD}/.beetle}/data/backend/inputs/published
+        volume: {nocopy: true, subpath: data/agent/staging}
+      - type: volume
+        source: data
         target: ${BEETLE_HOME:-${PWD}/.beetle}/data/backend/inputs/published
         read_only: true
+        volume: {nocopy: true, subpath: data/backend/inputs/published}
     networks: [control]
 
   backend:
@@ -148,9 +160,10 @@ services:
       BEETLE_LISTEN_HOST: 0.0.0.0
     volumes:
       - *config
-      - type: bind
-        source: ${BEETLE_HOME:-${PWD}/.beetle}/data/backend
+      - type: volume
+        source: data
         target: ${BEETLE_HOME:-${PWD}/.beetle}/data/backend
+        volume: {nocopy: true, subpath: data/backend}
     networks: [control]
 
   frontend:
@@ -164,6 +177,9 @@ services:
     depends_on: {backend: {condition: service_healthy}}
     ports: ["${BEETLE_BIND:-127.0.0.1}:${BEETLE_PORT:-4567}:8080"]
     networks: [ingress, control]
+
+volumes:
+  data: {name: "beetle-${BEETLE_INSTANCE:-lab}-data"}
 
 networks:
   ingress: {driver: bridge}

@@ -1,7 +1,7 @@
 import type { EngineManifest, InstalledIdentity, Offer, StandaloneExportAssignment } from '@beetle/contracts';
 import type { ConfigSchema } from '@beetle/contracts/engine-config';
 import type { ApprovedProfile, ValidationIdentity } from '../admission/index.js';
-import type { InstallationProfile } from '../backends/docker/index.js';
+import type { InstallationProfile, StagingVolume } from '../backends/docker/index.js';
 
 export interface EngineRegistration {
   readonly manifest: EngineManifest;
@@ -21,6 +21,8 @@ export interface PreflightOffer {
 }
 export interface Catalog {
   readonly engines: readonly Readonly<InstalledEngine>[];
+  /** The verified staging volume (decision 037); set at startup, never from configuration. */
+  readonly stagingVolume?: StagingVolume;
   preflight(input: unknown): PreflightOffer;
   preflightExport(input: unknown): PreflightOffer & { readonly assignment: StandaloneExportAssignment };
   /** Recovery resolves exact persisted identity; never silently upgrades. */

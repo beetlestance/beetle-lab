@@ -4,7 +4,8 @@ import { constants } from 'node:fs';
 import { access, lstat, realpath } from 'node:fs/promises';
 import { isAbsolute, normalize, dirname } from 'node:path';
 import { encodeJson, validatePrimitive } from '@beetle/contracts';
-import type { DockerReply } from '../backends/docker/index.js';
+import { validSubpath } from '../backends/docker/index.js';
+import type { DockerReply, StagingVolume } from '../backends/docker/index.js';
 import { Boundary, snapshot } from './bounds.js';
 import { verifyAgentIdentity } from './agent-identity.js';
 import { StagingError } from './types.js';
@@ -17,6 +18,8 @@ export interface RootIdentity {
   readonly mode: bigint;
   readonly uid: number;
   readonly gid: number;
+  /** The local volume behind the root when it is a volume mount (decision 037); absent for a bind. */
+  readonly volume?: StagingVolume;
 }
 export type { VerifiedRoot } from './types.js';
 const roots = new WeakMap<VerifiedRoot, RootIdentity>();
@@ -81,6 +84,10 @@ export function rememberRootNamespace(root: VerifiedRoot, bound: BoundNamespace)
     }),
   );
 }
+/** Where engine staging folders mount from: the verified volume, or undefined for a bind root. */
+export function stagingVolume(root: VerifiedRoot): StagingVolume | undefined {
+  return rootIdentity(root).volume;
+}
 export function rootIdentity(root: VerifiedRoot): RootIdentity {
   const data = roots.get(root);
   if (!data) throw new StagingError('installation');
@@ -114,7 +121,7 @@ function validPath(root: string): boolean {
     !Array.from(root).some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)
   );
 }
-function inspectAgent(raw: Record<string, unknown>, config: InstallationConfiguration): void {
+function inspectAgent(raw: Record<string, unknown>, config: InstallationConfiguration): StagingVolume | undefined {
   const state = record(raw.State);
   const exactId = /^[a-f0-9]{64}$/u.test(config.agentContainer);
   if (
@@ -125,21 +132,22 @@ function inspectAgent(raw: Record<string, unknown>, config: InstallationConfigur
   verifyAgentIdentity(raw, config);
   if (state.Running !== true || state.Paused !== false || state.Restarting !== false || state.Dead !== false)
     throw new StagingError('installation');
-  inspectMounts(raw.Mounts, config.stagingRoot);
+  const mount = inspectMounts(raw.Mounts, config.stagingRoot);
+  if (mount.Type === 'bind') return checkBind(mount, config.stagingRoot);
+  return checkVolume(mount, record(raw.HostConfig).Mounts, config.stagingRoot);
 }
-function inspectMounts(raw: unknown, root: string): void {
+function inspectMounts(raw: unknown, root: string): Record<string, unknown> {
   if (!Array.isArray(raw) || raw.length > 128) throw new StagingError('installation');
-  let exact = 0;
+  const exact: Record<string, unknown>[] = [];
   for (const item of raw) {
     const mount = record(item);
     const destination = mount.Destination;
     checkDestination(destination);
-    if (destination === root) {
-      exact++;
-      checkMount(mount, root);
-    } else checkOverlap(mount, root);
+    if (destination === root) exact.push(mount);
+    else checkOverlap(mount, root);
   }
-  if (exact !== 1) throw new StagingError('installation');
+  if (exact.length !== 1) throw new StagingError('installation');
+  return exact[0]!;
 }
 function checkDestination(destination: unknown): asserts destination is string {
   if (typeof destination !== 'string' || !isAbsolute(destination) || normalize(destination) !== destination)
@@ -150,9 +158,32 @@ function checkOverlap(mount: Record<string, unknown>, root: string): void {
   if (paths.some((path) => path === root || path.startsWith(`${root}/`) || root.startsWith(`${path}/`)))
     throw new StagingError('installation');
 }
-function checkMount(mount: Record<string, unknown>, root: string): void {
-  if (mount.Type !== 'bind' || mount.Source !== root || mount.RW !== true || mount.Propagation !== 'rprivate')
+function checkBind(mount: Record<string, unknown>, root: string): undefined {
+  if (mount.Source !== root || mount.RW !== true || mount.Propagation !== 'rprivate')
     throw new StagingError('installation');
+  return undefined;
+}
+const volumeName = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/u;
+/**
+ * A volume root must be a read-write local volume whose requested mount names the same volume
+ * and a subpath; engine folders then mount as subpaths beneath it (decision 037).
+ */
+function checkVolume(mount: Record<string, unknown>, requested: unknown, root: string): StagingVolume {
+  const name = mount.Name;
+  const local = mount.Type === 'volume' && mount.Driver === 'local' && mount.RW === true;
+  if (!local || typeof name !== 'string' || !volumeName.test(name)) throw new StagingError('installation');
+  const subpath = requestedSubpath(requested, root, name);
+  if (!validSubpath(subpath)) throw new StagingError('installation');
+  return Object.freeze({ name, subpath });
+}
+/** The single writable requested volume mount at the root, naming the inspected volume. */
+function requestedSubpath(requested: unknown, root: string, name: string): unknown {
+  if (!Array.isArray(requested) || requested.length > 128) throw new StagingError('installation');
+  const matches = requested.map(record).filter((item) => item.Target === root);
+  const entry = matches[0];
+  if (matches.length !== 1 || entry?.Type !== 'volume' || entry.Source !== name || entry.ReadOnly === true)
+    throw new StagingError('installation');
+  return entry.VolumeOptions === undefined ? undefined : record(entry.VolumeOptions).Subpath;
 }
 export async function checkRoot(identity: RootIdentity, boundary: Boundary): Promise<void> {
   const root = identity.configuration.stagingRoot;
@@ -213,8 +244,9 @@ export async function verifyInstallation(input: VerifyInput): Promise<StagingRes
         }),
       ),
     );
-    inspectAgent(inspect, config);
-    const identity = await localRoot(config, boundary);
+    const volume = inspectAgent(inspect, config);
+    const local = await localRoot(config, boundary);
+    const identity = volume ? Object.freeze({ ...local, volume }) : local;
     boundary.check();
     const root = Object.freeze({}) as VerifiedRoot;
     roots.set(root, identity);

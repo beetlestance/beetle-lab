@@ -11,9 +11,9 @@ creation-settlement proof remain charged; durable recovery precedes enablement.
 effectiveImage pins imageDigest/defaultRuntime/public environment (64 unique entries,
 4096 chars each/16 KiB total), from approved daemon/image only; inherited PATH matches.
 Create pins Env/Runtime/SIGTERM and disables healthcheck; known NONE timings accepted.
-StagedRoots are <stagingRoot>/<runtimeName>/{input,output,secrets}; staging owner checks
-physical paths/ownership. Input/secrets binds are recursively read-only/rprivate;
-output writable. Kernel>=5.12 and daemon evidence required; no RO downgrade.
+StagedRoots are <stagingRoot>/<runtimeName>/{input,output,secrets}; with roots.volume
+(decision 037) they mount as NoCopy volume Subpaths, else binds (input/secrets recursively
+read-only/rprivate); output writable; planOutputDirectory maps either to the agent path. Kernel>=5.12 and daemon evidence required; no RO downgrade.
 Secrets stay restricted; job config is staged, never forwarded as Docker flags.
 Inspect normalizes only known API 1.47 defaults/omissions; unknown overrides,
 nonempty default-ulimits and disabled OOM killer fail: OomKillDisable false or null (Moby clears it when unsupported) passes; missing, true or nonboolean rejects.

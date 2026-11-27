@@ -16,12 +16,14 @@ import { InstallationStateError, openServingState, type ServingState } from '../
 import {
   Stager,
   verifyInstallation,
+  stagingVolume,
   NamespaceBinding,
   NamespaceBindingError,
   boundRootNamespace,
   type VerifiedRoot,
 } from '../staging/index.js';
 import { Supervisor } from '../supervisor/index.js';
+import { withStagingVolume } from '../catalog/index.js';
 import { createInstallationController, type InstallationController } from '../installation/index.js';
 import { createOutputGuard, type OutputGuard } from '../guard/index.js';
 import { createTimeoutGuard, type TimeoutGuard } from '../timeout/index.js';
@@ -69,17 +71,19 @@ class RuntimeOwner {
   private closed = false;
   private closing?: Promise<void>;
   async open(input: AgentRuntimeOptions, mode: Mode): Promise<void> {
-    const options = captureRuntimeOptions(input);
-    this.check(options);
-    const authorityState = this.openAuthority(installationStatePath(options.journal.path));
-    await options.configurationCheck?.();
+    const captured = captureRuntimeOptions(input);
+    this.check(captured);
+    const authorityState = this.openAuthority(installationStatePath(captured.journal.path));
+    await captured.configurationCheck?.();
     const verified = await verifyInstallation({
-      configuration: options.installation,
-      transport: options.transport,
-      operation: { deadline: performance.now() + 30_000, ...(options.signal ? { signal: options.signal } : {}) },
+      configuration: captured.installation,
+      transport: captured.transport,
+      operation: { deadline: performance.now() + 30_000, ...(captured.signal ? { signal: captured.signal } : {}) },
     });
-    this.check(options);
+    this.check(captured);
     if (!verified.ok) throw new AgentRuntimeError('startup');
+    // Engine plans mount staging the way the agent's own root is mounted (decision 037).
+    const options = { ...captured, catalog: withStagingVolume(captured.catalog, stagingVolume(verified.value)) };
     if (
       !(await verifyInstalledImages({
         catalog: options.catalog,

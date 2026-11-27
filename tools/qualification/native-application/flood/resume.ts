@@ -117,8 +117,10 @@ export async function resume(bundlePath: string, evidence: string, output: strin
     ids,
     ...processes,
   };
-  // candidate() created only these two unused template leaves before any containers.
-  assert.deepEqual((await readdir(bound.f.root)).sort(), ['compose.env', 'target.json']);
+  // candidate() created only these unused template leaves (and an empty home) before any containers.
+  assert.deepEqual((await readdir(bound.f.root)).sort(), ['compose.env', 'home', 'target.json']);
+  assert.deepEqual(await readdir(bound.f.home), []);
+  await rmdir(bound.f.home);
   for (const name of ['compose.env', 'target.json']) await unlink(join(bound.f.root, name));
   await rmdir(bound.f.root);
   assert.deepEqual(await readDeliveryBytes(envPath), environmentBytes);

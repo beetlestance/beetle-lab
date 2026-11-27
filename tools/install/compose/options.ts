@@ -1,5 +1,5 @@
 import { isIP } from 'node:net';
-import { join } from 'node:path';
+import { isAbsolute, join, normalize } from 'node:path';
 import { loopbackOrigin, originAccess } from '../../../app/src/bootstrap/configuration.js';
 import type { StarterOptions } from '../starter.js';
 import { ProvisionError } from '../types.js';
@@ -13,6 +13,7 @@ const names = [
   'BEETLE_COMPOSE_ORIGIN',
   'BEETLE_COMPOSE_BIND',
   'BEETLE_COMPOSE_ACCESS',
+  'BEETLE_COMPOSE_HOST_HOME',
 ] as const;
 type Values = Readonly<Record<(typeof names)[number], string | undefined>>;
 /**
@@ -76,5 +77,11 @@ export function composeOptions(environment: Readonly<Record<string, string | und
     exportEngineImage,
     targetNetwork: `beetle-${instance}-targets`,
   };
-  return { home, options, loopbackDefault };
+  return { home, options, loopbackDefault, instance, hostHome: hostHomeOf(values.BEETLE_COMPOSE_HOST_HOME) };
+}
+/** Optional read-only host view of BEETLE_HOME, checked for pre-volume data (decision 037). */
+function hostHomeOf(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  if (!isAbsolute(value) || normalize(value) !== value || value === '/') throw new ProvisionError('invalid_input');
+  return value;
 }

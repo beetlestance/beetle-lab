@@ -6,8 +6,10 @@ All six revision labels must name the same commit; BEETLE_QUALIFICATION_REVISION
 additionally binds CI to its expected checkout. Host/daemon/image architectures
 must agree; BEETLE_QUALIFICATION_ARCHITECTURE binds the CI matrix. Fixed public
 evidence is printed.
-It creates a unique project, absent private home, dynamic loopback port and capped
-synthetic target. No existing user installation or service is selected.
+It creates a unique project, empty Docker-created root:root 0755 home, dynamic loopback
+port and capped synthetic target. No existing user installation or service is selected.
+The data volume (decision 037) is a local bind volume over that home (hostDataVolume),
+so evidence reads files on the host; cleanup removes the volume after `down`.
 
 Actual public automatic session, k6 pass/artifact, offline export/download, changed
 settings, ready setup while Journal is owned, second up and restart are verified.

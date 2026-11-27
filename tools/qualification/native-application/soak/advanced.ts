@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { readFile, writeFile } from 'node:fs/promises';
 import type { Fixture } from '../compose/fixture.js';
+import { removeDataVolume } from '../compose/fixture.js';
 import type { ProvisionRequest } from '../../../install/types.js';
 import { starterPolicy } from '../../../install/starter/policy.js';
 import { starterExport } from '../../../install/starter/export.js';
@@ -135,6 +136,9 @@ async function updateAdvancedCompose(f: Fixture, home: string): Promise<void> {
   const prior = await readFile(env, 'utf8');
   assert(prior.includes(`BEETLE_HOME='${f.home}'\n`));
   await writeFile(env, prior.replace(`BEETLE_HOME='${f.home}'\n`, `BEETLE_HOME='${home}'\n`), { mode: 0o600 });
+  // The data volume was created over the bootstrap home; recreate it over the advanced one.
+  f.compose('rm', '-f', '-s');
+  removeDataVolume(f.docker, f.project);
   const override = join(f.root, 'target.json');
   const target = JSON.parse(await readFile(override, 'utf8')) as { services: Record<string, unknown> };
   // Advanced provisioning already succeeded. Do not run default-policy ready inspection on another policy.

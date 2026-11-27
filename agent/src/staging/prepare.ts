@@ -11,7 +11,7 @@ import type { Boundary } from './bounds.js';
 import { authorize, eligibility } from './authority.js';
 import type { Authorized } from './authority.js';
 import { bytes, Files } from './files.js';
-import { rootIdentity, boundRootNamespace } from './root.js';
+import { rootIdentity, boundRootNamespace, stagingVolume } from './root.js';
 import { StagingError } from './types.js';
 import type { StagerOptions, PrepareRequest } from './types.js';
 
@@ -194,10 +194,12 @@ function stagedMetadata(input: {
 function preparePlan(options: StagerOptions, request: PrepareRequest, authorized: Authorized) {
   const name = runtimeName({ ...request.key, installationId: options.profile.installationId });
   const taskRoot = join(options.profile.stagingRoot, name);
+  const volume = stagingVolume(options.root);
   const staged = freeze({
     input: join(taskRoot, 'input'),
     output: join(taskRoot, 'output'),
     secrets: join(taskRoot, 'secrets'),
+    ...(volume ? { volume } : {}),
   });
   const prepared = prepareRuntime({
     offer: authorized.offer,

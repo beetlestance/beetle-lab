@@ -28,21 +28,18 @@ two runs at a time. The backend, agent and frontend are capped at 1.35 CPUs and
 576 MiB together. These are defaults, not a measurement of your server.
 [Change capacity](/guides/change-capacity/) explains what you can raise.
 
-## Choose where the data lives
+## Where the data lives
 
-Pick a persistent absolute path for the installation before the first start,
-for example `/srv/beetle`.
-
-```sh
-export BEETLE_HOME=/srv/beetle
-```
+All of the installation's data lives in one Docker volume, `beetle-<instance>-data`,
+on the Docker host's own disk. Make sure that disk has room for your results.
+Removing the volume deletes the installation; back it up with
+[Back up and restore history](/guides/backup-and-restore/).
 
 Set these variables the same way for every Compose command on this installation.
-Without `BEETLE_HOME`, Compose looks under `.beetle/` in the checkout instead.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `BEETLE_HOME` | `.beetle` in the checkout | Installation directory |
+| `BEETLE_HOME` | `.beetle` in the checkout | Path of the installation inside the containers; also checked on the host for data from before the volume, which must be [moved once](/guides/move-data-to-volume/) |
 | `BEETLE_PORT` | `4567` | UI port |
 | `BEETLE_INSTANCE` | `lab` | Compose project name; use another for a second installation |
 | `BEETLE_ACCESS`, `BEETLE_ORIGIN`, `BEETLE_BIND` | loopback | [Private network access](/guides/private-network/) |

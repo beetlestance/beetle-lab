@@ -57,6 +57,8 @@ export type ProvisionErrorCode =
   | 'upgrade_required'
   | 'upgrade_blocked'
   | 'origin_blocked'
+  | 'move_blocked'
+  | 'move_required'
   | 'binding_changed'
   | 'network_access_required'
   | 'cancelled'
@@ -91,5 +93,12 @@ export class OriginBlockedError extends ProvisionError {
   constructor(readonly items: readonly string[]) {
     super('origin_blocked');
     this.name = 'OriginBlockedError';
+  }
+}
+/** Data-move refusal naming each fixed blocking category (decision 037); names never carry user data. */
+export class MoveBlockedError extends ProvisionError {
+  constructor(readonly items: readonly string[]) {
+    super('move_blocked');
+    this.name = 'MoveBlockedError';
   }
 }

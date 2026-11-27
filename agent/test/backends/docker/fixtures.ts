@@ -36,7 +36,7 @@ export function payload(plan: RuntimePlan, state = 'created'): Record<string, un
     Mounts: plan.spec.HostConfig.Mounts.map(mount => mount.Type === 'bind'
       ? {Type: mount.Type, Source: mount.Source, Destination: mount.Target, RW: !mount.ReadOnly, Propagation: mount.BindOptions.Propagation}
       : {Type: mount.Type, Name: mount.Source, Source: `/daemon/volumes/${mount.Source}/_data`, Destination: mount.Target,
-        Driver: 'local', Mode: '', RW: true, Propagation: ''}),
+        Driver: 'local', Mode: '', RW: !mount.ReadOnly, Propagation: ''}),
     NetworkSettings: { Networks: { [plan.spec.HostConfig.NetworkMode]: {} } },
     State: { Status: state, Running: ['running', 'restarting', 'paused'].includes(state),
       OOMKilled: false, ExitCode: 0, Paused: state === 'paused', Restarting: state === 'restarting', Dead: state === 'dead' } };

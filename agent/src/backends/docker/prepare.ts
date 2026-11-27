@@ -74,6 +74,46 @@ function networkName(profile: InstallationProfile): string | undefined {
   if (profile.network.profile !== 'target-egress') return undefined;
   return /^beetle-[a-z0-9][a-z0-9_-]{0,63}$/u.test(profile.network.name) ? profile.network.name : undefined;
 }
+const volumeName = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/u;
+/** A volume subpath is relative, normalised and never climbs out of the volume. */
+export function validSubpath(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= 512 &&
+    !value.startsWith('/') &&
+    normalize(value) === value &&
+    !value.split('/').some((part) => part === '..' || part === '.' || part === '') &&
+    !Array.from(value).some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)
+  );
+}
+function stagedMount(roots: StagedRoots, key: 'input' | 'output' | 'secrets', name: string): DockerMount | undefined {
+  const source = roots[key]!;
+  const volume = roots.volume;
+  if (volume) {
+    if (!volumeName.test(volume.name) || !validSubpath(volume.subpath)) return undefined;
+    return {
+      Type: 'volume',
+      Source: volume.name,
+      Target: `/beetle/${key}`,
+      ReadOnly: key !== 'output',
+      VolumeOptions: { NoCopy: true, Subpath: `${volume.subpath}/${name}/${key}` },
+    };
+  }
+  return {
+    Type: 'bind',
+    Source: source,
+    Target: `/beetle/${key}`,
+    ReadOnly: key !== 'output',
+    BindOptions: {
+      Propagation: 'rprivate',
+      NonRecursive: false,
+      CreateMountpoint: false,
+      ReadOnlyNonRecursive: false,
+      ReadOnlyForceRecursive: key !== 'output',
+    },
+  };
+}
 function mounts(roots: StagedRoots, profile: InstallationProfile, name: string): DockerMount[] | undefined {
   const taskRoot = join(profile.stagingRoot, name);
   const result: DockerMount[] = [];
@@ -81,21 +121,23 @@ function mounts(roots: StagedRoots, profile: InstallationProfile, name: string):
     const source = roots[key];
     if (key === 'secrets' && source === undefined) continue;
     if (source !== join(taskRoot, key) || !validRoot(source)) return undefined;
-    result.push({
-      Type: 'bind',
-      Source: source,
-      Target: `/beetle/${key}`,
-      ReadOnly: key !== 'output',
-      BindOptions: {
-        Propagation: 'rprivate',
-        NonRecursive: false,
-        CreateMountpoint: false,
-        ReadOnlyNonRecursive: false,
-        ReadOnlyForceRecursive: key !== 'output',
-      },
-    });
+    const mount = stagedMount(roots, key, name);
+    if (!mount) return undefined;
+    result.push(mount);
   }
   return [...result, ...mailboxMount(profile, name)];
+}
+/**
+ * The agent's own view of a plan's output folder: the bind source, or for a volume subpath
+ * the staged directory the plan was prepared from.
+ */
+export function planOutputDirectory(plan: RuntimePlan): string | undefined {
+  const mount = plan.spec.HostConfig.Mounts.find((value) => value.Target === '/beetle/output');
+  if (!mount || mount.ReadOnly) return undefined;
+  if (mount.Type === 'bind') return mount.Source;
+  return 'Subpath' in mount.VolumeOptions && mount.VolumeOptions.Subpath.endsWith(`/${plan.name}/output`)
+    ? plan.directories.output
+    : undefined;
 }
 
 /** Immutable private handle. Config and secret values are deliberately absent from the Docker specification. */
@@ -109,6 +151,8 @@ export class RuntimePlan {
     readonly name: string,
     readonly specDigest: string,
     readonly spec: CreateSpec,
+    /** Agent-view staged folders; not part of the Docker specification or its digest. */
+    readonly directories: Readonly<{ input: string; output: string; secrets?: string }>,
     token: symbol,
   ) {
     if (token !== planToken) throw new Error('invalid_runtime_plan');
@@ -119,19 +163,27 @@ export class RuntimePlan {
     try {
       const snapshot = prepareSnapshot(input);
       if (!snapshot.ok) return snapshot;
-      return { ok: true, value: RuntimePlan.#create(snapshot.value.name, snapshot.value.spec) };
+      const { name, spec, directories } = snapshot.value;
+      return { ok: true, value: RuntimePlan.#create(name, spec, directories) };
     } catch {
       return failure('invalid_input');
     }
   }
-  static #create(name: string, spec: CreateSpec): RuntimePlan {
+  static #create(name: string, spec: CreateSpec, directories: RuntimePlan['directories']): RuntimePlan {
     const digest = hash(spec);
     const labelled = { ...spec, Labels: { ...spec.Labels, 'dev.beetle.spec': digest } };
-    return new RuntimePlan(name, digest, labelled, planToken);
+    return new RuntimePlan(name, digest, labelled, directories, planToken);
   }
 }
 
-function prepareSnapshot(input: PrepareInput): Result<{ name: string; spec: CreateSpec }> {
+const stagedDirectories = (staged: StagedRoots): RuntimePlan['directories'] => ({
+  input: staged.input,
+  output: staged.output,
+  ...(staged.secrets === undefined ? {} : { secrets: staged.secrets }),
+});
+function prepareSnapshot(
+  input: PrepareInput,
+): Result<{ name: string; spec: CreateSpec; directories: RuntimePlan['directories'] }> {
   const raw: unknown = JSON.parse(encodeJson(input.offer, RUNNER_MAXIMUM_OFFER_BYTES));
   const rawManifest: unknown = JSON.parse(encodeJson(input.manifest, 65_536));
   const profile = JSON.parse(encodeJson(input.profile, 65_536)) as InstallationProfile;
@@ -154,6 +206,7 @@ function prepareSnapshot(input: PrepareInput): Result<{ name: string; spec: Crea
     ok: true,
     value: {
       name,
+      directories: stagedDirectories(staged),
       spec: createSpec({
         offer: offer.value,
         profile,

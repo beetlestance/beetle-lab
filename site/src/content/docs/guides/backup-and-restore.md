@@ -15,9 +15,11 @@ an installation provisioned by the current setup. Older development data is not
 adopted automatically.
 :::
 
-The examples assume `BEETLE_HOME` is `/srv/beetle`. Use your own absolute path
-throughout; paths in the requests must match those inside the maintenance
-container. The default runtime user is `1000:1000`.
+The installation lives in the Docker volume `beetle-<instance>-data`, mounted in
+the maintenance containers at `BEETLE_HOME`. The examples assume `BEETLE_HOME` is
+`/srv/beetle`; use your own value throughout. Requests, backups and restored
+history go under `maintenance/` in the volume, which the installation ignores.
+The default runtime user is `1000:1000`.
 
 ## 1. Stop the installation
 
@@ -35,8 +37,8 @@ Create a private request file as the installation's runtime user:
 
 ```sh
 docker compose -f compose.recovery.yml run --build --rm --no-deps --entrypoint sh recovery \
-  -c 'umask 077; cat > "$BEETLE_RECOVERY_HOME/backup-request.json"' <<'JSON'
-{"version":1,"command":"backup","source":"/srv/beetle/data","destination":"/srv/beetle/backup-001","limits":{"maximumBytes":1073741824,"maximumEntries":10000},"timeoutMs":600000}
+  -c 'umask 077; mkdir -p "$BEETLE_RECOVERY_HOME/maintenance"; cat > "$BEETLE_RECOVERY_HOME/maintenance/backup-request.json"' <<'JSON'
+{"version":1,"command":"backup","source":"/srv/beetle/data","destination":"/srv/beetle/maintenance/backup-001","limits":{"maximumBytes":1073741824,"maximumEntries":10000},"timeoutMs":600000}
 JSON
 ```
 
@@ -46,7 +48,7 @@ The destination must not exist yet and must be outside the data directory.
 
 ```sh
 docker compose -f compose.recovery.yml run --rm --no-deps backup \
-  --request /srv/beetle/backup-request.json
+  --request /srv/beetle/maintenance/backup-request.json
 ```
 
 On success it prints the backup's identity and manifest digest. Then restart the
@@ -64,7 +66,17 @@ metadata, but treat the archive as confidential.
 
 The byte limit bounds the archive itself, not all temporary disk use. Compacting
 SQLite needs extra space, which is why the example works in the installation's
-home rather than the maintenance container's small `/tmp`.
+volume rather than the maintenance container's small `/tmp`.
+
+To keep a backup off the Docker host's disk, copy it out of the volume:
+
+```sh
+docker run --rm -v beetle-lab-data:/v:ro -v "$PWD":/out alpine \
+  tar -C /v/maintenance -cf /out/backup-001.tar backup-001
+```
+
+Before restoring a copied backup, unpack it into `maintenance/` the same way with
+`tar -xpf`, as the runtime user.
 
 ## 4. Restore into a new location
 
@@ -72,14 +84,14 @@ Write a second request the same way, named `restore-request.json`, with a fresh
 operation ID that you keep:
 
 ```json
-{"version":1,"command":"restore","archive":"/srv/beetle/backup-001","destination":"/srv/beetle/history-001","operationId":"aee23e82-90d0-44d0-9551-2606149c8536","limits":{"maximumBytes":1073741824,"maximumEntries":10000},"timeoutMs":600000}
+{"version":1,"command":"restore","archive":"/srv/beetle/maintenance/backup-001","destination":"/srv/beetle/maintenance/history-001","operationId":"aee23e82-90d0-44d0-9551-2606149c8536","limits":{"maximumBytes":1073741824,"maximumEntries":10000},"timeoutMs":600000}
 ```
 
 Restore does not need Docker access:
 
 ```sh
 docker compose -f compose.recovery.yml run --rm --no-deps recovery \
-  --request /srv/beetle/restore-request.json
+  --request /srv/beetle/maintenance/restore-request.json
 ```
 
 If a restore is interrupted, add `"resume":true` to the **same** request, keeping
@@ -93,7 +105,7 @@ Partial backups are never resumed; keep them apart from complete ones.
 Run the history viewer as the same user that restored the data:
 
 ```sh
-BEETLE_HISTORY_ROOT=/srv/beetle/history-001 \
+BEETLE_HISTORY_NAME=history-001 \
   docker compose -f compose.history.yml up --build -d
 ```
 
@@ -105,6 +117,7 @@ than rebuilt from old observations.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
+| `BEETLE_HISTORY_NAME` | | Restored directory under `maintenance/` |
 | `BEETLE_HISTORY_PORT` | `4568` | Published loopback port |
 | `BEETLE_HISTORY_INSTANCE` | | Name of another viewer project |
 | `BEETLE_HISTORY_USER` | `1000:1000` | Runtime user |

@@ -36,3 +36,5 @@ run agent/test/staging --maxWorkers=2. Synthetic inspection/providers, actual te
 and compiled SQLite Journal only. Docker/Linux/Desktop visibility and enforcement
 qualification, installer provisioning and integrated launch remain outstanding.
 Agent identity: inspected Cmd must equal the running args; only none or `reconcile [--apply]`.
+A Compose root is one read-write local volume mount with a requested Subpath (decision 037);
+verification keeps it as stagingVolume, which plans and recovery use for engine mounts.

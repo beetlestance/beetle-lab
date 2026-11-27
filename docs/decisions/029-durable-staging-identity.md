@@ -68,3 +68,6 @@ refused until reconciliation, so the copy gains no cleanup authority.
 
 Revisit if staging moves to a named volume or another profile with stable
 inodes, or if Docker changes what the agent's bind presents across restarts.
+
+Met by [decision 037](037-installation-data-volume.md): Compose staging is now a
+volume subpath. The per-start checks stay.

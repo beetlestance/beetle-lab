@@ -26,9 +26,9 @@ all capabilities dropped and none added, `no-new-privileges`, the admitted PID l
 bounded tmpfs; it joins only the target network and never gets the socket. Sources:
 `docker-compose.yml` (ordinary first boot) and `compose.rewrite.yml` (explicit setup
 profile). The frontend proxies only `/api/v2/` to `backend:4311` with buffering and upstream
-retries off and a 2 MiB body limit (`web/container/nginx.conf`). The installation root has the same absolute path on the host and in setup, backend and
-agent, because the daemon resolves engine bind sources. Staging is an exact private bind
-(`rprivate`); the agent rejects ancestor mounts.
+retries off and a 2 MiB body limit (`web/container/nginx.conf`). All Compose data lives in the volume `beetle-<instance>-data` ([decision 037](../../decisions/037-installation-data-volume.md)),
+mounted by subpath at the same absolute paths in setup, backend and agent; engine folders are
+volume subpath mounts. Staging is exactly one read-write volume mount; ancestor mounts reject.
 
 ## Installation layout
 
@@ -71,7 +71,7 @@ installation ID, `created`/`unchanged` and paths; never a credential.
   refuse with `binding_changed`; other differences (such as the engine template) stay `recovery_required`.
 - `inspectReadyConfiguration` checks receipt, configuration and pins without the Journal.
 - Failure codes: `invalid_input`, `inspection`, `unsafe_root`, `conflict`, `recovery_required`,
-  `upgrade_required`, `upgrade_blocked`, `origin_blocked`, `binding_changed`, `network_access_required`,
+  `upgrade_required`, `upgrade_blocked`, `origin_blocked`, `binding_changed`, `network_access_required`, `move_required`, `move_blocked`,
   `cancelled`, `deadline`, `io`, `cleanup`. CLI exit 2 for argument errors, else 1, with fixed text; partial roots are kept.
 - The installer may import only public entrypoints of agent bootstrap, installation-state,
   journal, catalog, admission, Docker backend and backend configuration; runtime services
@@ -79,8 +79,8 @@ installation ID, `created`/`unchanged` and paths; never a credential.
 
 ## Compose first boot
 
-`tools/install/compose/` is the setup entrypoint for `docker compose up`. The default home
-is `$PWD/.beetle`, with the installation in its `data` child.
+`tools/install/compose/` is the setup entrypoint for `docker compose up`; the home (default path `$PWD/.beetle`)
+is the volume root, installation in `data`. Pre-volume host data refuses `move_required` until `setup move-data`.
 
 - A fresh root and every skeleton directory must be Docker-created `root:root` 0755; foreign
   ownership refuses before any mutation. Only proven empty skeleton directories are touched
@@ -213,7 +213,7 @@ request alias never becomes an environment variable name or file path
 | Code | Reviewed |
 | --- | --- |
 | `tools/install/src/` | `f8bacc9e81c6` |
-| `tools/install/compose/` | `fd4281698739` |
+| `tools/install/compose/` | `e90359b8b359` |
 | `tools/install/starter/policy.ts` | `7aa1dc148d41` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |
 | `agent/src/installation-state/` | `0beedc07f9a0` |

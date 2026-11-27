@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { automaticSession } from '../compose/public.js';
 import { finalDrain } from './final.js';
 import { replaySource, terminalSnapshot } from './replay-source.js';
+import { removeDataVolume } from '../compose/fixture.js';
 const [input, bundle, output, context = 'default', extra] = process.argv.slice(2);
 assert(
   input && bundle && output && [input, bundle, output].every(isAbsolute) && !extra && /^v24\./.test(process.version),
@@ -54,6 +55,7 @@ try {
   let cleanupVerified = false;
   try {
     source.compose('down', '--remove-orphans');
+    removeDataVolume(source.docker, source.owner.project);
     cleanupVerified = true;
   } catch {
     status = 'failed';

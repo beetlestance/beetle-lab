@@ -7,7 +7,10 @@ ready checking reuses shared configuration/image-pin validation without Journal 
 Arguments `upgrade [action]` run the explicit offline upgrade (../upgrade/) under the
 same home and gate; the home may then also hold `upgrade/`. Moved images print the command.
 `origin --from <origin> --operation-id <uuid>` (origin.ts) runs ../origin/ the same way,
-targeting BEETLE_ORIGIN; its records live in the home's `origin/`.
+targeting BEETLE_ORIGIN; its records live in the home's `origin/`. The home is the data
+volume's root (decision 037): `move-data --operation-id <uuid>` runs ../move/ from the
+read-only BEETLE_COMPOSE_HOST_HOME view; a fresh home beside host data, or an unsettled
+move, is `move_required`. `maintenance/` is free for backup and history work.
 An existing root's request keeps its baseline settings and policy before the gate
 opens (../src/installed-request.ts, decision 031); changed recorded bindings print
 `binding_changed` with fixed names and a fixed hint. options.ts admits a non-loopback

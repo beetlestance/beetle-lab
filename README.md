@@ -13,12 +13,12 @@ docker compose up --build -d
 ```
 
 Open http://127.0.0.1:4567. Browser access is automatic. Private installation
-state, tests and results persist under `.beetle/`; keep that directory between
-starts. Stop the installation with `docker compose down`. `npm start` runs the
+state, tests and results persist in the Docker volume `beetle-lab-data`; removing
+it deletes them. Installations from before the volume move their `.beetle/` data
+once (see the docs' *Move data into the Docker volume* guide). Stop the installation with `docker compose down`. `npm start` runs the
 same Compose startup command. The advanced recipe is `compose.rewrite.yml`.
 
-`BEETLE_HOME` can select another absolute canonical directory before the first
-start. Existing installations preserve image pins, identity and data. Changing
+`BEETLE_HOME` sets the installation's path inside the containers. Existing installations preserve image pins, identity and data. Changing
 installed static capacity is a separate lifecycle operation; editable run settings
 cannot exceed the installed engine policy. Docker socket access is a trusted
 installation execution boundary. Setup and the agent are trusted with Docker host

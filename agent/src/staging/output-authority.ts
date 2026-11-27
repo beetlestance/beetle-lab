@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { isRuntimePlan, runtimeName } from '../backends/docker/index.js';
+import { isRuntimePlan, planOutputDirectory, runtimeName } from '../backends/docker/index.js';
 import type { RuntimePlan } from '../backends/docker/index.js';
 import { MAX_RESOURCE_VALUE } from '../admission/index.js';
 import { scopeSnapshot } from './authority.js';
@@ -61,12 +61,7 @@ export function outputAuthority(root: VerifiedRoot, input: OutputScanRequest): O
   )
     throw new ScanFailure('invalid_input');
   const mounts = spec.HostConfig.Mounts.filter((mount) => mount.Target === '/beetle/output');
-  if (
-    mounts.length !== 1 ||
-    mounts[0]?.Type !== 'bind' ||
-    mounts[0].Source !== directory ||
-    mounts[0].ReadOnly !== false
-  )
+  if (mounts.length !== 1 || mounts[0]?.ReadOnly !== false || planOutputDirectory(plan) !== directory)
     throw new ScanFailure('invalid_input');
   return Object.freeze({
     identity,

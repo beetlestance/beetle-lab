@@ -169,7 +169,7 @@ function volumeSummary(mount: Record<string, unknown>, expected: DockerMount): b
     mount.Type === 'volume' &&
     mount.Name === expected.Source &&
     mount.Driver === 'local' &&
-    mount.RW === true &&
+    mount.RW === !expected.ReadOnly &&
     mount.Propagation === '' &&
     volumeSummaryModes.has(mount.Mode) &&
     typeof mount.Source === 'string' &&

@@ -97,7 +97,7 @@ export function statusFailure(status: number): MutationResult<never> {
 export function createEntry(plan: RuntimePlan, transport: DockerTransport): Entry {
   return {
     digest: plan.specDigest,
-    volume: plan.spec.HostConfig.Mounts.some((mount) => mount.Type === 'volume')
+    volume: plan.spec.HostConfig.Mounts.some((mount) => mount.Type === 'volume' && mount.Target === '/beetle/live')
       ? new MailboxVolumeOwner(plan, transport)
       : undefined,
     volumeVerified: false,

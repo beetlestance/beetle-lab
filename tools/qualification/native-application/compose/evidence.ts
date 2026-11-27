@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import type { Fixture } from './fixture.js';
+import { removeDataVolume } from './fixture.js';
 import { request } from '../../../../agent/test/container/docker.js';
 import { validate } from '@beetle/contracts';
 const stateProgram =
@@ -109,6 +110,7 @@ export async function cleanup(f: Fixture, installation: string | undefined) {
     for (const id of f.docker.ownedIds(installation)) f.docker.run(['rm', '-f', id]);
   }
   f.compose('down');
+  removeDataVolume(f.docker, f.project);
   assert.equal(f.ids().length, 0);
   if (installation) assert.equal(f.docker.ownedIds(installation).length, 0);
   assert.equal(f.docker.run(['network', 'ls', '-q', '--filter', `label=com.docker.compose.project=${f.project}`]), '');

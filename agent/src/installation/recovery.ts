@@ -35,7 +35,12 @@ export function recover(
     ...(assignment
       ? { assignment: { purpose: 'standalone_export', assignmentDigest: assignment.assignmentDigest } }
       : {}),
-    staged: { input: join(root, 'input'), output: join(root, 'output'), secrets: join(root, 'secrets') },
+    staged: {
+      input: join(root, 'input'),
+      output: join(root, 'output'),
+      secrets: join(root, 'secrets'),
+      ...(catalog.stagingVolume ? { volume: catalog.stagingVolume } : {}),
+    },
   });
   if (!plan.ok || plan.value.specDigest !== current.specDigest) throw new InstallationError('catalog');
   return plan.value;

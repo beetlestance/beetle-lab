@@ -82,6 +82,8 @@ with `docker compose logs setup`.
 | --- | --- | --- |
 | `upgrade_required` | The images moved since the installation was set up, for example after `docker compose up --build` on a newer checkout | [Upgrade the installation](/guides/upgrade/), or start it with the images it was set up with |
 | `upgrade_blocked ITEMS` | An upgrade command refused; each item names a reason | See below |
+| `move_required` | The installation's data is still in the host folder from before the Docker volume, or a move is unfinished | [Move it into the volume](/guides/move-data-to-volume/) |
+| `move_blocked ITEMS` | `setup move-data` refused; items name running containers or unfinished work | See [Move data into the Docker volume](/guides/move-data-to-volume/#before-you-start) |
 | `conflict` | A running service still holds the installation | Stop the services with `docker compose down` and run the command again |
 | `binding_changed ITEMS` | The instance name, installation folder or Docker socket differs from the ones the installation was set up with; items name each one (`agent_container`, `target_network`, `root`, `docker_socket`, `agent_origin`) | Start it with its original `BEETLE_INSTANCE` and `BEETLE_HOME`. Renaming an installation is not supported; set up a new one in another folder instead |
 | `binding_changed external_origin` | `BEETLE_ORIGIN`, or `--from` of `setup origin`, differs from the address the installation serves | Start it with the address it serves (unset `BEETLE_ORIGIN` for the default), or [change the address](/guides/private-network/#change-the-address-of-an-existing-installation) |
@@ -115,5 +117,5 @@ with `docker compose logs setup`.
 
 `setup origin` reusing an operation ID with other addresses stops with `conflict`.
 
-Do not delete `.beetle/` or its `upgrade/` or `origin/` directories to get past one of these
+Do not delete the data volume or its `upgrade/` or `origin/` directories to get past one of these
 codes. They hold your data and, during an upgrade, the only way back.

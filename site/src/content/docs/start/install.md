@@ -19,10 +19,11 @@ docker compose up --build -d
 Open <http://127.0.0.1:4567>. The browser signs you in automatically as the
 administrator; there is no password or startup token in the default setup.
 
-The first start builds the images and prepares a private installation under
-`.beetle/` in the checkout. Keep that directory: it holds your configuration,
-suites, inputs and results. To use another location, set `BEETLE_HOME` to an
-absolute path **before the first start**.
+The first start builds the images and prepares a private installation in the
+Docker volume `beetle-lab-data`. It holds your configuration, suites, inputs and
+results; no data is kept in the checkout. `docker volume rm` or Docker Desktop's
+**Clean / Purge data** deletes all of it. An installation set up before this
+release kept its data in `.beetle/`; [move it once](/guides/move-data-to-volume/).
 
 Stop the installation with:
 
@@ -30,7 +31,7 @@ Stop the installation with:
 docker compose down
 ```
 
-Stopping keeps every container's data. Starting again reuses the same images,
+Stopping keeps the volume and all data. Starting again reuses the same images,
 identity and data.
 
 After you update the checkout and rebuild, startup stops with `upgrade_required`
@@ -95,6 +96,6 @@ lower run budgets in settings; raising the installed ceilings is a separate
   host. Install it only where you trust the administrator and the test code. See
   [trust and security](/concepts/security/).
 - Back up with the [backup and restore](/guides/backup-and-restore/) procedure,
-  not by copying `.beetle/` while it runs.
+  not by copying the volume while it runs.
 
 Next: [run your first test](/start/first-test/).

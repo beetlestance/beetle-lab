@@ -63,11 +63,21 @@ export interface InstallationProfile {
   readonly liveMetricMailbox?: boolean;
   readonly maximumBudget: Readonly<Record<'cpuMillis' | 'memoryBytes' | 'pids' | 'timeoutMs' | 'outputBytes', number>>;
 }
+/**
+ * Where the agent's staging root lives when it is a named-volume mount (decision 037):
+ * the local volume and the root's path inside it. Observed from the agent's own mount.
+ */
+export interface StagingVolume {
+  readonly name: string;
+  readonly subpath: string;
+}
 /** Private trusted staging output: directories must match <stagingRoot>/<runtime name>/{input,output,secrets}. */
 export interface StagedRoots {
   readonly input: string;
   readonly output: string;
   readonly secrets?: string;
+  /** Present when staging is a volume: engine folders mount as volume subpaths, not binds. */
+  readonly volume?: StagingVolume;
 }
 export interface ExportBinding {
   readonly purpose: 'standalone_export';
@@ -102,7 +112,15 @@ export interface DockerVolumeMount {
   readonly ReadOnly: false;
   readonly VolumeOptions: { readonly NoCopy: true };
 }
-export type DockerMount = DockerBindMount | DockerVolumeMount;
+/** An engine staging folder mounted from the installation data volume (decision 037). */
+export interface DockerStagingVolumeMount {
+  readonly Type: 'volume';
+  readonly Source: string;
+  readonly Target: '/beetle/input' | '/beetle/output' | '/beetle/secrets';
+  readonly ReadOnly: boolean;
+  readonly VolumeOptions: { readonly NoCopy: true; readonly Subpath: string };
+}
+export type DockerMount = DockerBindMount | DockerVolumeMount | DockerStagingVolumeMount;
 export interface CreateSpec {
   readonly Image: string;
   readonly User: string;

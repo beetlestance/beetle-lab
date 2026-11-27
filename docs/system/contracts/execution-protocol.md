@@ -215,6 +215,6 @@ Container removal requires a stopped, sealed and application-acknowledged attemp
 | `contracts/runner/v1/` | `a76313b1503a` |
 | `agent/src/transport/` | `c773cea97d47` |
 | `agent/src/journal/projection.ts` | `7c77ac77f06a` |
-| `agent/src/controller/` | `230594aa2b66` |
+| `agent/src/controller/` | `816c81b515eb` |
 | `agent/src/supervisor/time.ts` | `9594485cfc76` |
 | `app/src/adapters/outbound/runner/` | `96f978680569` |

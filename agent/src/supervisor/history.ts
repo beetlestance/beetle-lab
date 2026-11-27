@@ -1,3 +1,4 @@
+import { planOutputDirectory } from '../backends/docker/index.js';
 import type { Operation } from '../backends/docker/index.js';
 import type { PrefixHistory, PrefixRead } from '../collection/live-history/index.js';
 import type { LiveMetricRead } from '../live-metrics/index.js';
@@ -94,7 +95,7 @@ function validOperation(operation: Operation): boolean {
   );
 }
 function outputLocation(input: LaunchInput): { directory: string; uid: number } | undefined {
-  const mount = input.plan.spec.HostConfig.Mounts.find((value) => value.Target === '/beetle/output');
-  if (!mount || mount.Type !== 'bind' || mount.ReadOnly) return undefined;
-  return { directory: mount.Source, uid: Number(input.plan.spec.User.split(':')[0]) };
+  const directory = planOutputDirectory(input.plan);
+  if (directory === undefined) return undefined;
+  return { directory, uid: Number(input.plan.spec.User.split(':')[0]) };
 }

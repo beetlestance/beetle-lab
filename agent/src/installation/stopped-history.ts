@@ -14,6 +14,7 @@ import type { OutputPorts } from '../collection/output/index.js';
 import { snapshotRootIdentity } from '../collection/root/index.js';
 import type { NativeDirectoryFact } from '../cleanup-control/index.js';
 import type { Reservation } from '../admission/index.js';
+import { planOutputDirectory } from '../backends/docker/index.js';
 import type { Operation } from '../backends/docker/index.js';
 import type { LaunchInput } from '../supervisor/index.js';
 import { captureTaskNamespaceState } from '../staging-namespace/index.js';
@@ -130,9 +131,7 @@ async function captureRoot(input: Request, ports: OutputPorts) {
   return !input.source || sameEvidence(root, input.source.root) ? root : undefined;
 }
 function preparedOutputPath({ key, plan }: LaunchInput): string | undefined {
-  const mount = plan.spec.HostConfig.Mounts.find((value) => value.Target === '/beetle/output');
-  if (mount?.Type === 'bind' && !mount.ReadOnly && key.generation === 1) return mount.Source;
-  return undefined;
+  return key.generation === 1 ? planOutputDirectory(plan) : undefined;
 }
 
 function matchesTask(input: Request, intent: TaskNamespaceIntent, path: string): boolean {

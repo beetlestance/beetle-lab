@@ -53,6 +53,7 @@ export async function fixture(argv: string[], maximumTargetRequests = 4) {
   const { frontend, backend, agent, installer, engine, offline } = images;
   const root = await realpath(await mkdtemp(join(tmpdir(), 'beetle-compose-evidence-')));
   const home = join(root, 'home');
+  createHome(docker, root, installer!);
   const instance = 'qual-' + randomUUID().slice(0, 8);
   const project = 'beetle-' + instance;
   const origin = await ownedOrigin();
@@ -112,6 +113,7 @@ export async function fixture(argv: string[], maximumTargetRequests = 4) {
     daemonVersion: info.ServerVersion,
     environment: daemonEnvironment(info),
     agent: `beetle-${instance}-agent`,
+    dataVolume: `${project}-data`,
     images: { frontend, backend, agent, installer, engine, offline },
   };
 }
@@ -165,6 +167,27 @@ function loadFixtureImages(argv: string[]) {
   };
 }
 
+/**
+ * The data volume (decision 037) is backed here by the host folder `home`, so evidence can
+ * still read installation files. Setup requires a Docker-created root:root 0755 home.
+ */
+function createHome(docker: Docker, root: string, image: string): void {
+  docker.run([
+    ...['run', '--rm', '--pull', 'never', '--network', 'none', '--user', '0:0', '--cap-drop', 'ALL'],
+    ...['--cap-add', 'DAC_OVERRIDE', '--mount', `type=bind,source=${root},target=/qualification`],
+    ...['--entrypoint', 'mkdir', image, '-m', '0755', '/qualification/home'],
+  ]);
+}
+/** Compose override: back the data volume by BEETLE_HOME on the host (a local bind volume). */
+export const hostDataVolume = {
+  data: { driver: 'local', driver_opts: { type: 'none', o: 'bind', device: '${BEETLE_HOME}' } },
+} as const;
+/** Removes the project's data volume after `down`; its host folder keeps the files. */
+export function removeDataVolume(docker: Docker, project: string): void {
+  const name = `${project}-data`;
+  if (docker.run(['volume', 'ls', '-q', '--filter', `name=^${name}$`])) docker.run(['volume', 'rm', name]);
+  assert.equal(docker.run(['volume', 'ls', '-q', '--filter', `name=^${name}$`]), '');
+}
 async function writeSyntheticTarget(
   override: string,
   maximumTargetRequests: number,
@@ -191,6 +214,7 @@ async function writeSyntheticTarget(
           networks: { targets: { aliases: ['target'] } },
         },
       },
+      volumes: hostDataVolume,
     }),
     { mode: 0o600 },
   );

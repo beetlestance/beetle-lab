@@ -11,6 +11,7 @@ import { configDigest } from '../journal/index.js';
 import { installedRegistrations } from './registration.js';
 import { freeze, offerSnapshot, selector, snapshot, validateConfig } from './offer.js';
 import { CatalogError } from './types.js';
+import type { StagingVolume } from '../backends/docker/index.js';
 import type { Catalog, EngineRegistration, InstalledEngine, PreflightOffer } from './types.js';
 
 /** Trusted installation only. No I/O or engine semantic compilation. */
@@ -80,6 +81,10 @@ export function createEngineCatalog(registrations: readonly EngineRegistration[]
     }
   }
   return Object.freeze({ engines, preflight, preflightExport, resolve });
+}
+/** Same catalog, with engine plans mounting staging from the verified volume. */
+export function withStagingVolume(catalog: Catalog, volume: StagingVolume | undefined): Catalog {
+  return volume ? Object.freeze({ ...catalog, stagingVolume: Object.freeze({ ...volume }) }) : catalog;
 }
 
 function requirePurpose(offer: Offer, engine: Readonly<InstalledEngine>, exporting: boolean): void {

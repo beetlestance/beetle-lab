@@ -98,8 +98,8 @@ after the matching charged reservation exists, within the
   It carries no secret value or secret digest.
 - Readers verify hashes, byte lengths, ownership and cross-file identity before
   executing; schema validity alone does not establish these bindings.
-- The Docker adapter binds input and secrets recursively read-only; job config is
-  staged, never forwarded as a Docker flag.
+- The Docker adapter mounts input and secrets read-only (recursive binds, or volume
+  subpaths under [decision 037](../../decisions/037-installation-data-volume.md)); job config is staged, never a Docker flag.
 
 ## Wrapper phases
 
@@ -193,7 +193,7 @@ Cancellation still produces an inconclusive run.
 | --- | --- |
 | `contracts/runner/v1/engine-manifest.schema.json` | `a3b34c6e502d` |
 | `contracts/src/engine-config/` | `55cda70ab09e` |
-| `agent/src/catalog/` | `5a0a12cb7eb9` |
-| `agent/src/staging/prepare.ts` | `76d5b154de34` |
+| `agent/src/catalog/` | `0d4d8008bfad` |
+| `agent/src/staging/prepare.ts` | `37e46c87f774` |
 | `engines/k6/wrapper/attempt/reservation.ts` | `bb58468fcfdd` |
 | `engines/k6/wrapper/lifecycle/` | `a291a5bae161` |

@@ -15,7 +15,8 @@ Images moved: stop services, then run `docker compose run --rm setup upgrade`.
 ```
 
 The backend and agent wait for `setup` to succeed, so they do not start. Nothing
-has changed yet. The offline upgrade moves the installation to the new images in
+has changed yet. If it stops with `move_required` instead, first
+[move the data into the Docker volume](/guides/move-data-to-volume/). The offline upgrade moves the installation to the new images in
 deliberate steps: back up, migrate, check, then activate or roll back.
 
 :::caution[What is not built yet]
@@ -165,7 +166,7 @@ steps done, without changing anything. `"status":"none"` means no upgrade is ope
 
 ## Where backups live
 
-Everything sits in `upgrade/` inside `BEETLE_HOME`, next to the installation:
+Everything sits in `upgrade/` in the installation's data volume, next to the installation:
 `receipt.json` for the open operation, and one directory per operation holding
 its backup and finished receipt. After a rollback, the replaced installation is
 kept there too, under `replaced`.

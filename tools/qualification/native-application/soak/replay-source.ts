@@ -12,6 +12,7 @@ import { candidate } from '../load/candidate.js';
 import { coldOwner } from '../cold/ownership.js';
 import { installationOwner } from '../../resources/lifecycle/ownership.js';
 import { composeProcesses } from '../compose/process.js';
+import { hostDataVolume } from '../compose/fixture.js';
 import { record, counter } from '../../resources/values.js';
 import { readLongReport } from './report.js';
 export async function replaySource(input: string, bundle: string, output: string, context: string) {
@@ -54,7 +55,8 @@ export async function replaySource(input: string, bundle: string, output: string
   const port = Number(env.BEETLE_PORT);
   assert(Number.isSafeInteger(port) && port >= 1 && port <= 65535);
   const override = record(await readDeliveryJson(join(owner.root, 'target.json')));
-  assert.deepEqual(Object.keys(override), ['services']);
+  assert.deepEqual(Object.keys(override), ['services', 'volumes']);
+  assert.deepEqual(override.volumes, hostDataVolume);
   assert.deepEqual(Object.keys(record(override.services)).sort(), ['setup', 'synthetic-target']);
   const recipe = await readFile('docker-compose.yml');
   const original = execFileSync('git', ['show', owner.revision + ':docker-compose.yml'], {
