@@ -12,7 +12,7 @@ import { routes } from '../../app/routes.js';
 import { Runs } from './index.js';
 import { captureRequest, initialValues } from '../execution-request/index.js';
 import { useSubmission } from './useSubmission.js';
-import { ids, json, testClient, run, runId, runRead, deferred, receipt, revision, settings } from './test-fixtures.js';
+import { apiError, ids, json, testClient, run, runId, runRead, deferred, receipt, revision, settings } from './test-fixtures.js';
 
 afterEach(cleanup);
 function environment(api: ApiClient) {
@@ -64,4 +64,16 @@ it('guards two submissions in the same event before React can disable a button',
   await waitFor(() => expect(fixture.records.filter(record => record.method === 'POST')).toHaveLength(1));
   await act(async () => late.resolve(json(receipt(body), 202)));
   expect(fixture.records.filter(record => record.method === 'POST')).toHaveLength(1);
+});
+it('says a run refused during an upgrade pause changed nothing', async () => {
+  const fixture = testClient(() => json(apiError('upgrade_pending'), 503));
+  const { Frame } = environment(fixture.client);
+  const body = captureRequest({ revision: revision(), settings: settings(), values: initialValues(settings()), requestId: ids.request });
+  function Issue() {
+    const submit = useSubmission();
+    return <><button onClick={() => void submit.send(body)}>Issue</button><p>{submit.message}</p></>;
+  }
+  render(<Frame><Issue /></Frame>);
+  fireEvent.click(screen.getByRole('button', { name: 'Issue' }));
+  expect(await screen.findByText(/paused for an upgrade, so nothing was changed/)).toBeInTheDocument();
 });

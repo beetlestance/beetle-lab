@@ -3,10 +3,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import type { ApiClientFailure, CreateRunRequest } from '@beetle/contracts/api';
 import { useApi, unknownOutcome } from '../../app/api.js';
+import { errorMessage } from '../../app/errors.js';
 import { queryKeys } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
 
 function failureText(failure: ApiClientFailure) {
+  if (failure.protocol?.code === 'upgrade_pending') return errorMessage(failure);
   if (unknownOutcome(failure))
     return 'The submission outcome is unknown. A run may have been queued. Check history or replay the original request.';
   switch (failure.status) {
