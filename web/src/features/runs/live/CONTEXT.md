@@ -19,8 +19,7 @@ group stays raw with source labels. Shared target formatting preserves tiny valu
 model pools selected failure counts (empty endpoints contribute zero samples), uses the slowest endpoint when pooled latency is absent, and with endpoints unfollowed takes rate/failed from selected K6_LIVE_REQUESTS/FAILED totals (absent in a window = 0, unselected = unknown). Unknown values and missing/future/unparseable starts stay
 explicit; they never become zero elapsed time or invalid geometry.
 
-Feed validates scope case-insensitively. Pausing freezes figures and progress; stream owns leases and reconnect.
-history keeps <=900 actual metric windows and <=256 recorded/live target samples.
+Feed checks scope case-insensitively. Pause freezes figures; stream owns leases and reconnect, and a quiet feed after the plan's fixed length is `collecting` ("Load plan finished"), not reconnecting. history keeps <=900 actual metric windows and <=256 recorded/live target samples.
 Archive ordinals preserve duplicate UTC times, full values, phases/reasons/nulls;
 live projections cannot overwrite recorded values. Detached target identity survives
 omitted hints and retires on owner changes. Only producer count 256 marks its

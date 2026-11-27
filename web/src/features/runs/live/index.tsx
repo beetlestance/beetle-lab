@@ -88,7 +88,7 @@ function LiveRun({ run, scope, runId, showResult, cancel }: LiveRunViewProps) {
   const phaseReads = usePhaseReads(run, stream.phase === 'starting', stream.phase === 'waiting');
   const [picker, setPicker] = useState(false);
   const at = positions(run, stream);
-  const stop = useEngineStop(run, stream.phase === 'running' && stream.stalled);
+  const stop = useEngineStop(run, stream.phase === 'running' && (stream.stalled || stream.collecting));
   return (
     <div className={`live-run${isEarlyPhase(stream.phase) ? ' is-early' : ''}`}>
       <RestoredBanner />
@@ -199,6 +199,8 @@ function headerText(props: Parameters<typeof RunHeader>[0], suiteName: string | 
   if (stopped) return stopped;
   const reconnect = reconnectHeader(stream, at);
   if (reconnect) return reconnect;
+  const collecting = collectingHeader(stream, plan);
+  if (collecting) return collecting;
   const elapsed = stream.paused ? at.stoppedAtMs : at.elapsedMs;
   const stage = elapsed === null ? null : stageAt(plan, elapsed);
   return {
@@ -231,6 +233,19 @@ function reconnectHeader(stream: LiveStream, at: Positions) {
   };
 }
 
+/** After the planned length, a quiet feed means k6 finished sending; say what happens next. */
+function collectingHeader(stream: LiveStream, plan: RunPlan) {
+  if (stream.phase !== 'running' || !stream.collecting || plan.totalMs === null) return null;
+  const cooldown = plan.cooldownMs
+    ? `The target is sampled for another ${Math.round(plan.cooldownMs / 1000)} s, then the results are sealed.`
+    : 'The results are sealed once the agent finishes collecting.';
+  return {
+    headline: 'Load plan finished',
+    sentence: `The planned ${clock(plan.totalMs)} has elapsed, so k6 has stopped sending live figures. ${cooldown}`,
+    status: { label: 'Collecting', tone: 'running' as const },
+  };
+}
+
 function headerSentence(run: Run, stream: LiveStream, at: Positions, plan: RunPlan, queue: QueueRead) {
   if (stream.phase === 'waiting')
     return queueSentence(queue.isError ? undefined : queue.data, run.executionPolicy.mode);
@@ -251,8 +266,7 @@ function LiveBoard({
 }) {
   const { figures, phase } = stream;
   if (!figures) return null;
-  const moving = phase === 'running' || phase === 'cancelling';
-  const elapsed = stream.paused ? at.stoppedAtMs : moving ? at.elapsedMs : at.lastT;
+  const elapsed = boardElapsed(stream, at);
   const lastUpdate = stream.stalled ? { elapsed: at.stoppedAtMs } : undefined;
   return (
     <Board
@@ -269,9 +283,15 @@ function LiveBoard({
       p95Limit={ruleLimit(plan, 'http_req_duration', 'p95')}
       failedLimit={ruleLimit(plan, 'http_req_failed', 'rate')}
       paused={stream.paused}
-      stale={stream.stalled || stream.paused || phase !== 'running'}
+      stale={stream.stalled || stream.collecting || stream.paused || phase !== 'running'}
     />
   );
+}
+
+/** Where the progress bar stands: frozen at the last window when paused or collecting. */
+function boardElapsed(stream: LiveStream, at: Positions): number | null {
+  if (stream.paused || stream.collecting) return at.stoppedAtMs;
+  return stream.phase === 'running' || stream.phase === 'cancelling' ? at.elapsedMs : at.lastT;
 }
 
 function PhaseBody({

@@ -148,7 +148,7 @@ it.each([-30000, 30000])('uses the remaining budget when source UTC differs by %
   f.clock(100000);
   expect((await f.reads.read(f.input)).frame).toEqual(value);
 });
-it.each([null, '', '0', '-1', '6001', 'NaN', '1.5', '0600', '6000, 6000'])(
+it.each([null, '', '0', '-1', '10001', 'NaN', '1.5', '0600', '6000, 6000'])(
   'refuses missing or malformed freshness budgets: %s',
   async (budget) => {
     const f = fixture();

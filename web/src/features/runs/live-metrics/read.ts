@@ -4,6 +4,7 @@ import {
   liveMetricScopeMatches,
   liveMetricSubsetText,
   validateApi,
+  LIVE_METRIC_FRESH_MS,
 } from '@beetle/contracts/api';
 import type { LiveMetricSnapshot, RunAttemptParams } from '@beetle/contracts/api';
 import { responseBody } from '../../../lib/response-body.js';
@@ -141,7 +142,7 @@ export const liveMetricReads = new LiveMetricReads();
 
 /** Conservative transit debit: source UTC is compared only at the agent. */
 function receiptExpiry(value: string | null, started: number): number {
-  if (!value || !/^[1-9][0-9]{0,3}$/.test(value) || Number(value) > 6000)
+  if (!value || !/^[1-9][0-9]{0,4}$/.test(value) || Number(value) > LIVE_METRIC_FRESH_MS)
     throw new Error('Live metric freshness budget invalid');
   return started + Number(value);
 }

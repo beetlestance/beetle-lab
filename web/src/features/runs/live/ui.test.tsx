@@ -94,12 +94,12 @@ it('shows reconnecting with stale figures and retries at once', async () => {
   const current = recent();
   const read = vi.spyOn(LiveMetricReads.prototype, 'read').mockImplementation(async () => {
     if (fail) throw new Error('synthetic read failure');
-    return liveFrame(current, ++sequence);
+    return liveFrame(current, ++sequence, { freshMs: 2500 });
   });
   mountLive(routesFor(() => current).client, { run: current });
   await screen.findByRole('heading', { name: 'Holding 1,200 a second' });
   fail = true;
-  const heading = await screen.findByRole('heading', { name: /^No word from the agent for \d+ s$/ }, { timeout: 4000 });
+  const heading = await screen.findByRole('heading', { name: /^No word from the agent for \d+ s$/ }, { timeout: 5000 });
   expect(heading).toBeVisible();
   expect(screen.getByText('Reconnecting', { exact: true })).toBeVisible();
   const progress = within(screen.getByRole('region', { name: 'Progress' }));
@@ -112,6 +112,24 @@ it('shows reconnecting with stale figures and retries at once', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Retry now' }));
   await waitFor(() => expect(read.mock.calls.length).toBeGreaterThan(calls));
   await screen.findByRole('heading', { name: 'Holding 1,200 a second' });
+});
+
+it('says the load plan finished, not reconnecting, when the feed goes quiet after the planned length', async () => {
+  let fail = false;
+  let sequence = 0;
+  const current = liveRun({ startedAt: new Date(Date.now() - 605_000).toISOString() });
+  vi.spyOn(LiveMetricReads.prototype, 'read').mockImplementation(async () => {
+    if (fail) throw new Error('synthetic read failure');
+    return liveFrame(current, ++sequence, { freshMs: 2500 });
+  });
+  mountLive(routesFor(() => current).client, { run: current });
+  await screen.findByText('Running', { exact: true });
+  fail = true;
+  expect(await screen.findByRole('heading', { name: 'Load plan finished' }, { timeout: 5000 })).toBeVisible();
+  expect(screen.getByText(/The planned 10:00 has elapsed, so k6 has stopped sending live figures/)).toBeVisible();
+  expect(screen.getByText('Collecting', { exact: true })).toBeVisible();
+  expect(screen.queryByText('Reconnecting', { exact: true })).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: /No word from the agent/ })).not.toBeInTheDocument();
 });
 
 it('retains the last figures in one sealing card when finalizing, without further live reads', async () => {

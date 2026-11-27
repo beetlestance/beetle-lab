@@ -48,7 +48,7 @@ settings, inherited from installation to organisation to workspace; see
 | Attempts per run | 1; there is no automatic retry |
 | Grace after a cancel before the engine is forced to stop | 5 s |
 | Live metric refresh | about every 2 s |
-| Live snapshot shown as current | up to 6 s old |
+| Live snapshot shown as current | up to 10 s old |
 | Runs in one comparison | 2 to 4 |
 
 ## Target readings

@@ -1,6 +1,11 @@
 import { performance } from 'node:perf_hooks';
 import { createHash } from 'node:crypto';
-import { captureLiveMetricSnapshot, encodeLiveMetricSnapshot, liveMetricScopeMatches } from '@beetle/contracts/api';
+import {
+  captureLiveMetricSnapshot,
+  encodeLiveMetricSnapshot,
+  liveMetricScopeMatches,
+  LIVE_METRIC_FRESH_MS,
+} from '@beetle/contracts/api';
 import type { LiveMetricScope } from '@beetle/contracts/api';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { RequestIdentity } from './request-identity.js';
@@ -40,7 +45,8 @@ export function registerLiveMetrics(
         return { bytes: encodeReply(value.frame, scope), freshUntilMonotonicMs: value.freshUntilMonotonicMs };
       });
       const freshForMs = Math.floor(response.freshUntilMonotonicMs - performance.now());
-      if (freshForMs <= 0 || freshForMs > 6000) throw new AgentHttpError(503, 'execution_lost', 'transport');
+      if (freshForMs <= 0 || freshForMs > LIVE_METRIC_FRESH_MS)
+        throw new AgentHttpError(503, 'execution_lost', 'transport');
       reply.header('X-Beetle-Live-Fresh-For-Ms', String(freshForMs));
       reply.header('Cache-Control', 'no-store').type('application/json').send(Buffer.from(response.bytes));
       return reply;

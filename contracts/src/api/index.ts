@@ -60,6 +60,7 @@ export {
 
 export {
   LIVE_METRIC_FRAME_BYTES,
+  LIVE_METRIC_FRESH_MS,
   LIVE_TARGET_SAMPLES,
   liveTargetLookbackMs,
   LiveMetricError,

@@ -66,7 +66,10 @@ it('expires unchanged source data even when the wall clock freezes and another p
 it('stops on cancellation and replaces values with explicit unavailable data after an error', async () => {
   const current = activeRun(); const read = vi.fn<LiveMetricReads['read']>().mockResolvedValueOnce(value(current)).mockRejectedValue(new Error('private diagnostic'));
   const api = session(); const reads = {read}; const view = render(surface(api, current, reads)); await flush();
+  // A failed read keeps the current frame; once it expires, the next failure shows as unavailable.
   await act(async () => {await vi.advanceTimersByTimeAsync(2000);});
+  expect(screen.getByRole('cell', {name: '42 count'})).toBeInTheDocument();
+  await act(async () => {await vi.advanceTimersByTimeAsync(6000);});
   expect(screen.getByText(/Live metrics unavailable/)).toBeInTheDocument(); expect(screen.queryByText('private diagnostic')).not.toBeInTheDocument();
   expect(screen.queryByRole('cell', {name: '42 count'})).not.toBeInTheDocument();
   view.rerender(surface(api, {...current, cancellationRequested: true}, reads)); await flush();

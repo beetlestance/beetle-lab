@@ -1,4 +1,5 @@
 import { performance } from 'node:perf_hooks';
+import { LIVE_METRIC_FRESH_MS } from '@beetle/contracts/api';
 import { approvalSnapshot, frameSnapshot, frameRejection, sourceTime, rememberArchive } from './frame.js';
 import type { Position } from './frame.js';
 import type { Operation } from '../backends/docker/index.js';
@@ -6,7 +7,7 @@ import type { LiveMetricRead, LiveMetricReaderOptions, LiveMetricReadFailure } f
 export type { LiveMetricApproval, LiveMetricRead, LiveMetricReadFailure, LiveMetricReaderOptions } from './types.js';
 class ReaderClockError extends Error {}
 const failed = (reason: LiveMetricReadFailure): LiveMetricRead => ({ ok: false, reason });
-/** One active owner, one original read, scalar ordering state, no retained metric corpus. */
+/** One active owner, one shared original read, scalar ordering state, no retained metric corpus. */
 export class LiveMetricReader {
   private readonly approval;
   private readonly readPort;
@@ -30,8 +31,8 @@ export class LiveMetricReader {
   }
   read(operation: Operation): Promise<LiveMetricRead> {
     if (this.closing) return Promise.resolve(failed('closed'));
-    if (this.original) return Promise.resolve(failed('busy'));
     if (!validOperation(operation)) return Promise.resolve(failed('invalid_input'));
+    if (this.original) return this.join(this.original, operation);
     const signal = AbortSignal.any([this.controller.signal, ...(operation.signal ? [operation.signal] : [])]);
     let now;
     try {
@@ -47,6 +48,29 @@ export class LiveMetricReader {
     return original.finally(() => {
       if (this.original === original) this.original = undefined;
     });
+  }
+  /**
+   * A concurrent caller (a second tab, the overview card, a history read) shares the one
+   * original instead of being refused; it keeps its own abort signal and deadline.
+   */
+  private join(original: Promise<LiveMetricRead>, operation: Operation): Promise<LiveMetricRead> {
+    const signal = operation.signal;
+    if (signal?.aborted) return Promise.resolve(failed('aborted'));
+    return new Promise((resolve) => {
+      const abort = () => resolve(failed('aborted'));
+      signal?.addEventListener('abort', abort, { once: true });
+      void original.then((value) => {
+        signal?.removeEventListener('abort', abort);
+        resolve(this.joinedDeadline(operation) ?? value);
+      });
+    });
+  }
+  private joinedDeadline(operation: Operation): LiveMetricRead | undefined {
+    try {
+      return this.sample().monotonic >= operation.deadline ? failed('deadline') : undefined;
+    } catch {
+      return failed('clock');
+    }
   }
   close(): Promise<void> {
     if (this.closing) return this.closing;
@@ -104,11 +128,11 @@ export class LiveMetricReader {
       wall: this.lastWall,
     });
     if (rejection) return failed(rejection);
-    const sourceExpiry = this.lastMono + 6000 - (this.lastWall - sourceTime(snapshot.frame));
+    const sourceExpiry = this.lastMono + LIVE_METRIC_FRESH_MS - (this.lastWall - sourceTime(snapshot.frame));
     this.staleAt =
       this.previous?.revision === snapshot.position.revision ? Math.min(this.staleAt, sourceExpiry) : sourceExpiry;
     const freshForMs = Math.floor(this.staleAt - this.lastMono);
-    if (freshForMs <= 0 || freshForMs > 6000) return failed('stale');
+    if (freshForMs <= 0 || freshForMs > LIVE_METRIC_FRESH_MS) return failed('stale');
     const archivePrefix = rememberArchive(snapshot.position.archivePrefix, this.previous?.archivePrefix);
     this.previous = { ...snapshot.position, ...(archivePrefix ? { archivePrefix } : {}) };
     return { ok: true, frame: snapshot.frame, freshUntilMonotonicMs: this.staleAt };

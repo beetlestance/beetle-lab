@@ -1,4 +1,5 @@
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
+import { LIVE_METRIC_FRESH_MS } from '@beetle/contracts/api';
 import type { RunLiveMetricsService, RunLiveMetricValue } from '../../../../ports/run-live-metrics.js';
 import { registerApiOperation } from '../api-route.js';
 import { ApiFault } from '../api-errors.js';
@@ -74,7 +75,7 @@ function remainingBudget(value: RunLiveMetricValue | undefined, now: number): nu
     now < value.observedMonotonicMs ||
     !Number.isSafeInteger(remaining) ||
     remaining <= 0 ||
-    remaining > 6000
+    remaining > LIVE_METRIC_FRESH_MS
   )
     throw new ApiFault('capacity_unavailable');
   return remaining;

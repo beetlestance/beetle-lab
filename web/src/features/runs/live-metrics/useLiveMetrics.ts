@@ -56,9 +56,16 @@ function startPolling(owner: Owner, lease: object, setState: (value: LiveState) 
   let scheduled: ReturnType<typeof setTimeout> | undefined;
   let expiry: ReturnType<typeof setTimeout> | undefined;
   let waiting: ReturnType<typeof setTimeout> | undefined;
+  let shown: LiveFrame | undefined;
   const current = () => active && !controller.signal.aborted;
   const update = (next: LiveState) => {
     if (current()) setState(next);
+  };
+  /** One failed or refused read keeps a frame that is still current; its expiry timer decides. */
+  const fail = (status: 'unavailable' | 'stale') => {
+    if (shown && performance.now() < shown.expiresAtMono) return;
+    clearTimeout(expiry);
+    update({ owner: lease, status });
   };
   const resume = () => {
     clearTimeout(waiting);
@@ -67,7 +74,7 @@ function startPolling(owner: Owner, lease: object, setState: (value: LiveState) 
   async function poll(): Promise<void> {
     if (owner.pending) {
       owner.resume = resume;
-      waiting = setTimeout(() => update({ owner: lease, status: 'unavailable' }), 5000);
+      waiting = setTimeout(() => fail('unavailable'), 5000);
       return;
     }
     if (!current()) return;
@@ -76,7 +83,7 @@ function startPolling(owner: Owner, lease: object, setState: (value: LiveState) 
     const signal = AbortSignal.any([controller.signal, call.signal]);
     const deadline = setTimeout(() => {
       call.abort();
-      update({ owner: lease, status: 'unavailable' });
+      fail('unavailable');
     }, 5000);
     const work = Promise.resolve().then(() => {
       if (!current()) throw new Error('Live metric read retired');
@@ -89,16 +96,14 @@ function startPolling(owner: Owner, lease: object, setState: (value: LiveState) 
       checkReply(call.signal, started);
       const value = owner.position.accept(reply, performance.now());
       clearTimeout(expiry);
+      shown = value;
       update({ owner: lease, status: 'ready', value });
       expiry = setTimeout(
         () => update({ owner: lease, status: 'stale' }),
         Math.max(0, value.expiresAtMono - performance.now()),
       );
     } catch (error) {
-      if (current()) {
-        clearTimeout(expiry);
-        update({ owner: lease, status: error instanceof LiveMetricStale ? 'stale' : 'unavailable' });
-      }
+      if (current()) fail(error instanceof LiveMetricStale ? 'stale' : 'unavailable');
     } finally {
       clearTimeout(deadline);
       if (owner.pending === work) {

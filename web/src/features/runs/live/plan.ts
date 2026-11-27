@@ -36,6 +36,8 @@ export interface RunPlan {
   readonly rules: readonly PlanRule[];
   readonly targetOrigin: string | null;
   readonly samplingIntervalMs: number | null;
+  /** Target sampling that continues after the load ends (`targetSampling.cooldownMs`); 0 or absent is none. */
+  readonly cooldownMs?: number;
   readonly targetUnits?: TargetRuntimeUnits;
 }
 
@@ -230,12 +232,14 @@ function origin(value: unknown): string | null {
 export function readPlan(config: unknown): RunPlan {
   const data = record(config) ? config : {};
   const sampling = record(data.targetSampling) ? integer(data.targetSampling.intervalMs) : null;
+  const cooldown = record(data.targetSampling) ? integer(data.targetSampling.cooldownMs) : null;
   return {
     ...timing(data),
     requests: requests(data),
     rules: rules(data),
     targetOrigin: origin(data.target),
     samplingIntervalMs: sampling,
+    ...(cooldown ? { cooldownMs: cooldown } : {}),
     ...unitDeclarations(data.targetSampling),
   };
 }

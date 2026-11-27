@@ -5,8 +5,8 @@ import { deferred, fixture, frame, hash, image } from './fixtures.js';
 import { liveMetricSubsetText } from '@beetle/contracts/api';
 it('accepts matching frames while unchanged polls preserve the producer freshness', async () => {
   const f = fixture(); expect(await f.reader.read(f.operation())).toMatchObject({ok: true, frame: f.initial});
-  f.clock(6999); expect((await f.reader.read(f.operation())).ok).toBe(true);
-  f.clock(7000); expect(await f.reader.read(f.operation())).toEqual({ok: false, reason: 'stale'}); await f.reader.close();
+  f.clock(10999); expect((await f.reader.read(f.operation())).ok).toBe(true);
+  f.clock(11000); expect(await f.reader.read(f.operation())).toEqual({ok: false, reason: 'stale'}); await f.reader.close();
 });
 it.each(['scope', 'epoch', 'subset'] as const)('rejects a self-declared %s outside trusted approval', async mismatch => {
   const f = fixture(); let value = frame();
@@ -31,12 +31,24 @@ it('retains a cancelled read and cleanup until the actual port original settles'
   const f = fixture(); const held = deferred<MailboxArchiveReply>(); const issued = deferred<void>(); let signal!: AbortSignal;
   f.port(async operation => {signal = operation.signal!; issued.resolve(); return held.promise;});
   const pending = f.reader.read(f.operation()); await issued.promise;
-  expect(await f.reader.read(f.operation())).toEqual({ok: false, reason: 'busy'});
+  const joined = f.reader.read(f.operation());
   const closing = f.reader.close(); expect(f.reader.close()).toBe(closing); expect(signal.aborted).toBe(true);
   let done = false; void closing.then(() => {done = true;}); await Promise.resolve(); expect(done).toBe(false);
   held.resolve({ok: true, status: 200, image: image(f.initial)});
-  expect(await pending).toEqual({ok: false, reason: 'closed'}); await closing;
+  expect(await pending).toEqual({ok: false, reason: 'closed'}); expect(await joined).toEqual({ok: false, reason: 'closed'});
+  await closing; expect(f.calls()).toBe(1);
   expect(await f.reader.read(f.operation())).toEqual({ok: false, reason: 'closed'});
+});
+it('shares one original with a concurrent caller, which keeps its own abort and deadline', async () => {
+  const f = fixture(); const held = deferred<MailboxArchiveReply>(); const issued = deferred<void>();
+  f.port(async () => {issued.resolve(); return held.promise;});
+  const first = f.reader.read(f.operation()); await issued.promise;
+  const second = f.reader.read(f.operation()); const controller = new AbortController();
+  const aborted = f.reader.read({deadline: 5000, signal: controller.signal}); const late = f.reader.read({deadline: 10});
+  controller.abort(); expect(await aborted).toEqual({ok: false, reason: 'aborted'});
+  f.clock(1000, 20); held.resolve({ok: true, status: 200, image: image(f.initial)});
+  expect(await first).toMatchObject({ok: true, frame: f.initial}); expect(await second).toMatchObject({ok: true, frame: f.initial});
+  expect(await late).toEqual({ok: false, reason: 'deadline'}); expect(f.calls()).toBe(1); await f.reader.close();
 });
 it('prevents dispatch after same-turn close and invalid, aborted or expired preflight', async () => {
   const f = fixture(); const controller = new AbortController(); controller.abort();
@@ -76,27 +88,27 @@ it('rejects overlapping source windows despite advancing publication ordinals', 
   expect(await f.reader.read(f.operation())).toEqual({ok: false, reason: 'ordering'}); await f.reader.close();
 });
 it.each([
-  {startTimeMs: 0, endTimeMs: 1000, capturedAtMs: 1000, publishedAtMs: 8000},
-  {startTimeMs: 0, endTimeMs: 1000, capturedAtMs: 8000, publishedAtMs: 8000},
+  {startTimeMs: 0, endTimeMs: 1000, capturedAtMs: 1000, publishedAtMs: 12000},
+  {startTimeMs: 0, endTimeMs: 1000, capturedAtMs: 12000, publishedAtMs: 12000},
 ])('rejects newly published data when capture or source is already stale', async patch => {
-  const f = fixture(); f.clock(8000); f.set({ok: true, status: 200, image: image(frame(patch))});
+  const f = fixture(); f.clock(12000); f.set({ok: true, status: 200, image: image(frame(patch))});
   expect(await f.reader.read(f.operation())).toEqual({ok: false, reason: 'stale'}); await f.reader.close();
 });
 it('expires an unchanged frame monotonically even if the wall clock freezes', async () => {
   const f = fixture(); expect((await f.reader.read(f.operation())).ok).toBe(true);
-  f.clock(1000, 6001); expect(await f.reader.read(f.operation())).toEqual({ok: false, reason: 'stale'}); await f.reader.close();
+  f.clock(1000, 10001); expect(await f.reader.read(f.operation())).toEqual({ok: false, reason: 'stale'}); await f.reader.close();
 });
 
 it('retains the source monotonic expiry without renewing it on repeated reads',async()=>{
- const f=fixture();const first=await f.reader.read(f.operation());expect(first).toMatchObject({ok:true,freshUntilMonotonicMs:6000});
- f.clock(1000,2000);expect(await f.reader.read(f.operation())).toMatchObject({ok:true,freshUntilMonotonicMs:6000});
- f.clock(1000,6000);expect(await f.reader.read(f.operation())).toEqual({ok:false,reason:'stale'});await f.reader.close();
+ const f=fixture();const first=await f.reader.read(f.operation());expect(first).toMatchObject({ok:true,freshUntilMonotonicMs:10000});
+ f.clock(1000,2000);expect(await f.reader.read(f.operation())).toMatchObject({ok:true,freshUntilMonotonicMs:10000});
+ f.clock(1000,10000);expect(await f.reader.read(f.operation())).toEqual({ok:false,reason:'stale'});await f.reader.close();
 });
 
 it('clamps repeated frames to a forward wall-clock step without renewing monotonic lifetime',async()=>{
- const f=fixture();expect(await f.reader.read(f.operation())).toMatchObject({ok:true,freshUntilMonotonicMs:6000});
- f.clock(6000,100);expect(await f.reader.read(f.operation())).toMatchObject({ok:true,freshUntilMonotonicMs:1100});
- f.clock(6000,200);expect(await f.reader.read(f.operation())).toMatchObject({ok:true,freshUntilMonotonicMs:1100});
+ const f=fixture();expect(await f.reader.read(f.operation())).toMatchObject({ok:true,freshUntilMonotonicMs:10000});
+ f.clock(6000,100);expect(await f.reader.read(f.operation())).toMatchObject({ok:true,freshUntilMonotonicMs:5100});
+ f.clock(6000,200);expect(await f.reader.read(f.operation())).toMatchObject({ok:true,freshUntilMonotonicMs:5100});
  await f.reader.close();
 });
 

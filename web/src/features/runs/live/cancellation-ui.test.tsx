@@ -20,7 +20,7 @@ it.each(['running', 'reconnecting'])('keeps a disabled cancellation action after
   let failed = false;
   vi.spyOn(LiveMetricReads.prototype, 'read').mockImplementation(async () => {
     if (failed) throw Error('synthetic read failure');
-    return liveFrame(current, 1);
+    return liveFrame(current, 1, { freshMs: 2500 });
   });
   const cancel = {
     pending: false,
@@ -33,7 +33,7 @@ it.each(['running', 'reconnecting'])('keeps a disabled cancellation action after
   await screen.findByRole('heading', { name: 'Holding 1,200 a second' });
   if (state === 'reconnecting') {
     failed = true;
-    await screen.findByText('Reconnecting', { exact: true }, { timeout: 4000 });
+    await screen.findByText('Reconnecting', { exact: true }, { timeout: 5000 });
   }
   fireEvent.click(screen.getByRole('button', { name: 'Cancel run' }));
   expect(cancel.request).toHaveBeenCalledTimes(1);

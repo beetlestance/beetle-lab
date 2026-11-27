@@ -108,8 +108,8 @@ The numeric archive keeps its existing format. No execution outcome changes.
 | `engines/k6/wrapper/artifact-custody/append-files.ts` | `1f2f174f427d` |
 | `contracts/api/v2/live-history-prefix.schema.json` | `995b549a49d8` |
 | `contracts/api/v2/live-metrics.schema.json` | `7595a5a70b98` |
-| `contracts/src/api/live-metrics.ts` | `49964b8426b1` |
-| `agent/src/live-metrics/` | `feac352cffc7` |
+| `contracts/src/api/live-metrics.ts` | `ccdcac92e02b` |
+| `agent/src/live-metrics/` | `584784e3beab` |
 | `engines/k6/wrapper/live/` | `3a169b475efb` |
 | `web/src/features/runs/live/target-charts.ts` | `788710258b75` |
 | `web/src/features/runs/live/Charts.tsx` | `73a0db730fd4` |

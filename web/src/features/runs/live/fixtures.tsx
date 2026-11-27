@@ -163,7 +163,11 @@ function targetBlock(now: number, omittedSamples: number) {
 }
 
 /** One live window: 1 s wide, two endpoints, VUs, and target samples. */
-export function liveFrame(current: Run, sequence = 1, options: { omitted?: number; target?: boolean } = {}) {
+export function liveFrame(
+  current: Run,
+  sequence = 1,
+  options: { omitted?: number; target?: boolean; freshMs?: number } = {},
+) {
   const now = Date.now();
   const { rows, series } = liveSeries(now);
   const snapshot = baseFrame({
@@ -185,7 +189,9 @@ export function liveFrame(current: Run, sequence = 1, options: { omitted?: numbe
     series,
     ...(options.target === false ? {} : { target: targetBlock(now, options.omitted ?? 0) }),
   });
-  return { ...latest(snapshot, performance.now(), now), fingerprint: sequence.toString(16).padStart(64, '0') };
+  const value = latest(snapshot, performance.now(), now);
+  const expiresAtMono = options.freshMs === undefined ? value.expiresAtMono : value.receivedMono + options.freshMs;
+  return { ...value, expiresAtMono, fingerprint: sequence.toString(16).padStart(64, '0') };
 }
 
 /** The revision as a list summary: the page omits config and the input manifest. */

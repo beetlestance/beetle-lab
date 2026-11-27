@@ -122,13 +122,13 @@ Advisory only; never a verdict input and never a substitute for sealed history.
 | Mailbox | dedicated tmpfs volume at `/beetle/live`, 128 KiB and 4 inodes, carved from the temporary allocation ([decision 013](../../decisions/013-live-metric-mailbox-custody.md)) |
 | Envelope | `BLIVE001`, 128 B head and footer around a 65536 B payload (65792 B total); revision 1..65536 equals `publishedSequence`; payload is gzip, decoded ≤ 64 KiB |
 | Budget | ≤ min(8 MiB, total/8, execute/8), taken from history; the 65792 B extent and every write are charged to execute |
-| Agent read | ≤ 5 s, two of the 32 shared transport credits; capture, window end and publication ≤ 6 s old, never future; returns `X-Beetle-Live-Fresh-For-Ms` ≤ 6000; a missing, malformed or exhausted header makes the snapshot unavailable |
+| Agent read | ≤ 5 s, two of the 32 shared transport credits; capture, window end and publication ≤ 10 s old (`LIVE_METRIC_FRESH_MS`), never future; concurrent reads of one attempt share one original; returns `X-Beetle-Live-Fresh-For-Ms` ≤ 10000; a missing, malformed or exhausted header makes the snapshot unavailable |
 | Backend | [Active history](active-history.md) is separate; `…/metrics/live`, resolves scope, run and active attempt before and after IO; ≤ 64 KiB reply; 5 s lifetime |
 | Target readings | optional `target` only when `targetSampling` is configured: ≤ 8 newest `before`/`during` samples of 12 fixed target-reported keys (null = unknown), ascending, none after `publishedAtMs` or older than 8 × interval + 5 s; `omittedSamples` counts those dropped for that frame; the interval comes from approval (agent refuses any other as `target`); read synchronously at publication; a block that cannot be read or fit is dropped (`targetOmittedFrames`), never the metrics |
-| Browser | polls the visible selected active attempt every 2 s after the previous read settles; switches to sealed history at terminal state; may keep target samples by `observedAtMs` (≤ 256, the artifact cap) for the run chart, showing each sample's own age |
+| Browser | polls the visible selected active attempt every 2 s after the previous read settles; a failed read keeps a still-current frame; switches to sealed history at terminal state; may keep target samples by `observedAtMs` (≤ 256, the artifact cap) for the run chart, showing each sample's own age |
 
 Freshness is compared only on the agent's wall clock; each HTTP hop carries
-`X-Beetle-Live-Fresh-For-Ms` (1..6000), debiting its own whole request with monotonic
+`X-Beetle-Live-Fresh-For-Ms` (1..10000), debiting its own whole request with monotonic
 time. Public onSend rechecks expiry; browser receipt never renews it or compares UTC.
 Unchanged revisions keep their original timestamps and expiry. A truncated, mixed or
 mis-hashed mailbox image, plaintext payload, regression or overlap is `unavailable`
@@ -217,4 +217,4 @@ a failed revocation keeps ownership and rejects close.
 | `app/src/application/run-metrics/` | `996093121adc` |
 | `app/src/application/run-comparison/` | `7e89cc89c778` |
 | `contracts/src/k6-live/` | `05ac69d907d6` |
-| `agent/src/live-metrics/` | `feac352cffc7` |
+| `agent/src/live-metrics/` | `584784e3beab` |

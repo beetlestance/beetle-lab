@@ -1,5 +1,5 @@
 import { encodeCanonicalJson } from '@beetle/contracts';
-import { captureLiveMetricSnapshot, liveMetricScopeMatches } from '@beetle/contracts/api';
+import { captureLiveMetricSnapshot, liveMetricScopeMatches, LIVE_METRIC_FRESH_MS } from '@beetle/contracts/api';
 import type { LiveMetricHash, LiveMetricSnapshot } from '@beetle/contracts/api';
 import type {
   RunExecutionReader,
@@ -30,7 +30,7 @@ function assertFresh(
     !Number.isFinite(now) ||
     now < 0 ||
     expires <= now ||
-    expires - now > 6000 ||
+    expires - now > LIVE_METRIC_FRESH_MS ||
     frame.publishedAtMs - Math.min(frame.capturedAtMs, frame.endTimeMs) > 6000
   )
     throw new MetricReadError('unavailable');

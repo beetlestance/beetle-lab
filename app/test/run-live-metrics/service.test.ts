@@ -150,7 +150,7 @@ it.each([-30000, 30000])('keeps source UTC when the agent clock is offset by %im
   });
   await e.service.close();
 });
-it.each([undefined, NaN, Infinity, 0, -1, 6001])(
+it.each([undefined, NaN, Infinity, 0, -1, 10001])(
   'rejects a missing or invalid monotonic freshness budget: %s',
   async (expires) => {
     const e = setup();

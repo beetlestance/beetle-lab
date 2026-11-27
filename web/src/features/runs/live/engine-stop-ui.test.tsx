@@ -24,7 +24,7 @@ async function stall(exited: boolean) {
   const current = recent();
   vi.spyOn(LiveMetricReads.prototype, 'read').mockImplementation(async () => {
     if (fail) throw new Error('synthetic read failure');
-    return liveFrame(current, ++sequence);
+    return liveFrame(current, ++sequence, { freshMs: 2500 });
   });
   const fixture = routesFor(
     () => current,

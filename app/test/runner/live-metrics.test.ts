@@ -42,7 +42,7 @@ it.each([-30000,30000])('accepts attested frames from a source clock offset by %
  const read=e.gateway.liveMetrics(originalIdentity());await turns();const io=e.native.originals[0]!;io.response.headers['x-beetle-live-fresh-for-ms']='6000';io.body(value);io.close();
  expect(await read).toMatchObject({ok:true,value});
 });
-it.each([undefined,'0','-1','6001','NaN','1.2','1, 2'])('refuses absent or malformed source freshness: %s',async budget=>{
+it.each([undefined,'0','-1','10001','NaN','1.2','1, 2'])('refuses absent or malformed source freshness: %s',async budget=>{
  const e=setup();const read=e.gateway.liveMetrics(originalIdentity());await turns();const io=e.native.originals[0]!;if(budget!==undefined)io.response.headers['x-beetle-live-fresh-for-ms']=budget;io.body(current());io.close();
  expect((await read).ok).toBe(false);
 });

@@ -39,7 +39,8 @@ series; what you see is what k6 measured.
 
 While a run is active, the live run page refreshes target metrics about every 2 s.
 **Pause stream** stops the page updating without affecting the run. A
-snapshot older than 6 s is not shown as current. Live figures are a preview; the
+snapshot older than 10 s is not shown as current. After the planned length, the
+page shows **Load plan finished** while results are collected. Live figures are a preview; the
 sealed result is the record.
 
 ## Warnings

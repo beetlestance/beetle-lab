@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
-import { captureLiveMetricSnapshot, liveMetricScopeMatches } from '@beetle/contracts/api';
+import { captureLiveMetricSnapshot, liveMetricScopeMatches, LIVE_METRIC_FRESH_MS } from '@beetle/contracts/api';
 import type { LiveMetricReply } from '../../../ports/run-live-metrics.js';
 import type { LiveMetricSnapshot } from '@beetle/contracts/api';
 import type { RunnerAttemptIdentity } from '../../../ports/runner.js';
@@ -66,7 +66,7 @@ function liveFrame(input: unknown, identity: RunnerAttemptIdentity): LiveMetricS
 
 /** Debit the whole original request through physical close; never compare peer UTC. */
 function receiptExpiry(input: unknown, started: number): number {
-  if (typeof input !== 'string' || !/^([1-9][0-9]{0,3})$/.test(input) || Number(input) > 6000)
+  if (typeof input !== 'string' || !/^([1-9][0-9]{0,4})$/.test(input) || Number(input) > LIVE_METRIC_FRESH_MS)
     throw new Error('freshness');
   const expires = started + Number(input);
   if (performance.now() >= expires) throw new Error('freshness');

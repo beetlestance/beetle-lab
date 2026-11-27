@@ -10,6 +10,13 @@ import type {
 } from './generated/types.js';
 
 export const LIVE_METRIC_FRAME_BYTES = 65_536;
+/**
+ * How long a live frame counts as current, from its source time on the agent's clock.
+ * It covers publication lag (about 2.5 s), the 2 s publish cadence and a browser poll
+ * cycle with one failed read; 6 s expired frames between polls and the page flickered.
+ * Every hop carries the remainder as `X-Beetle-Live-Fresh-For-Ms` (1..this value).
+ */
+export const LIVE_METRIC_FRESH_MS = 10_000;
 /** Newest target samples carried per frame; older ones are the browser's to keep. */
 export const LIVE_TARGET_SAMPLES = 8;
 /** A carried target sample is at most this old relative to the frame's publication time. */

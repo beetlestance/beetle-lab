@@ -6,6 +6,7 @@ import {
   decodeLiveMetricSnapshot,
   liveMetricScopeMatches,
   liveMetricSubsetText,
+  LIVE_METRIC_FRESH_MS,
 } from '@beetle/contracts/api';
 import type { LiveMetricSnapshot, LiveMetricArchivePrefix, LiveTargetArchivePrefix } from '@beetle/contracts/api';
 import type { LiveMetricApproval, LiveMetricReadFailure } from './types.js';
@@ -80,7 +81,10 @@ export function frameRejection(input: {
   if (frame.producerEpoch !== approval.producerEpoch) return 'epoch';
   if (frame.subsetDigest !== approval.subsetDigest) return 'subset';
   if (!targetIntervalMatches(frame, approval.targetIntervalMs)) return 'target';
-  if (wall < Math.max(frame.publishedAtMs, frame.capturedAtMs, frame.endTimeMs) || wall - sourceTime(frame) > 6000)
+  if (
+    wall < Math.max(frame.publishedAtMs, frame.capturedAtMs, frame.endTimeMs) ||
+    wall - sourceTime(frame) > LIVE_METRIC_FRESH_MS
+  )
     return 'stale';
   if (previous && ordering(position, previous)) return 'ordering';
   return undefined;

@@ -54,6 +54,8 @@ export class AttemptLiveMetrics {
   read(operation: Operation): Promise<LiveMetricRead> {
     if (this.closed) return Promise.resolve({ ok: false, reason: 'closed' });
     if (!this.reader) return Promise.resolve({ ok: false, reason: 'unavailable' });
+    // Joining the reader's pending original does no IO of its own, so it takes no admission.
+    if (this.reader.pending) return this.reader.read(operation);
     const release = this.options.admission.acquire();
     if (!release) return Promise.resolve({ ok: false, reason: 'busy' });
     return this.reader.read(operation).finally(release);

@@ -43,8 +43,13 @@ export interface LiveStream {
   /** Figures from the latest frame, recomputed so a plan that loads later still names endpoints. */
   readonly figures: LiveFigures | null;
   readonly readings: RuleReading[];
-  /** Streaming, not paused, a frame shown, and the feed is unavailable or stale. */
+  /** Streaming, not paused, a frame shown, and the feed is unavailable or stale before the plan's end. */
   readonly stalled: boolean;
+  /**
+   * The same quiet feed once the plan's fixed length has elapsed: k6 has stopped
+   * publishing and the agent is collecting (and sampling any target cooldown). Expected, not lost.
+   */
+  readonly collecting: boolean;
   readonly now: number;
 }
 
@@ -103,7 +108,7 @@ export function useLiveStream(run: Run, cancelAccepted: boolean, plan: RunPlan, 
 
   const figures = useMemo(() => (latest ? liveFigures(latest.frame, plan) : null), [latest, plan]);
   const readings = figures ? plan.rules.map((rule) => readRule(rule, figures)) : [];
-  const stalled = streaming && !paused && latest !== null && quiet(feed);
+  const { stalled, collecting } = silence(streaming && !paused && latest !== null && quiet(feed), run, plan, now);
   const feedEnabled = streaming && !paused && planReady;
   return {
     historyEnabled: feedEnabled && feed !== 'paused',
@@ -122,8 +127,16 @@ export function useLiveStream(run: Run, cancelAccepted: boolean, plan: RunPlan, 
     figures,
     readings,
     stalled,
+    collecting,
     now,
   };
+}
+
+/** A quiet feed is collecting once the wall clock since the start passes the plan's fixed length, else stalled. */
+function silence(silent: boolean, run: Run, plan: RunPlan, now: number) {
+  const start = run.startedAt ? Date.parse(run.startedAt) : Number.NaN;
+  const collecting = silent && plan.totalMs !== null && Number.isFinite(start) && now - start >= plan.totalMs;
+  return { stalled: silent && !collecting, collecting };
 }
 
 /** Clock positions the view reads: elapsed since start, last received window, and where it stopped. */
