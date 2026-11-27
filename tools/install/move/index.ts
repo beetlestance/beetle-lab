@@ -188,7 +188,12 @@ async function liveContainers(input: MoveInput): Promise<string[]> {
 }
 /** Named offline blockers of the copied installation, under both of its startup leases. */
 async function blockers(input: MoveInput): Promise<{ installationId: string; items: string[] }> {
-  const c = capture(await input.request(), input.context);
+  const request = await input.request();
+  // capture bounds one provisioning step to 30 s; the move as a whole keeps its long deadline.
+  const c = capture(request, {
+    ...input.context,
+    deadline: Math.min(input.context.deadline, performance.now() + 30_000),
+  });
   const installed = await readInstalled(c);
   const leases = acquireLeases(c, installed.receipt);
   try {
