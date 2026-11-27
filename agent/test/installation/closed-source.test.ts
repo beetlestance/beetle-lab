@@ -23,7 +23,10 @@ it('late metadata calls retire more than 64 closed historical sources without an
     close.mockClear();
     const cursors = await journal.sourceCursors(h.key);
     const calls = [() => manager.cancel(h.key), () => manager.stop(h.key, 'timeout'), () => manager.cancelOriginal(h.offer)];
-    expect((await calls[index % calls.length]!()).cancelRequested).toBe(true);
+    // A late system stop after delivery closed records nothing (stop evidence must precede
+    // closure); only an operator cancel is recorded.
+    const systemStop = index % calls.length === 1;
+    expect((await calls[index % calls.length]!()).cancelRequested).toBe(!systemStop);
     expect(entries(manager).size).toBe(0);
     expect(await journal.readOutputDelivery(h.key)).toEqual(h.closure);
     expect((await journal.get(h.key)).lastSeq).toBe(h.closure.finalAgentSeq);
