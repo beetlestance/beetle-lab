@@ -35,6 +35,32 @@ function assertFresh(
   )
     throw new MetricReadError('unavailable');
 }
+interface LiveReadTrace {
+  stage: 'start' | 'binding' | 'agent' | 'fresh' | 'rebinding' | 'final';
+  started: number;
+  remote?: { kind: string; status?: number | undefined; protocol?: { reason?: string } | undefined };
+  freshLeftMs?: number;
+}
+/** Diagnostic codes only: no identifiers, tokens, frames or payloads. */
+function logLiveReadFailure(trace: LiveReadTrace, error: unknown, now: number): void {
+  const code = error instanceof MetricReadError ? error.code : error instanceof Error ? error.name : 'unknown';
+  const remote = trace.remote
+    ? { kind: trace.remote.kind, status: trace.remote.status, reason: trace.remote.protocol?.reason }
+    : undefined;
+  const line = { component: 'backend', event: 'live_read_failed', stage: trace.stage, code, remote };
+  process.stderr.write(
+    `${JSON.stringify({ ...line, freshLeftMs: trace.freshLeftMs, ms: Math.round(now - trace.started) })}\n`,
+  );
+}
+async function traced<T>(monotonic: () => number, run: (trace: LiveReadTrace) => Promise<T>): Promise<T> {
+  const trace: LiveReadTrace = { stage: 'start', started: monotonic() };
+  try {
+    return await run(trace);
+  } catch (error) {
+    logLiveReadFailure(trace, error, monotonic());
+    throw error;
+  }
+}
 /** Two finite originals; no corpus, background loop, mutation or retry. */
 export function createRunLiveMetricsService(options: Options): RunLiveMetricsService {
   const read = options.executions.getRunExecution.bind(options.executions);
@@ -44,22 +70,37 @@ export function createRunLiveMetricsService(options: Options): RunLiveMetricsSer
   const active = new Map<MetricReadOperation, Promise<unknown>>();
   let closed = false;
   let closing: Promise<void> | undefined;
-  async function capture(q: RunLiveMetricQuery, owner: MetricReadOperation): Promise<RunLiveMetricValue> {
+  const capture = (q: RunLiveMetricQuery, owner: MetricReadOperation) =>
+    traced(monotonic, (trace) => captureTraced(q, owner, trace));
+  async function captureTraced(
+    q: RunLiveMetricQuery,
+    owner: MetricReadOperation,
+    trace: LiveReadTrace,
+  ): Promise<RunLiveMetricValue> {
     owner.check();
+    trace.stage = 'binding';
     const before = captureLiveAttemptBinding(await read({ id: q.id, scope: q.scope }), q);
     owner.check();
     if (!remote) throw new MetricReadError('unavailable');
+    trace.stage = 'agent';
     const result = await remote({ ...before.key.attempt, journalAuthority: before.journalAuthority }, owner.signal);
     owner.check();
-    if (!result.ok) throw new MetricReadError('unavailable');
+    if (!result.ok) {
+      trace.remote = result.error;
+      throw new MetricReadError('unavailable');
+    }
+    trace.stage = 'fresh';
     const frame = captureLiveMetricSnapshot(result.value, hash);
     const receivedMonotonic = monotonic();
     const expected = { ...before.key.attempt };
+    trace.freshLeftMs = Math.floor(result.freshUntilMonotonicMs - receivedMonotonic);
     assertFresh(frame, expected, result.freshUntilMonotonicMs, receivedMonotonic);
+    trace.stage = 'rebinding';
     const after = captureLiveAttemptBinding(await read({ id: q.id, scope: q.scope }), q);
     owner.check();
     if (encodeCanonicalJson(after, 1024) !== encodeCanonicalJson(before, 1024))
       throw new MetricReadError('unavailable');
+    trace.stage = 'final';
     const finalMonotonic = monotonic();
     if (finalMonotonic < receivedMonotonic) throw new MetricReadError('unavailable');
     assertFresh(frame, expected, result.freshUntilMonotonicMs, finalMonotonic);
@@ -68,7 +109,11 @@ export function createRunLiveMetricsService(options: Options): RunLiveMetricsSer
   return Object.freeze({
     reader: Object.freeze({
       getRunLiveMetrics(input: RunLiveMetricQuery, context: MetricReadContext) {
-        if (closed || active.size >= 2) return Promise.reject(new MetricReadError(closed ? 'closed' : 'busy'));
+        if (closed || active.size >= 2) {
+          if (!closed)
+            process.stderr.write('{"component":"backend","event":"live_read_failed","stage":"admit","code":"busy"}\n');
+          return Promise.reject(new MetricReadError(closed ? 'closed' : 'busy'));
+        }
         let q: RunLiveMetricQuery;
         let owner: MetricReadOperation;
         try {
