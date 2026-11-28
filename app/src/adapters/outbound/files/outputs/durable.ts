@@ -31,6 +31,32 @@ export async function matchPublishedRead(
   await file.verify();
 }
 
+/**
+ * Removal authority for a published file the settled data move copied (decision 038). The
+ * copy has a new inode under a new root, so its recorded identity cannot match. It qualifies
+ * only when its status last changed no later than the move settled and the durable facts
+ * hold; a file changed or created after the move keeps the strict identity rule.
+ */
+export async function proveMoved(
+  file: PhysicalFile,
+  roots: Roots,
+  record: OutputFileRecord<OutputBinding>,
+  movedAtNs: bigint,
+): Promise<void> {
+  const before = await file.handle.stat({ bigint: true });
+  if (before.ctimeNs > movedAtNs) fail('integrity');
+  await proveDurable(file, roots, record);
+  const after = await file.handle.stat({ bigint: true });
+  if (
+    after.ino !== before.ino ||
+    after.dev !== before.dev ||
+    after.size !== before.size ||
+    after.mtimeNs !== before.mtimeNs ||
+    after.ctimeNs !== before.ctimeNs
+  )
+    fail('integrity');
+}
+
 async function proveDurable(file: PhysicalFile, roots: Roots, record: OutputFileRecord<OutputBinding>): Promise<void> {
   const stat = await file.handle.stat({ bigint: true });
   const root = roots.published.stat;

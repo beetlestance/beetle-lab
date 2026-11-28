@@ -18,7 +18,13 @@ import { measureDaemon } from '../capacity/share.js';
 import { installedRequest } from '../src/installed-request.js';
 import { changeOrigin, originArguments } from './origin.js';
 import type { OriginArguments } from './origin.js';
-import { assertMoveSettled, assertNoHostData, moveArguments, moveInstallationData } from '../move/index.js';
+import {
+  assertMoveSettled,
+  assertNoHostData,
+  moveArguments,
+  moveInstallationData,
+  projectMoveFact,
+} from '../move/index.js';
 import type { MoveArguments } from '../move/index.js';
 const UPGRADE_DEADLINE_MS = 30 * 60_000;
 /** `[]` is ordinary setup; `['upgrade', action?]` is the offline upgrade; `['origin', …]` see origin.ts. */
@@ -119,6 +125,7 @@ async function setupHome(input: {
   const fresh = await home.adopt();
   // Decision 037: a fresh volume never starts over a pre-volume host folder or a half move.
   await (fresh ? assertNoHostData(captured.hostHome) : assertMoveSettled(captured.home));
+  if (!fresh) await projectMoveFact(captured.home);
   const request = await composeRequest(fresh, captured, context, origin);
   const gate = new ComposeGate(home, { uid: 1000, gid: 1000 });
   input.own(gate);

@@ -69,8 +69,9 @@ export async function prepareRemoval(
   job: FileJob<unknown>,
   roots: Roots,
   value: OutputDeletionIntent,
+  movedAtNs?: bigint,
 ): Promise<OutputDeletionRequest> {
-  const file = await published(job, roots, value.record);
+  const file = await published(job, roots, value.record, false, movedAtNs);
   await job.confirm(file);
   const namespaceIdentity = deletionNamespace(roots);
   const result = Object.freeze({
@@ -86,6 +87,7 @@ export async function remove(
   job: FileJob<unknown>,
   roots: Roots,
   request: OutputDeletionRequest,
+  movedAtNs?: bigint,
 ): Promise<OutputDeletionReceipt> {
   if (
     request.namespaceIdentity !== deletionNamespace(roots) ||
@@ -97,7 +99,7 @@ export async function remove(
   const file = await PhysicalFile.open(job.tree, places.destination, false);
   if (file) {
     file.requireLinks(1n);
-    await match(file, roots, request.record, true);
+    await match(file, roots, request.record, true, movedAtNs);
     await unlinkVerifiedFile(job.tree, places.destination, file);
   }
   await job.tree.sync(places.stage.parent);

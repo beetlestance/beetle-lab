@@ -62,6 +62,21 @@ export async function assertMoveSettled(home: string): Promise<void> {
   const record = await readMoveRecord(home);
   if (record && record.state !== 'moved') throw new ProvisionError('move_required');
 }
+/** Backend-readable projection of a settled move (decision 038); the record itself stays here. */
+export const MOVE_FACT_PATH = ['data', 'backend', 'move.json'] as const;
+/**
+ * The backend sees only `data/backend`, so setup projects `{version, operationId, movedAt}` there
+ * once the move is settled. Its removal authority for copied outputs is bounded by `movedAt`.
+ */
+export async function projectMoveFact(home: string): Promise<void> {
+  const record = await readMoveRecord(home);
+  if (record?.state !== 'moved') return;
+  const bytes = Buffer.from(JSON.stringify({ version: 1, operationId: record.operationId, movedAt: record.updatedAt }));
+  const path = join(home, ...MOVE_FACT_PATH);
+  const existing = await readPrivate(path, RECORD_BYTES);
+  if (existing && Buffer.from(existing).equals(bytes)) return;
+  await writePrivate(path, bytes);
+}
 /** A fresh volume beside a pre-volume host folder must be moved, never initialized over. */
 export async function assertNoHostData(hostHome: string | undefined): Promise<void> {
   if (!hostHome || !(await stat(hostHome))) return;

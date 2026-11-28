@@ -14,5 +14,7 @@ copy, records `blocked` and refuses with `move_blocked <items>`.
 `move/record.json` (version 1, operation ID, state, totals, manifest digest) makes the
 operation resumable with the same ID and idempotent once `moved`; another ID is
 `conflict`. `assertMoveSettled` and `assertNoHostData` are compose setup's guards.
+`projectMoveFact` writes the settled move into `data/backend/move.json` for the backend's
+removal of copied outputs (decision 038); unchanged bytes are not rewritten.
 The host folder is never written or deleted.
 Contract: docs/system/contracts/installation.md. Check: tools/install/test/move-data.test.ts.

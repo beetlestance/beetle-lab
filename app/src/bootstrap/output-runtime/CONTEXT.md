@@ -12,3 +12,4 @@ Focused checks: `npx vitest run app/test/output-runtime`.
 Exact source_absent after both originals enables retained proof custody/finalization.
 Pending execution refreshes one full bound snapshot through existing observe, then
 rereads Run/version and retries once. Required capabilities bind before native awaits.
+`move-fact.ts` reads setup's `move.json` projection once per start (decision 038).

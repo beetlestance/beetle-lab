@@ -12,6 +12,7 @@ import type { RunnerAttemptIdentity } from '../../ports/runner.js';
 import type { OutputRuntime, OutputRuntimeOptions } from '../../ports/output-runtime.js';
 import { OutputScheduler } from './scheduler.js';
 import { outputRoots } from './roots.js';
+import { readMoveBound } from './move-fact.js';
 import { requireValue } from './validation.js';
 
 function capabilities({ absences, observations, gateway }: OutputRuntimeOptions): void {
@@ -73,7 +74,9 @@ function capture(options: OutputRuntimeOptions): OutputRuntimeOptions {
  * Metadata, Run readers and the shared runner gateway remain externally owned. */
 export async function openOutputRuntime(options: OutputRuntimeOptions): Promise<OutputRuntime> {
   const captured = capture(options);
-  const files = await openLocalOutputBytes(await outputRoots(captured.dataRoot));
+  const movedAtNs = await readMoveBound(captured.dataRoot);
+  const roots = await outputRoots(captured.dataRoot);
+  const files = await openLocalOutputBytes(movedAtNs === undefined ? roots : { ...roots, movedAtNs });
   let scheduler: OutputScheduler | undefined;
   try {
     const transfers = createOutputTransfers({

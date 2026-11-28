@@ -153,7 +153,7 @@ holding a file's token blocks its preparation and removal until the read physica
 
 - Native deletion checks the published identity, inode, size and single link, unlinks through the
   shared checked primitive, fsyncs the parent and confirms absence after every close. Staging and
-  unknown files are preserved; a missing file never yields a fresh plan. Bytes cap 8192.
+  unknown files are preserved; a missing file never yields a fresh plan; a file copied by the settled data move qualifies by time and content ([decision 038](../../decisions/038-moved-output-removal.md)). Bytes cap 8192.
 - The driver (`app/src/application/output-deletion-runtime`) is one sequential child of the output
   runtime with one 30 s budget per turn, one intent and one ordinal at a time; with settlement, a fourth turn begins
   ≤ 32 retired-workspace intents ([namespaces](namespaces.md)). Busy defers; permanent failures fence and notify. Unknown outcomes reread durable rows; no replacement token.

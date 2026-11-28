@@ -9,6 +9,7 @@ import {
   assertNoHostData,
   moveArguments,
   moveInstallationData,
+  projectMoveFact,
   readMoveRecord,
 } from '../move/index.js';
 import type { MoveInput } from '../move/index.js';
@@ -85,6 +86,23 @@ it('copies bytes and modes into the volume, verifies them and leaves the host fo
   await expect(
     moveInstallationData(e.input({ operationId: '00000000-0000-4000-8000-0000000000bb' })),
   ).rejects.toMatchObject({ code: 'conflict' });
+});
+it('projects the settled move for the backend once, and nothing before it settles', async () => {
+  const e = await fixture();
+  const fact = join(e.home, 'data/backend/move.json');
+  await projectMoveFact(e.home);
+  await expect(stat(join(e.home, 'data/backend'))).rejects.toMatchObject({ code: 'ENOENT' });
+  await moveInstallationData(e.input());
+  await mkdir(join(e.home, 'data/backend'), { mode: 0o700 });
+  await projectMoveFact(e.home);
+  const record = (await readMoveRecord(e.home))!;
+  const value = JSON.parse(await readFile(fact, 'utf8')) as unknown;
+  expect(value).toEqual({ version: 1, operationId, movedAt: record.updatedAt });
+  expect(new Date(record.updatedAt).toISOString()).toBe(record.updatedAt);
+  expect((await stat(fact)).mode & 0o777).toBe(0o600);
+  const written = (await stat(fact, { bigint: true })).mtimeNs;
+  await projectMoveFact(e.home);
+  expect((await stat(fact, { bigint: true })).mtimeNs).toBe(written);
 });
 it('refuses while services or engines run, before reading any file', async () => {
   const e = await fixture();

@@ -13,6 +13,8 @@ published identities additionally retain the complete final file signature.
 Reads (`durable.ts`) accept a published file whose inode moved (VirtioFS restart, restored
 copy) only after size, owner, 0600 mode, one link and the sealed SHA-256 hold; that live
 identity is pinned for the start, and the recorded identity is never rewritten.
+Removal accepts that proof only for a file the settled data move copied: an optional
+`movedAtNs` bound (decision 038) and a status change time no later than it.
 Prepare never reconstructs known custody. Only fresh null-identity transferring
 state can create checked empty staging; interrupted tails are compared, not truncated.
 A transferring reconciliation receipt cannot authorize metadata phase regression.

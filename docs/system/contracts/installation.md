@@ -80,7 +80,7 @@ installation ID, `created`/`unchanged` and paths; never a credential.
 ## Compose first boot
 
 `tools/install/compose/` is the setup entrypoint for `docker compose up`; the home (default path `$PWD/.beetle`)
-is the volume root, installation in `data`. Pre-volume host data refuses `move_required` until `setup move-data`.
+is the volume root, installation in `data`. Pre-volume host data refuses `move_required` until `setup move-data`; a settled move is projected to `data/backend/move.json` ([decision 038](../../decisions/038-moved-output-removal.md)).
 
 - A fresh root and every skeleton directory must be Docker-created `root:root` 0755; foreign
   ownership refuses before any mutation. Only proven empty skeleton directories are touched
@@ -213,7 +213,7 @@ request alias never becomes an environment variable name or file path
 | Code | Reviewed |
 | --- | --- |
 | `tools/install/src/` | `f8bacc9e81c6` |
-| `tools/install/compose/` | `e90359b8b359` |
+| `tools/install/compose/` | `fab70533c027` |
 | `tools/install/starter/policy.ts` | `7aa1dc148d41` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |
 | `agent/src/installation-state/` | `0beedc07f9a0` |

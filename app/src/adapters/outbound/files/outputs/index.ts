@@ -13,6 +13,7 @@ export function openLocalOutputBytes(options: {
   publishedRoot: string;
   leasePath: string;
   createLease: boolean;
+  movedAtNs?: bigint;
 }): Promise<OutputByteStore<OutputBinding> & OutputDeletionStore> {
   return openStore(options);
 }

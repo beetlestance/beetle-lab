@@ -31,10 +31,13 @@ export interface StoreOptions {
   publishedRoot: string;
   leasePath: string;
   createLease: boolean;
+  /** Decision 038: ctime bound of the settled data move; absent when this home never moved. */
+  movedAtNs?: bigint;
 }
 let processOwner: LocalOutputStore | undefined;
 class LocalOutputStore implements OutputByteStore<OutputBinding>, OutputDeletionStore {
   private roots!: Roots;
+  private movedAtNs: bigint | undefined;
   private lease?: OutputLease;
   private port!: NativePort;
   private clock!: () => number;
@@ -45,7 +48,8 @@ class LocalOutputStore implements OutputByteStore<OutputBinding>, OutputDeletion
   private closing?: Promise<void>;
   async initialize(options: StoreOptions, seam?: { nativePort: NativePort; clock?: () => number }): Promise<void> {
     try {
-      const { stagingRoot, publishedRoot, leasePath, createLease } = captureOptions(options);
+      const { stagingRoot, publishedRoot, leasePath, createLease, movedAtNs } = captureOptions(options);
+      this.movedAtNs = movedAtNs;
       this.lease = await openOutputLease({ path: leasePath as string, create: createLease });
       this.port = seam?.nativePort ?? nativePort;
       this.clock = seam?.clock ?? (() => performance.now());
@@ -151,13 +155,13 @@ class LocalOutputStore implements OutputByteStore<OutputBinding>, OutputDeletion
   prepareRemoval(input: OutputDeletionIntent, context: OutputFileContext): OutputFileJob<OutputDeletionRequest> {
     return this.run(context, (job, claim) => {
       const intent = captureDeletionIntent(input, (raw) => runRecord(claim(raw)));
-      return () => prepareRemoval(job, this.roots, intent);
+      return () => prepareRemoval(job, this.roots, intent, this.movedAtNs);
     });
   }
   remove(input: OutputDeletionRequest, context: OutputFileContext): OutputFileJob<OutputDeletionReceipt> {
     return this.run(context, (job, claim) => {
       const request = captureDeletion(input, (raw) => runRecord(claim(raw)), this.roots);
-      return () => remove(job, this.roots, request);
+      return () => remove(job, this.roots, request, this.movedAtNs);
     });
   }
   close(): Promise<void> {
@@ -188,8 +192,9 @@ export function openStore(
   return owner.initialize(options, seam).then(() => owner);
 }
 function captureOptions(options: StoreOptions): StoreOptions {
-  const captured = fields(options, ['stagingRoot', 'publishedRoot', 'leasePath', 'createLease']);
-  const { stagingRoot, publishedRoot, leasePath, createLease } = captured;
+  const captured = fields(options, optionNames(options));
+  const { stagingRoot, publishedRoot, leasePath, createLease, movedAtNs } = captured;
+  if ('movedAtNs' in captured && !(typeof movedAtNs === 'bigint' && movedAtNs > 0n)) fail('invalid_input');
   if (![stagingRoot, publishedRoot, leasePath].every((value) => typeof value === 'string')) fail('invalid_input');
   if (typeof createLease !== 'boolean') fail('invalid_input');
   if (
@@ -198,4 +203,10 @@ function captureOptions(options: StoreOptions): StoreOptions {
   )
     fail('invalid_input');
   return captured as unknown as StoreOptions;
+}
+/** The move bound is the one optional field (decision 038). */
+function optionNames(options: unknown): string[] {
+  const names = ['stagingRoot', 'publishedRoot', 'leasePath', 'createLease'];
+  const moved = options !== null && typeof options === 'object' && Object.hasOwn(options, 'movedAtNs');
+  return moved ? [...names, 'movedAtNs'] : names;
 }

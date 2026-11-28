@@ -7,7 +7,7 @@ import type { PhysicalPublication, Roots } from '../custody/index.js';
 import type { FileJob } from './job.js';
 import { identity } from './identity.js';
 import { fail } from './errors.js';
-import { matchPublishedRead } from './durable.js';
+import { matchPublishedRead, proveMoved } from './durable.js';
 
 export async function locations(
   job: FileJob<unknown>,
@@ -31,10 +31,14 @@ export async function match(
   roots: Roots,
   record: OutputFileRecord<OutputBinding>,
   published: boolean,
+  movedAtNs?: bigint,
 ): Promise<void> {
   await file.verify();
   const stat = await file.handle.stat({ bigint: true });
-  if (identity(record, roots, stat, published) !== record.artifact.identity) fail('integrity');
+  if (identity(record, roots, stat, published) !== record.artifact.identity) {
+    if (!published || movedAtNs === undefined) fail('integrity');
+    await proveMoved(file, roots, record, movedAtNs);
+  }
   await file.verify();
 }
 function extent(stat: BigIntStats, record: OutputFileRecord<OutputBinding>): number {
@@ -83,6 +87,7 @@ export async function published(
   roots: Roots,
   record: OutputFileRecord<OutputBinding>,
   durable = false,
+  movedAtNs?: bigint,
 ): Promise<PhysicalFile> {
   if (record.artifact.phase !== 'published' || record.artifact.writer !== null || record.artifact.identity === null)
     fail('invalid_input');
@@ -92,6 +97,6 @@ export async function published(
   if (!file) fail('custody_missing');
   file.requireLinks(1n);
   if (durable) await matchPublishedRead(file, roots, record);
-  else await match(file, roots, record, true);
+  else await match(file, roots, record, true, movedAtNs);
   return file;
 }
