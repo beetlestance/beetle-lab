@@ -6,18 +6,22 @@ import type { SettlementProgress } from './types.js';
 import { settlementPage, sameDeletion, capacityRefusal } from './values.js';
 import { check } from './step.js';
 import { transportRetry } from './retirements.js';
+import type { Quarantine } from './quarantine.js';
 /** Serial reconciliation; uncertain agent delivery preserves all remaining backend debt. */
 export class Settlements {
   private cursor: string | undefined;
   private candidates: readonly OutputDeletionSummary[] = [];
   private retryAt = 0;
   private delay = 1000;
-  constructor(private readonly options: SettlementProgress) {}
+  constructor(
+    private readonly options: SettlementProgress,
+    private readonly quarantine: Quarantine,
+  ) {}
   async step(context: OutputFileContext): Promise<void> {
     if (performance.now() < this.retryAt) return;
     check(context);
     const candidate = await this.discover(context);
-    if (!candidate) return;
+    if (!candidate || this.quarantine.has(candidate.id)) return;
     const key = { id: candidate.id, runId: candidate.runId, scope: candidate.scope };
     try {
       sameDeletion(await this.options.metadata.reserveControl(key), candidate);
@@ -27,7 +31,7 @@ export class Settlements {
     }
     check(context);
     if (candidate.kind === 'unsent') {
-      await this.options.store.settle({ key, agentReply: null });
+      await this.settle(candidate, { key, agentReply: null });
       check(context);
       return;
     }
@@ -51,8 +55,15 @@ export class Settlements {
     const agentReply = captureSettlementReply(result.value, request, this.options.digest);
     this.retryAt = 0;
     this.delay = 1000;
-    await this.options.store.settle({ key, agentReply });
+    await this.settle(candidate, { key, agentReply });
     check(context);
+  }
+  private async settle(candidate: OutputDeletionSummary, write: Parameters<SettlementProgress['store']['settle']>[0]) {
+    try {
+      await this.options.store.settle(write);
+    } catch (error) {
+      if (!this.quarantine.admit('settlement', candidate, error)) throw error;
+    }
   }
   private async discover(context: OutputFileContext) {
     if (!this.candidates.length) {

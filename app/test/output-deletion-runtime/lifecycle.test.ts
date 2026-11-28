@@ -22,9 +22,9 @@ it('keeps preparation custody until result and settlement, and never writes a pl
  expect(f.metadata.recordPlan).not.toHaveBeenCalled();expect(f.files.remove).not.toHaveBeenCalled();
 });
 it('reports a permanent negative immediately while retaining the unsettled native original',async()=>{
- const f=fixture();const quiet=deferred();f.files.prepareRemoval.mockImplementation(()=>({result:Promise.reject(new OutputByteError('integrity')),settled:quiet.promise}));
+ const f=fixture();const quiet=deferred();f.files.prepareRemoval.mockImplementation(()=>({result:Promise.reject(new OutputByteError('invalid_input')),settled:quiet.promise}));
  const runtime=f.start();await tick();expect(f.onFailure).toHaveBeenCalledTimes(1);
- const closing=runtime.close();const observed=expect(closing).rejects.toMatchObject({code:'integrity'});await tick(100);expect(f.metadata.recordPlan).not.toHaveBeenCalled();
+ const closing=runtime.close();const observed=expect(closing).rejects.toMatchObject({code:'invalid_input'});await tick(100);expect(f.metadata.recordPlan).not.toHaveBeenCalled();
  quiet.resolve();await observed;expect(runtime.close()).toBe(closing);
 });
 it('retains a rejected quiescence owner and never turns it into successful close',async()=>{

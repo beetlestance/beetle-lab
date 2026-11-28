@@ -7,6 +7,7 @@ import { deletionPage, capacityRefusal, sameDeletion } from './values.js';
 import { Retirements } from './retirements.js';
 import { Reclaims } from './reclaims.js';
 import { deletionStep, check } from './step.js';
+import { Quarantine, fileRefusal } from './quarantine.js';
 export type { OutputDeletionRuntime, OutputDeletionRuntimeOptions, DeletionProgress } from './types.js';
 class Deletions implements OutputDeletionRuntime {
   private readonly abort = new AbortController();
@@ -23,8 +24,9 @@ class Deletions implements OutputDeletionRuntime {
   private turnNumber = 0;
   private readonly settlements: Settlements | undefined;
   private readonly reclaims: Reclaims | undefined;
+  private readonly quarantine = new Quarantine();
   constructor(private readonly options: OutputDeletionRuntimeOptions) {
-    this.settlements = options.settlement ? new Settlements(options.settlement) : undefined;
+    this.settlements = options.settlement ? new Settlements(options.settlement, this.quarantine) : undefined;
     this.reclaims = options.reclaim ? new Reclaims(options.reclaim) : undefined;
     this.retirements = options.retirement ? new Retirements(options.retirement) : undefined;
   }
@@ -77,7 +79,7 @@ class Deletions implements OutputDeletionRuntime {
       check(context);
       this.cursor = page.nextCursor ?? undefined;
       const candidate = page.items[0];
-      if (!candidate) return;
+      if (!candidate || this.quarantine.has(candidate.id)) return;
       let reserved: OutputDeletionSummary;
       try {
         reserved = await this.options.metadata.reserveControl({
@@ -94,15 +96,24 @@ class Deletions implements OutputDeletionRuntime {
       if (reserved.stage === 'files_absent') return;
       this.current = { summary: candidate, ordinal: 0 };
     }
-    const { summary, ordinal } = this.current;
-    this.current.ordinal++;
-    if (this.current.ordinal === summary.fileCount) this.current = undefined;
-    await deletionStep(
-      this.options,
-      { scope: summary.scope, id: summary.id, runId: summary.runId, ordinal },
-      context,
-      (job) => this.own(job),
-    );
+    await this.fileProgress(context);
+  }
+  /** One ordinal of the current deletion; an item refusal sets that deletion aside. */
+  private async fileProgress(context: Parameters<typeof check>[0]): Promise<void> {
+    const { summary, ordinal } = this.current!;
+    this.current!.ordinal++;
+    if (this.current!.ordinal === summary.fileCount) this.current = undefined;
+    try {
+      await deletionStep(
+        this.options,
+        { scope: summary.scope, id: summary.id, runId: summary.runId, ordinal },
+        context,
+        (job) => this.own(job),
+      );
+    } catch (error) {
+      if (!this.quarantine.admit('files', summary, error)) throw error;
+      this.current = undefined;
+    }
   }
   private async own<T>(job: OutputFileJob<T>): Promise<T> {
     this.native = job;
@@ -118,7 +129,8 @@ class Deletions implements OutputDeletionRuntime {
     if (
       !value.ok &&
       !this.abort.signal.aborted &&
-      !(value.error instanceof OutputByteError && value.error.code === 'busy')
+      !(value.error instanceof OutputByteError && value.error.code === 'busy') &&
+      !fileRefusal(value.error)
     )
       this.fail(value.error);
     await settled;

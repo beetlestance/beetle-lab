@@ -7,7 +7,8 @@ Before effects reserveControl must positively admit the original. Known capacity
 refusal advances/defer. File discovery owns one intent/ordinal. Retirement discovery
 buffers<=32 physical candidates with independent installation/upper/after cursor;
 ACK-only pages advance and completed horizons wrap. Pending/transient replies defer;
-cleaned persists the exact immutable ACK. Permanent/unknown failures fence+notify.
+cleaned persists the exact immutable ACK. Item refusals (file integrity/custody,
+settlement conflict) set one deletion aside until restart; other failures fence+notify.
 Each turn's fixed 30 s budget includes discovery. Actual native result+settled,
 gateway and metadata carrier originals remain owned through close. Failed worker
 termination keeps deletion calls pending and prevents parent namespace release.
