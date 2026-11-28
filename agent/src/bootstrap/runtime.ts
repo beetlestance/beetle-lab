@@ -47,7 +47,6 @@ import { verifyInstalledImages } from './installed-images.js';
 import { AgentRuntimeError, type AgentRuntime, type AgentRuntimeOptions, type ReconcileRuntime } from './types.js';
 import { reconcileHandle } from './reconcile-handle.js';
 type Mode = 'serve' | 'reconcile';
-
 let owner: RuntimeOwner | undefined;
 /** One retained owner covers initialization, service originals and failed cleanup. */
 class RuntimeOwner {
@@ -126,6 +125,7 @@ class RuntimeOwner {
     this.timeout!.start();
     this.publisher!.start();
     this.scheduler!.start();
+    this.services!.startReaper(this.supervisor!);
   }
   reconcileHandle(): ReconcileRuntime {
     return reconcileHandle(this.journal!, this.services!.cleanup, () => this.close());

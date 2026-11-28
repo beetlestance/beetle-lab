@@ -1,9 +1,10 @@
 import { cleanupAccess } from '../cleanup-access/index.js';
 import type { CleanupLease } from '../cleanup-access/index.js';
 import { encodeCanonicalJson } from '@beetle/contracts';
-import { daemonResources } from '../backends/docker/index.js';
+import { daemonResources, qualifyRetainedDaemon, removeRetained } from '../backends/docker/index.js';
 import type { JournalRetirements } from '../retirement-values/index.js';
-import type { Operation } from '../backends/docker/index.js';
+import { RetainedRuntimeError } from '../backends/docker/index.js';
+import type { Operation, RetainedRuntime } from '../backends/docker/index.js';
 import type { ProducerBarrier } from '../producer-retirement/index.js';
 import { producerIntent, releasedRuntime, runtimeKey, ownedDaemon } from './authority.js';
 import { captureWindow, checkWindow } from './window.js';
@@ -110,7 +111,7 @@ export class RuntimeRetirement {
     const runtime = await this.metadata(owner, () => releasedRuntime({ options: this.options, intent, check }));
     check();
     const daemonId = ownedDaemon(this.options);
-    if (runtime) {
+    if (runtime?.plan) {
       owner.backend ??= this.options.backend();
       check();
       const associations = this.options.journal.runtimeAssociations;
@@ -122,7 +123,8 @@ export class RuntimeRetirement {
       );
       check();
       if (result.outcome !== 'known') throw new RuntimeRetirementError('unresolved');
-    } else await this.noRuntimeDaemon(operation, daemonId, check);
+    } else if (runtime) await this.removeRetainedRuntime(runtime.retained, operation, daemonId, check);
+    else await this.noRuntimeDaemon(operation, daemonId, check);
     check();
     const facts: RuntimeAbsentFacts = {
       intent,
@@ -157,6 +159,25 @@ export class RuntimeRetirement {
     };
     this.entries.set(id, created);
     return created;
+  }
+  /** Decision 039: an engine the catalog no longer resolves is removed by its Journal identity. */
+  private async removeRetainedRuntime(
+    runtime: RetainedRuntime,
+    operation: Operation,
+    daemonId: string,
+    check: () => void,
+  ): Promise<void> {
+    try {
+      await qualifyRetainedDaemon(this.options.transport, operation, daemonId);
+      check();
+      await removeRetained(this.options.transport, operation, runtime);
+    } catch (error) {
+      if (error instanceof RuntimeRetirementError) throw error;
+      throw new RuntimeRetirementError(
+        error instanceof RetainedRuntimeError && error.reason === 'conflict' ? 'conflict' : 'unresolved',
+      );
+    }
+    check();
   }
   private async noRuntimeDaemon(operation: Operation, daemonId: string, check: () => void): Promise<void> {
     const version = await this.options.transport.request({ ...operation, method: 'GET', path: '/version' });

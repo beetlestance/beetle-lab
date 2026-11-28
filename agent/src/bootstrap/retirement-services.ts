@@ -13,6 +13,9 @@ import type { Journal } from '../journal/index.js';
 import type { VerifiedRoot } from '../staging/index.js';
 import type { Catalog } from '../catalog/index.js';
 import type { InstallationController } from '../installation/index.js';
+import type { Supervisor } from '../supervisor/index.js';
+import { RuntimeReaper } from '../runtime-reaper/index.js';
+import { verifiedDaemonIdentity } from '../staging/index.js';
 
 export interface RetirementServiceOptions {
   readonly journal: Journal;
@@ -37,8 +40,11 @@ export class RetirementServices {
   readonly cleanup: RetirementPipeline;
   readonly settlement: StorageSettlement;
   private readonly gate: ProducerGate;
+  private reaper: RuntimeReaper | undefined;
+  private readonly options: RetirementServiceOptions;
   constructor(options: RetirementServiceOptions) {
     const { journal, gate, root, transport } = options;
+    this.options = options;
     this.gate = gate;
     this.retirement = new ProducerRetirement({
       journal: journal.retirements,
@@ -68,14 +74,36 @@ export class RetirementServices {
     });
     this.settlement = new StorageSettlement({ journal });
   }
+  /** Serving runtimes only: finished engine containers are removed (decision 039). */
+  startReaper(supervisor: Pick<Supervisor, 'assertNoActor'>): void {
+    const { journal, transport, root, catalog } = this.options;
+    const installationId = catalog.engines[0]?.profile.installationId;
+    if (this.reaper || !installationId) return;
+    this.reaper = new RuntimeReaper({
+      journal,
+      transport,
+      installationId,
+      daemonId: () => verifiedDaemonIdentity(root),
+      idle: (key) => {
+        try {
+          supervisor.assertNoActor(key);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+    });
+    this.reaper.start();
+  }
   /** Stops background settlement and no-task work before the ordered close. */
   stop(): void {
+    this.reaper?.stop();
     this.settlement.stop();
     this.noTaskReceipt.stop();
   }
   /** Closes dependants before what they use, the producer gate last; reports whether all closed. */
   async close(): Promise<boolean> {
-    let closed = true;
+    let closed = await drain([() => this.reaper?.close() ?? Promise.resolve()]);
     for (const service of [
       this.settlement,
       this.cleanup,

@@ -41,8 +41,29 @@ function validRequest(input: DockerRequest): boolean {
 }
 function volumePath(input: DockerRequest): boolean {
   if (input.method === 'POST') return input.path === '/v1.47/volumes/create';
+  if (input.method === 'GET' && input.path.startsWith('/v1.47/volumes?')) return volumeListing(input.path);
   const suffix = input.method === 'DELETE' ? '\\?force=false' : '';
   return new RegExp(`^/v1\\.47/volumes/beetle-[a-f0-9]{64}-live${suffix}$`).test(input.path);
+}
+/** Read-only listing of beetle-labelled volumes for the runtime reaper (decision 039). */
+function volumeListing(path: string): boolean {
+  const match = /^\/v1\.47\/volumes\?filters=([A-Za-z0-9%._~-]{1,1024})$/u.exec(path);
+  if (!match) return false;
+  try {
+    const value = decodeURIComponent(match[1]!);
+    const filters = JSON.parse(value) as unknown;
+    const labels = (filters as { label?: unknown }).label;
+    return (
+      encodeURIComponent(value) === match[1] &&
+      Object.keys(filters as object).join() === 'label' &&
+      Array.isArray(labels) &&
+      labels.length > 0 &&
+      labels.length <= 4 &&
+      labels.every((label) => typeof label === 'string' && /^dev\.beetle\.[a-z]{1,32}=[a-z0-9-]{1,64}$/u.test(label))
+    );
+  } catch {
+    return false;
+  }
 }
 function validMailboxRequest(input: MailboxArchiveRequest): boolean {
   if (

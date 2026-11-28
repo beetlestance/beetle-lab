@@ -4,8 +4,8 @@ Genuine C2c producer token must belong to the exact Journal port/C1 namespace; f
 Journal intent/eligibility/released reservation/ACK are checked before effects.
 Original runtime ID binds before observation; both ID and name must be absent.
 Same-name replacements, renamed originals, running/unknown/foreign daemon refuse.
-No create/start/force. Optional mailbox must have actual verified association; cold
-missing-container existing volume stays unresolved, never adopted from labels.
+No create/start/force. With a resolvable catalog the mailbox needs verified association.
+An engine the catalog no longer resolves uses retained Journal identity (decision 039).
 <=64 scoped retained attempts, one original per scope; failed/reply-unknown attempts
 retain backend association for bounded explicit reconciliation. Close revokes tokens.
 This proof asserts no socket quiescence, native task absence, ACK or refund. C3 plan

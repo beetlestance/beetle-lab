@@ -117,8 +117,8 @@ offline in a one-off container named as the agent: same process owner, no server
   that ID with `force=false`, `v=false`, then confirms ID and name absence. Same-name
   replacement, renamed original, running/paused/unknown state or changed daemon refuse.
   Never-started originals need positive no-token/no-runtime facts and issue no mutation.
-  A mailbox volume is removed only with a persisted runtime association; a cold
-  missing container with an unassociated volume stays unresolved.
+  A replaced engine's runtime and labelled mailbox are named by released Journal facts,
+  as the agent reaper does for settled runtimes ([decision 039](../../decisions/039-retained-runtime-removal.md)).
 - Retirement intent (`agent/src/journal/retirement/eligibility.ts`): begin needs
   performance purpose, the current Journal authority, control version 1, a released
   admission reservation, a bound installed namespace and a matching closure whose last

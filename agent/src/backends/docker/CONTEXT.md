@@ -37,4 +37,4 @@ sealed/applicationAcknowledged, force=false/v=false; archive originals must drai
 Matched stop/kill works despite volume failure; reads/start/cleanup require ownership.
 sampleResources: immutable exact inspected-ID GET binding; absent body ID allowed, present mismatch refuses. One-shot raw/null stats; no mutation/revocation. Exit 137 is not OOM.
 Control HTTP retains request/response/socket actual close on success/cancel/late reply; destroy/timeout is not drain.
-Focused tests:agent/test/backends/docker; no Docker in unit lane.
+retained.ts and the label-only GET volume listing serve decision 039. Tests:agent/test/backends/docker; no Docker in unit lane.

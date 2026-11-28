@@ -4,7 +4,10 @@ import type { AdmissionValue, Reservation } from '../admission/index.js';
 import { producerBarrierFacts } from '../producer-retirement/index.js';
 import type { ProducerBarrier } from '../producer-retirement/index.js';
 import { boundRootNamespace, verifiedDaemonIdentity } from '../staging/index.js';
-import { recoverRuntimePlan } from '../installation/index.js';
+import { InstallationError, recoverRuntimePlan } from '../installation/index.js';
+import { CatalogError } from '../catalog/index.js';
+import { retainedRuntime } from '../backends/docker/index.js';
+import type { RuntimePlan } from '../backends/docker/index.js';
 import type { RuntimeRetirementOptions } from './types.js';
 import { RuntimeRetirementError } from './types.js';
 import type { RetirementIntent } from '../retirement-values/index.js';
@@ -65,9 +68,44 @@ export async function releasedRuntime(input: {
   if (!original) return null;
   const offer = await options.journal.readOffer(key);
   check();
-  const plan = recoverRuntimePlan(options.catalog, offer, original);
-  check();
-  return Object.freeze({ plan, runtimeId: original.runtimeId, specDigest: plan.specDigest });
+  const specDigest = original.specDigest;
+  if (typeof specDigest !== 'string') throw new RuntimeRetirementError('conflict');
+  const retained = retainedRuntime({
+    ...key,
+    installationId: installationId(options),
+    intentDigest: intent.request.intentDigest,
+    runtimeId: original.runtimeId,
+    specDigest,
+  });
+  return Object.freeze({
+    plan: currentPlan(options, offer, original),
+    retained,
+    runtimeId: original.runtimeId,
+    specDigest,
+  });
+}
+/**
+ * The exact current plan when the installed catalog still resolves this offer. An engine that an
+ * upgrade replaced no longer resolves; Journal facts alone then name the runtime (decision 039).
+ */
+function currentPlan(
+  options: RuntimeRetirementOptions,
+  offer: Parameters<typeof recoverRuntimePlan>[1],
+  original: Reservation,
+): RuntimePlan | undefined {
+  try {
+    return recoverRuntimePlan(options.catalog, offer, original);
+  } catch (error) {
+    if (error instanceof CatalogError || (error instanceof InstallationError && error.reason === 'catalog'))
+      return undefined;
+    throw error;
+  }
+}
+function installationId(options: RuntimeRetirementOptions): string {
+  const id = options.catalog.engines[0]?.profile.installationId;
+  if (!id || options.catalog.engines.some((engine) => engine.profile.installationId !== id))
+    throw new RuntimeRetirementError('conflict');
+  return id;
 }
 export function ownedDaemon(options: RuntimeRetirementOptions): string {
   return verifiedDaemonIdentity(options.root);

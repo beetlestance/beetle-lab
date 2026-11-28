@@ -179,3 +179,16 @@ it('allows only fixed mailbox volume API paths', async () => {
   }
   expect(requests).toHaveLength(3);
 });
+
+it('allows only a beetle-labelled read-only volume listing (decision 039)', async () => {
+  const {transport, requests} = harness(request => request.respond(200).end('{"Volumes":[]}'));
+  const filters = (value: unknown) => `/v1.47/volumes?filters=${encodeURIComponent(JSON.stringify(value))}`;
+  const allowed = filters({label: ['dev.beetle.installation=4a0b64e4-a730-4d05-9967-f81157ddd982', 'dev.beetle.purpose=live-mailbox']});
+  expect((await transport.request(call({method: 'GET', path: allowed}))).ok).toBe(true);
+  for (const path of [filters({label: ['com.example=1']}), filters({dangling: ['true']}),
+    filters({label: ['dev.beetle.purpose=live-mailbox'], name: ['x']}), `${allowed}&x=1`, '/v1.47/volumes?']) {
+    expect(await transport.request(call({method: 'GET', path}))).toMatchObject({ok: false, reason: 'invalid_input', dispatched: false});
+  }
+  expect(await transport.request(call({method: 'DELETE', path: allowed}))).toMatchObject({ok: false, reason: 'invalid_input'});
+  expect(requests).toHaveLength(1);
+});

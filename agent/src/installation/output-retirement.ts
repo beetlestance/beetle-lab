@@ -9,6 +9,7 @@ import { InstallationError } from './types.js';
 import { allocation, recover } from './recovery.js';
 import { retireNative } from './retirement.js';
 import { checkBudget } from './budget.js';
+import { CatalogError } from '../catalog/index.js';
 function keyFor(intent: RetirementIntent) {
   const { organizationId, workspaceId, attemptId, generation } = intent.request;
   return { organizationId, workspaceId, attemptId, generation };
@@ -89,8 +90,20 @@ export async function retireOutputOwners(input: {
   }
   const offer = await options.journal.readOffer(key);
   checkBudget(operation);
-  const plan = entry?.plan ?? recover(options.catalog, offer, current);
+  const plan = entry?.plan ?? currentPlan(options, offer, current);
   checkBudget(operation);
+  // Decision 039: a replaced engine has no plan; with no actor, runtime retirement proves the
+  // exact stopped or absent original from Journal facts before anything is removed.
+  if (!plan) return options.supervisor.assertNoActor(key);
   await options.supervisor.retireReleased({ key, plan }, operation);
   checkBudget(operation);
+}
+function currentPlan(options: InstallationOptions, offer: Parameters<typeof recover>[1], current: Reservation) {
+  try {
+    return recover(options.catalog, offer, current);
+  } catch (error) {
+    if (error instanceof CatalogError || (error instanceof InstallationError && error.reason === 'catalog'))
+      return undefined;
+    throw error;
+  }
 }

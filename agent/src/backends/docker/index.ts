@@ -10,6 +10,14 @@ export {
 } from './prepare.js';
 export { UnixDockerTransport, TRANSPORT_LIMITS } from './transport.js';
 export { daemonResources } from './capacity.js';
+export {
+  inspectRetained,
+  qualifyRetainedDaemon,
+  removeRetained,
+  retainedRuntime,
+  RetainedRuntimeError,
+} from './retained.js';
+export type { RetainedFacts, RetainedRuntime } from './retained.js';
 export type { DaemonResources } from './capacity.js';
 export type { RequestFactory } from './transport.js';
 export type {
