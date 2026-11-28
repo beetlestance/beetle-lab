@@ -75,4 +75,4 @@ Tests: `tools/install/test/upgrade-operation.test.ts`, `app/test/bootstrap/upgra
 | `tools/install/src/selection.ts` | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts` | `1c42b48f2278` |
 | `agent/src/journal/cold-inspection/` | `b2d2ead5196b` |
-| `app/src/adapters/outbound/sqlite/cold-inspection/` | `9fc4a4b46173` |
+| `app/src/adapters/outbound/sqlite/cold-inspection/` | `2e2f39e8493b` |

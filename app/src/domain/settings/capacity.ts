@@ -1,4 +1,10 @@
-import type { Budget, InstallationValues, RunExecutionPolicy, ScopedOverrides, SettingsScope } from '@beetle/contracts/api';
+import type {
+  Budget,
+  InstallationValues,
+  RunExecutionPolicy,
+  ScopedOverrides,
+  SettingsScope,
+} from '@beetle/contracts/api';
 import { field, positive, refuse } from './fields.js';
 
 /** Decision 036: the CPU and memory one organisation's runs may hold together. */

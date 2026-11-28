@@ -40,7 +40,13 @@ export function starterPolicy(
     },
     agentPolicy: {
       pool: { ...share, pids: 256, outputBytes: 128 * MiB, stagingBytes: 128 * MiB },
-      perRun: { cpuMillis: ceilings.cpuMillis, memoryBytes: ceilings.memoryBytes, pids: 128, outputBytes: 64 * MiB, stagingBytes: 64 * MiB },
+      perRun: {
+        cpuMillis: ceilings.cpuMillis,
+        memoryBytes: ceilings.memoryBytes,
+        pids: 128,
+        outputBytes: 64 * MiB,
+        stagingBytes: 64 * MiB,
+      },
       controlReserve: { ...controlReserve },
       headroom: { ...reserve },
       maxConcurrent: 2,

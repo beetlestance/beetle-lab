@@ -62,11 +62,7 @@ export function applyColdShareChange(
   const values = structuredClone(input.expected.values);
   Object.assign(values.pool, input.share);
   Object.assign(values.perRunCeilings, input.share);
-  return applyChange(db, {
-    ...input,
-    values,
-    patch: { pool: values.pool, perRunCeilings: values.perRunCeilings },
-  });
+  return applyChange(db, { ...input, values, patch: { pool: values.pool, perRunCeilings: values.perRunCeilings } });
 }
 type Values = InstallationRecord['values'];
 interface PreparedChange {
@@ -74,7 +70,8 @@ interface PreparedChange {
   operationId: string;
   ceilings: RuntimeCeilings;
   values: Values;
-  patch: Pick<Values, 'pool'> | Pick<Values, 'perRunCeilings' | 'runDefaults'> | Pick<Values, 'pool' | 'perRunCeilings'>;
+  patch:
+    Pick<Values, 'pool'> | Pick<Values, 'perRunCeilings' | 'runDefaults'> | Pick<Values, 'pool' | 'perRunCeilings'>;
 }
 function applyChange(db: DatabaseSync, input: PreparedChange): 'changed' | 'unchanged' {
   valid(validatePrimitive('uuid', input.operationId).ok);

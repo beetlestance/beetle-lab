@@ -214,7 +214,7 @@ count, increment and merge sum is overflow-checked.
 | `agent/src/bootstrap/capacity-observation.ts` | `00e0adf781b6` |
 | `agent/src/timeout/` | `d08c24a94279` |
 | `agent/src/telemetry/` | `adae7a0b7973` |
-| `tools/install/capacity/` | `57bf03c68522` |
+| `tools/install/capacity/` | `b3208b26ba71` |
 | `agent/src/bootstrap/capacity-policy.ts` | `86020eda735b` |
 | `agent/src/journal/capacity-policy.ts` | `13a6e8a1e4de` |
 | `app/src/application/runtime-pool/` | `a2c346c14e75` |

@@ -42,7 +42,11 @@ function addInterval(tally: Tally, from: Mark, to: Mark, budget: number): void {
  * intervals between consecutive usable samples, idle intervals left out, starved when k6
  * sat at its CPU budget for at least half of its active time.
  */
-export function runUsage(samples: readonly ResourceSample[], budgetCpuMillis: number, memoryLimited: boolean): RunUsage {
+export function runUsage(
+  samples: readonly ResourceSample[],
+  budgetCpuMillis: number,
+  memoryLimited: boolean,
+): RunUsage {
   const tally: Tally = { peakCpu: null, activeMs: 0, limitMs: 0 };
   let last: Mark | null = null;
   let peakMemory: number | null = null;

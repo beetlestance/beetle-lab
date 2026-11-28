@@ -132,7 +132,11 @@ export function generationRequest(
     const found = agent.catalog.engines.find((item) => item.validation.profileId === engine.profileId);
     requireInput(found !== undefined);
     const minimumBudget = { ...engine.manifest.minimumBudget, ...found.manifest.minimumBudget };
-    return { ...engine, catalogVersion: found.validation.catalogVersion, manifest: { ...engine.manifest, minimumBudget } };
+    return {
+      ...engine,
+      catalogVersion: found.validation.catalogVersion,
+      manifest: { ...engine.manifest, minimumBudget },
+    };
   };
   return capture(
     {

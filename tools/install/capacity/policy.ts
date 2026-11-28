@@ -76,7 +76,9 @@ export function planShareChange(
   const pool = previous.agentPolicy.pool;
   requireInput(share.cpuMillis >= pool.cpuMillis && share.memoryBytes >= pool.memoryBytes);
   requireInput(share.cpuMillis > pool.cpuMillis || share.memoryBytes > pool.memoryBytes);
-  requireInput(share.cpuMillis >= settings.values.pool.cpuMillis && share.memoryBytes >= settings.values.pool.memoryBytes);
+  requireInput(
+    share.cpuMillis >= settings.values.pool.cpuMillis && share.memoryBytes >= settings.values.pool.memoryBytes,
+  );
   const installationValues = structuredClone(settings.values);
   Object.assign(installationValues.pool, share);
   Object.assign(installationValues.perRunCeilings, share);
