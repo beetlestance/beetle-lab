@@ -171,11 +171,23 @@ function restoreRetentionTrigger(db: DatabaseSync): void {
 }
 
 
+/** A recorded stop reason cannot be projected; a `null` no-stop proof (039) is dropped by `dropNoStopProof`. */
 function assertNoSystemStop(db: DatabaseSync): void {
   assert(
-    !db.prepare("SELECT 1 FROM execution_records WHERE json_type(snapshot_json,'$.systemStopReason') IS NOT NULL LIMIT 1").get(),
+    !db.prepare("SELECT 1 FROM execution_records WHERE json_type(snapshot_json,'$.systemStopReason') NOT IN ('null') LIMIT 1").get(),
     'Cannot project recorded system stop evidence',
   );
+}
+/** No predecessor of migration 039 could hold the key, so its `null` proof is removed as a predecessor lacked it. */
+function dropNoStopProof(db: DatabaseSync): void {
+  const proof = "json_type(snapshot_json,'$.systemStopReason')='null'";
+  if (!db.prepare(`SELECT 1 FROM execution_records WHERE ${proof} LIMIT 1`).get()) return;
+  // The finalized-evidence guard is lifted only for this rewrite and restored from its exact stored SQL.
+  const guard = db.prepare("SELECT sql FROM sqlite_master WHERE type='trigger' AND name='finalized_execution'").get();
+  assert(typeof guard?.sql === 'string', 'Missing finalized execution guard');
+  db.exec(`DROP TRIGGER finalized_execution;
+    UPDATE execution_records SET snapshot_json=json_remove(snapshot_json,'$.systemStopReason') WHERE ${proof};
+    ${guard.sql};`);
 }
 
 function restoreOutputFinalization(db: DatabaseSync): void {
@@ -235,5 +247,8 @@ function dropOutputHistory(db: DatabaseSync, initial: number): void {
     if (initial >= 42) dropSourceStoppedHistory(db);
     if (initial >= 41) dropStoppedHistory(db);
     if (initial >= 40) db.exec(`DROP VIEW output_absence_evidence;${absentProjection}`);
-    if (initial >= 39) restoreOutputFinalization(db);
+    if (initial >= 39) {
+      restoreOutputFinalization(db);
+      dropNoStopProof(db);
+    }
 }

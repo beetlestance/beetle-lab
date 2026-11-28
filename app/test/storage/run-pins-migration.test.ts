@@ -59,9 +59,9 @@ it('rolls a late name collision back to the exact populated predecessor',()=>{
   expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(32);
  }finally{db.close();}
 });
-/** The serving path also applies 034, whose latest-Run columns and revision Run counts are derived. */
+/** The serving path also applies 034 (derived latest-Run columns and revision Run counts) and later empty tables. */
 function retained(tables:ReturnType<typeof rows>){
- return tables.filter(table=>!['run_pins','suite_revision_run_counts','attempt_targets'].includes(table.name)).map(table=>table.name==='suites'
+ return tables.filter(table=>!['run_pins','suite_revision_run_counts','attempt_targets','execution_stopped_history','execution_source_stopped_history'].includes(table.name)).map(table=>table.name==='suites'
   ?{...table,rows:table.rows.map(row=>Object.fromEntries(Object.entries(row).filter(([key])=>!key.startsWith('latest_'))))}:table);
 }
 it('opens a populated schema032 file through the serving migration path',()=>{

@@ -34,8 +34,8 @@ function expectReopenedFacts(db: DatabaseSync, before: ReturnType<typeof rows>):
     ? {...table,rows:table.rows.map(row=>({...row,description:null,...latestRun(db,String(row.id))}))}:table.name==='suite_revisions'
     ? {...table,rows:table.rows.map(row=>({...row,saved_at:null,message:null,saved_by:null}))}:table.name==='input_blobs'
     ? {...table,rows:table.rows.map(row=>({...row,created_at:null,published_at:null}))}:table));
-  const empty = ['backend_cleanup_controls', 'backend_output_cleanup_acks', 'backend_retired_runs', 'history_note_grams',
-    'input_shapes', 'input_usage_counts', 'namespace_deletions', 'retention_progress', 'retention_snapshots',
+  const empty = ['backend_cleanup_controls', 'backend_output_cleanup_acks', 'backend_retired_runs',
+    'execution_source_stopped_history', 'execution_stopped_history', 'history_note_grams', 'input_shapes', 'input_usage_counts', 'namespace_deletions', 'retention_progress', 'retention_snapshots',
     'retention_workspace_epochs', 'run_notes', 'run_pins'];
   const expected = [...empty, 'attempt_targets', 'backend_replay_storage', 'retention_storage', 'suite_revision_run_counts'].sort();
   expect(current.filter(row => !priorNames.has(row.name)).map(row => row.name)).toEqual(expected);
