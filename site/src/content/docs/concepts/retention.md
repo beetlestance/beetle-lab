@@ -102,9 +102,9 @@ the same checks. A pinned run must be unpinned first.
 
 ## What deleting removes
 
-Deleting a run removes its result and the rest of its artefacts from disk, then
-returns their space to the installation. The work happens in steps, and the
-status shows which one each run has reached:
+Deleting a run removes its result, its note and the rest of its artefacts from
+disk, then returns their space to the installation. The work happens in steps,
+and the status shows which one each run has reached:
 
 | Phase | Meaning |
 | --- | --- |

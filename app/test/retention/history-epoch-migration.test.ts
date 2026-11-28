@@ -55,7 +55,16 @@ it('upgrades populated shipped schema 37 with no row, receipt or accounting drif
         ),
       ).toEqual(before);
       const beforeByName = new Map(schema.map((row) => [row.name, row.sql]));
-      const addedLater = ['exports_cancelled_by', 'exports_revision_ready', 'attempt_targets'];
+      const addedLater = [
+        'exports_cancelled_by',
+        'exports_revision_ready',
+        'attempt_targets',
+        'settlement_run_notes_insert',
+        'settlement_run_notes_update',
+        'settlement_history_note_grams_delete',
+        'settlement_history_note_grams_insert',
+        'settlement_history_note_grams_update',
+      ];
       const current = graph(upgraded).filter(
         (row) => !String(row.name).includes('stopped_history') && !addedLater.includes(String(row.name)),
       );
@@ -65,6 +74,7 @@ it('upgrades populated shipped schema 37 with no row, receipt or accounting drif
         'inputs_identity',
         'output_header_update',
         'retention_run_update',
+        'run_notes_retained',
         'output_absence_evidence',
         'output_finalization_evidence',
       ]);

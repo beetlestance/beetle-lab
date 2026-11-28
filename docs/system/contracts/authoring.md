@@ -92,8 +92,9 @@ note even after a later edit. Neither a second POST nor an engine Offer carries 
 - The operation is receipted like other mutations: the intent digest covers
   `{kind, id, request}`, a repeated `requestId` with the same intent returns the
   original Run, and a different intent fails with `conflict`.
-- Notes are never deleted; runs are never deleted either. Clearing keeps the
-  version count. Under a retired workspace or organisation the write is refused
+- Clearing keeps the note row and its version count. A note is deleted only
+  with its Run, when an explicit run deletion settles (migration 047);
+  automatic reclaim still skips noted Runs. Under a retired workspace or organisation the write is refused
   as `not_found`, like other new mutations.
 - Every Run read (`getRun`, `listRuns`, cancellation and note responses, new
   `createRun` responses) carries `note` and `noteVersion`. Receipts and snapshots

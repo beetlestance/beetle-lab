@@ -22,6 +22,9 @@ export const purgeOrder024 = [
   ['runs', 'id', 'run', 1],
 ] as const;
 export const purgeOrder = [
+  // Migration 047: a noted Run's postings, then its note (at most 4094 distinct terms).
+  ['history_note_grams', 'run_id', 'run', 4094],
+  ['run_notes', 'run_id', 'run', 1],
   ['execution_source_stopped_history', 'attempt_id', 'attempt', 1],
   ['execution_stopped_history', 'attempt_id', 'attempt', 1],
   ...purgeOrder024,

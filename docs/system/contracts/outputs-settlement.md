@@ -190,8 +190,8 @@ grant a refund; uncertainty keeps all debt.
    hold and moves 4096 bytes to replay debt; replies bind request, cleaned-reply and tombstone digests.
 4. Backend migration 024 requires the terminal one-attempt original with no dispatch outbox row, no export
    job linked to the attempt or its queue order, every backend file receipt, the retained closure and
-   events and the cleaned ACK. It inserts its 2560-byte tombstone, purges per-Run rows and credits the
-   remaining payload, metadata and control once. Global receipts, revisions, input pins and blobs stay.
+   events and the cleaned ACK. It inserts its 2560-byte tombstone, purges per-Run rows (since 047 a
+   note too) and credits remaining payload, metadata and control once. Receipts, revisions, input pins, blobs stay.
 
 Each store has its own transaction; neither infers the other's commit. Recovery finishes from
 agent-tombstoned, backend-charged state; lost replies replay from the tombstone, and the retirement
@@ -217,4 +217,4 @@ settles in the backend alone. Rejected never-admitted originals use a 16384-byte
 | `app/src/adapters/outbound/sqlite/output-finalization/` | `3e695ef5851f` |
 | `app/src/adapters/outbound/sqlite/output-absence/` | `9bada888516d` |
 | `app/src/adapters/outbound/sqlite/output-deletion/` | `990130371f09` |
-| `app/src/adapters/outbound/sqlite/backend-settlement/` | `83a061e649a5` |
+| `app/src/adapters/outbound/sqlite/backend-settlement/` | `173a01a7ad98` |
