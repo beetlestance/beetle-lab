@@ -34,7 +34,10 @@ it.each([true])('keeps private routes authenticated when journal fails; observer
     expect((await runtime.server.inject({ url: '/runner/v1/capabilities' })).statusCode).toBe(401);
     expect((await runtime.server.inject({ url: '/healthz', method: 'POST' })).statusCode).toBe(401);
     await writeFile(trigger, 'synthetic');
-    await vi.waitFor(() => expect(failure).toHaveBeenCalledTimes(1));
+    // The journal reports its worker's exit once; the capacity publisher may report its own failed
+    // write too (each reports once, cd3f617b), depending on whether its next tick lands first.
+    await vi.waitFor(() => expect(failure).toHaveBeenCalled());
+    expect(failure.mock.calls.length).toBeLessThanOrEqual(2);
     const failed = await runtime.server.inject({ url: '/healthz' });
     expect(failed.statusCode).toBe(503);
     expect(failed.json()).toEqual({ status: 'unavailable', storage: 'unavailable' });
