@@ -19,3 +19,5 @@ are required. Cookie/token values stay in memory; evidence stores hashes/identit
 Cleanup stops peers before exact installation-label engine removal and project
 removal. Current inventory cannot prove future absence of unknown delayed creates.
 No browser, registry pull, architecture matrix, abuse/soak or release claim follows.
+On CI failure failure-logs.ts prints each saved container state and log tail; inspect
+environment and mounts are never printed.

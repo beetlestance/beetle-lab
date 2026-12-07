@@ -341,6 +341,12 @@ jobs:
             "beetle-candidate-installer:$CANDIDATE_REVISION" \
             "beetle-candidate-engine:$CANDIDATE_REVISION" \
             "beetle-candidate-export:$CANDIDATE_REVISION"
+      - name: Show failed qualification container logs
+        if: ${{ failure() }}
+        run: |
+          for root in "$RUNNER_TEMP"/beetle-compose-evidence-*; do
+            if [ -d "$root" ]; then node --import tsx tools/qualification/native-application/compose/failure-logs.ts "$root"; fi
+          done
       - name: Retain native qualification outcome
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
