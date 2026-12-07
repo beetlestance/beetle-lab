@@ -1,6 +1,7 @@
 /**
  * Prints a failed Compose qualification's container states and log tails to the job log.
- * Cleanup already saved `<id>-inspect.json` and `<id>-logs.txt` (last 100 lines) in the
+ * It prints the evidence phase, failure and cause first. Cleanup already saved
+ * `<id>-inspect.json` and `<id>-logs.txt` (last 100 lines) in the
  * evidence root; only the service name and state are read from inspect, never its
  * environment or mounts.
  *
@@ -47,8 +48,18 @@ function tail(root: string, id: string): string {
   }
 }
 
+function failure(root: string): string {
+  try {
+    const evidence = JSON.parse(readFileSync(join(root, 'evidence.json'), 'utf8')) as Record<string, unknown>;
+    return ['phase', 'failure', 'cause'].map((key) => `${key}: ${String(evidence[key] ?? '-')}`).join('\n');
+  } catch {
+    return 'evidence unavailable';
+  }
+}
+
 const root = process.argv[2];
 if (!root) throw Error('usage: failure-logs.ts <evidence-root>');
+console.log(failure(root));
 const ids = readdirSync(root)
   .map((name) => /^([a-f0-9]{64})-(?:inspect\.json|logs\.txt)$/.exec(name)?.[1])
   .filter((id): id is string => id !== undefined);

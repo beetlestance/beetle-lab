@@ -63,8 +63,24 @@ export async function automaticSession(origin: string, transport?: typeof fetch,
 }
 export async function automaticClient(origin: string, transport?: typeof fetch) {
   const client = await automaticSession(origin, transport);
-  const installation = await readReadyPublic((signal) => client.api.getInstallationSettings({ signal }));
-  return { ...client, installation };
+  try {
+    const installation = await readReadyPublic((signal) => client.api.getInstallationSettings({ signal }));
+    return { ...client, installation };
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== READINESS_DEADLINE) throw error;
+    // Diagnosis only: the agent, host and pool facts behind an unready settings read.
+    const status = await client.api.getInstallationStatus({ signal: AbortSignal.timeout(5000) });
+    const facts = status.ok
+      ? JSON.stringify({ agent: status.value.agent, host: status.value.host, pool: status.value.pool })
+      : `status unavailable ${failureText(status.error)}`;
+    error.cause = `${String(error.cause)}; ${facts}`.slice(0, 4096);
+    throw error;
+  }
+}
+const READINESS_DEADLINE = 'Public readiness deadline';
+function failureText(error: ApiClientFailure): string {
+  const code = (error.protocol as { code?: unknown } | undefined)?.code;
+  return `${error.status ?? 0}/${error.kind}/${typeof code === 'string' ? code : '-'}`;
 }
 function transientRead(error: ApiClientFailure): boolean {
   if (error.kind === 'transport' || error.kind === 'timeout') return true;
@@ -81,9 +97,12 @@ function transientRead(error: ApiClientFailure): boolean {
 export async function readReadyPublic<T>(read: (signal: AbortSignal) => Promise<ApiClientResult<T>>): Promise<T> {
   const deadline = performance.now() + 45000;
   const signal = AbortSignal.timeout(45000);
+  let last = 'no response';
   for (let n = 0; n < 100 && performance.now() < deadline; n++) {
     const result = await read(signal);
-    if (signal.aborted || performance.now() >= deadline) throw Error('Public readiness deadline');
+    if (!result.ok) last = failureText(result.error);
+    if (signal.aborted || performance.now() >= deadline)
+      throw Error(READINESS_DEADLINE, { cause: `last refusal ${last}` });
     if (result.ok) return result.value;
     assert(
       transientRead(result.error),
@@ -91,7 +110,7 @@ export async function readReadyPublic<T>(read: (signal: AbortSignal) => Promise<
     );
     await pause();
   }
-  throw Error('Public readiness deadline');
+  throw Error(READINESS_DEADLINE, { cause: `last refusal ${last}` });
 }
 export async function exportReady(api: ApiClient, params: ExportParams): Promise<ExportJob> {
   const deadline = performance.now() + 60000;

@@ -240,6 +240,7 @@ try {
   evidence.failure =
     error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 1024) : 'Unknown native qualification failure';
   evidence.stack = error instanceof Error ? error.stack?.slice(0, 8192) : undefined;
+  if (error instanceof Error && typeof error.cause === 'string') evidence.cause = error.cause.slice(0, 4096);
   process.exitCode = 1;
 } finally {
   try {
