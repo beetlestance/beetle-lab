@@ -209,7 +209,7 @@ try {
   assert.equal(reopened.journalAuthority, initial.journalAuthority);
   assert.equal(reopened.state.credential, initial.state.credential);
   const backend = backendState(f);
-  const physical = engines(f, installation);
+  const physical = engines(f, installation, { run: terminal.run.budget, export: job.budget });
   const counts = targetCounts(f);
   Object.assign(evidence, {
     status: 'passed',

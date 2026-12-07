@@ -67,7 +67,13 @@ export function targetCounts(f: Fixture, executions = 1) {
   assert.deepEqual(counts, { ready: executions, work: executions, unexpected: 0 });
   return counts;
 }
-export function engines(f: Fixture, installation: string) {
+type EngineLimits = { readonly cpuMillis: number; readonly memoryBytes: number; readonly pids: number };
+/**
+ * The run's and the export's engine containers. Each is held to the budget stored on its own
+ * record: decision 036 sizes the run from organisation capacity at intake, so a fixed value
+ * would only hold on one machine size.
+ */
+export function engines(f: Fixture, installation: string, budgets: { run: EngineLimits; export: EngineLimits }) {
   const ids = f.docker.ownedIds(installation);
   assert.equal(ids.length, 2);
   const rows = f.docker.json<
@@ -80,12 +86,13 @@ export function engines(f: Fixture, installation: string) {
   >(['inspect', ...ids]);
   const offline = f.docker.json<{ Id: string }[]>(['image', 'inspect', f.images.offline!])[0]!.Id;
   for (const row of rows) {
+    const budget = row.Image === offline ? budgets.export : budgets.run;
     assert.equal(row.State.Running, false);
     assert.equal(row.State.ExitCode, 0);
     assert.equal(row.State.OOMKilled, false);
-    assert.equal(row.HostConfig.Memory, 536870912);
-    assert.equal(row.HostConfig.NanoCpus, 1000000000);
-    assert.equal(row.HostConfig.PidsLimit, 128);
+    assert.equal(row.HostConfig.Memory, budget.memoryBytes);
+    assert.equal(row.HostConfig.NanoCpus, budget.cpuMillis * 1_000_000);
+    assert.equal(row.HostConfig.PidsLimit, budget.pids);
   }
   assert.equal(rows.filter((row) => row.Image === offline).length, 1);
   assert.equal(rows.find((row) => row.Image === offline)!.HostConfig.NetworkMode, 'none');
