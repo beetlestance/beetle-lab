@@ -81,7 +81,7 @@ async function run(root: string, port: number): Promise<void> {
     await startup(child, termination); await exchange(origin);
     child.kill('SIGTERM'); const exit = await termination;
     if (exit.code !== 0 || exit.signal !== null) throw new Error('Backend shutdown failed');
-    process.stdout.write('Backend smoke passed: automatic local access without token output, namespaces, full-size suites, unavailable run enqueue/scoped reads, chunked input publication/read/delete, logout, clean SIGTERM.\n');
+    process.stdout.write('Backend smoke passed: automatic local access without token output, namespaces, full-size suites, queued run without live capacity/scoped reads, chunked input publication/read/delete, logout, clean SIGTERM.\n');
   } finally {
     clearTimeout(timer);
     if (!closed) { child.kill('SIGKILL'); await termination; }
