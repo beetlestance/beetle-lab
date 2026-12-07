@@ -14,6 +14,8 @@ import { deferred } from '../supervisor/fixtures.js';
 import { fixture } from './fixtures.js';
 
 const f = fixture();
+// Startup reaches its held step in ~0.5 s on two CPUs; vi.waitFor gives up after 1 s by default.
+const reached = { timeout: 8000 };
 it('serves actual Journal absence proof and source marker through authenticated production runtime HTTP wiring', async () => {
   const e = await f.setup(); const runtime = f.keep(await openAgentRuntime(e.options)); await runtime.initial;
   const origin = await runtime.server.listen({ host: '127.0.0.1', port: 0 });
@@ -129,7 +131,7 @@ it.each(['abort', 'failure'] as const)('retains original verification and its ga
   const request = vi.fn(() => held.promise);
   const opening = openAgentRuntime({ ...e.options, signal: abort.signal, transport: { request } });
   const rejected = expect(opening).rejects.toMatchObject({ reason: 'startup' });
-  await vi.waitFor(() => { expect(request).toHaveBeenCalledOnce(); });
+  await vi.waitFor(() => { expect(request).toHaveBeenCalledOnce(); }, reached);
   if (outcome === 'abort') abort.abort();
   assertOwned(e.journalPath); await expect(openAgentRuntime(e.options)).rejects.toMatchObject({ reason: 'busy' });
   held.resolve({ ok: false, reason: 'unavailable', dispatched: true }); await rejected;
@@ -146,7 +148,7 @@ it('uses the captured journal path even when caller options change during verifi
   } } });
   const before = settings(other.journalPath);
   try {
-    await vi.waitFor(() => { expect(entered).toBe(true); }); e.options.journal.path = other.journalPath;
+    await vi.waitFor(() => { expect(entered).toBe(true); }, reached); e.options.journal.path = other.journalPath;
   } finally { held.resolve(); }
   const runtime = f.keep(await opening); expect(await runtime.initial).toEqual({ ready: true });
   assertOwned(originalPath); expect(settings(other.journalPath)).toEqual(before); await runtime.close();
@@ -163,7 +165,7 @@ it('retains a pending actual journal authority read on startup abort before admi
   const opening = openAgentRuntime({ ...e.options, signal: abort.signal });
   const rejected = expect(opening).rejects.toMatchObject({ reason: 'startup' });
   try {
-    await vi.waitFor(() => { expect(entered).toBe(true); }); abort.abort(); assertOwned(e.journalPath);
+    await vi.waitFor(() => { expect(entered).toBe(true); }, reached); abort.abort(); assertOwned(e.journalPath);
     await expect(openAgentRuntime(e.options)).rejects.toMatchObject({ reason: 'busy' });
   } finally { held.resolve(); await rejected; authority.mockRestore(); }
   expect(settings(e.journalPath)[0]?.configuration_json).toBe(before); assertReleased(e.journalPath);
@@ -175,7 +177,7 @@ it('holds the gate until deferred original server shutdown completes', async () 
   runtime.server.addHook('onClose', async () => { entered = true; await held.promise; });
   const closing = runtime.close();
   try {
-    await vi.waitFor(() => { expect(entered).toBe(true); }); assertOwned(e.journalPath);
+    await vi.waitFor(() => { expect(entered).toBe(true); }, reached); assertOwned(e.journalPath);
     await expect(openAgentRuntime(e.options)).rejects.toMatchObject({ reason: 'busy' });
   } finally { held.resolve(); await closing; }
   assertReleased(e.journalPath);
@@ -189,7 +191,7 @@ it('holds the gate and process owner through the original journal native close',
   });
   const closing = runtime.close();
   try {
-    await vi.waitFor(() => { expect(entered).toBe(true); }); assertOwned(e.journalPath);
+    await vi.waitFor(() => { expect(entered).toBe(true); }, reached); assertOwned(e.journalPath);
     database(e.journalPath, db => { expect(() => db.prepare('SELECT * FROM admission_settings').get()).toThrow(); });
     await expect(openAgentRuntime(e.options)).rejects.toMatchObject({ reason: 'busy' });
   } finally { held.resolve(); await closing; close.mockRestore(); }
