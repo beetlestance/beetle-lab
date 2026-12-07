@@ -30,12 +30,14 @@ describe('independent metadata review regressions', () => {
     expect((await metadata.getSettings({ kind: 'installation' })).version).toBe(1);
   });
   it('rejects original source expiry after queue delay even within the backend maximum age', async () => {
-    const base = Date.now(); const entry = join(fixture.root(), 'dequeue-expiry.mjs');
+    // The worker's clock runs 2 s past the observation; the caller's real clock must not, so the
+    // observation is taken after the worker starts (startup can exceed its 1 s life on CI).
+    const entry = join(fixture.root(), 'dequeue-expiry.mjs');
     await writeFile(entry, `import {parentPort} from 'node:worker_threads';
-      parentPort.on('message',command=>{if(command.kind==='runtime')Date.now=()=>${base + 2000}});
+      parentPort.on('message',command=>{if(command.kind==='runtime')Date.now=()=>command.runtime.observedAtMs+2000});
       await import(${JSON.stringify(fixture.workerUrl().href)});`);
     const metadata = await fixture.open(undefined, { runtimeTtlMs: 60000, workerUrl: pathToFileURL(entry) });
-    await expect(metadata.updateRuntime(observation(settingsFixture().runtime, base, 1000)))
+    await expect(metadata.updateRuntime(observation(settingsFixture().runtime, Date.now(), 1000)))
       .rejects.toMatchObject({ code: 'invalid_value' });
     expect((await metadata.getSettings({ kind: 'installation' })).version).toBe(1);
   });
