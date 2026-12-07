@@ -68,5 +68,5 @@ Tests: `tools/install/test/origin-operation.test.ts`, `tools/install/test/origin
 | --- | --- |
 | `tools/install/origin/` | `c6b16c6e65dd` |
 | `tools/install/src/origin-selector.ts` | `aec1b4512d09` |
-| `tools/install/src/installed-request.ts` | `2dd80b0c540c` |
+| `tools/install/src/installed-request.ts` | `d89da4d3022d` |
 | `tools/install/compose/origin.ts` | `32a5b59d55d6` |

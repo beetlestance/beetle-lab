@@ -40,6 +40,17 @@ it('keeps the installed settings and policy when this release ships different de
   expect(canonical(await installedRequest(shipped, upgrade))).toBe(canonical(pinned));
 });
 
+it('keeps the engine minimum a measured fresh install recorded when later runs use the unmeasured template', async () => {
+  const e = await f.setup();
+  const manifest = e.request.engine.manifest;
+  const minimumBudget = { ...manifest.minimumBudget, cpuMillis: 250, memoryBytes: 67108864 };
+  await provisionFreshInstallation({ ...e.request, engine: { ...e.request.engine, manifest: { ...manifest, minimumBudget } } }, e.context);
+  const pinned = await installedRequest(e.request, e.context);
+  expect(pinned.engine.manifest.minimumBudget).toEqual(minimumBudget);
+  expect(digest(canonical(pinned))).toBe(await requestDigest(e.root));
+  expect((await readInstalled(capture(pinned, e.context))).evaluation.current).toBe(true);
+});
+
 it('refuses changed recorded bindings by fixed name and still proves the rest by digest', async () => {
   const e = await f.setup();
   await provisionFreshInstallation(e.request, e.context);

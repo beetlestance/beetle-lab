@@ -128,16 +128,7 @@ export function generationRequest(
     selectInstalledConfiguration(receipt, 'installation.json', baseline.installation, digest),
   );
   // A committed generation owns the catalog version and, after `--share auto`, the engine minimum.
-  const installed = <T extends ProvisionRequest['engine']>(engine: T): T => {
-    const found = agent.catalog.engines.find((item) => item.validation.profileId === engine.profileId);
-    requireInput(found !== undefined);
-    const minimumBudget = { ...engine.manifest.minimumBudget, ...found.manifest.minimumBudget };
-    return {
-      ...engine,
-      catalogVersion: found.validation.catalogVersion,
-      manifest: { ...engine.manifest, minimumBudget },
-    };
-  };
+  const installed = <T extends ProvisionRequest['engine']>(engine: T): T => installedEngine(agent, engine);
   return capture(
     {
       ...c.request,
@@ -148,4 +139,23 @@ export function generationRequest(
     },
     c.context,
   ).request;
+}
+
+/**
+ * The engine template with the installed catalog version and engine minimum. A fresh install
+ * on measured Docker records the share step as its minimum, which the unmeasured starter
+ * template used on later runs does not carry; the request digest must still match.
+ */
+export function installedEngine<T extends ProvisionRequest['engine']>(
+  agent: ReturnType<typeof captureInstalledConfiguration>,
+  engine: T,
+): T {
+  const found = agent.catalog.engines.find((item) => item.validation.profileId === engine.profileId);
+  requireInput(found !== undefined);
+  const minimumBudget = { ...engine.manifest.minimumBudget, ...found.manifest.minimumBudget };
+  return {
+    ...engine,
+    catalogVersion: found.validation.catalogVersion,
+    manifest: { ...engine.manifest, minimumBudget },
+  };
 }

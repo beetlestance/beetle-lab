@@ -6,7 +6,7 @@ import { captureInstallationRecord } from '../../../app/src/bootstrap/configurat
 import { BindingChangedError, ProvisionError } from '../types.js';
 import type { ProvisionContext, ProvisionRequest } from '../types.js';
 import { canonical, capture, digest } from './capture.js';
-import { configurationStatePath, paths } from './configuration.js';
+import { configurationStatePath, installedEngine, paths } from './configuration.js';
 import { captureOriginSelector } from './origin-selector.js';
 import type { OriginSelector } from './origin-selector.js';
 import { PrivateFiles } from './files.js';
@@ -135,8 +135,16 @@ function pinned(request: ProvisionRequest, baseline: Baseline, context: Provisio
   if (changed.length) throw new BindingChangedError(changed);
   const agent = captureInstalledConfiguration(agentFile);
   const installation = captureInstallationRecord(select('installation.json', baseline.installation));
-  return capture({ ...request, installationValues: installation.values, agentPolicy: agent.configuration }, context)
-    .request;
+  return capture(
+    {
+      ...request,
+      installationValues: installation.values,
+      agentPolicy: agent.configuration,
+      engine: installedEngine(agent, request.engine),
+      ...(request.exportEngine ? { exportEngine: installedEngine(agent, request.exportEngine) } : {}),
+    },
+    context,
+  ).request;
 }
 /**
  * For `setup origin`: the request as recorded, whichever origin it was recorded with. The
