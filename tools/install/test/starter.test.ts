@@ -114,3 +114,11 @@ it('sizes a fresh install from measured Docker totals and lowers only that engin
   expect(r.engine.manifest.minimumBudget).toMatchObject({ cpuMillis: 250, memoryBytes: 67108864 });
   expect(createStarterRequest(options).engine.manifest.minimumBudget).toMatchObject({ cpuMillis: 1000, memoryBytes: 536870912 });
 });
+it('keeps a measured four-CPU pool within the agent limit instead of raising it to the shipped share', () => {
+  // The agent allows 4000 - 2100 control reserve - 250 headroom = 1650 millicores; 2000 would refuse settings.
+  const r = createStarterRequest(options, { cpuMillis: 4000, memoryBytes: 16 * 1024 * 1048576 });
+  expect(r.installationValues.pool.cpuMillis).toBe(1500);
+  expect(r.agentPolicy.pool.cpuMillis).toBe(1500);
+  expect(r.installationValues.perRunCeilings.cpuMillis).toBe(1500);
+  expect(r.installationValues.runDefaults.budget.cpuMillis).toBeLessThanOrEqual(1500);
+});

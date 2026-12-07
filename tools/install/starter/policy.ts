@@ -11,16 +11,15 @@ const starterShare = { cpuMillis: 2000, memoryBytes: 1024 * MiB };
 
 /**
  * Shipped editable policy. With measured Docker totals (decision 036) the CPU and memory
- * pool and per-run ceilings become the machine share, never less than the shipped share.
+ * pool and per-run ceilings become the machine share. The shipped share applies only
+ * when Docker was not measured: a larger pool than the agent's limit (capacity less
+ * control reserve and headroom) would leave settings refused as capacity_unavailable.
  */
 export function starterPolicy(
   daemon?: DaemonTotals,
 ): Pick<ProvisionRequest, 'installationValues' | 'agentPolicy' | 'engine'> {
   const measured = daemon ? machineShare(daemon, { controlReserve, headroom: reserve }) : null;
-  const share = {
-    cpuMillis: Math.max(starterShare.cpuMillis, measured?.cpuMillis ?? 0),
-    memoryBytes: Math.max(starterShare.memoryBytes, measured?.memoryBytes ?? 0),
-  };
+  const share = measured ? { ...measured } : { ...starterShare };
   const budget = { cpuMillis: 1000, memoryBytes: 512 * MiB, pids: 128, timeoutMs: 300_000, outputBytes: 64 * MiB };
   const ceilings = measured ? { ...budget, ...share } : { ...budget };
   return {
