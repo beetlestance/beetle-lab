@@ -1,4 +1,5 @@
 import { Ajv2020 } from 'ajv/dist/2020.js';
+import type { ValidateFunction } from 'ajv';
 import addFormatsModule from 'ajv-formats';
 import { _ } from 'ajv/dist/compile/codegen/index.js';
 
@@ -20,4 +21,29 @@ export function schemaValidator(source = false): Ajv2020 {
   const addFormats = addFormatsModule as unknown as (instance: Ajv2020) => void;
   addFormats(ajv);
   return ajv;
+}
+
+/**
+ * Validators keyed by name, each compiled on first use and then reused. Compiling every shipped
+ * schema up front dominated process and worker start; a missing schema still throws, on first use.
+ */
+export function lazyValidators<K extends string>(
+  ajv: Ajv2020,
+  references: Readonly<Record<K, string>>,
+  missing: string,
+): Record<K, ValidateFunction> {
+  const validators = {} as Record<K, ValidateFunction>;
+  for (const name of Object.keys(references) as K[]) {
+    Object.defineProperty(validators, name, {
+      enumerable: true,
+      configurable: true,
+      get() {
+        const validator = ajv.getSchema(references[name]);
+        if (!validator) throw new Error(`${missing}: ${name}`);
+        Object.defineProperty(validators, name, { value: validator, enumerable: true });
+        return validator;
+      },
+    });
+  }
+  return validators;
 }

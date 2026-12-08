@@ -13,13 +13,15 @@ export interface StructuralIssue {
 export type ValidationResult<T> =
   { readonly ok: true; readonly value: T } | { readonly ok: false; readonly issues: readonly StructuralIssue[] };
 
-const { validators, primitives } = createRunnerRegistry();
+// Schemas are registered on first validation, not at import, so processes that never validate pay nothing.
+let registry: ReturnType<typeof createRunnerRegistry> | undefined;
+const runner = () => (registry ??= createRunnerRegistry());
 
 export function validatePrimitive<N extends keyof PrimitiveTypes>(
   name: N,
   input: unknown,
 ): ValidationResult<PrimitiveTypes[N]> {
-  const validator = primitives[name];
+  const validator = runner().primitives[name];
   if (!validator(input)) return { ok: false, issues: safeIssues(validator.errors) };
   return { ok: true, value: input as PrimitiveTypes[N] };
 }
@@ -34,7 +36,7 @@ function safeIssues(errors: ErrorObject[] | null | undefined): readonly Structur
 
 /** Validates unknown, already-parsed JSON without coercion, defaults or removal. */
 export function validate<N extends ProtocolName>(name: N, input: unknown): ValidationResult<ProtocolTypes[N]> {
-  const validator = validators[name];
+  const validator = runner().validators[name];
   if (!validator(input)) return { ok: false, issues: safeIssues(validator.errors) };
   if (name === 'Offer') {
     try {

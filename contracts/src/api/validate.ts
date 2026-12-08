@@ -3,7 +3,9 @@ import type { ErrorObject } from 'ajv';
 import type { ValidationResult } from '../validate.js';
 import type { ApiTypes } from './generated/types.js';
 
-const { validators } = createApiRegistry();
+// Schemas are registered on first validation, not at import, so processes that never validate pay nothing.
+let registry: ReturnType<typeof createApiRegistry> | undefined;
+const api = () => (registry ??= createApiRegistry());
 
 function safeIssues(errors: ErrorObject[] | null | undefined) {
   return Object.freeze(
@@ -23,7 +25,7 @@ function safeIssues(errors: ErrorObject[] | null | undefined) {
 
 /** Validates already-parsed JSON. Input bounds, route/scope equality and domain checks are consumer duties. */
 export function validateApi<N extends keyof ApiTypes>(name: N, input: unknown): ValidationResult<ApiTypes[N]> {
-  const validator = validators[name];
+  const validator = api().validators[name];
   if (!validator(input)) return { ok: false, issues: safeIssues(validator.errors) };
   return { ok: true, value: input as ApiTypes[N] };
 }
