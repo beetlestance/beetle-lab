@@ -188,12 +188,12 @@ jobs:
 
   tests:
     name: ${{ (inputs.deliver_rewrite_run_id != '' || inputs.qualify_rewrite_release != '' || inputs.qualify_rewrite_run_id != '' || inputs.qualify_rewrite_revision != '') && 'qualification/unused-tests' || 'ci/tests' }} (${{ matrix.shard }}/6)
-    needs: source
+    # Shards start beside ci/source and all at once; ci/checks still requires source and every shard.
+    if: ${{ inputs.deliver_rewrite_run_id == '' && inputs.qualify_rewrite_release == '' && inputs.qualify_rewrite_run_id == '' && inputs.qualify_rewrite_revision == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      max-parallel: 3
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
     env:
@@ -227,8 +227,8 @@ jobs:
 
   rewrite-container:
     name: ${{ (inputs.deliver_rewrite_run_id != '' || inputs.qualify_rewrite_release != '' || inputs.qualify_rewrite_run_id != '' || inputs.qualify_rewrite_revision != '') && 'qualification/unused-native' || 'ci/rewrite-container' }} (${{ matrix.arch }})
+    # Starts beside ci/source; ci/container still requires ci/checks, which requires source.
     if: ${{ inputs.deliver_rewrite_run_id == '' && inputs.qualify_rewrite_release == '' && inputs.qualify_rewrite_run_id == '' && inputs.qualify_rewrite_revision == '' }}
-    needs: source
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
