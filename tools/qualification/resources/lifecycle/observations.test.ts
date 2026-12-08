@@ -7,7 +7,7 @@ import {crash} from './active.js';
 import type {Client} from './active.js';
 import {configuration, qualificationCases} from './configuration.js';
 const id = 'a'.repeat(64); const image = 'sha256:' + 'b'.repeat(64);
-const run = {activeAttemptId: 'attempt'} as Run;
+const run = {activeAttemptId: 'attempt', budget: {cpuMillis: 1000, memoryBytes: 536870912, pids: 128}} as Run;
 function fake(labels: Record<string, string>, ids = id) {
   const row = {Id: id, Image: image, Config: {Labels: labels}, State: {Running: true}, RestartCount: 0,
     HostConfig: {Memory: 536870912, NanoCpus: 1000000000, PidsLimit: 128}};
@@ -28,6 +28,14 @@ describe('active recovery fault authority', () => {
   it('binds exactly one original to attempt, installation and generation', () => {
     const {f} = fake({'dev.beetle.attempt': 'attempt', 'dev.beetle.installation': 'installation', 'dev.beetle.generation': '1'});
     expect(runtime(f, run, 'installation').id).toBe(id);
+  });
+  it('holds the original to the caps stored on its run, not to a fixed size', () => {
+    const labels = {'dev.beetle.attempt': 'attempt', 'dev.beetle.installation': 'installation', 'dev.beetle.generation': '1'};
+    const sized = {...run, budget: {...run.budget, cpuMillis: 1500, memoryBytes: 3221225472}} as Run;
+    const {f, row} = fake(labels);
+    expect(() => runtime(f, sized, 'installation')).toThrow();
+    Object.assign(row.HostConfig, {Memory: 3221225472, NanoCpus: 1500000000});
+    expect(runtime(f, sized, 'installation').id).toBe(id);
   });
   it('rejects ambiguous originals or foreign installation/generation', () => {
     const labels = {'dev.beetle.attempt': 'attempt', 'dev.beetle.installation': 'installation', 'dev.beetle.generation': '1'};

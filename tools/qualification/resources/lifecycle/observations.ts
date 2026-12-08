@@ -42,10 +42,11 @@ function inspectedRuntime(f: Fixture, run: Run, installation: string, id: string
   assert.equal(labels['dev.beetle.generation'], '1');
   assert.equal(labels['dev.beetle.attempt'], run.activeAttemptId);
   assert.equal(labels['dev.beetle.installation'], installation);
+  // Decision 036 computes the caps at intake and stores them on the run; hold Docker to those.
   const controls = record(row.HostConfig);
-  assert.equal(controls.Memory, 536870912);
-  assert.equal(controls.NanoCpus, 1000000000);
-  assert.equal(controls.PidsLimit, 128);
+  assert.equal(controls.Memory, run.budget.memoryBytes);
+  assert.equal(controls.NanoCpus, run.budget.cpuMillis * 1_000_000);
+  assert.equal(controls.PidsLimit, run.budget.pids);
   return { id, state: record(row.State) };
 }
 export function runtime(f: Fixture, run: Run, installation: string) {
@@ -143,8 +144,8 @@ export async function summaries(api: ApiClient, run: Run, captured?: (rows: Reso
     assert.equal(row.source, 'docker-stats');
     assert.equal(row.scope, 'container');
     assert.equal(row.outputBytes, null);
-    if (row.peakMemoryBytes !== null) assert(row.peakMemoryBytes <= 536870912);
-    if (row.peakPids !== null) assert(row.peakPids <= 128);
+    if (row.peakMemoryBytes !== null) assert(row.peakMemoryBytes <= run.budget.memoryBytes);
+    if (row.peakPids !== null) assert(row.peakPids <= run.budget.pids);
     assert(row.enforcedControls.every((control) => ['cpu', 'memory', 'pids'].includes(control)));
   }
   return rows;
