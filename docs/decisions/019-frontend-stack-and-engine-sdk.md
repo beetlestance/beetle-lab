@@ -45,9 +45,11 @@ Engine authors may use any language; the application never carries their runtime
 
 Browser rules are in the [web UI contract](../system/contracts/web-ui.md) and the
 image boundaries in the [installation contract](../system/contracts/installation.md).
-Bundling shared design assets waits on their distribution terms (the asset
-release declares GPL-3.0-only; Beetle Lab is MIT, [decision 002](002-mit-license.md));
-that item is tracked in the [backlog](../plans/backlog.md).
+Nothing from the shared beetle-assets release is bundled (checked 8 December 2026):
+the web tokens are Beetle Lab's own, from its Penpot file, and its fonts are npm
+packages. That release declares GPL-3.0-only while Beetle Lab is MIT
+([decision 002](002-mit-license.md)), so its terms must be settled before any of
+its files are copied or bundled.
 
 ## Review triggers
 
