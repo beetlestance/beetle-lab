@@ -1,5 +1,5 @@
-ARG NODE_IMAGE=node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
-ARG NGINX_IMAGE=ghcr.io/nginx/nginx-unprivileged:1.30.6-alpine3.24-slim@sha256:e333a5b95605942b5e495645ee54fab02b112081de6dbe45d2ead3ef38e03e31
+ARG NODE_IMAGE=node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+ARG NGINX_IMAGE=ghcr.io/nginx/nginx-unprivileged:1.30.7-alpine3.24-slim@sha256:8432c57ac86f178741af2b89948bd9087cb9df1c415bc1ab4d23735c4f0e3e61
 
 FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS bundle
 WORKDIR /build
@@ -38,6 +38,10 @@ COPY --from=bundle /build/web/dist /usr/share/nginx/html
 COPY --from=docs /build/site/dist /usr/share/nginx/html/docs
 COPY web/container/nginx.conf /etc/nginx/nginx.conf
 COPY LICENSE /usr/share/licenses/beetle-lab/LICENSE
+# Until upstream rebuilds 1.30.7 on the fixed Alpine packages, take only the busybox and OpenSSL
+# fixes (CVE-2026-140044, CVE-2026-107494, CVE-2026-124709); remove once the base ships them.
+USER root
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client libcrypto3 libssl3
 USER 101:101
 EXPOSE 8080
 HEALTHCHECK NONE
