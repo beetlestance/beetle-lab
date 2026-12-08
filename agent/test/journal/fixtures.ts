@@ -2,8 +2,7 @@ import { afterAll, afterEach, beforeAll } from 'vitest';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { build } from 'tsup';
+import { workerBundle } from '../../../tools/fixtures/worker-bundles.js';
 import type { Ack, ControlEvent, Offer } from '@beetle/contracts';
 import { openJournal } from '../../src/journal/index.js';
 import type { GenerationKey, Journal, SupervisorInput } from '../../src/journal/index.js';
@@ -13,11 +12,7 @@ export function journalFixture() {
   let counter = 0; const handles = new Set<Journal>();
   beforeAll(async () => {
     root = await mkdtemp(join(tmpdir(), 'beetle-events-'));
-    const outDir = join(root, 'worker');
-    await build({ entry: ['agent/src/journal/worker.ts'], outDir, format: ['esm'],
-      platform: 'node', target: 'node24', bundle: true, noExternal: [/.*/], shims: true,
-      removeNodeProtocol: false, splitting: false, silent: true });
-    workerUrl = pathToFileURL(join(outDir, 'worker.js'));
+    workerUrl = await workerBundle('journal', join(root, 'worker'));
     original = JSON.parse(await readFile('contracts/fixtures/valid/offer.json', 'utf8')) as Offer;
     progress = JSON.parse(await readFile('contracts/fixtures/valid/wrapper-progress.json', 'utf8')) as ControlEvent;
   }, 20000);

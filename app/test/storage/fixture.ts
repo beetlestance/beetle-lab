@@ -2,9 +2,8 @@ import { afterAll, afterEach, beforeAll } from 'vitest';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
-import { build } from 'tsup';
+import { workerBundle } from '../../../tools/fixtures/worker-bundles.js';
 import type { Folder, Organization, Workspace, WorkspaceScope } from '@beetle/contracts/api';
 import { openMetadata } from '../../src/adapters/outbound/sqlite/index.js';
 import type { Metadata, MetadataOptions, RuntimeObservation } from '../../src/adapters/outbound/sqlite/index.js';
@@ -35,11 +34,7 @@ export function storageFixture() {
   const handles = new Set<Metadata>();
   beforeAll(async () => {
     root = await mkdtemp(join(tmpdir(), 'beetle-metadata-'));
-    const outDir = join(root, 'worker');
-    await build({ entry: ['app/src/adapters/outbound/sqlite/worker.ts'], outDir, format: ['esm'],
-      platform: 'node', target: 'node24', bundle: true, noExternal: [/.*/], shims: true,
-      removeNodeProtocol: false, splitting: false, silent: true });
-    workerUrl = pathToFileURL(join(outDir, 'worker.js'));
+    workerUrl = await workerBundle('metadata', join(root, 'worker'));
   }, 20000);
   afterEach(async () => { await Promise.all([...handles].map(handle => handle.abort())); handles.clear(); });
   afterAll(async () => { await rm(root, { force: true, recursive: true }); });

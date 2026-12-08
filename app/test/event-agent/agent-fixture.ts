@@ -1,6 +1,7 @@
 import { afterEach, beforeAll } from 'vitest';
 import { join } from 'node:path';
-import { build } from 'tsup';
+import { fileURLToPath } from 'node:url';
+import { workerBundle } from '../../../tools/fixtures/worker-bundles.js';
 import { validate, validatePrimitive } from '@beetle/contracts';
 import type { Ack, AckReceipt, AgentEvent, ControlEvent, Offer, ProtocolName } from '@beetle/contracts';
 import { ChildChannel, record } from './child-channel.js';
@@ -81,10 +82,7 @@ export function agentProcessFixture(root: () => string) {
   beforeAll(async () => {
     const directory = root();
     if (!directory || directory.length > 4096) throw new Error('Invalid agent fixture root');
-    const outDir = join(directory, 'agent-worker');
-    await build({ entry: ['agent/src/journal/worker.ts'], outDir, format: ['esm'], platform: 'node', target: 'node24',
-      bundle: true, noExternal: [/.*/], shims: true, removeNodeProtocol: false, splitting: false, silent: true });
-    worker = join(outDir, 'worker.js');
+    worker = fileURLToPath(await workerBundle('journal', join(directory, 'agent-worker')));
   }, 20000);
   afterEach(async () => { const closing = [...handles]; handles.clear(); await Promise.all(closing.map(handle => handle.close())); });
   const path = () => join(root(), `agent-journal-${++sequence}.sqlite`);
