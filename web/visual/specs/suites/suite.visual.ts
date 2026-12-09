@@ -93,8 +93,8 @@ test('suite: start run with the budget changed', async ({ page, api }) => {
   await page.goto(`${suite}?start=1`);
   const dialog = page.getByRole('dialog', { name: 'Start steady-1.2k' });
   await dialog.getByRole('button', { name: 'Change for this run' }).click();
-  await dialog.getByRole('textbox', { name: 'Memory, up to 8 GB' }).fill('6 GB');
-  await expect(dialog.getByRole('textbox', { name: 'Memory, up to 8 GB' })).toHaveValue('6 GB');
+  await dialog.getByRole('textbox', { name: 'Output, up to 10 GB' }).fill('6 GB');
+  await expect(dialog.getByRole('textbox', { name: 'Output, up to 10 GB' })).toHaveValue('6 GB');
   await page.waitForLoadState('networkidle');
   await capture(page, 'suite-start-run-budget-desktop', { viewportOnly: true });
 });
@@ -106,8 +106,8 @@ test('suite: start run over budget', async ({ page, api }) => {
   await page.goto(`${suite}?start=1`);
   const dialog = page.getByRole('dialog', { name: 'Start steady-1.2k' });
   await dialog.getByRole('button', { name: 'Change for this run' }).click();
-  await dialog.getByRole('textbox', { name: 'Memory, up to 8 GB' }).fill('12 GB');
-  await expect(dialog.getByText('Over budget: the limit is 8 GB.')).toBeVisible();
+  await dialog.getByRole('textbox', { name: 'Output, up to 10 GB' }).fill('12 GB');
+  await expect(dialog.getByText('Over budget: the limit is 10 GB.')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Start run' })).toBeDisabled();
   await page.waitForLoadState('networkidle');
   await capture(page, 'suite-start-run-over-budget-desktop', { viewportOnly: true });

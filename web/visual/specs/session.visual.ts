@@ -2,6 +2,8 @@
 import type { Page } from '@playwright/test';
 import { capture, expect, settle, shoot, test } from '../harness.js';
 import type { Api } from '../harness.js';
+import { fixture } from '../world/index.js';
+import { engineCatalogue, enginesStatus } from '../world/overview/index.js';
 import { pairingToken, openSession, refusal, switchableConnection } from '../world/session.js';
 
 const both = ['desktop', 'phone'] as const;
@@ -67,13 +69,14 @@ test('session-cant-reach', async ({ page, api }) => {
 });
 
 test('connection-lost', async ({ page, api }) => {
-  openSession(api);
+  openSession(api)
+    .on('getInstallationSettings', fixture('installation-settings'))
+    .on('getInstallationStatus', enginesStatus(false))
+    .on('listEngines', engineCatalogue());
   const connection = await switchableConnection(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
-  await settle(page);
-  // Leave and return with the connection cut: the cached page stays, its refresh fails.
-  await page.getByRole('link', { name: 'Engines' }).click();
+  // Start on Engines so the Workspaces page ('/') has nothing cached; its first read fails.
+  await page.goto('/engines');
   await settle(page);
   connection.down = true;
   await page.getByRole('link', { name: /^Workspaces/ }).click();

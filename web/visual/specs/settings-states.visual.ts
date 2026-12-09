@@ -23,7 +23,7 @@ const save = (page: Page) => page.getByRole('button', { name: 'Save Checkout' })
 /** Edits the rows into the four states of the "Field states" board. */
 async function editFields(page: Page, timeout: string) {
   await field(page, 'Longest run allowed').fill(timeout);
-  await field(page, 'Memory per run').fill('6');
+  await field(page, 'Processes per run').fill('300');
   await page
     .getByRole('listitem')
     .filter({ hasText: 'Output per run' })

@@ -33,6 +33,8 @@ export function installResultPage(api: Api, spec: typeof unpinned, run: Json = r
       attemptId: current.activeAttemptId,
     })
     .on('getRunChartHistory', { ...fixture('run-chart-history'), id: current.id, attemptId: current.activeAttemptId })
+    // The header's timeline admission reads one event; an empty page is enough here.
+    .on('listRunEvents', { ...fixture('run-events-pending'), id: current.id, activeAttemptId: current.activeAttemptId })
     .on('getSuite', { ...fixture('suite'), id: current.suiteId, name: 'steady-1.2k' })
     .on('getSuiteRevision', {
       ...fixture('suite-revision'),
