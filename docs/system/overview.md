@@ -176,4 +176,4 @@ its execution and result contract is clear.
 | Code | Reviewed |
 | --- | --- |
 | `compose.rewrite.yml` | `2485661d902a` |
-| `package.json` | `fe17c16c3951` |
+| `package.json` | `75ee44e2678d` |

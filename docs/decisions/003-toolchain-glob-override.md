@@ -9,6 +9,10 @@ the upstream fix is 11.0.1. Downgrading the entire toolchain to satisfy audit wo
 change unrelated behavior and does not reliably resolve all transitive consumers.
 
 Pin 11.0.1 under the three exact consumer versions in root package overrides.
+On 9 December 2026 the pin moved to 11.0.12 for
+[GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw) and
+[GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), patch releases
+within 11.
 This crosses a major version: upstream 11 removes APIs and changes glob semantics.
 Read-only inspection found these installed consumers use retained `Minimatch`
 construction/`match` and named `minimatch()` calls. Node 24 satisfies its runtime
