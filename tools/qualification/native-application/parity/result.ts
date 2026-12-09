@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+import assert, { AssertionError } from 'node:assert/strict';
 import type { EngineResult } from '@beetle/contracts';
 import type { ApiClient, Run } from '@beetle/contracts/api';
 import { pause, value } from '../public-api.js';
@@ -18,9 +18,7 @@ export async function settled(
       await pause();
       continue;
     }
-    assert.equal(run.state, 'finished');
-    assert.equal(run.validationStatus, 'passed');
-    assert.equal(run.reason, null);
+    finishedCleanly(run);
     const envelope = value(await api.getRunResult({ params: params(run) }));
     const result = envelope.result;
     assert(result);
@@ -44,6 +42,13 @@ export async function settled(
     return { run, result };
   }
   throw Error('Native parity original did not settle within budget');
+}
+/** Carry the run's closed terminal facts so the public diagnosis can say why it did not finish. */
+function finishedCleanly(run: Run) {
+  if (run.state === 'finished' && run.validationStatus === 'passed' && run.reason === null) return;
+  throw Object.assign(new AssertionError({ message: 'Native parity original did not finish cleanly' }), {
+    settlement: { state: run.state, outcome: run.outcome, validationStatus: run.validationStatus, reason: run.reason },
+  });
 }
 export function expectations(kind: Case): { outcome: 'passed' | 'failed' | 'inconclusive'; exitCode: number } {
   if (kind === 'transport') return { outcome: 'inconclusive', exitCode: 0 };

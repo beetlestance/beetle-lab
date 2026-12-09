@@ -10,6 +10,41 @@ export function parityFailure(error: unknown) {
   return {
     ...known,
     site: match ? { file: 'parity-' + match[1], line: Number(match[2]), column: Number(match[3]) } : known.site,
+    settlement: settlement((error as { settlement?: unknown }).settlement),
+  };
+}
+const states = ['queued', 'dispatching', 'active', 'finalizing', 'finished', 'cancelled', 'errored'];
+const outcomes = ['pending', 'passed', 'failed', 'inconclusive'];
+const validations = ['pending', 'passed', 'failed'];
+const reasons = [
+  'invalid_config',
+  'unsupported_capability',
+  'budget_unavailable',
+  'setup_failed',
+  'engine_crash',
+  'memory_limit',
+  'timeout',
+  'clock_integrity',
+  'output_limit',
+  'cancelled',
+  'execution_lost',
+  'artifact_incomplete',
+  'cursor_expired',
+  'conflicting_digest',
+  'invalid_protocol',
+];
+const member = (allowed: readonly string[], value: unknown) =>
+  typeof value === 'string' && allowed.includes(value) ? value : null;
+/** A run that settled without finishing: only the public API's closed enums, never its note or names. */
+function settlement(input: unknown) {
+  const row = object(input);
+  const state = member(states, row.state);
+  if (state === null) return null;
+  return {
+    state,
+    outcome: member(outcomes, row.outcome),
+    validationStatus: member(validations, row.validationStatus),
+    reason: member(reasons, row.reason),
   };
 }
 function object(input: unknown): Record<string, unknown> {
@@ -38,5 +73,6 @@ export function publicParityFailure(input: unknown) {
     code: typeof row.code === 'string' && nativeFailureCodes.has(row.code) ? row.code : 'internal',
     site: location(row.site),
     publicStatus: publicStatus(row.publicStatus),
+    settlement: settlement(row.settlement),
   };
 }

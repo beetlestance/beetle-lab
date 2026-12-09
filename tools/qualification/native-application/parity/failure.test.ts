@@ -6,13 +6,22 @@ const canary='PRIVATE_SECRET';const revision='a'.repeat(40);
 it('captures only a fixed parity source location from a private assertion',()=>{
  const error=new AssertionError({message:canary,actual:canary,expected:'finished'});
  error.stack='AssertionError: '+canary+'\n at settled (/private/native-application/parity/result.ts:17:3)';
- expect(publicParityFailure(parityFailure(error))).toEqual({code:'assertion',site:{file:'parity-result',line:17,column:3},publicStatus:null});
+ expect(publicParityFailure(parityFailure(error))).toEqual({code:'assertion',site:{file:'parity-result',line:17,column:3},publicStatus:null,settlement:null});
 });
 it('bounds and strips uploaded code, location and HTTP facts',()=>{
  const value=publicParityFailure({code:canary,site:{file:canary,line:10000,column:1},publicStatus:600,private:canary});
- expect(value).toEqual({code:'internal',site:null,publicStatus:null});expect(JSON.stringify(value)).not.toContain(canary);
- expect(publicParityFailure({code:'public_api',site:{file:'public-api',line:14,column:11},publicStatus:503})).toEqual({code:'public_api',site:{file:'public-api',line:14,column:11},publicStatus:503});
+ expect(value).toEqual({code:'internal',site:null,publicStatus:null,settlement:null});expect(JSON.stringify(value)).not.toContain(canary);
+ expect(publicParityFailure({code:'public_api',site:{file:'public-api',line:14,column:11},publicStatus:503})).toEqual({code:'public_api',site:{file:'public-api',line:14,column:11},publicStatus:503,settlement:null});
  for(const line of [0,-1,1.5,Infinity])expect(publicParityFailure({site:{file:'parity-run',line,column:1}}).site).toBeNull();
+});
+it('names why a run settled without finishing, from closed enums only',()=>{
+ const error=Object.assign(new AssertionError({message:canary}),{settlement:{state:'errored',outcome:'inconclusive',validationStatus:'pending',reason:'budget_unavailable',note:canary}});
+ error.stack='AssertionError: '+canary+'\n at settled (/private/native-application/parity/result.ts:22:13)';
+ const value=publicParityFailure(parityFailure(error));
+ expect(value.settlement).toEqual({state:'errored',outcome:'inconclusive',validationStatus:'pending',reason:'budget_unavailable'});
+ expect(JSON.stringify(value)).not.toContain(canary);
+ expect(publicParityFailure({code:'assertion',settlement:{state:'cancelled',outcome:canary,validationStatus:canary,reason:canary}}).settlement).toEqual({state:'cancelled',outcome:null,validationStatus:null,reason:null});
+ expect(publicParityFailure({code:'assertion',settlement:{state:canary,reason:'timeout'}}).settlement).toBeNull();
 });
 it('adds diagnosis only to source-bound engine failures without a partial pass',()=>{
  const row={sourceRevision:revision,architecture:'amd64',status:'failed',phase:'executors',cleanupVerified:true,

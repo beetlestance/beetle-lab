@@ -21,7 +21,8 @@ source/architecture binding. Unknown phase/error/config fields never pass throug
 `long-amd64` selects only the long job, avoiding repeated finite conformance checks.
 
 `conformance-amd64` selects only finite conformance without repeating the stream.
-Engine failures retain only fixed error category/source coordinates/HTTP status.
+Engine failures retain only fixed error category/source coordinates/HTTP status, plus a run's
+closed terminal state, outcome, validation status and reason when it settled without finishing.
 
 `repeated-memory-amd64` runs four fixed trials; 250 ms/zero-growth targets stay strict.
 Its failure projection keeps closed measurements without claiming partial success.
