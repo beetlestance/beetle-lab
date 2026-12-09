@@ -36,5 +36,15 @@ it('adds diagnosis only to source-bound engine failures without a partial pass',
  failure:{code:'assertion',site:{file:'parity-result',line:17,column:3},private:canary},private:canary};
  const value=publicFailure(row,'engine-executors',revision);expect(value.status).toBe('failed');expect(value.diagnosis?.site?.line).toBe(17);expect(JSON.stringify(value)).not.toContain(canary);
  expect(publicFailure({...row,sourceRevision:'b'.repeat(40)},'engine-executors',revision).diagnosis).toBeNull();
- expect(publicFailure(row,'long-stream',revision).diagnosis).toBeNull();
+ expect(publicFailure(row,'control-rss',revision).diagnosis).toBeNull();
+});
+it('locates long-stream and repeated-memory failures with the stream run settlement',()=>{
+ const error=Object.assign(new AssertionError({message:canary}),{settlement:{state:'errored',outcome:'inconclusive',validationStatus:'pending',reason:'engine_crash'}});
+ error.stack='AssertionError: '+canary+'\n at finishedCleanly (/private/native-application/soak/window.ts:24:9)\n at longWindow (/private/native-application/soak/window.ts:84:5)';
+ const row={sourceRevision:revision,architecture:'amd64',status:'failed',phase:'stream',cleanupVerified:true,failure:parityFailure(error)};
+ const value=publicFailure(row,'long-stream',revision);
+ expect(value.diagnosis).toEqual({code:'assertion',site:{file:'soak-window',line:24,column:9},publicStatus:null,settlement:{state:'errored',outcome:'inconclusive',validationStatus:'pending',reason:'engine_crash'}});
+ const numeric=new AssertionError({message:canary});numeric.stack='AssertionError: '+canary+'\n at numericEvidence (/private/native-application/bounded-load/numeric.ts:49:3)';
+ expect(publicFailure({...row,phase:'final',failure:parityFailure(numeric)},'repeated-memory',revision).diagnosis?.site).toEqual({file:'bounded-load-numeric',line:49,column:3});
+ expect(JSON.stringify(value)).not.toContain(canary);
 });

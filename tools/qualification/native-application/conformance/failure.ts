@@ -62,7 +62,8 @@ export function publicFailure(input: unknown, id: string, revision: string) {
     if (!sourceBound(row, revision)) return value;
     const results = resultsOf(row.results);
     if (id === 'repeated-memory') value.memory = partialMemory(results.trials);
-    if (/^(?:engine|parallel)-/.test(id)) value.diagnosis = publicParityFailure(row.failure);
+    if (/^(?:engine-|parallel-|long-stream$|repeated-memory$)/.test(id))
+      value.diagnosis = publicParityFailure(row.failure);
     if (id === 'control-rss') value.controlFailure = publicShortFailure(row, revision);
     if (
       typeof results.advancedStage === 'string' &&

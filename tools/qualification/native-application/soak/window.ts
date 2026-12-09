@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+import assert, { AssertionError } from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { ApiClient, Run } from '@beetle/contracts/api';
 import type { DockerTransport } from '../../../../agent/src/backends/docker/index.js';
@@ -16,6 +16,13 @@ interface Options {
   readonly transport: DockerTransport;
   readonly checkpoint: (part: unknown) => void;
   readonly onActive: (run: Run) => boolean;
+}
+/** Carry the run's closed terminal facts so the public diagnosis can say why it did not finish. */
+function finishedCleanly(run: Run) {
+  if (run.state === 'finished' && run.outcome === 'passed' && run.reason === null) return;
+  throw Object.assign(new AssertionError({ message: 'Long stream run did not finish cleanly' }), {
+    settlement: { state: run.state, outcome: run.outcome, validationStatus: run.validationStatus, reason: run.reason },
+  });
 }
 function observedSpan(start: number | undefined, end: number | undefined) {
   return start === undefined || end === undefined ? null : end - start;
@@ -74,9 +81,7 @@ export async function longWindow(options: Options) {
     await Promise.allSettled(jobs);
     if (failed !== undefined) throw failed;
     assert(terminal && activeAt !== undefined && activeEndedAt !== undefined);
-    assert.equal(terminal.state, 'finished');
-    assert.equal(terminal.outcome, 'passed');
-    assert.equal(terminal.reason, null);
+    finishedCleanly(terminal);
     const activeMs = activeEndedAt - activeAt;
     assert(activeMs >= 1800000 && activeMs < 32 * 60000);
     const observations = readers.map((item) => item.result());

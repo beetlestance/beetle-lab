@@ -16,6 +16,7 @@ import { AdvancedCommandError } from './provision.js';
 import { longConfiguration } from './policy.js';
 import { longWindow } from './window.js';
 import { finalDrain } from './final.js';
+import { parityFailure } from '../parity/failure.js';
 const [bundlePath, output, context = 'default', extra] = process.argv.slice(2);
 assert(
   bundlePath && output && isAbsolute(bundlePath) && isAbsolute(output) && !extra && /^v24\./.test(process.version),
@@ -31,6 +32,7 @@ await writeFile(
 );
 let installation: string | undefined;
 let status = 'failed';
+let failure: ReturnType<typeof parityFailure> | undefined;
 let phase = 'advanced-provision';
 const results: Record<string, unknown> = {};
 try {
@@ -113,6 +115,7 @@ try {
   });
   status = 'passed';
 } catch (error) {
+  failure = parityFailure(error);
   if (error instanceof AdvancedCommandError) results.advancedFailure = error.diagnosis;
   process.exitCode = 1;
   await writeFile(
@@ -151,6 +154,7 @@ try {
         environment: f.environment,
         imageIds: f.imageIds,
         results,
+        failure,
       },
       null,
       2,

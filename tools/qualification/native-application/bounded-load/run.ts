@@ -17,6 +17,7 @@ import { configuration } from './config.js';
 import { target } from './target.js';
 import { final } from './final.js';
 import { memoryFacts } from './memory.js';
+import { parityFailure } from '../parity/failure.js';
 const [bundlePath, output, context = 'default', extra] = process.argv.slice(2);
 assert(bundlePath && output && isAbsolute(bundlePath) && isAbsolute(output) && !extra);
 const config = await configuration();
@@ -30,6 +31,7 @@ await writeFile(
 let installation: string | undefined;
 let phase = 'startup';
 let status = 'failed';
+let failure: ReturnType<typeof parityFailure> | undefined;
 const results: Record<string, unknown> = {};
 const runs: Run[] = [];
 try {
@@ -127,6 +129,7 @@ try {
         trial.rssPoints = points;
         trial.processRss = summarizeRss(points, peers);
       } catch (error) {
+        failure = parityFailure(error);
         trial.rssFailure = String(error instanceof Error ? error.stack : error).slice(0, 1024);
         observerFailure = { error };
       }
@@ -181,6 +184,7 @@ try {
         imageIds: f.imageIds,
         archiveIdentities: identities,
         results,
+        failure,
       },
       null,
       2,
