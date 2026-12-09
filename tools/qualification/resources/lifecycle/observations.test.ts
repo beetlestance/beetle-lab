@@ -3,7 +3,7 @@ import {describe, expect, it, vi} from 'vitest';
 import type {Run, ApiClient} from '@beetle/contracts/api';
 import type {Fixture} from '../../native-application/compose/fixture.js';
 import {runtime, runningRuntime, stopForCustody, summaries} from './observations.js';
-import {crash} from './active.js';
+import {crash, terminal} from './active.js';
 import type {Client} from './active.js';
 import {configuration, qualificationCases} from './configuration.js';
 const id = 'a'.repeat(64); const image = 'sha256:' + 'b'.repeat(64);
@@ -111,4 +111,16 @@ it('waits for physical creation/start but never relaxes original identity or con
  stopped.row.HostConfig.Memory = 1; expect(() => runningRuntime(stopped.f, run, 'installation')).toThrow();
  expect(() => runningRuntime(fake({...labels, 'dev.beetle.generation': '2'}).f, run, 'installation')).toThrow();
  expect(() => runningRuntime(fake(labels, id + '\n' + id).f, run, 'installation')).toThrow();
+});
+describe('settled cancellation', () => {
+  const cancelled = {...actualRun, state: 'cancelled', outcome: 'inconclusive'} as unknown as Run;
+  const client = (result: unknown) => ({api: {
+    getRun: async () => ({ok: true, value: cancelled}),
+    getRunResult: async () => ({ok: true, value: {result}}),
+  }}) as unknown as Client;
+  it('accepts no result or a sealed inconclusive one, and nothing else', async () => {
+    await expect(terminal(client(null), cancelled, true)).resolves.toBe(cancelled);
+    await expect(terminal(client({outcome: 'inconclusive'}), cancelled, true)).resolves.toBe(cancelled);
+    await expect(terminal(client({outcome: 'passed'}), cancelled, true)).rejects.toThrow();
+  });
 });

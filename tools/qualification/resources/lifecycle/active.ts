@@ -122,7 +122,9 @@ export async function terminal(client: Client, queued: Run, cancelled: boolean) 
       assert.equal(run.state, cancelled ? 'cancelled' : 'finished');
       assert.equal(run.outcome, cancelled ? 'inconclusive' : 'passed');
       const result = value(await client.api.getRunResult({ params: params(queued) }));
-      if (cancelled) assert.equal(result.result, null);
+      // The k6 wrapper may seal the measurements it drained before the interrupt (engines contract):
+      // a cancelled run has no result or an inconclusive one, depending on that race.
+      if (cancelled) assert(result.result === null || result.result.outcome === 'inconclusive');
       else {
         assert(result.result);
         assert.equal(result.result.outcome, 'passed');
