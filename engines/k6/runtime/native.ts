@@ -105,16 +105,16 @@ export function nativeIteration(
   nativePhase('execute');
   const scenario = suite.loadPlan.execution.scenarios[index];
   if (!scenario) execution.test.abort('selection');
-  const deadlineMs = Math.min(
-    setupDeadline(data),
-    execution.scenario.startTime + scenario.upperBoundMs - scenario.startOffsetMs,
-  );
+  const attemptEndMs = setupDeadline(data);
+  const scenarioEndMs = execution.scenario.startTime + scenario.upperBoundMs - scenario.startOffsetMs;
+  const deadlineMs = Math.min(attemptEndMs, scenarioEndMs);
   runtime.observeScenarioStart?.();
   const result = runtime.iterate({
     scenarioId: scenario.id,
     vu: execution.vu.idInTest,
     iteration: execution.vu.iterationInScenario,
     deadlineMs,
+    scenarioBound: scenarioEndMs < attemptEndMs,
   });
   if (result.kind === 'execution') execution.test.abort(result.code ?? 'adapter');
 }

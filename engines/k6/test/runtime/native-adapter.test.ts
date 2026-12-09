@@ -78,6 +78,22 @@ describe('native API delegation', () => {
     expect(http.request).not.toHaveBeenCalled(); expect(execution.test.abort).toHaveBeenCalledWith('deadline');
     expect(() => nativeIteration(runtime, suite, 0, undefined)).toThrow('deadline');
   });
+  it('ends an iteration at its scenario end without aborting the test or counting a failure', () => {
+    vi.stubGlobal('open', () => 'synthetic');
+    let now = 1000; vi.spyOn(Date, 'now').mockImplementation(() => now);
+    execution.scenario.startTime = 1000;
+    const config = configFor('POST');
+    config.loadPlan.scenarios[0]!.gracefulStop = '0s';
+    const suite = compiled(config); const runtime = createNativeRuntime(suite, attempt);
+    const end = 1000 + suite.loadPlan.execution.scenarios[0]!.upperBoundMs;
+    // The response arrives after the scenario's end, well inside the attempt deadline.
+    vi.mocked(http.request).mockImplementation(() => { now = end + 5; return { status: 200, error_code: 0, body: null, headers: {} }; });
+    nativeIteration(runtime, suite, 0, { deadlineMs: 50_000 });
+    expect(http.request).toHaveBeenCalledTimes(1);
+    expect(execution.test.abort).not.toHaveBeenCalled();
+    expect(runtime.iterate({ scenarioId: 'main', vu: 1, iteration: 1, deadlineMs: end, scenarioBound: true }).kind).toBe('ended');
+    expect(runtime.iterate({ scenarioId: 'main', vu: 1, iteration: 1, deadlineMs: end }).code).toBe('deadline');
+  });
   it('emits the single managed scenario origin from iteration zero only, without a phase tag', () => {
     vi.stubGlobal('open', () => 'synthetic');
     vi.spyOn(Date, 'now').mockReturnValue(1700);

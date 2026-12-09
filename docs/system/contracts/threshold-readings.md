@@ -49,5 +49,5 @@ The result reading remains a native statistic; the UI never computes its verdict
 | `web/src/features/runs/result/ThresholdReading.tsx` | `cd060ae04f02` |
 | `web/src/features/runs/result/threshold-sentence.ts` | `1138bb2ab4ba` |
 | `contracts/src/k6-metrics/index.ts` | `ae909fa57f1f` |
-| `engines/k6/runtime/native.ts` | `f34ae7c25c3e` |
+| `engines/k6/runtime/native.ts` | `20d13a6d1d9d` |
 | `engines/k6/runtime/native-api.d.ts` | `53614e437591` |

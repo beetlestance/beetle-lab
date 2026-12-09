@@ -42,7 +42,8 @@ export type RuntimeCode =
   | 'exhausted'
   | 'invalid_limits';
 export type IterationResult = {
-  kind: 'completed' | 'assertion' | 'transport' | 'execution';
+  /** `ended`: the scenario's own end interrupted the iteration, as k6 does; not a failure. */
+  kind: 'completed' | 'assertion' | 'transport' | 'execution' | 'ended';
   requiredFailures: number;
   optionalFailures: number;
   code?: RuntimeCode;
@@ -59,6 +60,8 @@ export interface IterationPosition {
   vu: number;
   iteration: number;
   deadlineMs: number;
+  /** True when deadlineMs is the scenario's end (duration and grace), earlier than the attempt's. */
+  scenarioBound?: boolean;
 }
 export interface Runtime {
   prepare(deadlineMs: number): void;

@@ -33,6 +33,10 @@ export function createRuntime(input: RuntimeInput): Runtime {
       ownerVu = position.vu;
       return execute({ input, position, states, secret, limits, layout });
     } catch (error) {
+      // Reaching the scenario's own end mid-iteration is normal for duration-based executors with
+      // no grace: end the iteration as k6 would. Only the attempt's admitted deadline fails the run.
+      if (position.scenarioBound === true && error instanceof RuntimeFailure && error.code === 'deadline')
+        return { kind: 'ended', requiredFailures: 0, optionalFailures: 0 };
       return executionError(input, error);
     }
   };
