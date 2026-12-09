@@ -45,7 +45,8 @@ export function numericEvidence(
   expectedCount = 400,
 ) {
   const row = record(input);
-  assert.equal(row.version, 4);
+  // Version 5 adds the indexed latency preview to version 4; both carry the same totals.
+  assert(row.version === 4 || (row.version === 5 && Object.hasOwn(row, 'httpP95Preview')));
   assert.deepEqual(row.scope, expectedScope);
   assert.equal(row.quantiles, 'histogram-estimate');
   assert.equal(row.windowsRetained, true);
