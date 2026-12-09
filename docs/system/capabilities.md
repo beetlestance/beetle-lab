@@ -12,6 +12,9 @@ measurements live in [evidence](../evidence/README.md).
   secret binding references and file/inline/range datasets. Verified input column
   discovery supplies the request value palette.
 - Run/cancel, persisted results, metric history, comparison, reports and exports.
+- A stopped (cancelled or errored) run keeps the observations it verified before the stop: recovered
+  live windows are settled within the remaining output budget and shown on its result
+  ([active history](contracts/active-history.md)); sampled windows never stand in for whole-run figures.
 - A scoped result-metric overview supplies pooled latency, checks and bounded endpoint totals; the result UI renders these tiles and filtered endpoints.
 - A source-bound recorded-chart read supplies sampled actual windows, observed peak traffic and recorded native-window VU means; the result UI plots it with shared hover.
 - Scoped overviews include exact hourly submission counts and current outcomes; the organisation overview also summarises its first 100 workspaces (suites, 24-hour runs, running suite).

@@ -31,3 +31,9 @@ interaction model and implementation plan before starting the redesign.
 Functional completion is not acceptance of the present UI, and does not by itself
 establish public-release readiness. Existing functional browser/accessibility
 checks remain in force; they do not constitute final visual or UX approval.
+
+## Outcome (2026-12-09)
+
+The redesign was done from the Penpot boards after the audit. Its layout,
+keyboard, screen-state and visual-acceptance rules are in
+[web layout](../system/contracts/web-layout.md).

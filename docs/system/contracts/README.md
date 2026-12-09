@@ -38,6 +38,7 @@ rereads the contract, corrects it and runs `npm run docs:stamp -- <file>`.
 | Folder summaries, suite filters, latest runs and revision run counts | [Suite listing](suite-listing.md) |
 | Immutable revision order, predecessor links and cursor bounds | [Revision history](revision-listing.md) |
 | Browser scope, polling, bounds and truthful state | [Web UI](web-ui.md) |
+| Layout, keyboard, screen states and visual acceptance | [Web layout](web-layout.md) |
 
 Layout, owners and dependency edges: [architecture](../../engineering/architecture.md).
 

@@ -76,6 +76,8 @@
 }
 .field-row.four {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Top-aligned: one field's hint must not lift its input above its neighbours'. */
+  align-items: start;
 }
 .request-list,
 .editor-list {

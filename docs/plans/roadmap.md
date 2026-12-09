@@ -35,8 +35,8 @@ when implementing supported resource or installation changes.
 
 R0–R3 have substantial implementation. Known parity, configuration and hardening
 gaps remain, and R4 release acceptance is open. The current backlog is maintained
-once in the [backlog](backlog.md). A functional report or resource-control gap is not UI polish.
-The full UI redesign follows a separate audit and plan.
+once in the [backlog](backlog.md). The UI redesign is applied; layout and visual
+acceptance rules are in [web layout](../system/contracts/web-layout.md).
 
 ## Ownership and scope
 

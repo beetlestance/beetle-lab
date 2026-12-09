@@ -32,7 +32,7 @@ levels as tabs; a workspace's own values are in its **Settings** tab.
 
 ## Organisations
 
-An **organisation** is the top level you create. It has a name and a **slug**:
+An **organisation** is the top level you create. It has a name and an **Address** (its slug):
 lowercase letters and digits in groups joined by single hyphens, up to 128
 characters. An organisation holds workspaces and can override some settings for
 all of them.
@@ -141,7 +141,7 @@ never comes back. A workspace with an active run, export or unfinished upload
 cannot be deleted until that work ends.
 
 To retire an organisation, choose **Retire organization…** at the bottom of its
-settings and type its name; **Rename…** in the same place changes its name and slug.
+settings and type its name; **Rename…** in the same place changes its name and Address.
 An organisation with no workspaces at all is removed. One whose workspaces are all
 retired is **retired** the same way: it disappears from lists, its settings and
 retired workspaces are kept, and its slug becomes free for a new organisation.

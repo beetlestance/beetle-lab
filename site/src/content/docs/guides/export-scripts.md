@@ -17,9 +17,10 @@ engine uses for runs.
 2. Choose **Export script**. The dialog shows the export's progress: queued,
    sent to the agent, writing the script, checking and saving.
 3. When it is ready, the dialog shows the file name, size, SHA-256 and when it
-   was made. Choose **Download script**. **Copy SHA-256** lets you check the
-   file you downloaded, for example with `sha256sum suite.js`. The automation
-   client's `export-download` checks size and SHA-256 for you.
+   was made. Choose **Download script**: the app checks the size and SHA-256
+   before it hands the file to your browser. **Copy SHA-256** lets you check the
+   saved file again, for example with `sha256sum suite.js`. The automation
+   client's `export-download` makes the same checks.
 
 To export exactly what a run executed, choose **Export script…** on its result.
 That export uses the run's own revision, engine profile, budget and time limit
@@ -30,8 +31,9 @@ the workspace lists every export with its suite revision, status, result, size
 and time, with **Download** for ready ones and **Cancel** for unfinished ones.
 
 An export started from the app uses the workspace's default run budget and
-engine profile, a 1 MiB limit on the script's size, and a 3-minute time limit
-that the downloaded script enforces on itself when you run it. The automation
+engine profile, a 1 MiB limit on the script's size, and the workspace's run time
+limit (5 minutes unless changed), which the downloaded script enforces on itself
+when you run it. The automation
 client and the HTTP API let you choose both limits, up to 64 MiB and 48 hours;
 see [Command-line tools](/reference/cli/).
 

@@ -68,7 +68,7 @@ missing the state or renders it wrongly (note says what; this is a finding, not 
 - [x] new-organization-address-taken — Overlay / New organization / Address taken — D
 - [x] new-workspace — Overlay / New workspace — D
 - [x] new-workspace-name-taken — — — D
-- [!] rename — Overlay / Rename — board is Rename suite; app has no suite rename, Rename workspace captured — D
+- [x] rename — Overlay / Rename — Rename suite captured (namespaces/dialogs, with the changed-elsewhere state) — D
 - [x] rename-changed-elsewhere — Overlay / Rename / Changed elsewhere — D
 - [x] phone-rename — Phone / Rename — P
 - [x] delete-workspace — Overlay / Delete workspace — D

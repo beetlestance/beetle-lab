@@ -197,7 +197,7 @@ document navigation. `/reference` remains the standalone generated API viewer.
 
 ## Related
 
-- [Public API](public-api.md), [inputs](inputs.md), [results](results.md), [exports](exports.md)
+- [Web layout](web-layout.md), [public API](public-api.md), [inputs](inputs.md), [results](results.md), [exports](exports.md)
 - [Decision 012: UI redesign after the functional rewrite](../../decisions/012-ui-redesign-after-functional-rewrite.md)
 - [Architecture](../../engineering/architecture.md)
 

@@ -36,7 +36,8 @@ engines/k6/
   export/                    # Standalone output using the same compiler
   test/
 web/src/                     # Feature layout in web/src CONTEXT.md files
-web/Dockerfile               # Static frontend and API/SSE proxy image
+web/Dockerfile               # Static frontend and API/SSE proxy image; a docs stage builds site/
+site/                        # User docs (Astro Starlight); own package.json and lockfile
 contracts/
   runner/v1/                 # Language-neutral runner schemas
   api/v2/                    # Public API schemas and OpenAPI source
@@ -105,3 +106,13 @@ Feature tasks name owning modules and acceptance IDs. Examples: cancellation
 changes supervisor/transition tests, not charts; a new assertion changes engine
 schema/runtime/result fixtures, with generated client drift checked automatically.
 A boundary change loads both owner specs; it is not a reason to read every engine.
+
+## User docs site
+
+`site/` builds the user pages in `site/src/content/docs/`. The frontend image builds it
+in its `docs` stage and nginx serves it at `/docs/`; `csp-inline-hashes.mjs` gives each
+page a hash-based CSP meta tag. "Open the app" follows `DOCS_APP_URL` (default `/`, hidden
+when set empty). `site/src/pages/llms.txt.ts` publishes the page list for tools. The
+public build is the manual `docs-pages.yml` workflow. `check:site-docs` guards page
+spacing, length, the docs skin tokens and contrast; `ci/accessibility` scans every page
+in both skins with axe.

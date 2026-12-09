@@ -27,7 +27,7 @@ deliberate steps: back up, migrate, check, then activate or roll back.
   and you decide.
 - There is no free-space check. The backup is a full copy of the installation,
   so make sure the disk holds that much again before you start.
-- There is no upgrade screen in the app yet; everything happens on the host.
+- The upgrade runs on the host; the app only shows its status (see below).
   :::
 
 ## Before you start

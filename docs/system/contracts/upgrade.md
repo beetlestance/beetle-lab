@@ -55,8 +55,8 @@ host command; normal startup never re-pins. Default action is `prepare`.
   and the backup's lower bound (charged storage) against fresh agent free space, else unknown.
   The host phase and steps stay with `upgrade status`. Settings › Installation › Upgrade shows it;
   the web shell explains a refused action once. Beetle never checks for releases online.
-- Not yet built: in-app activation, and a bounded health check of the candidate before
-  `awaiting_activation` ([plan](../../plans/proposed/in-place-upgrade.md)).
+- Activation is a host command only; the app cannot activate, and nothing health-checks
+  the candidate before `awaiting_activation`. The operator checks it.
 
 Tests: `tools/install/test/upgrade-operation.test.ts`, `app/test/bootstrap/upgrade-fence.test.ts`,
 `app/test/application/installation-status.test.ts`,

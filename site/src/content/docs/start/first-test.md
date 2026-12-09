@@ -23,13 +23,14 @@ right. Inside a workspace, tabs lead to its **Overview**, **Suites**, **Runs**,
 ## 1. Make a place for it
 
 Everything lives in an **organization**, and inside it a **workspace**. Open the
-organization switcher, choose **Create organization** and give it a name and a
-slug, the short name used in links. Then create a workspace in it with
+organization switcher, choose **Create organization** and give it a name and an
+**Address**, the short name used in links. Then create a workspace in it with
 **Create workspace**.
 
-Settings such as run budgets and retention are inherited: installation, then
-organization, then workspace. The most specific value wins, within the
-installation's limits; see [Organisations and workspaces](/concepts/workspaces/).
+Settings such as run time limits and retention are inherited: installation,
+then organization, then workspace. The most specific value wins, within the
+installation's limits. CPU and memory are an organization cap that Beetle divides
+among runs; see [Organisations and workspaces](/concepts/workspaces/).
 
 ## 2. Write a suite
 
@@ -98,12 +99,15 @@ When the run ends, its page becomes the result:
 
 - **The outcome**: passed, failed or inconclusive, decided by your rules and by
   the evidence the engine sealed, with a one-line summary.
-- **Summary** figures, **Thresholds** and the **Script version** the run used.
+- **Summary** figures, **Thresholds**, **Endpoints**, **Charts**, **Target
+  runtime** (when the suite samples your service) and the **Script version** the
+  run used.
 - **Report**, **What happened**, **Artifacts** and **Diagnostics**: the
   performance report, the timeline, the sealed files with their sizes and
   SHA-256, and any problems recorded.
-- **Run again** with the same revision, budget and policy, **Pin this run** to
-  keep it, and **Delete run…**.
+- **Run again** with the same revision, budget and policy, **Export script** to
+  get exactly what the run executed, **Pin this run** to keep it, and
+  **Delete run…**.
 
 Run it again after a change, then tick both runs in **Runs** and choose
 **Compare**: you see metric deltas and exactly which configuration fields differ.

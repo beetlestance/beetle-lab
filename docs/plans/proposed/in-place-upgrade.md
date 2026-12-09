@@ -26,15 +26,18 @@ The host half now exists and is specified in
   injection at each write, a populated schema-29 fixture migrated to current,
   and against a copy of a real schema-29/journal-26 installation.
 
+Also built since: the `503 upgrade_pending` error code for the fence; the
+read-only `getUpgradeStatus` endpoint and the Settings › Installation › Upgrade
+screen that shows it; unfinished input uploads, publications and deletions
+carried across in the sealed copy and resumed by startup recovery (so drain
+rule 4 below no longer applies).
+
 Still open, so the sections below remain the plan for them:
 
-- The in-app preflight, drain and activation interface, and the backend status
-  endpoint the host would check in swap step 1.
+- The in-app preflight, drain and activation actions (the screen only reports).
 - Swap step 4: starting the candidate and a bounded health check before
   `awaiting_activation`. Today the operator starts the stack after `prepare`
   and checks it before `activate`.
-- A contract `upgrade_pending` error code; the fence returns
-  `503 capacity_unavailable` until the closed API error set is amended.
 - Release identity in the bundle (the upgrade compares image identities, not
   release numbers) and a recovery-control schema check.
 - Rollback after failure is operator-initiated; nothing triggers it
@@ -74,8 +77,8 @@ Drained is the existing cold-backup precondition, entered on purpose:
    finalizing; no uncertain delivery or charged reservation.
 3. Every export is `ready`, `failed`, `cancelled` or `unknown` with no
    publication pending.
-4. Every input upload is finished or deleted: none in `staging` or
-   `publishing`. Abandoned uploads are listed; they need explicit deletion.
+4. (Superseded: unfinished uploads are carried across and resumed; see
+   [upgrade](../../system/contracts/upgrade.md).)
 5. No retention or deletion item is between `admitted` and `settling`.
 6. No original I/O is outstanding: no held input reader, publisher, deletion or
    cleanup original, and no uncertain close (which is sticky and keeps the
@@ -101,8 +104,7 @@ Release N declares exactly one predecessor release and its schema versions
 
 ### Swap procedure
 
-1. Verify the bundle and that the source is release N−1 and drained (backend
-   status endpoint), then stop all services.
+1. Verify the bundle and that the source is release N−1 and drained (`getUpgradeStatus`), then stop all services.
 2. Re-verify drained offline under both startup leases; take and seal a cold
    backup.
 3. Start the new digests with the fence still set. The backend migrates; the
