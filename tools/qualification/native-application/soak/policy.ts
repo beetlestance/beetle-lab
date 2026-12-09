@@ -4,10 +4,14 @@ import { readFile } from 'node:fs/promises';
 import type { SuiteRevision } from '@beetle/contracts/api';
 import { createK6ConfigSchema } from '@beetle/contracts/engine-config/k6';
 import { starterPolicy } from '../../../install/starter/policy.js';
+import type { DaemonTotals } from '../../../install/capacity/share.js';
 export const wallMs = 32 * 60 * 1000;
-/** Qualification-only explicit policy; factory policy and other resource caps stay intact. */
-export function longPolicy() {
-  const policy = starterPolicy();
+/**
+ * Qualification-only explicit policy; factory policy and other resource caps stay intact.
+ * The pool is the measured machine share (decision 036), as the installer would write it.
+ */
+export function longPolicy(daemon?: DaemonTotals) {
+  const policy = starterPolicy(daemon);
   return {
     ...policy,
     installationValues: {

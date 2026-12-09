@@ -113,7 +113,9 @@ function advancedBase(f: Fixture, owner: string): string[] {
   return base;
 }
 function advancedRequest(f: Fixture, home: string): ProvisionRequest {
-  const policy = longPolicy();
+  const { cpus, memoryBytes } = f.environment;
+  assert(cpus !== null && memoryBytes !== null, 'Docker daemon totals are required to size the pool');
+  const policy = longPolicy({ cpuMillis: cpus * 1000, memoryBytes });
   const request: ProvisionRequest = {
     ...policy,
     root: join(home, 'data'),
