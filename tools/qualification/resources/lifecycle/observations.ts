@@ -54,6 +54,25 @@ export function runtime(f: Fixture, run: Run, installation: string) {
   assert(id);
   return inspectedRuntime(f, run, installation, id);
 }
+/**
+ * A settled original, if it is still there: decision 039's reaper removes a released engine
+ * container within about a minute, so absence after a verified settlement is null, not a fault.
+ * Callers rely on the run's verified API facts when it has gone.
+ */
+export function settledRuntime(f: Fixture, run: Run, installation: string) {
+  const id = originalId(f, run, installation);
+  if (id === undefined) return null;
+  let captured: ReturnType<typeof inspectedRuntime>;
+  try {
+    captured = inspectedRuntime(f, run, installation, id);
+  } catch (error) {
+    if (originalId(f, run, installation) === undefined) return null;
+    throw error;
+  }
+  assert.equal(captured.state.Running, false);
+  assert.equal(captured.state.OOMKilled, false);
+  return captured;
+}
 /** API active can precede native creation/start. Absence never establishes observation. */
 export function runningRuntime(f: Fixture, run: Run, installation: string) {
   const id = originalId(f, run, installation);

@@ -23,6 +23,14 @@ it('names why a run settled without finishing, from closed enums only',()=>{
  expect(publicParityFailure({code:'assertion',settlement:{state:'cancelled',outcome:canary,validationStatus:canary,reason:canary}}).settlement).toEqual({state:'cancelled',outcome:null,validationStatus:null,reason:null});
  expect(publicParityFailure({code:'assertion',settlement:{state:canary,reason:'timeout'}}).settlement).toBeNull();
 });
+it('locates parallel case failures and carries them into the public conformance row',()=>{
+ const error=new AssertionError({message:canary,actual:canary,expected:'isolated'});
+ error.stack='AssertionError: '+canary+'\n at waitReason (/private/native-application/parallel/observe.ts:91:7)';
+ const failure=parityFailure(error);
+ expect(publicParityFailure(failure)).toEqual({code:'assertion',site:{file:'parallel-observe',line:91,column:7},publicStatus:null,settlement:null});
+ const row={sourceRevision:revision,architecture:'amd64',status:'failed',phase:'isolated-queue',cleanupVerified:true,failure,private:canary};
+ const value=publicFailure(row,'parallel-isolated',revision);expect(value.diagnosis?.site?.file).toBe('parallel-observe');expect(JSON.stringify(value)).not.toContain(canary);
+});
 it('adds diagnosis only to source-bound engine failures without a partial pass',()=>{
  const row={sourceRevision:revision,architecture:'amd64',status:'failed',phase:'executors',cleanupVerified:true,
  failure:{code:'assertion',site:{file:'parity-result',line:17,column:3},private:canary},private:canary};

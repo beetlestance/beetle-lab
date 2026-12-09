@@ -82,3 +82,33 @@ export async function queuedOnly(options: {
   }
   return { queuedWithoutOriginal: true };
 }
+
+/**
+ * The backend's advisory reason for holding a queued run. It covers per-run fit, isolation and
+ * decision 036 sharing (target, organisation cap), not total occupancy, so null means only
+ * the shared installation share or concurrency holds it.
+ */
+export async function waitReason(client: Client, queued: Run, expected: 'isolated' | null) {
+  for (let n = 0; n < 20; n++) {
+    const queue = value(await client.api.getRunQueue({ params: params(queued) }));
+    assert.equal(queue.state, 'queued');
+    const reason = queue.capacityBlockReason ?? null;
+    if (expected === null) assert.equal(reason, null, 'Overflow held by its own target, cap or isolation');
+    if (reason === expected && (expected !== null || n >= 3)) return { waiting: queue.waiting, reason };
+    await pause();
+  }
+  throw Error('Queued run never reported the predicted wait reason');
+}
+
+/** Closed facts about a run that did not settle in time: where it was when the wait ended. */
+export async function stalled(client: Client, run: Run) {
+  const current = value(await client.api.getRun({ params: params(run) }));
+  const queue = value(await client.api.getRunQueue({ params: params(run) }));
+  return {
+    state: current.state,
+    reason: current.reason,
+    startedAt: current.startedAt ?? null,
+    waiting: queue.waiting,
+    capacityBlockReason: queue.capacityBlockReason ?? null,
+  };
+}

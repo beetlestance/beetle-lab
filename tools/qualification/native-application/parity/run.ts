@@ -8,7 +8,7 @@ import { automaticClient } from '../compose/public.js';
 import { cleanup, controlBudget, agentState } from '../compose/evidence.js';
 import { cleanupLiveVolumes } from '../live-volumes.js';
 import { saveRevision, value } from '../public-api.js';
-import { runtime } from '../../resources/lifecycle/observations.js';
+import { settledRuntime } from '../../resources/lifecycle/observations.js';
 import { configuration, cases } from './config.js';
 import { target, ordinaryCounts } from './target.js';
 import { settled } from './result.js';
@@ -87,9 +87,7 @@ try {
     const finished = await settled(client.api, queued, kind, (evidence) => {
       Object.assign(retained, evidence);
     });
-    const engine = runtime(f, finished.run, installation);
-    assert.equal(engine.state.Running, false);
-    assert.equal(engine.state.OOMKilled, false);
+    const engine = settledRuntime(f, finished.run, installation);
     const after = await counts();
     assert.equal(after.ready - before.ready, 1);
     assert.equal(after.unexpected, 0);

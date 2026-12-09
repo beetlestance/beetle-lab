@@ -18,11 +18,12 @@ export async function settled(
       await pause();
       continue;
     }
-    finishedCleanly(run);
     const envelope = value(await api.getRunResult({ params: params(run) }));
     const result = envelope.result;
+    // Keep whatever the engine sealed in the private evidence before judging the run.
+    if (result) capture({ run, result });
+    finishedCleanly(run);
     assert(result);
-    capture({ run, result });
     assert.equal(envelope.activeAttemptId, queued.activeAttemptId);
     assert.equal(result.execution.status, 'completed');
     const expected = expectations(kind);

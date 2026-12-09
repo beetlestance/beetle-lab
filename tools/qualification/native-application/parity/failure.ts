@@ -1,15 +1,26 @@
 import { nativeFailure, nativeFailureCodes, nativeFailureFiles } from '../compose/failure.js';
-const files = ['parity-run', 'parity-result', 'parity-counters', 'parity-config', 'parity-target'];
-/** No raw message, stack, assertion values or submitted data may leave the runner. */
+const files = [
+  'parity-run',
+  'parity-result',
+  'parity-counters',
+  'parity-config',
+  'parity-target',
+  'parallel-run',
+  'parallel-author',
+  'parallel-observe',
+  'parallel-reads',
+];
+/** Engine and parallel cases: no raw message, stack, assertion values or submitted data may leave the runner. */
 export function parityFailure(error: unknown) {
   const known = nativeFailure(error);
   if (!(error instanceof Error)) return known;
-  const match = /native-application\/parity\/(run|result|counters|config|target)\.(?:ts|js):(\d{1,4}):(\d{1,4})\b/.exec(
-    error.stack ?? '',
-  );
+  const match =
+    /native-application\/(parity\/(?:run|result|counters|config|target)|parallel\/(?:run|author|observe|reads))\.(?:ts|js):(\d{1,4}):(\d{1,4})\b/.exec(
+      error.stack ?? '',
+    );
   return {
     ...known,
-    site: match ? { file: 'parity-' + match[1], line: Number(match[2]), column: Number(match[3]) } : known.site,
+    site: match ? { file: match[1]!.replace('/', '-'), line: Number(match[2]), column: Number(match[3]) } : known.site,
     settlement: settlement((error as { settlement?: unknown }).settlement),
   };
 }
