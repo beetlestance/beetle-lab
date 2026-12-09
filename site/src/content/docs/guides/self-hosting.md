@@ -23,10 +23,13 @@ server; [Install](/start/install/) covers the basics.
 Remote Docker daemons over TCP or SSH are not supported. Run the commands on the
 server itself.
 
-The starter settings allow an execution pool of 2 CPUs and 1 GiB of memory, with
-two runs at a time. The backend, agent and frontend are capped at 1.35 CPUs and
-576 MiB together. These are defaults, not a measurement of your server.
-[Change capacity](/guides/change-capacity/) explains what you can raise.
+A fresh install measures Docker and gives runs the machine share: the CPUs and
+memory Docker has, less 2.1 CPUs and 576 MiB for the backend, agent and frontend
+and a small headroom (0.25 CPU, 128 MiB). Two runs can execute at a time. Give
+Docker at least 3 CPUs and 1 GiB; 4 or more CPUs leave room for realistic loads.
+On a smaller share the default run budget shrinks to fit it.
+[Change capacity](/guides/change-capacity/) explains how an older installation
+moves to the machine share.
 
 ## Where the data lives
 

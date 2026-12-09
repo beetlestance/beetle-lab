@@ -84,9 +84,10 @@ Docker socket, for example `$HOME/.docker/run/docker.sock` on Docker Desktop.
 | Agent | Admits runs and controls engine containers | The backend only |
 | k6 engine | One disposable container per run | Your test targets only |
 
-Default limits allow a 2 CPU, 1 GiB execution pool with manual retention. You can
-lower run budgets in settings; raising the installed ceilings is a separate
-[capacity change](/guides/change-capacity/).
+A fresh install sizes the execution pool from what Docker has, less the control
+containers' 2.1 CPUs and 576 MiB, and starts with manual retention. Give Docker
+at least 3 CPUs and 1 GiB. Organisation caps in settings divide that share; an
+older installation moves to it with a [capacity change](/guides/change-capacity/).
 
 ## Before you rely on it
 

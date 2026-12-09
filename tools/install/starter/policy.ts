@@ -20,7 +20,15 @@ export function starterPolicy(
 ): Pick<ProvisionRequest, 'installationValues' | 'agentPolicy' | 'engine'> {
   const measured = daemon ? machineShare(daemon, { controlReserve, headroom: reserve }) : null;
   const share = measured ? { ...measured } : { ...starterShare };
-  const budget = { cpuMillis: 1000, memoryBytes: 512 * MiB, pids: 128, timeoutMs: 300_000, outputBytes: 64 * MiB };
+  // On a small host (below about 3.35 CPUs or 1.2 GiB) the share is under the shipped default;
+  // the default then becomes the share, so settings still validate against the ceilings.
+  const budget = {
+    cpuMillis: Math.min(1000, share.cpuMillis),
+    memoryBytes: Math.min(512 * MiB, share.memoryBytes),
+    pids: 128,
+    timeoutMs: 300_000,
+    outputBytes: 64 * MiB,
+  };
   const ceilings = measured ? { ...budget, ...share } : { ...budget };
   return {
     installationValues: {

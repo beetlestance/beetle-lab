@@ -114,6 +114,18 @@ it('sizes a fresh install from measured Docker totals and lowers only that engin
   expect(r.engine.manifest.minimumBudget).toMatchObject({ cpuMillis: 250, memoryBytes: 67108864 });
   expect(createStarterRequest(options).engine.manifest.minimumBudget).toMatchObject({ cpuMillis: 1000, memoryBytes: 536870912 });
 });
+it('scales the default run budget down to the share on a host below the shipped default', () => {
+  // 3000 - 2100 control reserve - 250 headroom = 650, rounded down to 500 millicores.
+  const r = createStarterRequest(options, { cpuMillis: 3000, memoryBytes: 1100 * 1048576 });
+  const share = { cpuMillis: 500, memoryBytes: 384 * 1048576 };
+  expect(r.installationValues.pool).toMatchObject(share);
+  expect(r.installationValues.runDefaults.budget).toMatchObject(share);
+  expect(r.installationValues.perRunCeilings).toMatchObject(share);
+  expect(r.engine.manifest.defaultBudget).toMatchObject(share);
+  expect(r.engine.manifest.minimumBudget).toMatchObject({ cpuMillis: 250, memoryBytes: 67108864 });
+  const large = createStarterRequest(options, { cpuMillis: 10000, memoryBytes: 12526305280 });
+  expect(large.installationValues.runDefaults.budget).toMatchObject({ cpuMillis: 1000, memoryBytes: 536870912 });
+});
 it('keeps a measured four-CPU pool within the agent limit instead of raising it to the shipped share', () => {
   // The agent allows 4000 - 2100 control reserve - 250 headroom = 1650 millicores; 2000 would refuse settings.
   const r = createStarterRequest(options, { cpuMillis: 4000, memoryBytes: 16 * 1024 * 1048576 });

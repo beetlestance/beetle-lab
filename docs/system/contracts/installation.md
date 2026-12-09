@@ -104,7 +104,7 @@ reads Docker `GET /info` and sets the pool to the machine share (decision 036).
 | Policy | CPU | Memory | PIDs | Other |
 | --- | --- | --- | --- | --- |
 | Pool | share (2000 unmeasured) | share (1 GiB unmeasured) | 256 | output 128 MiB, staging 128 MiB, concurrency 2, storage 2 GiB, free-space reserve 256 MiB |
-| Per-run ceiling (default) | share (1000) | share (512 MiB) | 128 | timeout 300000 ms, output 64 MiB, staging 64 MiB; engine minimum 250 / 64 MiB when measured, else the default until `--share auto` |
+| Per-run ceiling (default) | share (1000) | share (512 MiB) | 128 | timeout 300000 ms, output 64 MiB, staging 64 MiB; engine minimum 250 / 64 MiB when measured, else the default until `--share auto`; the run default is 1000 / 512 MiB, or the share when smaller (small hosts) |
 | Control reserve | 2100 | 576 MiB | 160 | equals the backend, agent and frontend hard caps; installations set up earlier keep 1350 (decision 031) |
 | Headroom | 250 | 128 MiB | 16 | output and staging 0 |
 
@@ -214,7 +214,7 @@ request alias never becomes an environment variable name or file path
 | --- | --- |
 | `tools/install/src/` | `a0293482f34a` |
 | `tools/install/compose/` | `fab70533c027` |
-| `tools/install/starter/policy.ts` | `70fe8733c58e` |
+| `tools/install/starter/policy.ts` | `87d9acf47bff` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |
 | `agent/src/installation-state/` | `0beedc07f9a0` |
 | `contracts/src/installed-identity.ts` | `564605f73a36` |
