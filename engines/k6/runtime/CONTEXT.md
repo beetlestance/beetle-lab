@@ -11,10 +11,10 @@ not a durable pre-load handshake. Missing/duplicate markers are not complete evi
 Private attempts are managed `{timeoutMs,deadlineMs}` or standalone `{timeoutMs}`,
 with explicit mode and timeout 1 ms..48h. Managed absolute deadlines include earlier
 prepare/init elapsed; setup also clamps to the accepted timeout. Standalone starts
-one fresh deadline at setup, before readiness; pre-setup init and OS enforcement
-are excluded. Setup returns only that number to all VUs. Missing setup data fails
-closed. Scenarios clamp duration/grace to it; an iteration reaching its scenario's own
-end returns `ended` (no abort, no failure). Only the attempt deadline fails closed.
+one fresh deadline at setup, before readiness; pre-setup init and OS enforcement are excluded.
+Setup returns only that number to all VUs. Missing setup data fails closed. Scenarios clamp
+duration/grace to it; an iteration reaching its scenario's own end returns `ended` (no abort
+or failure; a request cut off there is not an attempt). Only the attempt deadline fails closed.
 Public `native-entry.ts` composes native adapters/options/summary. Init reads only `/beetle/secrets/<declared-name>`;
 trusted staging must cap files before native `open` buffers them. Limits: 64 KiB
 per secret, 1 MiB total. Values stay in private closures and request use.

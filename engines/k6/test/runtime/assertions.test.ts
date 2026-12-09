@@ -33,6 +33,21 @@ describe('native assertion evidence', () => {
     const status = harness(compiled(config)); status.setResponse({ ...goodResponse, status: 500 });
     expect(status.iterate().kind).toBe('assertion');
   });
+  it('counts a request cut off by its scenario end as neither an attempt nor a transport failure', () => {
+    const cut = (scenarioBound: boolean) => {
+      const test = harness();
+      test.adapters.http = () => { test.setNow(2005); return { ...goodResponse, status: 0, transportFailed: true }; };
+      const result = test.runtime.iterate({ scenarioId: 'main', vu: 1, iteration: 0, deadlineMs: 2000, scenarioBound });
+      return { result, names: test.metrics.map(metric => metric.name) };
+    };
+    const ended = cut(true);
+    expect(ended.result.kind).toBe('ended');
+    expect(ended.names).not.toContain('beetle_requests');
+    expect(ended.names).not.toContain('beetle_transport_failures');
+    // At the attempt deadline the same cut-off still counts: the attempt itself ran out.
+    const attempt = cut(false);
+    expect(attempt.names).toEqual(expect.arrayContaining(['beetle_requests', 'beetle_transport_failures']));
+  });
   it('contains unexpected adapter errors without returning request/error/secret values', () => {
     const test = harness();
     test.adapters.http = () => { throw new Error('private-response-and-secret-canary'); };

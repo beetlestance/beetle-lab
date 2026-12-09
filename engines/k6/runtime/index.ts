@@ -103,7 +103,6 @@ function execute(execution: Execution): IterationResult {
     timeoutMs: remaining(position.deadlineMs, input.adapters.now(), limits.requestTimeoutMs),
   });
   request.timeoutMs = remaining(position.deadlineMs, input.adapters.now(), limits.requestTimeoutMs);
-  input.adapters.metric('beetle_requests', 1, { request: request.label });
   const outcome = send({ execution, request, index });
   if (input.adapters.now() > position.deadlineMs) stop('deadline');
   if (selection.waitMs) input.adapters.sleep(remaining(position.deadlineMs, input.adapters.now(), selection.waitMs));
@@ -118,13 +117,18 @@ function send({
   request: Parameters<RuntimeInput['adapters']['http']>[0];
   index: number;
 }): IterationResult {
-  const { input, layout, limits } = execution;
+  const { input, layout, limits, position } = execution;
   let response: ReturnType<RuntimeInput['adapters']['http']>;
   try {
     response = input.adapters.http(request);
   } catch {
     response = { status: 0, headers: {}, body: null, transportFailed: true };
   }
+  // A request cut off by its scenario's end is an interrupted iteration, not an attempt
+  // whose assertions are unknown: count nothing and end the iteration.
+  if (response.transportFailed && position.scenarioBound === true && input.adapters.now() >= position.deadlineMs)
+    stop('deadline');
+  input.adapters.metric('beetle_requests', 1, { request: request.label });
   if (response.transportFailed) {
     input.adapters.metric('beetle_transport_failures', 1, {});
     return { kind: 'transport', requiredFailures: 0, optionalFailures: 0 };
