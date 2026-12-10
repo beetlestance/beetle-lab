@@ -95,3 +95,14 @@ jobs:
     with:
       source_run_id: ${{ inputs.source_run_id }}
       source_revision: ${{ inputs.source_revision }}
+
+  storage-stall-amd64:
+    name: qualification/storage-stall-amd64
+    if: ${{ inputs.profile == 'storage-stall-amd64' && github.event_name == 'workflow_dispatch' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/rewrite/integration' }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/rewrite-stall.yml
+    with:
+      source_run_id: ${{ inputs.source_run_id }}
+      source_revision: ${{ inputs.source_revision }}

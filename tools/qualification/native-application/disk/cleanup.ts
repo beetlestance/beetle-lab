@@ -5,25 +5,25 @@ import { readDeliveryJson } from '../../../delivery/files.js';
 import { Docker } from '../../docker.js';
 import { coldOwner } from '../cold/ownership.js';
 import { record } from '../../resources/values.js';
-import { volumeOptions } from './fixture.js';
-export function ownedVolume(input: unknown, owner: ReturnType<typeof coldOwner>) {
+import { tmpfsVolume, type VolumeSpec } from './fixture.js';
+export function ownedVolume(input: unknown, owner: ReturnType<typeof coldOwner>, spec: VolumeSpec = tmpfsVolume) {
   const row = record(input);
   assert.equal(row.Name, `${owner.project}-disk`);
   assert.equal(row.Driver, 'local');
   const labels = record(row.Labels);
   assert.equal(labels['dev.beetle.qualification'], owner.owner);
   assert.equal(labels['com.docker.compose.project'], owner.project);
-  assert.deepEqual(row.Options, { type: 'tmpfs', device: 'tmpfs', o: volumeOptions });
+  assert.deepEqual(row.Options, spec);
   return row.Name;
 }
-export function removeOwned(docker: Docker, owner: ReturnType<typeof coldOwner>) {
+export function removeOwned(docker: Docker, owner: ReturnType<typeof coldOwner>, spec: VolumeSpec = tmpfsVolume) {
   const volume = `${owner.project}-disk`;
   const present = docker.run(['volume', 'ls', '-q', '--filter', `name=^${volume}$`]);
   if (present) {
     assert.equal(present, volume);
     const rows = docker.json<unknown[]>(['volume', 'inspect', volume]);
     assert.equal(rows.length, 1);
-    ownedVolume(rows[0], owner);
+    ownedVolume(rows[0], owner, spec);
   }
   const ids = docker.ownedIds(owner.owner);
   for (const id of ids) {

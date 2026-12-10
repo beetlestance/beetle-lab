@@ -29,7 +29,10 @@ export function request(f: Fixture): ProvisionRequest {
   };
 }
 /** Task volume only:64MiB maximum, no bind of a user's filesystem or daemon-wide fill. */
-export function setup(f: Fixture, owner: string) {
+/** Local-driver options of the owned volume: the 64 MiB tmpfs, or an explicit block device. */
+export type VolumeSpec = { type: string; device: string; o: string };
+export const tmpfsVolume: VolumeSpec = { type: 'tmpfs', device: 'tmpfs', o: volumeOptions };
+export function setup(f: Fixture, owner: string, spec: VolumeSpec = tmpfsVolume) {
   const volume = `${f.project}-disk`;
   const network = `beetle-${f.instance}-targets`;
   assert.equal(f.docker.run(['volume', 'ls', '-q', '--filter', `name=^${volume}$`]), '');
@@ -55,11 +58,11 @@ export function setup(f: Fixture, owner: string) {
     '--driver',
     'local',
     '--opt',
-    'type=tmpfs',
+    `type=${spec.type}`,
     '--opt',
-    'device=tmpfs',
+    `device=${spec.device}`,
     '--opt',
-    `o=${volumeOptions}`,
+    `o=${spec.o}`,
     volume,
   ]);
   f.docker.run(['network', 'create', ...labels, network]);
