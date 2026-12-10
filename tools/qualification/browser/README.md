@@ -60,14 +60,8 @@ submission captures the suite/workspace and selected revision before accepting t
 202 response, checks the exact 8 MiB budget, and binds later UI/API reads to it.
 The `test:cleanup` command also runs these state-boundary tests.
 
-Historical evidence before the UI redesign: unmodified candidate `5ee8d12` completed all twelve phases on
-ARM64 in a private timed run, with verified cleanup. Deletion took 79 seconds,
-exceeding the original browser wait of 60 seconds. The harness now allows up to
-180 seconds for deletion, retaining every settlement, acknowledgment and 404
-assertion. Product deadlines and resource limits are unchanged. This latency is
-an observed limitation, not a performance target. The final normal harness passed all twelve phases with
-verified cleanup on `5ee8d12` ARM64. It used restored, hash-verified CI images;
-AMD64 browser execution remains separate from its accepted native API proof.
+Before the UI redesign, candidate `5ee8d12` passed all twelve phases on ARM64 with verified
+cleanup; deletion took 79 s, so the harness allows 180 s (an observation, not a target).
 
 The separate `BEETLE_BROWSER_PROFILE=interaction` profile reuses authoring but
 runs only the remaining keyboard/appearance/scope checks. Set that environment
