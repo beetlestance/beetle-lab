@@ -5,6 +5,7 @@ import { MAX_DISPATCH_CHARGED, MAX_DISPATCH_PENDING } from '../../../ports/dispa
 import { captureDispatchKey } from './dispatch-values.js';
 import { StorageError } from './protocol.js';
 import { checkedJournalAuthority } from './input-values.js';
+import { captureDispatchFact } from './dispatch-fact.js';
 
 export interface DispatchFact {
   attempt_id: string;
@@ -80,26 +81,26 @@ export function factKey(row: DispatchFact): DispatchKey {
   });
 }
 export function pendingFacts(db: DatabaseSync): DispatchFact[] {
-  const rows = db.prepare(pendingFactsSql).all() as unknown as DispatchFact[];
+  const rows = db.prepare(pendingFactsSql).all();
   if (rows.length > MAX_DISPATCH_PENDING) throw new StorageError('queue_full');
-  return rows;
+  return rows.map(captureDispatchFact);
 }
 export function chargedFacts(db: DatabaseSync): DispatchFact[] {
-  const rows = db.prepare(chargedFactsSql).all() as unknown as DispatchFact[];
+  const rows = db.prepare(chargedFactsSql).all();
   if (rows.length > MAX_DISPATCH_CHARGED) throw new StorageError('unavailable');
-  return rows;
+  return rows.map(captureDispatchFact);
 }
 /** Exact currently displayed run; caller already owns the scoped queue-read transaction. */
 export const runCapacityFactSql = `SELECT ${columns} FROM attempts a LEFT JOIN dispatch_outbox d ON d.attempt_id=a.id
   ${joins} WHERE a.id=? AND a.run_id=? AND a.organization_id=? AND a.workspace_id=?`;
 export function runCapacityFact(db: DatabaseSync, run: Run): DispatchFact | undefined {
-  return db
+  const row = db
     .prepare(runCapacityFactSql)
-    .get(run.activeAttemptId, run.id, run.scope.organizationId, run.scope.workspaceId) as unknown as
-    DispatchFact | undefined;
+    .get(run.activeAttemptId, run.id, run.scope.organizationId, run.scope.workspaceId);
+  return row === undefined ? undefined : captureDispatchFact(row);
 }
 export function originalFact(db: DatabaseSync, key: DispatchKey): DispatchFact | undefined {
-  return db
+  const row = db
     .prepare(
       `SELECT ${columns} FROM attempts a LEFT JOIN dispatch_outbox d ON d.attempt_id=a.id
     ${joins} WHERE a.id=? AND a.run_id=? AND a.organization_id=? AND a.workspace_id=? AND a.intent_digest=?`,
@@ -110,7 +111,8 @@ export function originalFact(db: DatabaseSync, key: DispatchKey): DispatchFact |
       key.attempt.organizationId,
       key.attempt.workspaceId,
       key.attempt.intentDigest,
-    ) as unknown as DispatchFact | undefined;
+    );
+  return row === undefined ? undefined : captureDispatchFact(row);
 }
 export function orderOf(row: DispatchFact): number {
   const order = row.queue_order ?? 0;

@@ -6,6 +6,7 @@ import {
   deliveryColumns,
 } from '../../src/adapters/outbound/sqlite/dispatch-rows.js';
 import { DatabaseSync } from 'node:sqlite';
+import { captureDispatchFact } from '../../src/adapters/outbound/sqlite/dispatch-fact.js';
 import { uuid } from './fixture.js';
 const record = {
   journal_authority: uuid(300),
@@ -73,4 +74,38 @@ it('bounds all observed text and numeric cells inside SQLite', () => {
   } finally {
     db.close();
   }
+});
+
+const fact = {
+  attempt_id: uuid(1), run_id: uuid(2), organization_id: uuid(3), workspace_id: uuid(4), intent_digest: 'b'.repeat(64),
+  queue_order: 7, profile_alias: 'k6-local', registry_digest: 'c'.repeat(64), cpu_millis: 1000, memory_bytes: 536870912,
+  pids: 128, timeout_ms: 300000, output_bytes: 8388608, staging_bytes: 0, mode: 'parallel', target: 'http://target:8080',
+  storage_bytes: 8519680, state: 'queued', current_attempt: 1, cancellation_requested: 0, version: 1, generation: null,
+  foundation_owned: 1, attempt_marker: uuid(1), outbox_marker: uuid(1), possible_delivery: 0, first_delivery_at: null,
+  record_id: null, execution_charged: null, acknowledged_generation: null, journal_authority: null,
+  delivery_attempt_id: null, snapshot_present: 0, output_id: null, maximum_payload_bytes: null, metadata_bytes: null,
+  charged_bytes: null,
+};
+it('accepts a joined dispatch fact and its absent LEFT JOIN columns', () => {
+  expect(captureDispatchFact(fact)).toEqual(fact);
+  expect(captureDispatchFact({ ...fact, queue_order: null, profile_alias: null, target: null, mode: null })).toBeTruthy();
+});
+it.each([
+  { target: '' },
+  { target: 'x'.repeat(4097) },
+  { target: 7 },
+  { organization_id: 'invalid' },
+  { queue_order: 0 },
+  { queue_order: 1.5 },
+  { memory_bytes: -1 },
+  { cpu_millis: '1000' },
+  { mode: 'shared' },
+  { registry_digest: 'C'.repeat(64) },
+  { profile_alias: '' },
+  { first_delivery_at: 'yesterday' },
+  { storage_bytes: Number.NaN },
+  { cancellation_requested: 2 },
+  { record_id: 'invalid' },
+])('refuses a malformed dispatch fact %j before admission reads it', (amendment) => {
+  expect(() => captureDispatchFact({ ...fact, ...amendment })).toThrow(/unavailable/);
 });

@@ -7,9 +7,8 @@ import { captureRetentionSnapshot, RETENTION_SNAPSHOT_LIFETIME_MS } from '../../
 import { transaction } from '../transaction.js';
 import { reserveRetentionSnapshot, pruneRetentionSnapshots, retentionBasis } from '../retention-accounting/index.js';
 import { requireFact } from '../retention-accounting/facts.js';
-import { snapshotById } from '../retention-selection/rows.js';
+import { captureHeader, snapshotById } from '../retention-selection/rows.js';
 import { inspectRetentionFact } from '../retention-selection/facts.js';
-import type { Header } from '../retention-selection/facts.js';
 import { StorageError } from '../protocol.js';
 import { captureManualCommand } from './values.js';
 type Command = ReturnType<typeof captureManualCommand>;
@@ -41,12 +40,13 @@ export class ManualRunDeletionSnapshots {
       requireFact(stored.kind === 'manual' && Date.parse(stored.expiresAt) > now);
       return stored;
     }
-    const header = db
+    const headerRow = db
       .prepare(
         'SELECT id,version,state,outcome,requested_at FROM runs WHERE organization_id=? AND workspace_id=? AND id=?',
       )
-      .get(scope.organizationId, scope.workspaceId, request.runId) as unknown as Header | undefined;
-    if (!header) throw new StorageError('not_found');
+      .get(scope.organizationId, scope.workspaceId, request.runId);
+    if (!headerRow) throw new StorageError('not_found');
+    const header = captureHeader(headerRow);
     requireFact(header.version === request.expectedRunVersion);
     const basis = retentionBasis(db, scope);
     if (basis.settings.workspace.id !== request.settingsId) throw new StorageError('not_found');

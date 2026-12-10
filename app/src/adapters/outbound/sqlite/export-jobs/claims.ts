@@ -9,7 +9,7 @@ import type {
   ExportExecutionStore,
 } from '../../../../ports/exports.js';
 import type { RunConfiguration } from '../../../../ports/runs.js';
-import type { ExecutionResourceFact } from '../../../../ports/execution-resources.js';
+import { captureExportResource } from './resources.js';
 import type { Settings } from '../settings.js';
 import type { ExportReads } from './reads.js';
 import { DispatchEligibilityOwner } from '../dispatch-eligibility.js';
@@ -17,6 +17,7 @@ import { pendingFacts } from '../dispatch-candidates.js';
 import { transaction } from '../transaction.js';
 import { original, control } from './originals.js';
 import { StorageError } from '../protocol.js';
+import { storedInteger, storedUuid } from '../stored-values.js';
 export class ExportClaims {
   constructor(
     private readonly db: DatabaseSync,
@@ -38,13 +39,13 @@ export class ExportClaims {
       )
       .all(query.after ?? 0, query.limit);
     return rows.map((row) => ({
-      order: Number(row.queue_order),
+      order: storedInteger(row.queue_order, 1),
       key: {
-        id: String(row.id),
+        id: storedUuid(row.id),
         scope: {
           kind: 'workspace',
-          organizationId: String(row.organization_id),
-          workspaceId: String(row.workspace_id),
+          organizationId: storedUuid(row.organization_id),
+          workspaceId: storedUuid(row.workspace_id),
         },
       },
     }));
@@ -66,14 +67,16 @@ export class ExportClaims {
         `SELECT 'standalone_export' AS purpose,queue_order,source_profile AS profile_alias,registry_digest,
    cpu_millis,memory_bytes,pids,timeout_ms,output_bytes,staging_bytes,mode,maximum_build_bytes AS storage_bytes FROM export_jobs WHERE id=?`,
       )
-      .get(job.id) as unknown as ExecutionResourceFact;
+      .get(job.id);
+    if (row === undefined) throw new StorageError('unavailable');
+    const resources = captureExportResource(row);
     const policy = new DispatchEligibilityOwner(
       this.db,
       this.settings,
       this.configuration.runs,
       this.configuration.exports,
     );
-    const decision = policy.evaluateResources(row, policy.barrier(pendingFacts(this.db)));
+    const decision = policy.evaluateResources(resources, policy.barrier(pendingFacts(this.db)));
     if (decision.kind !== 'ready' || policy.capacity.runtime === null) return { kind: 'blocked' };
     this.db
       .prepare(

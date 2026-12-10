@@ -23,6 +23,7 @@ import type {
 } from '../../../../ports/output-deletion-metadata.js';
 import type { OutputDeletionRequest } from '../../../../ports/output-deletion.js';
 import { StorageError } from '../protocol.js';
+import { storedUuid } from '../stored-values.js';
 import { transaction } from '../transaction.js';
 import { captureFacts } from './facts.js';
 import { file, parent, summary } from './rows.js';
@@ -66,16 +67,7 @@ export class OutputDeletions {
     switch (operation.kind) {
       case 'reserveOutputCleanupControl': {
         const row = parent(this.db, operation.key);
-        reserveCleanupControl(
-          this.db,
-          {
-            runId: row.run_id as string,
-            attemptId: row.attempt_id as string,
-            organizationId: row.organization_id as string,
-            workspaceId: row.workspace_id as string,
-          },
-          this.capacity,
-        );
+        reserveCleanupControl(this.db, cleanupIdentity(row, operation.key), this.capacity);
         return summary(this.db, operation.key);
       }
       case 'recordOutputCleanupAck':
@@ -242,4 +234,21 @@ export function observeOutputDeletion(db: DatabaseSync, runs: { get(key: RunKey)
   if (!db.isTransaction) throw new StorageError('conflict');
   const progress = captureDeletionReply({ kind: 'getOutputDeletion', key }, summary(db, key)) as OutputDeletionSummary;
   return { progress, ack: readCleanupAck(db, runs, key) };
+}
+
+/** The intent row was selected by this key; its stored identity must still be that key's. */
+function cleanupIdentity(row: Record<string, unknown>, key: OutputDeletionKey) {
+  const identity = {
+    runId: storedUuid(row.run_id),
+    attemptId: storedUuid(row.attempt_id),
+    organizationId: storedUuid(row.organization_id),
+    workspaceId: storedUuid(row.workspace_id),
+  };
+  if (
+    identity.runId.toLowerCase() !== key.runId.toLowerCase() ||
+    identity.organizationId.toLowerCase() !== key.scope.organizationId.toLowerCase() ||
+    identity.workspaceId.toLowerCase() !== key.scope.workspaceId.toLowerCase()
+  )
+    throw new StorageError('unavailable');
+  return identity;
 }

@@ -14,7 +14,12 @@ export interface Header {
   readonly outcome: Run['outcome'];
 }
 function matchHeader(run: Run, header: Header): void {
-  if (run.version !== header.version || run.state !== header.state || run.outcome !== header.outcome)
+  if (
+    run.version !== header.version ||
+    run.state !== header.state ||
+    run.outcome !== header.outcome ||
+    run.requestedAt !== header.requested_at
+  )
     throw new StorageError('unavailable');
 }
 /** One scoped positive metadata proof; no Begin, native call or credit. */
