@@ -28,8 +28,19 @@ export interface ProvisionRequest {
   readonly engine: ProvisionEngine;
   readonly exportEngine?: ProvisionEngine & { readonly image: string; readonly sourceProfileId: string };
 }
+/** Image references by role; `export` only when the request has an export engine. */
+export interface ImageNames {
+  readonly agent: string;
+  readonly engine: string;
+  readonly export?: string;
+}
 export interface ProvisionContext {
   readonly docker: DockerTransport;
+  /**
+   * Decision 040: the image references this run inspects, when they differ from the ones the
+   * request (and so the request digest) was recorded with. Never part of the digest.
+   */
+  readonly images?: ImageNames;
   readonly agentWorkerUrl: URL;
   readonly backendWorkerUrl: URL;
   readonly signal: AbortSignal;

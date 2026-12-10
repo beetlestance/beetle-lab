@@ -46,8 +46,8 @@ not match. Ordinary `setup` behaves the same way: on the moved installation,
 renaming only `BEETLE_AGENT_IMAGE` (same image, new tag) refused
 `recovery_required`, and the unchanged values reported `unchanged`. Only the
 recorded bindings in `installed-request.ts` are named as `binding_changed`. Following the guide (same checkout, same variables) does not
-reach this, but the refusal does not say which value changed. It is listed in the
-[backlog](../plans/backlog.md).
+reach this. [Decision 040](../decisions/040-image-references-outside-identity.md) later
+removed the cause: a changed reference to a pinned image is served, and an upgrade records it.
 
 ## Not covered
 

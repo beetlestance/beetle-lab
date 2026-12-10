@@ -5,6 +5,7 @@ import { encodeCanonicalJson, validate } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
 import type { ProvisionContext, ProvisionRequest } from '../types.js';
 import { ProvisionError } from '../types.js';
+import { captureNames } from './image-names.js';
 
 export function requireInput(condition: unknown): asserts condition {
   if (!condition) throw new ProvisionError('invalid_input');
@@ -97,10 +98,13 @@ export function capture(request: ProvisionRequest, context: ProvisionContext): C
     requireInput(agentWorkerUrl.protocol === 'file:' && backendWorkerUrl.protocol === 'file:');
     const transport = context.docker;
     const docker = { request: transport.request.bind(transport) };
+    // Decision 040: references to inspect, outside the digest; same roles as the request.
+    const images = context.images === undefined ? undefined : captureNames(context.images);
+    if (images) requireInput((images.export !== undefined) === Boolean(r.exportEngine));
     return {
       request: r,
       requestDigest: digest(json),
-      context: { docker, signal, deadline, agentWorkerUrl, backendWorkerUrl },
+      context: { docker, signal, deadline, agentWorkerUrl, backendWorkerUrl, ...(images ? { images } : {}) },
     };
   } catch (cause) {
     throw new ProvisionError('invalid_input', { cause });

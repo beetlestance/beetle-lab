@@ -8,15 +8,21 @@ import { capture, canonical, digest } from '../src/capture.js';
 import { readInstalled } from '../upgrade/apply.js';
 import { BindingChangedError, ProvisionError } from '../types.js';
 import type { ProvisionRequest } from '../types.js';
-import { fixture } from './fixtures.js';
+import { agentId, engineId, fixture } from './fixtures.js';
 
 const f = fixture();
-const requestDigest = async (root: string) => (JSON.parse(await readFile(join(root, 'installation.json'), 'utf8')) as { requestDigest: string }).requestDigest;
+const requestDigest = async (root: string) =>
+  (JSON.parse(await readFile(join(root, 'installation.json'), 'utf8')) as { requestDigest: string }).requestDigest;
 function changedDefaults(request: ProvisionRequest): ProvisionRequest {
   const values = request.installationValues;
-  return { ...request,
-    installationValues: { ...values, pool: { ...values.pool, freeSpaceReserveBytes: values.pool.freeSpaceReserveBytes + 4096 } },
-    agentPolicy: { ...request.agentPolicy, controlReserve: { ...request.agentPolicy.controlReserve, cpuMillis: 750 } } };
+  return {
+    ...request,
+    installationValues: {
+      ...values,
+      pool: { ...values.pool, freeSpaceReserveBytes: values.pool.freeSpaceReserveBytes + 4096 },
+    },
+    agentPolicy: { ...request.agentPolicy, controlReserve: { ...request.agentPolicy.controlReserve, cpuMillis: 750 } },
+  };
 }
 
 it('returns the request unchanged before any installation exists', async () => {
@@ -44,7 +50,10 @@ it('keeps the engine minimum a measured fresh install recorded when later runs u
   const e = await f.setup();
   const manifest = e.request.engine.manifest;
   const minimumBudget = { ...manifest.minimumBudget, cpuMillis: 250, memoryBytes: 67108864 };
-  await provisionFreshInstallation({ ...e.request, engine: { ...e.request.engine, manifest: { ...manifest, minimumBudget } } }, e.context);
+  await provisionFreshInstallation(
+    { ...e.request, engine: { ...e.request.engine, manifest: { ...manifest, minimumBudget } } },
+    e.context,
+  );
   const pinned = await installedRequest(e.request, e.context);
   expect(pinned.engine.manifest.minimumBudget).toEqual(minimumBudget);
   expect(digest(canonical(pinned))).toBe(await requestDigest(e.root));
@@ -87,4 +96,66 @@ it('refuses a changed origin by fixed name unless `setup origin` recorded it (de
   // The unchanged origin, and installed defaults that differ, still pin as before.
   const pinned = await installedRequest(changedDefaults(e.request), e.context, e.request.externalOrigin);
   expect(digest(canonical(pinned))).toBe(await requestDigest(e.root));
+});
+
+// Decision 040: image references locate images; the pinned image IDs identify them.
+const published = {
+  agent: 'ghcr.io/example/beetle-lab-agent:1.1.0',
+  engine: 'ghcr.io/example/beetle-lab-engine:1.1.0',
+};
+function tagged(e: Awaited<ReturnType<typeof f.setup>>, tags: Record<string, string[]>) {
+  return {
+    ...e.context,
+    images: published,
+    docker: {
+      async request(input: Parameters<typeof e.context.docker.request>[0]) {
+        const id = /^\/v1\.47\/images\/(sha256%3A[a-f0-9]{64})\/json$/u.exec(input.path)?.[1];
+        if (id)
+          return {
+            ok: true as const,
+            status: 200,
+            body: { Id: decodeURIComponent(id), RepoTags: tags[decodeURIComponent(id)] ?? [] },
+          };
+        return e.context.docker.request(input);
+      },
+    },
+  };
+}
+const renamed = (request: ProvisionRequest) => ({
+  ...request,
+  agentImage: published.agent,
+  engineImage: published.engine,
+});
+
+it('rebuilds the recorded image references from the tags Docker still holds for the pinned images', async () => {
+  const e = await f.setup();
+  await provisionFreshInstallation(e.request, e.context);
+  const context = tagged(e, {
+    [agentId]: [published.agent, 'synthetic-agent:v1'],
+    [engineId]: ['synthetic-engine:v1', published.engine],
+  });
+  const pinned = await installedRequest(renamed(e.request), context);
+  expect([pinned.agentImage, pinned.engineImage]).toEqual(['synthetic-agent:v1', 'synthetic-engine:v1']);
+  expect(digest(canonical(pinned))).toBe(await requestDigest(e.root));
+  // The run still inspects the references it was given.
+  e.calls.length = 0;
+  expect((await readInstalled(capture(pinned, context))).evaluation.current).toBe(true);
+  expect(e.calls.map((call) => call.path)).toContain(`/v1.47/images/${encodeURIComponent(published.agent)}/json`);
+});
+
+it('keeps refusing with recovery_required when no held tag reproduces the recorded digest', async () => {
+  const e = await f.setup();
+  await provisionFreshInstallation(e.request, e.context);
+  const context = tagged(e, { [agentId]: [published.agent], [engineId]: [published.engine, 'synthetic-engine:v2'] });
+  const pinned = await installedRequest(renamed(e.request), context);
+  expect(pinned.agentImage).toBe(published.agent);
+  await expect(readInstalled(capture(pinned, context))).rejects.toMatchObject({ code: 'recovery_required' });
+});
+
+it('refuses inspection references for other roles than the request has', async () => {
+  const e = await f.setup();
+  expect(() =>
+    capture(e.request, { ...e.context, images: { ...published, export: 'ghcr.io/example/export:1.1.0' } }),
+  ).toThrow(expect.objectContaining({ code: 'invalid_input' }) as Error);
+  expect(capture(e.request, { ...e.context, images: published }).context.images).toEqual(published);
 });

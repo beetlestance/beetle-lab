@@ -11,6 +11,7 @@ import { provisionFreshInstallation, inspectReadyConfiguration } from '../index.
 import { ProvisionError, UpgradeBlockedError } from '../types.js';
 import { changeInstalledCapacity } from '../capacity/index.js';
 import { upgradeInstallation } from '../upgrade/index.js';
+import { installedRequest } from '../src/installed-request.js';
 import type { UpgradeAction } from '../upgrade/index.js';
 import { upgradeNative } from '../upgrade/files.js';
 import { configurationStatePath } from '../src/configuration.js';
@@ -333,4 +334,40 @@ it('refuses activation when images move again, and rollback still restores the o
   expect(await code(e.run('activate'))).toBe('recovery_required');
   expect(await e.run('rollback')).toMatchObject({ status: 'rolled_back' });
   expect(await e.loaded()).toEqual({ agent: agentId, engine: engineId });
+});
+
+it('records the original image references when an upgrade moves to other ones (decision 040)', async () => {
+  const e = await setup();
+  const images = { agent: 'ghcr.io/example/beetle-lab-agent:1.1.0', engine: 'ghcr.io/example/beetle-lab-engine:1.1.0' };
+  const run = (action: UpgradeAction) =>
+    upgradeInstallation(
+      {
+        request: e.request,
+        action,
+        upgradeDirectory: join(e.outside, 'upgrade'),
+        extras: [{ name: 'bootstrap.sqlite', path: e.extra }],
+      },
+      { ...e.context(), images },
+    );
+  e.movePins();
+  expect(await run('prepare')).toMatchObject({ status: 'awaiting_activation' });
+  const recorded = { version: 1, recorded: { agent: e.request.agentImage, engine: e.request.engineImage } };
+  expect((await e.selector()).imageNames).toEqual(recorded);
+  expect(await run('activate')).toMatchObject({ status: 'activated' });
+  expect((await e.selector()).imageNames).toEqual(recorded);
+  // Later runs under the new references rebuild the recorded request from the selector alone.
+  const request = await installedRequest(
+    { ...e.request, agentImage: images.agent, engineImage: images.engine },
+    { ...e.context(), images },
+  );
+  expect([request.agentImage, request.engineImage]).toEqual([e.request.agentImage, e.request.engineImage]);
+  expect((await inspectReadyConfiguration(request, { ...e.context(), images })).upgrade).toBe('none');
+  expect(await run('prepare')).toMatchObject({ status: 'unchanged' });
+});
+
+it('leaves the selector without image references when an upgrade keeps them', async () => {
+  const e = await setup();
+  await prepared(e);
+  expect(await e.run('activate')).toMatchObject({ status: 'activated' });
+  expect(Object.hasOwn(await e.selector(), 'imageNames')).toBe(false);
 });

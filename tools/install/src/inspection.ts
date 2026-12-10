@@ -2,6 +2,7 @@ import { encodeJson } from '@beetle/contracts';
 import type { Captured } from './capture.js';
 import { check } from './capture.js';
 import { ProvisionError } from '../types.js';
+import { requestImages } from './image-names.js';
 
 function requireFact(condition: unknown): asserts condition {
   if (!condition) throw new Error('Invalid inspection');
@@ -36,6 +37,8 @@ export interface Facts {
 }
 export async function inspect(captured: Captured): Promise<Facts> {
   const { request: r, context } = captured;
+  // Decision 040: inspect the references this run was given; the request keeps the recorded ones.
+  const names = context.images ?? requestImages(r);
   const get = async (path: string) => {
     check(context);
     const reply = await context.docker.request({
@@ -56,10 +59,10 @@ export async function inspect(captured: Captured): Promise<Facts> {
     const defaultRuntime = info.DefaultRuntime;
     requireFact(typeof daemonId === 'string' && /^[A-Za-z0-9:._-]{1,128}$/u.test(daemonId));
     requireFact(typeof defaultRuntime === 'string' && /^[a-z][a-z0-9_.-]{0,63}$/u.test(defaultRuntime));
-    const agent = image(await get(`/v1.47/images/${encodeURIComponent(r.agentImage)}/json`), arch);
-    const engine = image(await get(`/v1.47/images/${encodeURIComponent(r.engineImage)}/json`), arch);
-    const offline = r.exportEngine
-      ? image(await get(`/v1.47/images/${encodeURIComponent(r.exportEngine.image)}/json`), arch)
+    const agent = image(await get(`/v1.47/images/${encodeURIComponent(names.agent)}/json`), arch);
+    const engine = image(await get(`/v1.47/images/${encodeURIComponent(names.engine)}/json`), arch);
+    const offline = names.export
+      ? image(await get(`/v1.47/images/${encodeURIComponent(names.export)}/json`), arch)
       : undefined;
     const network = await get(`/v1.47/networks/${encodeURIComponent(r.targetNetwork)}`);
     requireFact(network.Name === r.targetNetwork);

@@ -90,7 +90,7 @@ with `docker compose logs setup`.
 | `origin_blocked ITEMS` | `setup origin` refused; each item names a reason | See below |
 | `network_access_required` | `BEETLE_ORIGIN` or `BEETLE_BIND` is not a loopback address, but `BEETLE_ACCESS` is not `network` | Set `BEETLE_ACCESS=network` only if one person uses it over a private network; see [Open it over a private network](/guides/private-network/) |
 | `invalid_input` | A setting is malformed, for example an `http://` origin on another host, a trailing slash, or a `BEETLE_BIND` that is not an IPv4 address | Use one `https://` origin with no path, and an IPv4 bind address |
-| `recovery_required` | Something other than the images differs from what the installation expects, or an upgrade found state it cannot trust | Keep the installation directory and any upgrade backup exactly as they are |
+| `recovery_required` | Something other than the images differs from what the installation expects, or an upgrade found state it cannot trust. It also appears after an image name changed if Docker no longer holds the old tag | For a changed image name, see [Image names](#image-names). Otherwise keep the installation directory and any upgrade backup exactly as they are |
 
 `upgrade_blocked` items:
 
@@ -119,3 +119,19 @@ with `docker compose logs setup`.
 
 Do not delete the data volume or its `upgrade/` or `origin/` directories to get past one of these
 codes. They hold your data and, during an upgrade, the only way back.
+
+## Image names
+
+An installation is pinned to image IDs, not to image names. You may change
+`BEETLE_AGENT_IMAGE`, `BEETLE_ENGINE_IMAGE` or another image setting, for
+example to a newer version tag. If the images moved, startup asks for the
+[upgrade](/guides/upgrade/), which records the change.
+
+Until an upgrade records it, startup recognises the installation by the old
+names, which it finds in the tags Docker still holds for the pinned images, so
+keep the old tags until then. If you removed one and startup refuses with
+`recovery_required`, give an image the old name again with
+`docker tag <image> <old name>`. Use the old image if Docker still has it
+(`docker images` lists it untagged). Otherwise tag the new image, set the old
+name back in `.env`, run the upgrade, and keep that tag until a later upgrade
+records the new name.

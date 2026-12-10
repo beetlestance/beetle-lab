@@ -12,7 +12,7 @@ import type { UpgradeAction } from '../upgrade/index.js';
 import { canonical, digest, check } from '../src/capture.js';
 import { ComposeHome } from './home.js';
 import { ComposeGate } from './gate.js';
-import { composeOptions } from './options.js';
+import { composeImages, composeOptions } from './options.js';
 import { createStarterRequest } from '../starter.js';
 import { measureDaemon } from '../capacity/share.js';
 import { installedRequest } from '../src/installed-request.js';
@@ -88,6 +88,8 @@ export async function runComposeSetup(
       docker: new UnixDockerTransport('/var/run/docker.sock'),
       agentWorkerUrl: new URL('./agent-worker.js', import.meta.url),
       backendWorkerUrl: new URL('./backend-worker.js', import.meta.url),
+      // Decision 040: inspect the references in .env; the request keeps the recorded ones.
+      images: composeImages(captured.options),
     };
     result = move
       ? await moveData(captured, context, move)

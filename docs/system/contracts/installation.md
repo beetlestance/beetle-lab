@@ -39,7 +39,7 @@ volume subpath mounts. Staging is exactly one read-write volume mount; ancestor 
 | `config/backend-agent.json` | provisioner | agent origin, token path, installation UUID, profile pins, storage ceilings |
 | `config/agent.json` | provisioner | closed agent configuration with inspected daemon/image facts |
 | `config/agent-token` | provisioner | 43–128 character base64url credential, never printed |
-| `config/configuration-state.json` | capacity change, offline upgrade, origin change | mutable selector ([resources](resources.md#offline-capacity-change)); `upgradeFence` while an upgrade awaits activation; `origin` after an [origin change](origin-change.md) |
+| `config/configuration-state.json` | capacity change, offline upgrade, origin change | mutable selector ([resources](resources.md#offline-capacity-change)); `upgradeFence` while an upgrade awaits activation; `origin` after an [origin change](origin-change.md); `imageNames` after an upgrade to other image references |
 | `backend/` | backend | `metadata.sqlite`, `inputs/{staging,published}`, `outputs/` |
 | `agent/journal/journal.sqlite` | agent | journal, its authority UUID and the adopted [live pool](resources.md#live-pool-policy) (the installed pool stays the baseline) |
 | `agent/staging/` | agent | per-attempt staging |
@@ -54,9 +54,8 @@ installation ID, `created`/`unchanged` and paths; never a credential.
 
 - Request: closed bounded JSON ≤ 256 KiB (`tools/install/types.ts`); fixed monotonic
   deadline ≤ 30 s; one operation per process; no retries.
-- Docker use is read-only GETs of daemon info, agent image, engine image, optional export
-  image and the named target network. Linux only; daemon and images share amd64 or arm64;
-  image IDs are immutable SHA-256.
+- Docker use is read-only GETs of daemon info, the agent, engine and optional export images and
+  the target network. Linux only; daemon and images share amd64 or arm64; image IDs are immutable SHA-256.
 - The engine manifest template's `imageDigest` is replaced only by the inspected image ID.
   Profiles derive through the shared catalogue and installed identity.
 - Commit order: exclusive `initializing` receipt first; private files; Journal opened
@@ -68,7 +67,8 @@ installation ID, `created`/`unchanged` and paths; never a credential.
   tokens or rewrites settings and never inventories runtime data; a serving lease is `conflict`.
 - Existing Compose roots keep baseline `installationValues` and `agentPolicy` ([decision 031](../../decisions/031-installed-defaults.md));
   changed recorded bindings, and an origin other than the one served (`external_origin`; [origin change](origin-change.md)),
-  refuse with `binding_changed`; other differences (such as the engine template) stay `recovery_required`.
+  refuse with `binding_changed`; other differences (such as the engine template) stay `recovery_required`. Image references
+  only locate images: the digest keeps the recorded ones, the run inspects the given ones ([decision 040](../../decisions/040-image-references-outside-identity.md)).
 - `inspectReadyConfiguration` checks receipt, configuration and pins without the Journal.
 - Failure codes: `invalid_input`, `inspection`, `unsafe_root`, `conflict`, `recovery_required`,
   `upgrade_required`, `upgrade_blocked`, `origin_blocked`, `binding_changed`, `network_access_required`, `move_required`, `move_blocked`,
@@ -212,8 +212,8 @@ request alias never becomes an environment variable name or file path
 
 | Code | Reviewed |
 | --- | --- |
-| `tools/install/src/` | `a0293482f34a` |
-| `tools/install/compose/` | `fab70533c027` |
+| `tools/install/src/` | `3c3db4ca7dd7` |
+| `tools/install/compose/` | `58d1852fb86d` |
 | `tools/install/starter/policy.ts` | `87d9acf47bff` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |
 | `agent/src/installation-state/` | `0beedc07f9a0` |

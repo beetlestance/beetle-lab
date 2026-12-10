@@ -14,6 +14,7 @@ import type { Captured } from '../src/capture.js';
 import { configurationStatePath, paths } from '../src/configuration.js';
 import { PrivateFiles } from '../src/files.js';
 import { readReceipt } from '../src/receipt.js';
+import { requestImages, sameImages } from '../src/image-names.js';
 import type { Receipt } from '../src/receipt.js';
 
 function valid(condition: unknown): asserts condition {
@@ -51,7 +52,7 @@ export async function publishSelector(
         configurations: change.configurations as ConfigurationGeneration['configurations'],
       };
       const generation = { ...intent, digest: generationDigest(intent, digest) };
-      value = { ...withoutFence(current), generation, upgradeFence: change.operationId };
+      value = { ...withImageNames(withoutFence(current), c), generation, upgradeFence: change.operationId };
       tag = `${change.operationId}-upgrade`;
     } else {
       valid(current.upgradeFence !== undefined);
@@ -63,6 +64,18 @@ export async function publishSelector(
   } finally {
     await files.close();
   }
+}
+/**
+ * Decision 040: the fence records the image references the request digest was recorded with
+ * when this upgrade inspects other ones, so later runs can rebuild the digest after the old
+ * tags are gone. Unchanged references leave the selector without the field.
+ */
+function withImageNames(receipt: Receipt, c: Captured): Receipt {
+  const { imageNames: _previous, ...rest } = receipt;
+  void _previous;
+  const recorded = requestImages(c.request);
+  const inspected = c.context.images;
+  return inspected && !sameImages(recorded, inspected) ? { ...rest, imageNames: { version: 1, recorded } } : rest;
 }
 /** Opens the Journal through its public entrypoint (applying its own migrations) and approves the new profiles. */
 export async function configureJournal(c: Captured, selector: Receipt, authority: string): Promise<void> {

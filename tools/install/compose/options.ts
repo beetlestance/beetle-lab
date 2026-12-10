@@ -3,6 +3,7 @@ import { isAbsolute, join, normalize } from 'node:path';
 import { loopbackOrigin, originAccess } from '../../../app/src/bootstrap/configuration.js';
 import type { StarterOptions } from '../starter.js';
 import { ProvisionError } from '../types.js';
+import type { ImageNames } from '../types.js';
 const names = [
   'BEETLE_COMPOSE_HOME',
   'BEETLE_COMPOSE_INSTANCE',
@@ -84,4 +85,12 @@ function hostHomeOf(value: string | undefined): string | undefined {
   if (!value) return undefined;
   if (!isAbsolute(value) || normalize(value) !== value || value === '/') throw new ProvisionError('invalid_input');
   return value;
+}
+/** The image references Compose was started with, by role (decision 040). */
+export function composeImages(options: StarterOptions): ImageNames {
+  return {
+    agent: options.agentImage,
+    engine: options.engineImage,
+    ...(options.exportEngineImage !== undefined ? { export: options.exportEngineImage } : {}),
+  };
 }

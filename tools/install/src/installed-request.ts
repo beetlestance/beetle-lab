@@ -11,6 +11,9 @@ import { captureOriginSelector } from './origin-selector.js';
 import type { OriginSelector } from './origin-selector.js';
 import { PrivateFiles } from './files.js';
 import { parse } from './receipt.js';
+import { captureRecordedImages, combinations, requestImages, validReference, withImages } from './image-names.js';
+import type { RecordedImages } from './image-names.js';
+import type { ImageNames } from '../types.js';
 
 const absent = (error: unknown) => error instanceof Error && 'code' in error && error.code === 'ENOENT';
 const decode = (value: Uint8Array) => new TextDecoder('utf-8', { fatal: true }).decode(value);
@@ -23,6 +26,7 @@ type Baseline = {
   installation: string;
   backendAgent: string;
   origin?: OriginSelector;
+  images?: RecordedImages;
 };
 /** The provisioned receipt without the selector-only fields, so only baseline files are selected. */
 function baselineReceipt(value: unknown): Record<string, unknown> | undefined {
@@ -49,26 +53,33 @@ async function readBaseline(files: PrivateFiles, root: string): Promise<Baseline
   const [agent, installation, backendAgent] = await Promise.all(
     [p.agent, p.installation, p.backendAgent].map(async (path) => decode(await files.read(path))),
   );
-  const origin = await selectedOrigin(files, root);
+  const { origin, images } = await selected(files, root);
   return {
     receipt,
     agent: agent!,
     installation: installation!,
     backendAgent: backendAgent!,
     ...(origin ? { origin } : {}),
+    ...(images ? { images } : {}),
   };
 }
-/** The selector's changed origin, if any; an absent selector (older installation) has none. */
-async function selectedOrigin(files: PrivateFiles, root: string): Promise<OriginSelector | undefined> {
+/** The selector's changed origin and recorded image references, if any; an absent selector (older installation) has neither. */
+async function selected(
+  files: PrivateFiles,
+  root: string,
+): Promise<{ origin?: OriginSelector; images?: RecordedImages }> {
   let bytes: Uint8Array;
   try {
     bytes = await files.read(configurationStatePath(root), INSTALLATION_RECEIPT_BYTES);
   } catch (cause) {
-    if (absent(cause)) return undefined;
+    if (absent(cause)) return {};
     throw cause;
   }
   const selector = record(parse(bytes));
-  return Object.hasOwn(selector, 'origin') ? captureOriginSelector(selector.origin) : undefined;
+  return {
+    ...(Object.hasOwn(selector, 'origin') ? { origin: captureOriginSelector(selector.origin) } : {}),
+    ...(Object.hasOwn(selector, 'imageNames') ? { images: captureRecordedImages(selector.imageNames) } : {}),
+  };
 }
 function record(value: unknown): Record<string, unknown> {
   valid(value !== null && typeof value === 'object' && !Array.isArray(value));
@@ -118,7 +129,8 @@ export async function installedRequest(
   }
   if (!baseline) return c.request;
   try {
-    const request = pinned(c.request, baseline, step);
+    const origins = originOptions(c.request, baseline, formerOrigin, originCandidates);
+    const request = await recordedImages(pinned(c.request, baseline, step), baseline, step, origins);
     return originCandidates
       ? recordedOrigin(request, baseline, step, originCandidates)
       : originChecked(request, baseline, step, formerOrigin);
@@ -178,4 +190,74 @@ function originChecked(request: ProvisionRequest, baseline: Baseline, context: P
   const before = capture({ ...request, externalOrigin: former }, context).request;
   if (digest(canonical(before)) === recorded) throw new BindingChangedError(['external_origin']);
   return request;
+}
+/** Origins the request digest may have been recorded with, for matching image references only. */
+function originOptions(
+  request: ProvisionRequest,
+  baseline: Baseline,
+  former: string | undefined,
+  candidates: readonly string[] | undefined,
+): string[] {
+  if (baseline.origin) return [baseline.origin.baseline];
+  return [...new Set([request.externalOrigin, ...(former ? [former] : []), ...(candidates ?? [])])];
+}
+/**
+ * Decision 040: the request with the image references its digest was recorded with. The
+ * selector names them once an upgrade moved to other references; otherwise they are the
+ * current ones, or, when those no longer match, the tags Docker still holds for the pinned
+ * image IDs. A combination is used only when it reproduces the recorded digest exactly;
+ * with none, the current references stay and the digest check refuses as before.
+ */
+async function recordedImages(
+  request: ProvisionRequest,
+  baseline: Baseline,
+  context: ProvisionContext,
+  origins: readonly string[],
+): Promise<ProvisionRequest> {
+  if (baseline.images) return capture(withImages(request, baseline.images.recorded), context).request;
+  const matches = (names: ImageNames) =>
+    origins.some(
+      (externalOrigin) =>
+        digest(canonical(capture({ ...withImages(request, names), externalOrigin }, context).request)) ===
+        baseline.receipt.requestDigest,
+    );
+  if (matches(requestImages(request))) return request;
+  const agent = record(selectInstalledConfiguration(baseline.receipt, 'agent.json', baseline.agent, digest));
+  const pins = imageIds(agent);
+  const tags = async (id: string) => repoTags(context, id);
+  const candidates = {
+    agent: await tags(pins.agent),
+    engine: await tags(pins.engine),
+    ...(request.exportEngine ? { export: pins.export ? await tags(pins.export) : [] } : {}),
+  };
+  const found = combinations(candidates).find(matches);
+  return found ? capture(withImages(request, found), context).request : request;
+}
+function imageIds(agent: Record<string, unknown>): { agent: string; engine: string; export?: string } {
+  const engines = agent.engines;
+  valid(Array.isArray(engines) && engines.length >= 1 && engines.length <= 2);
+  const id = (engine: unknown) => String(record(record(engine).profile).imageDigest);
+  return {
+    agent: String(record(agent.installation).agentImageId),
+    engine: id(engines[0]),
+    ...(engines[1] === undefined ? {} : { export: id(engines[1]) }),
+  };
+}
+/** The local tags of one pinned image ID; an unreadable or absent image has none. */
+async function repoTags(context: ProvisionContext, id: string): Promise<string[]> {
+  if (!/^sha256:[a-f0-9]{64}$/u.test(id)) return [];
+  try {
+    const reply = await context.docker.request({
+      method: 'GET',
+      path: `/v1.47/images/${encodeURIComponent(id)}/json`,
+      deadline: context.deadline,
+      signal: context.signal,
+    });
+    if (!reply.ok || reply.status !== 200) return [];
+    const body = record(reply.body);
+    if (body.Id !== id || !Array.isArray(body.RepoTags)) return [];
+    return (body.RepoTags as unknown[]).filter(validReference).slice(0, 8);
+  } catch {
+    return [];
+  }
 }

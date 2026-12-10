@@ -32,7 +32,8 @@ host command; normal startup never re-pins. Default action is `prepare`.
   `<home>/upgrade/receipt.json`; a cold copy of the whole root plus `bootstrap.sqlite`,
   sealed by the SHA-256 of its manifest (path, kind, mode, size, SHA-256 per entry), then
   `applying`; one atomic selector rename that sets the new pins as a generation together with
-  `upgradeFence`; Journal profile approval; metadata migration; `awaiting_activation`. Each
+  `upgradeFence` (and `imageNames` when the inspected image references differ from the recorded
+  ones, [decision 040](../../decisions/040-image-references-outside-identity.md)); Journal profile approval; metadata migration; `awaiting_activation`. Each
   step is recorded and idempotent; a rerun resumes. Until the selector rename nothing in the
   root has changed, so a resume before it retakes the backup.
 - While `upgradeFence` is set the backend refuses every mutation except browser-session
@@ -71,7 +72,7 @@ Tests: `tools/install/test/upgrade-operation.test.ts`, `app/test/bootstrap/upgra
 
 | Code | Reviewed |
 | --- | --- |
-| `tools/install/upgrade/` | `3841500b3847` |
+| `tools/install/upgrade/` | `5af52aa164c5` |
 | `tools/install/src/selection.ts` | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts` | `1c42b48f2278` |
 | `agent/src/journal/cold-inspection/` | `b2d2ead5196b` |
