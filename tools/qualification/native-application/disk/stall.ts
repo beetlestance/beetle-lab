@@ -134,10 +134,16 @@ try {
   }
   results.stalledWrite = { ...stalled, seconds: Math.round((performance.now() - started) / 100) / 10 };
   assert.equal(stalled.ok, false, 'A write on a stalled filesystem must not report success');
+  // The API client gives up after 2 s; hold the stall past the 5 s progress watchdog.
+  const watchdog = /"component":"metadata","event":"worker_failed"/;
+  results.watchdogWhileSuspended = await until(20000, () =>
+    watchdog.test(f.docker.logs(backend!)) ? true : performance.now() - started > 15000 ? false : undefined,
+  );
   results.backendWhileSuspended = state(backend).Status;
 
   phase = 'resume';
   resume();
+  results.backendAfterResume = state(backend).Status;
   const exited = await until(60000, () => {
     const current = state(backend!);
     return current.Status === 'exited' ? current : undefined;
@@ -182,7 +188,11 @@ try {
   }
   if (backend) {
     try {
-      await writeFile(join(evidence, 'backend-private.log'), f.docker.logs(backend), { flag: 'wx', mode: 0o600 });
+      const logs = f.docker.logs(backend);
+      await writeFile(join(evidence, 'backend-private.log'), logs, { flag: 'wx', mode: 0o600 });
+      // Like compose/failure-logs.ts: a failed CI run prints the synthetic backend's log tail.
+      if (status !== 'passed')
+        for (const line of logs.trimEnd().split('\n').slice(-80)) process.stderr.write(line.slice(0, 400) + '\n');
     } catch {
       results.logsUnavailable = true;
     }
