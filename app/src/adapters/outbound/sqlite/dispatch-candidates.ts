@@ -6,46 +6,9 @@ import { captureDispatchKey } from './dispatch-values.js';
 import { StorageError } from './protocol.js';
 import { checkedJournalAuthority } from './input-values.js';
 import { captureDispatchFact } from './dispatch-fact.js';
+import type { DispatchFact } from './dispatch-fact.js';
 
-export interface DispatchFact {
-  attempt_id: string;
-  run_id: string;
-  organization_id: string;
-  workspace_id: string;
-  intent_digest: string;
-  queue_order: number | null;
-  profile_alias: string;
-  registry_digest: string;
-  cpu_millis: number;
-  memory_bytes: number;
-  pids: number;
-  timeout_ms: number;
-  output_bytes: number;
-  staging_bytes: number;
-  mode: 'parallel' | 'isolated';
-  target: string | null;
-  state: string;
-  current_attempt: number;
-  cancellation_requested: number;
-  version: number;
-  generation: number | null;
-  foundation_owned: number;
-  attempt_marker: string | null;
-  outbox_marker: string | null;
-  possible_delivery: number | null;
-  first_delivery_at: string | null;
-  record_id: string | null;
-  execution_charged: number | null;
-  acknowledged_generation: number | null;
-  journal_authority: string | null;
-  delivery_attempt_id: string | null;
-  snapshot_present: number;
-  output_id: string | null;
-  storage_bytes: number;
-  maximum_payload_bytes: number | null;
-  metadata_bytes: number | null;
-  charged_bytes: number | null;
-}
+export type { DispatchFact } from './dispatch-fact.js';
 const columns = `a.id attempt_id,a.run_id,a.organization_id,a.workspace_id,a.intent_digest,
  i.queue_order,i.profile_alias,i.registry_digest,i.cpu_millis,i.memory_bytes,i.pids,i.timeout_ms,
  i.output_bytes,i.staging_bytes,i.mode,
