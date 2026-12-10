@@ -94,6 +94,12 @@ The `early-cancel` profile keeps the synthetic readiness endpoint unavailable.
 It cancels after the engine makes a readiness request and verifies no workload
 requests, no recovered checkpoint, and a cancelled result after the UI hand-off.
 
+With six matching `8874589a` ARM64 images, `early-cancel`, `memory-pressure`,
+`output-pressure` and `cancel-archive` passed locally on 10 December 2026 with verified
+cleanup (31–59 s each). Authoring follows the redesigned create dialogs; byte budgets
+are entered in MiB/KiB because a bare number is decimal GB; `memory-pressure` sets the
+organisation memory cap to 512 MiB, the engine limit a first run gets (decision 036).
+
 The `live-reconnect` profile authors a bounded run, pauses and resumes the feed,
 and checks that a scoped read failure retains figures until Retry now succeeds.
 `live-controls` checks downloads and the pinned script. `live-phases` checks startup, queue isolation, cancellation and sealing.

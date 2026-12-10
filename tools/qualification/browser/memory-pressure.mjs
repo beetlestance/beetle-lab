@@ -69,6 +69,30 @@ function pressureConfiguration() {
 }
 
 /**
+ * Decision 036: a first run with no history gets the whole organisation memory cap, so the
+ * cap is the engine limit. The field shows MiB for this installation's whole-MiB share.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} workspace
+ */
+async function organizationMemory(page, workspace) {
+  const organization = workspace.replace(/\/workspaces\/[^/]+$/, '');
+  await page.goto(organization + '/settings');
+  const row = page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { name: 'Memory for this organization', exact: true }) });
+  await expect(row.getByText('MiB', { exact: true })).toBeVisible();
+  await row.getByLabel('Memory for this organization', { exact: true }).fill(String(memoryBytes / 1048576));
+  await page.getByRole('button', { name: 'Save Browser acceptance', exact: true }).click();
+  await expect(page.getByText(/^Saved\. New runs in Browser acceptance use these values/)).toBeVisible();
+  const reply = await page.request.get(
+    new URL(organization).origin + '/api/v2' + new URL(organization).pathname + '/settings',
+  );
+  const settings = validateApi('OrganizationSettings', await reply.json());
+  assert(reply.ok() && settings.ok);
+  assert.equal(settings.value.effective.capacity?.memoryBytes.value, memoryBytes);
+}
+
+/**
  * @param {import('@playwright/test').Page} page
  * @param {Awaited<ReturnType<import('./authoring.mjs').author>>} authored
  * @param {import('../native-application/compose/fixture.ts').Fixture} fixture
@@ -78,7 +102,9 @@ function pressureConfiguration() {
 export async function memoryPressure(page, authored, fixture, installation, evidence) {
   await page.goto(authored.suite);
   await revision(page, pressureConfiguration(), 2);
-  const submitted = await start(page, 8388608, memoryBytes);
+  await organizationMemory(page, authored.workspace);
+  await page.goto(authored.suite);
+  const submitted = await start(page, 8388608);
   const open = page.getByRole('button', { name: 'Open result', exact: true });
   await expect(open).toBeVisible({ timeout: 60000 });
   await open.click();
@@ -89,7 +115,7 @@ export async function memoryPressure(page, authored, fixture, installation, evid
   assert(reply.ok() && run.ok && run.value.id === submitted.id);
   const physical = memoryExit(fixture, installation, run.value.activeAttemptId);
   assert.equal(run.value.reason, 'memory_limit');
-  await expect(page.getByText(/went over its .* memory limit and was stopped/)).toBeVisible();
+  await expect(page.getByText(/went over its .* memory limit (?:at [0-9:]+ )?and was stopped/)).toBeVisible();
   const evidenceState = await memoryEvidence(page, base, run.value.activeAttemptId);
   const observed = counts(fixture);
   assert(observed.work > 0 && observed.unexpected === 0);

@@ -5,6 +5,15 @@ import { expect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { assertRunState, submittedRun, suiteRoute } from './run-state.mjs';
 /**
+ * Byte fields read a bare number as decimal GB; a binary unit keeps the value exact.
+ * @param {number} bytes
+ */
+function exactBytes(bytes) {
+  if (bytes % 1048576 === 0) return `${bytes / 1048576} MiB`;
+  assert(bytes % 1024 === 0);
+  return `${bytes / 1024} KiB`;
+}
+/**
  * @param {import('@playwright/test').Page} page
  * @param {number} outputBytes
  * @param {number} [memoryBytes]
@@ -15,8 +24,8 @@ export async function start(page, outputBytes = 8388608, memoryBytes, isolated =
   await page.getByRole('button', { name: 'Start run', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: /^Start / });
   await dialog.getByRole('button', { name: 'Change for this run', exact: true }).click();
-  await dialog.getByLabel(/^Output, up to /).fill(String(outputBytes / 1073741824));
-  if (memoryBytes !== undefined) await dialog.getByLabel(/^Memory, up to /).fill(String(memoryBytes / 1073741824));
+  await dialog.getByLabel(/^Output, up to /).fill(exactBytes(outputBytes));
+  if (memoryBytes !== undefined) await dialog.getByLabel(/^Memory, up to /).fill(exactBytes(memoryBytes));
   if (isolated) await dialog.getByRole('checkbox', { name: /^Run alone/ }).check();
   const revisionId = await dialog.getByLabel('Revision', { exact: true }).inputValue();
   const [reply] = await Promise.all([
