@@ -27,7 +27,12 @@ export default defineConfig({
     },
   },
   // Never inline assets as data: URLs; the CSP allows fonts and images from 'self' only.
-  vite: { build: { assetsInlineLimit: 0 }, define: { 'import.meta.env.DOCS_APP_URL': JSON.stringify(appUrl) } },
+  vite: { build: { assetsInlineLimit: 0 }, define: {
+      'import.meta.env.DOCS_APP_URL': JSON.stringify(appUrl),
+      // True only for the copy shipped inside the app, which matches the installed version.
+      'import.meta.env.DOCS_IN_APP': JSON.stringify(process.env.DOCS_BASE === undefined),
+    },
+  },
   markdown: { processor: unified({ remarkPlugins: [remarkBaseLinks(base)] }) },
   integrations: [
     starlight({

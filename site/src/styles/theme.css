@@ -333,3 +333,8 @@ body {
 .expressive-code .copy .feedback {
   font-family: var(--font-sans);
 }
+
+/* In-app "Matches this installation" note under the lede. */
+.bl-installation-note {
+  margin-top: 20px;
+}

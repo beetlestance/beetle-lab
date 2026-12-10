@@ -7,6 +7,8 @@ const { entry, sidebar } = Astro.locals.starlightRoute;
 const section = sections(sidebar).find((group) => group.current);
 const page = section?.links.find((link) => link.isCurrent);
 const lede = entry.data.description;
+// Only the copy inside the app can promise to match the installation.
+const installationNote = import.meta.env.DOCS_IN_APP && entry.data.installationNote === true;
 ---
 
 {
@@ -20,3 +22,16 @@ const lede = entry.data.description;
 }
 <h1 id="_top">{entry.data.title}</h1>
 {lede && <p class="bl-lede">{lede}</p>}
+{
+  installationNote && (
+    <aside class="starlight-aside starlight-aside--note bl-installation-note" aria-label="Matches this installation">
+      <p class="starlight-aside__title">Matches this installation</p>
+      <div class="starlight-aside__content">
+        <p>
+          These pages ship in the same frontend image as the app, so they describe the version you are running and
+          work offline.
+        </p>
+      </div>
+    </aside>
+  )
+}
