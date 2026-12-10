@@ -19,7 +19,7 @@ interference. Users running the target on the same machine must see contention.
 
 | Component | Owns | Must not own |
 | --- | --- | --- |
-| Frontend container | Static UI, same-origin API/SSE reverse proxy, browser interactions | Engine processes, SQL, Docker, resource attribution |
+| Frontend container | Static UI, same-origin API reverse proxy, browser interactions | Engine processes, SQL, Docker, resource attribution |
 | Application service | Workspaces, revisions, durable queue, public run state, result/index queries | Raw metric aggregation or container control |
 | Execution agent | Capacity admission, attempt journal, supervisor, cancellation, cgroup samples | Product case editing or assertion interpretation |
 | Engine wrapper | One engine invocation, phase events, parsing, bounded aggregation, result artifacts | Application metadata or sibling engine lifecycles |
@@ -27,14 +27,14 @@ interference. Users running the target on the same machine must see contention.
 | Artifact store | Staging, checksum, publication, paged/range reads and deletion | Test outcome inference |
 
 Frontend, backend and agent ship as separate images. Only the frontend publishes
-a host port, loopback unless network access is chosen (decision 032); it proxies `/api/` and SSE to the private backend. The agent
+a host port, loopback unless network access is chosen (decision 032); it proxies `/api/` to the private backend. The agent
 has narrowly scoped Docker access and a private authenticated API. Each attempt
 uses a disposable engine container. All heavy engine-specific parsing and
 report generation stay inside that attempt's budget before container teardown.
 Long deferred export/generation work runs as a separately admitted task.
 
 ```text
-Browser ---- Frontend static server / API-SSE proxy
+Browser ---- Frontend static server / API proxy
                               |
                      private Backend API <---- container automation client
                          |           |

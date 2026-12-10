@@ -31,7 +31,7 @@ checked against both before the browser receives the end of the file.
 ## Performance report
 
 The **Report** tab shows request, assertion and resource figures in one view.
-**Download text report** saves it as text, and the per-interval metrics are among the
+**Download report** saves it as text, and the per-interval metrics are among the
 artefacts as CSV. In the CSV, a blank cell means the value was not available. Rates are never recomputed and percentiles are never averaged across
 series; what you see is what k6 measured.
 

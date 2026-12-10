@@ -5,10 +5,8 @@ sidebar:
   order: 4
 ---
 
-The automation client ships in the backend image as
-`/beetle/backend/automation.js`. Run it with `docker run --entrypoint node`, as
-shown in [Automate from CI](/guides/automation/), which covers the tasks step by
-step. This page lists everything the client accepts; the host commands are under
+The automation client ships in the backend image as `/beetle/backend/automation.js`;
+run it as in [Automate from CI](/guides/automation/). Host commands are under
 [Upgrade and address commands](#upgrade-and-address-commands).
 
 ```sh
@@ -175,6 +173,8 @@ Run on the host, from the checkout, with the services stopped; see [Upgrade an i
 | `docker compose run --rm setup upgrade activate` | Lifts the fence after you checked the new version |
 | `docker compose run --rm setup upgrade rollback` | Before activation only, restores the sealed backup |
 | `docker compose run --rm setup origin --from URL --operation-id UUID` | Changes the address to `BEETLE_ORIGIN`; see [Open it over a private network](/guides/private-network/#change-the-address-of-an-existing-installation) |
+| `docker compose run --rm --no-deps setup move-data --operation-id UUID` | Copies an installation's pre-volume host folder into the data volume once; see [Move data into the Docker volume](/guides/move-data-to-volume/) |
+| `docker compose run --rm --no-deps --entrypoint node setup /beetle/install/compose-capacity.js --memory-mib MIB --operation-id UUID` | Raises installed capacity offline; see [Change capacity](/guides/change-capacity/) |
 
 Each prints one JSON line with `status` and exits 0, or prints a code such as `upgrade_blocked runs`
 on standard error and exits 1; see [Troubleshooting](/reference/troubleshooting/#setup-stops-with-a-code).

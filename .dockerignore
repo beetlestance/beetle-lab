@@ -4,8 +4,6 @@
 .gitattributes
 node_modules
 runs
-configs/*
-!configs/.gitkeep
 .DS_Store
 .env*
 *.log

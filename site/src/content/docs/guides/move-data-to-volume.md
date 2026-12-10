@@ -78,7 +78,7 @@ Paths inside the containers are unchanged, so recorded configuration and results
 keep working. To read a file from the volume:
 
 ```sh
-docker run --rm -v beetle-lab-data:/v:ro alpine cat /v/data/installation.json
+docker run --rm -v beetle-lab-data:/v:ro alpine cat /v/data/config/installation.json
 ```
 
 Keep the old host folder until you have checked the moved installation, then

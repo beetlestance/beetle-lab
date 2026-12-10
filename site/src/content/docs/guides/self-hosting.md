@@ -133,8 +133,9 @@ upgraded, and downgrading is not supported.
 
 An installation keeps the settings and resource limits it was set up with. When
 a newer release ships different defaults, only new installations get them. Its
-instance name, folder and address are fixed too: starting it under another
-`BEETLE_INSTANCE` or `BEETLE_ORIGIN` stops setup with `binding_changed`.
+folder and address are fixed too: starting it with another `BEETLE_HOME` or
+`BEETLE_ORIGIN` stops setup with `binding_changed`. Another `BEETLE_INSTANCE`
+uses a different volume and sets up a separate, new installation.
 
 With the launcher, a rebuild needs the same source revision the installation was
 created from, and the upgrade command does not cover launcher installations.

@@ -32,6 +32,10 @@ measurements live in [evidence](../evidence/README.md).
 - Opt-in HTTPS access for one administrator over a private network (decision 032) and an
   offline `setup origin` address change (decision 033); the automation client is loopback unless
   `--private-network` admits an RFC 1918 or IPv6 unique-local origin.
+- All installation data lives in one Docker volume; `setup move-data` moves an older host folder
+  into it once (decision 037), and deleting moved runs removes their copied outputs (038).
+  The agent removes settled engine containers from its Journal facts (039). Image references
+  may change between releases while the pinned image IDs match; an upgrade records the change (040).
 
 The legacy executable source and automatic publishing path are removed in the rewrite.
 No replacement default image was promoted. Use source Compose; the old single-image

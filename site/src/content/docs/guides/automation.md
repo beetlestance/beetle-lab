@@ -25,7 +25,7 @@ docker run --rm --network "$CONTROL_NETWORK" \
   --user "$(id -u):$(id -g)" --entrypoint node \
   --mount "type=bind,src=$PWD/ci-auth,dst=/auth" \
   "$BACKEND_IMAGE" /beetle/backend/automation.js connect \
-  --endpoint http://backend:4311 --origin http://127.0.0.1:8080 \
+  --endpoint http://backend:4311 --origin http://127.0.0.1:4567 \
   --session-file /auth/session.json
 ```
 
@@ -67,10 +67,11 @@ Every command needs `--endpoint`, `--origin` and `--session-file`. The
 | `result` | `--organization`, `--workspace`, `--run` | The result snapshot, or `null` if there is none |
 | `cancel` | the same scope flags and `--request-file` | The cancellation receipt |
 | `compare` | `--request-file` | Two to four finished runs, baseline first |
+| `export`, `export-status`, `export-download` | See the [reference](/reference/cli/) | A standalone k6 script export and its file |
 
 Request files are JSON, at most 4 KiB, shaped by the API schemas. Your
-installation's own copy is in the app: open **API reference** in the sidebar and
-choose **Download schema catalogue** (`public-api.json`). The
+installation's own copy is in the app: open `/reference` (or press Ctrl+K or ⌘K
+and choose **API reference**), then **Download schema catalogue** (`public-api.json`). The
 [source schemas](https://github.com/beetlestance/beetle-lab/blob/5b8e016c372131449d3a5fcf92e3574b1847534c/contracts/api/v2/http-operations.json) are also
 on GitHub, pinned to revision `5b8e016c`.
 `run` and `cancel` requests carry a stable `requestId` that you choose. Creating

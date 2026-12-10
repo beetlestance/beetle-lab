@@ -13,7 +13,7 @@ app/src/
   domain/                    # Pure types, transitions and outcome rules
   application/               # One use case per module
   ports/                     # Metadata, artifacts, agent, clock, identity
-  adapters/inbound/http/     # Fastify resource plugins, SSE and session handling
+  adapters/inbound/http/     # Fastify resource plugins and session handling
   client/cli/                # Optional HTTP automation client; no DB access
   adapters/outbound/sqlite/  # Storage worker, transactions and query owners
   adapters/outbound/files/   # Artifact staging/publication/reads
@@ -36,7 +36,7 @@ engines/k6/
   export/                    # Standalone output using the same compiler
   test/
 web/src/                     # Feature layout in web/src CONTEXT.md files
-web/Dockerfile               # Static frontend and API/SSE proxy image; a docs stage builds site/
+web/Dockerfile               # Static frontend and API proxy image; a docs stage builds site/
 site/                        # User docs (Astro Starlight); own package.json and lockfile
 contracts/
   runner/v1/                 # Language-neutral runner schemas
@@ -58,17 +58,17 @@ The frontend contains static files and reverse-proxy configuration, no Node serv
 
 | Responsibility | Initial owner | Reads/effects |
 | --- | --- | --- |
-| Namespace/settings validation | app/application/organization-settings | Scoped repositories; one effective-settings resolver |
-| Enqueue/cancel/retry run | app/application/*-run | Metadata port; explicit agent request/outbox |
-| Container automation client | app/client/cli | Authenticated API only; no second metadata writer |
-| Validate outcome eligibility/close run | app/domain/outcome | Engine result plus exit/seal evidence; no metric reinterpretation |
-| Metadata transactions and pagination | app/adapters/outbound/sqlite | One worker connection owner; no engine launch |
-| Artifact publication and retention | app/adapters/outbound/files | Bounded file I/O; no assertion interpretation |
-| Offer reconciliation and event ingest | app/adapters/outbound/runner | Agent API, cursor and generation validation |
-| Reserve/release capacity | agent/admission | Journal transaction, capability snapshot |
-| Start/stop/recover attempt | agent/supervisor | Backend, journal, protocol and resource collector |
-| Docker policy/flags | agent/backends/docker | Installed profile only; no browser-supplied options |
-| Scoped engine resource samples | agent/telemetry | Runtime stats; no target-service interpretation |
+| Namespace/settings validation | app/src/application/settings, namespaces | Scoped repositories; one effective-settings resolver |
+| Enqueue/cancel run | app/src/application/runs | Metadata port; explicit agent request/outbox |
+| Container automation client | app/src/client/cli | Authenticated API only; no second metadata writer |
+| Validate outcome eligibility/close run | app/src/domain/runs | Engine result plus exit/seal evidence; no metric reinterpretation |
+| Metadata transactions and pagination | app/src/adapters/outbound/sqlite | One worker connection owner; no engine launch |
+| Artifact publication and retention | app/src/adapters/outbound/files | Bounded file I/O; no assertion interpretation |
+| Offer reconciliation and event ingest | app/src/adapters/outbound/runner | Agent API, cursor and generation validation |
+| Reserve/release capacity | agent/src/admission | Journal transaction, capability snapshot |
+| Start/stop/recover attempt | agent/src/supervisor | Backend, journal, protocol and resource collector |
+| Docker policy/flags | agent/src/backends/docker | Installed profile only; no browser-supplied options |
+| Scoped engine resource samples | agent/src/telemetry | Runtime stats; no target-service interpretation |
 | Compile suites and standalone scripts | engines/k6/compiler | Immutable validated inputs; pure transformation |
 | Execute HTTP and assertions | engines/k6/runtime | k6 APIs; no application/agent imports |
 | Aggregate raw metrics | engines/k6/aggregation | Bounded windows and histogram state |

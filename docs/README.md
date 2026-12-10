@@ -1,5 +1,20 @@
 # Documentation map
 
+**This folder is internal and is never served.** It is for people working on the code:
+contracts, decisions, plans and evidence.
+
+The user documentation shown in the app at `/docs` (and published to GitHub Pages) is
+[`site/src/content/docs/`](../site/src/content/docs/), built by `web/Dockerfile` into the
+frontend image. To change what users read, edit that folder; a page belongs there if an
+operator needs it to install, run or troubleshoot Beetle Lab.
+
+| Served at `/docs` | Folder |
+| --- | --- |
+| Get started | `site/src/content/docs/start/` |
+| Guides | `site/src/content/docs/guides/` |
+| Concepts | `site/src/content/docs/concepts/` |
+| Reference | `site/src/content/docs/reference/` |
+
 Each folder answers one question and owns its facts once
 ([decision 017](decisions/017-documentation-structure-and-delivery.md)).
 
@@ -9,7 +24,7 @@ Each folder answers one question and owns its facts once
 | [plans/](plans/) | What will be built | The plan changes; deleted when it ships |
 | [decisions/](decisions/) | Why a choice was made | Never; superseded by a new record |
 | [evidence/](evidence/README.md) | What was measured, at which commit | Never; new evidence is a new file |
-| [guides/](guides/) | How to install, operate and automate | User-facing behaviour changes |
+| [guides/](guides/) | How to develop from source | The development workflow changes |
 | [engineering/](engineering/) | How to work on the code | The process changes |
 
 ## Start here

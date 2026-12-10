@@ -1,7 +1,7 @@
 # Rewrite acceptance and evidence
 
-Status: acceptance design. These checks are not implemented or passed merely
-because this file exists. Keep current CI checks until replacements qualify.
+The lanes below map to the `ci.yml` jobs `ci/source`, `ci/tests` (six shards),
+`ci/accessibility`, `ci/checks`, `ci/rewrite-container`, `ci/container` and the supply-chain steps.
 
 ## Required lanes
 
@@ -85,7 +85,7 @@ Qualify Linux containers for amd64 and arm64 separately, including each engine
 image. Docker Desktop records VM limits/storage placement; macOS/Windows native
 backends are not release targets. An architecture manifest or emulated build alone
 does not prove native execution or performance. Native process-mode qualification
-is deferred. Verify frontend proxy SSE/auth, private backend/agent ports, and
+is deferred. Verify frontend proxy/auth, private backend/agent ports, and
 matched image versions in both source-build and image-pull Compose installs.
 
 ## Evidence record and stop rules

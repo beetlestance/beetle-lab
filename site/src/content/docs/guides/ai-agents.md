@@ -21,12 +21,12 @@ Replace the origin with the address you open Beetle Lab on. For Claude Code:
 
 ```sh
 mkdir -p ~/.claude/skills/beetle-lab && curl -fsS -o ~/.claude/skills/beetle-lab/SKILL.md \
-  http://127.0.0.1:8080/reference/beetle-lab/SKILL.md
+  http://127.0.0.1:4567/reference/beetle-lab/SKILL.md
 ```
 
 For another agent, save the same file where that agent looks for skills or
-instructions. You can also download it in the app: open **API reference** in the
-sidebar and choose **Download agent instructions**.
+instructions. You can also download it in the app: open `/reference` (or press
+Ctrl+K or ⌘K and choose **API reference**), then **Download agent instructions**.
 
 Download it again after you [upgrade](/guides/upgrade/), so the agent learns any new
 fields.

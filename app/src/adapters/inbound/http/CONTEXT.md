@@ -15,7 +15,7 @@ It validates canonical page queries before AJV, derives route schemas/status fro
 the catalogue and gives handlers DTOs rather than a reply. It snapshots bounded
 JSON objects before sending, rejecting Fastify's string/buffer/stream bypasses.
 Configure compilers and authentication first. This policy applies only to these
-registered operations; artifact/SSE byte routes need explicit transfer budgets.
+registered operations; artifact byte routes need explicit transfer budgets.
 
 Focused test: `npm run test:v2 -- app/src/adapters/inbound/http`.
 Synthetic and runner-catalogue fixtures prove compiler semantics and shared-encoder

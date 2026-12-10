@@ -28,6 +28,15 @@ rereads the contract, corrects it and runs `npm run docs:stamp -- <file>`.
 | Changing an installation's browser origin offline | [Origin change](origin-change.md) |
 | Metadata, journal and file stores; administrator session | [Storage](storage.md) |
 | Results, metrics, reports, comparison and live snapshots | [Results](results.md) |
+| Result summary, endpoint projection and metric tiles | [Result presentation](result-presentation.md) |
+| Result title, status wording and traffic headline | [Result frame](result-frame.md) |
+| Recorded event milestones on a result | [Result milestones](result-milestones.md) |
+| Native threshold readings on results | [Threshold readings](threshold-readings.md) |
+| Live history windows while a run is active | [Active history](active-history.md) |
+| History counts and page ranges | [History counts](history-counts.md) |
+| Opening published artifacts in the browser | [Artifact preview](artifact-preview.md) |
+| Engine id and version shown in installation status | [Engine metadata](engine-metadata.md) |
+| Downloading a verified standalone export | [Verified export download](verified-export-download.md) |
 | Recorded comparison charts, resting aggregates and hover values | [Comparison charts](comparison-charts.md) |
 | Recording active target samples before sealed publication | [Target recording](target-recording.md) |
 | Standalone k6 script export | [Exports](exports.md) |
@@ -42,4 +51,3 @@ rereads the contract, corrects it and runs `npm run docs:stamp -- <file>`.
 
 Layout, owners and dependency edges: [architecture](../../engineering/architecture.md).
 
-Result summary and endpoint projection: [result presentation](result-presentation.md).

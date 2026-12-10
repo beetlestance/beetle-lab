@@ -5,32 +5,12 @@ backend refuses a schema upgrade while nonterminal work exists; rollback is
 limited to the window before activation; general mutable restore stays out of
 this plan.
 
-## Built (2026-11-18)
+## Already built
 
-The host half now exists and is specified in
+The host half (`setup upgrade prepare|status|activate|rollback`, the fence, the sealed
+backup, `503 upgrade_pending` and the read-only upgrade screen) is specified in
 [upgrade](../../system/contracts/upgrade.md) and
-[recovery](../../system/contracts/recovery.md#upgrade-backup-and-rollback):
-
-- `docker compose run --rm setup upgrade [prepare|status|activate|rollback]`;
-  normal startup with moved images refuses with `upgrade_required` and names it.
-- Offline quiescence under both startup leases, with each blocker named
-  (swap step 2's drained check, without the browser drain).
-- A durable receipt with old and new image pins and schema versions, written
-  before any change; an exact sealed cold copy of the whole root.
-- Resumable, recorded steps: one atomic selector commit of the new pins plus
-  the fence, Journal profile approval, metadata migration.
-- The fence: the backend refuses mutations other than session exchanges,
-  cancellation, comparison and previews; capacity changes refuse.
-- `activate` lifts the fence; `rollback` before activation restores the sealed
-  copy all-or-nothing, with an interrupted swap resumed. Tested with fault
-  injection at each write, a populated schema-29 fixture migrated to current,
-  and against a copy of a real schema-29/journal-26 installation.
-
-Also built since: the `503 upgrade_pending` error code for the fence; the
-read-only `getUpgradeStatus` endpoint and the Settings › Installation › Upgrade
-screen that shows it; unfinished input uploads, publications and deletions
-carried across in the sealed copy and resumed by startup recovery (so drain
-rule 4 below no longer applies).
+[recovery](../../system/contracts/recovery.md#upgrade-backup-and-rollback).
 
 Still open, so the sections below remain the plan for them:
 
@@ -77,13 +57,11 @@ Drained is the existing cold-backup precondition, entered on purpose:
    finalizing; no uncertain delivery or charged reservation.
 3. Every export is `ready`, `failed`, `cancelled` or `unknown` with no
    publication pending.
-4. (Superseded: unfinished uploads are carried across and resumed; see
-   [upgrade](../../system/contracts/upgrade.md).)
-5. No retention or deletion item is between `admitted` and `settling`.
-6. No original I/O is outstanding: no held input reader, publisher, deletion or
+4. No retention or deletion item is between `admitted` and `settling`.
+5. No original I/O is outstanding: no held input reader, publisher, deletion or
    cleanup original, and no uncertain close (which is sticky and keeps the
    installation undrained).
-7. The agent journal has no nonterminal attempt.
+6. The agent journal has no nonterminal attempt.
 
 Draining never cancels anything. The administrator waits, cancels runs or
 deletes abandoned uploads. Anything in an unknown state is listed by name and

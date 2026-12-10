@@ -84,7 +84,8 @@ still uses its space.
   badge marks them in the list.
 - A pinned run still counts towards the count and storage rules. If pinned runs
   alone use more than a storage or count limit, no preview can meet that limit;
-  the preview does not warn about this yet, so unpin runs or raise the limit.
+  the preview then warns **Pinned runs keep this limit out of reach**. Unpin runs
+  or raise the limit.
 - Pinning or unpinning while a preview is open makes that preview stale. Apply
   then refuses the whole page and removes nothing; take a fresh preview. Apply
   checks every pin again itself, so a pinned run is never removed.

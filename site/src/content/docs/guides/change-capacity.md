@@ -11,7 +11,7 @@ setting, including organisation and workspace overrides.
 
 :::tip[Shared CPU and memory]
 To let all runs together use more CPU or memory, raise the runtime pool in
-**Settings › Capacity**, up to what the machine can give. It applies without a
+**Settings › Installation › Shared capacity**, up to what the machine can give. It applies without a
 restart. Lowering it waits until no run is active. Use this guide only for
 the machine share, per-run memory and the output pool.
 :::

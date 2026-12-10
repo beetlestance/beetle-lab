@@ -1,9 +1,8 @@
-# Rewrite development startup
+# Source development
 
-The released app still uses `npm start`. The rewrite includes namespace/settings,
-suite/input authoring, authenticated run control, agent execution, durable results,
-event replay and sealed metric charts. Native backend/agent/k6 execution has local
-evidence; complete Docker/Compose installation and release qualification remain pending.
+`npm start` runs `docker compose up --build -d`; see the [root README](../../README.md).
+This guide covers running the backend, agent and web app from source. Release
+qualification is tracked in the [backlog](../plans/backlog.md).
 Use Node 24.12+ and the locked development dependencies (`npm ci`).
 
 ## Create a private development installation
@@ -24,8 +23,8 @@ node --import tsx tools/install/cli.ts \
   --backend-worker "$PWD/app/dist/worker.js"
 ```
 
-This is an advanced source-development path, not a finished Compose installer.
-Run as the request's non-root uid/gid. New directories use0700 and files 0600.
+This is an advanced source-development path; normal installations use Compose.
+Run as the request's non-root uid/gid. New directories use 0700 and files 0600.
 An interrupted receipt requires explicit recovery; no automatic data reset exists.
 Ready replay is offline and requires unchanged request/image pins and exclusive
 authority. Subsequent serving startup retains its normal missing/restore fences.
@@ -43,12 +42,12 @@ BEETLE_EXTERNAL_ORIGIN=http://127.0.0.1:5173 npm run start:api
 ```
 
 In another terminal run `npm run dev:web`, then open `http://127.0.0.1:5173`.
-The development proxy preserves Host and forwards `/api/v2` to port4311. The
+The development proxy preserves Host and forwards `/api/v2` to port 4311. The
 loopback UI opens automatically; no token is printed or pasted. Its HttpOnly
-session persists across backend restarts for its remaining8h lifetime. Expiry
+session persists across backend restarts for its remaining 8 h lifetime. Expiry
 renews through a same-origin exchange; logout stays signed out until reconnect.
 `BEETLE_LOCAL_ACCESS=paired` selects the advanced one-time-token profile for
-automation/developer workflows. It retains the existing 15min token and8h session
+automation/developer workflows. It retains the existing 15 min token and 8 h session
 limits; that profile requires restart after token consumption/expiry.
 
 Only a fresh, trusted agent observation can resolve effective resource settings.
@@ -104,7 +103,7 @@ It is a developer qualification command, separate from normal product installati
 The command uses fresh private temporary files, an internal HTTP target, bounded
 containers and the real installed agent path. It checks pass/fail, seals, artifacts,
 durable reservation release, clean agent exit and owned-resource removal. Exit 0
-means the qualification passed, including the expected failed-test outcome for500.
+means the qualification passed, including the expected failed-test outcome for 500.
 It prints the private evidence directory and retains it for inspection; it never
 publishes images or removes unrelated resources. It does not establish resource
 stress, restart recovery, Compose or the complete application workflow.

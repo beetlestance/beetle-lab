@@ -45,8 +45,8 @@ secure in the browser's eyes.
 The proxy must:
 
 - pass the browser's `Host` header through unchanged, so it matches `BEETLE_ORIGIN`;
-- not buffer responses, because live run metrics stream over server-sent events;
-- accept request bodies of at least 2 MiB, the size of an uploaded input file;
+- not buffer responses, so live reads and downloads arrive promptly;
+- accept request bodies of at least 2 MiB, the largest request (a suite revision);
 - keep idle connections open for at least 35 seconds;
 - serve one hostname per installation, at the root path, not under a sub-path.
 

@@ -139,9 +139,9 @@ installation is pinned to are back. To bring them back:
 1. Run `docker compose run --rm setup upgrade status` and note the image IDs
    under `from`.
 2. Check that Docker still has each one: `docker image inspect <id>`.
-3. Point each image tag at its old ID, for example
-   `docker tag <id> beetle-lab-backend:rewrite`, then start with
-   `docker compose up -d` and no `--build`.
+3. Point each tag at its old ID (`docker tag <agent id> beetle-lab-agent:rewrite`,
+   likewise `beetle-lab-k6` and `beetle-lab-k6-export` for the engine IDs), then
+   start with `docker compose up -d` and no `--build`.
 
 A rebuild from the old checkout usually produces different image IDs, so it does
 not satisfy the pins. If Docker no longer has an old image, rollback cannot be
