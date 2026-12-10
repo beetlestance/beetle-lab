@@ -4,7 +4,8 @@ Penpot "Settings / Workspace / Retention preview" and "… / Retention progress"
 Public entry RetentionControls({scope, run?, initialSnapshotId?}); workspace settings
 and runs/result DeleteRun open it explicitly. Collapsed controls perform no reads.
 Preview.tsx: heading, rule sentence, stat cards, first seven candidates then "…and N
-more", "Never removed by this preview". Progress.tsx: removed count/bar, stage table,
+more", "Never removed by this preview", and a warning when pinned runs alone exceed the
+count or storage limit. Progress.tsx: removed count/bar, stage table,
 one danger banner per blocked run (link to the run). Batches.tsx: saved batches.
 
 Generated ApiClient owns closed schemas and route/request/reply binding. Every

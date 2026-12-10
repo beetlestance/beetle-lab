@@ -112,6 +112,9 @@ List and history reads use fixed covering indexes and bounded cursors.
   Run in a retired workspace is never reclaimed, and its bytes stay charged
   ([decision 034](../../decisions/034-retired-namespace-reclamation.md)). Restored
   history shows pins read-only. Pin rows are not charged to workspace storage.
+  Pinned runs still count toward the count and storage limits, so when the pinned
+  group alone exceeds one the preview warns that the limit is out of reach until
+  runs are unpinned; Apply refuses a batch that a pin change affects.
 - Backups and restore follow
   [decision 016](../../decisions/016-historical-restore.md); a copied live
   database file is never treated as a backup.

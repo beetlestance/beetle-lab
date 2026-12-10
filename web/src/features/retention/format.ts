@@ -71,6 +71,31 @@ export function exclusionLine(item: ProtectedExclusion): { title: string; note: 
   return { title: `${words.join(' ')}, ${size}`, note: copy.note };
 }
 
+/**
+ * Limits that pinned runs alone already exceed, so no removal can meet them until some are
+ * unpinned. The pinned group is a lower bound for the scanned window, so a warning is never
+ * raised falsely; an unknown pinned size raises no storage warning.
+ */
+export function pinnedLimitWarnings(policy: RetentionPolicy, items: readonly ProtectedExclusion[]): string[] {
+  if (policy.mode !== 'enabled') return [];
+  const pinned = items.find((item) => item.reason === 'pinned');
+  if (!pinned || pinned.count === 0) return [];
+  const warnings: string[] = [];
+  if (policy.completedRunCount !== undefined && pinned.count > policy.completedRunCount)
+    warnings.push(
+      `${runs(pinned.count)} are pinned, more than the newest ${policy.completedRunCount} this rule keeps.`,
+    );
+  if (
+    policy.storageBytes !== undefined &&
+    pinned.estimatedBytes !== null &&
+    pinned.estimatedBytes > policy.storageBytes
+  )
+    warnings.push(
+      `Pinned runs hold ${bytes(pinned.estimatedBytes)}, more than the ${bytes(policy.storageBytes)} this rule allows.`,
+    );
+  return warnings;
+}
+
 /** Kept-by-protection total. Bytes are summed only when every group reports them. */
 export function exclusionTotal(items: readonly ProtectedExclusion[]): string {
   const count = items.reduce((sum, item) => sum + item.count, 0);

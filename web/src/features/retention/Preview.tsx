@@ -1,8 +1,19 @@
 import { useState } from 'react';
 import type { ProtectedExclusion, RetentionPreview } from '@beetle/contracts/api';
+import { Banner } from '../../components/Banner.js';
 import { Button } from '../../components/Button.js';
 import { Table, Td } from '../../components/Table.js';
-import { bytes, clock, exclusionLine, exclusionTotal, policySentence, reasonLabel, runs, shortId } from './format.js';
+import {
+  bytes,
+  clock,
+  exclusionLine,
+  exclusionTotal,
+  pinnedLimitWarnings,
+  policySentence,
+  reasonLabel,
+  runs,
+  shortId,
+} from './format.js';
 
 /** Rows shown before "…and N more", as on the Retention preview board. */
 const FIRST_ROWS = 7;
@@ -36,6 +47,7 @@ export function SnapshotSummary({ preview }: { preview: RetentionPreview }) {
         />
         <Stat label="Kept by protection" value={exclusionTotal(preview.protectedExclusions)} tone="pass" />
       </dl>
+      <PinnedLimits preview={preview} />
       {preview.candidates.length > 0 && <Candidates preview={preview} />}
       <p className="retention-note">
         Scanned {runs(preview.scanned)} in this window.
@@ -45,6 +57,20 @@ export function SnapshotSummary({ preview }: { preview: RetentionPreview }) {
       </p>
       <Protected items={preview.protectedExclusions} />
     </>
+  );
+}
+
+/** Warns when pins alone keep a limit out of reach; applying still removes the candidates. */
+function PinnedLimits({ preview }: { preview: RetentionPreview }) {
+  const warnings = pinnedLimitWarnings(preview.policy, preview.protectedExclusions);
+  if (warnings.length === 0) return null;
+  return (
+    <Banner tone="warning" live={false} title="Pinned runs keep this limit out of reach">
+      {warnings.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+      <p>Applying still removes the runs listed here. Unpin runs you no longer need to meet the limit.</p>
+    </Banner>
   );
 }
 

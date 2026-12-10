@@ -57,3 +57,21 @@ it('shows stopped installation-wide cleanup without inventing per-run failure or
  await screen.findByText('Automatic cleanup is stopped. Pending deletion and its storage charges remain protected.');
  expect(screen.getByText('0 of 1 removed')).toBeInTheDocument();expect(screen.queryByRole('button',{name:'Acknowledge completed batch'})).not.toBeInTheDocument();expect(f.records.some(request=>request.method==='POST')).toBe(false);
 });
+
+it('warns when pinned runs alone exceed the count and storage limits, and only then',async()=>{
+ const pinned={reason:'pinned' as const,count:3,estimatedBytes:3*1024*1024};
+ const f=fixture(request=>{
+  if(request.path.endsWith('/retention-preview')){const value={...proposal(request.body!),scanned:10,policy:{mode:'enabled' as const,completedRunCount:2,storageBytes:1024*1024},protectedExclusions:[pinned]};f.storePreview(value);return json(value);}return undefined;
+ });f.mount();await open();await preview();
+ expect(screen.getByText('Pinned runs keep this limit out of reach')).toBeInTheDocument();
+ expect(screen.getByText('3 runs are pinned, more than the newest 2 this rule keeps.')).toBeInTheDocument();
+ expect(screen.getByText(/^Pinned runs hold .*, more than the .* this rule allows\.$/)).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Remove 1 run'})).toBeEnabled();
+});
+it('raises no pinned warning when pins fit the limits or their size is unknown',async()=>{
+ const f=fixture(request=>{
+  if(request.path.endsWith('/retention-preview')){const value={...proposal(request.body!),scanned:10,policy:{mode:'enabled' as const,completedRunCount:3,storageBytes:1024},protectedExclusions:[{reason:'pinned' as const,count:3,estimatedBytes:null}]};f.storePreview(value);return json(value);}return undefined;
+ });f.mount();await open();await preview();
+ expect(screen.getByText('3 pinned runs, size unknown')).toBeInTheDocument();
+ expect(screen.queryByText('Pinned runs keep this limit out of reach')).not.toBeInTheDocument();
+});
