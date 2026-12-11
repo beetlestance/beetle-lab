@@ -5,8 +5,8 @@ for code rules. Architecture ownership remains in the [system overview](../syste
 Original rewrite schedules, model assignments and task-hour estimates are
 [historical](../evidence/README.md), not instructions for current sessions.
 
-Integrate through pull requests to `develop` (squash only). `main` takes pull
-requests from `develop` (rebase only); both require `ci/checks` and `ci/container`.
+Integrate through squash pull requests to `main`, the only long-lived branch; each
+requires `ci/checks` and `ci/container`. `rewrite/integration` is an archive; never push to it.
 Qualification and [release delivery](release.md) are manual dispatches on `main`.
 Do not merge, dispatch delivery or promote a release without explicit user
 approval. Task completion and passing checks do not authorise promotion.
