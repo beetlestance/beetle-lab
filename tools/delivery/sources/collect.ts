@@ -59,8 +59,8 @@ async function main(): Promise<void> {
   for (const directory of [alpine, upstream, npm]) await mkdir(directory, { mode: 0o700 });
   const downloads = new SourceDownloads();
   for (const source of inputs.catalog.alpine) {
-    await collectAlpine(source, join(alpine, source.origin), downloads);
-    console.log(JSON.stringify({ source: source.origin, verified: true }));
+    await collectAlpine(source, join(alpine, `${source.origin}-${source.packageVersion}`), downloads);
+    console.log(JSON.stringify({ source: source.origin, packageVersion: source.packageVersion, verified: true }));
   }
   for (const source of inputs.catalog.upstream) {
     await collectUpstream(source, upstream, downloads);
@@ -75,7 +75,8 @@ async function main(): Promise<void> {
     executable: 'git',
     args: ['archive', '--format=tar', `--prefix=beetle-lab-${inputs.revision}/`, inputs.revision],
     destination: join(payload, 'beetle-lab-source.tar'),
-    maximumBytes: 64 * 1024 ** 2,
+    // The tree carries the demo video and visual baselines: about 100 MiB at 2.0.1.
+    maximumBytes: 192 * 1024 ** 2,
   });
   await copyReports(staging, payload);
   await writeFile(join(payload, 'README.md'), notice, { flag: 'wx', mode: 0o644 });

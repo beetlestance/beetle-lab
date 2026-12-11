@@ -8,10 +8,11 @@ function coveredOrigin(pkg: Record<string, unknown>, catalog: SourceCatalog): st
   const origin = pkg.SrcName;
   const version = pkg.SrcVersion;
   if (typeof origin !== 'string' || typeof version !== 'string') throw Error('OS source origin unavailable');
-  const known = catalog.alpine.find((item) => item.origin === origin);
   const nginx = catalog.upstream.find((item) => item.name === 'nginx');
   const matched =
-    origin === 'nginx' ? version.replace(/-r\d+$/, '') === nginx?.version : version === known?.packageVersion;
+    origin === 'nginx'
+      ? version.replace(/-r\d+$/, '') === nginx?.version
+      : catalog.alpine.some((item) => item.origin === origin && item.packageVersion === version);
   if (!matched) throw Error('Installed OS source version not covered');
   return origin;
 }

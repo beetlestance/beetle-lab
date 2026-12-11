@@ -27,11 +27,13 @@ A catalog update is needed when base/runtime versions change. Fetch recipes at
 the installed APK database commit, retain the complete Git tree and all original
 source checksums, and independently review new pins. Never evaluate APKBUILD to
 construct the catalog. One source symlink selects a verified regular sibling.
+An origin may appear at several package versions when images sit on different
+Alpine releases; coverage matches origin and exact package version together.
 
 Downloads are sequential and counted within 512 MiB total. Individual upstream
 archives are capped at 200 MiB, recipes at 2 MiB and npm tarballs at 20 MiB. Reports
 use no-follow regular-file reads, exclusive writes, 5 MiB per-file and 32 MiB total.
-The project Git archive is capped at 64 MiB. The final source gzip is capped at
+The project Git archive is capped at 192 MiB. The final source gzip is capped at
 640 MiB and 120 seconds. Partial output may coexist with unpacked inputs.
 
 Packing uses bounded enumeration and normalizes owners, times and read modes;
