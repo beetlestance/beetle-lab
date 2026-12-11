@@ -10,7 +10,7 @@ import {npmSources} from './npm.js';
 import {verifySourceCoverage, verifyRuntimeSource, verifyK6Module} from './coverage.js';
 async function catalog() {return captureSourceCatalog(JSON.parse(await readFile(new URL('./catalog.json', import.meta.url), 'utf8')) as unknown);}
 it('captures the pinned catalog and refuses incomplete recipes or changed k6 provenance', async () => {
-  const data = await catalog(); expect(data.alpine).toHaveLength(14);
+  const data = await catalog(); expect(data.alpine).toHaveLength(21);
   const missing = structuredClone(data); missing.alpine[0]!.sourceChecksums['missing.patch'] = 'a'.repeat(128);
   expect(() => captureSourceCatalog(missing)).toThrow('Incomplete');
   const duplicate = structuredClone(data); duplicate.alpine.push(duplicate.alpine[0]!);
@@ -33,13 +33,14 @@ it('requires all OS origins and exact versions, regardless of license classifica
   const data = await catalog(); const pkg = {SrcName: 'alpine-base', SrcVersion: '3.24.4-r0'};
   const scan = {Results: [{Class: 'os-pkgs', Packages: [pkg]}]};
   expect(verifySourceCoverage(scan, data)).toEqual(['alpine-base']);
+  pkg.SrcVersion = '3.25.0-r0'; expect(verifySourceCoverage(scan, data)).toEqual(['alpine-base']);
   pkg.SrcVersion = 'other'; expect(() => verifySourceCoverage(scan, data)).toThrow('not covered');
   pkg.SrcName = 'unknown'; expect(() => verifySourceCoverage(scan, data)).toThrow('not covered');
   expect(() => verifySourceCoverage({Results: []}, data)).toThrow('missing');
 });
 it('checks Node/nginx inspected versions and the k6 binary module version', async () => {
   const data = await catalog();
-  expect(() => verifyRuntimeSource([{Config: {Env: ['NODE_VERSION=24.22.3']}}], 'backend', data)).not.toThrow();
+  expect(() => verifyRuntimeSource([{Config: {Env: ['NODE_VERSION=24.23.0']}}], 'backend', data)).not.toThrow();
   expect(() => verifyRuntimeSource([{Config: {Env: ['NGINX_VERSION=other']}}], 'frontend', data)).toThrow('mismatch');
   expect(() => verifyK6Module({Results: [{Class: 'lang-pkgs', Packages: [{Name: 'go.k6.io/k6/v2', Version: 'v2.4.0'}]}]}, data)).not.toThrow();
   expect(() => verifyK6Module({Results: []}, data)).toThrow('mismatch');

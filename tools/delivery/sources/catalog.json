@@ -11,12 +11,19 @@
       "remote": [],
       "sourceChecksums": {},
       "recipeFiles": [
-        {
-          "name": "APKBUILD",
-          "gitBlob": "0f4cb99560e69e1c60c568a84a4368ac6af362ca",
-          "bytes": 1507,
-          "mode": "100644"
-        }
+        { "name": "APKBUILD", "gitBlob": "0f4cb99560e69e1c60c568a84a4368ac6af362ca", "bytes": 1507, "mode": "100644" }
+      ]
+    },
+    {
+      "origin": "alpine-base",
+      "version": "3.25.0",
+      "packageVersion": "3.25.0-r0",
+      "aportsCommit": "9ab452d70bdd82da9bb573e02c95d5ef0ba45892",
+      "recipeTree": "7257416d6dd6b3b874817e32a455039cdae7fbb7",
+      "remote": [],
+      "sourceChecksums": {},
+      "recipeFiles": [
+        { "name": "APKBUILD", "gitBlob": "22551eb20a62237dede466037e104eb35c02b944", "bytes": 1526, "mode": "100644" }
       ]
     },
     {
@@ -54,18 +61,8 @@
         "hier.7": "1088668c3bad677c47ef772f2d3af6cd23edfe95c6aeb3b83434a4c767ceccda56b9ffe98a002de49c2642d08b6468c1491913d1c017ec457ca20f7bb7019550"
       },
       "recipeFiles": [
-        {
-          "name": "20locale.sh",
-          "gitBlob": "9b9fde51f510e8d4ddb79f3ea0423ec75efb9297",
-          "bytes": 97,
-          "mode": "100644"
-        },
-        {
-          "name": "APKBUILD",
-          "gitBlob": "d79c198a0a923f2781242b9553afaecd65d95afc",
-          "bytes": 8670,
-          "mode": "100644"
-        },
+        { "name": "20locale.sh", "gitBlob": "9b9fde51f510e8d4ddb79f3ea0423ec75efb9297", "bytes": 97, "mode": "100644" },
+        { "name": "APKBUILD", "gitBlob": "d79c198a0a923f2781242b9553afaecd65d95afc", "bytes": 8670, "mode": "100644" },
         {
           "name": "aliases.conf",
           "gitBlob": "b1790179608c46f117fd36073e2316546ca08acd",
@@ -108,48 +105,13 @@
           "bytes": 447,
           "mode": "100644"
         },
-        {
-          "name": "crontab",
-          "gitBlob": "fd8acd8b9a27203f33bd213e9a38d975cbef8dcc",
-          "bytes": 283,
-          "mode": "100644"
-        },
-        {
-          "name": "group",
-          "gitBlob": "4a0d291366667f110e5f4d890c585f929fba517e",
-          "bytes": 510,
-          "mode": "100644"
-        },
-        {
-          "name": "hier.7",
-          "gitBlob": "7faad97aaf042a21cdf44b33d7aba1d60b512fb4",
-          "bytes": 6855,
-          "mode": "100644"
-        },
-        {
-          "name": "i386.conf",
-          "gitBlob": "b89459f1ef675fced8b3fcf97cca1a4ed0e55f01",
-          "bytes": 122,
-          "mode": "100644"
-        },
-        {
-          "name": "inittab",
-          "gitBlob": "5294b8f53b1c9946e66bf75b37644af6cd94cfb1",
-          "bytes": 570,
-          "mode": "100644"
-        },
-        {
-          "name": "passwd",
-          "gitBlob": "1130fa0b21cc1bf66f41206ffad4748ffe457af1",
-          "bytes": 702,
-          "mode": "100644"
-        },
-        {
-          "name": "profile",
-          "gitBlob": "fbc3ba0cd506424c1b67b1a2397aa1097803ad25",
-          "bytes": 547,
-          "mode": "100644"
-        },
+        { "name": "crontab", "gitBlob": "fd8acd8b9a27203f33bd213e9a38d975cbef8dcc", "bytes": 283, "mode": "100644" },
+        { "name": "group", "gitBlob": "4a0d291366667f110e5f4d890c585f929fba517e", "bytes": 510, "mode": "100644" },
+        { "name": "hier.7", "gitBlob": "7faad97aaf042a21cdf44b33d7aba1d60b512fb4", "bytes": 6855, "mode": "100644" },
+        { "name": "i386.conf", "gitBlob": "b89459f1ef675fced8b3fcf97cca1a4ed0e55f01", "bytes": 122, "mode": "100644" },
+        { "name": "inittab", "gitBlob": "5294b8f53b1c9946e66bf75b37644af6cd94cfb1", "bytes": 570, "mode": "100644" },
+        { "name": "passwd", "gitBlob": "1130fa0b21cc1bf66f41206ffad4748ffe457af1", "bytes": 702, "mode": "100644" },
+        { "name": "profile", "gitBlob": "fbc3ba0cd506424c1b67b1a2397aa1097803ad25", "bytes": 547, "mode": "100644" },
         {
           "name": "usr_merge_nag.sh",
           "gitBlob": "83ad6e5d9b869d17b7ac98f5b4d753fc6fa6d584",
@@ -159,6 +121,102 @@
       ],
       "packageVersion": "3.7.2-r1",
       "recipeTree": "09b8f57d1c2c06a9360f84c6aa1f7cc1076e9ae6"
+    },
+    {
+      "origin": "alpine-baselayout",
+      "version": "3.8.0",
+      "packageVersion": "3.8.0-r0",
+      "aportsCommit": "5b1304f9d08f9bd7f8780f7d0cf47f99518b6a65",
+      "recipeTree": "3d99348e755b7b0d88016ca66f9229ad4c79a628",
+      "remote": [
+        {
+          "name": "protocols-6.4",
+          "url": "https://salsa.debian.org/md/netbase/-/raw/v6.4/etc/protocols",
+          "sha512": "3a00083bcdf5a9e884c9d07877d52311e3d99e79cbee656e236ba06e08ba0dddb7ba76494fdc9dd1a826c48e197a790a69e6bb458e9df64832d6b5e904e9fd15",
+          "downloadUrl": "https://distfiles.alpinelinux.org/distfiles/v3.25/protocols-6.4"
+        },
+        {
+          "name": "services-6.4",
+          "url": "https://salsa.debian.org/md/netbase/-/raw/v6.4/etc/services",
+          "sha512": "47b0f3ee73af2d259bd206a026204be0ea25531a895a0b035a904b38fe5407bc3dd2beab7f8fcb3d760587e6159702ebdb9cbc4f508942befdf7f10c10c87888",
+          "downloadUrl": "https://distfiles.alpinelinux.org/distfiles/v3.25/services-6.4"
+        }
+      ],
+      "sourceChecksums": {
+        "crontab": "6e169c0975a1ad1ad871a863e8ee83f053de9ad0b58d94952efa4c28a8c221445d9e9732ad8b52832a50919c2f39aa965a929b3d5b3f9e62f169e2b2e0813d82",
+        "color_prompt.sh.disabled": "558071efdce2fe92afe4277006235b1a6368b070337c7567e5632a1a3fe531f87ca692eb36f3dda498d4d29d1f834fc8f7139f2985669ae3400b6d103d6f4c5e",
+        "20locale.sh": "03361d912cf29c127608697ee14bfa5972f82a5c475e653378ca5f7670cbd8183efc7c8c339ff046ff6537944fe00c4a732bb6b552aecaecd1214ed3e11bdf90",
+        "usr_merge_nag.sh": "a3783aaebd3df882c3b946cd79cfca5cbe5e830bbaf4347ca66c5af51c803db70684f5ae3fe91b34d966f43b3979074200ddfb0cad24e94e0cca3516acc9cecb",
+        "aliases.conf": "bfe947bdd69e7d93b32c8cb4e2cabe5717cb6c1e1f49a74015ac2cfb13e96d1f12c4be23ae93a1d61aaa3760d33a032fa9bd99f227fb21223a76b5f5908acc65",
+        "blacklist.conf": "b5a098097592612d244e03c295d660701c15deba25b6da6c32817d562a1c0b7e1c4f5ed260979780251b2e66a640324b1819469beb8cd2687a61fb789d81afd3",
+        "i386.conf": "49109d434b577563849c43dd8141961ca798dada74d4d3f49003dac1911f522c43438b8241fa254e4faacdd90058f4d39a7d69b1f493f6d57422c1f706547c95",
+        "group": "e71850ae6d77cf9c8f5380d6a557fd99ba63130ad3b4c776610c82055474933d956f413b32f3f38dc2b5af70a298c9365bc229e91ecadbf185c4519992a27896",
+        "inittab": "37d7b8348e604b12c055d9d7e79afb568ededea7153ff552c9f383cffd537d9c78cfd9facd612d2a6753fc626ff608a6d22d62637585a33166aa28f59fabed22",
+        "passwd": "f0d12f365839e7e262ec91e151119de7f2f253e9d0443157de4d52e183f421fbbb9eb0a83b9267a9ee850bebe41bff3c3cef553f9bda6e70d59a754a955be57d",
+        "profile": "4eb857ed59c2edb257636d2bf196989e514a273e9701e9f076c9ae8c1589b4898269180569960acf072c0981ec7ea54014fd230f014401d6bb92314285d1e6aa",
+        "protocols-6.4": "3a00083bcdf5a9e884c9d07877d52311e3d99e79cbee656e236ba06e08ba0dddb7ba76494fdc9dd1a826c48e197a790a69e6bb458e9df64832d6b5e904e9fd15",
+        "services-6.4": "47b0f3ee73af2d259bd206a026204be0ea25531a895a0b035a904b38fe5407bc3dd2beab7f8fcb3d760587e6159702ebdb9cbc4f508942befdf7f10c10c87888",
+        "hier.7": "1088668c3bad677c47ef772f2d3af6cd23edfe95c6aeb3b83434a4c767ceccda56b9ffe98a002de49c2642d08b6468c1491913d1c017ec457ca20f7bb7019550"
+      },
+      "recipeFiles": [
+        { "name": "20locale.sh", "gitBlob": "9b9fde51f510e8d4ddb79f3ea0423ec75efb9297", "bytes": 97, "mode": "100644" },
+        { "name": "APKBUILD", "gitBlob": "5eb07ed9670c247267b5ebd5c62401fdff79a97e", "bytes": 8642, "mode": "100644" },
+        {
+          "name": "aliases.conf",
+          "gitBlob": "b1790179608c46f117fd36073e2316546ca08acd",
+          "bytes": 1545,
+          "mode": "100644"
+        },
+        {
+          "name": "alpine-baselayout.post-install",
+          "gitBlob": "88966d35c3327efc03e5d383fa577782ea256c5d",
+          "bytes": 453,
+          "mode": "100644"
+        },
+        {
+          "name": "alpine-baselayout.post-upgrade",
+          "gitBlob": "0e73fc07f3bfd966d5ed2e4be2a4838422dab0ed",
+          "bytes": 30,
+          "mode": "120000"
+        },
+        {
+          "name": "alpine-baselayout.pre-install",
+          "gitBlob": "a7b1f59b20cbbf7056ce155d2aa9749ba720f9e4",
+          "bytes": 93,
+          "mode": "100644"
+        },
+        {
+          "name": "alpine-baselayout.pre-upgrade",
+          "gitBlob": "db2565c36fb6da360043613c8d253c20754026d1",
+          "bytes": 981,
+          "mode": "100644"
+        },
+        {
+          "name": "blacklist.conf",
+          "gitBlob": "f14a1233af1c6160f3ed507283b09853ee8ad5ca",
+          "bytes": 2247,
+          "mode": "100644"
+        },
+        {
+          "name": "color_prompt.sh.disabled",
+          "gitBlob": "96e47891b31f72ed8f4073061ff48288a4d3cb7b",
+          "bytes": 447,
+          "mode": "100644"
+        },
+        { "name": "crontab", "gitBlob": "fd8acd8b9a27203f33bd213e9a38d975cbef8dcc", "bytes": 283, "mode": "100644" },
+        { "name": "group", "gitBlob": "905f5446ff640401a9e325ce3fdaa2343fe78ab7", "bytes": 523, "mode": "100644" },
+        { "name": "hier.7", "gitBlob": "7faad97aaf042a21cdf44b33d7aba1d60b512fb4", "bytes": 6855, "mode": "100644" },
+        { "name": "i386.conf", "gitBlob": "b89459f1ef675fced8b3fcf97cca1a4ed0e55f01", "bytes": 122, "mode": "100644" },
+        { "name": "inittab", "gitBlob": "5294b8f53b1c9946e66bf75b37644af6cd94cfb1", "bytes": 570, "mode": "100644" },
+        { "name": "passwd", "gitBlob": "1130fa0b21cc1bf66f41206ffad4748ffe457af1", "bytes": 702, "mode": "100644" },
+        { "name": "profile", "gitBlob": "fbc3ba0cd506424c1b67b1a2397aa1097803ad25", "bytes": 547, "mode": "100644" },
+        {
+          "name": "usr_merge_nag.sh",
+          "gitBlob": "83ad6e5d9b869d17b7ac98f5b4d753fc6fa6d584",
+          "bytes": 677,
+          "mode": "100644"
+        }
+      ]
     },
     {
       "origin": "alpine-keys",
@@ -188,12 +246,7 @@
         "alpine-devel@lists.alpinelinux.org-66ba20fe.rsa.pub": "383ee8cdd7be983289ac7c31b3d6e8f11dd07008ec615503abad69ff69c96047434ec812a3778b6fe393ed59ff3ac3961a660b29a87febe85667c58493cb9e4b"
       },
       "recipeFiles": [
-        {
-          "name": "APKBUILD",
-          "gitBlob": "ce73c58e12d1687ca50e27c962c159aaf99e6180",
-          "bytes": 5259,
-          "mode": "100644"
-        },
+        { "name": "APKBUILD", "gitBlob": "ce73c58e12d1687ca50e27c962c159aaf99e6180", "bytes": 5259, "mode": "100644" },
         {
           "name": "alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub",
           "gitBlob": "bb4bdc80fd10d0609f67076f05e17aafdff75415",
@@ -306,6 +359,34 @@
     },
     {
       "origin": "apk-tools",
+      "version": "3.0.11",
+      "packageVersion": "3.0.11-r0",
+      "aportsCommit": "2352a603e541c6c9f08c6099c8c101178779fb7d",
+      "recipeTree": "04c04cca0812057dcc2bf5325c557511c1363bdf",
+      "remote": [
+        {
+          "name": "apk-tools-v3.0.11.tar.gz",
+          "url": "https://gitlab.alpinelinux.org/alpine/apk-tools/-/archive/v3.0.11/apk-tools-v3.0.11.tar.gz",
+          "sha512": "2da8d8057f88363665732ec8091bb76fc4d6f032a1b9d8931e9c9cb18ea447da5ae9be88dfc2be1654639c897b3d5578d4eabdcf4e26baf72f3146798786b99b",
+          "downloadUrl": "https://distfiles.alpinelinux.org/distfiles/v3.25/apk-tools-v3.0.11.tar.gz"
+        }
+      ],
+      "sourceChecksums": {
+        "apk-tools-v3.0.11.tar.gz": "2da8d8057f88363665732ec8091bb76fc4d6f032a1b9d8931e9c9cb18ea447da5ae9be88dfc2be1654639c897b3d5578d4eabdcf4e26baf72f3146798786b99b",
+        "repo-hash-sha1.patch": "6f6442d73d994964d78f06433a611902cbb066a457f3532544278b1422aa0aa276ccec1f2438ea7e93a8a048d3fdbf72ccd9a79d210f44870fda467bc43cb9fd"
+      },
+      "recipeFiles": [
+        { "name": "APKBUILD", "gitBlob": "49dd0107064b3a68c01f425a54f304aaec75e172", "bytes": 3964, "mode": "100644" },
+        {
+          "name": "repo-hash-sha1.patch",
+          "gitBlob": "33ad944259835f90e0f7dd6b28f78f0f2daa1c89",
+          "bytes": 1245,
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "origin": "apk-tools",
       "version": "3.0.9",
       "aportsCommit": "13685e8f2cf1c103cbba2fb9efcfcf19f4918df0",
       "remote": [
@@ -321,12 +402,7 @@
         "repo-hash-sha1.patch": "6f6442d73d994964d78f06433a611902cbb066a457f3532544278b1422aa0aa276ccec1f2438ea7e93a8a048d3fdbf72ccd9a79d210f44870fda467bc43cb9fd"
       },
       "recipeFiles": [
-        {
-          "name": "APKBUILD",
-          "gitBlob": "72465aaf6f71888d9ce866e1906e1b46838a044c",
-          "bytes": 3962,
-          "mode": "100644"
-        },
+        { "name": "APKBUILD", "gitBlob": "72465aaf6f71888d9ce866e1906e1b46838a044c", "bytes": 3962, "mode": "100644" },
         {
           "name": "repo-hash-sha1.patch",
           "gitBlob": "33ad944259835f90e0f7dd6b28f78f0f2daa1c89",
@@ -340,7 +416,9 @@
     {
       "origin": "busybox",
       "version": "1.37.0",
-      "aportsCommit": "c3ef5d10e6ef6528852c51f0564963e2f8c1be19",
+      "packageVersion": "1.37.0-r32",
+      "aportsCommit": "b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
+      "recipeTree": "7e5863cac7d577474e65128eb0220c7a073d1be0",
       "remote": [
         {
           "name": "busybox-1.37.0.tar.bz2",
@@ -422,7 +500,8 @@
         "watchdog.initd": "53d19009e571dcd3920890c88da815709bfadfffc6946e2dec347d80291622475381a61e9b5cccc15f69f15c0778c192c0112a9f70f379205490b1924ad44a20",
         "mdev.initd": "6ce0b2a8fe69cc7ea657c5b9076aba51c8f0beeaafa4a887d8673bcc9f9cf8ee40f4b07d2d901ec7a1a1e4f29c150c496559559e803595d0bd487dec56b530a2",
         "dnsd.initd": "8af4a5652c418274c3f9ea2698d5026ebea78cd6cbd78e7779125d039aa5807fe92a44e70062b53fe6b830c3fe479f0e6d6ee4a61f37cf4814e895cf1b6ea215",
-        "httpd.initd": "b8ffad8394dee7c2613a047cc34d6b7d650b576c6c9c8427c1ecf9148ca57e4cb3ea9fbc13525f104dde8e30bc78fe3ad4747d534b55750f5c76e8f98368cd33",
+        "httpd.confd": "814f7fd5bae85881f28c928c68d508abea863689c12b9a003ccd4b7e9994f0bea7744ae3bf84b5932e6d8bc8e9ad1325a56a484ce80e2ac451faf79a960228e1",
+        "httpd.initd": "e1f7a53923858ff4ce0c2ef2cee7b2f48362c03cc4afb99f546d002ff92509c8dc61cb38a1a307394fdb8f4263ace6e0dc6d2a2acf11860301965d0c5f1b3b0d",
         "inetd.initd": "7b286eaba66a4c86366eec38cd94d8547a15bff72923456edf8c683d4e02bf55d85628adbdb7c1c44f3b16b545ea0ca238afa14a73fc1ade0c33ed7e9fcf2b49",
         "udhcpd.initd": "4a8d1e924284fca730a262fedc3cb76b4f4689a6c650b0c5544b65eeab6cfd9e8eb91f448d9ebbba6efbb056695428c1b26e5eaeb7233bae090676d1789954cc"
       },
@@ -691,12 +770,7 @@
           "bytes": 998,
           "mode": "100644"
         },
-        {
-          "name": "APKBUILD",
-          "gitBlob": "8b0ce27e089dcabb2b16b78c556ecc65a7c292cb",
-          "bytes": 24569,
-          "mode": "100644"
-        },
+        { "name": "APKBUILD", "gitBlob": "0f698ef26e439fe6b3802f8c81e5e1730f281485", "bytes": 24763, "mode": "100644" },
         {
           "name": "acpid-poweroff.sh",
           "gitBlob": "7836c5a609795cfd99e7181416be5cf5c7f6b6fc",
@@ -715,12 +789,7 @@
           "bytes": 140,
           "mode": "100644"
         },
-        {
-          "name": "bbsuid.c",
-          "gitBlob": "24d0d7d3e3abe077b4cdc0615df066f7ca3b6462",
-          "bytes": 2182,
-          "mode": "100644"
-        },
+        { "name": "bbsuid.c", "gitBlob": "24d0d7d3e3abe077b4cdc0615df066f7ca3b6462", "bytes": 2182, "mode": "100644" },
         {
           "name": "busybox-extras.post-install",
           "gitBlob": "dc663a554fd7a8fc1a3c1e15477fae249a399dee",
@@ -763,40 +832,31 @@
           "bytes": 37893,
           "mode": "100644"
         },
-        {
-          "name": "crond.confd",
-          "gitBlob": "542af1ed1d75d417aafbe2b14741ef2ce0b3d645",
-          "bytes": 54,
-          "mode": "100644"
-        },
+        { "name": "crond.confd", "gitBlob": "542af1ed1d75d417aafbe2b14741ef2ce0b3d645", "bytes": 54, "mode": "100644" },
         {
           "name": "crond.initd",
           "gitBlob": "992037210b694e3dd6a849fc2b97fd6351b4c61c",
           "bytes": 204,
           "mode": "100644"
         },
-        {
-          "name": "dad.if-up",
-          "gitBlob": "7903822c8fd25941ea82c12b30ec7a90bf5b710b",
-          "bytes": 285,
-          "mode": "100644"
-        },
+        { "name": "dad.if-up", "gitBlob": "7903822c8fd25941ea82c12b30ec7a90bf5b710b", "bytes": 285, "mode": "100644" },
         {
           "name": "default.script",
           "gitBlob": "9395587148be2bf89e0fc29cd882de485d7c6531",
           "bytes": 4010,
           "mode": "100644"
         },
+        { "name": "dnsd.initd", "gitBlob": "42e4a34c13a96091c62ea81f6124125a08bddfb1", "bytes": 198, "mode": "100644" },
         {
-          "name": "dnsd.initd",
-          "gitBlob": "42e4a34c13a96091c62ea81f6124125a08bddfb1",
-          "bytes": 198,
+          "name": "httpd.confd",
+          "gitBlob": "bf053264cc2b93a741ccf7393f2878e042ffea6b",
+          "bytes": 347,
           "mode": "100644"
         },
         {
           "name": "httpd.initd",
-          "gitBlob": "bf9573052134f1aa6763fb7cb2c04325c4fb5496",
-          "bytes": 210,
+          "gitBlob": "cfc0d82584bf03870e5efd4c91b29f84f8c4c590",
+          "bytes": 278,
           "mode": "100644"
         },
         {
@@ -805,12 +865,7 @@
           "bytes": 216,
           "mode": "100644"
         },
-        {
-          "name": "klogd.confd",
-          "gitBlob": "100deedaac53882975ef8f037f91abd5ab44b0b2",
-          "bytes": 14,
-          "mode": "100644"
-        },
+        { "name": "klogd.confd", "gitBlob": "100deedaac53882975ef8f037f91abd5ab44b0b2", "bytes": 14, "mode": "100644" },
         {
           "name": "klogd.initd",
           "gitBlob": "274b7d969131d6c6ccc2282d9048d92c8a77a18e",
@@ -829,42 +884,17 @@
           "bytes": 293,
           "mode": "100644"
         },
-        {
-          "name": "mdev.initd",
-          "gitBlob": "630d83777d61314f47cf2ecdf33c02cc54b23551",
-          "bytes": 745,
-          "mode": "100644"
-        },
-        {
-          "name": "ntpd.confd",
-          "gitBlob": "c5b4c1c1d435f7c360bc047dac623e3469912a13",
-          "bytes": 106,
-          "mode": "100644"
-        },
-        {
-          "name": "ntpd.initd",
-          "gitBlob": "17ca150e9e91db826f0080ed507357d307b67d3b",
-          "bytes": 305,
-          "mode": "100644"
-        },
-        {
-          "name": "rdate.confd",
-          "gitBlob": "03eadfdb1fbcba276898135d23b6d2da492038fa",
-          "bytes": 48,
-          "mode": "100644"
-        },
+        { "name": "mdev.initd", "gitBlob": "630d83777d61314f47cf2ecdf33c02cc54b23551", "bytes": 745, "mode": "100644" },
+        { "name": "ntpd.confd", "gitBlob": "c5b4c1c1d435f7c360bc047dac623e3469912a13", "bytes": 106, "mode": "100644" },
+        { "name": "ntpd.initd", "gitBlob": "17ca150e9e91db826f0080ed507357d307b67d3b", "bytes": 305, "mode": "100644" },
+        { "name": "rdate.confd", "gitBlob": "03eadfdb1fbcba276898135d23b6d2da492038fa", "bytes": 48, "mode": "100644" },
         {
           "name": "rdate.initd",
           "gitBlob": "708429f17bb025adc6eba9638f182011f6867d71",
           "bytes": 253,
           "mode": "100644"
         },
-        {
-          "name": "securetty",
-          "gitBlob": "f33a1c15c821d17233d2813606d69b6f3b523fa7",
-          "bytes": 156,
-          "mode": "100644"
-        },
+        { "name": "securetty", "gitBlob": "f33a1c15c821d17233d2813606d69b6f3b523fa7", "bytes": 156, "mode": "100644" },
         {
           "name": "ssl_client.c",
           "gitBlob": "45c62a5c80b64f3ef212d76d7cdd11a14b3013b1",
@@ -907,9 +937,519 @@
           "bytes": 315,
           "mode": "100644"
         }
+      ]
+    },
+    {
+      "origin": "busybox",
+      "version": "1.38.0",
+      "packageVersion": "1.38.0-r9",
+      "aportsCommit": "670c4c332e98ff2e88db95867c088c82161d1cf5",
+      "recipeTree": "936092540cd90451f4f987d07091c767733979c0",
+      "remote": [
+        {
+          "name": "busybox-1.38.0.tar.bz2",
+          "url": "https://busybox.net/downloads/busybox-1.38.0.tar.bz2",
+          "sha512": "ba3866f0a9ceabafe8c4d43afaf031bc5554742903b3d08e59a8592351dc09c6e091bb0cd2852b3ed1e79e841de871bac4dc48d9bb1cef9309c3f8495aba0d00",
+          "downloadUrl": "https://distfiles.alpinelinux.org/distfiles/v3.25/busybox-1.38.0.tar.bz2"
+        }
       ],
-      "packageVersion": "1.37.0-r31",
-      "recipeTree": "873d57bf7455f5634d3ddf2731ab13062986771d"
+      "sourceChecksums": {
+        "busybox-1.38.0.tar.bz2": "ba3866f0a9ceabafe8c4d43afaf031bc5554742903b3d08e59a8592351dc09c6e091bb0cd2852b3ed1e79e841de871bac4dc48d9bb1cef9309c3f8495aba0d00",
+        "0001-ash-exec-busybox.static.patch": "3e56f8854b64a32621757492b3c8170ba33b07084f4bbfed2c0921fd474d87925899a5781366a97a289e71ef393458f5c033055d5ff503ac236f958662463de5",
+        "0002-awk-fix-handling-of-literal-backslashes-in-replaceme.patch": "f33ebf9cc7c002bcac9679a1525baad77eff5ba8e7a6ea9e25818de10285ca3fffd268a4f9ae797a016260acd0bf1f79b1d0d38c42ff2c133411ae3ccb9b257e",
+        "0003-blkdiscard-ship-link-to-sbin-instead-of-usr-bin.patch": "d837429bd3058fe2d3b09be845787154ccef8f8ffb1347ff338e8a73d5b17dcc5e4d5550fa23a6deb31ae798613a3064f955b84bceec58b1bb9c9f2434f28df6",
+        "0004-hexdump-fix-regression-with-n4-e-u.patch": "b0d99e46b350287bb2ca2c8ac0b0cb5e1d7b8070ab67932da3fde32c1219808e599dfe2acf7eee235f1f8fe5d371d66769fb182fdd37b165d889f8c6aa60d796",
+        "0005-init-add-support-for-separate-reboot-action.patch": "b23f11208704a9f3535cbee1df7a18d59f1c15fc941a2e4dbbb477bf8123bd02dbb4ca21c3688c3d0eb2cfc6bc9fd509b5035f8c6aa90a8af164ffa7139e99cf",
+        "0006-mount-fix-parsing-proc-mounts-with-long-lines.patch": "c4e96396e8874899bd301305169902d6f28b9f40623526e048c2c55374a565c500f420e41967263b6501ee479e2b21492e1c89f1c2bab53db85d8412604e0cbd",
+        "0007-tar-fix-TOCTOU-symlink-race-condition.patch": "35fc444eeed26c3a70c1abbe3b8a7ba0c7f737a5460245314c0be268f0dfcf21bc81fd083ce3bf854f04ee83836279bb53f516214243448224298f18a67a6241",
+        "0008-tunctl-fix-segfault-on-ioctl-failure.patch": "b23decc42b67941fb4166f29f28eff6e7a9837e42d3486f575216a55c4782b4209286e3dfadae7ea7a69ec690dcb9ce5dda59691a0e7d4fd71fcf514b6f44f1a",
+        "0009-wget-add-header-Accept.patch": "4a6a0b065e65210dae1214bf9311efcf4aa0174a7fb28cb0a746aadefd06d52a5e1defb0e2cecc22ea4a5989a5f9cf42baa9cab9f56a000bea67effa771429ed",
+        "0010-adduser-default-to-sbin-nologin-as-shell-for-system-.patch": "785d231f28cc476116d633b52dfd49f66ccd0c50fff28e4baaf0fad202504341563f201f33b58c0d55d8394e0ae7c02cb76e92b797815e88b72d18b0b9773611",
+        "0011-ash-add-built-in-BB_ASH_VERSION-variable.patch": "1f3a18b5fa772b011990a280c023be3b8de67c712424488daaa2ef45f64d2dc61d17b2de8de33263dd118bf018aae4823750375927aa2aa24a758bd8a2a33178",
+        "0012-Avoid-redefined-warnings-when-buiding-with-utmps.patch": "e285112252dd6b7e20fa324490c989b186fff38731375aff8bcf4b45daca3f4c60bc66c2600b7381df1c3c45036290698bb0ed708eca07e1d792fb676f307f95",
+        "0013-libbb-sockaddr2str-ensure-only-printable-characters-.patch": "a3a6b77e5ee76183cae230d3e9b6abc0e23d11b7967f0b4b8146c09e76ae8ef1986abf6dd07bd1050f67b67e08534623589ae25a942255c6b9eeb390ff8829f2",
+        "0014-modinfo-add-k-option-for-kernel-version.patch": "d39f55e0b629fa0ef5668d4ba8f1758fd9fb3fec4137102f0e72f4dc69daf30c352ab5751689f478277a4c8704b98b6ed9a9615df187124e945171a6071b8d31",
+        "0015-nologin-Install-applet-to-sbin-instead-of-usr-sbin.patch": "b50ae37eba3fe06368fae49a053796156a4e8f1ecc775bf3328d8105fca1ba2ae10246146ce92b44df845b4250660aca3e613177dda8330b7b6621a2a8017362",
+        "0016-pgrep-add-support-for-matching-against-UID-and-RUID.patch": "b434b370937768c08c723fe025269f17eecc84780d931718ec43c1064c9068fb99b453062a4532e573f4869db98dcc0a9902580148d3901e3ef629a779cae68f",
+        "0017-properly-fix-wget-https-support.patch": "697ece602ed3252a50c7185ed2432059fd1cd777cd280e8b3026ea2f25c303e6833cce1e7db0f075227aeddbc99223b1fa9aab61fb35e0ece44290a397b16553",
+        "0018-fsck-resolve-LABEL-.-UUID-.-spec-to-device.patch": "4209527e55975eeadde8328ccb5b0d131e4ae058db375aaaa7614308edc0995561ef3115550ea8b39a7b334de557d5efc811aa0decd80893fe22c71290b1fea0",
+        "0019-nslookup-sanitize-all-printed-strings-with-printable.patch": "c22f3c8fafdae6bb84e896122cb5ad2c066fe47bcbaf739588467f274b68ba7a4969d1dab76f24fac6e2be2448758847a8fcf8d84ef07f318a2f264e560d6a46",
+        "0020-app-location-for-cpio-vi-and-lspci.patch": "a3813834ab36d080ca4de1bb1f8a59f53951f0cfdcf68684d8eb1b73f6de353170d804207e96d1fc1a8694447ac6a27672baf22132ee0f65485f14b238346040",
+        "0021-udhcpc-set-default-discover-retries-to-5.patch": "07ca83a30987dfd2d9975453ffd7db1fbf7df676fbc77bd2d827f206c2d1502b41e0e4a9bc603213a7f4a9942bfddf09015ac9889499c24db2ea63e86df7fb2f",
+        "0022-ping-make-ping-work-without-root-privileges.patch": "97c8a257d4788399f709a18e7c824f3fd95b8f389b42a91bc757b098264865f91b83639d79444f4d7679cdd5ac58e9f70f7b1bedb8d5934d092ee7fd114664de",
+        "0023-fbsplash-support-console-switching.patch": "6d8e3c061e6f276cb1054a673c1634ecbeecd5c40a692b39452a8351fdf21e04a07f42c365b8aec44a16cd7d47993c20c6410631f16f014b3cc0dc50d02eed80",
+        "0024-fbsplash-support-image-and-bar-alignment-and-positio.patch": "cee1fd91286b610a2340dc6cb780b4d4868b8c65e28c7447b0881bebd50453b06595c73020b09a9658dc1c1dec13f3b2234f1f3d2e393326b8dbc369eb838955",
+        "0025-depmod-support-generating-kmod-binary-index-files.patch": "618de33cbc2931e302c9edc6e2b2ea619869e3d4928e4a0c1055d58b6143522f77f61e42ab54870191c9b27abe971d5c69dd8636995237196ab0efbe8f599792",
+        "0026-Add-flag-for-not-following-symlinks-when-recursing.patch": "14461300e96d4dae6e84d35b95bf8a579c6226de55d724103b9a4b2d844bb187b65920af8c81297a4af442eb6c718ec3e97b8640df1aded9ccb6e5bfa88a0fb8",
+        "0027-udhcpc-Don-t-background-if-n-is-given.patch": "66493b2b13864879fe74fa717085e50d36d691ac1ef84a6c2f2d77604ec40e420a850ce3bb145b16dcfd7a7a7c81f2ed3eb9534986edf52abe1b6af152ecf940",
+        "0028-tests-fix-tarball-creation.patch": "00f9ac92ea49ca23b817100234d299bc307e28425292063bf2501fd53f7d67b3c0b441a6f4320a4bda8620cb7c978d67f5f65fc8b9d4fb9cbcdbba640e9f4ac4",
+        "0029-tests-musl-doesn-t-seem-to-recognize-UTC0-as-a-timez.patch": "2265f53109de032cd3e14f15394169a0545e1f22a0e2e6213a4dd1a91f122feb74e0aa887bdaf3347ede5d5c427c85f3f11a6f9efc2a8403d97f291d041b1762",
+        "0030-Hackfix-to-disable-HW-acceleration-for-MD5-SHA1-on-x.patch": "33f560f8d7bff95b9d1c4db6fb61d786269bc884e6ced2ee740c1ce783d66666a6f61cc7dcba9b7373b17e882a8921c8a0a0eff528d2eb3a5d1170626c05846e",
+        "0031-umount-Implement-O-option-to-unmount-by-mount-option.patch": "cc97840ca1b3f04c253ae9dde543f703841cf982570565f3c2d0ea47346531d99993f6508d0bf1c3f54a60b3730226af77a2142fb47b5ea01c180a13b19afa68",
+        "0032-find-fix-xdev-depth-and-delete.patch": "6d5ad2dad11382cba30e53bfe1be64407e3d7056a49b0ca9ed73117b9de21112753f88600ea93977fbf8b32a22983590e614b566f43a2cacc27fd41e3fb77fa7",
+        "0033-awk.c-fix-CVE-2023-42366-bug-15874.patch": "076171546f488e59c069ea49512d2851d3401cb9af624139b62432d4218e1ed5fc6d9dbbab6c3273a79965ee8bf09afd5deba1444fda6bd34875596aeedd5150",
+        "0034-awk-Mark-test-for-handling-of-start-of-word-pattern-.patch": "788d17e524d95c9f52cc67a3357d457f196cd3a9bf24a45f16a5e1ac9931c878d300aa65d35bf0751367f7540a17e4ced73e9adc683924783e998c0788f4daa6",
+        "0035-syslogd-fix-wrong-OPT_locallog-flag-detection.patch": "bb97a718e4882a6c87a32b63feab352e443c43b958c9f996b1df4e37f71177d5ef9651e096eb4456d395f48d7b3746d4dfd9a8a472d6edc3c6e0c21ac6dd932a",
+        "0036-Fix-CVE-2024-58251-sanitize-process-names-when-calli.patch": "871f38ad67c6a98237687bc8c8f3b2eacafa1e8d8483c9fda9ebe1c0ca33941881c3b991ef7ddfb5c787ea71cea76ee9f978f78109e4f5d6df95c730d5767c20",
+        "0037-Skip-additional-hexdump-test-on-big-endian-systems.patch": "567bf9e57f7c4cc5731d50af7726501f27afe9b56dc3a2793b694e831cc2ebe964dc3b7986dfc1e8bcc6746f6f3adac7f7078a17783a9af80fb27164182eecb9",
+        "0038-ash-clear-bb_got_signal-for-non-interactive-shell.patch": "91d3575ea87ff93de50c79268753136780b1796b5c6dabc61bfec292f50621a4013513d66ca92390d3205e39f4cacdea8a713ce64168f0bae19559b6bf5e0cda",
+        "0039-Install-lsblk-to-bin-instead-of-usr-bin.patch": "46bcad2d297847cf3c2be3f49b85502bb643fa1aebe4eefd064b2f077da8b990e7a136b8af8a73e8a694fc2e0945849c7fdeb60b76d1b3325a286775a29a355c",
+        "0040-ash-fix-out-of-bounds-read-in-ifsbreakup.patch": "c06c83698e54a62ba9bc4ecedfaf9a7bf4794d870d2c9d5e649e4b190b69bfc8e25fdb35deb2ecd376d8d74b9e62ec3ee8ea9817d8faaeb93c02b6cb7c9643bf",
+        "0041-less-Support-the-T-option.patch": "7aaefe3b78756a130d9efdc4c6045655e73f047e9b5c31726ca6c34b783df03294e81302a82a715ae3b32ad6bea07d22db47f9e1218b91f14ea7271af4103844",
+        "0042-modprobe-Check-for-ELF-header-to-determine-if-module.patch": "e00589e1de81af7a64c5716a376b14cbb4a693128aedb04995a01ea07dfdfaa941f201747f897bc91c4786e799418f7bf1c1014e2af70f46bab07eb24c4b9e9a",
+        "acpid.logrotate": "aa93095e20de88730f526c6f463cef711b290b9582cdbd8c1ba2bd290019150cbeaa7007c2e15f0362d5b9315dd63f60511878f0ea05e893f4fdfb4a54af3fb1",
+        "busyboxconfig": "d84416b9f78c82f389ff0e810187083b11a632b081265fa63eda264296c90b87e77d5b6f2b3344bb37e67e690b5fcbcf28e119cd637b5a58cc9c77e48ffb145a",
+        "busyboxconfig-extras": "33dbba1a23ae4f15a1c778f7cdbe2edb1d8ac39d6617ce4d2421237fe87ec2facba7ad45716ffb6ebaf12c99bd6ee216d2ea1be101aa7a973a92dd140baecfa6",
+        "bbsuid.c": "0becc2186d6c32fb0c401cf7bc0e46268b38ce8892db33be1daf40273024c1c02d518283f44086a313a2ccef34230a1d945ec148cc173f26e6aa9d88a7426e54",
+        "dad.if-up": "afc27da5f95bec3e3ccb5b1fcb5bd80a8317d8753e6c70cc0750d0875313e44bf2e487472c8499d7bbe5afba3e583c75548ccdcff4dcadc94bb791f53fb77ba3",
+        "ssl_client.c": "1c7c78afb274d1316725b22585452efd7de9a80ad326f099f25e34d0877c5d81ced579e2dc795314221e316f58071374f61ee22c6ffd34072266525f65d3614c",
+        "default.script": "6a34185447d48537317379181abc703f47f93f6a5399d8dcb33fcb0d9247c8659ef739b011ec9e16052505d9a5e4950d557d7f5a8236f5744be0b206390e9a10",
+        "udhcpc.conf": "5f9ff70f99a970e88460c0de81a6637d8a82252fba6715e259833f16ed8cbfc3440972b1fa454eb77dbbcd1e244774c96b4eef96f71a2b67a9039a0dd5e6fc1e",
+        "securetty": "38d6ce0dfff65ce7ec644f5d7aca70de943f4d5fb8820c772f5d945926b678de280f19831d3f3d0dc0dcda16812841748b57eaa745b784a5e216a59657afbd71",
+        "acpid-poweroff.sh": "95187d7f4f91a1be353d9c5922238da6ff1f688a1a7366678c10163c683ba7fd82b3fecc71e86e04197aa322322e0152a3cf86b4ceca19dd04e9a9c763fede2f",
+        "acpid.initd": "fcb532233fd7ba8cad302d037b88cff00ee8b96b37c90b34fc823479208cf7cdda48818c972ce2c4703b7283fd58e99ba8a724818f884f3b09eaa7e2d6ffad21",
+        "crond.confd": "34c6f3197064bb91619b899b28a201bd4d920b18bded3845440b2cb36dc6f16cabf447c96878349b16e46c30184cbe48bac00a01c5f7cf1be038c0b7136064c5",
+        "crond.initd": "0e8266b1bf1d533de7531f32b27c815db00378df6e9ee98232ba3b9cb4f3e1770db65290d338ac0745aca52dd99c3c128dde3fa81ed110dd02c4a298a2f62b1b",
+        "klogd.confd": "f9bf43b72142bbb4c0665c1268a3d91586ef8a057dfe64c53b6923815d2db1f669b8080a38311ad89cda0b783a8628700fc5414d834a21d8e48515760bb910f7",
+        "klogd.initd": "50b975ac94722e8584249a73b7f36134cb954ad19716b7f3437a6e2cde2a81465ef153b04a0b8e734fc7971320df71cd8c75e669bb4da86233c1991bc516260f",
+        "ntpd.confd": "b0ba67585f39d83320ed6de183d7463a0e163807b9f3dc6f0baa212236056f22aeb2c5399dfdcd54929eb5ae06a15714c2fed133b5888869ed9d9cf589cef843",
+        "ntpd.initd": "49d3b84e7f3fde1fe4f8d38e74fa175c55e6edd1c82e3e41c5ea368abdeea359207c984c644550bc6f96949e09cd4a8da6a473c495287a163a0248a9bb452411",
+        "rdate.confd": "11b2a71c38c87d95cd19307481b5f05d9aa980f1ee8348a90b14d698a78b5d0109974fef782ae6538177bcf8bb9fc9cd6f8e4a368ff6b6266276745f1394c2e0",
+        "rdate.initd": "a95d03564712803fc58c48534f2fbbf23dd8418ffd3a6a06f840e969627892eea518b4fe17f059850665fc056cedf972c26aee52c309805987fb5c59a710bd30",
+        "syslog.confd": "bf8173ee33a5d2b61cbdbc1b070e599a17a21e5433a0d8aa9beef71e4ac831304076af8e7e58dc594cdee61562329793afdc57af91e5496bf5fffb9b734a3d9c",
+        "syslog.initd": "a13a6add6f7fb10a3a2563391b6f8b68161249147e9f50e6d857c5689123f6d974368ce4f13b8d93312fa38d05f604d67c4c976d8a7eef301af50a3a6ad50c23",
+        "loadkmap.confd": "acbba3385fb2c416362eb9176f24146b617a2e394ee0e00b9eff89350f82468a5ab8396f4f52b0aaf03d341ac6150c73182e808fa3f29a2dc71c69271cdfb811",
+        "loadkmap.initd": "d01dcfcf721cd6cd7ec13c53108745f55c9d3427a6d5b394dd047d2327f48fd145c8364deaff24005723b168b5a33b6528abbcd5d1d8d2e61b37de78133ee4d7",
+        "watchdog.confd": "359af0a4a1841dd6557eaf3e71d39f0d7a2687bad6a8fc6ef436eccf72a40f85c6400a3b7880c7f64d8e460b6af8a0ff3dd5ffc3a4b1aa8eb0d8f7eaf99ee3e4",
+        "watchdog.initd": "53d19009e571dcd3920890c88da815709bfadfffc6946e2dec347d80291622475381a61e9b5cccc15f69f15c0778c192c0112a9f70f379205490b1924ad44a20",
+        "mdev.initd": "6ce0b2a8fe69cc7ea657c5b9076aba51c8f0beeaafa4a887d8673bcc9f9cf8ee40f4b07d2d901ec7a1a1e4f29c150c496559559e803595d0bd487dec56b530a2",
+        "dnsd.initd": "8af4a5652c418274c3f9ea2698d5026ebea78cd6cbd78e7779125d039aa5807fe92a44e70062b53fe6b830c3fe479f0e6d6ee4a61f37cf4814e895cf1b6ea215",
+        "httpd.confd": "814f7fd5bae85881f28c928c68d508abea863689c12b9a003ccd4b7e9994f0bea7744ae3bf84b5932e6d8bc8e9ad1325a56a484ce80e2ac451faf79a960228e1",
+        "httpd.initd": "e1f7a53923858ff4ce0c2ef2cee7b2f48362c03cc4afb99f546d002ff92509c8dc61cb38a1a307394fdb8f4263ace6e0dc6d2a2acf11860301965d0c5f1b3b0d",
+        "inetd.initd": "7b286eaba66a4c86366eec38cd94d8547a15bff72923456edf8c683d4e02bf55d85628adbdb7c1c44f3b16b545ea0ca238afa14a73fc1ade0c33ed7e9fcf2b49",
+        "udhcpd.initd": "4a8d1e924284fca730a262fedc3cb76b4f4689a6c650b0c5544b65eeab6cfd9e8eb91f448d9ebbba6efbb056695428c1b26e5eaeb7233bae090676d1789954cc"
+      },
+      "recipeFiles": [
+        {
+          "name": "0001-ash-exec-busybox.static.patch",
+          "gitBlob": "cdbc70b43e92e84b375f739793426c9ff8b37326",
+          "bytes": 731,
+          "mode": "100644"
+        },
+        {
+          "name": "0002-awk-fix-handling-of-literal-backslashes-in-replaceme.patch",
+          "gitBlob": "ebdaa8d2ccfccf53b9d1e11d65e819bf2401a769",
+          "bytes": 2175,
+          "mode": "100644"
+        },
+        {
+          "name": "0003-blkdiscard-ship-link-to-sbin-instead-of-usr-bin.patch",
+          "gitBlob": "63aad2c3b9614b4148fa0ba6f77c5548a3a79be7",
+          "bytes": 1088,
+          "mode": "100644"
+        },
+        {
+          "name": "0004-hexdump-fix-regression-with-n4-e-u.patch",
+          "gitBlob": "07dcebe7a00d8fb51f357d0fcc772ff9e127ec18",
+          "bytes": 907,
+          "mode": "100644"
+        },
+        {
+          "name": "0005-init-add-support-for-separate-reboot-action.patch",
+          "gitBlob": "be332be9a92c2e3abaaf6c19a0101ad10f651b15",
+          "bytes": 7353,
+          "mode": "100644"
+        },
+        {
+          "name": "0006-mount-fix-parsing-proc-mounts-with-long-lines.patch",
+          "gitBlob": "9cf5a83e467f78463adf5d4a9b85cb4cea0b81ba",
+          "bytes": 2086,
+          "mode": "100644"
+        },
+        {
+          "name": "0007-tar-fix-TOCTOU-symlink-race-condition.patch",
+          "gitBlob": "f862f9e0bb7abec897b156dc97a399e0a74f3222",
+          "bytes": 1091,
+          "mode": "100644"
+        },
+        {
+          "name": "0008-tunctl-fix-segfault-on-ioctl-failure.patch",
+          "gitBlob": "33bde846023ef559096a705d192e04fa252ceac8",
+          "bytes": 1375,
+          "mode": "100644"
+        },
+        {
+          "name": "0009-wget-add-header-Accept.patch",
+          "gitBlob": "9da15a67e15655c2f6c47422d92fc58f48e6ebdd",
+          "bytes": 3068,
+          "mode": "100644"
+        },
+        {
+          "name": "0010-adduser-default-to-sbin-nologin-as-shell-for-system-.patch",
+          "gitBlob": "26f30bbcdae345875c904b47eb471fca95405bc0",
+          "bytes": 789,
+          "mode": "100644"
+        },
+        {
+          "name": "0011-ash-add-built-in-BB_ASH_VERSION-variable.patch",
+          "gitBlob": "c9bf36798e6cbdaf9e4634ad4f4f8585d86f955b",
+          "bytes": 3333,
+          "mode": "100644"
+        },
+        {
+          "name": "0012-Avoid-redefined-warnings-when-buiding-with-utmps.patch",
+          "gitBlob": "6a07cb09c5aaab8aaa1f01e193100f1d1de93ac2",
+          "bytes": 3136,
+          "mode": "100644"
+        },
+        {
+          "name": "0013-libbb-sockaddr2str-ensure-only-printable-characters-.patch",
+          "gitBlob": "dafdbd2099a19cc4b787e53392a0ceb55ee7cd30",
+          "bytes": 1313,
+          "mode": "100644"
+        },
+        {
+          "name": "0014-modinfo-add-k-option-for-kernel-version.patch",
+          "gitBlob": "d4a14d5c520bdf3e5cb302ce0b25a80628e32df1",
+          "bytes": 4906,
+          "mode": "100644"
+        },
+        {
+          "name": "0015-nologin-Install-applet-to-sbin-instead-of-usr-sbin.patch",
+          "gitBlob": "e33a2085c3862a9e568b19459772a9d247b0f453",
+          "bytes": 1063,
+          "mode": "100644"
+        },
+        {
+          "name": "0016-pgrep-add-support-for-matching-against-UID-and-RUID.patch",
+          "gitBlob": "4c80fa902a757832547c81f3bd2ac8b9f0ab14ac",
+          "bytes": 4614,
+          "mode": "100644"
+        },
+        {
+          "name": "0017-properly-fix-wget-https-support.patch",
+          "gitBlob": "e153cbb598d7a46d570559867e1da996fc2ad975",
+          "bytes": 2470,
+          "mode": "100644"
+        },
+        {
+          "name": "0018-fsck-resolve-LABEL-.-UUID-.-spec-to-device.patch",
+          "gitBlob": "fdf0f01fe6e49d8903a8c638ee55a2196e094278",
+          "bytes": 1896,
+          "mode": "100644"
+        },
+        {
+          "name": "0019-nslookup-sanitize-all-printed-strings-with-printable.patch",
+          "gitBlob": "47ad7c97aabeb8d55b30738898cb963f8d8b218b",
+          "bytes": 2322,
+          "mode": "100644"
+        },
+        {
+          "name": "0020-app-location-for-cpio-vi-and-lspci.patch",
+          "gitBlob": "aa71ef66658cfbc564e1660aeb5d90e7cb00c5bb",
+          "bytes": 1639,
+          "mode": "100644"
+        },
+        {
+          "name": "0021-udhcpc-set-default-discover-retries-to-5.patch",
+          "gitBlob": "56523487f8f41cdb0cdb3717044b0b436d0cdef8",
+          "bytes": 2374,
+          "mode": "100644"
+        },
+        {
+          "name": "0022-ping-make-ping-work-without-root-privileges.patch",
+          "gitBlob": "a817ea27ea8201a2a6563b5c7eaefc2476ec2e82",
+          "bytes": 6299,
+          "mode": "100644"
+        },
+        {
+          "name": "0023-fbsplash-support-console-switching.patch",
+          "gitBlob": "4fffa3d34ef1e24c215a5abadde0da1b70cd74d8",
+          "bytes": 5465,
+          "mode": "100644"
+        },
+        {
+          "name": "0024-fbsplash-support-image-and-bar-alignment-and-positio.patch",
+          "gitBlob": "701ddb798064f4209a85d14bfb6621f38d91eaba",
+          "bytes": 5654,
+          "mode": "100644"
+        },
+        {
+          "name": "0025-depmod-support-generating-kmod-binary-index-files.patch",
+          "gitBlob": "253585d08b2b13dcc5bc424c28c269e342dcdcb9",
+          "bytes": 13859,
+          "mode": "100644"
+        },
+        {
+          "name": "0026-Add-flag-for-not-following-symlinks-when-recursing.patch",
+          "gitBlob": "91688df533971e227fa5a172efa41eccb359eede",
+          "bytes": 2470,
+          "mode": "100644"
+        },
+        {
+          "name": "0027-udhcpc-Don-t-background-if-n-is-given.patch",
+          "gitBlob": "cb319e76511d9f90275c7c8098018b6b70450533",
+          "bytes": 3487,
+          "mode": "100644"
+        },
+        {
+          "name": "0028-tests-fix-tarball-creation.patch",
+          "gitBlob": "f0c9d7a40257b0dcb04b599e1d8dd66bbaf0c3f4",
+          "bytes": 1011,
+          "mode": "100644"
+        },
+        {
+          "name": "0029-tests-musl-doesn-t-seem-to-recognize-UTC0-as-a-timez.patch",
+          "gitBlob": "9192186f113827ed19527d16a423c73d4f8d4c7b",
+          "bytes": 1258,
+          "mode": "100644"
+        },
+        {
+          "name": "0030-Hackfix-to-disable-HW-acceleration-for-MD5-SHA1-on-x.patch",
+          "gitBlob": "08981e178d1489666369de4f9273e288d2922ca8",
+          "bytes": 1661,
+          "mode": "100644"
+        },
+        {
+          "name": "0031-umount-Implement-O-option-to-unmount-by-mount-option.patch",
+          "gitBlob": "7e21831c17a05d2fe4312acd8802cc97e8ffc400",
+          "bytes": 6560,
+          "mode": "100644"
+        },
+        {
+          "name": "0032-find-fix-xdev-depth-and-delete.patch",
+          "gitBlob": "e0015a9c284362ee15c9a1bf5d07db75f16f905b",
+          "bytes": 8082,
+          "mode": "100644"
+        },
+        {
+          "name": "0033-awk.c-fix-CVE-2023-42366-bug-15874.patch",
+          "gitBlob": "76c2c365684ce2c34c4db5b1d29d30b1ba81c3e5",
+          "bytes": 926,
+          "mode": "100644"
+        },
+        {
+          "name": "0034-awk-Mark-test-for-handling-of-start-of-word-pattern-.patch",
+          "gitBlob": "575714647db39044c22a99acefbca5d03bf84643",
+          "bytes": 1646,
+          "mode": "100644"
+        },
+        {
+          "name": "0035-syslogd-fix-wrong-OPT_locallog-flag-detection.patch",
+          "gitBlob": "ff639172114743ebf352fcbe0c21b719693c37c4",
+          "bytes": 1225,
+          "mode": "100644"
+        },
+        {
+          "name": "0036-Fix-CVE-2024-58251-sanitize-process-names-when-calli.patch",
+          "gitBlob": "95cd39fbac7b3f3afc93c501642878dee512a32c",
+          "bytes": 1642,
+          "mode": "100644"
+        },
+        {
+          "name": "0037-Skip-additional-hexdump-test-on-big-endian-systems.patch",
+          "gitBlob": "de034f18c4d2cd42a650e857f42275d597d9d227",
+          "bytes": 708,
+          "mode": "100644"
+        },
+        {
+          "name": "0038-ash-clear-bb_got_signal-for-non-interactive-shell.patch",
+          "gitBlob": "953203ef5985d19d95e2f61b68a4b2bf48d8eb98",
+          "bytes": 1237,
+          "mode": "100644"
+        },
+        {
+          "name": "0039-Install-lsblk-to-bin-instead-of-usr-bin.patch",
+          "gitBlob": "8302c6f659cdcb19aee613cbde4d9f7f3a4da3e5",
+          "bytes": 1136,
+          "mode": "100644"
+        },
+        {
+          "name": "0040-ash-fix-out-of-bounds-read-in-ifsbreakup.patch",
+          "gitBlob": "758d39d6eaa836eef67bc2ab0ab6a98fc0238dce",
+          "bytes": 5333,
+          "mode": "100644"
+        },
+        {
+          "name": "0041-less-Support-the-T-option.patch",
+          "gitBlob": "d3fe0faca4c8883137bcb781b75545bdb1747db2",
+          "bytes": 1484,
+          "mode": "100644"
+        },
+        {
+          "name": "0042-modprobe-Check-for-ELF-header-to-determine-if-module.patch",
+          "gitBlob": "2b88f2c80a01b2d8620910c044f3da0363e76ee9",
+          "bytes": 4620,
+          "mode": "100644"
+        },
+        { "name": "APKBUILD", "gitBlob": "3f293eaee4a0dd8af2c30242f17fd08c6985d2a1", "bytes": 24336, "mode": "100644" },
+        {
+          "name": "acpid-poweroff.sh",
+          "gitBlob": "7836c5a609795cfd99e7181416be5cf5c7f6b6fc",
+          "bytes": 19,
+          "mode": "100644"
+        },
+        {
+          "name": "acpid.initd",
+          "gitBlob": "ec31833ad7fa3e81591061d9062c4f160f439e68",
+          "bytes": 267,
+          "mode": "100644"
+        },
+        {
+          "name": "acpid.logrotate",
+          "gitBlob": "4cf5fdda97e154c56e55a1d75925fe361a35b2b9",
+          "bytes": 140,
+          "mode": "100644"
+        },
+        { "name": "bbsuid.c", "gitBlob": "24d0d7d3e3abe077b4cdc0615df066f7ca3b6462", "bytes": 2182, "mode": "100644" },
+        {
+          "name": "busybox-extras.post-install",
+          "gitBlob": "dc663a554fd7a8fc1a3c1e15477fae249a399dee",
+          "bytes": 79,
+          "mode": "100644"
+        },
+        {
+          "name": "busybox-extras.pre-deinstall",
+          "gitBlob": "2634c6a31cb022233b8e111d3884e9a768c1f9b9",
+          "bytes": 195,
+          "mode": "100644"
+        },
+        {
+          "name": "busybox.post-install",
+          "gitBlob": "f575396bb1a66c0a4f07c838ee908fc08201cc2d",
+          "bytes": 335,
+          "mode": "100644"
+        },
+        {
+          "name": "busybox.post-upgrade",
+          "gitBlob": "5e3263c7cb6d1b9c32ce2e00a35efc488c922349",
+          "bytes": 1640,
+          "mode": "100644"
+        },
+        {
+          "name": "busybox.trigger",
+          "gitBlob": "4f80847e37adacf84a2ab7f6087fec4656e94647",
+          "bytes": 576,
+          "mode": "100644"
+        },
+        {
+          "name": "busyboxconfig",
+          "gitBlob": "c4cd031f1e12b099f8893c984c0101eb8de7c3b3",
+          "bytes": 32018,
+          "mode": "100644"
+        },
+        {
+          "name": "busyboxconfig-extras",
+          "gitBlob": "210bd8afbf747b6b0b7a826c14769f3851cb6b37",
+          "bytes": 38346,
+          "mode": "100644"
+        },
+        { "name": "crond.confd", "gitBlob": "542af1ed1d75d417aafbe2b14741ef2ce0b3d645", "bytes": 54, "mode": "100644" },
+        {
+          "name": "crond.initd",
+          "gitBlob": "992037210b694e3dd6a849fc2b97fd6351b4c61c",
+          "bytes": 204,
+          "mode": "100644"
+        },
+        { "name": "dad.if-up", "gitBlob": "7903822c8fd25941ea82c12b30ec7a90bf5b710b", "bytes": 285, "mode": "100644" },
+        {
+          "name": "default.script",
+          "gitBlob": "9395587148be2bf89e0fc29cd882de485d7c6531",
+          "bytes": 4010,
+          "mode": "100644"
+        },
+        { "name": "dnsd.initd", "gitBlob": "42e4a34c13a96091c62ea81f6124125a08bddfb1", "bytes": 198, "mode": "100644" },
+        {
+          "name": "httpd.confd",
+          "gitBlob": "bf053264cc2b93a741ccf7393f2878e042ffea6b",
+          "bytes": 347,
+          "mode": "100644"
+        },
+        {
+          "name": "httpd.initd",
+          "gitBlob": "cfc0d82584bf03870e5efd4c91b29f84f8c4c590",
+          "bytes": 278,
+          "mode": "100644"
+        },
+        {
+          "name": "inetd.initd",
+          "gitBlob": "5ef7b395ff9b2b406ea3f081258bbe9b52251d43",
+          "bytes": 216,
+          "mode": "100644"
+        },
+        { "name": "klogd.confd", "gitBlob": "100deedaac53882975ef8f037f91abd5ab44b0b2", "bytes": 14, "mode": "100644" },
+        {
+          "name": "klogd.initd",
+          "gitBlob": "274b7d969131d6c6ccc2282d9048d92c8a77a18e",
+          "bytes": 280,
+          "mode": "100644"
+        },
+        {
+          "name": "loadkmap.confd",
+          "gitBlob": "2bdbc0608c2a843dff2c498854b7095e1c4269dc",
+          "bytes": 111,
+          "mode": "100644"
+        },
+        {
+          "name": "loadkmap.initd",
+          "gitBlob": "8c6746e896230fddd427820a3977d1a592197155",
+          "bytes": 293,
+          "mode": "100644"
+        },
+        { "name": "mdev.initd", "gitBlob": "630d83777d61314f47cf2ecdf33c02cc54b23551", "bytes": 745, "mode": "100644" },
+        { "name": "ntpd.confd", "gitBlob": "c5b4c1c1d435f7c360bc047dac623e3469912a13", "bytes": 106, "mode": "100644" },
+        { "name": "ntpd.initd", "gitBlob": "17ca150e9e91db826f0080ed507357d307b67d3b", "bytes": 305, "mode": "100644" },
+        { "name": "rdate.confd", "gitBlob": "03eadfdb1fbcba276898135d23b6d2da492038fa", "bytes": 48, "mode": "100644" },
+        {
+          "name": "rdate.initd",
+          "gitBlob": "708429f17bb025adc6eba9638f182011f6867d71",
+          "bytes": 253,
+          "mode": "100644"
+        },
+        { "name": "securetty", "gitBlob": "f33a1c15c821d17233d2813606d69b6f3b523fa7", "bytes": 156, "mode": "100644" },
+        {
+          "name": "ssl_client.c",
+          "gitBlob": "45c62a5c80b64f3ef212d76d7cdd11a14b3013b1",
+          "bytes": 3418,
+          "mode": "100644"
+        },
+        {
+          "name": "syslog.confd",
+          "gitBlob": "2f00667118c696126cdc6266f0a98c9dbd19e6ad",
+          "bytes": 18,
+          "mode": "100644"
+        },
+        {
+          "name": "syslog.initd",
+          "gitBlob": "3b20345d7065a89aeca61212f0c9d8f9d5357d59",
+          "bytes": 292,
+          "mode": "100644"
+        },
+        {
+          "name": "udhcpc.conf",
+          "gitBlob": "0407c553ffb5ab4ac52f9a14a4c2bddd1b4365c1",
+          "bytes": 287,
+          "mode": "100644"
+        },
+        {
+          "name": "udhcpd.initd",
+          "gitBlob": "e4dabd5b343f0fc717990a8d9372dec4d6846765",
+          "bytes": 202,
+          "mode": "100644"
+        },
+        {
+          "name": "watchdog.confd",
+          "gitBlob": "5cfd2c2cc40ae9a6d0cd96ac7d993d000b6a8564",
+          "bytes": 40,
+          "mode": "100644"
+        },
+        {
+          "name": "watchdog.initd",
+          "gitBlob": "d87210044a0d1c73908dc06ee34acc6613bb84a3",
+          "bytes": 315,
+          "mode": "100644"
+        }
+      ]
     },
     {
       "origin": "ca-certificates",
@@ -927,12 +1467,7 @@
         "ca-certificates-20261020.tar.bz2": "d28eb01751b1a914ffb5d8cb99e662f0a35a95148c21dcf98de1ab3108b54db9714a99472d07715023867f4f76a21f2a79a2bc1c7e9876ce5167fdd865ad2dd7"
       },
       "recipeFiles": [
-        {
-          "name": "APKBUILD",
-          "gitBlob": "c76805bafbc2a5867c1fe67aa0437573022a36fd",
-          "bytes": 2520,
-          "mode": "100644"
-        },
+        { "name": "APKBUILD", "gitBlob": "c76805bafbc2a5867c1fe67aa0437573022a36fd", "bytes": 2520, "mode": "100644" },
         {
           "name": "ca-certificates.post-deinstall",
           "gitBlob": "10d219f03f526641af8a366db975b010b3c260e1",
@@ -952,13 +1487,15 @@
     {
       "origin": "gcc",
       "version": "15.2.0",
-      "aportsCommit": "423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
+      "packageVersion": "15.2.0-r9",
+      "aportsCommit": "21530a8b7b00b34c648a6b3744d461f32203a885",
+      "recipeTree": "2df8ffdfe1e56ab0b968155c5ed7d39c7b8499aa",
       "remote": [
         {
           "name": "gcc-15.2.0.tar.xz",
           "url": "https://gcc.gnu.org/pub/gcc/releases/gcc-15.2.0/gcc-15.2.0.tar.xz",
           "sha512": "89047a2e07bd9da265b507b516ed3635adb17491c7f4f67cf090f0bd5b3fc7f2ee6e4cc4008beef7ca884b6b71dffe2bb652b21f01a702e17b468cca2d10b2de",
-          "downloadUrl": "https://distfiles.alpinelinux.org/distfiles/v3.24/gcc-15.2.0.tar.xz"
+          "downloadUrl": "https://distfiles.alpinelinux.org/distfiles/v3.25/gcc-15.2.0.tar.xz"
         }
       ],
       "sourceChecksums": {
@@ -1005,6 +1542,7 @@
         "0040-ada-libgnat-use-stub-symbolic-module-name-functions.patch": "d166475e340c91bbb24cf257240aab37129b04f2609e5ce323b530ab83853a4c34c525e0072c15732717f1681db07e6b3b0a4d268720c31f460435ccf4c99b7f",
         "0041-ada-libgnat-recognize-linux-musleabi-and-linux-muslg.patch": "c717764ef52c0226a23cbf434654cdefa6cbf38ec625648575d9143c5513b16d8914c25015db743033b8a46ac5b2c33ab75e1b67076128d67bb1319e5a83dd85",
         "0042-libsanitizer-struct_sock_fprog_sz.patch": "5dd452a80c496a587a8826b04a4917045e4028631606e85cabd8e87e0460642d188a2156c4e0cf37a5d88e66ebd08a08393d48a6065045178c69eaba2edd063e",
+        "0043-libsanitizer-Fix-up-build-against-latest-kernel-head.patch": "aff3b00b6244b361a5936ca37823cfde3aa6824ab1845a9c5c8b69bbd93d4bffc9b581802d1f365dcf834d042688068551fa27a181bcf85fe3aeea92afd306af",
         "0001-tree-object-size.cc-Fix-assert-constant-offset-in-ch.patch": "c3b64b05332bd4dd7fad3fff3cacd4f9de0512943f1548c6f1205fab1a74c83622024f30471805f57d625198cc32f647b32172914528fd5605d0bf61cb0c3ff1",
         "0001-LoongArch-Only-allow-valid-binary-op-when-optimize-c.patch": "e91873055550eba051d9297bec5c6acd27abb9ee6ce8911cdd04b5faf37d77b6b2a7607ec588d2863f13f14b48af9398cb4ac42443d8567bfa5037dc6bd50404"
       },
@@ -1274,14 +1812,13 @@
           "mode": "100644"
         },
         {
-          "name": "APKBUILD",
-          "gitBlob": "56963453e7d741a190e1c3f249810f1e13959835",
-          "bytes": 31920,
+          "name": "0043-libsanitizer-Fix-up-build-against-latest-kernel-head.patch",
+          "gitBlob": "48e98f662d377f42a67d79b7e579c4734df01a66",
+          "bytes": 2443,
           "mode": "100644"
-        }
-      ],
-      "packageVersion": "15.2.0-r5",
-      "recipeTree": "f0d2c5afa42e2527e4456601614f35c63697606d"
+        },
+        { "name": "APKBUILD", "gitBlob": "8e27e6558695d60f8cdcf69076be611f94f50e93", "bytes": 32262, "mode": "100644" }
+      ]
     },
     {
       "origin": "gettext",
@@ -1303,18 +1840,8 @@
         "skip-unicode-16-tests.patch": "54a7b3fcb82bfb2859e58032c31833dde23f2583551f430582a930e39b1b766cda4d339994f0de282b681a40c1965e77a2a1ad031ab3df2877c7c591fa780096"
       },
       "recipeFiles": [
-        {
-          "name": "APKBUILD",
-          "gitBlob": "9073071949d2d9b3204a4231ce8cc55ecfd5e06a",
-          "bytes": 3072,
-          "mode": "100644"
-        },
-        {
-          "name": "cwd.patch",
-          "gitBlob": "cebc626bc9afb7356bb06b722d375f518b392451",
-          "bytes": 361,
-          "mode": "100644"
-        },
+        { "name": "APKBUILD", "gitBlob": "9073071949d2d9b3204a4231ce8cc55ecfd5e06a", "bytes": 3072, "mode": "100644" },
+        { "name": "cwd.patch", "gitBlob": "cebc626bc9afb7356bb06b722d375f518b392451", "bytes": 361, "mode": "100644" },
         {
           "name": "skip-meaningless-pthread-rwlock-test.patch",
           "gitBlob": "abe65cadf2ad6a4f91b76b806a1745804120c7e7",
@@ -1370,12 +1897,7 @@
           "bytes": 896,
           "mode": "100644"
         },
-        {
-          "name": "APKBUILD",
-          "gitBlob": "b729315a72d9060cc69ba9bddec53c0691c05158",
-          "bytes": 6495,
-          "mode": "100644"
-        },
+        { "name": "APKBUILD", "gitBlob": "b729315a72d9060cc69ba9bddec53c0691c05158", "bytes": 6495, "mode": "100644" },
         {
           "name": "CVE-2026-107891.patch",
           "gitBlob": "2abae19db458c2b3e9b45281a6f4867347c7c26f",
@@ -1412,59 +1934,143 @@
           "bytes": 11614,
           "mode": "100644"
         },
-        {
-          "name": "getent.c",
-          "gitBlob": "bcc8b81c10bef1de5af8db7053dac48547c8e14d",
-          "bytes": 11656,
-          "mode": "100644"
-        },
+        { "name": "getent.c", "gitBlob": "bcc8b81c10bef1de5af8db7053dac48547c8e14d", "bytes": 11656, "mode": "100644" },
         {
           "name": "handle-aux-at_base.patch",
           "gitBlob": "7c9f2dc5fc05abaf82f2e7b59704862b325c0aab",
           "bytes": 1214,
           "mode": "100644"
         },
-        {
-          "name": "iconv.c",
-          "gitBlob": "f5d5ce2aa730461df126cdf8bc8b084b4ebb881c",
-          "bytes": 2577,
-          "mode": "100644"
-        },
-        {
-          "name": "ldconfig",
-          "gitBlob": "9a6c05978d1bfae6871fb96a862dfd3e7bb9c326",
-          "bytes": 393,
-          "mode": "100644"
-        }
+        { "name": "iconv.c", "gitBlob": "f5d5ce2aa730461df126cdf8bc8b084b4ebb881c", "bytes": 2577, "mode": "100644" },
+        { "name": "ldconfig", "gitBlob": "9a6c05978d1bfae6871fb96a862dfd3e7bb9c326", "bytes": 393, "mode": "100644" }
       ],
       "packageVersion": "1.2.6-r3",
       "recipeTree": "91ac4452385f6c3e888fba5b4b085e905e58c4af"
     },
     {
-      "origin": "openssl",
-      "version": "3.5.9",
-      "packageVersion": "3.5.9-r0",
-      "aportsCommit": "29b9ec24b1b5b39aeef51fa2a044210e2ec5258e",
-      "recipeTree": "87e71869155271b587885c56de727da159296f96",
+      "origin": "musl",
+      "version": "1.2.6",
+      "packageVersion": "1.2.6-r7",
+      "aportsCommit": "68e3a21a1aa6cc7d2b493f6dcf2e3489d85bccac",
+      "recipeTree": "72a61d1ef06cc6a2489c63c3260f83541edc4bfd",
       "remote": [
         {
-          "name": "openssl-3.5.9.tar.gz",
-          "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz",
-          "sha512": "c4c8136fd2c98d13bb85a57bfb0def25c906f47f1fe97675cd114594944eab957b5b81a3e0f48826e1a0f093afff5e83766b539d49768f6db68310fd678d7de6",
-          "downloadUrl": "https://distfiles.alpinelinux.org/distfiles/v3.24/openssl-3.5.9.tar.gz"
+          "name": "musl-1.2.6.tar.gz",
+          "url": "https://musl.libc.org/releases/musl-1.2.6.tar.gz",
+          "sha512": "1adad96eddb3a2eb0cacb3e363b0046568925fcdd75cf8b0503f2139df1f693d64730779ca0ce8131b7624ab2d37f4247bb1d3393c523de6e30d2b1d7732555c",
+          "downloadUrl": "https://distfiles.alpinelinux.org/distfiles/v3.25/musl-1.2.6.tar.gz"
         }
       ],
       "sourceChecksums": {
-        "openssl-3.5.9.tar.gz": "c4c8136fd2c98d13bb85a57bfb0def25c906f47f1fe97675cd114594944eab957b5b81a3e0f48826e1a0f093afff5e83766b539d49768f6db68310fd678d7de6",
-        "auxv.patch": "b2541075148fd5af4552d34158deb1a325f5adced90626dc03fd126f47323cde949b15b2657523c34b26530b322312a43bd42ada7295b4f2dd1d3b5d11892c62"
+        "musl-1.2.6.tar.gz": "1adad96eddb3a2eb0cacb3e363b0046568925fcdd75cf8b0503f2139df1f693d64730779ca0ce8131b7624ab2d37f4247bb1d3393c523de6e30d2b1d7732555c",
+        "handle-aux-at_base.patch": "a76f79b801497ad994746cf82bb6eaf86f9e1ae646e6819fbae8532a7f4eee53a96ac1d4e789ec8f66aea2a68027b0597f7a579b3369e01258da8accfce41370",
+        "0001-add-stub-for-pthread_mutexattr_setprioceiling.patch": "83ec0f774dbb5d4f4d4b917d149ea0ef609d028d18ae7624e90fedda6e3174c91ade93751bfd376adfa2848155110fc4dd02b6790363b98e5395c4787e8731e8",
+        "0001-fix-toctou-race-in-popen-children-s-closing-of-other.patch": "9ef51d5ac37fb24cdd0a86952d88c9f0dcbb318a71762ac0cee44db8c35b5197fd14d5b61059a476d46da79389f002ba29ab5ab2773c4fe256efb1ea6616b448",
+        "fix-loongarch64-zero-len-extcontext.patch": "6eae45aa82db69bc96386aedf3d1bfe83dfa0a7b4b824326c1c7e1bab31100d635ed0e8930c26a1694697fad59167a42e2b5f3a2ac51b07e36d85f047e268cff",
+        "CVE-2026-6042.patch": "f7849abeab0e4eab992a80464afa07b9c8aae5cee76040523b9dbc0931435f28ea8f5792b8a4a0cd6d608ac2f37e3225e89afcb3171a0a6df44450ed57cee83b",
+        "CVE-2026-40200.patch": "a64ab7688d1a85e560b5687783df482d2467a79a74400da5a1601382847d6b4e6a79b7529a8dc80c46ddda8dc2a812f2261557fc8ee98dc3bdf7322761bd6d9c",
+        "fstatat-null.patch": "f30b0c54150d71ef3250d9683c33447777a1853d61e32f2bff8bb506a11f74c2afab46f17f977de216197f5268dd931c722447e086d6c8967113fab6be18fe75",
+        "adjust-paths.patch": "639bc8d43e063460e0f7316e3e8239453ceaec5ad1d3f72c997c351c32aedffa16026f7e1d8ce692ebc3df96f3b53dee40ed36f8db2231f4843bb1099fbbe949",
+        "CVE-2026-107891.patch": "df73a35b9da531021ad5b1a6aad12b9d8d69de2bed7fc91b1156d9727476ab25c0d3c2341d60488152ee8ccbddb83786e91fff950cdb177b9b04673da98fdc4e",
+        "ldconfig": "29da5e89358103846a42987c2a5ff26ec131e29a6a7a714cd0e2941baf1f1e5cd9b1ee66f488c8e222135031bf2de507d7d05b037ab65c30482147dba63d2e52",
+        "__stack_chk_fail_local.c": "062bb49fa54839010acd4af113e20f7263dde1c8a2ca359b5fb2661ef9ed9d84a0f7c3bc10c25dcfa10bb3c5a4874588dff636ac43d5dbb3d748d75400756d0b",
+        "getconf.c": "0d80f37b34a35e3d14b012257c50862dfeb9d2c81139ea2dfa101d981d093b009b9fa450ba27a708ac59377a48626971dfc58e20a3799084a65777a0c32cbc7d",
+        "getent.c": "48732b0a4eac10446321f285767e1d9a1ae8ff71b934333408f12c7347e3c4640956dacaf7c018134659f68e2431283b900cc89481d8cd7fb1a8dfdccea35811",
+        "iconv.c": "9d42d66fb1facce2b85dad919be5be819ee290bd26ca2db00982b2f8e055a0196290a008711cbe2b18ec9eee8d2270e3b3a4692c5a1b807013baa5c2b70a2bbf"
       },
       "recipeFiles": [
         {
-          "name": "APKBUILD",
-          "gitBlob": "6c7ac59fec9063a925a6ecac2b61d45cbe659f5b",
-          "bytes": 7297,
+          "name": "0001-add-stub-for-pthread_mutexattr_setprioceiling.patch",
+          "gitBlob": "0afb1fbc2e96c3f6a41d02635d64115184b8e614",
+          "bytes": 896,
           "mode": "100644"
         },
+        {
+          "name": "0001-fix-toctou-race-in-popen-children-s-closing-of-other.patch",
+          "gitBlob": "8f62213836c6cfeb6c21bac3fd4323caea231965",
+          "bytes": 2819,
+          "mode": "100644"
+        },
+        { "name": "APKBUILD", "gitBlob": "797dcb613e7adfcb0536edf7c5f84585f8bf0d81", "bytes": 7092, "mode": "100644" },
+        {
+          "name": "CVE-2026-107891.patch",
+          "gitBlob": "2abae19db458c2b3e9b45281a6f4867347c7c26f",
+          "bytes": 5943,
+          "mode": "100644"
+        },
+        {
+          "name": "CVE-2026-40200.patch",
+          "gitBlob": "88298ca471d38b2c8861f817caf394a591fcdc26",
+          "bytes": 5594,
+          "mode": "100644"
+        },
+        {
+          "name": "CVE-2026-6042.patch",
+          "gitBlob": "4c52c0a3211ec70c5010bc6bce0446c183914380",
+          "bytes": 7506,
+          "mode": "100644"
+        },
+        {
+          "name": "__stack_chk_fail_local.c",
+          "gitBlob": "2b403a6e046fb288af4b3d16eda76980a599aea4",
+          "bytes": 133,
+          "mode": "100644"
+        },
+        {
+          "name": "adjust-paths.patch",
+          "gitBlob": "45668d5988a928637e59a7cf875bb0a8b1b1d630",
+          "bytes": 1578,
+          "mode": "100644"
+        },
+        {
+          "name": "fix-loongarch64-zero-len-extcontext.patch",
+          "gitBlob": "7955bddd4db379bdf668d80666a141cbf175c986",
+          "bytes": 738,
+          "mode": "100644"
+        },
+        {
+          "name": "fstatat-null.patch",
+          "gitBlob": "ec2dc1f4bf708a987246e7384493c89e085046d1",
+          "bytes": 451,
+          "mode": "100644"
+        },
+        {
+          "name": "getconf.c",
+          "gitBlob": "c4235242b0ef70bb7a99cb210a134d19c15dc0b9",
+          "bytes": 11614,
+          "mode": "100644"
+        },
+        { "name": "getent.c", "gitBlob": "ae9a884b989558a9aae1bc04f24f726c4d7bf4c4", "bytes": 12947, "mode": "100644" },
+        {
+          "name": "handle-aux-at_base.patch",
+          "gitBlob": "7c9f2dc5fc05abaf82f2e7b59704862b325c0aab",
+          "bytes": 1214,
+          "mode": "100644"
+        },
+        { "name": "iconv.c", "gitBlob": "f5d5ce2aa730461df126cdf8bc8b084b4ebb881c", "bytes": 2577, "mode": "100644" },
+        { "name": "ldconfig", "gitBlob": "9a6c05978d1bfae6871fb96a862dfd3e7bb9c326", "bytes": 393, "mode": "100644" }
+      ]
+    },
+    {
+      "origin": "openssl",
+      "version": "3.5.10",
+      "packageVersion": "3.5.10-r0",
+      "aportsCommit": "50ad5d792191f346db948d0ca6614c561e3d3b4b",
+      "recipeTree": "872b11c5d00dfdf23c58d62ebd0f1f9e49de5010",
+      "remote": [
+        {
+          "name": "openssl-3.5.10.tar.gz",
+          "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
+          "sha512": "49493c3a39e46275140dba404d6f0130a5c9a55523284ac2982954fb4797eeb04ae5bccd01efc86f97444cff2416b3a1f684a664be8d7ca098455d9a741987dd",
+          "downloadUrl": "https://distfiles.alpinelinux.org/distfiles/v3.25/openssl-3.5.10.tar.gz"
+        }
+      ],
+      "sourceChecksums": {
+        "openssl-3.5.10.tar.gz": "49493c3a39e46275140dba404d6f0130a5c9a55523284ac2982954fb4797eeb04ae5bccd01efc86f97444cff2416b3a1f684a664be8d7ca098455d9a741987dd",
+        "auxv.patch": "b2541075148fd5af4552d34158deb1a325f5adced90626dc03fd126f47323cde949b15b2657523c34b26530b322312a43bd42ada7295b4f2dd1d3b5d11892c62"
+      },
+      "recipeFiles": [
+        { "name": "APKBUILD", "gitBlob": "4c399bbf9d8400b6cd0c74f5d658be46dfd1a347", "bytes": 7746, "mode": "100644" },
         {
           "name": "auxv.patch",
           "gitBlob": "7803ef811cc802650a1a3b3808899fb8202c7b34",
@@ -1477,6 +2083,27 @@
           "bytes": 231,
           "mode": "100644"
         }
+      ]
+    },
+    {
+      "origin": "pax-utils",
+      "version": "1.3.11",
+      "packageVersion": "1.3.11-r0",
+      "aportsCommit": "b52be3442ea62ff9338745ccac4792fd4c57ab46",
+      "recipeTree": "468f28d3b779c51f27e3f518820f7e8e84d5fdb9",
+      "remote": [
+        {
+          "name": "pax-utils-1.3.11.tar.xz",
+          "url": "https://distfiles.gentoo.org/pub/proj/toolchain/pax-utils/pax-utils-1.3.11.tar.xz",
+          "sha512": "c4c437c89735bacb7a81581eb73b04507c12b62bcf4c3508fe8a5b31ef78718b79028788bfedd3426d36285fe9fa7a94555c590a21b5eb65b1187e33c7384754",
+          "downloadUrl": "https://distfiles.alpinelinux.org/distfiles/v3.25/pax-utils-1.3.11.tar.xz"
+        }
+      ],
+      "sourceChecksums": {
+        "pax-utils-1.3.11.tar.xz": "c4c437c89735bacb7a81581eb73b04507c12b62bcf4c3508fe8a5b31ef78718b79028788bfedd3426d36285fe9fa7a94555c590a21b5eb65b1187e33c7384754"
+      },
+      "recipeFiles": [
+        { "name": "APKBUILD", "gitBlob": "c06e49c648056caf964a15fdd4a1d3bbbdb3480f", "bytes": 1571, "mode": "100644" }
       ]
     },
     {
@@ -1495,12 +2122,7 @@
         "pax-utils-1.3.9.tar.xz": "96caf7f2087bedc7949db828d966835f7d691e29ef8177dee00605c10d433d4c5b5770a3d7f2e25e3c0218f5b9a6c6967669a3dea18cf138d6f0111d2bb5288b"
       },
       "recipeFiles": [
-        {
-          "name": "APKBUILD",
-          "gitBlob": "5834ca11b5e341ffd4940624e7be1e9e6822ace7",
-          "bytes": 1568,
-          "mode": "100644"
-        }
+        { "name": "APKBUILD", "gitBlob": "5834ca11b5e341ffd4940624e7be1e9e6822ace7", "bytes": 1568, "mode": "100644" }
       ],
       "packageVersion": "1.3.9-r1",
       "recipeTree": "31c18cc6a9bc15bde7224e984c0173bde716e692"
@@ -1523,12 +2145,7 @@
         "pcre2-10.49.tar.bz2": "eb8351788a479cb24bcc263243d6a00d28cc7285f26901d7f6001826aba7f7171a5bb3e7c944725432df6f303c10a794fd3a398429483bf4c1104df3de159687"
       },
       "recipeFiles": [
-        {
-          "name": "APKBUILD",
-          "gitBlob": "a6fc029f2fe909470eebfa97a1efe9969b0d4f84",
-          "bytes": 1871,
-          "mode": "100644"
-        }
+        { "name": "APKBUILD", "gitBlob": "a6fc029f2fe909470eebfa97a1efe9969b0d4f84", "bytes": 1871, "mode": "100644" }
       ]
     },
     {
@@ -1577,12 +2194,7 @@
           "bytes": 699,
           "mode": "100644"
         },
-        {
-          "name": "APKBUILD",
-          "gitBlob": "3daed9164e4666c8965003281396e6843b7f2187",
-          "bytes": 2933,
-          "mode": "100644"
-        }
+        { "name": "APKBUILD", "gitBlob": "3daed9164e4666c8965003281396e6843b7f2187", "bytes": 2933, "mode": "100644" }
       ]
     },
     {
@@ -1604,12 +2216,7 @@
         "CVE-2026-85091.patch": "878888308a51296470f05eca59a79212314d4c9a26c19bbf70c1cb1b8d25eb42e0cce5a001acbe287268aa215c854cb5a9990ff62b7aefa9de221803d172957e"
       },
       "recipeFiles": [
-        {
-          "name": "APKBUILD",
-          "gitBlob": "b920acf55a1aa727b97cec465152f1c42cf6bdad",
-          "bytes": 1134,
-          "mode": "100644"
-        },
+        { "name": "APKBUILD", "gitBlob": "b920acf55a1aa727b97cec465152f1c42cf6bdad", "bytes": 1134, "mode": "100644" },
         {
           "name": "CVE-2026-85091.patch",
           "gitBlob": "49f6b63108c2345f2a473705331cf901e367d585",
@@ -1617,24 +2224,45 @@
           "mode": "100644"
         }
       ]
+    },
+    {
+      "origin": "zlib",
+      "version": "1.4",
+      "packageVersion": "1.4-r0",
+      "aportsCommit": "b2950bb0ed4be3c96c018350a4d1848316bf211c",
+      "recipeTree": "54be36d7f2a8ca5405608e01758c835e33e605da",
+      "remote": [
+        {
+          "name": "zlib-1.4.tar.gz",
+          "url": "https://zlib.net/fossils/zlib-1.4.tar.gz",
+          "sha512": "13f02285da85956ff722d814695b96807aff7a511ebf4b6d98cf708c353920666093cc18b6653cd7992c8e75c103f7b4baf2de3a105c2db9dcd62bab2c940859",
+          "downloadUrl": "https://distfiles.alpinelinux.org/distfiles/v3.25/zlib-1.4.tar.gz"
+        }
+      ],
+      "sourceChecksums": {
+        "zlib-1.4.tar.gz": "13f02285da85956ff722d814695b96807aff7a511ebf4b6d98cf708c353920666093cc18b6653cd7992c8e75c103f7b4baf2de3a105c2db9dcd62bab2c940859"
+      },
+      "recipeFiles": [
+        { "name": "APKBUILD", "gitBlob": "0a564069962027b16ec48ec2efd4747623be2642", "bytes": 989, "mode": "100644" }
+      ]
     }
   ],
   "upstream": [
     {
       "name": "node",
-      "version": "24.22.3",
-      "file": "node-v24.22.3.tar.xz",
-      "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3.tar.xz",
-      "sha256": "48ca3aa8a9b02133356922ef4fc80200e00598c80a4ef446f7c39a459222593d",
-      "bytes": 56764640
+      "version": "24.23.0",
+      "file": "node-v24.23.0.tar.xz",
+      "url": "https://nodejs.org/dist/v24.23.0/node-v24.23.0.tar.xz",
+      "sha256": "762120ef4b869f99a4225f6b5c469a6f62e103569b4888ae0f56da82e14b404e",
+      "bytes": 58003852
     },
     {
       "name": "nginx",
-      "version": "1.30.6",
-      "file": "nginx-1.30.6.tar.gz",
-      "url": "https://nginx.org/download/nginx-1.30.6.tar.gz",
-      "sha256": "3cf46f5ed7504d460125866b7bea99fb357f31d887e2e63b35503310e9b8b6c8",
-      "bytes": 1331698
+      "version": "1.30.7",
+      "file": "nginx-1.30.7.tar.gz",
+      "url": "https://nginx.org/download/nginx-1.30.7.tar.gz",
+      "sha256": "2565b5c837050e958f70fb0f73c48e2bca4542ad349fd356f46fb0c72610bc6e",
+      "bytes": 1333178
     },
     {
       "name": "k6",

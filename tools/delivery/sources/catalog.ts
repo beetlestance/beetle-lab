@@ -157,8 +157,9 @@ export function captureSourceCatalog(value: unknown): SourceCatalog {
   if (row.format !== 'beetle-third-party-sources' || row.version !== 1) throw Error('Source catalog version invalid');
   const components = list(row.alpine, 32).map(alpine);
   const originals = list(row.upstream, 3).map(upstream);
-  if (new Set(components.map((item) => item.origin)).size !== components.length || !components.length)
-    throw Error('Duplicate source origins');
+  // One origin may appear at several package versions (images on different Alpine releases).
+  const identities = components.map((item) => `${item.origin}@${item.packageVersion}`);
+  if (new Set(identities).size !== components.length || !components.length) throw Error('Duplicate source origins');
   if (originals.length !== 3 || !['node', 'nginx', 'k6'].every((name) => originals.some((item) => item.name === name)))
     throw Error('Required upstream sources missing');
   const k6Binary = captureK6(row.k6Binary, originals);
