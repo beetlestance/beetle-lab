@@ -1,5 +1,5 @@
-/* The app's two dark skins, Darkroom (default) and Scarab, selected by data-theme
-   on <html> and stored as `beetle.theme`, as in the app. Every token below that
+/* The app's two dark skins, Darkroom (the CSS fallback) and Scarab (the docs default),
+   selected by data-theme on <html> and stored as `beetle.theme`, as in the app. Every token below that
    is not prefixed --doc- copies web/src/styles/tokens.css exactly; check:site-docs
    fails when a value drifts. The docs never render a light theme. */
 
