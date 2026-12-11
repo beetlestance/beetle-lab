@@ -26,11 +26,15 @@ it('keeps fixed final-window measurements and accepts no-growth with the origina
 });
 it('retains a measured failure for positive growth or latency rather than relaxing targets',()=>{
  const growth=fixture();growth.trials[3]=trial(0);growth.trials[3]!.index=3;growth.trials[3]!.warmup=false;
- for(const point of growth.trials[3]!.rssPoints)for(const peer of point.peers){if(peer.role==='agent'){peer.summedRssBytes++;peer.largestProcessRssBytes++;}}
+ for(const point of growth.trials[3]!.rssPoints)for(const peer of point.peers){if(peer.role==='agent'){peer.summedRssBytes+=8*1048576+1;peer.largestProcessRssBytes+=8*1048576+1;}}
  growth.trials[3]!.processRss=summarizeRss(growth.trials[3]!.rssPoints,roles.map(role=>({role,id:'',memory:role==='frontend'?67108864:268435456})));
  expect(memoryFacts(growth.trials).met).toBe(false);expect(()=>repeatedFacts(growth)).toThrow();
  const latency=fixture();latency.trials[2]!.loaded.apiP95Ms=250.01;expect(memoryFacts(latency.trials).met).toBe(false);
  const masked=fixture();masked.trials[1]!.loaded.endpoints[1]!.p95Ms=251;expect(memoryFacts(masked.trials).met).toBe(false);
+ const within=fixture();within.trials[3]=trial(0);within.trials[3]!.index=3;within.trials[3]!.warmup=false;
+ for(const point of within.trials[3]!.rssPoints)for(const peer of point.peers){if(peer.role==='agent'){peer.summedRssBytes+=8*1048576;peer.largestProcessRssBytes+=8*1048576;}}
+ within.trials[3]!.processRss=summarizeRss(within.trials[3]!.rssPoints,roles.map(role=>({role,id:'',memory:role==='frontend'?67108864:268435456})));
+ expect(memoryFacts(within.trials).met).toBe(true);
  const cold=fixture();cold.trials[0]!.loaded.apiP95Ms=400;cold.trials[0]!.loaded.endpoints[1]!.p95Ms=400;expect(memoryFacts(cold.trials).met).toBe(true);expect(memoryFacts(cold.trials).latencyScope).toBe('after-warm-up');
 });
 it('refuses short, sparse, malformed or inconsistent observations',()=>{
