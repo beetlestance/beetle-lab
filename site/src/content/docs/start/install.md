@@ -8,6 +8,24 @@ sidebar:
 Beetle Lab runs as a set of Linux containers. You need Docker with Docker Compose
 on amd64 or arm64. No host Node.js is needed to run it.
 
+## Requirements
+
+The CPU and memory figures are what Docker itself can use: on Docker Desktop, set
+them under **Settings → Resources**.
+
+| | Minimum | Recommended |
+| --- | --- | --- |
+| CPU | 3 CPUs | 4 or more |
+| Memory | 1 GiB | 2 GiB or more |
+| Disk | About 1.6 GB for the images, plus room for results | Several GB more while building from source |
+| Platform | Linux containers on amd64 or arm64: Docker Engine with Compose, or Docker Desktop | |
+
+The backend, agent and frontend keep 2.1 CPUs and 576 MiB for themselves, plus a
+headroom of 0.25 CPU and 128 MiB. Runs share everything else, so with 1 GiB they get
+about 320 MiB between them; each run's k6 container needs at least 0.25 CPU and
+64 MiB. Load generation is usually limited by CPU, so more CPUs mean higher request
+rates. Results grow with every run; [retention](/concepts/retention/) removes old ones.
+
 ## Start it
 
 From a checkout of the repository:

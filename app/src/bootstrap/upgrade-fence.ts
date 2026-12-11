@@ -2,6 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import { apiOperations } from '@beetle/contracts/api';
 import { ApiFault } from '../adapters/inbound/http/api-errors.js';
 import { METADATA_SCHEMA_VERSION } from '../adapters/outbound/sqlite/schema.js';
+// The bundler inlines this field at build time, so the image reports the version it was built from.
+import { version as bundledVersion } from '../../package.json';
 
 /**
  * Offline upgrade fence. The installer sets `upgradeFence` (the upgrade operation UUID)
@@ -21,6 +23,10 @@ export function upgradeFenced(receipt: unknown): string | null {
 /** Release names are optional build metadata; an absent or invalid name is reported as unknown, never guessed. */
 export function releaseName(value: string | undefined): string | null {
   return value && /^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/u.test(value) ? value : null;
+}
+/** `BEETLE_RELEASE` when it is a valid name, otherwise the backend package version baked in at build time. */
+export function installedRelease(override: string | undefined, bundled: string = bundledVersion): string | null {
+  return releaseName(override) ?? releaseName(bundled);
 }
 /** What the upgrade status reports about this process: its release, metadata schema and fence. */
 export function upgradeFacts(options: { readonly upgradeFence?: string; readonly release?: string }) {

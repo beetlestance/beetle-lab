@@ -1,7 +1,7 @@
 import { selectInstalledConfiguration } from '@beetle/contracts/installation-generation';
 import { captureInstallationReceipt, receiptDigest } from './installation-receipt.js';
 import { loadAgentConfiguration } from './agent-configuration.js';
-import { releaseName, upgradeFenced } from './upgrade-fence.js';
+import { installedRelease, upgradeFenced } from './upgrade-fence.js';
 import { captureLocalExternalOrigin, loopbackOrigin } from '../adapters/inbound/http/session/index.js';
 import { constants } from 'node:fs';
 import { access, open, realpath, stat } from 'node:fs/promises';
@@ -31,7 +31,7 @@ export interface BackendEnvironment {
   readonly BEETLE_EXTERNAL_ORIGIN?: string;
   readonly BEETLE_LISTEN_HOST?: string;
   readonly BEETLE_LISTEN_PORT?: string;
-  /** Optional release name baked into the image; reported, never used for decisions. */
+  /** Optional release name override; else the bundled package version. Reported, never used for decisions. */
   readonly BEETLE_RELEASE?: string;
 }
 export interface BackendConfiguration {
@@ -174,11 +174,12 @@ export async function loadBackendConfiguration(
   const directory = await dataDirectory(root);
   const connection = await agentConnection(agentConfig, record.id, receipt.value);
   const fenced = fenceFor(receipt.value);
+  const release = installedRelease(environment.BEETLE_RELEASE);
   return Object.freeze({
     listen,
     application: {
       ...(fenced ? { upgradeFence: fenced } : {}),
-      ...(releaseName(environment.BEETLE_RELEASE) ? { release: releaseName(environment.BEETLE_RELEASE)! } : {}),
+      ...(release ? { release } : {}),
       externalOrigin,
       access: originMode,
       ingress: listenerIngress(listen.host),

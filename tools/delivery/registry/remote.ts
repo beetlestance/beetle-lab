@@ -62,3 +62,55 @@ export async function publishRegistry(tool: RegistryCommands, plan: RegistryPlan
 export async function verifyPublishedRegistry(tool: RegistryCommands, plan: RegistryPlan): Promise<void> {
   for (const image of plan.images) await verify(tool, `${plan.repository}@${image.index.digest}`, image, plan);
 }
+export interface PromotionTags {
+  version: string;
+  line: string;
+}
+/** Role-scoped version tags: all six roles share one repository, so each tag carries its role. */
+export function promotionTags(image: RegistryImage, version: PromotionTags) {
+  return {
+    fixed: `${version.version}-${image.role}`,
+    floating: [`${version.line}-${image.role}`, `latest-${image.role}`],
+  };
+}
+/** Read-only: an existing immutable `X.Y.Z-role` tag must already name the qualified index. */
+export async function preflightPromotion(
+  tool: RegistryCommands,
+  plan: RegistryPlan,
+  version: PromotionTags,
+): Promise<readonly string[]> {
+  const existing = await tags(tool, plan.repository);
+  for (const image of plan.images) {
+    const { fixed } = promotionTags(image, version);
+    if (existing.includes(fixed)) await verify(tool, `${plan.repository}:${fixed}`, image, plan);
+  }
+  return existing;
+}
+/** Retags published indexes by digest without rebuilding. `X.Y.Z-role` is never moved;
+ * `X.Y-role`/`latest-role` follow a first promotion only (a replay never moves them back).
+ * Every written tag is read back against the qualified index digest. */
+export async function promoteRegistry(
+  tool: RegistryCommands,
+  plan: RegistryPlan,
+  version: PromotionTags,
+  moveFloating = true,
+): Promise<void> {
+  const existing = await preflightPromotion(tool, plan, version);
+  const selected = (image: RegistryImage) => {
+    const { fixed, floating } = promotionTags(image, version);
+    return { fixed, all: moveFloating ? [fixed, ...floating] : [fixed] };
+  };
+  for (const image of plan.images) {
+    const { fixed, all } = selected(image);
+    const source = `${plan.repository}@${image.index.digest}`;
+    await verify(tool, source, image, plan);
+    for (const tag of all) {
+      if (tag !== fixed || !existing.includes(fixed))
+        await tool.command(['image', 'copy', source, `${plan.repository}:${tag}`]);
+      await verify(tool, `${plan.repository}:${tag}`, image, plan);
+    }
+  }
+  // Final batch readback: every version tag resolves to its qualified index digest.
+  for (const image of plan.images)
+    for (const tag of selected(image).all) await verify(tool, `${plan.repository}:${tag}`, image, plan);
+}

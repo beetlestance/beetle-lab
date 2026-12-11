@@ -1,0 +1,12 @@
+/* Release notices stack above the page like the other shell banners. */
+.release-notice:not(:last-child) {
+  margin-bottom: var(--s-24);
+}
+.release-notice .banner-text a {
+  color: var(--info);
+}
+.release-notice-dismiss {
+  min-width: var(--control-sm);
+  color: var(--mute);
+  font-size: var(--fs-base);
+}

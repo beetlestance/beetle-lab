@@ -1,7 +1,7 @@
 import { revisionIdentity, maximumArtifactZipBytes } from './identity.js';
 
 const repository = 'beetlestance/beetle-lab';
-const branch = 'rewrite/integration';
+const branch = 'main';
 const gates = [
   'ci/source',
   'ci/checks',

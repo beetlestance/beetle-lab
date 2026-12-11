@@ -62,12 +62,12 @@ describe('honest data and error states', () => {
     const api = testClient(readNamespace);
     mount(api.client);
     const theme = screen.getByRole('radiogroup', { name: 'Theme' });
-    expect(within(theme).getByRole('radio', { name: 'Darkroom' })).toBeChecked();
-    fireEvent.click(within(theme).getByRole('radio', { name: 'Scarab' }));
-    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'scarab'));
-    expect(localStorage.getItem('beetle.theme')).toBe('scarab');
-    expect(localStorage.length).toBe(1);
+    expect(within(theme).getByRole('radio', { name: 'Scarab' })).toBeChecked();
     fireEvent.click(within(theme).getByRole('radio', { name: 'Darkroom' }));
-    expect(document.documentElement).toHaveAttribute('data-theme', 'darkroom');
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'darkroom'));
+    expect(localStorage.getItem('beetle.theme')).toBe('darkroom');
+    expect(localStorage.length).toBe(1);
+    fireEvent.click(within(theme).getByRole('radio', { name: 'Scarab' }));
+    expect(document.documentElement).toHaveAttribute('data-theme', 'scarab');
   });
 });

@@ -49,6 +49,39 @@ docker compose --env-file beetle-lab.env up -d
 
 The default UI is http://127.0.0.1:4567. Installation is qualified only when both
 native jobs and finalization succeed; a published candidate alone is insufficient.
+
+## Version promotion
+
+`delivery/promote-version` needs the finalizer, uses the same `beetle-release`
+environment and publication concurrency group, and runs:
+
+```sh
+node --import tsx tools/delivery/registry/promote.ts PUBLICATION NEW_OUTPUT REGCTL
+```
+
+It only runs in manual `main` CI context and rechecks the source CI run. The
+root `package.json` version at the candidate revision decides the outcome: a
+prerelease suffix logs a skip and records `promotion.json` as skipped; a plain
+`X.Y.Z` requires a non-empty `## X.Y.Z` CHANGELOG section (`../release-notes.ts`).
+
+The finalized `rewrite-SHA-RUN` prerelease must exist at the candidate SHA. Its
+four installation assets are downloaded anonymously, matched to GitHub's recorded
+size/digest, then rebound: the environment to the plan, Compose to the revision,
+`publication.json` to the plan with passed anonymous qualification, and both
+native records to the plan. Registry indexes and existing `X.Y.Z-ROLE` tags are
+verified before any write.
+
+`vX.Y.Z` is drafted at the candidate SHA as a non-prerelease with the CHANGELOG
+body and receives the same assets by digest. Each role index is then copied by
+digest to `X.Y.Z-ROLE`, `X.Y-ROLE` and `latest-ROLE`, with per-tag and final
+readback against the index digest. Only then is the release published with
+`make_latest`, and GitHub's latest release is read back.
+
+Replays are verify-only: an existing `vX.Y.Z` tag must resolve to the candidate
+SHA, an existing release must be a non-prerelease with identical notes, and
+assets and `X.Y.Z-ROLE` tags must match by digest. Floating tags move only while
+the release is still a draft, so replaying an older version never moves them back.
+The rewrite release and tag names stay the immutable qualification record.
 See [image delivery](https://github.com/beetlestance/beetle-lab/blob/4fabd9fa0db7c9de3fe6be8a749eeace83cfdddc/docs/verification/rewrite-image-delivery.md).
 
 GitHub release APIs require `Workflows: write` when a candidate changes workflows

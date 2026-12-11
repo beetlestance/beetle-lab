@@ -9,8 +9,8 @@ const { name } = Astro.props;
 
 <fieldset class="bl-skin" data-skin-switch>
   <legend class="sr-only">Skin</legend>
-  <label><input type="radio" name={name} value="darkroom" checked /><span>Darkroom</span></label>
-  <label><input type="radio" name={name} value="scarab" /><span>Scarab</span></label>
+  <label><input type="radio" name={name} value="darkroom" /><span>Darkroom</span></label>
+  <label><input type="radio" name={name} value="scarab" checked /><span>Scarab</span></label>
 </fieldset>
 
 <script>
@@ -21,7 +21,7 @@ const { name } = Astro.props;
       link.href = link.href.replace(/favicon(-scarab)?\.svg$/, skin === 'scarab' ? 'favicon-scarab.svg' : 'favicon.svg');
     });
   const sync = () => {
-    const skin = document.documentElement.dataset.theme === 'scarab' ? 'scarab' : 'darkroom';
+    const skin = document.documentElement.dataset.theme === 'darkroom' ? 'darkroom' : 'scarab';
     inputs().forEach((input) => (input.checked = input.value === skin));
     icon(skin);
   };

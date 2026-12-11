@@ -6,7 +6,7 @@ function fixture() {
   const expected = {runId: 17, revision: 'a'.repeat(40), workflowId: 23};
   const repo = {full_name: 'beetlestance/beetle-lab', id: 42};
   const run = {id: 17, workflow_id: 23, repository: repo, head_repository: {...repo},
-    path: '.github/workflows/ci.yml', event: 'workflow_dispatch', head_branch: 'rewrite/integration',
+    path: '.github/workflows/ci.yml', event: 'workflow_dispatch', head_branch: 'main',
     head_sha: expected.revision, run_attempt: 1, status: 'completed', conclusion: 'success'};
   const names = ['ci/source', 'ci/checks', 'ci/container',
     'ci/rewrite-container (amd64)', 'ci/rewrite-container (arm64)',
@@ -17,7 +17,7 @@ function fixture() {
     ['images', 'native', 'supply-chain', 'roundtrip'].map((kind, ordinal) => ({
       id: index * 4 + ordinal + 1, name: `rewrite-${kind}-${arch}-${expected.revision}`, expired: false,
       size_in_bytes: 100, digest: `sha256:${'b'.repeat(64)}`, workflow_run: {id: 17,
-        repository_id: 42, head_repository_id: 42, head_branch: 'rewrite/integration', head_sha: expected.revision}})))};
+        repository_id: 42, head_repository_id: 42, head_branch: 'main', head_sha: expected.revision}})))};
   return {input: {run, jobs, artifacts}, expected};
 }
 it('selects exactly eight immutable ZIP identities only after every gate succeeds', () => {

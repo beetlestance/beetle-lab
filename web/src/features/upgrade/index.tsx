@@ -8,6 +8,7 @@ import { Button } from '../../components/Button.js';
 import { Dialog } from '../../components/Dialog.js';
 import { QueryState } from '../../components/QueryState.js';
 import { LoadingState } from '../../components/States.js';
+import { UpdateCheckSetting } from '../release-notice/index.js';
 import { backupText, command, hostCommands, releaseText, unfinishedText } from './model.js';
 import './upgrade.css';
 
@@ -79,6 +80,8 @@ function UpgradeView({ status, refresh }: { status: UpgradeStatus; refresh: () =
         <dt>Backup</dt>
         <dd>{backupText(status.backup)}</dd>
       </dl>
+      <h2 className="settings-subhead">Update notices</h2>
+      <UpdateCheckSetting />
       <h2 className="settings-subhead">On the host</h2>
       <ul className="upgrade-steps" aria-label="Upgrade commands">
         {hostCommands.map(({ step, what }) => (
@@ -93,7 +96,7 @@ function UpgradeView({ status, refresh }: { status: UpgradeStatus; refresh: () =
   );
 }
 
-/** Beetle never looks for releases online; the check explains how to get the next one. */
+/** The installation never looks for releases online; the check explains how to get the next one. */
 function CheckDialog({ close }: { close: () => void }) {
   return (
     <Dialog
@@ -105,7 +108,10 @@ function CheckDialog({ close }: { close: () => void }) {
         </Button>
       }
     >
-      <p>Beetle Lab does not contact the internet, so it cannot look for new releases itself.</p>
+      <p>
+        The Beetle Lab installation does not contact the internet. Unless you turn off Check for updates, this browser
+        asks GitHub once a day whether a newer release exists and shows a notice when one does.
+      </p>
       <p>
         Get the next release's bundle from wherever you installed this one, then run <code>{command('prepare')}</code>{' '}
         on the host. Prepare refuses a bundle that is not the next release.
