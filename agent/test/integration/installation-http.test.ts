@@ -21,6 +21,10 @@ import { configuration } from '../admission/fixtures.js';
 
 const f = fixture();
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
+// The scheduled paths settle through a 50 ms scheduler; a loaded CI worker has taken over
+// 5 s to reach release, so waits allow 15 s and the test 30 s. A stuck scheduler still fails,
+// naming its last error.
+const settle = { timeout: 15_000, interval: 25 };
 it.each(['manual', 'scheduled', 'output_limit'] as const)('composes authenticated offer through staging verification and release (%s)', async mode => {
   const e = await f.environment(false); const time = clock(); const runtime = controlled(e.owner, time);
   const schema = createK6ConfigSchema(digest); e.offer.inputs = []; e.offer.budget.outputBytes = 65_536;
@@ -66,7 +70,7 @@ it.each(['manual', 'scheduled', 'output_limit'] as const)('composes authenticate
     if (mode === 'manual') expect(await installation.drive(key, operation())).toMatchObject({ kind: 'runtime' });
     else {
       scheduler.start();
-      await vi.waitFor(() => { expect(runtime.backend.starts).toBe(1); }, { timeout: 5000, interval: 25 });
+      await vi.waitFor(() => { expect(runtime.backend.starts).toBe(1); }, settle);
     }
     expect(runtime.backend.creates).toBe(1); expect(runtime.backend.starts).toBe(1);
     const directory = join(e.rootPath, runtimeName({ ...key, installationId: profile.installationId }), 'output');
@@ -76,7 +80,7 @@ it.each(['manual', 'scheduled', 'output_limit'] as const)('composes authenticate
       await writeFile(join(directory, 'overflow.bin'), Buffer.alloc(65_537), { mode: 0o600 });
       await vi.waitFor(async () => {
         expect((await installation.inspect(key)).allocation).toMatchObject({ status: 'released' });
-      }, { timeout: 5000, interval: 25 });
+      }, settle);
       expect(runtime.backend.kills).toBeGreaterThan(0); expect(runtime.backend.starts).toBe(1);
       expect((await server.inject({ url: path, headers })).json()).toMatchObject({ exitEvidence: { reason: 'output_limit' } });
       return;
@@ -97,9 +101,9 @@ it.each(['manual', 'scheduled', 'output_limit'] as const)('composes authenticate
       expect(await installation.drive(key, operation())).toEqual({ kind: 'released', collection: 'finished' });
     } else {
       await vi.waitFor(async () => {
+        expect(scheduler.status().lastError, 'scheduler error').toBeNull();
         expect((await installation.inspect(key)).allocation).toMatchObject({ status: 'released' });
-      }, { timeout: 5000, interval: 25 });
-      expect(scheduler.status().lastError).toBeNull();
+      }, settle);
     }
     const snapshot = await server.inject({ url: path, headers });
     expect(snapshot.statusCode).toBe(200); expect(snapshot.json()).toMatchObject({ state: 'exited', result: sealed.value });
@@ -111,4 +115,4 @@ it.each(['manual', 'scheduled', 'output_limit'] as const)('composes authenticate
     await server.close(); await scheduler.close(); await installation.close();
     await publisher.close(); await observer.close(); await guard.close(); await timeout.close();
   }
-});
+}, 30_000);
