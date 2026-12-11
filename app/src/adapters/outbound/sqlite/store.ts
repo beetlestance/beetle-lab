@@ -33,7 +33,7 @@ import { Runs } from './runs.js';
 import { RunPins, runPinOperation } from './run-pins/index.js';
 import { RunCancellations } from './run-cancellations.js';
 import { RunNotes } from './run-notes.js';
-import { captureCancelRunReply } from './run-cancellation-reply.js';
+import { captureStoredReply } from './receipt-replay/index.js';
 import { DispatchClaims } from './dispatch-claims.js';
 import { DispatchObservations } from './dispatch-observations.js';
 import { dispatchOperation, type DispatchOperation } from './dispatch-wire.js';
@@ -151,10 +151,7 @@ export class Store {
     return transaction(this.db, () => {
       requireVisibleMutation(this.db, operation);
       const receipt = readMutationReceipt(this.db, command, operationMessageLimit(operation));
-      if (receipt.kind === 'stored') {
-        const value = receipt.value as Value;
-        return operation.kind === 'cancelRun' ? captureCancelRunReply(value, operation.command) : value;
-      }
+      if (receipt.kind === 'stored') return captureStoredReply(operation, receipt.value);
       return writeMutationReceipt(this.db, command, this.change(operation), operationMessageLimit(operation)) as Value;
     });
   }

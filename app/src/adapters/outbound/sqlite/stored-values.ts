@@ -10,6 +10,14 @@ export function storedInteger(input: unknown, minimum = 0, maximum = Number.MAX_
     throw new StorageError('unavailable');
   return input;
 }
+/** Parse a bounded stored JSON cell; malformed text is storage corruption. */
+export function storedJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new StorageError('unavailable');
+  }
+}
 export function storedFlag(input: unknown): 0 | 1 {
   if (input !== 0 && input !== 1) throw new StorageError('unavailable');
   return input;

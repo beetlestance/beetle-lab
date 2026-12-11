@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { SettingsScope } from '@beetle/contracts/api';
 import { scopeKey, lower, boundedCopy } from './input-values.js';
 import { StorageError } from './protocol.js';
+import { storedJson } from './stored-values.js';
 interface Intent {
   readonly request: { readonly scope: SettingsScope; readonly requestId: string };
   readonly intentDigest: string;
@@ -22,7 +23,7 @@ export function readMutationReceipt(
   if (!receipt) return { kind: 'missing' };
   if (receipt.digest !== intent.intentDigest) throw new StorageError('conflict');
   if (typeof receipt.result_json !== 'string') throw new StorageError('unavailable');
-  return { kind: 'stored', value: JSON.parse(receipt.result_json) as unknown };
+  return { kind: 'stored', value: storedJson(receipt.result_json) };
 }
 export function writeMutationReceipt(db: DatabaseSync, intent: Intent, value: unknown, maximum: number): unknown {
   if (!db.isTransaction) throw new StorageError('conflict');
