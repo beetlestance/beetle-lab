@@ -3,7 +3,8 @@
 **This folder is internal and is never served.** It is for people working on the code:
 contracts, decisions, plans and evidence.
 
-The user documentation shown in the app at `/docs` (and published to GitHub Pages) is
+The user documentation shown in the app at `/docs` (and published by beetle-web at
+`www.beetlestance.com/lab/docs/`) is
 [`site/src/content/docs/`](../site/src/content/docs/), built by `web/Dockerfile` into the
 frontend image. To change what users read, edit that folder; a page belongs there if an
 operator needs it to install, run or troubleshoot Beetle Lab.

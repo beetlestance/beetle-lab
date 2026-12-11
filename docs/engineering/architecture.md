@@ -114,6 +114,7 @@ in its `docs` stage and nginx serves it at `/docs/`; `csp-inline-hashes.mjs` giv
 page a hash-based CSP meta tag. "Open the app" follows `DOCS_APP_URL` (default `/`, hidden
 when set empty). A page with `installationNote: true` shows "Matches this installation"
 under its lede only in the in-app build (`DOCS_BASE` unset). `site/src/pages/llms.txt.ts` publishes the page list for tools. The
-public build is the manual `docs-pages.yml` workflow. `check:site-docs` guards page
+public build lives in beetle-web, which builds `site/` at a pinned commit with
+`DOCS_BASE=/lab/docs`. `check:site-docs` guards page
 spacing, length, the docs skin tokens and contrast; `ci/accessibility` scans every page
 in both skins with axe.
