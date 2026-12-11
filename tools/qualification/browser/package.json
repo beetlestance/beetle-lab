@@ -1,0 +1,15 @@
+{
+  "name": "@beetle/packaged-browser-acceptance",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "cd ../../.. && node --import tsx tools/qualification/browser/acceptance.mjs",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test:cleanup": "node --import tsx --test cleanup.test.mjs run-state.test.mjs browser.test.mjs",
+    "lint": "eslint --config eslint.config.mjs *.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.1"
+  }
+}

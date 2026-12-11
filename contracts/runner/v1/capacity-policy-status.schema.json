@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://beetle-lab.dev/contracts/runner/v1/capacity-policy-status",
+  "title": "CapacityPolicyStatus",
+  "description": "Additive. The agent's live CPU and memory pool policy: the installed baseline, the adopted pool admission uses, and the newest request receipt.",
+  "$defs": {
+    "pool": {
+      "type": "object",
+      "properties": {
+        "cpuMillis": { "type": "integer", "minimum": 1, "maximum": 35184372088831 },
+        "memoryBytes": { "type": "integer", "minimum": 1, "maximum": 35184372088831 }
+      },
+      "required": ["cpuMillis", "memoryBytes"],
+      "additionalProperties": false
+    },
+    "amounts": {
+      "type": "object",
+      "description": "Installed or adopted pool; zero when installed so, in which case the agent reports itself unavailable.",
+      "properties": {
+        "cpuMillis": { "type": "integer", "minimum": 0, "maximum": 35184372088831 },
+        "memoryBytes": { "type": "integer", "minimum": 0, "maximum": 35184372088831 }
+      },
+      "required": ["cpuMillis", "memoryBytes"],
+      "additionalProperties": false
+    },
+    "receipt": {
+      "type": "object",
+      "properties": {
+        "requestId": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/common#/$defs/uuid" },
+        "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "pool": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/capacity-policy-status#/$defs/pool" },
+        "state": { "enum": ["pending", "adopted", "refused"] },
+        "reason": {
+          "enum": [
+            "version_conflict",
+            "capacity_unknown",
+            "above_limit",
+            "below_run_ceiling",
+            "superseded",
+            "baseline_changed"
+          ]
+        },
+        "requestedAtMs": { "type": "integer", "minimum": 0, "maximum": 8640000000000000 },
+        "decidedAtMs": { "type": "integer", "minimum": 0, "maximum": 8640000000000000 }
+      },
+      "required": ["requestId", "version", "pool", "state", "requestedAtMs"],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "baseline": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/capacity-policy-status#/$defs/amounts" },
+    "adopted": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/capacity-policy-status#/$defs/amounts" },
+    "latest": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/capacity-policy-status#/$defs/receipt" }
+  },
+  "required": ["version", "baseline", "adopted"],
+  "additionalProperties": false
+}

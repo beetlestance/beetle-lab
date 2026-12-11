@@ -1,0 +1,385 @@
+/* Compare and Compare / Empty boards. Tokens only. */
+.compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-20);
+}
+.compare h1 {
+  margin: 0;
+  font-size: var(--fs-4xl);
+  line-height: 1.15;
+}
+.compare h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-heading);
+}
+.compare-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s-16);
+}
+.compare-head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-8);
+}
+.compare-lede,
+.compare-muted {
+  margin: var(--s-6) 0 0;
+  color: var(--mute);
+}
+.compare-delta {
+  display: block;
+  color: var(--mute);
+  font-size: var(--fs-xs);
+}
+.compare-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-12);
+}
+.compare-evidence summary {
+  cursor: pointer;
+  color: var(--mute);
+}
+.compare-empty {
+  max-width: none;
+  justify-items: start;
+}
+@media (max-width: 759px) {
+  .compare-head {
+    flex-direction: column;
+  }
+}
+
+.compare-deltas .numeric {
+  white-space: nowrap;
+}
+
+.compare-head > div:first-child {
+  min-width: 0;
+}
+.compare h1 {
+  overflow-wrap: anywhere;
+}
+
+.compare-native-failures {
+  margin: 0;
+  padding-left: var(--s-20);
+  color: var(--error);
+  overflow-wrap: anywhere;
+}
+
+/* Keep wide cells and positioned accessibility labels inside the scroll region. */
+.compare .data-table-scroll {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+.compare .data-table-scroll:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+.compare-deltas th:first-child,
+.compare-different th:first-child {
+  min-width: 190px;
+}
+.compare-deltas th.numeric {
+  min-width: 145px;
+}
+.compare-different td {
+  min-width: 160px;
+  max-width: 320px;
+  overflow-wrap: anywhere;
+}
+
+.compare-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-8);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+  font-size: var(--fs-md);
+}
+.compare-breadcrumb a {
+  color: inherit;
+  min-width: 0;
+}
+
+.compare-empty-body {
+  width: 100%;
+  margin-top: var(--s-24);
+  display: grid;
+  grid-template-columns: minmax(0, 640px) minmax(0, 560px);
+  gap: var(--s-40);
+  align-items: center;
+}
+.compare-empty-text {
+  display: grid;
+  gap: var(--s-14);
+}
+.compare-empty-text h1 {
+  font-size: var(--fs-4xl);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--lh-heading);
+}
+.compare-empty-text p {
+  margin: 0;
+  font-size: var(--fs-xl);
+  line-height: var(--lh-lede);
+}
+.compare-empty-text .compare-empty-note {
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+.compare-empty-art {
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 759px) {
+  .compare-empty-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-32);
+  }
+}
+
+.compare-empty-text .btn {
+  min-height: 40px;
+  font-size: 16px;
+}
+
+.compare-headline {
+  display: block;
+}
+
+/* The Compare board uses one header, eight measured rows, then compact native rules. */
+.compare-lede {
+  font-size: var(--fs-xl);
+  line-height: var(--lh-lede);
+}
+.compare-summary {
+  border-radius: 0;
+}
+.compare-summary .data-table {
+  table-layout: fixed;
+  font-size: var(--fs-base);
+}
+.compare-summary .data-table thead th {
+  height: 67px;
+  padding: 10px 14px;
+  background: none;
+  vertical-align: middle;
+}
+.compare-summary .data-table th:first-child {
+  width: 31%;
+}
+.compare-summary .data-table tbody th,
+.compare-summary .data-table tbody td {
+  height: 66px;
+  padding: 10px 14px;
+}
+.compare-summary .data-table tbody th {
+  color: var(--mute);
+}
+.compare-summary .data-table tbody tr:nth-child(even) {
+  background: none;
+}
+.compare-summary .data-table tbody tr:nth-child(odd) {
+  background: var(--zebra);
+}
+.compare-summary .data-table .compare-slo-row th,
+.compare-summary .data-table .compare-slo-row td {
+  height: 40px;
+  padding: 8px 14px;
+}
+.compare-summary .compare-slo-row td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.compare-run-column {
+  display: grid;
+  gap: var(--s-4);
+  justify-items: end;
+  color: var(--ink);
+}
+.compare-column-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  align-items: center;
+  gap: var(--s-8);
+}
+.compare-column-summary a {
+  color: var(--ink);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.compare-run-column .badge {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font-weight: 400;
+}
+.compare-run-column .btn {
+  min-height: 0;
+  padding: 0;
+  color: var(--ink);
+}
+.compare-slo-fail {
+  color: var(--error);
+}
+.compare-own-limit {
+  display: block;
+  color: var(--mute);
+  font-size: var(--fs-xs);
+}
+.compare-additional summary {
+  cursor: pointer;
+  color: var(--mute);
+}
+.compare-additional .data-table-scroll {
+  margin-top: var(--s-12);
+}
+@media (max-width: 759px) {
+  .compare-summary .data-table {
+    min-width: 640px;
+  }
+}
+
+.compare-summary .compare-delta {
+  font-size: var(--fs-sm);
+}
+.compare-summary .compare-change-worse {
+  color: var(--error);
+}
+.compare-summary .compare-change-better {
+  color: var(--green);
+}
+
+.compare-column-summary::before {
+  content: '';
+  width: 12px;
+  height: 4px;
+  background: var(--ink);
+}
+.compare-column-summary[data-run-index='1']::before {
+  background: var(--amber);
+}
+.compare-column-summary[data-run-index='2']::before {
+  background: var(--violet);
+}
+.compare-column-summary[data-run-index='3']::before {
+  background: var(--series-4);
+}
+
+/* Compare chart cards use the board's120px plot without changing source coordinates. */
+.compare-chart-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-16);
+}
+.compare-chart-heading h2 {
+  flex: none;
+  font-size: var(--fs-xl);
+  font-weight: 500;
+  line-height: 1.3;
+}
+.compare-chart-heading p {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+.compare-chart-section .live-chart {
+  --live-plot-height: 120px;
+  gap: 0;
+  padding: var(--s-18);
+}
+.compare-chart-section .live-chart-head {
+  min-height: 24px;
+  margin-bottom: var(--s-8);
+}
+.compare-chart-section .live-chart-title {
+  font-size: var(--fs-base);
+  line-height: 24px;
+}
+.compare-chart-section .live-chart-max {
+  height: 18px;
+  line-height: 18px;
+  margin-bottom: var(--s-10);
+}
+.compare-chart-section .live-chart svg {
+  margin-bottom: 2px;
+}
+.compare-chart-section .live-ticks {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+}
+@media (max-width: 759px) {
+  .compare-chart-heading {
+    display: grid;
+    gap: var(--s-8);
+  }
+}
+
+.compare [aria-labelledby='compare-different'] h2 {
+  font-size: var(--fs-xl);
+  line-height: 1.3;
+  font-weight: 500;
+}
+.compare-intent {
+  border-radius: 0;
+}
+.compare-intent .data-table {
+  table-layout: fixed;
+  font-size: var(--fs-base);
+}
+.compare-intent .data-table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.compare-intent .data-table tbody th,
+.compare-intent .data-table td {
+  height: 44px;
+  padding: 10px 14px;
+}
+.compare-intent .data-table tbody th {
+  width: 31%;
+  color: var(--mute);
+}
+.compare-intent .data-table td {
+  text-align: right;
+}
+.compare-intent .data-table tr:nth-child(even) {
+  background: none;
+}
+.compare-intent .data-table tr:nth-child(odd) {
+  background: var(--zebra);
+}
+@media (max-width: 759px) {
+  .compare-intent .data-table {
+    min-width: 640px;
+  }
+}
+
+.compare-advanced > summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--mute);
+}
+.compare-advanced > summary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+.compare-advanced-content {
+  display: grid;
+  gap: var(--s-24);
+  margin-top: var(--s-20);
+}

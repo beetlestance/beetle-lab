@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://beetle-lab.dev/contracts/runner/v1/capacity-policy-reply",
+  "title": "CapacityPolicyReply",
+  "type": "object",
+  "properties": {
+    "receipt": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/capacity-policy-status#/$defs/receipt" },
+    "status": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/capacity-policy-status" }
+  },
+  "required": ["receipt", "status"],
+  "additionalProperties": false
+}

@@ -1,0 +1,21 @@
+{
+  "scope": {
+    "kind": "workspace",
+    "organizationId": "00000000-0000-4000-8000-000000000001",
+    "workspaceId": "00000000-0000-4000-8000-000000000002"
+  },
+  "revisionId": "00000000-0000-4000-8000-000000000005",
+  "source": {
+    "exportId": "00000000-0000-4000-8000-000000000007",
+    "revisionDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "madeAt": "2026-11-09T00:00:01.000Z",
+    "artifact": {
+      "artifactId": "00000000-0000-4000-8000-000000000008",
+      "bytes": 30,
+      "sha256": "4554c00dbb28cad89d67afb301d893073eefca19bee50292764c7b8c3dc8bf03",
+      "name": "suite.js",
+      "mediaType": "text/javascript"
+    },
+    "script": "export default function () {}\n"
+  }
+}

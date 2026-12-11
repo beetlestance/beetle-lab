@@ -1,0 +1,40 @@
+{
+  "scope": {
+    "kind": "installation"
+  },
+  "receipt": {
+    "requestId": "00000000-0000-4000-8000-000000000011",
+    "version": 1,
+    "pool": {
+      "cpuMillis": 6000,
+      "memoryBytes": 12884901888
+    },
+    "state": "pending",
+    "reason": null,
+    "requestedAt": "2026-01-01T00:00:00.000Z",
+    "decidedAt": null
+  },
+  "policy": {
+    "version": 0,
+    "installed": {
+      "cpuMillis": 4000,
+      "memoryBytes": 8589934592
+    },
+    "adopted": {
+      "cpuMillis": 4000,
+      "memoryBytes": 8589934592
+    },
+    "latest": {
+      "requestId": "00000000-0000-4000-8000-000000000011",
+      "version": 1,
+      "pool": {
+        "cpuMillis": 6000,
+        "memoryBytes": 12884901888
+      },
+      "state": "pending",
+      "reason": null,
+      "requestedAt": "2026-01-01T00:00:00.000Z",
+      "decidedAt": null
+    }
+  }
+}

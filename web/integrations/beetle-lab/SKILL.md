@@ -1,0 +1,180 @@
+---
+name: beetle-lab
+description: Write k6 suite configurations, start and watch HTTP load tests, read and compare their results, and export standalone k6 scripts through a local Beetle Lab installation's public API. Use when the user asks to load test, performance test or find the capacity of an HTTP service with Beetle Lab.
+---
+
+# Beetle Lab
+
+You drive the user's own Beetle Lab installation over its public HTTP API, as the web
+app does. This gives no permission to test a target the user has not named. Keep to
+the target, workspace and resource budget the user asked for.
+
+## Before the first call
+
+1. Get the exact origin the user opens Beetle Lab on, port included (for example
+   `http://127.0.0.1:8080`, or a private-network `https://` address).
+2. Download `/reference/public-api.json` (operations, schemas) and `/reference/k6-config.json`
+   (the suite schema). Keep them on disk; extract only the operations and `$ref`
+   definitions you need. Use only operations marked `implementation: implemented`.
+3. Open a session with a cookie jar: POST `{}` to `openLocalBrowserSession` (`/api/v2/auth/local`)
+   with `Content-Type: application/json`, `X-Beetle-Local: 1` and `Origin` set to the origin.
+   Send the returned CSRF value as `X-Beetle-CSRF` on every change. A paired installation
+   needs the user's pairing token; never guess one. Never print cookies or CSRF values.
+4. `listOrganizations`, then `listWorkspaces`; use the workspace the user names.
+   Every scoped body carries `"scope": {"kind": "workspace", "organizationId": …, "workspaceId": …}`.
+
+Use only `/api/v2`. Never read the agent credential, call Docker or `/runner/v1`,
+or work around a refusal. A 401 or 403 is an access problem to report.
+
+## Worked example
+
+A suite revision's `config`. It checks a product API at a held arrival rate, records
+the service's own memory and CPU, and fails if p95 reaches 300 ms or over 1% of requests fail.
+
+```json
+{
+  "version": 1, "target": "https://shop.example.test",
+  "readiness": {"path": "/health", "attempts": 10, "intervalMs": 1000, "timeoutMs": 2000, "wallBudgetMs": 30000, "expectedStatus": 200, "assertions": []},
+  "targetSampling": {"path": "/debug/procstats", "intervalMs": 2000, "timeoutMs": 1000, "cooldownMs": 30000},
+  "datasets": [
+    {"id": "users", "kind": "inline", "selection": "byVu", "rows": [{"name": "ada", "plan": "pro"}, {"name": "lin", "plan": "free"}]},
+    {"id": "products", "kind": "range", "selection": "random", "column": "id", "start": 1, "end": 500, "step": 1}
+  ],
+  "secrets": [{"name": "api_token", "provider": "env", "locator": "SHOP_API_TOKEN", "version": "1"}],
+  "requests": [
+    {"id": "product", "name": "Get product", "method": "GET", "path": "/products/{{data.products.id}}", "query": {"plan": "{{data.users.plan}}"}, "headers": {"Authorization": "Bearer {{secret.api_token}}"}, "assertions": [
+      {"id": "ok", "required": true, "kind": "statusEq", "value": 200},
+      {"id": "has_id", "required": true, "kind": "jsonExists", "path": "$.id"},
+      {"id": "in_stock", "required": false, "kind": "jsonCompare", "path": "$.stock", "operator": "gte", "value": 1}
+    ] },
+    {"id": "cart", "name": "Add to cart", "method": "POST", "path": "/cart", "query": {}, "headers": {"Authorization": "Bearer {{secret.api_token}}"}, "body": {"kind": "json", "value": {"user": "{{data.users.name}}", "productId": "{{data.products.id}}", "qty": 1}}, "assertions": [{"id": "created", "required": true, "kind": "statusFamily", "value": 2}]}
+  ],
+  "loadPlan": { "version": 1,
+    "scenarios": [ {"id": "steady", "name": "steady", "executor": "constant-arrival-rate", "rate": 50, "timeUnit": "1s", "duration": "5m", "preAllocatedVUs": 20, "maxVUs": 100, "startTime": "0s", "gracefulStop": "30s"} ],
+    "slos": [ {"id": "p95", "metric": "http_req_duration", "stat": "p95", "operator": "<", "value": 300},
+      {"id": "errors", "metric": "http_req_failed", "stat": "rate", "operator": "<", "value": 0.01} ] },
+  "selections": [ { "scenarioId": "steady", "entries": [
+    {"requestId": "product", "weight": 4, "wait": {"durationMs": 500, "jitterMs": 250}},
+    {"requestId": "cart", "weight": 1, "wait": {"durationMs": 1000, "jitterMs": 500}} ] } ]
+}
+```
+
+What to change, and the rules the schema and compiler enforce:
+
+- `target` is the origin under test; request `path`s start with `/`. Every field is
+  required unless noted; `query` and `headers` may be `{}`.
+- Templates: `{{data.DATASET.COLUMN}}` and `{{secret.NAME}}`, nothing else. Values are
+  always text. `readiness` may use secrets but not datasets.
+- Datasets: `inline` rows, `range` integers, or `csv`/`json` from an uploaded input
+  (`"input": {"id", "sha256", "bytes"}` after `createInput` and `sealInput`).
+  `selection` is `random` or `byVu`.
+- Secrets are references the installation resolves: use the `provider` and `locator`
+  of a secret the user says is configured, never a credential. No `version` makes
+  reproducibility unknown, and a revision with secrets cannot be exported.
+- Assertions: `statusEq`, `statusFamily`, `bodyContains`, `headerExists`,
+  `headerEquals`, `headerContains`, `jsonExists`, `jsonEquals`, `jsonContains`,
+  `jsonCompare` (`lt`, `lte`, `gt`, `gte`). JSON paths are simple: `$.a.b[0]`.
+  `required: true` failures count against the run; others are reported only.
+- Executors, with fields beyond `id`, `name`, `startTime`, `gracefulStop`: `constant-arrival-rate`
+  (`rate`, `timeUnit`, `duration`, `preAllocatedVUs`, `maxVUs`); `ramping-arrival-rate` (`startRate`,
+  `timeUnit`, `stages` of `{duration, target}`, `preAllocatedVUs`, `maxVUs`); `constant-vus` (`vus`,
+  `duration`); `ramping-vus` (`startVUs`, `stages`, `gracefulRampDown`); `shared-iterations`,
+  `per-vu-iterations` (`iterations`, `vus`, `maxDuration`); `ramp-until` (below).
+- Durations are whole numbers with `ms`, `s`, `m` or `h`. IDs match
+  `^[A-Za-z_][A-Za-z0-9_-]{0,63}$` and must be unique; request names must be unique.
+- Every scenario needs a `selections` entry; weights pick each iteration's request.
+- SLO stats must suit the metric: latency metrics take `avg`, `min`, `max`, `med`,
+  `p50`, `p90`, `p95`, `p99`; `http_reqs`, `iterations`, `dropped_iterations` take
+  `count` or `rate`; `http_req_failed` takes `rate`; `vus` takes `value`.
+- `targetSampling` (optional) polls a GET path on the target that reports the service's
+  own figures (heap, RSS, CPU, event-loop delay, GC) as JSON, and adds a Target runtime
+  section to the result. Include it whenever the service has such a path: ask the user,
+  or GET it once and keep it only on a 200 JSON reply. At most 256 samples, so
+  `intervalMs` × 256 must cover the run plus `cooldownMs`.
+- No shell hooks, scripts or free-form JavaScript exist. If the schema cannot express
+  the test, say so; do not invent fields.
+
+## Recipes
+
+### Create, run and wait
+
+1. `createSuite` with `scope`, a new UUID `requestId` and `name`.
+2. `createSuiteRevision` with `scope`, `requestId`, `expectedVersion` (the suite's
+   `version`), `"engineId": "k6"`, `"configVersion": 1` and `config`. A 4xx here
+   names what is wrong with the config: fix that and save again.
+3. Size the limits (next section), then `createRun` with `scope`, `requestId`,
+   `revisionId`, `engineProfile` (one your settings allow; new installations have
+   `k6-local`), optional `budget` (all five keys; `cpuMillis` and `memoryBytes`
+   are ignored) and `executionPolicy` (`{"mode": "parallel", "preferIdle": false}`;
+   `isolated` takes the whole organisation capacity).
+4. Poll `getRun` at least 250 ms apart, up to the user's deadline or 100 reads.
+   While `state` is `queued`, read `getRunQueue` and report its `waiting` and
+   `capacityBlockReason` rather than just "queued".
+5. At `finished`, `cancelled` or `errored`, report `outcome` and `reason`, read `getRunResult`
+   for SLOs and checks, and link `/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}`.
+
+A deadline passing does not cancel the run. Use `cancelRun` only when the user asks.
+
+### Compare runs
+
+`compareRuns` with `scope`, `runIds` (2 to 4 finished runs, baseline first), `"metric": null`.
+Say what changed between revisions, and when budgets or engine profiles differ.
+
+### Find the saturation rate
+
+Use `ramp-until`: `startRate`, `stepRate`, `stepDuration`, `maxRate` (at most 128 steps),
+`timeUnit`, `preAllocatedVUs`, `maxVUs` and an SLO-shaped `stopRule`, such as `{"id": "slow",
+"metric": "http_req_duration", "stat": "p95", "operator": ">", "value": 500}`. When it fires,
+the rate then is the limit; reaching `maxRate` first is `inconclusive`. Check k6 had CPU
+at the top of the ramp, or the limit found is k6's, not the service's.
+
+### Export a standalone script
+
+`getExportProfiles`, then `createExport` for the revision (the `createRun` fields plus
+`options` with `scriptTimeoutMs`, `maximumBuildBytes`) or `createRunExport` for what a
+run executed. Poll `getExport`, download the script and check its SHA-256. Exports send
+no traffic. No profile means none here; do not run k6 yourself instead.
+
+## Size limits to the target, then check the pool
+
+Beetle sizes CPU and memory from the suite's last three runs (else the whole
+organisation capacity) and never runs two runs against one target at once. Set
+`timeoutMs` above the plan's duration plus grace, `outputBytes` for metrics and logs. Set `maxVUs` near rate × expected iteration seconds × 2: every VU
+costs memory, and spare VUs on a slow run end in `memory_limit`. If k6 needs more CPU
+or memory than the organisation capacity, ask the user to raise it in Settings rather
+than run a starved test. Before `createRun`, read `getInstallationStatus` (pool limits
+and use) and `getWorkspaceRetentionStatus`. Kept results stay charged to the output
+pool, so it can be full with nothing running. Never shrink `outputBytes` to fit: the
+run then stops at `output_limit`, incomplete. Report the shortfall; ask the user to
+delete runs or raise the pool. Never delete results unless asked. Run `isolated` or
+pool-sized tests one at a time.
+
+## What an outcome means
+
+| You see | Meaning | Do |
+| --- | --- | --- |
+| `outcome: passed` / `failed` | The run met / did not meet its pass rules | Report each failed SLO or check with its value |
+| `inconclusive` | Not enough evidence to judge, or `ramp-until` reached `maxRate` | Say why; for a ramp raise `maxRate` |
+| `reason: invalid_config` | The engine rejected the saved config | Fix it and save a new revision |
+| `output_limit` | The run wrote more than `outputBytes` | Raise `outputBytes`, or free retained output first |
+| `memory_limit` | k6 outgrew the memory Beetle sized; the next run uses the whole capacity | Lower `maxVUs`, or ask for more organisation capacity |
+| `timeout` | The time limit was too short for the plan | Raise `timeoutMs` |
+| `budget_unavailable` | The budget does not fit settings or the pool | Read settings and installation status |
+| `clock_integrity` | The host clock jumped, so timing cannot be trusted | Run again; report it if it repeats |
+| `artifact_incomplete`, `execution_lost` | Results are partial | Keep the partial figures marked as partial |
+| Queue `output_unavailable` | Waiting for output space in the pool | See the budget section; do not shrink the run |
+| `dropped_iterations` above 0 | Too few VUs, or k6 short of CPU: a test problem, not a service one | Check CPU (below), then raise `preAllocatedVUs` |
+| k6 short of CPU | `listRunEvents` `resource.summary` `cpuMillis` grew at 90%+ of the budget for most of the load; latency is overstated | Report it as a test problem; rerun with a lower rate, or ask for more organisation capacity |
+| Required check failures with 2xx responses | The service answered, but with the wrong body or headers | Check the assertion and the response |
+| `http_req_failed` above 0 | Requests k6 counted as failed: transport errors or error statuses | Report them by endpoint |
+
+Queued or accepted is not passed. Keep missing metrics and partial coverage visible.
+
+## Changes and retries
+
+Each change carries a new UUID `requestId`, plus `expectedVersion` where asked. If a
+reply is lost, send the same body with the same `requestId` once; a new ID can start
+a second run. Report anything still unknown after that one retry.
+
+Download artifacts through `listRunArtifacts` and their content routes, within their
+declared size, and check each SHA-256. Never rerun traffic to replace a lost download.

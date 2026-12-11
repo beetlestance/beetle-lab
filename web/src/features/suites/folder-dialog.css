@@ -1,0 +1,64 @@
+.folder-dialog {
+  margin: 0;
+  display: grid;
+  gap: var(--s-16);
+}
+.folder-dialog fieldset {
+  display: grid;
+  gap: var(--s-16);
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.folder-name-field {
+  position: relative;
+}
+.folder-name-field .input {
+  padding-right: 80px;
+}
+.folder-name-count {
+  position: absolute;
+  right: var(--s-12);
+  top: 32px;
+  color: var(--dim);
+  font-size: var(--fs-sm);
+  pointer-events: none;
+}
+
+.folder-row-actions {
+  position: relative;
+}
+.folder-row-actions > button {
+  cursor: pointer;
+  list-style: none;
+  padding: var(--s-8);
+  border-radius: var(--r-sm);
+}
+.folder-action-list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: var(--s-8);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-popover);
+  min-width: 140px;
+}
+.folder-action-list .btn {
+  justify-content: start;
+}
+
+.folder-action-list:popover-open {
+  display: grid;
+}
+
+@media (max-width: 760px) {
+  .folder-name-count {
+    top: 38px;
+  }
+}

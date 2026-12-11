@@ -1,0 +1,151 @@
+/* Overlay / Export script and the Exports workspace tab. */
+.export-steps {
+  display: grid;
+  gap: var(--s-12);
+  margin: var(--s-16) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.export-step {
+  display: grid;
+  grid-template-columns: var(--s-20) auto 1fr;
+  align-items: baseline;
+  gap: var(--s-10);
+  color: var(--mute);
+}
+.export-step-done,
+.export-step-current {
+  color: var(--ink);
+}
+.export-step-current .export-step-mark {
+  color: var(--amber);
+}
+.export-step-done .export-step-mark {
+  color: var(--green);
+}
+.export-step-time {
+  justify-self: end;
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+.export-facts {
+  display: grid;
+  gap: var(--s-8);
+  margin: 0 0 var(--s-16);
+}
+.export-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: var(--s-12);
+}
+.export-facts dt {
+  color: var(--mute);
+}
+.export-facts dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.export-facts code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+.exports-intro {
+  margin: 0 0 var(--s-16);
+  color: var(--mute);
+}
+.exports-sub {
+  display: block;
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+
+.script-export-dialog {
+  max-width: 620px;
+  gap: 16px;
+  font-size: 14px;
+  line-height: 17px;
+}
+.script-export-dialog > p {
+  margin: 0;
+}
+.script-export-dialog .export-facts {
+  gap: 0;
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: var(--r-lg);
+  background: var(--line);
+}
+.script-export-dialog .export-facts > div {
+  align-items: center;
+  min-height: 33px;
+}
+.script-export-dialog .export-steps {
+  gap: 16px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: var(--line);
+}
+.script-export-dialog .export-step {
+  min-height: 18px;
+  grid-template-columns: 20px auto minmax(0, 1fr);
+  gap: 12px;
+}
+.script-export-dialog .export-step-time {
+  justify-self: start;
+  overflow-wrap: anywhere;
+}
+.script-export-dialog .dialog-actions .btn {
+  min-height: 36px;
+  font-size: 16px;
+  line-height: 20px;
+}
+.export-cancel-error {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.export-cancel-error p {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .script-export-dialog {
+    max-width: none;
+  }
+  .script-export-dialog .export-step {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+  .script-export-dialog .export-step-time {
+    grid-column: 2;
+  }
+}
+
+.export-verified-download {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-8);
+}
+.export-verified-download [role='status'],
+.export-verified-download [role='alert'] {
+  flex-basis: 100%;
+  font-size: var(--fs-sm);
+}
+.export-verified-download [role='alert'] {
+  color: var(--red);
+}
+/* Keep the primary save action in the shared dialog footer row. */
+.script-export-dialog .export-verified-download {
+  display: contents;
+}
+.export-row-title {
+  display: block;
+  color: var(--ink);
+}
+.export-row-detail {
+  display: block;
+  margin-top: var(--s-4);
+  font-size: var(--fs-sm);
+  color: var(--mute);
+}

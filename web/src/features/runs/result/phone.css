@@ -1,0 +1,108 @@
+.result-note-disclosure > summary {
+  display: none;
+}
+.result-note-disclosure > .result-phone-content {
+  padding: 0;
+}
+.result-other-actions {
+  position: relative;
+  z-index: 2;
+}
+.result-other-actions > summary {
+  padding: var(--s-4) var(--s-8);
+  color: var(--mute);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.result-other-actions-panel {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  display: grid;
+  min-width: max-content;
+  padding: var(--s-4);
+  background: var(--panel);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--r-md);
+}
+@media (min-width: 760px) {
+  .result-other-actions-panel {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+  }
+}
+@media (max-width: 759px) {
+  .result-sections {
+    display: contents;
+  }
+  .result-phone-section {
+    background: var(--panel);
+    border-radius: 0;
+    border-bottom: 1px solid var(--line);
+    margin-top: calc(-1 * var(--s-24));
+  }
+  .result-phone-section > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-12);
+    padding: var(--s-16);
+    list-style: none;
+    cursor: pointer;
+    font-size: var(--fs-md);
+  }
+  .result-phone-section > summary::-webkit-details-marker {
+    display: none;
+  }
+  .result-phone-section > summary small {
+    display: block;
+    margin-top: var(--s-4);
+    color: var(--mute);
+    font-size: var(--fs-sm);
+  }
+  .result-phone-section[open] > summary > span:last-child {
+    transform: rotate(90deg);
+  }
+  .result-phone-content {
+    display: grid;
+    gap: var(--s-16);
+    padding: 0 var(--s-16) var(--s-16);
+    min-width: 0;
+  }
+  .result-note-disclosure > summary {
+    display: flex;
+  }
+  .result-note-disclosure > .result-phone-content {
+    padding: 0 var(--s-16) var(--s-16);
+  }
+  #result-activity {
+    margin-top: 0;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+  }
+  #result-diagnostics {
+    border-radius: 0 0 var(--r-lg) var(--r-lg);
+    border-bottom: 0;
+  }
+  #result-other-details {
+    margin-top: 0;
+    background: transparent;
+    border: 0;
+  }
+  .result-phone-more > summary {
+    padding-inline: 0;
+  }
+  .result-phone-more > .result-phone-content {
+    padding-inline: 0;
+    gap: 0;
+  }
+  .result-phone-more .result-phone-section {
+    margin-top: 0;
+  }
+  .result-phone-more .result-phone-section:first-child {
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+  }
+  .result-phone-more .result-phone-section:last-child {
+    border-radius: 0 0 var(--r-lg) var(--r-lg);
+    border-bottom: 0;
+  }
+}

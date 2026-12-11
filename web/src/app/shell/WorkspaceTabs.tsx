@@ -1,0 +1,38 @@
+import { useNavMemory } from '../nav-memory.js';
+import { sectionMemoryKey, sectionRoot, workspaceSections } from '../navigation.js';
+import type { WorkspaceSection } from '../navigation.js';
+import { NavTabs } from '../../components/Tabs.js';
+
+export type { WorkspaceSection } from '../navigation.js';
+
+const labels: Record<WorkspaceSection, string> = {
+  overview: 'Overview',
+  suites: 'Suites',
+  runs: 'Runs',
+  inputs: 'Inputs',
+  exports: 'Exports',
+  settings: 'Settings',
+};
+
+/**
+ * The one workspace section bar: Overview, Suites, Runs, Inputs, Exports and Settings.
+ * The current tab leads to its section's root; every other tab returns to the last
+ * location visited inside its section in this workspace, else to its root.
+ */
+export function WorkspaceTabs({
+  organizationId,
+  workspaceId,
+  current,
+}: {
+  organizationId: string;
+  workspaceId: string;
+  current: WorkspaceSection | undefined;
+}) {
+  const { recall } = useNavMemory();
+  const items = workspaceSections.map((section) => {
+    const root = sectionRoot(organizationId, workspaceId, section);
+    const memory = section === current ? undefined : recall(sectionMemoryKey(organizationId, workspaceId, section));
+    return { key: section, to: memory ?? root, label: labels[section], current: section === current };
+  });
+  return <NavTabs label="Workspace sections" items={items} />;
+}

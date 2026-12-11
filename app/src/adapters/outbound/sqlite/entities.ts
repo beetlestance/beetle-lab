@@ -1,0 +1,124 @@
+import {
+  captureOrganization,
+  captureWorkspace,
+  captureFolderRow,
+  captureNamespaceId,
+  namespaceColumns,
+  namespaceIdColumn,
+} from './namespace-rows.js';
+import type { FolderRow } from './namespace-rows.js';
+export type { FolderRow } from './namespace-rows.js';
+import type { DatabaseSync } from 'node:sqlite';
+import type { Folder, Organization, Workspace, SettingsScope, WorkspaceScope } from '@beetle/contracts/api';
+import { requireRule } from '../../../domain/namespaces/index.js';
+import type { NamespaceEntity } from '../../../ports/namespaces.js';
+import { lower } from './input.js';
+import type { EntityKey } from './protocol.js';
+
+export function folderEntity(row: FolderRow, displayPath: string[]): Folder {
+  return {
+    id: row.id,
+    version: row.version,
+    name: row.name,
+    parentFolderId: row.parent_id,
+    scope: { kind: 'workspace', organizationId: row.organization_id, workspaceId: row.workspace_id },
+    displayPath,
+  };
+}
+
+/**
+ * A retired organisation's slug column holds the private key char(1)||id (migration 030);
+ * its canonical slug lives in retired_slug. SELECT * keeps older schema fixtures readable.
+ */
+function retiredSlug(db: DatabaseSync, row: Record<string, unknown>): Record<string, unknown> {
+  if (typeof row.slug !== 'string' || !row.slug.startsWith('\u0001')) return row;
+  const retired = db.prepare('SELECT * FROM organizations WHERE id=?').get(row.id as string);
+  return { ...row, slug: retired?.retired_slug };
+}
+export class Entities {
+  constructor(private readonly db: DatabaseSync) {}
+  organization(id: string): Organization {
+    const row = this.db
+      .prepare(`SELECT ${namespaceColumns('organization')} FROM organizations WHERE id=?`)
+      .get(lower(id));
+    requireRule(row !== undefined, 'not_found');
+    return captureOrganization(retiredSlug(this.db, row), id);
+  }
+  workspace(scope: SettingsScope, id: string): Workspace {
+    requireRule(scope.kind === 'organization', 'not_found');
+    const row = this.db
+      .prepare(`SELECT ${namespaceColumns('workspace')} FROM workspaces WHERE organization_id=? AND id=?`)
+      .get(lower(scope.organizationId), lower(id));
+    requireRule(row !== undefined, 'not_found');
+    return captureWorkspace(row, scope.organizationId, id);
+  }
+  folderRow(scope: WorkspaceScope, id: string): FolderRow {
+    const row = this.db
+      .prepare(`SELECT ${namespaceColumns('folder')} FROM folders WHERE organization_id=? AND workspace_id=? AND id=?`)
+      .get(lower(scope.organizationId), lower(scope.workspaceId), lower(id));
+    requireRule(row !== undefined, 'not_found');
+    return captureFolderRow(row, scope, id);
+  }
+  parentChain(scope: WorkspaceScope, id: string): Folder[] {
+    const rows = this.db
+      .prepare(
+        `WITH RECURSIVE ancestors(id,organization_id,workspace_id,parent_id,name,version,depth) AS (
+      SELECT ${namespaceColumns('folder')},1 FROM folders
+      WHERE organization_id=? AND workspace_id=? AND id=?
+      UNION ALL SELECT ${namespaceColumns('folder', 'f.')},a.depth+1
+      FROM ancestors a JOIN folders f ON f.id=a.parent_id AND f.organization_id=a.organization_id
+      AND f.workspace_id=a.workspace_id WHERE a.depth<9)
+      SELECT * FROM ancestors ORDER BY depth DESC LIMIT 9`,
+      )
+      .all(lower(scope.organizationId), lower(scope.workspaceId), lower(id))
+      .map((row) => captureFolderRow(row, scope));
+    requireRule(rows.length > 0, 'not_found');
+    requireRule(rows.length <= 8 && rows[0]!.parent_id === null);
+    return rows.map((row, index) =>
+      folderEntity(
+        row,
+        rows.slice(0, index + 1).map((parent) => parent.name),
+      ),
+    );
+  }
+  folder(scope: WorkspaceScope, id: string): Folder {
+    return this.parentChain(scope, id).at(-1)!;
+  }
+  get(key: EntityKey): NamespaceEntity {
+    switch (key.kind) {
+      case 'organization':
+        return this.organization(key.id);
+      case 'workspace':
+        return this.workspace(key.scope, key.id);
+      case 'folder':
+        requireRule(key.scope.kind === 'workspace', 'not_found');
+        return this.folder(key.scope, key.id);
+    }
+  }
+  subtreeHeight(scope: WorkspaceScope, id: string): number {
+    const root = this.folderRow(scope, id);
+    const queue = [{ id: root.id, depth: 0 }];
+    const seen = new Set([root.id]);
+    const children = this.db.prepare(`SELECT ${namespaceIdColumn} FROM folders INDEXED BY folders_children
+      WHERE organization_id=? AND workspace_id=? AND parent_id=? ORDER BY folders.id LIMIT ?`);
+    let height = 0;
+    for (let head = 0; head < queue.length; head++) {
+      const node = queue[head]!;
+      const remaining = 10000 - seen.size;
+      // Indexed enumeration stops before an oversized child batch can enter the frontier.
+      // Previous children + remaining + one overflow sentinel total at most 10,000.
+      const rows = children
+        .all(lower(scope.organizationId), lower(scope.workspaceId), node.id, remaining + 1)
+        .map(captureNamespaceId);
+      requireRule(rows.length <= remaining);
+      for (const child of rows) {
+        const depth = node.depth + 1;
+        requireRule(depth < 8 && !seen.has(child.id));
+        seen.add(child.id);
+        queue.push({ id: child.id, depth });
+        height = Math.max(height, depth);
+      }
+    }
+    return height;
+  }
+}

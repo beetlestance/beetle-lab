@@ -1,0 +1,104 @@
+/* Penpot "Organization" (+ Empty, Loading). Hero type and section heads come from overview.css. */
+.organization-hero {
+  display: grid;
+  gap: var(--s-10);
+  justify-items: start;
+  margin-bottom: var(--s-48);
+}
+.organization-hero.skeleton {
+  justify-items: stretch;
+}
+.organization-unavailable {
+  display: grid;
+  gap: var(--s-10);
+  justify-items: start;
+}
+.organization-workspaces .data-table th[scope='row'] a {
+  color: var(--ink);
+  font-weight: 500;
+}
+.organization-count {
+  font-variant-numeric: tabular-nums;
+}
+.organization-now,
+.organization-last-run {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--s-12);
+  align-items: baseline;
+}
+.organization-row-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+.organization-workspaces-head {
+  justify-content: flex-end;
+}
+.organization-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-12) var(--s-16);
+  margin-top: var(--s-40);
+}
+.organization-footer p {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.organization-footer .btn-text {
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  .organization-hero {
+    margin-bottom: var(--s-32);
+  }
+  .organization-footer .btn-text {
+    margin-left: 0;
+  }
+  /* Phone: each workspace is a two-column card, so its actions stay on screen. */
+  .organization-workspaces .data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .organization-workspaces .data-table,
+  .organization-workspaces .data-table tbody {
+    display: block;
+  }
+  .organization-workspaces .data-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-4) var(--s-12);
+    padding: var(--s-12) var(--s-14);
+    border-radius: var(--r-sm);
+  }
+  .organization-workspaces .data-table tbody tr > * {
+    height: auto;
+    padding: 0;
+    grid-column: 1;
+  }
+  /* Running and the suite name flow after the label; a long name wraps under it. */
+  .organization-workspaces .data-table .organization-now {
+    display: inline;
+  }
+  .organization-workspaces .data-table .organization-now > * + * {
+    display: inline-block;
+    max-width: 100%;
+    margin-left: var(--s-12);
+    overflow-wrap: anywhere;
+  }
+  .organization-workspaces .data-table td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--mute);
+  }
+  .organization-workspaces .data-table .organization-row-actions {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+    display: grid;
+    justify-items: end;
+    gap: var(--s-4);
+  }
+}
