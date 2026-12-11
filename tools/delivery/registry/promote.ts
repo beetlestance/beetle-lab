@@ -8,6 +8,7 @@ import { changelogSection, promotionVersion } from '../release-notes.js';
 import { versionReleaseBody } from './version-notes.js';
 import type { PromotionVersion } from '../release-notes.js';
 import { capturePublishedPlan, composeEnvironment, releaseTag } from './value.js';
+import { installCompose } from './install-compose.js';
 import type { RegistryPlan } from './value.js';
 import { object } from './descriptors.js';
 import { verifyQualification } from './native-value.js';
@@ -91,8 +92,8 @@ async function candidateAssets(api: GithubApi, plan: RegistryPlan, directory: st
   const bytes = async (name: string) => readDeliveryBytes(join(directory, name));
   if ((await bytes('beetle-lab.env')).toString('utf8') !== composeEnvironment(plan))
     throw Error('Candidate installer environment mismatch');
-  if (!(await bytes('docker-compose.yml')).equals(sourceFile(plan.revision, 'docker-compose.yml')))
-    throw Error('Candidate Compose file mismatch');
+  const compose = installCompose(sourceFile(plan.revision, 'docker-compose.yml').toString('utf8'), plan);
+  if ((await bytes('docker-compose.yml')).toString('utf8') !== compose) throw Error('Candidate Compose file mismatch');
   const record = object(await readDeliveryJson(join(directory, 'publication.json')));
   if (
     record.anonymousQualification !== 'passed' ||

@@ -8,6 +8,7 @@ let phase = 'input';
 import { readDeliveryJson, readDeliveryBytes } from '../files.js';
 import { architectureIdentity, candidateRoles } from '../identity.js';
 import { capturePublishedPlan } from './value.js';
+import { installCompose } from './install-compose.js';
 import type { RegistryPlan } from './value.js';
 import { object, hash } from './descriptors.js';
 import {
@@ -82,7 +83,7 @@ async function runNative(
             '--env-file',
             join(owner.root, 'compose.env'),
             '--file',
-            resolve('docker-compose.yml'),
+            join(output, 'docker-compose.yml'),
             '--file',
             join(owner.root, 'target.json'),
             'down',
@@ -154,6 +155,10 @@ async function main(): Promise<void> {
   if (hash(await readDeliveryBytes(resolve('docker-compose.yml'))) !== hash(sourceCompose))
     throw Error('Native fixture Compose differs from distributed source');
   await mkdir(output, { mode: 0o700 });
+  // Qualify the file users download: the source Compose file without builds, images pinned.
+  const compose = join(output, 'docker-compose.yml');
+  await writeFile(compose, installCompose(sourceCompose.toString('utf8'), plan), { flag: 'wx', mode: 0o600 });
+  process.env.BEETLE_QUALIFICATION_COMPOSE = compose;
   const config = join(output, 'empty-docker');
   await mkdir(config, { mode: 0o700 });
   await writeFile(join(config, 'config.json'), '{}', { flag: 'wx', mode: 0o600 });

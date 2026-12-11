@@ -101,23 +101,20 @@ export function captureRegistryPlan(value: unknown): RegistryPlan {
     sources: { bytes: count(sources.bytes, 640 * 1024 ** 2), sha256: sources.sha256, url },
   };
 }
+/** Compose variable that selects each role's image. */
+export const imageVariables: Readonly<Record<CandidateRole, string>> = {
+  frontend: 'BEETLE_FRONTEND_IMAGE',
+  backend: 'BEETLE_BACKEND_IMAGE',
+  agent: 'BEETLE_AGENT_IMAGE',
+  installer: 'BEETLE_INSTALLER_IMAGE',
+  engine: 'BEETLE_ENGINE_IMAGE',
+  export: 'BEETLE_EXPORT_IMAGE',
+};
+export function pinnedImage(plan: RegistryPlan, role: CandidateRole): string {
+  return `${plan.repository}@${plan.images.find((item) => item.role === role)!.index.digest}`;
+}
 export function composeEnvironment(plan: RegistryPlan): string {
-  const variables: Record<CandidateRole, string> = {
-    frontend: 'FRONTEND',
-    backend: 'BACKEND',
-    agent: 'AGENT',
-    installer: 'INSTALLER',
-    engine: 'ENGINE',
-    export: 'EXPORT',
-  };
-  return (
-    candidateRoles
-      .map((role) => {
-        const image = plan.images.find((item) => item.role === role)!;
-        return `BEETLE_${variables[role]}_IMAGE=${plan.repository}@${image.index.digest}`;
-      })
-      .join('\n') + '\n'
-  );
+  return candidateRoles.map((role) => `${imageVariables[role]}=${pinnedImage(plan, role)}`).join('\n') + '\n';
 }
 export function planCandidates(plan: RegistryPlan): Pick<DeliveryBundle, 'architecture' | 'configs'>[] {
   return (['amd64', 'arm64'] as const).map((architecture) => ({

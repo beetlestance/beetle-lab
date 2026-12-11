@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { writeFile, mkdtemp, realpath } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { composeProcesses } from './process.js';
@@ -86,7 +86,7 @@ export async function fixture(argv: string[], maximumTargetRequests = 4) {
     '--env-file',
     envFile,
     '--file',
-    resolve('docker-compose.yml'),
+    composeFile(),
     '--file',
     override,
   ];
@@ -118,6 +118,14 @@ export async function fixture(argv: string[], maximumTargetRequests = 4) {
   };
 }
 export type Fixture = Awaited<ReturnType<typeof fixture>>;
+
+// Release qualification runs the distributed installation file instead of the source one.
+function composeFile(): string {
+  const file = process.env.BEETLE_QUALIFICATION_COMPOSE;
+  if (file === undefined) return resolve('docker-compose.yml');
+  assert(isAbsolute(file));
+  return file;
+}
 
 function loadFixtureImages(argv: string[]) {
   const [frontend, backend, agent, installer, engine, offline, context = 'default'] = argv;

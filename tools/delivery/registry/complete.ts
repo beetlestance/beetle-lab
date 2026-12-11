@@ -4,6 +4,7 @@ import { isAbsolute, join } from 'node:path';
 import { readDeliveryJson, readDeliveryBytes, deliveryDigest } from '../files.js';
 import { archiveProducer } from '../producer.js';
 import { capturePublishedPlan, composeEnvironment, releaseTag } from './value.js';
+import { installCompose } from './install-compose.js';
 import { verifyQualification } from './native-value.js';
 import { publicationCredentials } from './context.js';
 import { RegistryTool } from './tool.js';
@@ -46,15 +47,16 @@ export async function completeDelivery(args: ReturnType<typeof argumentsFor>): P
     `Qualified rewrite candidate ${plan.revision}; source CI ${plan.sourceRunId}.\n\n` +
       'Anonymous image pulls and packaged execution passed on Linux AMD64 and ARM64. The UI is provisional.\n\n' +
       'This is a qualification candidate, not full release sign-off: a historical prepare-phase guard stop and the broader resource/failure matrix remain open.\n\n' +
-      'Download docker-compose.yml and beetle-lab.env into one directory, then run:\n\n' +
-      '```sh\ndocker compose --env-file beetle-lab.env up -d\n```\n\nOpen http://127.0.0.1:4567.\n\n' +
+      'Download docker-compose.yml into an empty directory, then run:\n\n' +
+      '```sh\ndocker compose up -d\n```\n\nOpen http://127.0.0.1:4567.\n\n' +
       `Sources and notices: ${plan.sources.url}\n`,
   );
-  const compose = execFileSync('git', ['show', `${plan.revision}:docker-compose.yml`], {
+  const source = execFileSync('git', ['show', `${plan.revision}:docker-compose.yml`], {
     timeout: 15000,
     killSignal: 'SIGKILL',
     maxBuffer: 262144,
   });
+  const compose = installCompose(source.toString('utf8'), plan);
   const files: Readonly<Record<string, string | Buffer>> = {
     'beetle-lab.env': environment,
     'docker-compose.yml': compose,

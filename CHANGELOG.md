@@ -2,6 +2,17 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## 2.0.2 — 2026-12-11
+
+### Install without the source
+
+The release's `docker-compose.yml` no longer comes from the repository unchanged. It
+has no build steps and pins every image to its published digest, so downloading that
+one file and running `docker compose up -d` is the whole install. `beetle-lab.env` is
+now optional. To use your own Compose file, point it at
+`ghcr.io/beetlestance/beetle-lab:<version>-<role>`. The Install page now starts from
+the release file instead of a checkout.
+
 ## 2.0.1 — 2026-12-11
 
 The first published 2.x release; 2.0.0 was prepared but never published.
