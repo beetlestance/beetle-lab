@@ -27,6 +27,8 @@ RUN npm ci --ignore-scripts --include=optional
 COPY site ./
 # The API reference page reads the operation catalogue at build time.
 COPY contracts/api/v2/http-operations.json /build/contracts/api/v2/http-operations.json
+# The release notes page renders the repository changelog.
+COPY CHANGELOG.md /build/CHANGELOG.md
 RUN npm run build
 
 FROM ${NGINX_IMAGE} AS frontend
