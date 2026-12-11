@@ -47,8 +47,8 @@ known glued forms outside code, URLs and Markdown destinations. Keep identifiers
 and command examples in inline or fenced code; do not compress context notes into
 unreadable task shorthand. `check:site-docs` applies the same spacing rule to the
 user pages in `site/src/content` (`.md` and `.mdx`), plus a 180-line page limit,
-a `title` and `description` in each page's frontmatter, and no GitHub links on
-`main` or `develop`.
+a `title` and `description` in each page's frontmatter, and no GitHub links on a
+moving branch (`main`).
 
 ## Contracts and correctness
 
