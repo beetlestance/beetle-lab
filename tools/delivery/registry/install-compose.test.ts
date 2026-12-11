@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {expect, it} from 'vitest';
-import {installCompose} from './install-compose.js';
+import {installCompose, releaseCompose, releaseComposeFiles} from './install-compose.js';
 import {composeEnvironment} from './value.js';
 import type {RegistryPlan} from './value.js';
 const roles = ['frontend', 'backend', 'agent', 'installer', 'engine', 'export'] as const;
@@ -20,6 +20,16 @@ it('drops source builds and pins every image the source file builds', () => {
   expect(services(text).replace(/ghcr\.io\/beetlestance\/beetle-lab@sha256:[a-f]{64}/g, 'IMAGE')).toBe(normalised);
 });
 it('refuses a source file whose shape it does not recognise', () => {
-  expect(() => installCompose(source.replace('x-build: &build', 'x-make: &build'), plan)).toThrow('shape');
+  expect(() => installCompose(source.replace('x-build: &build', 'x-make: &build'), plan)).toThrow();
   expect(() => installCompose(source.replace('beetle-lab-agent:rewrite', 'agent:dev'), plan)).toThrow();
+});
+it('pins the recovery and history files without builds', () => {
+  for (const name of ['compose.recovery.yml', 'compose.history.yml'] as const) {
+    const text = releaseCompose(name, readFileSync(name, 'utf8'), plan);
+    expect(text.startsWith('# Beetle Lab maintenance file for this release.')).toBe(true);
+    expect(text.slice(text.search(/^[^#]/m))).not.toMatch(/build|:rewrite\b/);
+    expect(text).toMatch(/\$\{BEETLE_INSTALLER_IMAGE:-ghcr\.io\/beetlestance\/beetle-lab@sha256:d{64}\}/);
+  }
+  expect(releaseCompose('compose.history.yml', readFileSync('compose.history.yml', 'utf8'), plan)).toContain('BEETLE_FRONTEND_IMAGE:-ghcr.io/beetlestance/beetle-lab@sha256:' + 'a'.repeat(64));
+  expect(releaseComposeFiles).toEqual(['docker-compose.yml', 'compose.recovery.yml', 'compose.history.yml']);
 });

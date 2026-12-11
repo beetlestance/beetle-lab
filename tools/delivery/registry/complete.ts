@@ -4,7 +4,7 @@ import { isAbsolute, join } from 'node:path';
 import { readDeliveryJson, readDeliveryBytes, deliveryDigest } from '../files.js';
 import { archiveProducer } from '../producer.js';
 import { capturePublishedPlan, composeEnvironment, releaseTag } from './value.js';
-import { installCompose } from './install-compose.js';
+import { releaseCompose, releaseComposeFiles } from './install-compose.js';
 import { verifyQualification } from './native-value.js';
 import { publicationCredentials } from './context.js';
 import { RegistryTool } from './tool.js';
@@ -51,15 +51,19 @@ export async function completeDelivery(args: ReturnType<typeof argumentsFor>): P
       '```sh\ndocker compose up -d\n```\n\nOpen http://127.0.0.1:4567.\n\n' +
       `Sources and notices: ${plan.sources.url}\n`,
   );
-  const source = execFileSync('git', ['show', `${plan.revision}:docker-compose.yml`], {
-    timeout: 15000,
-    killSignal: 'SIGKILL',
-    maxBuffer: 262144,
-  });
-  const compose = installCompose(source.toString('utf8'), plan);
+  const compose = Object.fromEntries(
+    releaseComposeFiles.map((name) => {
+      const source = execFileSync('git', ['show', `${plan.revision}:${name}`], {
+        timeout: 15000,
+        killSignal: 'SIGKILL',
+        maxBuffer: 262144,
+      });
+      return [name, releaseCompose(name, source.toString('utf8'), plan)];
+    }),
+  );
   const files: Readonly<Record<string, string | Buffer>> = {
     'beetle-lab.env': environment,
-    'docker-compose.yml': compose,
+    ...compose,
     'publication.json': JSON.stringify(
       { format: 'beetle-published-candidate', version: 1, status: 'published', anonymousQualification: 'passed', plan },
       null,
@@ -104,7 +108,7 @@ if (process.argv[1]?.endsWith('/complete.ts'))
   });
 
 async function verifyAnonymousInstaller(output: string, tag: string): Promise<void> {
-  for (const name of ['beetle-lab.env', 'docker-compose.yml']) {
+  for (const name of ['beetle-lab.env', ...releaseComposeFiles]) {
     const file = join(output, name);
     const expected = await deliveryDigest(file, 262144);
     const readback = file + '.anonymous';

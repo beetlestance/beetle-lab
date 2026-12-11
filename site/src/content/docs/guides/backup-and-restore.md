@@ -15,6 +15,20 @@ an installation provisioned by the current setup. Older development data is not
 adopted automatically.
 :::
 
+Run every command from the installation directory. Backup, restore and the history
+viewer use two maintenance Compose files that ship with each release. Download them
+from the release you installed, next to its `docker-compose.yml`, replacing `2.0.2`
+with your version:
+
+```sh
+curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v2.0.2/compose.recovery.yml
+curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v2.0.2/compose.history.yml
+```
+
+A source checkout already has both files; build their images first with
+`docker compose -f compose.recovery.yml build` and
+`docker compose -f compose.history.yml build`.
+
 The installation lives in the Docker volume `beetle-<instance>-data`, mounted in
 the maintenance containers at `BEETLE_HOME`. The examples assume `BEETLE_HOME` is
 `/srv/beetle`; use your own value throughout. Requests, backups and restored
@@ -36,7 +50,7 @@ services or repairs unfinished work for you.
 Create a private request file as the installation's runtime user:
 
 ```sh
-docker compose -f compose.recovery.yml run --build --rm --no-deps --entrypoint sh recovery \
+docker compose -f compose.recovery.yml run --rm --no-deps --entrypoint sh recovery \
   -c 'umask 077; mkdir -p "$BEETLE_RECOVERY_HOME/maintenance"; cat > "$BEETLE_RECOVERY_HOME/maintenance/backup-request.json"' <<'JSON'
 {"version":1,"command":"backup","source":"/srv/beetle/data","destination":"/srv/beetle/maintenance/backup-001","limits":{"maximumBytes":1073741824,"maximumEntries":10000},"timeoutMs":600000}
 JSON
@@ -106,7 +120,7 @@ Run the history viewer as the same user that restored the data:
 
 ```sh
 BEETLE_HISTORY_NAME=history-001 \
-  docker compose -f compose.history.yml up --build -d
+  docker compose -f compose.history.yml up -d
 ```
 
 Open <http://127.0.0.1:4568>. The viewer is a separate Compose project with its

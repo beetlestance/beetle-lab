@@ -3,7 +3,7 @@ import type { CandidateRole } from '../identity.js';
 import { imageVariables, pinnedImage } from './value.js';
 import type { RegistryPlan } from './value.js';
 
-// Image names the source Compose file builds locally; the release file pulls instead.
+// Image names the source Compose files build locally; the release files pull instead.
 const localImages: Readonly<Record<CandidateRole, string>> = {
   frontend: 'beetle-lab-frontend:rewrite',
   backend: 'beetle-lab-backend:rewrite',
@@ -12,7 +12,7 @@ const localImages: Readonly<Record<CandidateRole, string>> = {
   engine: 'beetle-lab-k6:rewrite',
   export: 'beetle-lab-k6-export:rewrite',
 };
-const header = `# Beetle Lab installation. Every image is pinned to this release by digest and is
+const installHeader = `# Beetle Lab installation. Every image is pinned to this release by digest and is
 # pulled from ghcr.io; no source checkout or build is needed. From this directory run:
 #
 #   docker compose up -d
@@ -26,40 +26,67 @@ const header = `# Beetle Lab installation. Every image is pinned to this release
 # 2.0.2-backend). Set BEETLE_<ROLE>_IMAGE, for example BEETLE_BACKEND_IMAGE, to choose an
 # image without editing the file.
 `;
+const maintenanceHeader = `# Beetle Lab maintenance file for this release. Images are pinned by digest and pulled
+# from ghcr.io; no source checkout or build is needed. Keep it next to the installation's
+# docker-compose.yml from the same release.
+`;
 
-function replaceAll(text: string, from: string, to: string, minimum = 1): string {
-  const parts = text.split(from);
-  if (parts.length - 1 < minimum) throw Error('Installation Compose source shape changed');
-  return parts.join(to);
+/** Compose files a release ships, each generated from the source file of the same name. */
+export const releaseComposeFiles = ['docker-compose.yml', 'compose.recovery.yml', 'compose.history.yml'] as const;
+export type ReleaseComposeFile = (typeof releaseComposeFiles)[number];
+const builds: Readonly<Record<ReleaseComposeFile, number>> = {
+  'docker-compose.yml': candidateRoles.length,
+  'compose.recovery.yml': 1,
+  'compose.history.yml': 2,
+};
+
+function shapeChanged(): never {
+  throw Error('Installation Compose source shape changed');
 }
 function withoutBuildAnchor(lines: string[]): string[] {
   const start = lines.indexOf('x-build: &build');
-  if (start < 0) throw Error('Installation Compose source shape changed');
+  if (start < 0) return lines;
   let end = start + 1;
   while (end < lines.length && lines[end]!.startsWith('  ')) end += 1;
   if (lines[end] === '') end += 1;
   return [...lines.slice(0, start), ...lines.slice(end)];
 }
-function withoutSourceHeader(lines: string[]): string[] {
+function withHeader(name: ReleaseComposeFile, lines: string[]): string[] {
+  if (name !== 'docker-compose.yml') return [...maintenanceHeader.trimEnd().split('\n'), ...lines];
   const first = lines.findIndex((line) => !line.startsWith('#'));
-  if (first < 1 || !lines[0]!.includes('source installation')) throw Error('Installation Compose source shape changed');
-  return lines.slice(first);
+  if (first < 1 || !lines[0]!.includes('source installation')) shapeChanged();
+  return [...installHeader.trimEnd().split('\n'), ...lines.slice(first)];
 }
-
-/** The release's Compose file: the source file without builds, with images pinned to the plan. */
-export function installCompose(source: string, plan: RegistryPlan): string {
-  let lines = withoutSourceHeader(source.split('\n'));
-  lines = withoutBuildAnchor(lines);
-  const builds = lines.filter((line) => /^ {4}build: \{<<: \*build, .*\}$/.test(line)).length;
-  if (builds !== candidateRoles.length) throw Error('Installation Compose source shape changed');
-  let text = lines.filter((line) => !/^ {4}build: /.test(line)).join('\n');
+function pinImages(text: string, plan: RegistryPlan): string {
+  let pinned = text;
   for (const role of candidateRoles) {
     const variable = imageVariables[role];
-    text = replaceAll(text, `\${${variable}:-${localImages[role]}}`, `\${${variable}:-${pinnedImage(plan, role)}}`);
+    pinned = pinned.split(`\${${variable}:-${localImages[role]}}`).join(`\${${variable}:-${pinnedImage(plan, role)}}`);
   }
-  text = replaceAll(text, 'Run Compose from the checkout', 'Run Compose from the installation directory');
-  if (/build|:rewrite\b|checkout/.test(text)) throw Error('Installation Compose still refers to source builds');
-  if (/\$\{BEETLE_[A-Z]+_IMAGE:-(?!ghcr\.io\/beetlestance\/beetle-lab@sha256:[a-f0-9]{64}\})/.test(text))
+  return pinned;
+}
+function verifyRelease(body: string): void {
+  if (/build|:rewrite\b|checkout/.test(body)) throw Error('Installation Compose still refers to source builds');
+  if (/\$\{BEETLE_[A-Z]+_IMAGE:-(?!ghcr\.io\/beetlestance\/beetle-lab@sha256:[a-f0-9]{64}\})/.test(body))
     throw Error('Installation Compose has an unpinned image');
-  return header + text;
+}
+
+/** A release Compose file: the source file without builds, with every image pinned to the plan. */
+export function releaseCompose(name: ReleaseComposeFile, source: string, plan: RegistryPlan): string {
+  const lines = withoutBuildAnchor(source.split('\n'));
+  const buildLine = /^ +build: \{.*\}$/;
+  if (lines.filter((line) => buildLine.test(line)).length !== builds[name]) shapeChanged();
+  if (lines.some((line) => /^ +build:/.test(line) && !buildLine.test(line))) shapeChanged();
+  let body = pinImages(lines.filter((line) => !buildLine.test(line)).join('\n'), plan);
+  if (name === 'docker-compose.yml') {
+    if (!body.includes('Run Compose from the checkout')) shapeChanged();
+    body = body.replace('Run Compose from the checkout', 'Run Compose from the installation directory');
+  }
+  const text = withHeader(name, body.split('\n')).join('\n');
+  verifyRelease(text.slice(text.search(/^[^#]/m)));
+  return text;
+}
+/** The release's installation file. */
+export function installCompose(source: string, plan: RegistryPlan): string {
+  return releaseCompose('docker-compose.yml', source, plan);
 }

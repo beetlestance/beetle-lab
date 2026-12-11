@@ -10,8 +10,12 @@ The release's `docker-compose.yml` no longer comes from the repository unchanged
 has no build steps and pins every image to its published digest, so downloading that
 one file and running `docker compose up -d` is the whole install. `beetle-lab.env` is
 now optional. To use your own Compose file, point it at
-`ghcr.io/beetlestance/beetle-lab:<version>-<role>`. The Install page now starts from
-the release file instead of a checkout.
+`ghcr.io/beetlestance/beetle-lab:<version>-<role>`.
+
+Releases also carry `compose.recovery.yml` and `compose.history.yml`, pinned the same
+way, so backup, restore and the history viewer need no checkout either. The Install,
+Upgrade, Backup and restore and Change capacity guides now start from the release
+files; building from source stays documented beside them.
 
 ## 2.0.1 — 2026-12-11
 

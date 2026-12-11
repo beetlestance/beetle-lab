@@ -8,7 +8,7 @@ import { changelogSection, promotionVersion } from '../release-notes.js';
 import { versionReleaseBody } from './version-notes.js';
 import type { PromotionVersion } from '../release-notes.js';
 import { capturePublishedPlan, composeEnvironment, releaseTag } from './value.js';
-import { installCompose } from './install-compose.js';
+import { releaseCompose, releaseComposeFiles } from './install-compose.js';
 import type { RegistryPlan } from './value.js';
 import { object } from './descriptors.js';
 import { verifyQualification } from './native-value.js';
@@ -19,7 +19,12 @@ import { GithubDelivery, GithubDeliveryError } from './github-api.js';
 import type { GithubApi } from './github-api.js';
 import { ensureAsset, ensureRelease, publishRelease, readPublishedCandidate, verifyLatestRelease } from './releases.js';
 /** The installation assets of the qualified `rewrite-SHA-RUN` release, copied byte for byte. */
-const installationAssets = ['beetle-lab.env', 'docker-compose.yml', 'publication.json', 'anonymous-qualification.json'];
+const installationAssets = [
+  'beetle-lab.env',
+  ...releaseComposeFiles,
+  'publication.json',
+  'anonymous-qualification.json',
+];
 type Digest = Awaited<ReturnType<typeof deliveryDigest>>;
 let phase = 'input';
 function argumentsFor(argv: string[]) {
@@ -92,8 +97,10 @@ async function candidateAssets(api: GithubApi, plan: RegistryPlan, directory: st
   const bytes = async (name: string) => readDeliveryBytes(join(directory, name));
   if ((await bytes('beetle-lab.env')).toString('utf8') !== composeEnvironment(plan))
     throw Error('Candidate installer environment mismatch');
-  const compose = installCompose(sourceFile(plan.revision, 'docker-compose.yml').toString('utf8'), plan);
-  if ((await bytes('docker-compose.yml')).toString('utf8') !== compose) throw Error('Candidate Compose file mismatch');
+  for (const name of releaseComposeFiles) {
+    const compose = releaseCompose(name, sourceFile(plan.revision, name).toString('utf8'), plan);
+    if ((await bytes(name)).toString('utf8') !== compose) throw Error('Candidate Compose file mismatch');
+  }
   const record = object(await readDeliveryJson(join(directory, 'publication.json')));
   if (
     record.anonymousQualification !== 'passed' ||
