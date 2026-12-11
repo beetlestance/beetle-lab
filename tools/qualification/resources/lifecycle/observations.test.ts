@@ -3,7 +3,7 @@ import {describe, expect, it, vi} from 'vitest';
 import type {Run, ApiClient} from '@beetle/contracts/api';
 import type {Fixture} from '../../native-application/compose/fixture.js';
 import {runtime, runningRuntime, stopForCustody, summaries} from './observations.js';
-import {crash, terminal} from './active.js';
+import {crash, exited, terminal} from './active.js';
 import type {Client} from './active.js';
 import {configuration, qualificationCases} from './configuration.js';
 const id = 'a'.repeat(64); const image = 'sha256:' + 'b'.repeat(64);
@@ -16,6 +16,27 @@ function fake(labels: Record<string, string>, ids = id) {
   return {f, docker, row};
 }
 describe('active recovery fault authority', () => {
+  const labels = {'dev.beetle.attempt': 'attempt', 'dev.beetle.installation': 'installation', 'dev.beetle.generation': '1'};
+  const scoped = {...run, id: 'run', scope: {organizationId: 'org', workspaceId: 'ws'}} as Run;
+  const client = (state: Run) => ({installation: {id: 'installation'},
+    api: {getRun: async () => ({ok: true, value: state})}} as unknown as Client);
+  it('captures the original when it exits, before settlement can reap it', async () => {
+    const {f, docker, row} = fake(labels);
+    docker.json.mockReturnValueOnce([row]).mockReturnValueOnce([{...row, State: {Running: false, OOMKilled: false}}]);
+    const closed = await exited(f, client(scoped), scoped, id);
+    expect(closed.state.Running).toBe(false);
+    expect(docker.json).toHaveBeenCalledTimes(2);
+  });
+  it('refuses an original that disappears before its exit is observed', async () => {
+    const {f, docker} = fake(labels);
+    docker.run.mockReturnValue('');
+    await expect(exited(f, client(scoped), scoped, id)).rejects.toThrow('Original removed before its exit was observed');
+  });
+  it('refuses an exited original that was OOM-killed', async () => {
+    const {f, docker, row} = fake(labels);
+    docker.json.mockReturnValue([{...row, State: {Running: false, OOMKilled: true}}]);
+    await expect(exited(f, client(scoped), scoped, id)).rejects.toThrow(/OOMKilled|true/);
+  });
   it('keeps cancellation in a fresh explicit profile without raising retained-output quotas', () => {
     expect(qualificationCases('crashes')).toEqual(['backend', 'agent']);
     expect(qualificationCases('cancel')).toEqual(['cancel']);
