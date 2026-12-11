@@ -1,8 +1,9 @@
 # Release approval
 
-Releases are published from `main`. Work lands on `develop` by squash pull request
-and reaches `main` by rebase pull request; both branches require `ci/checks` and
-`ci/container`. Qualification and delivery remain manual `workflow_dispatch` runs
+Releases are published from `main`, the only long-lived branch. Work lands on it by
+squash pull request with `ci/checks` and `ci/container` passing; a release is a
+`vX.Y.Z` tag on a qualified `main` commit. `rewrite/integration` is a read-only archive
+of the rewrite's history. Qualification and delivery remain manual `workflow_dispatch` runs
 of `ci.yml` on `main`: pushing or merging never publishes anything.
 
 Before publication is enabled, a maintainer must configure `beetle-release` with
