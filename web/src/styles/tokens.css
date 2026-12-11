@@ -1,6 +1,6 @@
 /* Design tokens from the Penpot file (token sets primitives, theme/darkroom,
    theme/scarab, semantic) and the "States / Controls" board. Two dark skins:
-   Darkroom (default) and Scarab, selected by data-theme on <html>.
+   Scarab (default) and Darkroom, selected by data-theme on <html>.
    Features use these tokens only; they add no palette, fonts or motion values. */
 
 @import '@fontsource-variable/geist';
