@@ -60,8 +60,9 @@ it('shows release, the pause, unfinished work, backup size and the host commands
   expect(within(steps).getByText('docker compose run --rm setup upgrade activate')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Check for upgrade…' }));
   expect(await screen.findByRole('dialog', { name: 'Check for upgrade' })).toHaveTextContent(
-    'does not contact the internet',
+    'installation does not contact the internet',
   );
+  expect(screen.getByRole('checkbox', { name: 'Check for updates' })).toBeChecked();
 });
 
 it('names a development build and an open installation without inventing a release', async () => {

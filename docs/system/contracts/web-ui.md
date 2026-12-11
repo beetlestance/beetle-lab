@@ -108,15 +108,11 @@ cursor is backlog to drain at the normal cadence, not a tight loop.
 
 ## Command search
 
-Navigation only: it never creates, cancels or mutates anything. One labelled
-modal dialog owns focus (Tab wraps, arrows move, Enter activates, Escape closes),
-captures the invoker and restores it on cancel, or focuses the main landmark after
-navigation. It closes on route change before another scope's queries run, uses the
-same query keys as list views, and closing it never cancels another observer.
-Control or Command+K opens it. An organisation scope searches its first page of
-workspaces; a workspace scope also searches its first pages of suites and runs. It
-ignores composition and repeated keystrokes, never takes focus from another modal
-and never resets an editor draft.
+Navigation only: it never creates, cancels or mutates anything. One labelled modal dialog owns focus (Tab wraps, arrows move, Enter activates, Escape closes), captures the invoker and restores it on cancel, or focuses the main landmark after navigation. It closes on route change before another scope's queries run, uses the same query keys as list views, and closing it never cancels another observer. Control or Command+K opens it. An organisation scope searches its first page of workspaces; a workspace scope also searches its first pages of suites and runs. It ignores composition and repeated keystrokes, never takes focus from another modal and never resets an editor draft.
+
+## Release notices
+
+The backend has no internet route. The browser's release check (`features/release-notice/`) knows its own release from the bundle (`import.meta.env.BEETLE_VERSION`, stamped by `web/vite.config.ts` from `web/package.json`); a development build without a valid version shows nothing and asks nothing. Unless Settings › Installation › Upgrade turns off Check for updates (per browser, `localStorage`), it fetches `https://api.github.com/repos/beetlestance/beetle-lab/releases/latest` at most once per 24 h per browser with only an `Accept` header, no credentials and no referrer, reading at most 512 KiB within 10 s. The outcome, failures included, is cached in `localStorage`; failures, rate limits and drafts or prereleases show nothing, and it never uses the query cache, so it cannot raise the Connection lost banner. The app CSP's `connect-src` names `https://api.github.com` for this alone. A `vX.Y.Z` tag newer by semver (a prerelease install is older than its release) shows "Update available" with GitHub release notes, dismissable per version. "What's new in X" links `/docs/reference/release-notes/` after this browser's recorded version moves forward to release X, until dismissed; a browser's first visit only records the version.
 
 ## Editors
 
@@ -211,10 +207,11 @@ document navigation. `/reference` remains the standalone generated API viewer.
 | `web/src/app/routes.ts` | `7cce5b2554ef` |
 | `web/src/app/queries.ts` | `acc724b38549` |
 | `web/src/app/navigation.ts` | `c389f2f34715` |
-| `web/src/app/shell/AppShell.tsx` | `295c8327583f` |
+| `web/src/app/shell/AppShell.tsx` | `1142a5da1953` |
 | `web/src/app/shell/WorkspaceFrame.tsx` | `a3781568ee75` |
 | `web/src/app/scope-retention.ts` | `9bbb1664ef80` |
 | `web/src/features/runs/timeline/read.ts` | `cbd57b66d9b4` |
 | `web/src/features/runs/timeline/projection.ts` | `d570ba052071` |
 | `web/src/features/command-search/model.ts` | `88ca924e38b8` |
+| `web/src/features/release-notice/` | `a53a3d3c5900` |
 | `web/src/features/input-directory/plan.ts` | `f0ec22cf9b89` |
