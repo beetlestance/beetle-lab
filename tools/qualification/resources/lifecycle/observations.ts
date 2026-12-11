@@ -149,16 +149,30 @@ export function ledger(f: Fixture, run: Run, installation: string) {
   return { executionReleased: true, originalAllocationChargedBytes: chargedBytes, exit: snapshot.exitEvidence };
 }
 type ResourceSummary = Extract<RunEventPage['items'][number], { kind: 'resource.summary' }>['payload'];
-export async function summaries(api: ApiClient, run: Run, captured?: (rows: ResourceSummary[]) => void) {
+async function summaryPage(api: ApiClient, run: Run) {
   const result = await api.listRunEvents({ params: params(run), query: { limit: 100 } });
   assert(result.ok);
   const page = result.value;
   assert.equal(page.generation, 1);
   assert.equal(page.blockedReason, null);
   assert.equal(page.nextCursor, null);
-  const rows = page.items.filter((event) => event.kind === 'resource.summary').map((event) => event.payload);
+  return page.items.filter((event) => event.kind === 'resource.summary').map((event) => event.payload);
+}
+/** A terminal Run never implies event durability (run-delivery contract), so wait boundedly. */
+export async function summaries(
+  api: ApiClient,
+  run: Run,
+  captured?: (rows: ResourceSummary[]) => void,
+  wait = { timeoutMs: 30000, intervalMs: 250 },
+) {
+  const deadline = performance.now() + wait.timeoutMs;
+  let rows = await summaryPage(api, run);
+  for (let n = 0; rows.length === 0 && n < 240 && performance.now() < deadline; n++) {
+    await new Promise((resolve) => setTimeout(resolve, wait.intervalMs));
+    rows = await summaryPage(api, run);
+  }
   captured?.(rows);
-  assert(rows.length > 0);
+  assert(rows.length > 0, 'No resource summary was delivered for the settled run');
   assert(
     rows.some(
       (row) => row.samples > 0 && row.cpuMillis !== null && row.peakMemoryBytes !== null && row.peakPids !== null,

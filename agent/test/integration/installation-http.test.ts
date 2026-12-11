@@ -73,6 +73,12 @@ it.each(['manual', 'scheduled', 'output_limit'] as const)('composes authenticate
       await vi.waitFor(() => { expect(runtime.backend.starts).toBe(1); }, settle);
     }
     expect(runtime.backend.creates).toBe(1); expect(runtime.backend.starts).toBe(1);
+    // Release evidence must be strictly later than the launch settlement. Advancing the
+    // controlled clock before the settlement is durable can stamp both with the same time,
+    // which leaves the allocation charged forever; wait for the settlement first.
+    await vi.waitFor(async () => {
+      expect((await installation.inspect(key)).allocation?.launchSettlement, 'launch settlement').toBeTruthy();
+    }, settle);
     const directory = join(e.rootPath, runtimeName({ ...key, installationId: profile.installationId }), 'output');
     if (mode === 'output_limit') {
       // Runtime/collection evidence must be later than the durable launch settlement.
