@@ -23,8 +23,8 @@ run is active, queued or unfinished. Do not delete that work to force it through
 
 ## Default Compose installation
 
-Build the reviewed source images, generate one operation ID with `uuidgen`, keep it
-with the result, and run:
+From the installation directory (in a source checkout, build the images first),
+generate one operation ID with `uuidgen`, keep it with the result, and run:
 
 ```sh
 docker compose stop backend agent

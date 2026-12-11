@@ -8,6 +8,7 @@ let phase = 'input';
 import { readDeliveryJson, readDeliveryBytes } from '../files.js';
 import { architectureIdentity, candidateRoles } from '../identity.js';
 import { capturePublishedPlan } from './value.js';
+import { installCompose, releaseCompose } from './install-compose.js';
 import type { RegistryPlan } from './value.js';
 import { object, hash } from './descriptors.js';
 import {
@@ -82,7 +83,7 @@ async function runNative(
             '--env-file',
             join(owner.root, 'compose.env'),
             '--file',
-            resolve('docker-compose.yml'),
+            join(output, 'docker-compose.yml'),
             '--file',
             join(owner.root, 'target.json'),
             'down',
@@ -139,6 +140,24 @@ async function pullDefault(plan: RegistryPlan, refs: string[], config: string, o
   }
   return images;
 }
+// The released recovery and history files must at least parse as Compose with their images pinned.
+async function verifyMaintenanceCompose(plan: RegistryPlan, config: string, output: string): Promise<void> {
+  for (const name of ['compose.recovery.yml', 'compose.history.yml'] as const) {
+    const source = execFileSync('git', ['show', `${plan.revision}:${name}`], { timeout: 15000, maxBuffer: 262144 });
+    const file = join(output, name);
+    await writeFile(file, releaseCompose(name, source.toString('utf8'), plan), { flag: 'wx', mode: 0o600 });
+    execFileSync(
+      'docker',
+      ['--context', 'default', '--config', config, 'compose', '--file', file, 'config', '--quiet'],
+      {
+        timeout: 15000,
+        killSignal: 'SIGKILL',
+        stdio: ['ignore', 'ignore', 'pipe'],
+        env: { ...process.env, BEETLE_HISTORY_NAME: 'qualification' },
+      },
+    );
+  }
+}
 async function main(): Promise<void> {
   const { publication, environment, pull, output } = argumentsFor(process.argv.slice(2));
   const plan = capturePublishedPlan(await readDeliveryJson(publication));
@@ -154,10 +173,16 @@ async function main(): Promise<void> {
   if (hash(await readDeliveryBytes(resolve('docker-compose.yml'))) !== hash(sourceCompose))
     throw Error('Native fixture Compose differs from distributed source');
   await mkdir(output, { mode: 0o700 });
+  // Qualify the file users download: the source Compose file without builds, images pinned.
+  const compose = join(output, 'docker-compose.yml');
+  await writeFile(compose, installCompose(sourceCompose.toString('utf8'), plan), { flag: 'wx', mode: 0o600 });
+  process.env.BEETLE_QUALIFICATION_COMPOSE = compose;
   const config = join(output, 'empty-docker');
   await mkdir(config, { mode: 0o700 });
   await writeFile(join(config, 'config.json'), '{}', { flag: 'wx', mode: 0o600 });
   process.env.DOCKER_CONFIG = config;
+  phase = 'maintenance-compose';
+  await verifyMaintenanceCompose(plan, config, output);
   phase = 'anonymous-pull';
   const images = await pullDefault(plan, refs, config, output);
   phase = 'native-execution';

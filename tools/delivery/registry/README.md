@@ -41,11 +41,17 @@ Docker configuration for actual Compose execution. Only closed public records ar
 uploaded. The finalizer rechecks remote identities and anonymously downloads the
 published environment and Compose assets, comparing their complete byte hashes.
 
-Downloaded `beetle-lab.env` and `docker-compose.yml` belong in the same directory:
+The released `docker-compose.yml`, `compose.recovery.yml` and `compose.history.yml`
+are generated from the source files of the same name by `install-compose.ts`: builds
+are removed and every image defaults to its published digest, so they run without a
+checkout. Native qualification runs the generated installation file and parses the
+two maintenance files; finalization and promotion recheck all three byte for byte.
 
 ```sh
-docker compose --env-file beetle-lab.env up -d
+docker compose up -d
 ```
+
+`beetle-lab.env` repeats the image pins as variables and stays optional.
 
 The default UI is http://127.0.0.1:4567. Installation is qualified only when both
 native jobs and finalization succeed; a published candidate alone is insufficient.

@@ -25,6 +25,7 @@ current status; use the [backlog](../plans/backlog.md) for open work and support
 | [Hosted release acceptance at 4dac33c7](release-acceptance-4dac33c7.md) | Conformance, long-stream, telemetry and stall passed; repeated-memory missed on warm-up latency |
 | [Repeated memory rerun at 4dac33c7](repeated-memory-4dac33c7.md) | Latency met after the warm-up change; backend RSS +4.8 MiB against a zero-growth limit |
 | [Hosted release acceptance at 9fdb0336](release-acceptance-9fdb0336.md) | All hosted source profiles passed, repeated-memory included (8 MiB growth limit) |
+| [Published release 2.0.1](release-2.0.1.md) | Source and published-release profiles passed; images and `v2.0.1` published |
 | [Data move at 8874589a](move-data-8874589a.md) | `setup move-data`, upgrade and deletion on a local test installation |
 
 ## Selected hosted records

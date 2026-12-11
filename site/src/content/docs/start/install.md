@@ -17,7 +17,7 @@ them under **Settings → Resources**.
 | --- | --- | --- |
 | CPU | 3 CPUs | 4 or more |
 | Memory | 1 GiB | 2 GiB or more |
-| Disk | About 1.6 GB for the images, plus room for results | Several GB more while building from source |
+| Disk | About 1.6 GB for the images, plus room for results | Several GB more if you build from source |
 | Platform | Linux containers on amd64 or arm64: Docker Engine with Compose, or Docker Desktop | |
 
 The backend, agent and frontend keep 2.1 CPUs and 576 MiB for themselves, plus a
@@ -28,18 +28,22 @@ rates. Results grow with every run; [retention](/concepts/retention/) removes ol
 
 ## Start it
 
-From a checkout of the repository:
+Download the release's Compose file into an empty directory and start it. No source
+checkout is needed:
 
 ```sh
-docker compose up --build -d
+mkdir beetle-lab && cd beetle-lab
+curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/latest/download/docker-compose.yml
+docker compose up -d
 ```
 
 Open <http://127.0.0.1:4567>. The browser signs you in automatically as the
 administrator; there is no password or startup token in the default setup.
 
-The first start builds the images and prepares a private installation in the
-Docker volume `beetle-lab-data`. It holds your configuration, suites, inputs and
-results; no data is kept in the checkout. `docker volume rm` or Docker Desktop's
+The first start pulls the images from `ghcr.io/beetlestance/beetle-lab`, pinned to
+that release by digest, and prepares a private installation in the Docker volume
+`beetle-lab-data`. It holds your configuration, suites, inputs and results; no data
+is kept in the directory. `docker volume rm` or Docker Desktop's
 **Clean / Purge data** deletes all of it. An installation set up before this
 release kept its data in `.beetle/`; [move it once](/guides/move-data-to-volume/).
 
@@ -52,7 +56,7 @@ docker compose down
 Stopping keeps the volume and all data. Starting again reuses the same images,
 identity and data.
 
-After you update the checkout and rebuild, startup stops with `upgrade_required`
+After you start a newer release's images, startup stops with `upgrade_required`
 instead of moving your data to the new images on its own. Follow
 [Upgrade an installation](/guides/upgrade/) to back up, migrate and activate.
 
@@ -60,6 +64,24 @@ instead of moving your data to the new images on its own. Follow
 Containers cannot reach `localhost` on your machine. On Docker Desktop, point
 targets at `http://host.docker.internal:PORT` instead.
 :::
+
+### Use your own Compose file
+
+The downloaded file is yours to change, for example the port, bind address or
+container limits. You can also write your own: use the published images
+`ghcr.io/beetlestance/beetle-lab:<version>-<role>`, where `<role>` is `frontend`,
+`backend`, `agent`, `installer`, `engine` or `export`, for example `2.0.2-backend`.
+To swap one image without editing the file, set its variable, such as
+`BEETLE_BACKEND_IMAGE`. Each release also carries `beetle-lab.env`, the same image
+pins as variables, for `docker compose --env-file beetle-lab.env up -d`.
+
+### Build from source
+
+To run your own changes, start from a checkout of the repository instead:
+
+```sh
+docker compose up --build -d
+```
 
 ## Run it on a server
 
@@ -80,7 +102,7 @@ Do not expose it to the internet: there is no password.
 
 ## Launcher for a separate directory
 
-The repository also ships a launcher that keeps an installation in a directory
+A checkout of the repository also ships a launcher that keeps an installation in a directory
 of your choice, with explicit status and stop commands:
 
 ```sh

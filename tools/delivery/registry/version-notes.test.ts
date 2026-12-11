@@ -17,7 +17,11 @@ function api(existing: string | null, generated = "## What's Changed\n* Fix by @
 }
 it('appends GitHub generated notes below the CHANGELOG section for a new release', async () => {
   const f = api(null);
-  expect(await versionReleaseBody(f.value, 'v2.0.1', revision, 'Highlights\n')).toBe("Highlights\n\n## What's Changed\n* Fix by @someone in #12\n");
+  const body = await versionReleaseBody(f.value, 'v2.0.1', revision, 'Highlights\n');
+  expect(body.startsWith('Highlights\n\n### Install\n')).toBe(true);
+  expect(body).toContain('`docker compose up -d`');
+  expect(body).toContain('ghcr.io/beetlestance/beetle-lab:2.0.1-<role>');
+  expect(body.endsWith("\n\n## What's Changed\n* Fix by @someone in #12\n")).toBe(true);
   expect(f.calls).toEqual(['GET repos/beetlestance/beetle-lab/releases/tags/v2.0.1', 'POST repos/beetlestance/beetle-lab/releases/generate-notes']);
 });
 it('keeps an existing body that starts with the section and refuses one that does not', async () => {
