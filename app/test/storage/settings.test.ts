@@ -81,7 +81,8 @@ describe('transactional settings inheritance', () => {
   });
   it('allows unknown runtime snapshots without inventing capacity and validates fresh updates', async () => {
     const metadata = await fixture.open(undefined, { runtime: null }); await seed(metadata);
-    await expect(metadata.getSettings(scope)).rejects.toMatchObject({ code: 'capacity_unavailable' });
+    // Reads check stored policy only; they never wait on or fail for an observation.
+    expect((await metadata.getSettings(scope)).version).toBe(1);
     expect(await metadata.updateRuntime(observation())).toBeNull();
     expect((await metadata.getSettings(scope)).effective.runDefaults.budget.cpuMillis.value).toBe(100);
     const bad = settingsFixture().runtime; bad.pool.cpuMillis = Number.NaN;
@@ -91,8 +92,11 @@ describe('transactional settings inheritance', () => {
     expect((await metadata.getSettings(scope)).version).toBe(1);
     const reduced = settingsFixture().runtime; reduced.pool.cpuMillis = 1000;
     await metadata.updateRuntime(observation(reduced));
-    await expect(metadata.getSettings(scope)).rejects.toMatchObject({ code: 'capacity_unavailable' });
+    const current = await metadata.getSettings(scope);
+    // A change still has to fit the live runtime.
+    await expect(metadata.settings.execute(settingsCommand(current.id, { schemaVersion: 2, scope, requestId: requestId(),
+      expectedVersion: current.version, patch: { retention: { mode: 'manual' } } }))).rejects.toMatchObject({ code: 'capacity_unavailable' });
     await metadata.updateRuntime(null);
-    await expect(metadata.getSettings({ kind: 'installation' })).rejects.toMatchObject({ code: 'capacity_unavailable' });
+    expect((await metadata.getSettings({ kind: 'installation' })).version).toBe(1);
   });
 });

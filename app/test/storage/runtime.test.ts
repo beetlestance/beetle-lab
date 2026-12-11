@@ -42,7 +42,7 @@ describe('bounded source observation freshness', () => {
     expect((await metadata.getSettings(scope)).version).toBe(2);
     await metadata.updateRuntime(null);
     const unknownReceiptAt = Date.now();
-    await expect(metadata.getSettings(scope)).rejects.toMatchObject({ code: 'capacity_unavailable' });
+    expect((await metadata.getSettings(scope)).version).toBe(2);
     await expect(metadata.settings.execute(settingsCommand(settings.id, { ...change.request, expectedVersion: 2,
       requestId: requestId() }))).rejects.toMatchObject({ code: 'capacity_unavailable' });
     expect(await metadata.settings.execute(change)).toEqual(original);

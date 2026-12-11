@@ -57,9 +57,12 @@ it('retains namespace data across restart while invalidating the old browser ses
 });
 it('reports unknown capacity rather than inventing host resources, and accepts trusted fresh observations', async () => {
   const application = await open(undefined, 'unknown'); const headers = await pair(application);
-  expect((await application.server.inject({ url: '/api/v2/settings', headers })).statusCode).toBe(503);
-  await application.updateRuntime(observation(settingsFixture().runtime));
+  const slots = async () => (await application.server.inject({ url: '/api/v2/installation/status', headers })).json().pool.slots.effective;
+  // Settings stay readable while capacity is unknown; the status reports it as unknown.
   expect((await application.server.inject({ url: '/api/v2/settings', headers })).statusCode).toBe(200);
+  expect(await slots()).toBeNull();
+  await application.updateRuntime(observation(settingsFixture().runtime));
+  expect(await slots()).toEqual(expect.any(Number));
 });
 it('uses the shipped typed client through pairing, CSRF mutations and logout against the composed server', async () => {
   const application = await open();
