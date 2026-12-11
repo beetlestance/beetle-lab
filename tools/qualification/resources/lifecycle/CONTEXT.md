@@ -10,7 +10,8 @@ service ID/project/role/image may receive a fault. Explicitly restart that same
 stopped service; Docker CLI kill can suppress automatic policy. Record the route. Independent review before runs.
 
 Require same original attempt/generation/container, no repeated work or readiness,
-public cookie continuity, actual stopped engine and released execution/retained
+public cookie continuity, actual stopped engine (captured when it exits, because settlement lets
+decision 039's reaper remove it before the run reads terminal) and released execution/retained
 original output-allocation facts. These immutable allocation fields do not prove
 current debt after refunds; inspect the owning counters separately. Custody is read only after the backend stops, using a bounded
 UID 1000 reader of the same backend image; serving keeps its exclusive SQLite
