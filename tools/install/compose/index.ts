@@ -8,6 +8,7 @@ import { enterContainerIdentity } from '../../../agent/src/bootstrap/index.js';
 import { UnixDockerTransport } from '../../../agent/src/backends/docker/index.js';
 import { provisionFreshInstallation, inspectReadyConfiguration, ProvisionError } from '../index.js';
 import { upgradeInstallation } from '../upgrade/index.js';
+import { settleFencedStart } from './fenced-start.js';
 import type { UpgradeAction } from '../upgrade/index.js';
 import { canonical, digest, check } from '../src/capture.js';
 import { ComposeHome } from './home.js';
@@ -48,8 +49,15 @@ const hints: Partial<Record<string, string>> = {
   move_required: moveHint,
   upgrade_required: 'Images moved: stop services, then run `docker compose run --rm setup upgrade`.\n',
 };
+const blockedHints: Partial<Record<string, string>> = {
+  upgrade_incomplete: 'The upgrade has not finished preparing: run `docker compose run --rm setup upgrade` again.\n',
+};
+function reportUpgradeBlocked(error: UpgradeBlockedError): void {
+  process.stderr.write(`upgrade_blocked ${error.items.join(',')}\n`);
+  for (const item of error.items) if (blockedHints[item]) process.stderr.write(blockedHints[item]);
+}
 function report(error: unknown): void {
-  if (error instanceof UpgradeBlockedError) process.stderr.write(`upgrade_blocked ${error.items.join(',')}\n`);
+  if (error instanceof UpgradeBlockedError) reportUpgradeBlocked(error);
   else if (error instanceof OriginBlockedError) process.stderr.write(`origin_blocked ${error.items.join(',')}\n`);
   else if (error instanceof MoveBlockedError) process.stderr.write(`move_blocked ${error.items.join(',')}\n`);
   else if (error instanceof BindingChangedError) {
@@ -137,7 +145,7 @@ async function setupHome(input: {
     ? await changeOrigin({ ...owned, home: captured.home, origin, to: captured.options.externalOrigin })
     : action
       ? await upgrade({ ...owned, home: captured.home, action })
-      : await initialize(owned);
+      : await initialize({ ...owned, homePath: captured.home });
 }
 /** `setup move-data`: copies the read-only host folder into the fresh volume (decision 037). */
 async function moveData(captured: Captured, context: ProvisionContext, move: MoveArguments) {
@@ -170,6 +178,7 @@ async function composeRequest(
 async function initialize(input: {
   fresh: boolean;
   home: ComposeHome;
+  homePath: string;
   gate: ComposeGate;
   request: ProvisionRequest;
   context: ProvisionContext;
@@ -183,10 +192,10 @@ async function initialize(input: {
   }
   const installed = await inspectReadyConfiguration(request, context);
   gate.matchInstallation(installed.installationId);
-  return {
-    installationId: installed.installationId,
-    status: installed.upgrade === 'awaiting_activation' ? 'awaiting_activation' : 'unchanged',
-  };
+  if (installed.upgrade !== 'awaiting_activation')
+    return { installationId: installed.installationId, status: 'unchanged' };
+  const status = await settleFencedStart({ home: input.homePath, request, context });
+  return { installationId: installed.installationId, status };
 }
 async function upgrade(input: {
   fresh: boolean;

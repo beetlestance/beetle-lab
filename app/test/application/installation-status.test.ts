@@ -213,8 +213,9 @@ it('detaches retained version and image facts from mutable recorder inputs', asy
 
 it('reports the upgrade fence, unfinished work and backup size against measured free space', async () => {
   const board = new AgentStatusBoard(pins);
-  const facts0 = { release: null, metadataSchema: 42, fence: null };
-  const open = await getUpgradeStatus({ reader, agent: board.snapshot(), facts: facts0, nowMs: 1000 });
+  const facts0 = { release: null, metadataSchema: 42 };
+  const gate = (phase: 'open' | 'fenced', operationId: string | null) => ({ phase: () => phase, operationId: () => operationId });
+  const open = await getUpgradeStatus({ reader, agent: board.snapshot(), facts: facts0, gate: gate('open', null), nowMs: 1000 });
   expect(open).toMatchObject({ phase: 'open', operationId: null, path: 'next_release_only' });
   expect(open.release).toEqual({ name: null, metadataSchema: 42 });
   expect(open.unfinished).toEqual({ runs: 1, exports: 0, uploads: 2, removals: 0 });
@@ -224,12 +225,13 @@ it('reports the upgrade fence, unfinished work and backup size against measured 
   const fenced = await getUpgradeStatus({
     reader,
     agent: board.snapshot(),
-    facts: { release: '2.0.0', metadataSchema: 42, fence },
+    facts: { release: '2.0.0', metadataSchema: 42 },
+    gate: gate('fenced', fence),
     nowMs: 2000,
   });
   expect(fenced).toMatchObject({ phase: 'fenced', operationId: fence, release: { name: '2.0.0' } });
   expect(fenced.backup.freeBytes).toEqual({ status: 'measured', value: 7000 });
-  const stale = await getUpgradeStatus({ reader, agent: board.snapshot(), facts: facts0, nowMs: 1000 + AGENT_STALE_AFTER_MS + 1 });
+  const stale = await getUpgradeStatus({ reader, agent: board.snapshot(), facts: facts0, gate: gate('open', null), nowMs: 1000 + AGENT_STALE_AFTER_MS + 1 });
   expect(stale.backup.freeBytes.status).toBe('unknown');
 });
 

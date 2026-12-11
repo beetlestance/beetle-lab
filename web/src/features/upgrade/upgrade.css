@@ -64,3 +64,12 @@
     grid-template-columns: 1fr;
   }
 }
+.upgrade-drained {
+  display: grid;
+  gap: var(--s-6);
+  margin: var(--s-8) 0;
+  padding-left: var(--s-24);
+}
+.upgrade-drained code {
+  overflow-wrap: anywhere;
+}

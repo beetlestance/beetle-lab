@@ -829,6 +829,36 @@
     "implementation": "implemented"
   },
   {
+    "name": "startUpgradeDrain",
+    "method": "POST",
+    "path": "/api/v2/installation/upgrade/drain",
+    "response": "UpgradeStatus",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "UpgradeDrainRequest",
+    "implementation": "implemented"
+  },
+  {
+    "name": "cancelUpgradeDrain",
+    "method": "DELETE",
+    "path": "/api/v2/installation/upgrade/drain",
+    "response": "UpgradeStatus",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "UpgradeDrainRequest",
+    "implementation": "implemented"
+  },
+  {
+    "name": "activateUpgrade",
+    "method": "POST",
+    "path": "/api/v2/installation/upgrade/activation",
+    "response": "UpgradeStatus",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "UpgradeActivationRequest",
+    "implementation": "implemented"
+  },
+  {
     "name": "requestRuntimePool",
     "method": "POST",
     "path": "/api/v2/installation/runtime-pool",

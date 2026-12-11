@@ -40,7 +40,7 @@ volume subpath mounts. Staging is exactly one read-write volume mount; ancestor 
 | `config/agent.json` | provisioner | closed agent configuration with inspected daemon/image facts |
 | `config/agent-token` | provisioner | 43–128 character base64url credential, never printed |
 | `config/configuration-state.json` | capacity change, offline upgrade, origin change | mutable selector ([resources](resources.md#offline-capacity-change)); `upgradeFence` while an upgrade awaits activation; `origin` after an [origin change](origin-change.md); `imageNames` after an upgrade to other image references |
-| `backend/` | backend | `metadata.sqlite`, `inputs/{staging,published}`, `outputs/` |
+| `backend/` | backend | `metadata.sqlite`, `inputs/{staging,published}`, `outputs/`, `upgrade-control.json` ([app drain and activation](upgrade.md)) |
 | `agent/journal/journal.sqlite` | agent | journal, its authority UUID and the adopted [live pool](resources.md#live-pool-policy) (the installed pool stays the baseline) |
 | `agent/staging/` | agent | per-attempt staging |
 
@@ -63,7 +63,7 @@ installation ID, `created`/`unchanged` and paths; never a credential.
   approved profiles; authority gate completed with that exact authority; all handles closed;
   receipt atomically becomes `ready`.
 - Replay of a `ready` root is `unchanged` only after receipt, configuration, authority and
-  image pins match the same request (moved images: `upgrade_required`; [Upgrade](upgrade.md)). It never rotates
+  image pins match the same request (moved images: `upgrade_required`; fenced: [Upgrade](upgrade.md)). It never rotates
   tokens or rewrites settings and never inventories runtime data; a serving lease is `conflict`.
 - Existing Compose roots keep baseline `installationValues` and `agentPolicy` ([decision 031](../../decisions/031-installed-defaults.md));
   changed recorded bindings, and an origin other than the one served (`external_origin`; [origin change](origin-change.md)),
@@ -213,7 +213,7 @@ request alias never becomes an environment variable name or file path
 | Code | Reviewed |
 | --- | --- |
 | `tools/install/src/` | `3c3db4ca7dd7` |
-| `tools/install/compose/` | `58d1852fb86d` |
+| `tools/install/compose/` | `121b4742af3b` |
 | `tools/install/starter/policy.ts` | `87d9acf47bff` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |
 | `agent/src/installation-state/` | `0beedc07f9a0` |

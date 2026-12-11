@@ -11,6 +11,8 @@ import { provisionFreshInstallation, inspectReadyConfiguration } from '../index.
 import { ProvisionError, UpgradeBlockedError } from '../types.js';
 import { changeInstalledCapacity } from '../capacity/index.js';
 import { upgradeInstallation } from '../upgrade/index.js';
+import { settleFencedStart } from '../compose/fenced-start.js';
+import { writeUpgradeControl } from '../../../app/src/bootstrap/upgrade-control.js';
 import { installedRequest } from '../src/installed-request.js';
 import type { UpgradeAction } from '../upgrade/index.js';
 import { upgradeNative } from '../upgrade/files.js';
@@ -370,4 +372,24 @@ it('leaves the selector without image references when an upgrade keeps them', as
   await prepared(e);
   expect(await e.run('activate')).toMatchObject({ status: 'activated' });
   expect(Object.hasOwn(await e.selector(), 'imageNames')).toBe(false);
+});
+
+it('completes an app activation at the next fenced start and refuses rollback after it', async () => {
+  const e = await setup();
+  const start = (home = e.outside) => settleFencedStart({ home, request: e.request, context: e.context() });
+  expect(await code(start())).toBe('upgrade_blocked:upgrade_incomplete');
+  const result = await prepared(e);
+  expect(await start()).toBe('awaiting_activation');
+  expect((await e.selector()).upgradeFence).toBe(result.operationId);
+  const activatedAt = '2026-12-11T10:00:00.000Z';
+  await writeUpgradeControl(e.installed.paths.backendData, {
+    version: 1,
+    drain: null,
+    activations: [{ operationId: result.operationId!, activatedAt }],
+  });
+  expect(await code(e.run('rollback'))).toBe('upgrade_blocked:activated');
+  expect(await start()).toBe('activated');
+  expect((await e.selector()).upgradeFence).toBeUndefined();
+  expect(await e.run('status')).toMatchObject({ status: 'activated', operationId: result.operationId });
+  expect((await inspectReadyConfiguration(e.request, e.context())).upgrade).toBe('none');
 });

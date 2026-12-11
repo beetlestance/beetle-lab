@@ -5,7 +5,7 @@ import {
   getRunQueue,
   getUpgradeStatus,
 } from '../../../../application/installation-status/index.js';
-import type { UpgradeFacts } from '../../../../application/installation-status/index.js';
+import type { UpgradeControls, UpgradeFacts } from '../../../../application/installation-status/index.js';
 import type { AgentStatusView, InstallationStatusReader } from '../../../../ports/installation-status.js';
 import { registerApiOperation } from '../api-route.js';
 
@@ -16,9 +16,13 @@ export interface InstallationStatusRouteOptions {
   readonly authorize: onRequestAsyncHookHandler;
   readonly nowMs: () => number;
   readonly upgrade: UpgradeFacts;
+  readonly gate: UpgradeControls;
 }
 
-/** Read-only installation status and run queue reads behind the composition-owned session guard. */
+/**
+ * Installation status, run queue reads and the upgrade controls behind the composition-owned
+ * session guard. Each upgrade control replies with the status it leaves behind.
+ */
 export function registerInstallationStatusRoutes(
   server: FastifyInstance,
   options: InstallationStatusRouteOptions,
@@ -39,14 +43,27 @@ export function registerInstallationStatusRoutes(
         }),
       ),
     );
-    registerApiOperation(scoped, 'getUpgradeStatus', () =>
+    const upgradeStatus = () =>
       getUpgradeStatus({
         reader: dependencies.reader,
         agent: dependencies.agent(),
         facts: dependencies.upgrade,
+        gate: dependencies.gate,
         nowMs: dependencies.nowMs(),
-      }),
-    );
+      });
+    registerApiOperation(scoped, 'getUpgradeStatus', upgradeStatus);
+    registerApiOperation(scoped, 'startUpgradeDrain', async () => {
+      await dependencies.gate.startDrain();
+      return upgradeStatus();
+    });
+    registerApiOperation(scoped, 'cancelUpgradeDrain', async () => {
+      await dependencies.gate.cancelDrain();
+      return upgradeStatus();
+    });
+    registerApiOperation(scoped, 'activateUpgrade', async ({ body }) => {
+      await dependencies.gate.activate(body.operationId);
+      return upgradeStatus();
+    });
     registerApiOperation(scoped, 'getRunQueue', ({ params }) =>
       getRunQueue(
         {

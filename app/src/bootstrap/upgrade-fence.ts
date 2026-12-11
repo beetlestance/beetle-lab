@@ -8,9 +8,9 @@ import { version as bundledVersion } from '../../package.json';
 /**
  * Offline upgrade fence. The installer sets `upgradeFence` (the upgrade operation UUID)
  * in the ready configuration selector together with the new pins and clears it only on
- * explicit activation. While set, the serving backend accepts reads, browser-session
- * exchanges, cancellation and previews, and refuses every other mutation before body
- * parsing with the retryable 503 `upgrade_pending`.
+ * explicit activation. While it is set, or while an app drain is open, the serving backend
+ * accepts reads, browser-session exchanges, cancellation, previews and the upgrade controls,
+ * and refuses every other mutation before body parsing with the retryable 503 `upgrade_pending`.
  */
 export function upgradeFenced(receipt: unknown): string | null {
   if (receipt === null || typeof receipt !== 'object' || Array.isArray(receipt)) return null;
@@ -28,13 +28,9 @@ export function releaseName(value: string | undefined): string | null {
 export function installedRelease(override: string | undefined, bundled: string = bundledVersion): string | null {
   return releaseName(override) ?? releaseName(bundled);
 }
-/** What the upgrade status reports about this process: its release, metadata schema and fence. */
-export function upgradeFacts(options: { readonly upgradeFence?: string; readonly release?: string }) {
-  return {
-    release: options.release ?? null,
-    metadataSchema: METADATA_SCHEMA_VERSION,
-    fence: options.upgradeFence ?? null,
-  };
+/** What the upgrade status reports about this process: its release and metadata schema. */
+export function upgradeFacts(options: { readonly release?: string }) {
+  return { release: options.release ?? null, metadataSchema: METADATA_SCHEMA_VERSION };
 }
 const permitted = new Set([
   'openLocalBrowserSession',
@@ -47,15 +43,19 @@ const permitted = new Set([
   'previewOrganizationRetention',
   'previewWorkspaceRetention',
   'previewRunDeletion',
+  'startUpgradeDrain',
+  'cancelUpgradeDrain',
+  'activateUpgrade',
 ]);
 export const upgradeFenceExchanges: ReadonlySet<string> = new Set(
   apiOperations
     .filter((operation) => permitted.has(operation.name))
     .map((operation) => `${operation.method} ${operation.path}`),
 );
-export function protectUpgrade(server: FastifyInstance): void {
+/** `closed` is read per request: an app drain or activation changes it while serving. */
+export function protectUpgrade(server: FastifyInstance, closed: () => boolean = () => true): void {
   server.addHook('onRequest', async (request) => {
-    if (request.method === 'GET' || request.method === 'HEAD') return;
+    if (request.method === 'GET' || request.method === 'HEAD' || !closed()) return;
     if (!upgradeFenceExchanges.has(`${request.method} ${request.routeOptions.url}`))
       throw new ApiFault('upgrade_pending');
   });

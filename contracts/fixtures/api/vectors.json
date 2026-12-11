@@ -760,6 +760,21 @@
     "valid": false
   },
   {
+    "path": "valid/upgrade-drain-request.json",
+    "schema": "UpgradeDrainRequest",
+    "valid": true
+  },
+  {
+    "path": "valid/upgrade-activation-request.json",
+    "schema": "UpgradeActivationRequest",
+    "valid": true
+  },
+  {
+    "path": "invalid/upgrade-activation-request-bad-operation.json",
+    "schema": "UpgradeActivationRequest",
+    "valid": false
+  },
+  {
     "path": "valid/engine-catalogue.json",
     "schema": "EngineCatalogue",
     "valid": true

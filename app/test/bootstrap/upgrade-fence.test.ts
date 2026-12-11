@@ -50,8 +50,8 @@ it('reports a release name only when it is well formed', () => {
   expect(releaseName('2.1.0')).toBe('2.1.0');
   expect(releaseName(undefined)).toBeNull();
   expect(releaseName('-bad')).toBeNull();
-  expect(upgradeFacts({ upgradeFence: 'f', release: '2.1.0' })).toMatchObject({ release: '2.1.0', fence: 'f' });
-  expect(upgradeFacts({})).toMatchObject({ release: null, fence: null });
+  expect(upgradeFacts({ release: '2.1.0' })).toMatchObject({ release: '2.1.0' });
+  expect(upgradeFacts({})).toMatchObject({ release: null });
 });
 
 it('falls back to the bundled package version unless BEETLE_RELEASE names a valid release', async () => {
@@ -65,7 +65,8 @@ it('falls back to the bundled package version unless BEETLE_RELEASE names a vali
 
 it('permits only named exchanges that exist in the contract', () => {
   const key = (name: string) => `${operation(name).method} ${operation(name).path}`;
-  expect(upgradeFenceExchanges.size).toBe(10);
+  expect(upgradeFenceExchanges.size).toBe(13);
+  expect(upgradeFenceExchanges.has(key('cancelUpgradeDrain'))).toBe(true);
   expect(upgradeFenceExchanges.has(key('cancelRun'))).toBe(true);
   expect(upgradeFenceExchanges.has(key('createRun'))).toBe(false);
 });

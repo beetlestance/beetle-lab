@@ -3,7 +3,8 @@
 How a ready installation moves to rebuilt images without losing state. The host
 command in `tools/install/upgrade/` owns backup, fence, apply, activation and
 rollback; the backend owns the fence it reads from the selector
-(`app/src/bootstrap/upgrade-fence.ts`). Startup identity checks stay strict:
+(`app/src/bootstrap/upgrade-fence.ts`) and the app drain and app activation
+(`app/src/bootstrap/upgrade-gate.ts`). Startup identity checks stay strict:
 replay never re-pins ([installation](installation.md#offline-provisioning)).
 
 ## Command
@@ -51,30 +52,50 @@ host command; normal startup never re-pins. Default action is `prepare`.
   startup reports `upgrade_required` again. The replaced root stays under
   `upgrade/<operation>/replaced` for the operator to remove.
 - `GET /api/v2/installation/upgrade` (`getUpgradeStatus`, read-only) reports the running
-  release (a valid `BEETLE_RELEASE`, else the backend package version bundled at build time) and metadata schema, the fence (`open` or `fenced` with the
-  operation UUID), the rule `next_release_only`, unfinished runs, exports, uploads and removals,
+  release (a valid `BEETLE_RELEASE`, else the backend package version bundled at build time) and metadata schema, the phase (`open`, `draining`, `fenced` or
+  `activated`, with the operation UUID when not open), the rule `next_release_only`, unfinished runs, exports, uploads and removals,
   and the backup's lower bound (charged storage) against fresh agent free space, else unknown.
   The host phase and steps stay with `upgrade status`. Settings › Installation › Upgrade shows it;
   the web shell explains a refused action once. The backend never checks for releases online;
   the browser's optional daily release check is in [Web UI](web-ui.md#release-notices).
-- Activation is a host command only; the app cannot activate, and nothing health-checks
-  the candidate before `awaiting_activation`. The operator checks it.
+- **App drain.** `startUpgradeDrain` and `cancelUpgradeDrain` (`POST`/`DELETE
+  /api/v2/installation/upgrade/drain`) open and lift a drain recorded in
+  `<data>/backend/upgrade-control.json` (`upgrade-control.ts`: version, drain operation and
+  start, at most eight app activations; strict parse, 4 KiB, atomic replace; only the
+  serving backend writes it). While draining, the backend refuses the same mutations as
+  under the fence, reports phase `draining` and `/health/ready` `not_ready`. Drained means
+  every unfinished count is zero; nothing is cancelled for the administrator. A backend
+  started under the selector fence clears the drain: the host fence has taken over. The file
+  is part of the cold backup, so a rollback restores the drain as it was.
+- **App activation.** Under the fence, `activateUpgrade` (`POST
+  /api/v2/installation/upgrade/activation`, body operation UUID) records that operation as
+  activated and lifts the fence in-process (phase `activated`); any other operation is
+  `409 conflict`. On the next start, ordinary `setup` completes it exactly as `setup upgrade
+  activate` (selector and receipt) when it can take both leases, and otherwise leaves it for
+  a later start (`compose/fenced-start.ts`). Host `rollback` refuses an operation activated
+  in the app with `upgrade_blocked activated`.
+- Ordinary `setup` starts a fenced stack only when the receipt is `awaiting_activation`;
+  otherwise it stops with `upgrade_blocked upgrade_incomplete` and asks for `setup upgrade`
+  again. Nothing health-checks the candidate before `awaiting_activation`; the operator
+  checks it.
 
 Tests: `tools/install/test/upgrade-operation.test.ts`, `app/test/bootstrap/upgrade-fence.test.ts`,
+`app/test/bootstrap/upgrade-gate.test.ts`, `web/src/features/upgrade/upgrade.test.tsx`,
 `app/test/application/installation-status.test.ts`,
 `app/test/storage/upgrade-schema029.test.ts`, `app/test/storage/upgrade-carried-inputs.test.ts`.
 
 ## Related
 
 - [Installation](installation.md), [Recovery](recovery.md#upgrade-backup-and-rollback), [Resources](resources.md#offline-capacity-change)
-- [Plan: in-place upgrade](../../plans/proposed/in-place-upgrade.md)
+- [Plan: in-place upgrade](../../plans/active/in-place-upgrade.md)
 
 ## Anchors
 
 | Code | Reviewed |
 | --- | --- |
-| `tools/install/upgrade/` | `5af52aa164c5` |
+| `tools/install/upgrade/` | `f75d8a5b7bea` |
 | `tools/install/src/selection.ts` | `9567b14e41c3` |
-| `app/src/bootstrap/upgrade-fence.ts` | `c2d81c9a42b4` |
+| `app/src/bootstrap/upgrade-fence.ts` | `6ade2c3bf82e` |
+| `app/src/bootstrap/upgrade-gate.ts` | `e6cbd952b6bf` |
 | `agent/src/journal/cold-inspection/` | `b2d2ead5196b` |
 | `app/src/adapters/outbound/sqlite/cold-inspection/` | `2e2f39e8493b` |

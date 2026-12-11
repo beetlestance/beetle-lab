@@ -3,22 +3,23 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UpgradeStatus } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
-import { Banner } from '../../components/Banner.js';
 import { Button } from '../../components/Button.js';
 import { Dialog } from '../../components/Dialog.js';
 import { QueryState } from '../../components/QueryState.js';
 import { LoadingState } from '../../components/States.js';
 import { UpdateCheckSetting } from '../release-notice/index.js';
 import { backupText, command, hostCommands, releaseText, unfinishedText } from './model.js';
+import { UpgradeControls } from './controls.js';
 import './upgrade.css';
 
-/** One read per visit; leaving the screen cancels and forgets it. No polling. */
+/** Read on each visit and every 5 s while draining; leaving the screen cancels and forgets it. */
 function useUpgradeStatus() {
   const api = useApi();
   const client = useQueryClient();
   const query = useQuery({
     queryKey: queryKeys.upgradeStatus,
     queryFn: ({ signal }) => readResult(api.getUpgradeStatus({ signal })),
+    refetchInterval: (query) => (query.state.data?.phase === 'draining' ? 5000 : false),
   });
   useEffect(
     () => () => {
@@ -53,29 +54,13 @@ function UpgradeView({ status, refresh }: { status: UpgradeStatus; refresh: () =
           Check for upgrade…
         </Button>
       </div>
-      {status.phase === 'fenced' ? (
-        <Banner
-          tone="warning"
-          live={false}
-          title="Paused for upgrade"
-          actions={
-            <Button size="sm" onClick={refresh}>
-              Refresh
-            </Button>
-          }
-        >
-          The host has swapped in the next release. Reading and cancelling work; new work waits. Activate or roll back
-          on the host to lift the pause.
-        </Banner>
-      ) : (
-        <p className="upgrade-phase">No upgrade is in progress.</p>
-      )}
+      <UpgradeControls status={status} refresh={refresh} />
       <dl className="upgrade-facts">
         <dt>Path</dt>
         <dd>One release at a time. Skipping a release is refused; upgrade through each one in turn.</dd>
         <dt>Unfinished work</dt>
         <dd>
-          {unfinished ? `${unfinished}. Prepare waits for it to finish.` : 'None. The installation can drain now.'}
+          {unfinished ? `${unfinished}. The upgrade waits for it to finish.` : 'None. The installation can drain now.'}
         </dd>
         <dt>Backup</dt>
         <dd>{backupText(status.backup)}</dd>
@@ -113,8 +98,8 @@ function CheckDialog({ close }: { close: () => void }) {
         asks GitHub once a day whether a newer release exists and shows a notice when one does.
       </p>
       <p>
-        Get the next release's bundle from wherever you installed this one, then run <code>{command('prepare')}</code>{' '}
-        on the host. Prepare refuses a bundle that is not the next release.
+        To upgrade, choose Prepare upgrade on this page, then follow the host commands it shows once work has drained.
+        The host step refuses a release that is not the next one.
       </p>
     </Dialog>
   );
