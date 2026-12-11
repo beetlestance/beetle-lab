@@ -27,12 +27,7 @@ function requireBranch(input: unknown, branches: unknown): void {
   }
   const page = record(branches);
   const rules = entries(page.branch_policies, 100);
-  if (
-    page.total_count !== 1 ||
-    rules.length !== 1 ||
-    rules[0]!.name !== 'rewrite/integration' ||
-    rules[0]!.type !== 'branch'
-  ) {
+  if (page.total_count !== 1 || rules.length !== 1 || rules[0]!.name !== 'main' || rules[0]!.type !== 'branch') {
     throw Error('Exact release branch required');
   }
 }

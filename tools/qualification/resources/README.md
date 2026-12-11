@@ -38,7 +38,7 @@ Each worker reads VM-scoped `/proc/meminfo` before its fault and requires at lea
 minimum installation tier or an inference from Docker VM total memory.
 
 For independent native CI, dispatch the registered `CI` workflow on
-`rewrite/integration` with only `qualify_rewrite_release` set to a public
+`main` with only `qualify_rewrite_release` set to a public
 `rewrite-FULL_SHA-RUN_ID` installer tag. This mode skips ordinary source/build/
 delivery jobs under distinct names; it cannot satisfy the normal `ci/*` gates.
 It verifies the completed public asset's size/SHA and tag's source revision,

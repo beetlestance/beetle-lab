@@ -11,7 +11,7 @@ permissions:
 jobs:
   native-observation:
     name: qualification/source-control (${{ matrix.arch }})
-    if: ${{ inputs.profile == 'short-control' && github.event_name == 'workflow_dispatch' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/rewrite/integration' }}
+    if: ${{ inputs.profile == 'short-control' && github.event_name == 'workflow_dispatch' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
@@ -75,7 +75,7 @@ jobs:
 
   missing-amd64:
     name: qualification/missing-amd64
-    if: ${{ contains(fromJSON('["missing-amd64","conformance-amd64","repeated-memory-amd64","long-amd64","rss-amd64"]'), inputs.profile) && github.event_name == 'workflow_dispatch' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/rewrite/integration' }}
+    if: ${{ contains(fromJSON('["missing-amd64","conformance-amd64","repeated-memory-amd64","long-amd64","rss-amd64"]'), inputs.profile) && github.event_name == 'workflow_dispatch' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: read
       actions: read
@@ -87,7 +87,7 @@ jobs:
 
   telemetry-amd64:
     name: qualification/telemetry-amd64
-    if: ${{ inputs.profile == 'telemetry-amd64' && github.event_name == 'workflow_dispatch' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/rewrite/integration' }}
+    if: ${{ inputs.profile == 'telemetry-amd64' && github.event_name == 'workflow_dispatch' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: read
       actions: read
@@ -98,7 +98,7 @@ jobs:
 
   storage-stall-amd64:
     name: qualification/storage-stall-amd64
-    if: ${{ inputs.profile == 'storage-stall-amd64' && github.event_name == 'workflow_dispatch' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/rewrite/integration' }}
+    if: ${{ inputs.profile == 'storage-stall-amd64' && github.event_name == 'workflow_dispatch' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: read
       actions: read
