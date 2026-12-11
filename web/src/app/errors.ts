@@ -24,7 +24,7 @@ export function unknownOutcome(failure: ApiClientFailure) {
 }
 export function errorMessage(failure: ApiClientFailure): string {
   if (failure.protocol?.code === 'upgrade_pending')
-    return 'Beetle is paused for an upgrade, so nothing was changed. Try again after the upgrade is activated or rolled back on the host.';
+    return 'Beetle is paused for an upgrade, so nothing was changed. Try again once the upgrade is activated, rolled back or cancelled.';
   if (failure.protocol) return failure.protocol.message;
   const messages = {
     request: 'Check the entered values and try again.',

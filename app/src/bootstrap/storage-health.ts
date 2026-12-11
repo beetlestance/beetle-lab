@@ -14,11 +14,12 @@ export function registerStorageHealth(server: FastifyInstance, status: () => Sto
 /**
  * Public readiness for load balancers and the host upgrade tool: no authentication and no
  * installation facts beyond whether this backend takes new work. A fenced backend serves
- * reads but is not ready for new work until the upgrade is activated.
+ * reads but is not ready for new work until the upgrade is activated, nor is one draining.
  */
-export function registerReadiness(server: FastifyInstance, status: () => StorageStatus, fenced: boolean): void {
+export function registerReadiness(server: FastifyInstance, status: () => StorageStatus, closed: () => boolean): void {
   server.get('/health/ready', async (_request, reply) => {
     const storage = status();
+    const fenced = closed();
     const ready = storage === 'ready' && !fenced;
     const reason = storage !== 'ready' ? storage : fenced ? 'upgrade_pending' : null;
     return reply

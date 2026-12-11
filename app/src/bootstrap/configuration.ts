@@ -187,6 +187,7 @@ export async function loadBackendConfiguration(
       recoveryControl: { path: join(directory, 'recovery-control.sqlite'), installationId: record.id },
       localAccess: localAccess as 'paired' | 'automatic',
       inputsDirectory: join(directory, 'inputs'),
+      upgradeControl: directory,
       agent: { connection, dataRoot: directory },
       metadata: { path: join(directory, 'metadata.sqlite'), workerUrl, installation: record, runtime: null },
     },

@@ -16,6 +16,7 @@ const entrypoints = new Set([
   'app/src/adapters/outbound/files/outputs/index.js',
   'app/src/adapters/outbound/files/inputs/index.js',
   'app/src/bootstrap/recovery-control/index.js',
+  'app/src/bootstrap/upgrade-control.js', // Cold read of the app activation record.
 ]);
 /** Privileged offline composition only; runtime services cannot import installers. */
 export function installationBoundary(file: string, resolved: string): boolean | undefined {

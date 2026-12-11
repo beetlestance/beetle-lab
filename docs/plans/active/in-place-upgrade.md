@@ -1,9 +1,9 @@
 # Plan: in-place upgrade
 
-Status: partly built. Decisions taken 2026-11-17 and 2026-11-18: N−1 only; the
-backend refuses a schema upgrade while nonterminal work exists; rollback is
-limited to the window before activation; general mutable restore stays out of
-this plan.
+Status: active (in-app drain and activation in progress). Decisions taken 2026-11-17
+and 2026-11-18: N−1 only; the backend refuses a schema upgrade while nonterminal work
+exists; rollback is limited to the window before activation; general mutable restore
+stays out of this plan.
 
 ## Already built
 
@@ -12,16 +12,32 @@ backup, `503 upgrade_pending` and the read-only upgrade screen) is specified in
 [upgrade](../../system/contracts/upgrade.md) and
 [recovery](../../system/contracts/recovery.md#upgrade-backup-and-rollback).
 
-Still open, so the sections below remain the plan for them:
+## In progress: drain and activate in the app
 
-- The in-app preflight, drain and activation actions (the screen only reports).
-- Swap step 4: starting the candidate and a bounded health check before
-  `awaiting_activation`. Today the operator starts the stack after `prepare`
-  and checks it before `activate`.
-- Release identity in the bundle (the upgrade compares image identities, not
-  release numbers) and a recovery-control schema check.
-- Rollback after failure is operator-initiated; nothing triggers it
-  automatically. A Compose end-to-end upgrade in CI.
+Decided 2026-12-11. The app owns the steps that need no Docker access; the host keeps
+stop, backup, swap and migration.
+
+- **Drain state.** The backend keeps `upgrade-control.json` in its data directory
+  (atomic replace, bounded, strictly parsed): the drain operation, if any, and the
+  operations activated in the app. It is part of the cold backup, so a rollback
+  restores it. The host reads it cold; only the serving backend writes it.
+- **Prepare.** Settings › Installation › Upgrade starts a drain. The backend refuses
+  the same mutations as under the host fence (`503 upgrade_pending`) and shows live
+  counts. Drained means every count is zero. Cancel lifts it. A backend that starts
+  under the host fence clears the drain: the host fence has taken over.
+- **Activate.** Under the host fence the screen offers Activate for that operation.
+  The backend records it and lifts the fence in-process. On the next start, `setup`
+  completes the host activation (selector and receipt) when it can take both leases;
+  until then the backend honours the record. Host rollback refuses an operation
+  activated in the app.
+- **Guard.** `setup` starts a fenced stack only when the host receipt is
+  `awaiting_activation`, so a serving backend under the fence always has a finished
+  prepare behind it.
+
+Still open after this: swap step 4 (starting the candidate and a bounded health
+check before `awaiting_activation`), automatic rollback on failure, release identity
+in the bundle with a recovery-control schema check, and a Compose end-to-end upgrade
+in CI.
 
 ## Contract
 

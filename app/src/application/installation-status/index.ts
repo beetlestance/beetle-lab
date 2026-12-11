@@ -148,4 +148,4 @@ function engineVersion(
 }
 export { getUpgradeStatus } from './upgrade.js';
 export { engineCatalogue, PLANNED_ENGINES } from './engines.js';
-export type { UpgradeFacts } from './upgrade.js';
+export type { UpgradeControls, UpgradeFacts } from './upgrade.js';

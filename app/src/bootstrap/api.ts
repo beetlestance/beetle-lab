@@ -2,7 +2,9 @@ import { createRunLiveHistoryService } from '../application/run-live-history/ind
 import { registerRunLiveHistoryRoutes } from '../adapters/inbound/http/run-live-history/index.js';
 import { registerReadiness, registerStorageHealth } from './storage-health.js';
 import { applicationMode } from './historical.js';
-import { protectUpgrade, upgradeFacts } from './upgrade-fence.js';
+import { upgradeFacts } from './upgrade-fence.js';
+import { guardUpgrade } from './upgrade-gate.js';
+import type { UpgradeGate } from './upgrade-gate.js';
 import type { HistoricalOptions } from './historical.js';
 import type { BackendServingLease } from './recovery-control/index.js';
 import { openBackendServing } from './recovery-control/index.js';
@@ -64,6 +66,7 @@ export interface ApplicationOptions {
   readonly inputsDirectory?: string;
   /** Set only from the installer's configuration selector while an offline upgrade awaits activation. */
   readonly upgradeFence?: string;
+  readonly upgradeControl?: string; // Data directory of the upgrade control; absent, no drain or activation.
   readonly release?: string;
 }
 export interface Application {
@@ -125,8 +128,8 @@ class ApplicationOwner {
   async open(): Promise<Application> {
     try {
       this.mode.protect(this.server);
-      if (this.options.upgradeFence) protectUpgrade(this.server);
       this.recovery = await servingControl(this.options);
+      const gate = await guardUpgrade(this.server, this.options);
       configureSchemaCompilers(this.server, {
         schemas: apiSchemas,
         encodeJson,
@@ -157,6 +160,7 @@ class ApplicationOwner {
         authorize: publicAuthorize,
         nowMs: () => Date.now(),
         upgrade: upgradeFacts(this.options),
+        gate,
       });
       registerRuntimePoolRoutes(this.server, store, () => this.agentRuntime?.runtimePool ?? null, publicAuthorize);
       const inputs = readInputs(this.historicalInputs, this.inputRuntime);
@@ -175,16 +179,16 @@ class ApplicationOwner {
         await this.mode.close();
         this.recovery?.close();
       });
-      return await this.finish(store, this.session!);
+      return await this.finish(store, this.session!, gate);
     } catch (error) {
       return this.failed(error);
     }
   }
-  private async finish(store: Metadata, session: LocalSession): Promise<Application> {
+  private async finish(store: Metadata, session: LocalSession, gate: UpgradeGate): Promise<Application> {
     const storage = () =>
       store.storageStatus() === 'unavailable' ? 'unavailable' : this.closing ? 'closing' : store.storageStatus();
     registerStorageHealth(this.server, storage);
-    registerReadiness(this.server, storage, this.options.upgradeFence !== undefined);
+    registerReadiness(this.server, storage, () => gate.closed());
     await this.server.ready();
     return Object.freeze({
       server: this.server,

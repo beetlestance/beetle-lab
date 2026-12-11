@@ -5,18 +5,26 @@ import type { AgentStatusView, InstallationStatusReader } from '../../ports/inst
 import { requireRule } from '../../domain/namespaces/index.js';
 import { AGENT_STALE_AFTER_MS } from './freshness.js';
 
-/** What the composition knows about this backend and the host's upgrade fence. */
+/** What the composition knows about this backend. */
 export interface UpgradeFacts {
   /** The bundle's release name, or null when the build carries none. */
   readonly release: string | null;
   readonly metadataSchema: number;
-  /** The upgrade operation UUID while the fence is set, otherwise null. */
-  readonly fence: string | null;
+}
+/** The upgrade gate: the host fence, an app drain and app activation. */
+export interface UpgradeControls {
+  phase(): UpgradeStatus['phase'];
+  /** The host fence's operation, else the drain's, else null. */
+  operationId(): string | null;
+  startDrain(): Promise<void>;
+  cancelDrain(): Promise<void>;
+  activate(operationId: string): Promise<void>;
 }
 export interface UpgradeStatusInput {
   readonly reader: InstallationStatusReader;
   readonly agent: AgentStatusView | null;
   readonly facts: UpgradeFacts;
+  readonly gate: Pick<UpgradeControls, 'phase' | 'operationId'>;
   readonly nowMs: number;
 }
 
@@ -29,9 +37,9 @@ function freeBytes(agent: AgentStatusView | null, now: number): UpgradeStatus['b
 }
 
 /**
- * Read-only upgrade view for Settings › Installation › Upgrade. It reports what this
- * backend can know: its release, the fence the host set, and the work that keeps it from
- * draining. Host-side phases and steps stay with `setup upgrade status`.
+ * Upgrade view for Settings › Installation › Upgrade. It reports what this backend can
+ * know: its release, the gate phase, and the work that keeps it from draining. Host-side
+ * phases and steps stay with `setup upgrade status`.
  */
 export async function getUpgradeStatus(input: UpgradeStatusInput): Promise<UpgradeStatus> {
   const [work, usage] = await Promise.all([input.reader.unfinishedWork(), input.reader.poolUsage()]);
@@ -40,8 +48,8 @@ export async function getUpgradeStatus(input: UpgradeStatusInput): Promise<Upgra
     generatedAt: new Date(input.nowMs).toISOString(),
     release: { name: input.facts.release, metadataSchema: input.facts.metadataSchema },
     path: 'next_release_only',
-    phase: input.facts.fence ? 'fenced' : 'open',
-    operationId: input.facts.fence,
+    phase: input.gate.phase(),
+    operationId: input.gate.operationId(),
     unfinished: work,
     backup: { atLeastBytes: usage.storage.chargedBytes, freeBytes: freeBytes(input.agent, input.nowMs) },
   };

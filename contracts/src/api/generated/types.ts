@@ -266,6 +266,8 @@ export type RevisionMessage = FromSchema<typeof S36.RevisionMessage>;
 export type UpgradeRelease = FromSchema<typeof S37.UpgradeRelease>;
 export type UnfinishedWork = FromSchema<typeof S37.UnfinishedWork>;
 export type UpgradeBackup = FromSchema<typeof S37.UpgradeBackup>;
+export type UpgradeDrainRequest = FromSchema<typeof S37.UpgradeDrainRequest>;
+export type UpgradeActivationRequest = FromSchema<typeof S37.UpgradeActivationRequest>;
 export type UpgradeStatus = FromSchema<typeof S37.UpgradeStatus>;
 export interface ApiTypes {
   Uuid: Uuid; Budget: Budget; Version: Version; Count: Count;
@@ -325,5 +327,5 @@ export interface ApiTypes {
   SuiteListQuery: SuiteListQuery; SuiteMetadataChanges: SuiteMetadataChanges; Suite: Suite; SuiteRevisionSummary: SuiteRevisionSummary;
   SuiteRevision: SuiteRevision; SuitePage: SuitePage; SuiteRevisionPage: SuiteRevisionPage; SuiteDescription: SuiteDescription;
   RevisionMessage: RevisionMessage; UpgradeRelease: UpgradeRelease; UnfinishedWork: UnfinishedWork; UpgradeBackup: UpgradeBackup;
-  UpgradeStatus: UpgradeStatus;
+  UpgradeDrainRequest: UpgradeDrainRequest; UpgradeActivationRequest: UpgradeActivationRequest; UpgradeStatus: UpgradeStatus;
 }

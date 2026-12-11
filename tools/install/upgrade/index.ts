@@ -16,6 +16,7 @@ import type { Operation } from './files.js';
 import { acquireLeases, dockerBlockers } from './quiescence.js';
 import { operationDirectory, readUpgradeReceipt, terminal, writeUpgradeReceipt } from './receipt.js';
 import { publishSelector } from './steps.js';
+import { activatedInApp } from './app-control.js';
 import { originChangePending } from '../origin/records.js';
 import type { UpgradeReceipt } from './receipt.js';
 export { UpgradeBlockedError } from '../types.js';
@@ -139,12 +140,16 @@ async function restore(session: Session, existing: UpgradeReceipt): Promise<void
 /**
  * Pre-activation rollback restores the sealed backup of the whole root all-or-nothing: a
  * verified copy is built beside it and swapped in with two renames recorded under
- * `rolling_back`; a rerun completes an interrupted swap. Refused after activation.
+ * `rolling_back`; a rerun completes an interrupted swap. Refused after activation, on the
+ * host or in the app.
  */
 async function rollback(session: Session, existing: UpgradeReceipt | undefined): Promise<UpgradeResult> {
   if (!existing || existing.phase === 'activated')
     throw new UpgradeBlockedError([existing ? 'activated' : 'no_pending_upgrade']);
   if (existing.phase === 'rolled_back') return describe(existing);
+  // Activated in the app: the new release has taken new work, so the backup is history.
+  if (existing.phase !== 'rolling_back' && (await activatedInApp(session.input.request.root, existing.operationId)))
+    throw new UpgradeBlockedError(['activated']);
   // Before the backup is sealed nothing in the installation has changed.
   if (existing.phase !== 'backing_up') await restore(session, existing);
   return describe(await writeUpgradeReceipt(session.directory, { ...existing, phase: 'rolled_back' }));

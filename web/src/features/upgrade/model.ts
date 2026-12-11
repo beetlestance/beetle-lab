@@ -1,12 +1,21 @@
 import type { UpgradeStatus } from '@beetle/contracts/api';
 
 export const hostCommands = [
-  { step: 'prepare', what: 'Checks the next release, drains work, backs up and swaps images. Sets the pause.' },
+  { step: 'prepare', what: 'Checks the next release, backs up and swaps images. Sets the pause.' },
   { step: 'status', what: 'Shows the host-side phase and each step.' },
-  { step: 'activate', what: 'Lifts the pause on the new release.' },
-  { step: 'rollback', what: 'Restores the backup and the previous release.' },
+  { step: 'activate', what: 'Lifts the pause on the new release, like Activate on this page.' },
+  { step: 'rollback', what: 'Restores the backup and the previous release, before activation only.' },
 ] as const;
 export const command = (step: string) => `docker compose run --rm setup upgrade ${step}`;
+/** A release installation's swap, once drained; a source checkout pulls and builds instead of downloading. */
+export const drainedCommands = [
+  'docker compose down',
+  'mv docker-compose.yml docker-compose.previous.yml',
+  'curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/latest/download/docker-compose.yml',
+  'docker compose pull',
+  'docker compose run --rm setup upgrade',
+  'docker compose up -d',
+] as const;
 
 /** "Beetle 2.1.0" or "Beetle (development build)" when the image carries no release name. */
 export function releaseText(status: UpgradeStatus): string {

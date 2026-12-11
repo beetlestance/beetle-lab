@@ -27,16 +27,19 @@ deliberate steps: back up, migrate, check, then activate or roll back.
   and you decide.
 - There is no free-space check. The backup is a full copy of the installation,
   so make sure the disk holds that much again before you start.
-- The upgrade runs on the host; the app only shows its status (see below).
+- Stopping, backing up and swapping images run on the host; the app drains work
+  before and activates after.
   :::
 
 ## Before you start
 
 Let every run and export finish, or cancel them, then stop the services. An
-upload that has not finished does not need to: the upgrade keeps it, and you can
-resume it, or delete it, once the new version is running.
-The upgrade checks offline, before it writes anything, that nothing is in
-progress. If something is, it refuses and names each kind of blocker:
+upload that has not finished does not need to: the upgrade keeps it. In
+**Settings › Installation › Upgrade**, **Prepare upgrade** drains the installation:
+it refuses new work, counts what is still running and, once it reaches zero,
+shows **Ready to upgrade** with the host commands. **Cancel upgrade** lifts it.
+Before writing anything, the upgrade checks that nothing is in progress, else refuses
+naming each kind of blocker:
 
 ```text
 upgrade_blocked engine_containers,runs
@@ -74,11 +77,9 @@ docker compose up -d
 
 A source install skips `mv` and `curl`. Carry your own edits into the new file before
 `prepare`, and fetch that release's [maintenance files](/guides/backup-and-restore/).
-
-Each `setup upgrade` command prints one JSON line when it succeeds, for example
-`{"installationId":"…","operationId":"…","status":"awaiting_activation",…}`,
-and exits 0. On failure it prints the code on standard error and exits 1. One
-command may take up to 30 minutes.
+Each `setup upgrade` command prints one JSON line and exits 0 on success, for example
+`{"operationId":"…","status":"awaiting_activation",…}`; on failure it prints the code on
+standard error and exits 1. One command may take up to 30 minutes.
 
 ## What prepare does
 
@@ -117,11 +118,14 @@ A refused action shows as `503 upgrade_pending`; nothing was changed. The app sh
 **Beetle is paused for an upgrade** banner, and **Settings › Installation › Upgrade** shows
 the release, unfinished work and backup size. `/health/ready` reports `not_ready`.
 
-When you are satisfied, stop the services and activate.
+When you are satisfied, activate, either in the app or on the host.
 
 ## Activate
 
-`docker compose run --rm setup upgrade activate` checks that the selected
+In **Settings › Installation › Upgrade**, **Activate…** lifts the fence at once; the next
+`docker compose up` records it on the host, and rollback is no longer offered.
+
+On the host, with the services stopped, `docker compose run --rm setup upgrade activate` checks that the selected
 configuration matches the images on the host, removes the fence and records
 `activated`. Start the services again and new work is accepted. Running it again
 changes nothing. Do not rebuild between prepare and activate: every build gives
@@ -152,29 +156,25 @@ pins; if an old image is gone, prepare the upgrade again with the new images.
 ## Interrupted or refused
 
 Run the same command again. Every step is recorded and safe to repeat:
-
-- Interrupted before the fence was set: nothing in the installation has
-  changed, and prepare takes a fresh backup.
-- Interrupted after: prepare continues from the next unfinished step.
-- Interrupted during rollback: rollback completes the swap it had started.
-- `upgrade_blocked images_moved`: the images were rebuilt while an upgrade was
-  open. Roll back, then prepare again.
+- Interrupted before the fence was set: nothing changed; prepare backs up afresh.
+- Interrupted after, or during rollback: it continues from the unfinished step.
+- `upgrade_blocked images_moved`: images rebuilt mid-upgrade. Roll back, prepare again.
 - `upgrade_blocked origin_change`: an
   [address change](/guides/private-network/#change-the-address-of-an-existing-installation)
   is unfinished. Finish it with the same operation ID, then prepare.
 
-`docker compose run --rm setup upgrade status` prints the phase and steps done;
-`"status":"none"` means no upgrade is open.
+`upgrade_blocked upgrade_incomplete` at startup: the fence is set but prepare has not
+finished; run `setup upgrade` again. `setup upgrade status` prints the phase and steps
+done; `"status":"none"` means no upgrade is open.
 
 ## Where backups live
 
-Everything sits in `upgrade/` in the data volume: `receipt.json` for the open
-operation, and one directory per operation with its backup and finished receipt. A
-rollback keeps the replaced installation there too, under `replaced`.
+Everything sits in `upgrade/` in the data volume: `receipt.json` for the open operation,
+and one directory per operation with its backup, finished receipt and, after a rollback,
+the replaced installation under `replaced`.
 
-The backup is private (owner-only) and contains the agent token and every other
-credential of the installation. Protect it like the installation itself. It is
-never removed for you: delete an operation's directory when you no longer need
-it, and never while that operation is awaiting activation.
+The backup is private (owner-only) and holds every credential of the installation;
+protect it like the installation. It is never removed for you: delete an operation's
+directory when you no longer need it, never while it is awaiting activation.
 
 For long-term backups, use [Back up and restore history](/guides/backup-and-restore/).

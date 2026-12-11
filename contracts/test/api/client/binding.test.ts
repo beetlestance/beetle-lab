@@ -14,6 +14,8 @@ const files: Partial<Record<keyof ApiTypes, string>> = {
   WorkspaceOverview: 'workspace-overview',
   InstallationStatus: 'installation-status',
   UpgradeStatus: 'upgrade-status',
+  UpgradeDrainRequest: 'upgrade-drain-request',
+  UpgradeActivationRequest: 'upgrade-activation-request',
   EngineCatalogue: 'engine-catalogue',
   RunQueueStatus: 'run-queue',
   ExportJob: 'export-job',

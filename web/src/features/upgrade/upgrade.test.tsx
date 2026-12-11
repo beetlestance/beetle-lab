@@ -54,7 +54,7 @@ it('shows release, the pause, unfinished work, backup size and the host commands
   mount(api.client, routes.upgradeSettings);
   expect(await screen.findByText('Beetle 2.0.0')).toBeVisible();
   expect(screen.getByText('Paused for upgrade')).toBeVisible();
-  expect(screen.getByText(/1 run and 2 removals still finishing\. Prepare waits/)).toBeVisible();
+  expect(screen.getByText(/1 run and 2 removals still finishing\. The upgrade waits/)).toBeVisible();
   expect(screen.getByText(/at least 3\.0 GB; 50\.0 GB is free/)).toBeVisible();
   const steps = screen.getByRole('list', { name: 'Upgrade commands' });
   expect(within(steps).getByText('docker compose run --rm setup upgrade activate')).toBeVisible();
@@ -76,6 +76,65 @@ it('names a development build and an open installation without inventing a relea
   expect(await screen.findByText('Beetle (development build)')).toBeVisible();
   expect(screen.getByText('No upgrade is in progress.')).toBeVisible();
   expect(screen.queryByText('Paused for upgrade')).not.toBeInTheDocument();
+});
+
+function upgradeServer(initial: UpgradeStatus) {
+  let current = initial;
+  const api = testClient((request) => {
+    if (request.path === '/api/v2/settings') return json(settings());
+    if (request.path === '/api/v2/installation/upgrade') return json(current);
+    if (request.path === '/api/v2/installation/upgrade/drain') {
+      current = request.method === 'POST'
+        ? { ...current, phase: 'draining', operationId: '00000000-0000-4000-8000-0000000000d1' }
+        : { ...current, phase: 'open', operationId: null };
+      return json(current);
+    }
+    if (request.path === '/api/v2/installation/upgrade/activation') {
+      current = { ...current, phase: 'activated' };
+      return json(current);
+    }
+    return json({ scope: { kind: 'installation' }, items: [], nextCursor: null });
+  });
+  return api;
+}
+
+it('starts a drain after confirmation, shows the counts, and cancels it', async () => {
+  const api = upgradeServer(status({ phase: 'open', operationId: null }));
+  mount(api.client, routes.upgradeSettings);
+  fireEvent.click(await screen.findByRole('button', { name: 'Prepare upgrade…' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Prepare upgrade' });
+  expect(dialog).toHaveTextContent('nothing is cancelled for you');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Start draining' }));
+  expect(await screen.findByText('Draining for upgrade')).toBeVisible();
+  expect(screen.getByText(/Waiting for 1 run and 2 removals to finish/)).toBeVisible();
+  const drain = api.records.find((record) => record.path === '/api/v2/installation/upgrade/drain');
+  expect(drain).toMatchObject({ method: 'POST', body: { scope: { kind: 'installation' } } });
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel upgrade' }));
+  expect(await screen.findByText('No upgrade is in progress.')).toBeVisible();
+  expect(api.records.some((record) => record.method === 'DELETE')).toBe(true);
+});
+
+it('shows the host commands once drained', async () => {
+  const api = upgradeServer(
+    status({ phase: 'draining', operationId: '00000000-0000-4000-8000-0000000000d1', unfinished: { runs: 0, exports: 0, uploads: 0, removals: 0 } }),
+  );
+  mount(api.client, routes.upgradeSettings);
+  expect(await screen.findByText('Ready to upgrade')).toBeVisible();
+  const commands = screen.getByRole('list', { name: 'Drained commands' });
+  expect(within(commands).getByText('docker compose run --rm setup upgrade')).toBeVisible();
+  expect(within(commands).getByText(/releases\/latest\/download\/docker-compose\.yml/)).toBeVisible();
+});
+
+it('activates the fenced operation from the browser after confirmation', async () => {
+  const api = upgradeServer(status());
+  mount(api.client, routes.upgradeSettings);
+  fireEvent.click(await screen.findByRole('button', { name: 'Activate…' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Activate this release' });
+  expect(dialog).toHaveTextContent('can no longer be rolled back');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Activate' }));
+  expect(await screen.findByText('Activated')).toBeVisible();
+  const activation = api.records.find((record) => record.path === '/api/v2/installation/upgrade/activation');
+  expect(activation?.body).toEqual({ scope: { kind: 'installation' }, operationId: '00000000-0000-4000-8000-0000000000a1' });
 });
 
 it('describes drained work and never claims the backup fits when free space is unknown', () => {
