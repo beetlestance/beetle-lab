@@ -87,6 +87,19 @@
 .engine-cards-planned {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
 }
+/* The sample bar and its caption sit on the card's bottom edge, so bars line up
+   across a row whatever the facts' length; captions reserve two lines. */
+.engine-card-planned {
+  grid-template-rows: auto auto 1fr;
+}
+.engine-sample-foot {
+  display: grid;
+  gap: var(--s-12);
+  align-content: end;
+}
+.engine-sample-foot .engine-sample-caption {
+  min-height: 2lh;
+}
 .engine-card-unavailable {
   box-shadow: inset 0 0 0 1px var(--amber);
 }
