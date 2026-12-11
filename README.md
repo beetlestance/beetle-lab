@@ -15,8 +15,6 @@ SHA-256 digests, and any two runs of a suite can be compared side by side.
   <a href=".github/media/beetle-lab-demo.mp4">
     <img src=".github/media/beetle-lab-demo.gif" alt="Beetle Lab demo: a live load test holding 1,200 requests a second, then two runs compared" width="800">
   </a>
-  <br>
-  <sub><a href=".github/media/beetle-lab-demo.mp4">Watch the full one-minute walkthrough (MP4, 1080p)</a>: authoring, a live run, the sealed result, comparison, search and the two skins.</sub>
 </p>
 
 ## Why Beetle Lab
