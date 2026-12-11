@@ -51,11 +51,12 @@ host command; normal startup never re-pins. Default action is `prepare`.
   startup reports `upgrade_required` again. The replaced root stays under
   `upgrade/<operation>/replaced` for the operator to remove.
 - `GET /api/v2/installation/upgrade` (`getUpgradeStatus`, read-only) reports the running
-  release (`BEETLE_RELEASE`, else null) and metadata schema, the fence (`open` or `fenced` with the
+  release (a valid `BEETLE_RELEASE`, else the backend package version bundled at build time) and metadata schema, the fence (`open` or `fenced` with the
   operation UUID), the rule `next_release_only`, unfinished runs, exports, uploads and removals,
   and the backup's lower bound (charged storage) against fresh agent free space, else unknown.
   The host phase and steps stay with `upgrade status`. Settings › Installation › Upgrade shows it;
-  the web shell explains a refused action once. Beetle never checks for releases online.
+  the web shell explains a refused action once. The backend never checks for releases online;
+  the browser's optional daily release check is in [Web UI](web-ui.md#release-notices).
 - Activation is a host command only; the app cannot activate, and nothing health-checks
   the candidate before `awaiting_activation`. The operator checks it.
 
@@ -74,6 +75,6 @@ Tests: `tools/install/test/upgrade-operation.test.ts`, `app/test/bootstrap/upgra
 | --- | --- |
 | `tools/install/upgrade/` | `5af52aa164c5` |
 | `tools/install/src/selection.ts` | `9567b14e41c3` |
-| `app/src/bootstrap/upgrade-fence.ts` | `1c42b48f2278` |
+| `app/src/bootstrap/upgrade-fence.ts` | `c2d81c9a42b4` |
 | `agent/src/journal/cold-inspection/` | `b2d2ead5196b` |
 | `app/src/adapters/outbound/sqlite/cold-inspection/` | `2e2f39e8493b` |
