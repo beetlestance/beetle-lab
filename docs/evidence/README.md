@@ -22,6 +22,7 @@ current status; use the [backlog](../plans/backlog.md) for open work and support
 | [Release readiness at a646d39a](release-readiness-a646d39a.md) | Corrections still awaiting release acceptance |
 | [Row-validation audit](row-validation-audit.md) | How each metadata table is checked on read |
 | [Conformance and source profiles at 8874589a](source-profiles-8874589a.md) | Hosted conformance, long-stream, memory, telemetry and storage-stall runs |
+| [Hosted release acceptance at 4dac33c7](release-acceptance-4dac33c7.md) | Conformance, long-stream, telemetry and stall passed; repeated-memory missed on warm-up latency |
 | [Data move at 8874589a](move-data-8874589a.md) | `setup move-data`, upgrade and deletion on a local test installation |
 
 ## Selected hosted records
