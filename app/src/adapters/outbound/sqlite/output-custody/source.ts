@@ -7,6 +7,7 @@ import type { Owned, SourceEnvelope } from '@beetle/contracts/output-source';
 import type { EventBinding } from '../../../../ports/events.js';
 import { StorageError } from '../protocol.js';
 import { sha256 } from '../input-values.js';
+import { storedJson } from '../stored-values.js';
 function retained(db: DatabaseSync, binding: EventBinding, body: boolean): Record<string, SQLOutputValue> {
   const { key, journalAuthority } = binding;
   const a = key.attempt;
@@ -30,7 +31,7 @@ export function requireRetainedOriginal(db: DatabaseSync, binding: EventBinding)
 export function original(db: DatabaseSync, binding: EventBinding): Offer {
   const row = retained(db, binding, true);
   if (typeof row.offer_json !== 'string') throw new StorageError('unavailable');
-  const value = validate('Offer', JSON.parse(row.offer_json) as unknown);
+  const value = validate('Offer', storedJson(row.offer_json));
   if (!value.ok) throw new StorageError('unavailable');
   const a = binding.key.attempt;
   if (
@@ -81,21 +82,22 @@ export function readEnvelope(
   if (!row) return null;
   if (typeof row.closure_json !== 'string' || typeof row.canonical_json !== 'string')
     throw new StorageError('unavailable');
-  const envelope = verifySourceEnvelope(
-    {
-      version: 1,
-      sourceDigest: row.source_digest,
-      manifest: JSON.parse(row.canonical_json) as unknown,
-      closure: JSON.parse(row.closure_json) as unknown,
-    },
-    sha256,
-  );
+  const envelope = storedEnvelope(row.source_digest, row.canonical_json, row.closure_json);
   requirePerformanceSource(envelope, 'unavailable');
   storedPins(row, envelope, binding);
   if (offer) pins(envelope, binding, offer);
   return envelope;
 }
 
+/** Stored source cells that no longer verify are storage corruption, not a caller's rule error. */
+function storedEnvelope(sourceDigest: unknown, manifest: string, closure: string): Owned<SourceEnvelope> {
+  const value = { version: 1, sourceDigest, manifest: storedJson(manifest), closure: storedJson(closure) };
+  try {
+    return verifySourceEnvelope(value, sha256);
+  } catch {
+    throw new StorageError('unavailable');
+  }
+}
 function requirePerformanceSource(value: Owned<SourceEnvelope>, code: 'conflict' | 'unavailable'): void {
   if ('purpose' in value.manifest.result) throw new StorageError(code);
 }

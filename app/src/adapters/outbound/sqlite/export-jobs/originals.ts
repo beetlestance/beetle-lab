@@ -1,4 +1,5 @@
 import { checkedRunConfiguration } from '../../execution-profiles/index.js';
+import type { RunProfilePin } from '../../../../ports/runs.js';
 import { executionRegistryDigest } from '../execution-intents.js';
 import type { ExportJob } from '@beetle/contracts/api';
 import type { StandaloneExportAssignment } from '@beetle/contracts';
@@ -9,6 +10,7 @@ import type { ExportOutputBinding } from '../../../../domain/output-owner/index.
 import { captureOutputBinding } from '../../../../domain/output-owner/index.js';
 import type { ExportReads } from './reads.js';
 import { StorageError } from '../protocol.js';
+import { storedJson } from '../stored-values.js';
 import { sha256 } from '../input-values.js';
 export function original(db: DatabaseSync, reads: ExportReads, key: ExportKey): ExportOriginal {
   const job = reads.get(key);
@@ -20,8 +22,11 @@ export function original(db: DatabaseSync, reads: ExportReads, key: ExportKey): 
     .get(job.id);
   if (typeof row?.assignment_json !== 'string') throw new StorageError('unavailable');
   if (typeof row.profile_json !== 'string') throw new StorageError('unavailable');
-  const profile = checkedRunConfiguration({ profiles: [JSON.parse(row.profile_json)], pendingLimit: 1 }).profiles[0]!;
-  const assignment = captureStandaloneExportAssignment(JSON.parse(row.assignment_json), sha256);
+  const profile = checkedRunConfiguration({
+    profiles: [storedJson(row.profile_json) as RunProfilePin],
+    pendingLimit: 1,
+  }).profiles[0]!;
+  const assignment = captureStandaloneExportAssignment(storedJson(row.assignment_json), sha256);
   if (
     executionRegistryDigest(profile) !== row.registry_digest ||
     encodeCanonicalJson(profile.engine, 4096) !== encodeCanonicalJson(job.engine, 4096) ||

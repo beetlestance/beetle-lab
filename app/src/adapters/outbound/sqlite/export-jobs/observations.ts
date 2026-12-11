@@ -9,6 +9,7 @@ import { control } from './originals.js';
 import { sha256 } from '../input-values.js';
 import { transaction } from '../transaction.js';
 import { StorageError } from '../protocol.js';
+import { storedJson } from '../stored-values.js';
 function projection(snapshot: AttemptSnapshot): { state: ExportJob['state']; reason: ExportJob['reason'] } {
   if (snapshot.state === 'lost') return { state: 'unknown', reason: 'execution_lost' };
   if (
@@ -69,5 +70,5 @@ cancellation_requested=MAX(cancellation_requested,?),version=version+1 WHERE id=
 
 function previousSnapshot(row: Record<string, SQLOutputValue> | undefined): AttemptSnapshot | null {
   if (row?.present === 1 && typeof row.snapshot_json !== 'string') throw new StorageError('unavailable');
-  return typeof row?.snapshot_json === 'string' ? (JSON.parse(row.snapshot_json) as AttemptSnapshot) : null;
+  return typeof row?.snapshot_json === 'string' ? (storedJson(row.snapshot_json) as AttemptSnapshot) : null;
 }

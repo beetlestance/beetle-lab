@@ -5,6 +5,8 @@ import type { OutputCustodyState } from '../../../../ports/output-custody.js';
 import { StorageError } from '../protocol.js';
 import { readEnvelope } from './source.js';
 import { decodeSlot, deriveArtifact } from './slot.js';
+import type { Slot } from './slot.js';
+import { storedJson } from '../stored-values.js';
 export function loadOutput(db: DatabaseSync, binding: EventBinding): OutputCustodyState {
   const source = readEnvelope(db, binding, false);
   if (!source) return { kind: 'pending', binding };
@@ -18,7 +20,7 @@ export function loadOutput(db: DatabaseSync, binding: EventBinding): OutputCusto
   const artifacts = rows.map((row, ordinal) => {
     if (row.ordinal !== ordinal || typeof row.slot_json !== 'string') throw new StorageError('unavailable');
     const artifact = executionArtifacts(source.manifest.result)[ordinal]!;
-    return deriveArtifact(ordinal, artifact, decodeSlot(JSON.parse(row.slot_json) as unknown, artifact.bytes));
+    return deriveArtifact(ordinal, artifact, storedSlot(row.slot_json, artifact.bytes));
   });
   return {
     kind: 'adopted',
@@ -29,4 +31,13 @@ export function loadOutput(db: DatabaseSync, binding: EventBinding): OutputCusto
     version: 1,
     artifacts,
   };
+}
+/** A stored slot that no longer decodes is storage corruption, not a caller's rule error. */
+function storedSlot(json: string, bytes: number): Slot {
+  const value = storedJson(json);
+  try {
+    return decodeSlot(value, bytes);
+  } catch {
+    throw new StorageError('unavailable');
+  }
 }

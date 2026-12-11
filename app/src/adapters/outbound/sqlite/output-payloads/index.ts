@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { encodeCanonicalJson } from '@beetle/contracts';
 import type { AttemptSnapshot } from '@beetle/contracts';
 import type { DispatchKey } from '../../../../ports/dispatch.js';
+import { storedJson, storedRecord } from '../stored-values.js';
 import { HEADER_BYTES, MANIFEST_BYTES, RESULT_BYTES, payloadResult, requirePayload, splitSnapshot } from './values.js';
 export { remainingEventAllowance } from './quota.js';
 interface Header {
@@ -36,7 +37,7 @@ export function previousSnapshot(db: DatabaseSync, key: DispatchKey, row: Header
     return null;
   }
   requirePayload(row.snapshot_bytes <= HEADER_BYTES && typeof row.snapshot_json === 'string');
-  const header = JSON.parse(row.snapshot_json) as AttemptSnapshot;
+  const header = storedRecord(storedJson(row.snapshot_json)) as unknown as AttemptSnapshot;
   requirePayload(!Object.hasOwn(header, 'result'));
   if (!row.result_observed) return header;
   const body = payload(db, key);

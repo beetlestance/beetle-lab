@@ -8,6 +8,7 @@ import { boundedCopy, lower, scopeKey, sha256, uuid } from '../input-values.js';
 import { normalizedScope } from '../suites.js';
 import type { Suites } from '../suites.js';
 import { StorageError } from '../protocol.js';
+import { storedJson } from '../stored-values.js';
 export type ExportRow = Record<string, SQLOutputValue>;
 const header = `id,organization_id,workspace_id,attempt_id,version,state,cancellation_requested,cancelled_by,reason,last_agent_report_at,
  CASE WHEN length(CAST(intent_json AS BLOB))<=32768 THEN intent_json END intent_json`;
@@ -19,7 +20,7 @@ export const readyRevisionExportSql = `SELECT ${header} FROM export_jobs INDEXED
  WHERE organization_id=? AND workspace_id=? AND revision_id=? AND state='ready' ORDER BY queue_order DESC LIMIT 1`;
 export function projectExport(db: DatabaseSync, row: ExportRow): ExportJob {
   if (typeof row.intent_json !== 'string') throw new StorageError('unavailable');
-  const original = JSON.parse(row.intent_json) as ExportJob;
+  const original = storedJson(row.intent_json) as ExportJob;
   let artifact: ExportJob['artifact'] = null;
   let madeAt: unknown = null;
   if (row.state === 'ready') {
@@ -107,7 +108,7 @@ export class ExportReads {
       .get(scope.organizationId, scope.workspaceId, revisionId);
     if (!revision) throw new StorageError('not_found');
     const secrets = prepareK6SecretReferences(
-      typeof revision.secrets === 'string' ? (JSON.parse(revision.secrets) as unknown) : undefined,
+      typeof revision.secrets === 'string' ? storedJson(revision.secrets) : undefined,
     );
     requireRule(secrets.ok && secrets.value.length === 0);
     const row = this.db.prepare(readyRevisionExportSql).get(scope.organizationId, scope.workspaceId, revisionId);

@@ -7,6 +7,7 @@ import type { ExportReads } from './reads.js';
 import type { ExportSources } from './source.js';
 import { sha256 } from '../input-values.js';
 import { StorageError } from '../protocol.js';
+import { storedJson } from '../stored-values.js';
 /** Producer proof settles backend execution custody; it does not retire agent data. */
 export function settleExportAbsence(
   db: DatabaseSync,
@@ -26,8 +27,11 @@ export function settleExportAbsence(
   const job = reads.get(key);
   const canonical = encodeCanonicalJson(proof, 2048);
   const digest = sha256(canonical);
-  const prior = db.prepare('SELECT proof_digest FROM export_absences WHERE export_id=?').get(job.id);
+  const prior = db.prepare('SELECT proof_digest,proof_json FROM export_absences WHERE export_id=?').get(job.id);
   if (prior) {
+    // The stored proof must still be the one its digest names before the digest decides a replay.
+    if (typeof prior.proof_json !== 'string' || sha256(prior.proof_json) !== prior.proof_digest)
+      throw new StorageError('unavailable');
     if (prior.proof_digest !== digest) throw new StorageError('conflict');
     return job;
   }
@@ -60,7 +64,7 @@ function requireAbsentSnapshot(db: DatabaseSync, id: string, proof: ReturnType<t
 function readSnapshot(db: DatabaseSync, id: string): AttemptSnapshot {
   const row = db.prepare('SELECT snapshot_json FROM export_jobs WHERE id=?').get(id);
   if (typeof row?.snapshot_json !== 'string') throw new StorageError('conflict');
-  const snapshot = validate('AttemptSnapshot', JSON.parse(row.snapshot_json));
+  const snapshot = validate('AttemptSnapshot', storedJson(row.snapshot_json));
   if (!snapshot.ok) throw new StorageError('unavailable');
   return snapshot.value;
 }

@@ -1,4 +1,5 @@
 import { decodeArtifact, digest } from '../output-custody/slot.js';
+import type { RunProfilePin } from '../../../../ports/runs.js';
 import { natural } from '../output-custody/values.js';
 import type { DatabaseSync } from 'node:sqlite';
 import type { AttemptSnapshot } from '@beetle/contracts';
@@ -14,6 +15,7 @@ import { checkedRunConfiguration } from '../../execution-profiles/index.js';
 import { executionRegistryDigest } from '../execution-intents.js';
 import { sha256 } from '../input-values.js';
 import { StorageError } from '../protocol.js';
+import { storedJson, storedRecord } from '../stored-values.js';
 const key = (binding: ExportOutputBinding) => ({
   scope: {
     kind: 'workspace' as const,
@@ -42,7 +44,10 @@ export class ExportSources {
       )
       .get(job.id);
     if (typeof row?.profile_json !== 'string') throw new StorageError('unavailable');
-    const profile = checkedRunConfiguration({ profiles: [JSON.parse(row.profile_json)], pendingLimit: 1 }).profiles[0]!;
+    const profile = checkedRunConfiguration({
+      profiles: [storedJson(row.profile_json) as RunProfilePin],
+      pendingLimit: 1,
+    }).profiles[0]!;
     if (
       executionRegistryDigest(profile) !== row.registry_digest ||
       encodeCanonicalJson(profile.engine, 4096) !== encodeCanonicalJson(job.engine, 4096)
@@ -67,7 +72,7 @@ export class ExportSources {
       .get(binding.key.exportId);
     if (!row) return null;
     if (typeof row.source_json !== 'string') throw new StorageError('unavailable');
-    const value = this.verify(JSON.parse(row.source_json), binding);
+    const value = this.verify(storedJson(row.source_json), binding);
     if (
       value.sourceDigest !== row.source_digest ||
       value.manifest.manifestDigest !== row.manifest_digest ||
@@ -109,7 +114,7 @@ export class ExportSources {
   artifact(binding: ExportOutputBinding): OutputArtifactState | null {
     const row = this.db.prepare('SELECT * FROM export_artifacts WHERE export_id=?').get(binding.key.exportId);
     if (!row) return null;
-    return decodeArtifact({
+    return storedArtifact({
       ordinal: 0,
       artifactId: row.artifact_id,
       token: row.token,
@@ -129,7 +134,7 @@ export class ExportSources {
       return;
     }
     if (typeof descriptor !== 'string' || artifact === null) throw new StorageError('unavailable');
-    const expected = JSON.parse(descriptor) as { artifactId: unknown; bytes: unknown; sha256: unknown };
+    const expected = storedRecord(storedJson(descriptor));
     if (
       expected.artifactId !== artifact.artifactId ||
       expected.bytes !== artifact.bytes ||
@@ -156,4 +161,12 @@ function requireReleased(snapshot: AttemptSnapshot, finalSeq: number): void {
   if (snapshot.state !== 'exited' || snapshot.admission?.state !== 'released' || snapshot.exportResult === undefined)
     throw new StorageError('conflict');
   if (snapshot.admission.disposition !== 'settled' || snapshot.lastSeq < finalSeq) throw new StorageError('conflict');
+}
+/** A stored export artifact row that no longer decodes is storage corruption, not a caller's rule error. */
+function storedArtifact(input: unknown): OutputArtifactState {
+  try {
+    return decodeArtifact(input);
+  } catch {
+    throw new StorageError('unavailable');
+  }
 }
