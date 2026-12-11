@@ -33,6 +33,9 @@ retired and no longer supported.
   with previews, run pinning, cold backup and read-only historical restore, offline
   upgrades with a sealed backup and rollback until activation, and opt-in HTTPS access
   over a private network for one administrator.
+- **Update notices.** The app tells you when a newer release is published and shows
+  what's new after an upgrade. Your browser checks GitHub at most once a day and sends
+  nothing about the installation; turn it off under Settings › Installation › Upgrade.
 - **Documentation** ships inside the app at `/docs` and is published at
   [www.beetlestance.com/lab/docs](https://www.beetlestance.com/lab/docs/).
 
