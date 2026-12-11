@@ -11,6 +11,14 @@ server. You describe a test as a suite, run it, watch it live, and keep every re
 each run executes in its own resource-limited k6 container, every output is sealed with
 SHA-256 digests, and any two runs of a suite can be compared side by side.
 
+<p align="center">
+  <a href=".github/media/beetle-lab-demo.mp4">
+    <img src=".github/media/beetle-lab-demo.gif" alt="Beetle Lab demo: a live load test holding 1,200 requests a second, then two runs compared" width="800">
+  </a>
+  <br>
+  <sub><a href=".github/media/beetle-lab-demo.mp4">Watch the full one-minute walkthrough (MP4, 1080p)</a>: authoring, a live run, the sealed result, comparison, search and the two skins.</sub>
+</p>
+
 ## Why Beetle Lab
 
 | | |
