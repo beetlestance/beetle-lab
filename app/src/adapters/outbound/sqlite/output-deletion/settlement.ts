@@ -7,18 +7,13 @@ import { StorageError } from '../protocol.js';
 import { captureFacts } from './facts.js';
 import { retirementRequest } from './retirement-request.js';
 import { readCleanupAck } from './acks.js';
-import { parent, summary } from './rows.js';
+import { parent, summary, intentOwner } from './rows.js';
 /** Authoritative retained projection, in the caller's immediate metadata transaction. */
 export function settlementProjection(db: DatabaseSync, runs: { get(key: RunKey): Run }, key: OutputDeletionKey) {
   if (!db.isTransaction) throw new StorageError('conflict');
   const row = parent(db, key);
   const progress = summary(db, key);
-  requireCleanupControl(db, {
-    attemptId: String(row.attempt_id),
-    runId: String(row.run_id),
-    organizationId: String(row.organization_id),
-    workspaceId: String(row.workspace_id),
-  });
+  requireCleanupControl(db, intentOwner(row));
   const facts = captureFacts(db, runs, {
     verifyHistory: true,
     request: {

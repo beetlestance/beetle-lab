@@ -140,6 +140,14 @@ export class OutputAbsences {
     return null;
   }
   private receipt(request: OutputAbsenceFinalizeRequest, row: Row): OutputAbsenceFinalizationReply {
+    if (!finalizedBinding(row, request.binding)) throw new StorageError('unavailable');
+    try {
+      return this.storedReceipt(request, row);
+    } catch {
+      throw new StorageError('unavailable');
+    }
+  }
+  private storedReceipt(request: OutputAbsenceFinalizeRequest, row: Row): OutputAbsenceFinalizationReply {
     const result = captureAbsenceReply(
       { kind: 'absenceFinalize', request },
       {
@@ -160,4 +168,17 @@ export class OutputAbsences {
     );
     return result as OutputAbsenceFinalizationReply;
   }
+}
+/** A replayed finalization must be the one committed for the requested binding, not only its attempt. */
+function finalizedBinding(row: Row, binding: EventBinding): boolean {
+  const a = binding.key.attempt;
+  return (
+    row.attempt_id === a.attemptId &&
+    row.run_id === binding.key.runId &&
+    row.organization_id === a.organizationId &&
+    row.workspace_id === a.workspaceId &&
+    row.intent_digest === a.intentDigest &&
+    row.journal_authority === binding.journalAuthority &&
+    row.generation === a.generation
+  );
 }

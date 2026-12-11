@@ -4,6 +4,7 @@ import type { NamespaceDeletionCommand } from '../../../../ports/namespace-delet
 import { requireRule } from '../../../../domain/namespaces/index.js';
 import { storageFits } from '../../../../domain/settings/index.js';
 import { lower, scopeKey } from '../input-values.js';
+import { storedInteger, storedUuid } from '../stored-values.js';
 export function reserveNamespaceMarker(
   db: DatabaseSync,
   command: NamespaceDeletionCommand,
@@ -17,14 +18,11 @@ export function reserveNamespaceMarker(
     )
     .get();
   requireRule(
-    typeof usage === 'number' && typeof limits?.allocation === 'number' && typeof limits.reserve === 'number',
-  );
-  requireRule(
     storageFits({
-      chargedBytes: usage,
+      chargedBytes: storedInteger(usage),
       requestedBytes: 2048,
-      allocationBytes: limits.allocation,
-      reserveBytes: limits.reserve,
+      allocationBytes: storedInteger(limits?.allocation),
+      reserveBytes: storedInteger(limits?.reserve),
     }),
     'capacity_unavailable',
   );
@@ -37,7 +35,7 @@ export function reserveNamespaceMarker(
     scopeKey(command.request.scope),
     entity.version + 1,
     'rootFolderId' in entity ? entity.rootFolderId : null,
-    settingsId as string | null,
+    settingsId,
   );
 }
 
@@ -48,7 +46,6 @@ function originalSettingsId(db: DatabaseSync, command: NamespaceDeletionCommand,
       : command.kind === 'organization'
         ? `organization:${lower(entity.id)}`
         : `workspace:${lower(command.request.scope.kind === 'organization' ? command.request.scope.organizationId : '')}:${lower(entity.id)}`;
-  const settingsId = owner === null ? null : db.prepare('SELECT id FROM settings WHERE scope_key=?').get(owner)?.id;
-  requireRule(owner === null || typeof settingsId === 'string');
-  return settingsId;
+  if (owner === null) return null;
+  return storedUuid(db.prepare('SELECT id FROM settings WHERE scope_key=?').get(owner)?.id);
 }

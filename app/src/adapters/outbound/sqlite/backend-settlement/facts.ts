@@ -16,6 +16,7 @@ import {
 import { encodeCanonicalJson } from '@beetle/contracts';
 import { sha256 } from '../input-values.js';
 import { StorageError } from '../protocol.js';
+import { storedInteger, storedUuid } from '../stored-values.js';
 import { purgeOrder } from './purge-order.js';
 import type { OriginalIds, PurgeTable } from './purge-order.js';
 function requireFact(value: unknown): asserts value {
@@ -104,8 +105,8 @@ export function prepareBackendSettlement(
       'SELECT attempt_id FROM output_deletion_intents WHERE id=? AND run_id=? AND organization_id=? AND workspace_id=?',
     )
     .get(write.key.id, write.key.runId, write.key.scope.organizationId, write.key.scope.workspaceId);
-  requireFact(typeof parent?.attempt_id === 'string');
-  const ids = { attempt: parent.attempt_id, run: write.key.runId, deletion: write.key.id };
+  requireFact(parent);
+  const ids = { attempt: storedUuid(parent.attempt_id), run: write.key.runId, deletion: write.key.id };
   const rows = counts(db, ids);
   for (const table of [
     'output_deletion_intents',
@@ -123,7 +124,10 @@ export function prepareBackendSettlement(
   const order = db
     .prepare("SELECT queue_order FROM execution_orders WHERE attempt_id=? AND purpose='performance'")
     .get(ids.attempt);
-  requireFact(order && !db.prepare('SELECT 1 FROM export_jobs WHERE queue_order=? LIMIT 1').get(order.queue_order!));
+  requireFact(order);
+  requireFact(
+    !db.prepare('SELECT 1 FROM export_jobs WHERE queue_order=? LIMIT 1').get(storedInteger(order.queue_order, 1)),
+  );
   const facts = settlementProjection(db, runs, write.key);
   const binding = agentBinding(facts, rows, write);
   const p = facts.progress;

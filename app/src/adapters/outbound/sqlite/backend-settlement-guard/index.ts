@@ -3,6 +3,7 @@ import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { BackendSettlementWrite } from '../../../../ports/output-settlement-metadata.js';
 import { StorageError } from '../protocol.js';
+import { storedInteger } from '../stored-values.js';
 import { prepareBackendSettlement } from '../backend-settlement/facts.js';
 import { purgeOrder } from '../backend-settlement/purge-order.js';
 type Prepared = ReturnType<typeof prepareBackendSettlement>;
@@ -69,25 +70,22 @@ export function registerBackendSettlement(db: DatabaseSync): void {
   registered.add(db);
 }
 function frame(db: DatabaseSync, prepared: Prepared): Frame {
-  const usage = db.prepare('SELECT charged_bytes FROM installation_storage_usage WHERE id=1').get()?.charged_bytes;
-  const replay = db.prepare('SELECT original_count,charged_bytes FROM backend_replay_storage WHERE id=1').get();
-  requireFact(
-    typeof usage === 'number' && Number.isSafeInteger(usage) && usage >= prepared.tombstone.refundedBytes + 2560,
+  const usage = storedInteger(
+    db.prepare('SELECT charged_bytes FROM installation_storage_usage WHERE id=1').get()?.charged_bytes,
   );
-  requireFact(
-    typeof replay?.original_count === 'number' &&
-      typeof replay.charged_bytes === 'number' &&
-      Number.isSafeInteger(replay.original_count + 1) &&
-      Number.isSafeInteger(replay.charged_bytes + 2560) &&
-      replay.charged_bytes === replay.original_count * 2560,
-  );
+  const stored = db.prepare('SELECT original_count,charged_bytes FROM backend_replay_storage WHERE id=1').get();
+  const replay = {
+    count: storedInteger(stored?.original_count, 0, Number.MAX_SAFE_INTEGER - 1),
+    bytes: storedInteger(stored?.charged_bytes, 0, Number.MAX_SAFE_INTEGER - 2560),
+  };
+  requireFact(usage >= prepared.tombstone.refundedBytes + 2560 && replay.bytes === replay.count * 2560);
   return {
     prepared,
     phase: 'insert',
     usage: [usage, usage - prepared.tombstone.refundedBytes],
     replay: [
-      JSON.stringify([1, replay.original_count, replay.charged_bytes]),
-      JSON.stringify([1, replay.original_count + 1, replay.charged_bytes + 2560]),
+      JSON.stringify([1, replay.count, replay.bytes]),
+      JSON.stringify([1, replay.count + 1, replay.bytes + 2560]),
     ],
   };
 }

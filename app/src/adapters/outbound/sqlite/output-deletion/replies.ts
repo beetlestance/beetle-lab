@@ -21,6 +21,15 @@ import { boundedCopy } from '../input-values.js';
 import { closed, hash, natural, scope, uuid } from './values.js';
 import { position } from './cursor.js';
 import { reclaimPosition } from '../retired-reclaim/cursor.js';
+import { StorageError } from '../protocol.js';
+/** A stored intent row projected as a summary; any rule failure is storage corruption. */
+export function captureStoredSummary(input: unknown): OutputDeletionSummary {
+  try {
+    return summary(input);
+  } catch {
+    throw new StorageError('unavailable');
+  }
+}
 function summary(input: unknown): OutputDeletionSummary {
   closed(input, [
     'id',

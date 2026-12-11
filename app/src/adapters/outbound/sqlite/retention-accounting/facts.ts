@@ -11,6 +11,7 @@ import {
 import type { RetentionSnapshot } from '../../../../domain/retention/index.js';
 import { storageFits } from '../../../../domain/settings/index.js';
 import { StorageError } from '../protocol.js';
+import { storedInteger, storedJson, storedRecord, storedUuid } from '../stored-values.js';
 export const EPOCH_BYTES = 512;
 export function requireFact(
   value: unknown,
@@ -33,6 +34,15 @@ export function accounting(db: DatabaseSync) {
   );
   return value;
 }
+/** A stored snapshot body that no longer parses or captures is storage corruption. */
+export function storedSnapshot(body: string): RetentionSnapshot {
+  const value = storedJson(body);
+  try {
+    return captureRetentionSnapshot(value);
+  } catch {
+    throw new StorageError('unavailable');
+  }
+}
 function settings(db: DatabaseSync, scope: WorkspaceScope) {
   const keys = [
     'installation',
@@ -46,9 +56,8 @@ function settings(db: DatabaseSync, scope: WorkspaceScope) {
       )
       .get(key);
     requireFact(row && typeof row.body === 'string', 'unavailable');
-    const body: unknown = JSON.parse(row.body);
-    requireFact(body && typeof body === 'object' && !Array.isArray(body), 'unavailable');
-    return { pin: { id: row.id, version: row.version }, body: body as Record<string, unknown> };
+    const body = storedRecord(storedJson(row.body));
+    return { pin: { id: storedUuid(row.id), version: storedInteger(row.version, 1) }, body };
   });
 }
 export function retentionBasis(db: DatabaseSync, scope: WorkspaceScope) {
@@ -105,12 +114,13 @@ export function prepareReservation(db: DatabaseSync, proposal: unknown, now: num
       .prepare('SELECT 1 FROM retention_snapshots WHERE id=? OR (workspace_id=? AND request_id=?) LIMIT 1')
       .get(snapshot.id, snapshot.scope.workspaceId, snapshot.requestId),
   );
-  const usage = db.prepare('SELECT charged_bytes FROM installation_storage_usage WHERE id=1').get()?.charged_bytes;
+  const usage = storedInteger(
+    db.prepare('SELECT charged_bytes FROM installation_storage_usage WHERE id=1').get()?.charged_bytes,
+  );
   const newEpoch = !epoch;
   const charge = RETENTION_SNAPSHOT_BYTES + Number(newEpoch) * EPOCH_BYTES;
   requireFact(
-    typeof usage === 'number' &&
-      usage >= stats.charged_bytes &&
+    usage >= stats.charged_bytes &&
       typeof pool.storageBytes === 'number' &&
       typeof pool.freeSpaceReserveBytes === 'number',
     'unavailable',

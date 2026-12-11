@@ -8,7 +8,7 @@ import type { OutputDeletionKey } from '../../../../ports/output-deletion-metada
 import { finalEventsReady } from '../output-finalization/index.js';
 import { StorageError } from '../protocol.js';
 import { captureFacts } from './facts.js';
-import { parent, summary, file } from './rows.js';
+import { parent, summary, file, intentOwner } from './rows.js';
 import { captureDeletionReply } from './replies.js';
 /** Read under the existing deletion transaction; no registration or caller proof. */
 export function retirementRequest(
@@ -17,12 +17,7 @@ export function retirementRequest(
   key: OutputDeletionKey,
 ): OutputRetirementRequest {
   const row = parent(db, key);
-  requireCleanupControl(db, {
-    runId: row.run_id as string,
-    attemptId: row.attempt_id as string,
-    organizationId: row.organization_id as string,
-    workspaceId: row.workspace_id as string,
-  });
+  requireCleanupControl(db, intentOwner(row));
   const progress = summary(db, key);
   if (progress.kind === 'unsent' || progress.stage !== 'files_absent') throw new StorageError('conflict');
   const facts = captureFacts(db, runs, {

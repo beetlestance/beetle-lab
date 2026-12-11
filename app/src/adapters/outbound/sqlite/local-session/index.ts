@@ -6,6 +6,10 @@ import { requireRule } from '../../../../domain/namespaces/index.js';
 import { boundedCopy } from '../input-values.js';
 import { StorageError } from '../protocol.js';
 import { transaction } from '../transaction.js';
+import { storedJson } from '../stored-values.js';
+import { sqlIntegerColumn } from '../sql-columns.js';
+/** Saved sessions are canonical JSON of at most 1024 bytes. */
+const SESSION_JSON_BYTES = 1024;
 export function localSessionOperation(input: unknown): input is LocalSessionOperation {
   const descriptor = input && typeof input === 'object' ? Object.getOwnPropertyDescriptor(input, 'kind') : undefined;
   return (
@@ -49,13 +53,23 @@ export class LocalSessions {
     const operation = captureLocalSessionOperation(input);
     return transaction(this.db, () => captureLocalSessionReply(operation, this.change(operation)));
   }
+  /** The stored cell is bounded in SQL before parsing; any malformed row is `unavailable`. */
   private load(): LocalSessionRecord {
-    const row = this.db.prepare('SELECT version,session_json FROM local_browser_session WHERE id=1').get();
-    return captureSessionRecord(
-      row
-        ? { version: row.version, session: row.session_json === null ? null : JSON.parse(row.session_json as string) }
-        : { version: 0, session: null },
-    );
+    const row = this.db
+      .prepare(
+        `SELECT ${sqlIntegerColumn('version')},session_json IS NULL absent,
+      CASE WHEN length(CAST(session_json AS BLOB))<=${SESSION_JSON_BYTES} THEN session_json END session_json
+      FROM local_browser_session WHERE id=1`,
+      )
+      .get();
+    if (!row) return captureSessionRecord({ version: 0, session: null });
+    if (row.absent !== 1 && typeof row.session_json !== 'string') throw new StorageError('unavailable');
+    const session = row.absent === 1 ? null : storedJson(row.session_json as string);
+    try {
+      return captureSessionRecord({ version: row.version, session });
+    } catch {
+      throw new StorageError('unavailable');
+    }
   }
   private change(operation: LocalSessionOperation): LocalSessionRecord {
     const current = this.load();

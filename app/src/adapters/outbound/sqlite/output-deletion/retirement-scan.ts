@@ -2,7 +2,8 @@ import { agentRetirementReady } from './readiness.js';
 import type { DatabaseSync } from 'node:sqlite';
 import type { OutputDeletionPage, OutputDeletionScan } from '../../../../ports/output-deletion-metadata.js';
 import { StorageError } from '../protocol.js';
-import { summary } from './rows.js';
+import { intentKey, summary } from './rows.js';
+import { storedInteger, storedUuid } from '../stored-values.js';
 import { natural } from './values.js';
 import type { RetirementPosition } from './retirement-cursor.js';
 import { retirementCursor, retirementPosition } from './retirement-cursor.js';
@@ -23,21 +24,11 @@ export function scanRetirements(db: DatabaseSync, query: OutputDeletionScan): Ou
   return {
     items: selected
       .filter((item) => item.acked === 0 && item.agent_ready === 1)
-      .map((item) =>
-        summary(db, {
-          id: item.id as string,
-          runId: item.run_id as string,
-          scope: {
-            kind: 'workspace',
-            organizationId: item.organization_id as string,
-            workspaceId: item.workspace_id as string,
-          },
-        }),
-      ),
+      .map((item) => summary(db, intentKey(item))),
     nextCursor:
       rows.length > query.limit && last
         ? retirementCursor(
-            { installationId: position.installationId, upper: position.upper, after: last.sequence as number },
+            { installationId: position.installationId, upper: position.upper, after: storedInteger(last.sequence, 1) },
             query.limit,
           )
         : null,
@@ -45,10 +36,9 @@ export function scanRetirements(db: DatabaseSync, query: OutputDeletionScan): Ou
 }
 
 function window(db: DatabaseSync, query: OutputDeletionScan): RetirementPosition {
-  const row = db.prepare("SELECT id FROM settings WHERE scope_key='installation'").get();
-  if (typeof row?.id !== 'string') throw new StorageError('unavailable');
+  const installationId = storedUuid(db.prepare("SELECT id FROM settings WHERE scope_key='installation'").get()?.id);
   const previous = retirementPosition(query);
-  if (previous && previous.installationId !== row.id) throw new StorageError('invalid_input');
+  if (previous && previous.installationId !== installationId) throw new StorageError('invalid_input');
   if (previous) return previous;
   const upper = Number(
     db
@@ -58,5 +48,5 @@ function window(db: DatabaseSync, query: OutputDeletionScan): RetirementPosition
       .get()?.upper,
   );
   if (!Number.isSafeInteger(upper) || upper < 0) throw new StorageError('unavailable');
-  return { installationId: row.id, upper, after: 0 };
+  return { installationId, upper, after: 0 };
 }

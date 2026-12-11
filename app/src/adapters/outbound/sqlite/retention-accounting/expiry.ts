@@ -1,21 +1,23 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { encodeCanonicalJson } from '@beetle/contracts';
 import {
-  captureRetentionSnapshot,
   RETENTION_SNAPSHOT_BYTES,
   RETENTION_SNAPSHOT_BODY_BYTES,
   RETENTION_SNAPSHOT_LIFETIME_MS,
 } from '../../../../domain/retention/index.js';
 import type { RetentionSnapshot } from '../../../../domain/retention/index.js';
 import { completedPageEvidence } from '../retention-progress/observe.js';
-import { accounting, requireFact } from './facts.js';
+import { accounting, requireFact, storedSnapshot } from './facts.js';
+import { storedInteger } from '../stored-values.js';
 export type RemovalReason = 'expiry' | 'handoff' | 'discard';
 export function prepareClock(db: DatabaseSync, now: number) {
   requireFact(db.isTransaction && Number.isSafeInteger(now) && now >= 0 && now <= 253402300799999);
   const before = accounting(db);
   const after = { ...before, clock_ms: Math.max(now, before.clock_ms) };
-  const usage = db.prepare('SELECT charged_bytes FROM installation_storage_usage WHERE id=1').get()?.charged_bytes;
-  requireFact(typeof usage === 'number' && usage >= before.charged_bytes, 'unavailable');
+  const usage = storedInteger(
+    db.prepare('SELECT charged_bytes FROM installation_storage_usage WHERE id=1').get()?.charged_bytes,
+  );
+  requireFact(usage >= before.charged_bytes, 'unavailable');
   return { before, after, usage: [usage, usage] as const };
 }
 function previewRemoval(snapshot: RetentionSnapshot, clock: number, reason: RemovalReason): boolean {
@@ -63,7 +65,7 @@ export function prepareExpiry(db: DatabaseSync, id: string, now: number, reason:
     .get(id);
   if (!row) return null;
   requireFact(row.charged_bytes === RETENTION_SNAPSHOT_BYTES && typeof row.body === 'string', 'unavailable');
-  const snapshot = captureRetentionSnapshot(JSON.parse(row.body));
+  const snapshot = storedSnapshot(row.body);
   requireFact(
     snapshot.id === id && encodeCanonicalJson(snapshot, RETENTION_SNAPSHOT_BODY_BYTES) === row.body,
     'unavailable',

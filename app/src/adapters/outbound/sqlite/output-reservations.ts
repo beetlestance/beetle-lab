@@ -4,6 +4,7 @@ import type { DispatchKey } from '../../../ports/dispatch.js';
 import { RUN_OUTPUT_METADATA_BYTES } from '../../../ports/dispatch.js';
 import { storageFits } from '../../../domain/settings/index.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
+import { storedInteger } from './stored-values.js';
 
 /** Caller owns the immediate claim transaction and supplies freshly resolved caps. */
 export function reserveRunOutput(
@@ -27,12 +28,14 @@ export function reserveRunOutput(
       key.attempt.workspaceId,
       key.attempt.intentDigest,
     );
-  requireRule(typeof row?.output_bytes === 'number' && typeof row.charged_bytes === 'number', 'not_found');
-  const outputBytes = row.output_bytes + RUN_OUTPUT_METADATA_BYTES;
+  requireRule(row !== undefined, 'not_found');
+  const maximumPayloadBytes = storedInteger(row.output_bytes);
+  const outputBytes = maximumPayloadBytes + RUN_OUTPUT_METADATA_BYTES;
+  const chargedBytes = storedInteger(row.charged_bytes);
   const requestedBytes = outputBytes + missingCleanupControlBytes(db, { runId: key.runId, ...key.attempt });
   requireRule(
     storageFits({
-      chargedBytes: row.charged_bytes,
+      chargedBytes,
       requestedBytes,
       allocationBytes: capacity.allocationBytes,
       reserveBytes: capacity.reserveBytes,
@@ -47,7 +50,7 @@ export function reserveRunOutput(
     key.runId,
     key.attempt.organizationId,
     key.attempt.workspaceId,
-    row.output_bytes,
+    maximumPayloadBytes,
     RUN_OUTPUT_METADATA_BYTES,
     outputBytes,
   );

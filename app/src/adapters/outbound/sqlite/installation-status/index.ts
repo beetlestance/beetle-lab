@@ -7,6 +7,7 @@ import type { RunReads } from '../run-reads.js';
 import { normalizedScope } from '../suites.js';
 import { lower } from '../input-values.js';
 import { StorageError } from '../protocol.js';
+import { storedUuid } from '../stored-values.js';
 import { transaction } from '../transaction.js';
 import { agentWaitReason } from './agent-wait.js';
 import type { StatusOperation } from './wire.js';
@@ -60,6 +61,21 @@ function count(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) throw new StorageError('unavailable');
   return value;
 }
+/** Charged run cells reach holders and reserved totals; each one is checked, not cast. */
+function chargedRun(row: Record<string, unknown>): ChargedRun {
+  const name = row.suiteName;
+  if (name !== null && (typeof name !== 'string' || Buffer.byteLength(name) > 512))
+    throw new StorageError('unavailable');
+  return {
+    runId: storedUuid(row.runId),
+    organizationId: storedUuid(row.organizationId),
+    workspaceId: storedUuid(row.workspaceId),
+    suiteId: storedUuid(row.suiteId),
+    suiteName: name,
+    cpu: count(row.cpu),
+    memory: count(row.memory),
+  };
+}
 
 /** Read-only snapshot of backend dispatch accounting; agent admission remains the final authority. */
 class InstallationStatusReads {
@@ -71,8 +87,11 @@ class InstallationStatusReads {
       ((run: Run) => Exclude<RunQueueFacts['capacityBlockReason'], undefined>) | undefined,
   ) {}
   private charged(): { runs: ChargedRun[]; exports: { cpu: number; memory: number }[] } {
-    const runs = this.db.prepare(chargedRunsSql).all() as unknown as ChargedRun[];
-    const exports = this.db.prepare(chargedExportsSql).all() as unknown as { cpu: number; memory: number }[];
+    const runs = this.db.prepare(chargedRunsSql).all().map(chargedRun);
+    const exports = this.db
+      .prepare(chargedExportsSql)
+      .all()
+      .map((row) => ({ cpu: count(row.cpu), memory: count(row.memory) }));
     if (runs.length + exports.length > MAX_CHARGED) throw new StorageError('unavailable');
     return { runs, exports };
   }
@@ -153,10 +172,11 @@ class InstallationStatusReads {
         `SELECT i.queue_order AS queueOrder FROM runs r JOIN execution_intents i ON i.attempt_id=r.active_attempt_id
          WHERE r.organization_id=? AND r.workspace_id=? AND r.id=?`,
       )
-      .get(scope.organizationId, scope.workspaceId, runId) as { queueOrder: number } | undefined;
+      .get(scope.organizationId, scope.workspaceId, runId);
     // Untracked legacy intents have no immutable order; their position stays unknown.
     if (row === undefined) return null;
-    const ahead = this.db.prepare(aheadSql).get(row.queueOrder, row.queueOrder) as { ahead: unknown };
+    const order = count(row.queueOrder);
+    const ahead = this.db.prepare(aheadSql).get(order, order) as { ahead: unknown };
     return count(ahead.ahead) + 1;
   }
 }

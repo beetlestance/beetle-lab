@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { OrganizationWorkspaceSummary } from '@beetle/contracts/api';
-import { workspaceSummaryLimit } from '@beetle/contracts/api';
+import { validateApi, workspaceSummaryLimit } from '@beetle/contracts/api';
 import { StorageError } from './protocol.js';
 
 const visiblePage = `SELECT id FROM workspaces INDEXED BY workspaces_visible
@@ -53,12 +53,16 @@ export function readWorkspaceSummaries(
   const rows = db
     .prepare(workspaceSummariesSql(query.historical))
     .all(query.organizationId, query.from, query.to) as unknown as Row[];
-  return rows.map((row) => ({
-    workspaceId: row.workspaceId,
-    suites: row.suites,
-    submitted24h: row.submitted24h,
-    failed24h: row.failed24h,
-    active: row.active,
-    running: running(row),
-  }));
+  return rows.map((row) => {
+    const summary = validateApi('OrganizationWorkspaceSummary', {
+      workspaceId: row.workspaceId,
+      suites: row.suites,
+      submitted24h: row.submitted24h,
+      failed24h: row.failed24h,
+      active: row.active,
+      running: running(row),
+    });
+    if (!summary.ok) throw new StorageError('unavailable');
+    return summary.value;
+  });
 }

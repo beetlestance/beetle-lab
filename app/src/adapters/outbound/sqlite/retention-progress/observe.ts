@@ -9,6 +9,8 @@ import { readRetiredOutput } from '../backend-settlement/index.js';
 import { observeOutputDeletion } from '../output-deletion/index.js';
 import { captureAppliedSnapshot } from '../retention-apply/values.js';
 import { requireFact } from '../retention-accounting/facts.js';
+import { StorageError } from '../protocol.js';
+import { storedJson } from '../stored-values.js';
 type Member = RetentionSnapshot['candidates'][number];
 function blocked(member: Member): RetentionStatusItem {
   return {
@@ -59,7 +61,7 @@ function initialProgress(row: Record<string, unknown> | undefined, member: Membe
       typeof row.body === 'string',
     'unavailable',
   );
-  const initial = captureRetentionProgress(JSON.parse(row.body));
+  const initial = captureRetentionProgress(storedJson(row.body));
   requireFact(encodeCanonicalJson(initial, 256) === row.body, 'unavailable');
   requireFact(
     initial.phase === 'admitted' && initial.error === null && initial.preparedCount === 0 && initial.absentCount === 0,
@@ -110,15 +112,30 @@ function observeMember(
 }
 function appliedRows(db: DatabaseSync, snapshot: RetentionSnapshot, applyBody: unknown) {
   requireFact(db.isTransaction && typeof applyBody === 'string', 'unavailable');
-  captureAppliedSnapshot(JSON.parse(applyBody), snapshot);
+  appliedSnapshot(applyBody, snapshot);
   const rows = db
     .prepare(
-      `SELECT ordinal,run_id,deletion_id,request_id,issue_json,CASE WHEN length(CAST(body_json AS BLOB))<=256 THEN body_json END body
+      `SELECT ordinal,run_id,deletion_id,request_id,
+  CASE WHEN length(CAST(issue_json AS BLOB))<=256 THEN issue_json END issue_json,length(CAST(issue_json AS BLOB)) issue_bytes,
+  CASE WHEN length(CAST(body_json AS BLOB))<=256 THEN body_json END body
   FROM retention_progress WHERE snapshot_id=? ORDER BY ordinal LIMIT 101`,
     )
     .all(snapshot.id);
   requireFact(rows.length === snapshot.candidates.length, 'unavailable');
+  for (const row of rows) requireFact(boundedIssue(row.issue_json, row.issue_bytes), 'unavailable');
   return rows;
+}
+/** The issue cell only joins the delete binding, but it must still be the bounded text SQLite stored. */
+function boundedIssue(issue: unknown, bytes: unknown): boolean {
+  if (issue === null) return bytes === null;
+  return typeof issue === 'string' && typeof bytes === 'number' && bytes <= 256;
+}
+function appliedSnapshot(body: string, snapshot: RetentionSnapshot): void {
+  try {
+    captureAppliedSnapshot(storedJson(body), snapshot);
+  } catch {
+    throw new StorageError('unavailable');
+  }
 }
 /** Every completion comes from the actual permanent settlement owner, never stored phase text. */
 export function observeAppliedPage(

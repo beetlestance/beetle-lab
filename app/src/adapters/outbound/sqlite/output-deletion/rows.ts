@@ -1,4 +1,4 @@
-import { requireCleanupControl } from '../cleanup-control/index.js';
+import { requireCleanupControl, type CleanupOriginal } from '../cleanup-control/index.js';
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import type {
   OutputDeletionSummary,
@@ -10,6 +10,8 @@ import { loadOutput } from '../output-custody/index.js';
 import { StorageError } from '../protocol.js';
 import { lower } from '../input-values.js';
 import { binding } from './facts.js';
+import { captureStoredSummary } from './replies.js';
+import { storedFlag, storedInteger, storedUuid } from '../stored-values.js';
 export type Row = Record<string, SQLOutputValue>;
 export function parent(db: DatabaseSync, key: OutputDeletionKey): Row {
   const row = db
@@ -28,52 +30,82 @@ export function summary(db: DatabaseSync, key: OutputDeletionKey): OutputDeletio
     .get(lower(key.id))!;
   if (counts.files !== row.file_count || counts.absent !== Number(row.file_count) - Number(row.pending_files))
     throw new StorageError('unavailable');
+  return captureStoredSummary({
+    id: row.id,
+    scope: { kind: 'workspace', organizationId: row.organization_id, workspaceId: row.workspace_id },
+    requestId: row.request_id,
+    runId: row.run_id,
+    runVersion: row.run_version,
+    deletionVersion: 1,
+    version: row.version,
+    kind: row.kind,
+    stage: row.pending_files === 0 ? 'files_absent' : 'pending',
+    fileCount: row.file_count,
+    preparedCount: counts.prepared,
+    absentCount: counts.absent,
+    retainedPayloadBytes: row.retained_payload_bytes,
+    metadataBytes: row.metadata_bytes,
+    requestedAt: row.requested_at,
+  });
+}
+/** A scanned intent's key cells, checked before they select the intent again. */
+export function intentKey(row: Row): OutputDeletionKey {
   return {
-    id: row.id as string,
+    id: storedUuid(row.id),
+    runId: storedUuid(row.run_id),
     scope: {
       kind: 'workspace',
-      organizationId: row.organization_id as string,
-      workspaceId: row.workspace_id as string,
+      organizationId: storedUuid(row.organization_id),
+      workspaceId: storedUuid(row.workspace_id),
     },
-    requestId: row.request_id as string,
-    runId: row.run_id as string,
-    runVersion: row.run_version as number,
-    deletionVersion: 1,
-    version: row.version as number,
-    kind: row.kind as OutputDeletionSummary['kind'],
-    stage: row.pending_files === 0 ? 'files_absent' : 'pending',
-    fileCount: row.file_count as number,
-    preparedCount: counts.prepared as number,
-    absentCount: counts.absent as number,
-    retainedPayloadBytes: row.retained_payload_bytes as number,
-    metadataBytes: row.metadata_bytes as number,
-    requestedAt: row.requested_at as string,
+  };
+}
+/** Intent identity cells checked before they select cleanup control or custody. */
+export function intentOwner(row: Row): CleanupOriginal {
+  return {
+    runId: storedUuid(row.run_id),
+    attemptId: storedUuid(row.attempt_id),
+    organizationId: storedUuid(row.organization_id),
+    workspaceId: storedUuid(row.workspace_id),
   };
 }
 export function file(db: DatabaseSync, key: OutputDeletionFileKey): OutputDeletionFile {
   const intent = parent(db, key);
-  requireCleanupControl(db, {
-    runId: intent.run_id as string,
-    attemptId: intent.attempt_id as string,
-    organizationId: intent.organization_id as string,
-    workspaceId: intent.workspace_id as string,
-  });
+  const owner = intentOwner(intent);
+  requireCleanupControl(db, owner);
   const row = db
     .prepare('SELECT * FROM output_deletion_files WHERE deletion_id=? AND ordinal=?')
     .get(lower(key.id), key.ordinal);
   if (!row) throw new StorageError('not_found');
-  const owned = binding(db, intent.run_id as string, intent.attempt_id as string);
+  const owned = binding(db, owner.runId, owner.attemptId);
   const output = loadOutput(db, owned);
   if (output.kind !== 'adopted' || output.sourceDigest !== intent.closure_digest) throw new StorageError('unavailable');
   const artifact = output.artifacts[key.ordinal];
   if (!artifact || artifact.version !== row.original_version) throw new StorageError('unavailable');
   return {
-    deletionId: intent.id as string,
+    deletionId: storedUuid(intent.id),
     deletionVersion: 1,
     record: { binding: owned, artifact },
-    version: row.version as number,
-    phase: row.absent === 1 ? 'absent' : row.preparation_identity === null ? 'pending_preparation' : 'prepared',
-    namespaceIdentity: row.namespace_identity as string | null,
-    preparationIdentity: row.preparation_identity as string | null,
+    ...fileState(row),
+  };
+}
+const storedHash = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+/** The file row's own progress cells, as the table CHECK admits them; anything else is unavailable. */
+function fileState(
+  row: Row,
+): Pick<OutputDeletionFile, 'version' | 'phase' | 'namespaceIdentity' | 'preparationIdentity'> {
+  const version = storedInteger(row.version, 1, 3);
+  const absent = storedFlag(row.absent);
+  const { namespace_identity: namespace, preparation_identity: preparation } = row;
+  const consistent =
+    version === 1
+      ? namespace === null && preparation === null && absent === 0
+      : storedHash(namespace) && storedHash(preparation) && absent === version - 2;
+  if (!consistent) throw new StorageError('unavailable');
+  return {
+    version,
+    phase: absent === 1 ? 'absent' : version === 1 ? 'pending_preparation' : 'prepared',
+    namespaceIdentity: namespace as string | null,
+    preparationIdentity: preparation as string | null,
   };
 }

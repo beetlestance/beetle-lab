@@ -6,7 +6,7 @@ import {
   commitRetentionExpiry,
   commitRetentionReservation,
 } from '../retention-accounting-guard/index.js';
-import { accounting, requireFact } from './facts.js';
+import { accounting, requireFact, storedSnapshot } from './facts.js';
 /** Internal transaction participant; no selection, deletion or refund authority. */
 export function reserveRetentionSnapshot(db: DatabaseSync, input: unknown, now: number) {
   requireFact(db.isTransaction);
@@ -21,7 +21,7 @@ export function reserveRetentionSnapshot(db: DatabaseSync, input: unknown, now: 
   if (!row) return commitRetentionReservation(db, proposal, now);
   requireFact(row.intent_digest === proposal.intentDigest);
   requireFact(typeof row.body === 'string', 'unavailable');
-  const stored = captureRetentionSnapshot(JSON.parse(row.body));
+  const stored = storedSnapshot(row.body);
   requireFact(
     stored.id === row.id &&
       stored.intentDigest === row.intent_digest &&

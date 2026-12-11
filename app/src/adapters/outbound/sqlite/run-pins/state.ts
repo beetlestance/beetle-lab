@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { WorkspaceScope } from '@beetle/contracts/api';
 import { StorageError } from '../protocol.js';
+import { storedTimestamp } from '../stored-values.js';
 import { RUN_PIN_LIMIT } from '../migration033.js';
 
 /** Scoped pin time, or null. One primary-key lookup; no unscoped pin is ever visible. */
@@ -9,8 +10,9 @@ export function runPinnedAt(db: DatabaseSync, scope: WorkspaceScope, runId: stri
     .prepare('SELECT pinned_at FROM run_pins WHERE run_id=? AND organization_id=? AND workspace_id=?')
     .get(runId.toLowerCase(), scope.organizationId.toLowerCase(), scope.workspaceId.toLowerCase());
   if (row === undefined) return null;
-  if (typeof row.pinned_at !== 'string' || row.pinned_at.length !== 24) throw new StorageError('unavailable');
-  return row.pinned_at;
+  const pinnedAt = storedTimestamp(row.pinned_at);
+  if (pinnedAt.length !== 24) throw new StorageError('unavailable');
+  return pinnedAt;
 }
 /** Removal admission recheck, independent of any preview epoch. */
 export function requireUnpinned(db: DatabaseSync, runId: string): void {

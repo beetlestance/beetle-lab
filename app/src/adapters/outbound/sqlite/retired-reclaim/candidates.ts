@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { StorageError } from '../protocol.js';
+import { storedFlag, storedInteger, storedUuid } from '../stored-values.js';
 import { sha256 } from '../input-values.js';
 import type { ReclaimPosition } from './cursor.js';
 /**
@@ -39,18 +39,20 @@ export const retiredRunsSql = `SELECT r.id,r.version,(${reclaimableSql}) open FR
 export function nextWorkspace(db: DatabaseSync, after: ReclaimPosition): WorkspaceRow | null {
   const row = db.prepare(nextWorkspaceSql).get(after.organizationId, after.workspaceId);
   if (!row) return null;
-  if (typeof row.organization_id !== 'string' || typeof row.id !== 'string' || ![0, 1].includes(Number(row.retired)))
-    throw new StorageError('unavailable');
-  return { organizationId: row.organization_id, workspaceId: row.id, retired: row.retired === 1 };
+  return {
+    organizationId: storedUuid(row.organization_id),
+    workspaceId: storedUuid(row.id),
+    retired: storedFlag(row.retired) === 1,
+  };
 }
 /** At most `limit` Run headers of one retired workspace after the cursor Run. */
 export function retiredRuns(db: DatabaseSync, at: ReclaimPosition, limit: number): readonly ReclaimRow[] {
   const rows = db.prepare(retiredRunsSql).all(at.organizationId, at.workspaceId, at.runId, limit);
-  return rows.map((row) => {
-    if (typeof row.id !== 'string' || !Number.isSafeInteger(row.version) || ![0, 1].includes(Number(row.open)))
-      throw new StorageError('unavailable');
-    return { id: row.id, version: row.version as number, open: row.open === 1 };
-  });
+  return rows.map((row) => ({
+    id: storedUuid(row.id),
+    version: storedInteger(row.version, 1),
+    open: storedFlag(row.open) === 1,
+  }));
 }
 /** Deterministic per-Run identities: a lost reply replays the same Begin, and run_id stays unique. */
 export function reclaimIdentity(kind: 'deletion' | 'request', runId: string): string {
