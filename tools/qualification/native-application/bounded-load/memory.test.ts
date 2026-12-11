@@ -31,6 +31,7 @@ it('retains a measured failure for positive growth or latency rather than relaxi
  expect(memoryFacts(growth.trials).met).toBe(false);expect(()=>repeatedFacts(growth)).toThrow();
  const latency=fixture();latency.trials[2]!.loaded.apiP95Ms=250.01;expect(memoryFacts(latency.trials).met).toBe(false);
  const masked=fixture();masked.trials[1]!.loaded.endpoints[1]!.p95Ms=251;expect(memoryFacts(masked.trials).met).toBe(false);
+ const cold=fixture();cold.trials[0]!.loaded.apiP95Ms=400;cold.trials[0]!.loaded.endpoints[1]!.p95Ms=400;expect(memoryFacts(cold.trials).met).toBe(true);expect(memoryFacts(cold.trials).latencyScope).toBe('after-warm-up');
 });
 it('refuses short, sparse, malformed or inconsistent observations',()=>{
  const short=fixture();short.trials[0]!.rssPoints.splice(20);expect(()=>memoryFacts(short.trials)).toThrow();

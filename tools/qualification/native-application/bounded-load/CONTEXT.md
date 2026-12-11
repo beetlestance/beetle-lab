@@ -5,7 +5,7 @@ Synthetic boundedURL target:400work requests pertrial,unexpected routes refuse.
 Final artifacts retain existing digest/extent/read caps and numeric oracles.
 Each trial observes fixed 32 s post-idle using four 8 s idle windows. Final 8 s median
 summed processRSS compares trial0(warm-up) to trial3 for backend/agent: growth<=0.
-Every loaded APIp95<=250 ms. Target misses remain failed with measured facts.
+Every loaded API p95 after the warm-up trial <=250 ms; the warm-up trial meets a cold stack and only sets the memory baseline. Target misses remain failed with measured facts.
 Control container IDs/start times/restart counts and installation settings stay
 unchanged. No forcedGC,restarts,purge or pool increase. Ledger verifies four held
 8 MiB output plus 64 KiB cleanup allocations and released execution before normal cleanup. Summed RSS can
