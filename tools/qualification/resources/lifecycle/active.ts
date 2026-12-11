@@ -5,7 +5,7 @@ import { readReadyPublic } from '../../native-application/compose/public.js';
 import { pause, value } from '../../native-application/public-api.js';
 import { record, counter } from '../values.js';
 import { recoveredAgent } from './readiness.js';
-import { counts, params, runtime } from './observations.js';
+import { counts, params, presentRuntime, runtime } from './observations.js';
 import type { automaticClient } from '../../native-application/compose/public.js';
 export type Client = Awaited<ReturnType<typeof automaticClient>>;
 export async function active(f: Fixture, client: Client, queued: Run, before: number) {
@@ -112,6 +112,28 @@ export async function crash(
     await pause();
   }
   throw Error(`Owned service did not recover within budget (HTTP ${lastReadinessStatus})`);
+}
+/**
+ * Waits for the original engine container to exit and captures it then. Settlement can
+ * release it and decision 039's reaper remove it before the run reads as terminal, so the
+ * exited container is observed while it still exists instead of after settlement.
+ */
+export async function exited(f: Fixture, client: Client, queued: Run, originalId: string) {
+  const run = value(await client.api.getRun({ params: params(queued) }));
+  assert.equal(run.activeAttemptId, queued.activeAttemptId);
+  const deadline = performance.now() + 60000;
+  for (let n = 0; n < 240 && performance.now() < deadline; n++) {
+    const original = presentRuntime(f, run, client.installation.id);
+    assert(original, 'Original removed before its exit was observed');
+    assert.equal(original.id, originalId);
+    if (original.state.Running !== true) {
+      assert.equal(original.state.Running, false);
+      assert.equal(original.state.OOMKilled, false);
+      return original;
+    }
+    await pause();
+  }
+  throw Error('Original exit not observed within budget');
 }
 export async function terminal(client: Client, queued: Run, cancelled: boolean) {
   const deadline = performance.now() + 60000;

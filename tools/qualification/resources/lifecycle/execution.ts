@@ -8,8 +8,8 @@ import { automaticClient } from '../../native-application/compose/public.js';
 import { agentState, controlBudget, cleanup } from '../../native-application/compose/evidence.js';
 import { saveRevision, value } from '../../native-application/public-api.js';
 import { cleanupLiveVolumes } from '../../native-application/live-volumes.js';
-import { active, crash, terminal } from './active.js';
-import { counts, ledger, params, runtime, summaries, stopForCustody } from './observations.js';
+import { active, crash, exited, terminal } from './active.js';
+import { counts, ledger, params, summaries, stopForCustody } from './observations.js';
 import { lifecycleFailure } from './diagnosis.js';
 import { qualificationCases } from './configuration.js';
 interface PhaseOptions {
@@ -57,11 +57,8 @@ async function phases({ f, initial, installation, saved, results, progress, rese
       fault = await crash(f, client, kind, before.work, (fact) => {
         Object.assign(recovery, fact);
       });
+    await exited(f, client, queued, originalId);
     const run = await terminal(client, queued, kind === 'cancel');
-    const closed = runtime(f, run, installation);
-    assert.equal(closed.id, originalId);
-    assert.equal(closed.state.Running, false);
-    assert.equal(closed.state.OOMKilled, false);
     const after = counts(f);
     assert.equal(after.ready - before.ready, 1);
     assert.equal(after.unexpected, 0);
