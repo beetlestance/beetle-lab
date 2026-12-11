@@ -2,7 +2,7 @@
 
 **Self-hosted k6 performance testing with isolated execution, live metrics and results you can trust.**
 
-[![CI](https://github.com/beetlestance/beetle-lab/actions/workflows/ci.yml/badge.svg?branch=rewrite%2Fintegration)](https://github.com/beetlestance/beetle-lab/actions/workflows/ci.yml?query=branch%3Arewrite%2Fintegration)
+[![CI](https://github.com/beetlestance/beetle-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/beetlestance/beetle-lab/actions/workflows/ci.yml?query=branch%3Amain)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-linux%2Famd64%20%7C%20linux%2Farm64-informational)
 
@@ -46,8 +46,9 @@ SHA-256 digests, and any two runs of a suite can be compared side by side.
 
 ## Quick start
 
-Requirements: Docker with Docker Compose, running Linux containers on amd64 or arm64
-(Docker Engine on Linux, or Docker Desktop). No host Node.js is needed to run it.
+You need Docker with Docker Compose, running Linux containers on amd64 or arm64, and at
+least 3 CPUs and 1 GiB of memory for Docker. See the full
+[requirements](https://www.beetlestance.com/lab/docs/start/install/#requirements).
 
 ```sh
 git clone https://github.com/beetlestance/beetle-lab.git
@@ -55,39 +56,21 @@ cd beetle-lab
 docker compose up --build -d
 ```
 
-Open <http://127.0.0.1:4567>. Browser access on loopback is automatic. Stop with
-`docker compose down`; your data stays in the Docker volume `beetle-lab-data` until you
-remove it. To test a service running on your own machine, target
-`http://host.docker.internal:PORT`.
-
-Then follow [Run a first test](site/src/content/docs/start/first-test.md).
+Open <http://127.0.0.1:4567>, then follow [Run a first test](https://www.beetlestance.com/lab/docs/start/first-test/).
 
 ## Documentation
 
-The user documentation ships inside the app at **`/docs`** and lives in
-[`site/src/content/docs/`](site/src/content/docs/).
+The documentation is hosted at **[beetlestance.com/lab/docs](https://www.beetlestance.com/lab/docs/)** and also ships
+inside every installation at `/docs`.
 
-| Get started | Operate | Understand |
-| --- | --- | --- |
-| [Install](site/src/content/docs/start/install.md) | [Self-hosting and VPS](site/src/content/docs/guides/self-hosting.md) | [How it works](site/src/content/docs/concepts/how-it-works.mdx) |
-| [First test](site/src/content/docs/start/first-test.md) | [Upgrade](site/src/content/docs/guides/upgrade.md) | [Runs](site/src/content/docs/concepts/runs.mdx) and [results](site/src/content/docs/concepts/results.md) |
-| [Load shapes](site/src/content/docs/guides/load-shapes.mdx) | [Backup and restore](site/src/content/docs/guides/backup-and-restore.md) | [Retention](site/src/content/docs/concepts/retention.md) |
-| [Automation and API](site/src/content/docs/guides/automation.md) | [Private network access](site/src/content/docs/guides/private-network.md) | [Security model](site/src/content/docs/concepts/security.md) |
-| [AI agents](site/src/content/docs/guides/ai-agents.md) | [Troubleshooting](site/src/content/docs/reference/troubleshooting.md) | [Limits](site/src/content/docs/reference/limits.md) |
-
-## Architecture
-
-```text
-Browser ── frontend (static UI, /docs, API proxy) ── backend (API, metadata, results)
-                                                        │
-                                                      agent (admission, Docker supervision)
-                                                        │
-                                              k6 engine container per run
-```
-
-Four images run under Docker Compose. Only the frontend listens on a host port,
-loopback by default; the backend and agent are private. The agent is the only
-component with Docker access. Details: [system overview](docs/system/overview.md).
+- **Get started:** [install](https://www.beetlestance.com/lab/docs/start/install/), [first test](https://www.beetlestance.com/lab/docs/start/first-test/),
+  [load shapes](https://www.beetlestance.com/lab/docs/guides/load-shapes/), [automation and API](https://www.beetlestance.com/lab/docs/guides/automation/)
+- **Operate:** [self-hosting](https://www.beetlestance.com/lab/docs/guides/self-hosting/), [upgrade](https://www.beetlestance.com/lab/docs/guides/upgrade/),
+  [backup and restore](https://www.beetlestance.com/lab/docs/guides/backup-and-restore/),
+  [troubleshooting](https://www.beetlestance.com/lab/docs/reference/troubleshooting/)
+- **Understand:** [how it works](https://www.beetlestance.com/lab/docs/concepts/how-it-works/),
+  [security model](https://www.beetlestance.com/lab/docs/concepts/security/), [limits](https://www.beetlestance.com/lab/docs/reference/limits/),
+  [release notes](https://www.beetlestance.com/lab/docs/reference/release-notes/)
 
 ## Security
 
@@ -95,8 +78,8 @@ Beetle Lab is a single-administrator tool. The agent and setup containers contro
 Docker host through its socket, so treat an installation as trusted infrastructure: use
 it only with administrators and test code you trust. It has no password; never expose
 it to the internet. For remote use, forward the port over SSH or follow
-[private network access](site/src/content/docs/guides/private-network.md). See the
-[security model](site/src/content/docs/concepts/security.md).
+[private network access](https://www.beetlestance.com/lab/docs/guides/private-network/). See the
+[security model](https://www.beetlestance.com/lab/docs/concepts/security/).
 
 ## Development
 
@@ -115,11 +98,10 @@ Contributor documentation (contracts, decisions, plans and evidence) is in
 
 ## Project status
 
-The current rewrite runs from source with Docker Compose. Release images are built and
-qualified in CI but not yet published; the previously published
-`ghcr.io/beetlestance/beetle-lab:latest` image is the retired single-container
-application and is not supported. Additional engines, test generation and multi-user
-access are planned.
+Beetle Lab 2.0 is a complete rewrite of 1.x; see the
+[release notes](https://www.beetlestance.com/lab/docs/reference/release-notes/) for what changed and how to upgrade. The
+1.x single-container image is retired. Additional engines, test generation and
+multi-user access are planned.
 
 ## License
 
