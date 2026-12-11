@@ -73,6 +73,11 @@ export function settledRuntime(f: Fixture, run: Run, installation: string) {
   assert.equal(captured.state.OOMKilled, false);
   return captured;
 }
+/** The original as inspected now, or null once it is gone (decision 039 reaps it after settlement). */
+export function presentRuntime(f: Fixture, run: Run, installation: string) {
+  const id = originalId(f, run, installation);
+  return id === undefined ? null : inspectedRuntime(f, run, installation, id);
+}
 /** API active can precede native creation/start. Absence never establishes observation. */
 export function runningRuntime(f: Fixture, run: Run, installation: string) {
   const id = originalId(f, run, installation);
