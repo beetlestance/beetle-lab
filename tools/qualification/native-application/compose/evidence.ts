@@ -61,8 +61,9 @@ export function controlBudget(f: Fixture) {
 export function targetCounts(f: Fixture, executions = 1) {
   const id = f.compose('ps', '-q', 'synthetic-target');
   assert(/^[a-f0-9]{64}$/.test(id));
+  // A loaded runner can miss one 2 s read right after a restart; retry the read, never the counts.
   const program =
-    "fetch('http://127.0.0.1:8080/counts',{signal:AbortSignal.timeout(2000)}).then(r=>r.text()).then(s=>{if(s.length>256)process.exit(3);console.log(s)}).catch(()=>process.exit(2));";
+    "const read=n=>fetch('http://127.0.0.1:8080/counts',{signal:AbortSignal.timeout(5000)}).then(r=>r.text()).then(s=>{if(s.length>256)process.exit(3);console.log(s)}).catch(()=>n>1?new Promise(r=>setTimeout(r,500)).then(()=>read(n-1)):process.exit(2));read(5);";
   const counts = f.docker.json(['exec', id, 'node', '-e', program]);
   assert.deepEqual(counts, { ready: executions, work: executions, unexpected: 0 });
   return counts;
