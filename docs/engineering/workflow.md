@@ -7,9 +7,10 @@ Original rewrite schedules, model assignments and task-hour estimates are
 
 Integrate through squash pull requests to `main`, the only long-lived branch; each
 requires `ci/checks` and `ci/container`. `rewrite/integration` is an archive; never push to it.
-Qualification and [release delivery](release.md) are manual dispatches on `main`.
-Do not merge, dispatch delivery or promote a release without explicit user
-approval. Task completion and passing checks do not authorise promotion.
+Pull requests run every gate; `main` reruns them, qualifies and starts
+[release delivery](release.md) only for an unreleased version, behind `beetle-release` approval.
+Do not merge or approve a release without explicit user approval. Task completion
+and passing checks do not authorise promotion.
 
 For each task, record one observable outcome, exact base/dirty inputs, owned paths,
 required decisions and scoped checks. Use one task branch/worktree and preserve

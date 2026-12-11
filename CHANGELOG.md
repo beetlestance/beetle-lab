@@ -1,14 +1,17 @@
 Beetle Lab follows [semantic versioning](https://semver.org/). Each release on GitHub
-carries its section of this file as its release notes.
+carries its section of this file, followed by the pull requests merged since the
+previous release.
 
-## 2.0.0 — 2026-12-11
+## 2.0.1 — 2026-12-11
+
+The first published 2.x release; 2.0.0 was prepared but never published.
 
 Beetle Lab 2 is a complete rewrite. It replaces the 1.x single-container application
 with separate frontend, backend, agent and k6 engine containers under Docker Compose.
 
 ### Upgrading from 1.x
 
-There is no in-place upgrade from 1.x and its data is not imported. Install 2.0.0 as a
+There is no in-place upgrade from 1.x and its data is not imported. Install 2.0.1 as a
 new installation ([Install](https://www.beetlestance.com/lab/docs/start/install/)) and
 recreate your suites. The `ghcr.io/beetlestance/beetle-lab` single-container image is
 retired and no longer supported.

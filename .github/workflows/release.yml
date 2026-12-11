@@ -1,0 +1,119 @@
+name: Release
+
+# Runs after every successful first-attempt CI push run on main. CI only runs its gates
+# on main for a release commit (a plain X.Y.Z package.json version without a vX.Y.Z
+# release); for those, the six source profiles qualify that run's preserved images and
+# delivery follows, each publishing job waiting for approval in beetle-release.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: release/plan
+    if: >-
+      github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' &&
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run_id: ${{ steps.plan.outputs.run_id }}
+      revision: ${{ steps.plan.outputs.revision }}
+      version: ${{ steps.plan.outputs.version }}
+      release: ${{ steps.plan.outputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Decide whether this qualified commit is an unreleased version
+        id: plan
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          REVISION: ${{ github.event.workflow_run.head_sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          case "$RUN_ID" in ''|*[!0-9]*) exit 1 ;; esac
+          test "${#REVISION}" -eq 40
+          case "$REVISION" in *[!0-9a-f]*) exit 1 ;; esac
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          version=$(node -p "require('./package.json').version")
+          release=false
+          if printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            if gh api "repos/$REPOSITORY/releases/tags/v$version" >/dev/null 2>&1; then
+              echo "v$version is already released; nothing to qualify."
+            elif grep -Eq "^## $(printf '%s' "$version" | sed 's/\./\\./g')( |$)" CHANGELOG.md; then
+              release=true
+              echo "v$version is unreleased; delivery will wait for beetle-release approval."
+            else
+              echo "::error::CHANGELOG.md has no ## $version section"
+              exit 1
+            fi
+          else
+            echo "Version $version is not a plain X.Y.Z; nothing to qualify."
+          fi
+          {
+            echo "run_id=$RUN_ID"
+            echo "revision=$REVISION"
+            echo "version=$version"
+            echo "release=$release"
+          } >> "$GITHUB_OUTPUT"
+
+  qualify:
+    name: qualification/${{ matrix.profile }}
+    needs: plan
+    if: ${{ needs.plan.outputs.release == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [short-control, conformance-amd64, long-amd64, repeated-memory-amd64, telemetry-amd64, storage-stall-amd64]
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/qualify-observation.yml
+    with:
+      source_run_id: ${{ needs.plan.outputs.run_id }}
+      source_revision: ${{ needs.plan.outputs.revision }}
+      profile: ${{ matrix.profile }}
+
+  deliver:
+    name: delivery/qualified-candidates
+    needs: [plan, qualify]
+    if: ${{ needs.plan.outputs.release == 'true' }}
+    permissions:
+      contents: write
+      packages: write
+      actions: read
+    uses: ./.github/workflows/delivery.yml
+    secrets:
+      release_token: ${{ secrets.BEETLE_RELEASE_TOKEN }}
+    with:
+      source_run_id: ${{ needs.plan.outputs.run_id }}
+      source_revision: ${{ needs.plan.outputs.revision }}
+
+  published:
+    name: qualification/published-${{ matrix.profile }}
+    needs: [plan, deliver]
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [kernel-controls, active-recovery, cold-recovery]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/published-qualification.yml
+    with:
+      release: rewrite-${{ needs.plan.outputs.revision }}-${{ needs.plan.outputs.run_id }}
+      profile: ${{ matrix.profile }}

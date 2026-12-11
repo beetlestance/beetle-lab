@@ -1,4 +1,4 @@
-import { captureRun, captureJobs, captureArtifact } from '../trust.js';
+import { captureRun, captureJobs, captureArtifact, deliveryWorkflow } from '../trust.js';
 import { readRunMetadata } from '../github.js';
 import { object } from './descriptors.js';
 import type { RegistryPlan } from './value.js';
@@ -13,7 +13,7 @@ export function captureDeliveryRun(
   revision: string,
   plan: RegistryPlan,
 ) {
-  const run = captureRun(metadata.run, { runId, revision, workflowId: metadata.workflowId });
+  const run = captureRun(metadata.run, { runId, revision, workflowId: metadata.workflowId }, deliveryWorkflow);
   captureJobs(metadata.jobs, run, gates);
   const page = object(metadata.artifacts);
   if (!Array.isArray(page.artifacts) || page.artifacts.length > 100 || page.total_count !== page.artifacts.length)
@@ -32,5 +32,5 @@ export function captureDeliveryRun(
   return artifacts;
 }
 export async function readDeliveryRun(runId: number, revision: string, plan: RegistryPlan) {
-  return captureDeliveryRun(await readRunMetadata(runId, revision), runId, revision, plan);
+  return captureDeliveryRun(await readRunMetadata(runId, revision, undefined, 'release.yml'), runId, revision, plan);
 }

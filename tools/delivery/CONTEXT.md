@@ -27,7 +27,7 @@ are distinct. `roundtrip.ts` requires the fresh private Linux vfs store created 
 `scripts/verify-rewrite-archive.sh`, imports, reexports and checks all six configs.
 Source stores are never pruned; raw daemon logs remain private.
 
-`trust.ts` requires the successful first manual CI attempt on `main`,
+`trust.ts` requires the successful first CI push attempt on `main`,
 all twelve source/unit/native/aggregate jobs and eight immutable run-bound ZIP
 identities. `github.ts` reads four fixed authenticated API paths, joins issued
 requests and refuses incomplete lists. `download.ts` verifies exact ZIP size/hash.

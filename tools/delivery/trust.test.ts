@@ -6,7 +6,7 @@ function fixture() {
   const expected = {runId: 17, revision: 'a'.repeat(40), workflowId: 23};
   const repo = {full_name: 'beetlestance/beetle-lab', id: 42};
   const run = {id: 17, workflow_id: 23, repository: repo, head_repository: {...repo},
-    path: '.github/workflows/ci.yml', event: 'workflow_dispatch', head_branch: 'main',
+    path: '.github/workflows/ci.yml', event: 'push', head_branch: 'main',
     head_sha: expected.revision, run_attempt: 1, status: 'completed', conclusion: 'success'};
   const names = ['ci/source', 'ci/checks', 'ci/container',
     'ci/rewrite-container (amd64)', 'ci/rewrite-container (arm64)',
@@ -27,7 +27,7 @@ it('selects exactly eight immutable ZIP identities only after every gate succeed
     bytes: 100, artifactDigest: `sha256:${'b'.repeat(64)}`});
   expect(Object.isFrozen(proof)).toBe(true); expect(Object.isFrozen(proof.artifacts[0])).toBe(true);
 });
-it.each(['pull_request', 'push', 'workflow_run'])('rejects the %s event even when its gates are green', event => {
+it.each(['pull_request', 'workflow_dispatch', 'workflow_run'])('rejects the %s event even when its gates are green', event => {
   const f = fixture(); f.input.run.event = event;
   expect(() => captureQualifiedRun(f.input, f.expected)).toThrow('workflow run');
 });

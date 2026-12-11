@@ -27,11 +27,15 @@ async function github(path: string): Promise<unknown> {
 }
 /** No arbitrary URL, credential readback, registry permission or artifact-name download.
  * The CLI owns authenticated GitHub access; the caller receives only validated immutable IDs. */
-export async function readRunMetadata(runId: number, revision: string, api: Api = github) {
+function runRequest(runId: number, revision: string, file: string): void {
+  if (file !== 'ci.yml' && file !== 'release.yml') throw Error('Unknown delivery workflow');
   if (!Number.isSafeInteger(runId) || runId < 1) throw Error('Invalid delivery run ID');
   revisionIdentity(revision);
+}
+export async function readRunMetadata(runId: number, revision: string, api: Api = github, file = 'ci.yml') {
+  runRequest(runId, revision, file);
   const results = await Promise.allSettled([
-    api(`${repository}/actions/workflows/ci.yml`),
+    api(`${repository}/actions/workflows/${file}`),
     api(`${repository}/actions/runs/${runId}`),
     api(`${repository}/actions/runs/${runId}/jobs?per_page=100&filter=all`),
     api(`${repository}/actions/runs/${runId}/artifacts?per_page=100`),
@@ -45,7 +49,7 @@ export async function readRunMetadata(runId: number, revision: string, api: Api 
   if (!workflow || typeof workflow !== 'object' || Array.isArray(workflow))
     throw Error('Delivery workflow identity required');
   const identity = workflow as Record<string, unknown>;
-  if (identity.path !== '.github/workflows/ci.yml' || identity.state !== 'active' || typeof identity.id !== 'number')
+  if (identity.path !== `.github/workflows/${file}` || identity.state !== 'active' || typeof identity.id !== 'number')
     throw Error('Delivery workflow identity mismatch');
   return { run: values[1], jobs: values[2], artifacts: values[3], workflowId: identity.id };
 }

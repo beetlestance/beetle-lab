@@ -1,30 +1,47 @@
 # Release approval
 
 Releases are published from `main`, the only long-lived branch. Work lands on it by
-squash pull request with `ci/checks` and `ci/container` passing; a release is a
-`vX.Y.Z` tag on a qualified `main` commit. `rewrite/integration` is a read-only archive
-of the rewrite's history. Qualification and delivery remain manual `workflow_dispatch` runs
-of `ci.yml` on `main`: pushing or merging never publishes anything.
+squash pull request with `ci/checks` and `ci/container` passing. `rewrite/integration`
+is a read-only archive of the rewrite's history. Nothing is dispatched by hand:
 
-Before publication is enabled, a maintainer must configure `beetle-release` with
-at least one required reviewer and a selected deployment branch rule for exactly
-`main` (branch, not tag). The read-only delivery authority job refuses missing or
-broader policy before a publishing job can create an implicit unprotected
-environment. Source/image publication, final installer publication and version
-promotion each reference that environment and need GitHub's approval gate.
+1. Pull requests to `main` run every `ci.yml` gate. A push to `main` starts with
+   `ci/scope`: unless the root `package.json` version is a plain `X.Y.Z` without a
+   `vX.Y.Z` release, it skips every other job, so ordinary merges are not tested twice.
+2. For a release commit, the push run repeats every gate at the exact `main`
+   revision and its native container jobs archive the qualified images, isolated
+   restoration proof and supply-chain records for delivery (retained 14 days).
+3. When that run succeeds on its first attempt, `release.yml` (workflow `Release`,
+   `workflow_run`) starts on `main`. `release/plan` rechecks the version at the
+   exact revision, then the six source profiles run against the run's images:
+   `short-control`, `conformance-amd64`, `long-amd64`, `repeated-memory-amd64`,
+   `telemetry-amd64` and `storage-stall-amd64`.
+4. When every profile passes, `delivery/qualified-candidates` runs. Each publishing
+   job waits for approval in `beetle-release`. Afterwards the published-release
+   profiles `kernel-controls`, `active-recovery` and `cold-recovery` check it.
 
-For a sole maintainer, approving a manually dispatched run is allowed. The coding
-agent must never approve its own deployment or bypass a review. Repository admins
-retain GitHub's administrative capabilities; this is not a two-person guarantee.
+The release build repeats at the `main` revision because a squash merge creates a
+new commit: images and tags must name a revision that exists on `main`. A plain
+version without a matching `CHANGELOG.md` section fails `release/plan`. A rerun CI
+attempt never triggers delivery: push a new commit.
+
+`beetle-release` must have at least one required reviewer and a selected deployment
+branch rule for exactly `main` (branch, not tag). The read-only delivery authority
+job refuses missing or broader policy before a publishing job can create an implicit
+unprotected environment. Source/image publication, final installer publication and
+version promotion each reference that environment and need GitHub's approval gate.
+
+For a sole maintainer, approving a release run is allowed. The coding agent must
+never approve its own deployment or bypass a review. Repository admins retain
+GitHub's administrative capabilities; this is not a two-person guarantee.
 
 ## Releasing a version
 
 1. Set the root `package.json` version (and the workspace versions) to `X.Y.Z` and
    add a `## X.Y.Z — YYYY-MM-DD` section to `CHANGELOG.md`. The text under that
-   heading, up to the next `## ` heading, becomes the GitHub release notes.
-2. Merge to `main`, dispatch source CI on `main` and wait for every gate.
-3. Dispatch delivery on `main` with that run ID and full revision; approve each
-   `beetle-release` job after checking it is the expected run.
+   heading, up to the next `## ` heading, opens the GitHub release notes.
+2. Merge to `main`. The release build, qualification and delivery follow on their own.
+3. Approve each `beetle-release` job of the `Release` run after checking its
+   revision is the expected one.
 
 Delivery first publishes the immutable qualification record exactly as before:
 the `rewrite-sources-SHA-RUN` and `rewrite-SHA-RUN` prereleases and the
@@ -34,7 +51,9 @@ the finalizer and then promotes that record without rebuilding anything:
 - It reads `package.json` and `CHANGELOG.md` at the exact qualified revision. A
   prerelease version such as `2.1.0-dev` skips promotion with a log line.
 - It creates the normal release `vX.Y.Z` targeting that revision (not a
-  prerelease, marked latest) with the CHANGELOG section as its body. The
+  prerelease, marked latest). Its body is the CHANGELOG section followed by GitHub's
+  generated notes: merged pull requests, new contributors and the full-changelog
+  link since the previous release. A replay keeps the stored body. The
   installation assets are downloaded anonymously from `rewrite-SHA-RUN`, checked
   against GitHub's recorded digests and the qualified plan, then uploaded.
 - It tags each role index by digest as `X.Y.Z-ROLE`, `X.Y-ROLE` and `latest-ROLE`
@@ -42,14 +61,13 @@ the finalizer and then promotes that record without rebuilding anything:
 
 Promotion refuses a missing or empty CHANGELOG section, a non-semver version, an
 existing `vX.Y.Z` tag at another commit, an existing `vX.Y.Z` release whose state
-or notes differ, and an existing `X.Y.Z-ROLE` tag naming another index. It never
+or notes do not begin with the CHANGELOG section, and an existing `X.Y.Z-ROLE` tag naming another index. It never
 replaces a release, asset or `X.Y.Z-ROLE` tag. A replay after publication only
 verifies; `X.Y-ROLE` and `latest-ROLE` move only on a first promotion. The
 retained `promotion.json` records the release and every promoted tag/digest.
 
-Local release mode (`local_rewrite_releases=true`) skips promotion along with the
-installer release job. To promote, dispatch delivery again for the same source run
-without it: the earlier publication steps verify their existing records.
+If a release run fails after approval, rerun its failed jobs: publication steps
+verify their existing records instead of replacing them.
 
 ## Repository settings
 

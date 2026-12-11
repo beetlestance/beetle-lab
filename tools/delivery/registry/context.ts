@@ -3,9 +3,9 @@ export function publicationCredentials() {
     process.env.GITHUB_ACTIONS !== 'true' ||
     process.env.GITHUB_REPOSITORY !== 'beetlestance/beetle-lab' ||
     process.env.GITHUB_REF !== 'refs/heads/main' ||
-    process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch'
+    process.env.GITHUB_EVENT_NAME !== 'workflow_run'
   )
-    throw Error('Explicit manual repository CI publication required');
+    throw Error('Release workflow publication on main required');
   const actor = process.env.GITHUB_ACTOR;
   const token = process.env.GH_TOKEN;
   if (!actor || !token) throw Error('Explicit CI publication credentials required');

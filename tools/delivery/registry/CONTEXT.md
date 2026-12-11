@@ -5,7 +5,7 @@ indexes. Tags include source SHA and qualifying run ID. `value.ts` validates the
 closed public plan; private layouts, auth/config files and logs are never uploaded.
 `tool.ts` verifies pinned regctl and owns its empty or explicit CI credentials.
 
-`publish.ts` requires the owned manual CI context and fresh successful source-run
+`publish.ts` requires the owned Release workflow context and fresh successful source-run
 validation. `releases.ts` refuses tag/asset conflicts. `public-sources.ts` publishes
 and anonymously hashes sources before `remote.ts` writes any image. Remote copies
 preserve digests; existing conflicting tags fail closed. Only complete readback
@@ -23,7 +23,7 @@ after publishing it. See README.md; past evidence: `git show 427ebd09^:docs/veri
 `local.ts` uses an existing local gh session explicitly; never emulate CI variables.
 Sources are public before CI writes images. Optional local-releases workflow mode
 skips only installer-release publication, preserving both anonymous native gates.
-`delivery-run.ts` binds local finalization to the owned successful first manual run,
+`delivery-run.ts` binds local finalization to the owned successful first Release run,
 three required gates and immutable ZIP IDs/digests; normal source gates stay intact.
 
 Failed pulled execution retains only a reprojected `native-failure.json` and fixed

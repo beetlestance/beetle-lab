@@ -23,7 +23,7 @@ archive identity. It contains no local paths, credentials or command logs. It is
 written only after the complete local plan verifies. Private tool/config/layout
 files must never be uploaded wholesale. Publish only explicitly selected safe files.
 
-The manual delivery mode of `ci.yml` calls `rewrite-delivery.yml`. It accepts the
+The `Release` workflow (`release.yml`) calls `delivery.yml`. It accepts the
 successful source CI run ID and full revision, then downloads and verifies that
 run's eight artifacts. It never rebuilds accepted images or runs source artifacts.
 The source run must retain every gate required by `trust.ts`.
@@ -59,7 +59,7 @@ environment and publication concurrency group, and runs:
 node --import tsx tools/delivery/registry/promote.ts PUBLICATION NEW_OUTPUT REGCTL
 ```
 
-It only runs in manual `main` CI context and rechecks the source CI run. The
+It only runs in the `main` Release workflow context and rechecks the source CI run. The
 root `package.json` version at the candidate revision decides the outcome: a
 prerelease suffix logs a skip and records `promotion.json` as skipped; a plain
 `X.Y.Z` requires a non-empty `## X.Y.Z` CHANGELOG section (`../release-notes.ts`).
@@ -101,16 +101,16 @@ node --import tsx tools/delivery/registry/local.ts sources PLAN OUTPUT SOURCES
 
 PLAN/SOURCES/OUTPUT are absolute paths; OUTPUT must be new. This validates the
 successful source CI run, publishes exact sources and verifies anonymous bytes.
-Dispatch delivery with `local_rewrite_releases=true`. CI still validates the public
-source release before image writes and runs both anonymous native jobs. It skips
-only the final GitHub installer-release job. Then publish locally:
+When a Release run's `delivery/complete` approval is rejected, its public source
+release, image writes and both anonymous native jobs have still run. Publish the
+installer locally from that run:
 
 ```sh
 node --import tsx tools/delivery/registry/local.ts complete PLAN OUTPUT RUN DELIVERY_SHA REGCTL
 ```
 
 RUN and DELIVERY_SHA identify that successful delivery workflow, independently of
-the candidate source SHA. The command requires the owned first manual run and all
+the candidate source SHA. The command requires the owned first Release run and all
 three publication/native gates, checks immutable artifact ZIP digests and exact
 member whitelists, and matches both native records to the complete planned image
 identities. The shared finalizer checks anonymous registry identities and published

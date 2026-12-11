@@ -9,11 +9,6 @@ on:
       source_revision:
         required: true
         type: string
-
-      local_releases:
-        required: false
-        type: boolean
-        default: false
     secrets:
       release_token:
         required: false
@@ -25,7 +20,7 @@ jobs:
   delivery-authority:
     name: delivery/approval-policy
     if: >-
-      github.event_name == 'workflow_dispatch' &&
+      github.event_name == 'workflow_run' &&
       github.repository == 'beetlestance/beetle-lab' &&
       github.ref == 'refs/heads/main' && inputs.source_run_id != ''
     runs-on: ubuntu-24.04
@@ -52,7 +47,7 @@ jobs:
     environment: beetle-release
     name: delivery/publish
     if: >-
-      github.event_name == 'workflow_dispatch' &&
+      github.event_name == 'workflow_run' &&
       github.repository == 'beetlestance/beetle-lab' &&
       github.ref == 'refs/heads/main' && inputs.source_run_id != ''
     runs-on: ubuntu-24.04
@@ -174,7 +169,6 @@ jobs:
 
   delivery-complete:
     environment: beetle-release
-    if: ${{ !inputs.local_releases }}
     name: delivery/complete
     needs: [delivery-publish, delivery-native]
     runs-on: ubuntu-24.04
@@ -223,7 +217,6 @@ jobs:
 
   delivery-promote:
     environment: beetle-release
-    if: ${{ !inputs.local_releases }}
     name: delivery/promote-version
     needs: [delivery-publish, delivery-complete]
     runs-on: ubuntu-24.04

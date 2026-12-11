@@ -3,7 +3,7 @@ import {captureDeliveryRun} from './delivery-run.js';
 import {publicationFixture} from './fixture.js';
 function fixture() {
   const {plan} = publicationFixture(); const revision = 'c'.repeat(40); const runId = 41; const repository = {id: 42, full_name: 'beetlestance/beetle-lab'};
-  const run = {id: runId, workflow_id: 23, path: '.github/workflows/ci.yml', event: 'workflow_dispatch', head_branch: 'main',
+  const run = {id: runId, workflow_id: 23, path: '.github/workflows/release.yml', event: 'workflow_run', head_branch: 'main',
     head_sha: revision, run_attempt: 1, status: 'completed', conclusion: 'success', repository, head_repository: repository};
   const jobs = ['delivery/publish', 'delivery/anonymous-native (amd64)', 'delivery/anonymous-native (arm64)'].map(name => ({
     name: 'delivery/qualified-candidates / ' + name, run_id: runId, run_attempt: 1, head_sha: revision, status: 'completed', conclusion: 'success'}));
