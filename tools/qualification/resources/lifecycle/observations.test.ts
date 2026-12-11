@@ -123,6 +123,18 @@ it('retains actual unknown-resource evidence before the positive-sample oracle r
   expect(captured).toEqual([payload]);
 });
 
+it('waits boundedly for resource summaries after a terminal Run, then refuses when none arrive', async () => {
+  const payload = {source: 'docker-stats', scope: 'container', samples: 3, missedSamples: 0, reason: null,
+    cpuMillis: 10, peakMemoryBytes: 1, peakPids: 1, outputBytes: null, enforcedControls: ['cpu'], lastSampleAt: null};
+  const page = (items: unknown[]) => ({ok: true, value: {generation: 1, blockedReason: null, nextCursor: null, items}});
+  const listRunEvents = vi.fn().mockResolvedValueOnce(page([])).mockResolvedValueOnce(page([]))
+    .mockResolvedValue(page([{kind: 'resource.summary', payload}]));
+  const rows = await summaries({listRunEvents} as unknown as ApiClient, actualRun as Run, undefined, {timeoutMs: 1000, intervalMs: 1});
+  expect(rows).toEqual([payload]); expect(listRunEvents).toHaveBeenCalledTimes(3);
+  const never = {listRunEvents: vi.fn().mockResolvedValue(page([]))} as unknown as ApiClient;
+  await expect(summaries(never, actualRun as Run, undefined, {timeoutMs: 20, intervalMs: 1})).rejects.toThrow('No resource summary');
+});
+
 it('waits for physical creation/start but never relaxes original identity or control checks', () => {
  const labels = {'dev.beetle.attempt': 'attempt', 'dev.beetle.installation': 'installation', 'dev.beetle.generation': '1'};
  const absent = fake(labels, ''); expect(runningRuntime(absent.f, run, 'installation')).toBeNull(); expect(absent.docker.json).not.toHaveBeenCalled();
