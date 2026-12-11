@@ -27,7 +27,7 @@ are distinct. `roundtrip.ts` requires the fresh private Linux vfs store created 
 `scripts/verify-rewrite-archive.sh`, imports, reexports and checks all six configs.
 Source stores are never pruned; raw daemon logs remain private.
 
-`trust.ts` requires the successful first manual CI attempt on rewrite/integration,
+`trust.ts` requires the successful first manual CI attempt on `main`,
 all twelve source/unit/native/aggregate jobs and eight immutable run-bound ZIP
 identities. `github.ts` reads four fixed authenticated API paths, joins issued
 requests and refuses incomplete lists. `download.ts` verifies exact ZIP size/hash.
@@ -35,6 +35,6 @@ requests and refuses incomplete lists. `download.ts` verifies exact ZIP size/has
 against native/scan/bundle/restoration/config identities and archive hashes.
 Sources: sources/README.md; qualified publication/native installs: registry/README.md.
 
-`authority.ts` requires configured beetle-release reviewers and exactly the
-integration branch deployment rule. A read-only job checks this before either
-write job can enter the environment's GitHub approval gate; missing policy refuses.
+`authority.ts` requires beetle-release reviewers and only a `main` branch rule, pre-approval.
+`release-notes.ts` (pure) admits plain `X.Y.Z` versions and the non-empty `## X.Y.Z`
+CHANGELOG section that `registry/promote.ts` publishes as `vX.Y.Z` notes.
