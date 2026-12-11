@@ -96,8 +96,8 @@ it('returns stale/different-intent conflicts and original replay after runtime b
   expect(getSettings).not.toHaveBeenCalled();
   const fresh = await patch(scope, { retention: { mode: 'manual' } }, 2);
   expect(fresh.statusCode).toBe(503); expect(fresh.json().code).toBe('capacity_unavailable');
-  const failedRead = await metadata.getSettings(scope).then(() => false, () => true);
-  expect(failedRead).toBe(true);
+  // Reads never depend on the agent's capacity observation; only changes do.
+  expect((await metadata.getSettings(scope)).scope).toEqual(scope);
   const identity = await metadata.getSettingsIdentity(scope); expect(identity.scope).toEqual(scope);
 });
 

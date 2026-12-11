@@ -123,7 +123,7 @@ class AgentOwners implements AgentRuntime {
       close: () => this.close(),
     });
   }
-  private publishCapacity(observation: RuntimeObservation | null): Promise<boolean> {
+  private publishCapacity(observation: RuntimeObservation | null): ReturnType<RuntimePublisher> {
     if (observation !== null && (this.deliveryFailed || this.outputFailure || this.producerFailure || this.closed))
       return Promise.resolve(false);
     return this.publish(observation);

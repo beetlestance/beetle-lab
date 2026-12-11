@@ -1,4 +1,4 @@
-export { resolveEffectiveSettings, resolveRunSettings, resolveRunCapacity } from './resolve.js';
+export { readEffectiveSettings, resolveEffectiveSettings, resolveRunSettings, resolveRunCapacity } from './resolve.js';
 export type {
   InstallationRecord,
   OrganizationRecord,

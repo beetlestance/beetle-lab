@@ -1,4 +1,5 @@
 import { createStorageFailureExit } from './storage-failure.js';
+import { watchAgentRuntime } from './agent-failure.js';
 import { reportFailure } from './failure.js';
 import { openApplication } from './api.js';
 import { loadBackendConfiguration } from './configuration.js';
@@ -38,6 +39,11 @@ try {
     else {
       // Fastify augments its listen options; retain our immutable configuration.
       await application.server.listen({ ...options.listen });
+      const opened = application;
+      watchAgentRuntime(
+        () => opened.runtimeState(),
+        (failure) => fatalStorage(failure, 'agent_failed'),
+      );
       if (stopping) await application.close();
       else if (options.application.localAccess === 'automatic')
         process.stdout.write('Beetle Lab local access ready. Open the configured URL.\n');

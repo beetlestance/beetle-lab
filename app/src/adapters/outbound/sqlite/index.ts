@@ -379,8 +379,9 @@ export class Metadata extends MetadataWorker {
     return this.call({ kind: 'list', query }) as Promise<EntityPage>;
   }
 
+  /** Stored settings; never waits on, or fails for, the agent's capacity observation. */
   getSettings(scope: SettingsScope): Promise<SettingsView> {
-    return this.capacity.retry(() => this.call({ kind: 'getSettings', scope })) as Promise<SettingsView>;
+    return this.call({ kind: 'getSettings', scope }) as Promise<SettingsView>;
   }
 
   /** Internal identity seam: does not resolve defaults or inspect runtime capacity. */

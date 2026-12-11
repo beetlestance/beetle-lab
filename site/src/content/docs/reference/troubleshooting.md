@@ -22,6 +22,14 @@ current reason. Common ones:
 If starting a run is refused outright, the queue limit was reached. Wait for
 queued work to finish.
 
+## A page says "Capacity unavailable"
+
+The backend could not take the request right now: too many large reads at once,
+or no fresh capacity reading from the agent. Pages retry by themselves first;
+**Retry loading** asks once more. If it keeps coming back, run
+`docker compose ps` and `docker compose logs backend agent`. A backend that lost
+its agent connection logs `agent_runtime_failed` and restarts by itself.
+
 ## A run errored with `invalid_config`
 
 Saving checks only the structure of a suite. The engine validates the full

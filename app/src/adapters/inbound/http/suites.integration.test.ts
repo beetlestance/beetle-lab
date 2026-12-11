@@ -57,8 +57,8 @@ it('saves and replays full size configuration through real pairing/CSRF/SQLite a
   const read = await reopened.app.server.inject({ url: `${base}/revisions/${revision.id}`, headers: reopened.headers });
   expect(read.statusCode).toBe(200); expect(read.json()).toEqual(revision);
   const settings = await reopened.app.server.inject({ url: '/api/v2/settings', headers: reopened.headers });
-  // Runtime unavailability must not stop authoring or namespace reads.
+  // Runtime unavailability must not stop authoring, namespace or settings reads.
   expect((await reopened.app.server.inject({ url: `${base}/suites/${suite.id}`, headers: reopened.headers })).statusCode).toBe(200);
-  expect(settings.statusCode).toBe(503); expect(settings.json().code).toBe('capacity_unavailable');
+  expect(settings.statusCode).toBe(200);
   expect((await reopened.app.server.inject({ url: `/api/v2/organizations/${organizationId}/workspaces/${workspaceId}`, headers: reopened.headers })).statusCode).toBe(200);
 });

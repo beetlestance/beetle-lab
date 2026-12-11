@@ -1,16 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { CapacityWait } from '../../src/adapters/outbound/sqlite/capacity-wait.js';
 import { StorageError } from '../../src/adapters/outbound/sqlite/protocol.js';
-import { observation, scope, seed, storageFixture } from './fixture.js';
+import { observation, requestId, scope, seed, settingsCommand, storageFixture } from './fixture.js';
 
 const fixture = storageFixture();
 describe('bridging a lapsed capacity observation', () => {
-  it('answers a settings read once the next observation is accepted, instead of 503', async () => {
+  it('answers a settings read with no capacity observation at all', async () => {
     const metadata = await fixture.open(undefined, { runtime: null }); await seed(metadata);
-    const read = metadata.getSettings(scope);
+    expect((await metadata.getSettings(scope)).effective.runDefaults.budget.cpuMillis.value).toBe(100);
+  });
+  it('bridges a settings change to the next accepted observation, instead of 503', async () => {
+    const metadata = await fixture.open(undefined, { runtime: null }); await seed(metadata);
+    const before = await metadata.getSettings({ kind: 'installation' });
+    const change = metadata.settings.execute(settingsCommand(before.id, { scope: { kind: 'installation' }, schemaVersion: 2,
+      requestId: requestId(), expectedVersion: before.version, patch: { administratorName: 'Meera Ops' } }));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(await metadata.updateRuntime(observation())).toBeNull();
-    expect((await read).effective.runDefaults.budget.cpuMillis.value).toBe(100);
+    expect((await change).settings.version).toBe(before.version + 1);
   });
   it('still refuses after the bounded wait when no observation arrives', async () => {
     const wait = new CapacityWait(20); let attempts = 0;

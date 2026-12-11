@@ -3,7 +3,8 @@ import { immutableSnapshot } from '../domain/namespaces/index.js';
 import type { CapacitySource, RuntimeObservation } from '../ports/runtime.js';
 
 export type RuntimeFailureReason = 'source_failure' | 'publication_failure';
-export type RuntimePublisher = (observation: RuntimeObservation | null) => Promise<boolean>;
+/** `busy`: the store refused before accepting anything; try again next tick. */
+export type RuntimePublisher = (observation: RuntimeObservation | null) => Promise<boolean | 'busy'>;
 export interface RuntimePollerState {
   readonly status: 'published' | 'unknown' | 'failed' | 'closed';
   readonly sampling: boolean;
@@ -75,7 +76,7 @@ class Poller implements RuntimePoller {
       }
       const copy = immutableSnapshot(JSON.parse(encodeJson(observation, 65536)) as RuntimeObservation);
       const accepted = await this.publish(copy);
-      if (this.closed) return;
+      if (this.closed || accepted === 'busy') return;
       if (accepted === false) {
         await this.revoke('observation_rejected');
         return;
@@ -91,7 +92,9 @@ class Poller implements RuntimePoller {
     this.reason = reason;
     if (!this.known) return;
     this.known = false;
-    if ((await this.publish(null)) !== true) throw new Error('Runtime revocation refused');
+    // A busy store keeps the old observation only until it expires (at most a second).
+    const revoked = await this.publish(null);
+    if (revoked !== true && revoked !== 'busy') throw new Error('Runtime revocation refused');
   }
   private async fail(error: unknown, reason: RuntimeFailureReason): Promise<void> {
     this.failure = { error };

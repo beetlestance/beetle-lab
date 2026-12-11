@@ -22,6 +22,13 @@ beforeEach(() => { vi.useFakeTimers(); });
 afterEach(async () => { await Promise.allSettled(handles.splice(0).map(handle => handle.close())); vi.clearAllTimers(); vi.useRealTimers(); });
 
 describe('original capacity publication loop', () => {
+  it('keeps polling through a busy store instead of stopping for good', async () => {
+    const sample = vi.fn<CapacitySource['sample']>().mockImplementation(async () => value(Date.now()));
+    const publish = vi.fn<RuntimePublisher>().mockResolvedValueOnce('busy').mockResolvedValueOnce('busy').mockResolvedValue(true);
+    const f = fixture(sample, publish); await vi.advanceTimersByTimeAsync(1000);
+    expect(f.publish.mock.calls.length).toBeGreaterThan(2);
+    expect(f.poller.state()).toEqual({ status: 'published', sampling: expect.any(Boolean), reason: null });
+  });
   it('does not write repeated initial unknown facts or renew a refusal fence', async () => {
     const f = fixture(); await vi.advanceTimersByTimeAsync(1000);
     expect(f.sample).toHaveBeenCalledTimes(5); expect(f.publish).not.toHaveBeenCalled();

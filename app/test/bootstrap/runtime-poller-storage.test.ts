@@ -12,6 +12,10 @@ async function afterClock(previous: number): Promise<void> {
   for (let turn = 0; turn < 100 && Date.now() <= previous; turn++) await new Promise(resolve => setTimeout(resolve, 1));
   expect(Date.now()).toBeGreaterThan(previous);
 }
+/** Whether the store holds a live capacity observation (settings reads no longer need one). */
+async function known(metadata: { installationStatus: { poolUsage(): Promise<{ pool: { slots: { effective: number | null } } }> } }): Promise<boolean> {
+  return (await metadata.installationStatus.poolUsage()).pool.slots.effective !== null;
+}
 async function published(poller: RuntimePoller): Promise<void> {
   for (let turn = 0; turn < 100 && poller.state().status !== 'published'; turn++) await new Promise(resolve => setTimeout(resolve, 5));
   expect(poller.state()).toMatchObject({ status: 'published', reason: null });
@@ -27,7 +31,7 @@ it('recovers from a real cache bootstrap fence without repeatedly writing null',
     await published(poller);
     expect(await publish.mock.results[0]!.value).toBe(false);
     expect(publish.mock.calls.every(([fact]) => fact !== null)).toBe(true);
-    expect((await metadata.getSettings({ kind: 'installation' })).version).toBe(1);
+    expect(await known(metadata)).toBe(true);
   } finally { await poller.close(); }
 });
 it('refuses source expiry across the real worker queue then publishes a genuinely newer sample', async () => {
@@ -49,7 +53,7 @@ it('refuses source expiry across the real worker queue then publishes a genuinel
     expect(await publish.mock.results[0]!.value).toBe(false);
     expect(publish.mock.calls[0]![0]!.expiresAtMs - publish.mock.calls[0]![0]!.observedAtMs).toBe(50);
     expect(publish.mock.calls.every(([fact]) => fact !== null)).toBe(true);
-    expect((await metadata.getSettings({ kind: 'installation' })).version).toBe(1);
+    expect(await known(metadata)).toBe(true);
   } finally { await poller.close(); }
 });
 it('coalesces a real known-to-unknown transition while an old frame is refused before recovery', async () => {
@@ -86,9 +90,9 @@ it('does not acknowledge a frame that the real worker revokes after clock rollba
     clock.mockReturnValue(10050);
     expect(await publish(observation(settingsFixture().runtime, 10050, 1000))).toBe(false);
     expect(await publish(null)).toBe(true);
-    await expect(metadata.getSettings({ kind: 'installation' })).rejects.toMatchObject({ code: 'capacity_unavailable' });
+    expect(await known(metadata)).toBe(false);
     clock.mockReturnValue(10101);
     expect(await publish(observation(settingsFixture().runtime, 10101, 1000))).toBe(true);
-    expect((await metadata.getSettings({ kind: 'installation' })).version).toBe(1);
+    expect(await known(metadata)).toBe(true);
   } finally { clock.mockRestore(); }
 });

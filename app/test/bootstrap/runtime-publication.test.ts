@@ -17,7 +17,13 @@ it.each(['invalid_input', 'invalid_value'] as const)('returns explicit refusal f
   expect(await publish(value())).toBe(false); await expect(publish(null)).rejects.toBe(error);
   expect(updateRuntime).toHaveBeenCalledTimes(2);
 });
-it.each(['unavailable', 'queue_full', 'closed', 'owned', 'schema_newer', 'not_found', 'conflict', 'capacity_unavailable'] satisfies ErrorCode[])('preserves unexpected storage %s without retry or fake refusal', async code => {
+it('reports a full metadata mailbox as busy, not as a failure', async () => {
+  const updateRuntime = vi.fn().mockRejectedValue(new StorageError('queue_full'));
+  const publish = createRuntimePublisher({ updateRuntime });
+  expect(await publish(value())).toBe('busy'); expect(await publish(null)).toBe('busy');
+  expect(updateRuntime).toHaveBeenCalledTimes(2);
+});
+it.each(['unavailable', 'closed', 'owned', 'schema_newer', 'not_found', 'conflict', 'capacity_unavailable'] satisfies ErrorCode[])('preserves unexpected storage %s without retry or fake refusal', async code => {
   const error = new StorageError(code); const updateRuntime = vi.fn().mockRejectedValue(error);
   await expect(createRuntimePublisher({ updateRuntime })(value())).rejects.toBe(error);
   expect(updateRuntime).toHaveBeenCalledTimes(1);

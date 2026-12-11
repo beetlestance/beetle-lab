@@ -65,6 +65,10 @@ Missing data stays unknown, never zero.
   uncertain work after restart without retrying writes. Backend and agent `GET`/`HEAD
   /healthz` on the private listeners return 200 only while the storage owner is ready, else
   503, with no user data; Compose restarts on exit (`unless-stopped`), not on a failed probe.
+- The backend's agent runtime (capacity poller, run delivery, output publication) has no
+  in-process restart. When it fails the backend logs `agent_runtime_failed` with its fixed
+  reason and takes the same exit, so it never stays healthy with capacity revoked. A full
+  metadata mailbox is not a failure: the poller skips that tick (`bootstrap/agent-failure.ts`).
 
 ## Atomic operations
 

@@ -6,7 +6,7 @@ import {
   resolveRunCapacity,
   resolveRunSettings,
   decideSettingsChange,
-  resolveEffectiveSettings,
+  readEffectiveSettings,
   validateInstallation,
 } from '../../../domain/settings/index.js';
 import type {
@@ -155,7 +155,7 @@ export class Settings {
         : scope.kind === 'organization'
           ? chain.organization!
           : chain.workspace!;
-    const effective = resolveEffectiveSettings({ scope: record.scope, chain, runtime: this.runtime.snapshot() });
+    const effective = readEffectiveSettings({ scope: record.scope, chain });
     return { ...record, effective };
   }
   change(command: SettingsCommand): SettingsChange {

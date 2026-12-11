@@ -180,13 +180,28 @@ function effectiveBudget(
   return budget;
 }
 
+/** Effective settings for a change: the result must fit the current runtime. */
 export function resolveEffectiveSettings(input: {
   scope: SettingsScope;
   chain: SettingsChain;
   runtime: RuntimeCeilings | null;
 }): EffectiveSettings {
-  const owner = ownerOf(input.scope);
   validateInstallation(input.chain.installation.values, input.runtime, input.scope.kind === 'installation');
+  return effectiveSettings(input);
+}
+
+/**
+ * Effective settings for a read: stored policy only. Whether the saved values still fit
+ * the agent's live capacity is a question for changes and admission, so a read never
+ * waits on, or fails for, an agent observation.
+ */
+export function readEffectiveSettings(input: { scope: SettingsScope; chain: SettingsChain }): EffectiveSettings {
+  validateInstallationPolicy(input.chain.installation.values, input.scope.kind === 'installation');
+  return effectiveSettings(input);
+}
+
+function effectiveSettings(input: { scope: SettingsScope; chain: SettingsChain }): EffectiveSettings {
+  const owner = ownerOf(input.scope);
   const layers = scopedLayers(input.scope, input.chain);
   const resolved = scopedDefaults(input.chain, layers, owner);
   const retention = resolveRetention(input.chain, layers, owner);
