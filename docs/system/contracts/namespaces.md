@@ -80,8 +80,8 @@ The read is scope-checked (wrong owner `not_found`), runs a fixed number of quer
 
 | Code | Reviewed |
 | --- | --- |
-| `app/src/adapters/outbound/sqlite/namespace-deletion/` | `5f0726097cdb` |
+| `app/src/adapters/outbound/sqlite/namespace-deletion/` | `5a5659ba4f63` |
 | `app/src/adapters/outbound/sqlite/workspace-retirement/` | `56585f8b2161` |
 | `app/src/application/namespace-deletion/blockers.ts` | `b95ce22ff0a8` |
 | `app/src/adapters/inbound/http/workspace-visibility.ts` | `89d870a75696` |
-| `app/src/adapters/outbound/sqlite/retired-reclaim/` | `4b228eace1b2` |
+| `app/src/adapters/outbound/sqlite/retired-reclaim/` | `0964dacfa6a7` |

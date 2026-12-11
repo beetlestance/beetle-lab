@@ -212,7 +212,7 @@ ordering are in [run delivery](run-delivery.md).
 | `app/src/adapters/outbound/sqlite/run-list-context.ts` | `6cd619fdff36` |
 | `contracts/api/v2/run.schema.json` | `15d4a6199c19` |
 | `app/src/adapters/outbound/sqlite/run-cancellations.ts` | `60e439b897cb` |
-| `app/src/adapters/outbound/sqlite/run-pins/` | `5b6f4e05f29b` |
+| `app/src/adapters/outbound/sqlite/run-pins/` | `74b3a12c5dc9` |
 | `app/src/application/runs/pin.ts` | `7883e8e6d0eb` |
 | `app/src/domain/runs/index.ts` | `a0f48647f5b4` |
 | `app/src/domain/attempt-observation/` | `210c560142b3` |

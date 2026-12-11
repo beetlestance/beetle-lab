@@ -179,9 +179,9 @@ metadata worker persists it (`local-session/`, migration 014). Shapes are in
 | --- | --- |
 | `app/src/adapters/outbound/sqlite/schema.ts` | `b8f5c67fde32` |
 | `app/src/adapters/outbound/sqlite/runs.ts` | `50ac037ea7e0` |
-| `app/src/adapters/outbound/sqlite/run-pins/` | `5b6f4e05f29b` |
+| `app/src/adapters/outbound/sqlite/run-pins/` | `74b3a12c5dc9` |
 | `app/src/adapters/outbound/sqlite/migration033.ts` | `fc87dbbd4a35` |
-| `app/src/adapters/outbound/sqlite/mutation-receipts.ts` | `afeddcda3d25` |
+| `app/src/adapters/outbound/sqlite/mutation-receipts.ts` | `c08a2700953b` |
 | `app/src/domain/attempt-observation/sequence.ts` | `a8b4b42df321` |
 | `app/src/bootstrap/private-roots.ts` | `f20ea87eecc9` |
 | `app/src/adapters/inbound/http/session/` | `0490a5f3f65c` |
