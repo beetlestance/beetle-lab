@@ -11,7 +11,7 @@ permissions:
 jobs:
   native:
     name: qualification/source-native (amd64, ${{ matrix.kind }})
-    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:

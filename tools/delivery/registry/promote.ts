@@ -5,6 +5,7 @@ import { archiveProducer } from '../producer.js';
 import { deliveryDigest, readDeliveryBytes, readDeliveryJson } from '../files.js';
 import { readQualifiedRun } from '../github.js';
 import { changelogSection, promotionVersion } from '../release-notes.js';
+import { versionReleaseBody } from './version-notes.js';
 import type { PromotionVersion } from '../release-notes.js';
 import { capturePublishedPlan, composeEnvironment, releaseTag } from './value.js';
 import type { RegistryPlan } from './value.js';
@@ -135,7 +136,8 @@ export async function promoteDelivery(args: ReturnType<typeof argumentsFor>): Pr
   await verifyPublishedRegistry(tool, plan);
   await preflightPromotion(tool, plan, version);
   phase = 'version-release';
-  const release = await ensureRelease(api, version.tag, plan.revision, notes, true);
+  const body = await versionReleaseBody(api, version.tag, plan.revision, notes);
+  const release = await ensureRelease(api, version.tag, plan.revision, body, true);
   for (const file of files) await ensureAsset(api, release, file.path, file.digest);
   phase = 'registry-tags';
   // Tags precede publication, so a published release means its floating tags were already set.

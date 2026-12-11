@@ -45,7 +45,18 @@ function repo(value: unknown): number {
 function succeeded(row: Record<string, unknown>): boolean {
   return row.status === 'completed' && row.conclusion === 'success';
 }
-export function captureRun(input: unknown, expected: { runId: number; revision: string; workflowId: number }) {
+/** Source CI runs are main pushes; the delivery run is the Release workflow they trigger. */
+export const sourceWorkflow = { path: '.github/workflows/ci.yml', event: 'push' } as const;
+export const deliveryWorkflow = { path: '.github/workflows/release.yml', event: 'workflow_run' } as const;
+type WorkflowIdentity = typeof sourceWorkflow | typeof deliveryWorkflow;
+function onMain(run: Record<string, unknown>, workflow: WorkflowIdentity): boolean {
+  return run.path === workflow.path && run.event === workflow.event && run.head_branch === branch;
+}
+export function captureRun(
+  input: unknown,
+  expected: { runId: number; revision: string; workflowId: number },
+  workflow: WorkflowIdentity = sourceWorkflow,
+) {
   const run = record(input);
   const repositoryId = repo(run.repository);
   positive(expected.runId);
@@ -55,9 +66,7 @@ export function captureRun(input: unknown, expected: { runId: number; revision: 
     run.id !== expected.runId ||
     run.workflow_id !== expected.workflowId ||
     repo(run.head_repository) !== repositoryId ||
-    run.path !== '.github/workflows/ci.yml' ||
-    run.event !== 'workflow_dispatch' ||
-    run.head_branch !== branch ||
+    !onMain(run, workflow) ||
     run.head_sha !== expected.revision ||
     run.run_attempt !== 1 ||
     !succeeded(run)
