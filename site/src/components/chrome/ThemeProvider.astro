@@ -1,17 +1,18 @@
 ---
-// Applies the stored skin before first paint, as the app does: `beetle.theme` is
-// 'scarab', anything else means Darkroom. The Starlight light theme never applies.
+// Applies the stored skin before first paint. `beetle.theme` is shared with the app,
+// which always stores its choice; with nothing stored (the public docs) the docs open
+// in Scarab. The Starlight light theme never applies.
 // Inline on purpose (no flash); csp-inline-hashes.mjs adds its hash to the CSP.
 // The tab icon follows the skin too; the icon link may come later in <head>.
 ---
 
 <script is:inline>
   (() => {
-    let skin = 'darkroom';
+    let skin = 'scarab';
     try {
-      if (localStorage.getItem('beetle.theme') === 'scarab') skin = 'scarab';
+      if (localStorage.getItem('beetle.theme') === 'darkroom') skin = 'darkroom';
     } catch {
-      /* Storage can be unavailable; Darkroom stays. */
+      /* Storage can be unavailable; Scarab stays. */
     }
     document.documentElement.dataset.theme = skin;
     const icon = (skin) =>

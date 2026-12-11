@@ -5,9 +5,11 @@ for code rules. Architecture ownership remains in the [system overview](../syste
 Original rewrite schedules, model assignments and task-hour estimates are
 [historical](../evidence/README.md), not instructions for current sessions.
 
-Continue the rewrite on `rewrite/integration`. Do not merge or promote it to
-`develop` or `main` without explicit user approval. Task completion and passing
-checks do not authorise promotion.
+Integrate through pull requests to `develop` (squash only). `main` takes pull
+requests from `develop` (rebase only); both require `ci/checks` and `ci/container`.
+Qualification and [release delivery](release.md) are manual dispatches on `main`.
+Do not merge, dispatch delivery or promote a release without explicit user
+approval. Task completion and passing checks do not authorise promotion.
 
 For each task, record one observable outcome, exact base/dirty inputs, owned paths,
 required decisions and scoped checks. Use one task branch/worktree and preserve

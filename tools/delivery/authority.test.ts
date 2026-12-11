@@ -5,9 +5,9 @@ function fixture() {
   return {environment: {name:'beetle-release', protection_rules:[{type:'required_reviewers',
     reviewers:[{type:'User',reviewer:{id:123}}]}],
     deployment_branch_policy:{protected_branches:false,custom_branch_policies:true}},
-    branches:{total_count:1,branch_policies:[{name:'rewrite/integration',type:'branch'}]}};
+    branches:{total_count:1,branch_policies:[{name:'main',type:'branch'}]}};
 }
-it('accepts configured reviewer approval confined to the exact integration branch',()=>{
+it('accepts configured reviewer approval confined to the exact main branch',()=>{
   const f=fixture();expect(()=>captureReleaseAuthority(f.environment,f.branches)).not.toThrow();
 });
 it.each(['implicit','no-reviewer','bad-reviewer','wrong-name','open-branches','wildcard','extra-branch','tag','incomplete'])(
@@ -20,12 +20,16 @@ it.each(['implicit','no-reviewer','bad-reviewer','wrong-name','open-branches','w
    case 'wrong-name':f.environment.name='other';break;
    case 'open-branches':f.environment.deployment_branch_policy.custom_branch_policies=false;break;
    case 'wildcard':f.branches.branch_policies[0]!.name='*';break;
-   case 'extra-branch':f.branches.branch_policies.push({name:'main',type:'branch'});f.branches.total_count=2;break;
+   case 'extra-branch':f.branches.branch_policies.push({name:'develop',type:'branch'});f.branches.total_count=2;break;
    case 'tag':f.branches.branch_policies[0]!.type='tag';break;
    case 'incomplete':f.branches.total_count=2;break;
   }
   expect(()=>captureReleaseAuthority(f.environment,f.branches)).toThrow();
  });
+it('refuses the retired rewrite/integration branch rule',()=>{
+ const f=fixture();f.branches.branch_policies[0]!.name='rewrite/integration';
+ expect(()=>captureReleaseAuthority(f.environment,f.branches)).toThrow('Exact release branch');
+});
 it('reads only fixed metadata endpoints and grants no publication capability',async()=>{
  const f=fixture();const api=vi.fn(async(path:string)=>path.endsWith('beetle-release')?f.environment:f.branches);
  await readReleaseAuthority(api);

@@ -6,11 +6,11 @@ const storageKey = 'beetle.theme';
 
 function initialSkin(): Skin {
   try {
-    if (localStorage.getItem(storageKey) === 'scarab') return 'scarab';
+    if (localStorage.getItem(storageKey) === 'darkroom') return 'darkroom';
   } catch {
     /* Browser storage can be unavailable. */
   }
-  return 'darkroom';
+  return 'scarab';
 }
 
 /** The tab icon follows the skin; each skin has its own coloured favicon file. */

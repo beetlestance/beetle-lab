@@ -30,7 +30,7 @@ unconverted features; new code uses the new tokens. Optional props accept undefi
   `position` (no total). `order` newest|oldest gives Newer/Older in list order; lists
   in identifier order omit it and keep Back/Next. `label` names the nav.
 - Toast: ToastProvider in App; `useToast().show(message)`, five seconds, three max.
-- ThemeSwitch: Darkroom/Scarab, stored as `beetle.theme`, sets html data-theme.
+- ThemeSwitch: Scarab (default; `index.html` starts in it) or Darkroom, stored as `beetle.theme`, sets html data-theme.
 Shell (app/shell): AppShell takes onSearch and activeRuns (Workspaces badge, unwired
 until a real active-run read exists). Nav targets come from app/navigation.ts;
 routes.ts stays the only URL source (adds `engines`, `suiteScript`).

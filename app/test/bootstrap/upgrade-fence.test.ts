@@ -1,7 +1,7 @@
 import Fastify from 'fastify';
 import { expect, it } from 'vitest';
 import { apiOperations } from '@beetle/contracts/api';
-import { protectUpgrade, releaseName, upgradeFacts, upgradeFenced, upgradeFenceExchanges } from '../../src/bootstrap/upgrade-fence.js';
+import { installedRelease, protectUpgrade, releaseName, upgradeFacts, upgradeFenced, upgradeFenceExchanges } from '../../src/bootstrap/upgrade-fence.js';
 
 const operation = (name: string) => apiOperations.find((item) => item.name === name)!;
 function concrete(path: string): string {
@@ -52,6 +52,15 @@ it('reports a release name only when it is well formed', () => {
   expect(releaseName('-bad')).toBeNull();
   expect(upgradeFacts({ upgradeFence: 'f', release: '2.1.0' })).toMatchObject({ release: '2.1.0', fence: 'f' });
   expect(upgradeFacts({})).toMatchObject({ release: null, fence: null });
+});
+
+it('falls back to the bundled package version unless BEETLE_RELEASE names a valid release', async () => {
+  const { version } = (await import('../../package.json')).default;
+  expect(installedRelease(undefined)).toBe(version);
+  expect(installedRelease('')).toBe(version);
+  expect(installedRelease('2.1.0-rc.1')).toBe('2.1.0-rc.1');
+  expect(installedRelease('-bad', '2.0.0')).toBe('2.0.0');
+  expect(installedRelease(undefined, '')).toBeNull();
 });
 
 it('permits only named exchanges that exist in the contract', () => {

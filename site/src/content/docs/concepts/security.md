@@ -34,6 +34,18 @@ reverse proxy ([how](/guides/private-network/)).
 Anyone who reaches that address is the administrator, so never publish it on a
 public or shared address.
 
+## Update check
+
+The backend and the agent never contact the internet. Your browser checks for a
+newer release instead: at most once a day it asks GitHub (`api.github.com`) for
+the latest published Beetle Lab release, and shows a notice when one is newer than
+yours. The request carries no cookies and nothing about your installation; GitHub
+sees only your browser's address, as for any visit. If the check fails, for
+example on a network without internet, nothing is shown.
+
+To turn it off, clear **Check for updates** under **Settings › Installation ›
+Upgrade**. The setting applies to that browser only.
+
 ## Browser session
 
 The browser signs in automatically through the frontend; no token is printed or

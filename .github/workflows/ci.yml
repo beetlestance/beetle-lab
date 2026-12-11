@@ -81,7 +81,7 @@ jobs:
           REF: ${{ github.ref }}
         run: |
           test "$REPOSITORY" = beetlestance/beetle-lab
-          test "$REF" = refs/heads/rewrite/integration
+          test "$REF" = refs/heads/main
           modes=0
           for selected in "$DELIVERY" "$QUALIFY" "$SOURCE_RUN"; do
             if [ -n "$selected" ]; then modes=$((modes + 1)); fi
@@ -477,7 +477,7 @@ jobs:
     needs: manual-mode
     if: >-
       github.event_name == 'workflow_dispatch' && github.repository == 'beetlestance/beetle-lab' &&
-      github.ref == 'refs/heads/rewrite/integration' && inputs.deliver_rewrite_run_id != '' && inputs.qualify_rewrite_release == '' && inputs.qualify_rewrite_run_id == '' && inputs.qualify_rewrite_revision == ''
+      github.ref == 'refs/heads/main' && inputs.deliver_rewrite_run_id != '' && inputs.qualify_rewrite_release == '' && inputs.qualify_rewrite_run_id == '' && inputs.qualify_rewrite_revision == ''
     permissions:
       contents: write
       packages: write

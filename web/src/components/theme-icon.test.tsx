@@ -20,9 +20,9 @@ it('swaps the tab icon with the skin', () => {
   const link = () => document.querySelector<HTMLLinkElement>('link[rel~="icon"]')!.getAttribute('href');
   let set: (skin: 'darkroom' | 'scarab') => void = () => undefined;
   render(<Probe onReady={(next) => (set = next)} />);
-  expect(link()).toMatch(/\/favicon\.svg$/);
-  act(() => set('scarab'));
   expect(link()).toMatch(/\/favicon-scarab\.svg$/);
   act(() => set('darkroom'));
   expect(link()).toMatch(/\/favicon\.svg$/);
+  act(() => set('scarab'));
+  expect(link()).toMatch(/\/favicon-scarab\.svg$/);
 });

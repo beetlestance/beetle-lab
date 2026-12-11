@@ -3,13 +3,13 @@ import {captureDeliveryRun} from './delivery-run.js';
 import {publicationFixture} from './fixture.js';
 function fixture() {
   const {plan} = publicationFixture(); const revision = 'c'.repeat(40); const runId = 41; const repository = {id: 42, full_name: 'beetlestance/beetle-lab'};
-  const run = {id: runId, workflow_id: 23, path: '.github/workflows/ci.yml', event: 'workflow_dispatch', head_branch: 'rewrite/integration',
+  const run = {id: runId, workflow_id: 23, path: '.github/workflows/ci.yml', event: 'workflow_dispatch', head_branch: 'main',
     head_sha: revision, run_attempt: 1, status: 'completed', conclusion: 'success', repository, head_repository: repository};
   const jobs = ['delivery/publish', 'delivery/anonymous-native (amd64)', 'delivery/anonymous-native (arm64)'].map(name => ({
     name: 'delivery/qualified-candidates / ' + name, run_id: runId, run_attempt: 1, head_sha: revision, status: 'completed', conclusion: 'success'}));
   const artifacts = [`rewrite-published-${plan.revision}-${plan.sourceRunId}`, ...['amd64', 'arm64'].map(arch => `rewrite-anonymous-${arch}-${plan.revision}-${plan.sourceRunId}`)]
     .map((name, index) => ({name, id: index + 1, size_in_bytes: 100, digest: 'sha256:' + 'd'.repeat(64), expired: false,
-      workflow_run: {id: runId, repository_id: 42, head_repository_id: 42, head_sha: revision, head_branch: 'rewrite/integration'}}));
+      workflow_run: {id: runId, repository_id: 42, head_repository_id: 42, head_sha: revision, head_branch: 'main'}}));
   return {plan, revision, runId, metadata: {workflowId: 23, run, jobs: {total_count: 3, jobs}, artifacts: {total_count: 3, artifacts}}};
 }
 it('requires both successful anonymous native gates and exact immutable publication artifacts', () => {

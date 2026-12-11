@@ -33,7 +33,7 @@ screen offers Create organization. The header switcher is the only organization 
 Direct Compare resolves one scoped organization label independently of its comparison reads.
 Settings query keys include full scope; a workspace's settings are its Settings section.
 Parent saves invalidate descendant effective settings; null removes scoped overrides.
-The Darkroom or Scarab skin is the only persisted browser preference; no credentials.
+Persisted browser preferences: the Darkroom or Scarab skin and release-notice state (features/release-notice); no credentials.
 SessionApp also supplies InputTransferClient through InputTransferContext; SessionContext
 (app/session.tsx) carries readOnly and restoredBackup from the one session read; features
 use useSessionAccess, never getBrowserSession. App without a session prop is writable.
