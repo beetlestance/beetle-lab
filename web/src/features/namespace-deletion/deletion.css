@@ -1,0 +1,89 @@
+.retire-panel.organization-identity {
+  border-color: var(--line);
+}
+.retire-panel {
+  display: flex;
+  gap: var(--s-20);
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: var(--s-32);
+  padding: var(--s-20);
+  border: 1px solid var(--red);
+  border-radius: var(--r-lg);
+}
+.retire-panel > div {
+  flex: 1 1 32rem;
+}
+.retire-panel h2 {
+  font-size: var(--fs-md);
+}
+.retire-panel p {
+  margin-top: var(--s-6);
+  color: var(--mute);
+  font-size: var(--fs-sm);
+  max-width: 80ch;
+}
+
+.retirement-blockers {
+  margin: 0;
+  padding: var(--s-8) var(--s-16);
+  list-style: none;
+  border-radius: var(--r-md);
+  background: var(--panel);
+}
+.retirement-blockers li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-4) var(--s-16);
+  padding-block: var(--s-8);
+  overflow-wrap: anywhere;
+}
+.retirement-blockers li + li {
+  border-block-start: var(--border-width) solid var(--line);
+}
+
+.retirement-blocker-counts {
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+
+/* Refusal and confirmation panels: Delete workspace / Blocked, Delete folder / Not empty, What stays. */
+.deletion-blockers {
+  display: grid;
+  gap: var(--s-12);
+}
+.deletion-panel {
+  display: grid;
+  gap: var(--s-6);
+  padding: var(--s-12) var(--s-16);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+.deletion-panel-head {
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+.deletion-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.deletion-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-4) var(--s-16);
+  padding-block: var(--s-6);
+}
+.deletion-muted,
+.deletion-note {
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+.deletion-state-live {
+  color: var(--amber);
+  font-size: var(--fs-sm);
+}

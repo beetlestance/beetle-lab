@@ -1,0 +1,188 @@
+.settings-header h1 {
+  font-size: var(--fs-4xl);
+  line-height: var(--lh-heading);
+}
+/* Inside a workspace the workspace name is the page heading. */
+.settings-header h2 {
+  font-size: var(--fs-2xl);
+  line-height: var(--lh-heading);
+}
+.settings-header p {
+  margin-top: var(--s-12);
+  max-width: 64ch;
+  font-size: var(--fs-xl);
+}
+.settings-header-workspace p {
+  margin-top: 0;
+  font-size: var(--fs-base);
+  color: var(--mute);
+}
+.settings-page > nav,
+.settings-page > .segmented {
+  margin-top: var(--s-32);
+}
+/* Whatever loads under the level tabs keeps the same gap as loaded content. */
+.settings-page .skeleton,
+.settings-choose {
+  margin-top: var(--s-24);
+}
+.settings-choose h2 {
+  margin: 0 0 var(--s-12);
+  font-size: var(--fs-xl);
+}
+/* The organization choice reads like the header switcher's list, not a bulleted list. */
+.settings-choices {
+  width: min(320px, 100%);
+  margin: 0;
+  padding: var(--s-8);
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+}
+.settings-choices a {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: var(--s-8) var(--s-10);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  text-decoration: none;
+}
+.settings-choices a:hover,
+.settings-choices a:focus-visible {
+  background: var(--line);
+}
+.settings-editing {
+  margin: var(--s-16) 0 var(--s-32);
+  color: var(--mute);
+}
+.settings-editing strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.settings-subhead {
+  margin: var(--s-32) 0 var(--s-12);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  color: var(--ink);
+}
+.setting-rows {
+  display: grid;
+  gap: var(--s-10);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.setting-row {
+  display: flex;
+  gap: var(--s-20);
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: var(--s-20);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+}
+.setting-row-changed {
+  box-shadow: inset 3px 0 0 var(--amber);
+}
+.setting-row-error {
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+.setting-copy {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+.setting-copy h3 {
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+.setting-copy p {
+  margin-top: var(--s-6);
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+.setting-row-here .setting-origin {
+  color: var(--ink);
+}
+.setting-row-changed .setting-origin {
+  color: var(--amber);
+}
+.setting-row-error .setting-origin {
+  color: var(--red);
+}
+.setting-control {
+  display: flex;
+  gap: var(--s-10);
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.setting-control .field {
+  width: 8rem;
+}
+.setting-control .field:has(.select) {
+  width: 12rem;
+}
+.setting-unit {
+  min-width: 2.5rem;
+  padding-top: var(--s-10);
+  color: var(--mute);
+}
+.settings-savebar {
+  position: sticky;
+  bottom: var(--s-16);
+  z-index: 1;
+  display: flex;
+  gap: var(--s-16);
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: var(--s-32);
+  padding: var(--s-10) var(--s-10) var(--s-10) var(--s-16);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+}
+.settings-savebar-dirty {
+  background: var(--ink);
+  color: var(--bg);
+}
+.settings-savebar-dirty .btn-text {
+  color: var(--bg);
+}
+.settings-savebar-refused {
+  border-color: var(--red);
+  background: var(--danger-bg);
+}
+.settings-savebar-saved {
+  border-color: color-mix(in srgb, var(--green) 25%, var(--line));
+  background: color-mix(in srgb, var(--green) 8%, var(--panel));
+}
+.settings-savebar-actions {
+  display: flex;
+  gap: var(--s-10);
+}
+.settings-page .banner {
+  margin-top: var(--s-16);
+}
+.settings-host {
+  margin-top: var(--s-16);
+  color: var(--mute);
+}
+.setting-origin a {
+  color: inherit;
+  text-decoration: underline;
+}
+.setting-copy .setting-limit a {
+  color: inherit;
+  text-decoration: underline;
+}
+.settings-conflict-lines {
+  margin-top: var(--s-10);
+  padding-left: var(--s-20);
+  list-style: disc;
+}
+.settings-conflict-lines strong {
+  color: var(--ink);
+  font-weight: 500;
+}

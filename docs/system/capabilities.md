@@ -1,0 +1,51 @@
+# Capabilities
+
+What the rewrite provides today. Open gaps live in the [backlog](../plans/backlog.md);
+measurements live in [evidence](../evidence/README.md).
+
+- Docker Compose starts separate frontend, backend, agent and k6 engine containers.
+- Administrator browser sessions, organisations/workspaces, suites and inputs with immutable bytes (renamable once published);
+  suite descriptions, stamped revisions, captured run-requester labels and editable run notes; folder-first suite
+  listing by latest run, with inline current names, recorded timing, group counts,
+  filters and suite-name search; ordinal revision history with exact predecessors.
+- Revision authoring saves suite details and config atomically; Run setup edits
+  secret binding references and file/inline/range datasets. Verified input column
+  discovery supplies the request value palette.
+- Run/cancel, persisted results, metric history, comparison, reports and exports.
+- A stopped (cancelled or errored) run keeps the observations it verified before the stop: recovered
+  live windows are settled within the remaining output budget and shown on its result
+  ([active history](contracts/active-history.md)); sampled windows never stand in for whole-run figures.
+- A scoped result-metric overview supplies pooled latency, checks and bounded endpoint totals; the result UI renders these tiles and filtered endpoints.
+- A source-bound recorded-chart read supplies sampled actual windows, observed peak traffic and recorded native-window VU means; the result UI plots it with shared hover.
+- Scoped overviews include exact hourly submission counts and current outcomes; the organisation overview also summarises its first 100 workspaces (suites, 24-hour runs, running suite).
+- Public HTTP API, generated schemas and downloadable AI-agent instructions under
+  `/reference`. An MCP server is not shipped.
+- Organisation CPU and memory caps with computed per-run caps (decision 036), explicit
+  retention controls; run pinning protects up to 256 runs per workspace.
+- Read-only installation status (agent reachability, measured host facts, verified image/engine-version
+  metadata, pool usage) and run queue position and capacity or isolation reasons. Host CPU use and available memory
+  are measured from the daemon host's kernel when it matches Docker info, else not measured; the pool the daemon could hold is shown beside the installed pool, and Settings raises the CPU/memory runtime pool live up to it.
+  An engine catalogue (installed k6 and the engines still to come), `/health/ready`, and a read-only upgrade status.
+- Cold backup and fresh read-only historical restoration. Offline forward upgrade with
+  a sealed backup and rollback until activation; the app explains the pause (`upgrade_pending`) and shows
+  release, schema, unfinished work and backup size. Downgrade and mutable restore are not claimed.
+- Opt-in HTTPS access for one administrator over a private network (decision 032) and an
+  offline `setup origin` address change (decision 033); the automation client is loopback unless
+  `--private-network` admits an RFC 1918 or IPv6 unique-local origin.
+- All installation data lives in one Docker volume; `setup move-data` moves an older host folder
+  into it once (decision 037), and deleting moved runs removes their copied outputs (038).
+  The agent removes settled engine containers from its Journal facts (039). Image references
+  may change between releases while the pinned image IDs match; an upgrade records the change (040).
+
+The legacy executable source and automatic publishing path are removed in the rewrite.
+No replacement default image was promoted. Use source Compose; the old single-image
+`:latest` is not the supported rewrite installation recipe.
+
+The Docker host trust boundary is recorded in
+[decision 018](../decisions/018-docker-host-trust-boundary.md).
+
+## Anchors
+
+| Code | Reviewed |
+| --- | --- |
+| `contracts/api/v2/` | `860474c0a46f` |

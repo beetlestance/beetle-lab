@@ -1,0 +1,40 @@
+.result-target-card {
+  min-width: 0;
+  display: grid;
+  gap: var(--s-8);
+  align-content: start;
+}
+.result-target-grid .live-chart {
+  margin: 0;
+}
+.result-target-card > .result-muted {
+  padding: 0 var(--s-16);
+  align-self: start;
+}
+.result-target-facts {
+  font-size: var(--fs-md);
+}
+.result-target-facts time {
+  font-variant-numeric: tabular-nums;
+}
+.result-target-details > summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-size: var(--fs-md);
+}
+.result-target-details[open] {
+  display: grid;
+  gap: var(--s-16);
+}
+.result-target-compare {
+  gap: var(--s-6);
+  border: var(--border-width) solid var(--border-strong);
+}
+.result-target-compare:hover {
+  border-color: var(--ink);
+}
+.result-target-source {
+  min-width: 0;
+  max-width: 65ch;
+  overflow-wrap: anywhere;
+}

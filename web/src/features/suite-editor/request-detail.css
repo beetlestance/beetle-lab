@@ -1,0 +1,375 @@
+/* Full-width request and run-setup subpages retain the parent editor draft. */
+.editor-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-16);
+  margin: 14px 0 18px;
+}
+.editor-page-header h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.editor-page-header > div {
+  display: flex;
+  gap: var(--s-12);
+  flex-shrink: 0;
+}
+.editor-page-header .btn {
+  min-height: 36px;
+  font-size: var(--fs-base);
+}
+.suite-editor-layout.suite-editor-subpage {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0;
+}
+.suite-editor-subpage .editor-sections {
+  gap: 20px;
+}
+.suite-editor-subpage .request-head {
+  grid-template-columns: 300px 140px minmax(0, 1fr);
+}
+.suite-editor-subpage .pair-row {
+  grid-template-columns: 280px minmax(0, 1fr) 90px;
+  gap: 10px;
+}
+.suite-editor-subpage .pair-row .input {
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+}
+.suite-editor-subpage .editor-rows {
+  gap: var(--s-8);
+}
+.suite-editor-subpage .check-row {
+  grid-template-columns: 260px minmax(0, 1.45fr) minmax(0, 1fr) 160px 136px;
+  gap: 10px;
+}
+.check-target {
+  display: grid;
+  gap: var(--s-8);
+  min-width: 0;
+}
+.suite-editor-subpage .editor-card-head .btn {
+  font-size: var(--fs-base);
+}
+.suite-editor-subpage .editor-rows > .segmented {
+  justify-self: start;
+}
+@media (max-width: 1100px) {
+  .suite-editor-subpage .request-head {
+    grid-template-columns: minmax(0, 1fr) 140px;
+  }
+  .suite-editor-subpage .request-head > :last-child {
+    grid-column: 1 / -1;
+  }
+  .suite-editor-subpage .pair-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  }
+  .suite-editor-subpage .check-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .editor-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .editor-page-header > div {
+    flex-wrap: wrap;
+  }
+  .suite-editor-subpage .request-head,
+  .suite-editor-subpage .pair-row,
+  .suite-editor-subpage .check-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.request-editor-cards {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.suite-editor-subpage .request-properties {
+  gap: 10px;
+}
+.request-properties .field {
+  gap: 0;
+}
+.value-palette button {
+  border: 0;
+  padding: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--amber);
+  cursor: pointer;
+}
+.value-palette button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.editor-page-header h1 {
+  font-size: 28px;
+}
+.suite-editor-layout.suite-editor-subpage .code-input {
+  min-height: 120px;
+  font-size: var(--fs-md);
+}
+.suite-editor-subpage .check-row:not(:first-of-type) .field-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 1100px) {
+  .suite-editor-subpage .check-row:not(:first-of-type) .field-label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
+}
+
+.secret-entry {
+  display: grid;
+  gap: var(--s-12);
+  min-width: 0;
+}
+.secret-fields {
+  grid-template-columns: 300px 380px minmax(0, 1fr) 110px;
+}
+@media (max-width: 1100px) {
+  .secret-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .secret-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.setup-dataset-entry {
+  display: grid;
+  gap: var(--s-16);
+  min-width: 0;
+}
+.setup-dataset-fields {
+  grid-template-columns: 200px minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
+}
+@media (max-width: 1100px) {
+  .setup-dataset-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .setup-dataset-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.suite-editor-subpage .mix-row {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 0.8fr) 0.7fr repeat(3, minmax(0, 1fr));
+}
+.mix-share {
+  align-self: end;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.sampling-limit {
+  color: var(--amber);
+}
+@media (max-width: 1100px) {
+  .suite-editor-subpage .mix-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .suite-editor-subpage .mix-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.setup-dataset-fields > .btn:last-child {
+  grid-column: 5;
+}
+.editor-subpage-problems {
+  margin-bottom: var(--s-20);
+}
+@media (max-width: 1100px) {
+  .setup-dataset-fields > .btn:last-child {
+    grid-column: auto;
+  }
+}
+
+.suite-editor-subpage .request-mix-card {
+  gap: var(--s-12);
+}
+.request-mix-card .editor-rows {
+  gap: var(--s-6);
+}
+.request-mix-card .field {
+  gap: 0;
+}
+.request-mix-card .mix-name {
+  font: inherit;
+  align-self: end;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+@media (min-width: 1101px) {
+  .request-mix-card .mix-row:not(:first-of-type) .field-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+.suite-editor-subpage .setup-scenario {
+  gap: var(--s-12);
+}
+.setup-scenario .field {
+  gap: 0;
+}
+.scenario-primary {
+  grid-template-columns: 400px repeat(2, minmax(0, 0.95fr)) repeat(2, minmax(0, 1fr));
+}
+.scenario-pool {
+  grid-template-columns: repeat(2, 300px);
+}
+.scenario-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-6);
+  flex-wrap: wrap;
+}
+.scenario-name > button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.scenario-count {
+  padding: var(--s-2) var(--s-8);
+  border-radius: var(--r-xs);
+  background: var(--line);
+  font-size: var(--fs-xs);
+  color: var(--mute);
+  font-weight: 400;
+}
+@media (max-width: 1100px) {
+  .scenario-primary,
+  .scenario-pool {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .scenario-primary,
+  .scenario-pool {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.optional-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-10);
+  flex-wrap: wrap;
+}
+.optional-toggle {
+  position: relative;
+  padding: var(--s-2) var(--s-8);
+  border-radius: var(--r-xs);
+  background: var(--line);
+  color: var(--mute);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  cursor: pointer;
+}
+.optional-toggle:has(input:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.optional-toggle:has(input:not(:checked)) {
+  color: var(--dim);
+}
+.suite-editor-subpage .setup-readiness,
+.suite-editor-subpage .setup-sampling {
+  gap: var(--s-12);
+}
+.setup-readiness .field {
+  gap: 0;
+}
+.readiness-fields {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 0.83fr) minmax(0, 0.77fr) minmax(0, 0.77fr) minmax(0, 1.35fr) minmax(
+      0,
+      1.23fr
+    );
+}
+@media (max-width: 1100px) {
+  .readiness-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .readiness-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Request board: preserve accessible field names while presenting column headings. */
+.request-headers .editor-rows {
+  gap: var(--s-6);
+}
+.suite-editor-subpage .request-checks,
+.suite-editor-subpage .value-palette {
+  gap: var(--s-12);
+}
+.request-checks .field {
+  gap: 0;
+}
+.suite-editor-subpage .value-palette ul {
+  margin: 0;
+}
+.value-palette button {
+  min-height: 24px;
+  font: inherit;
+  line-height: 21px;
+}
+.suite-editor-layout.suite-editor-subpage .code-input {
+  min-height: 123px;
+  padding: 10px 16px;
+  line-height: 19px;
+}
+
+.value-palette li {
+  min-width: 0;
+  max-width: 100%;
+}
+.value-palette button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.value-palette code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

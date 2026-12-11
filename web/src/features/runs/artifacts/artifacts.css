@@ -1,0 +1,86 @@
+/* Run result / Artifacts and Overlay / Artifact viewer. Tokens only. */
+.run-artifacts {
+  display: grid;
+  gap: var(--s-12);
+}
+.artifacts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-12);
+}
+.artifacts-head h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-heading);
+}
+/* break-word, not anywhere: paths keep their min-content width, so a narrow table scrolls. */
+.artifact-path {
+  overflow-wrap: break-word;
+}
+.artifact-sha {
+  display: block;
+  color: var(--mute);
+  font-size: var(--fs-xs);
+}
+.artifact-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-12);
+}
+.artifacts-foot {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+.artifact-viewer-dialog .dialog-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 761px) {
+  .dialog.artifact-viewer-dialog {
+    max-width: 760px;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    padding: var(--s-28);
+  }
+  .artifact-viewer-dialog > :not(.dialog-title, .dialog-description) {
+    grid-column: 1 / -1;
+  }
+  .artifact-viewer-dialog .dialog-description {
+    align-self: center;
+  }
+  .artifact-viewer-dialog .artifact-viewer-text {
+    max-height: min(420px, 60dvh);
+  }
+}
+.artifact-verified {
+  margin: 0;
+  color: var(--green);
+  font-size: var(--fs-sm);
+}
+.artifact-viewer-text {
+  max-height: 60vh;
+  margin: 0;
+  padding: var(--s-12);
+  overflow: auto;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-code);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.artifact-viewer-error p {
+  margin: 0 0 var(--s-8);
+  color: var(--red);
+}
+
+.artifact-inventory {
+  min-width: 0;
+}
+.artifact-inventory .data-table {
+  min-width: 720px;
+}

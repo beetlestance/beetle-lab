@@ -1,0 +1,9 @@
+.live-engine-stop {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+.live-engine-stop strong {
+  color: var(--red);
+  font-weight: 600;
+}

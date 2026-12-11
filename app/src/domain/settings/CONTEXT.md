@@ -1,0 +1,23 @@
+# Settings semantics
+
+Public entrypoint: `index.ts`; application entrypoint: `../../application/settings/index.ts`.
+Structurally validated schema-derived API inputs; no Node/framework/runtime effects.
+One defaults resolver applies installation, organisation, workspace, suite revision,
+run, rejecting installed policy excess. Settings views/patches additionally require
+fresh live ceilings; queued runs leave live capability/admission checks to dispatch.
+Retention inherits only installation/organisation/workspace; setup defaults manual.
+Null patches remove overrides; omission preserves; installation groups replace whole values.
+Pool output is aggregate accounting, storage includes its free-space reserve;
+output plus reserve must fit storage, and per-run ceilings must fit the shared pool.
+Unknown runtime ceilings fail settings reads/patches, never valid run enqueue.
+Organisation/workspace leaves add `inherited {value, source}`: the parent chain's resolution.
+Refusals name owned leaves (`fields.ts`): `/values/...` (installation) or `/overrides/...`
+with a fixed reason; leaves of other levels and run-level resolution stay unnamed.
+Accounting does not claim runtime hard enforcement.
+Snapshots are copied and deeply frozen. Lowered pool limits emit a drain signal;
+admission owns its delivery, existing reservations and active work lifecycle.
+Ports require one scoped intent/version/ancestor-read/validate/write transaction.
+Commands are serializable; storage workers invoke exported decisions locally.
+Retention execution, protected candidates, preview/apply/cursor protocols and recovery
+belong to later storage work; PATCH has no deletion or execution port.
+Check: `npx --no-install vitest run app/test/domain --maxWorkers=2`.

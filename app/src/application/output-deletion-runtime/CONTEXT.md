@@ -1,0 +1,28 @@
+# Backend deletion and retirement driver
+
+One sequential child alternates committed file progress and exact producer retirement.
+Shares installed native files, metadata and actual gateway; no new pool or refunds.
+Explicit fileOnly is isolated embedding; production requires real retirement wiring.
+Before effects reserveControl must positively admit the original. Known capacity
+refusal advances/defer. File discovery owns one intent/ordinal. Retirement discovery
+buffers<=32 physical candidates with independent installation/upper/after cursor;
+ACK-only pages advance and completed horizons wrap. Pending/transient replies defer;
+cleaned persists the exact immutable ACK. Item refusals (file integrity/custody,
+settlement conflict) set one deletion aside until restart; other failures fence+notify.
+Each turn's fixed 30 s budget includes discovery. Actual native result+settled,
+gateway and metadata carrier originals remain owned through close. Failed worker
+termination keeps deletion calls pending and prevents parent namespace release.
+No retention selector, user intent creation, tombstone or public API.
+Contract:docs/system/contracts/outputs-settlement.md.
+Checks:vitest run app/test/output-deletion-runtime app/test/output-deletion/retirement-scan.
+
+C5 settlement adds a third serial turn, explicit Root capabilities and separate bounded
+physical discovery. Agent delivery uncertainty keeps backend debt; unsent never calls
+agent. Released and rejected absences qualify for both lanes (sqlite/output-deletion/readiness.ts).
+Contract: docs/system/contracts/outputs-settlement.md. Actual native chain qualification is
+separate from scoped gateway/driver tests.
+
+B5 reclaims.ts adds a fourth turn only beside settlement: it asks metadata to begin <=32
+retired-workspace intents per page, keeps the cursor in memory and idles 30 s after an
+empty pass. File, retirement and settlement turns then free bytes (decision 034).
+Checks: vitest run app/test/output-deletion-runtime/reclaim.test.ts app/test/retired-reclaim.

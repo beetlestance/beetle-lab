@@ -1,0 +1,207 @@
+/* Penpot "Runs" board: header, filter row with comparison, table and pager. */
+.history {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-44);
+}
+/* On a phone the state filter scrolls sideways instead of widening the page. */
+.history-filters .segmented {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.history-lede {
+  margin: var(--s-6) 0 0;
+  color: var(--ink);
+  font-size: var(--fs-xl);
+  line-height: var(--lh-lede);
+}
+.history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-10);
+}
+.history-filters,
+.history-pin-actions {
+  border: 0;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
+}
+.history-stale {
+  margin: 0 0 calc(-1 * var(--s-24));
+  color: var(--mute);
+}
+.history-search {
+  flex: 1 1 210px;
+  min-width: 0;
+}
+.history-filters .field {
+  min-width: 160px;
+}
+.history-toolbar {
+  margin-top: calc(-1 * var(--s-24));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-12);
+}
+.history-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-8);
+}
+.history-compare-hint {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+.history-table th.history-run {
+  font-weight: inherit;
+  text-align: left;
+  min-width: 14rem;
+}
+.history-run-link {
+  color: var(--ink);
+  text-decoration: none;
+}
+.history-run-link:hover .history-suite {
+  text-decoration: underline;
+}
+.history-id {
+  color: var(--mute);
+}
+.history-run .badge {
+  margin-inline-start: var(--s-8);
+}
+.history-note,
+.history-cell-note {
+  display: block;
+  margin-top: var(--s-2);
+  color: var(--dim);
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+}
+.history-note {
+  max-width: 36ch;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.history-check {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--amber);
+}
+@media (max-width: 760px) {
+  .history {
+    gap: var(--s-20);
+  }
+  .history-toolbar {
+    margin-top: 0;
+  }
+  .history-filters .field,
+  .history-search {
+    flex: 1 1 100%;
+  }
+}
+
+.history-loading-labels {
+  display: grid;
+  grid-template-columns: minmax(0, 90px) minmax(0, 220px) minmax(0, 120px) minmax(0, 70px);
+  gap: var(--s-28);
+  padding: var(--s-8) var(--s-14);
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+.history-empty {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 640px) minmax(0, 560px);
+  gap: var(--s-40);
+  align-items: center;
+}
+.history-empty-text {
+  display: grid;
+  gap: var(--s-14);
+}
+.history-empty-text h2 {
+  margin: 0;
+  font-size: var(--fs-4xl);
+  line-height: var(--lh-heading);
+  letter-spacing: var(--tracking-display);
+}
+.history-empty-text p {
+  margin: 0;
+  font-size: var(--fs-xl);
+  line-height: var(--lh-lede);
+}
+.history-empty-text .btn {
+  min-height: 40px;
+  font-size: 16px;
+}
+.history-empty-text .history-empty-note {
+  font-size: var(--fs-sm);
+  color: var(--mute);
+}
+.history-empty img {
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 759px) {
+  .history-empty {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-32);
+  }
+}
+
+.history-intro {
+  display: grid;
+  gap: var(--s-24);
+}
+.history:has(.history-empty) {
+  row-gap: var(--s-44);
+}
+
+.history-table .data-table {
+  min-width: 1040px;
+}
+
+.history-pin {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--s-8);
+  align-items: center;
+  min-width: 100px;
+}
+.history-pin .result-inline-error {
+  margin: 0;
+  max-width: 24ch;
+  white-space: normal;
+  color: var(--red);
+  font-size: var(--fs-sm);
+}
+.history-id {
+  overflow-wrap: anywhere;
+}
+
+.history-p95 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.history-p95-sparkline {
+  width: 3rem;
+  height: 0.9375rem;
+  flex-shrink: 0;
+}
+/* Board: the exact range sits at the left, Newer and Older at the right. */
+.history .pagination span {
+  order: -1;
+  margin-right: auto;
+}

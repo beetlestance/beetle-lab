@@ -1,0 +1,52 @@
+---
+// Header from the Penpot "Docs" boards: brand, section tabs, Search, "Open the app"
+// and the skin switch. On phones only the brand shows; the rest is in the Menu.
+import Search from 'virtual:starlight/components/Search';
+import SiteTitle from 'virtual:starlight/components/SiteTitle';
+import SkinSwitch from './SkinSwitch.astro';
+import { sections } from './sections';
+
+const tabs = sections(Astro.locals.starlightRoute.sidebar);
+const appUrl = import.meta.env.DOCS_APP_URL;
+---
+
+<div class="bl-header">
+  <div class="bl-header-left">
+    <SiteTitle />
+    <nav class="bl-tabs" aria-label="Sections">
+      {
+        tabs.map((tab) => (
+          <a href={tab.href} aria-current={tab.current ? 'true' : undefined}>
+            {tab.label}
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+  <div class="bl-header-right">
+    <Search />
+    {
+      appUrl && (
+        <a class="bl-open-app" href={appUrl}>
+          Open the app<span aria-hidden="true">→</span>
+        </a>
+      )
+    }
+    <SkinSwitch name="skin-header" />
+  </div>
+</div>
+
+<script>
+  // Label in name (WCAG 2.5.3): the Search button shows its shortcut ("Search Ctrl K"), so
+  // its accessible name includes it. Starlight writes the platform key when it defines the element.
+  // The label and keys are adjacent elements, read as one word ("SearchCtrl"); spaces between
+  // them separate the words and add no gap, because the button and the shortcut are flex rows.
+  customElements.whenDefined('site-search').then(() => {
+    for (const button of document.querySelectorAll('site-search button[data-open-modal]')) {
+      const parts = [...button.querySelectorAll('kbd kbd')];
+      for (const part of [parts[0]?.parentElement, ...parts.slice(1)]) part?.before(' ');
+      const keys = parts.map((key) => key.textContent).join(' ');
+      if (keys) button.setAttribute('aria-label', `${button.getAttribute('aria-label')} ${keys}`);
+    }
+  });
+</script>

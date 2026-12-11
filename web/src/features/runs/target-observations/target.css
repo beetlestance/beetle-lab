@@ -1,0 +1,129 @@
+.target-details {
+  display: grid;
+  gap: var(--s-16);
+  min-width: 0;
+  font-size: var(--fs-md);
+  color: var(--ink);
+}
+.target-details p {
+  margin: 0;
+}
+.target-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s-12) var(--s-16);
+  padding-bottom: var(--s-12);
+  border-bottom: var(--border-width) solid var(--line);
+}
+.target-toolbar-field {
+  display: grid;
+  gap: var(--s-4);
+  min-width: 0;
+}
+.target-toolbar-field > span {
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+.target-toolbar select {
+  max-width: 100%;
+  min-width: 14rem;
+}
+.target-facts {
+  margin: 0;
+  display: grid;
+  gap: var(--s-4);
+}
+.target-facts > div {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: var(--s-12);
+}
+.target-facts dt {
+  color: var(--mute);
+}
+.target-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.target-points dd {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-control);
+}
+.target-note {
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+.target-observation-chart {
+  margin: 0;
+  display: grid;
+  gap: var(--s-8);
+  min-width: 0;
+}
+.target-observation-chart h3 {
+  margin: 0;
+  font-size: var(--fs-control);
+  font-weight: 500;
+}
+.target-observation-plot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+  color: var(--series-1);
+}
+.target-observation-plot svg {
+  display: block;
+  width: 100%;
+  height: 200px;
+  overflow: visible;
+}
+.target-observation-scale,
+.target-observation-times {
+  color: var(--mute);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.target-observation-times {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-8);
+}
+.target-observation-line {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.target-observation-axis {
+  stroke: var(--mute);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.target-observation-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.target-observation-dot {
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0.7;
+  vector-effect: non-scaling-stroke;
+}
+.target-observation-table > summary {
+  cursor: pointer;
+}
+.target-observation-table .target-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 759px) {
+  .target-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .target-toolbar select {
+    min-width: 0;
+  }
+}
