@@ -99,3 +99,31 @@ it('rolls back the source closure and quota marker if writing recovered history 
     db.close();
   }
 });
+
+it('restart before the receipt: a reopened journal fabricates no closure and commits history once', async () => {
+  const e = await ready();
+  await f.close(e.journal);
+  const reopened = await f.open(e.path);
+  expect(await reopened.readStoppedDeliveryClosure(e.key)).toBeNull();
+  const json = observation(e.key);
+  const delivery = await reopened.closeOutputDelivery(e.receipt, json);
+  const expected = { delivery, observation: { json, digest: hash(json), bytes: Buffer.byteLength(json) } };
+  expect(await reopened.closeOutputDelivery(e.receipt, json)).toEqual(delivery);
+  expect(await reopened.readStoppedDeliveryClosure(e.key)).toEqual(expected);
+  await f.close(reopened);
+  const db = initialize(e.path);
+  try {
+    expect(db.prepare('SELECT COUNT(*) count FROM stopped_delivery_observations').get()).toEqual({ count: 1 });
+  } finally {
+    db.close();
+  }
+});
+
+it('mismatched scope: history encoded for another attempt closes delivery without a history row', async () => {
+  const e = await ready();
+  const other = { ...e.key, attemptId: '00000000-0000-4000-8000-000000000099' };
+  const delivery = await e.journal.closeOutputDelivery(e.receipt, observation(other));
+  expect(await e.journal.readStoppedDeliveryClosure(e.key)).toEqual({ delivery, observation: null });
+  expect(await e.journal.closeOutputDelivery(e.receipt, observation(e.key))).toEqual(delivery);
+  expect(await e.journal.readStoppedDeliveryClosure(e.key)).toEqual({ delivery, observation: null });
+});

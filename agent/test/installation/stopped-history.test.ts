@@ -1,11 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
-import { writeCheckpoint } from './stopped-history-fixture.js';
-import type { K6LiveApproval } from '@beetle/contracts/k6-live';
-import { configuration, observation } from '../admission/fixtures.js';
-import { frame } from '../live-metrics/fixtures.js';
-import { fixture, operation, scope } from './fixtures.js';
-import { allocation, recover } from '../../src/installation/recovery.js';
+import { exitedAttempt, writeCheckpoint } from './stopped-history-fixture.js';
+import { fixture } from './fixtures.js';
 import { JournalError } from '../../src/journal/index.js';
 import { createEntry } from '../../src/installation/entry.js';
 import { reconcileAbsence } from '../../src/installation/absence.js';
@@ -14,61 +10,7 @@ import { recoverStoppedObservation } from '../../src/installation/stopped-histor
 
 const environments = fixture();
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
-const uid = (suffix: number) => `00000000-0000-4000-8000-${String(suffix).padStart(12, '0')}`;
-
-async function exited(publish = false) {
-  const env = await environments.setup(65_536, true);
-  const config = configuration();
-  config.maxTimeoutMs = 10_000;
-  config.pool.outputBytes = 65_536;
-  config.perRun.outputBytes = 65_536;
-  await env.owner.admission({ kind: 'configure', configuration: config });
-  const measured = observation(env.time.wall());
-  measured.capacity.outputBytes = 65_536;
-  await env.owner.admission({ kind: 'observe', observation: measured });
-  const key = scope(env.offer);
-  const approval: K6LiveApproval = {
-    scope: key,
-    producerEpoch: uid(10),
-    subset: frame().subset,
-    targetIntervalMs: null,
-  };
-  const manager = env.create(publish ? { stoppedHistoryApproval: () => approval } : {});
-  await env.accepted(manager);
-  if (publish) {
-    for (let turn = 0; turn < 12; turn++) {
-      env.time.advance(1);
-      const result = await manager.drive(key, operation());
-      if (result.kind === 'released') break;
-      if (env.backend.observation.state === 'running') {
-        const admitted = (await allocation(env.owner, key))!;
-        const runtime = recover(env.catalog, env.offer, admitted);
-        await writeCheckpoint(output(runtime), approval);
-        env.backend.observation = env.backend.known('exited').value;
-      }
-    }
-  } else await env.finish(manager);
-  const reservation = (await allocation(env.owner, key))!;
-  const snapshot = await env.owner.get(key);
-  const plan = recover(env.catalog, env.offer, reservation);
-  const launch = { key, plan };
-  const path = output(plan);
-  const options = {
-    snapshot,
-    reservation,
-    launch,
-    offer: env.offer,
-    namespaceIdentity: env.options.gate.namespaceIdentity,
-    approval: () => approval,
-    tasks: env.owner.stagingNamespace,
-    operation: { deadline: performance.now() + 10000 },
-  };
-  return { path, options, approval, installation: env.options, journal: env.owner, journalPath: env.journalPath, key };
-}
-
-function output(plan: ReturnType<typeof recover>): string {
-  return plan.spec.HostConfig.Mounts.find((mount) => mount.Target === '/beetle/output')!.Source;
-}
+const exited = (publish = false) => exitedAttempt(environments, { publish });
 
 it('binds recoverable observations to the exited launch and prepared output directory', async () => {
   const f = await exited();
