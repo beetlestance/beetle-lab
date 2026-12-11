@@ -105,14 +105,16 @@ export function PlannedEngines({ ids }: { ids: readonly string[] }) {
               <Badge>Planned</Badge>
             </div>
             <EngineFacts {...engine} />
-            <div className="engine-sample" aria-hidden="true">
-              {engine.bar.map((share, index) =>
-                share > 0 ? (
-                  <span key={index} className={`engine-sample-${index}`} style={{ flexGrow: share }} />
-                ) : null,
-              )}
+            <div className="engine-sample-foot">
+              <div className="engine-sample" aria-hidden="true">
+                {engine.bar.map((share, index) =>
+                  share > 0 ? (
+                    <span key={index} className={`engine-sample-${index}`} style={{ flexGrow: share }} />
+                  ) : null,
+                )}
+              </div>
+              <p className="engine-sample-caption">{engine.sample}</p>
             </div>
-            <p className="engine-sample-caption">{engine.sample}</p>
           </li>
         ))}
       </ul>
