@@ -1,0 +1,59 @@
+name: Native slow storage
+on:
+  workflow_call:
+    inputs:
+      source_run_id: {type: string, required: true}
+      source_revision: {type: string, required: true}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    name: qualification/storage-delay (amd64)
+    if: ${{ github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      BEETLE_QUALIFICATION_ARCHITECTURE: amd64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: {node-version: '24', cache: npm}
+      - run: npm ci --ignore-scripts
+      - name: Reuse only the qualified native source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.source_run_id }}
+          SOURCE_REVISION: ${{ inputs.source_revision }}
+        run: node --import tsx tools/qualification/native-application/load/stage.ts "$SOURCE_RUN" "$SOURCE_REVISION" "$RUNNER_TEMP/source-stage"
+      - name: Fetch the latest published release's Compose file for the upgrade
+        run: |
+          mkdir -p "$RUNNER_TEMP/previous-release"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/previous-release/docker-compose.yml" \
+            https://github.com/beetlestance/beetle-lab/releases/latest/download/docker-compose.yml
+      - name: Install, run and upgrade on a device-mapper delay volume shared by the backend and the agent
+        timeout-minutes: 40
+        env:
+          TMPDIR: ${{ runner.temp }}
+          BEETLE_UPGRADE_FROM_COMPOSE: ${{ runner.temp }}/previous-release/docker-compose.yml
+          BEETLE_STORAGE_DELAY_MS: '5'
+        run: >-
+          sudo --preserve-env=TMPDIR,BEETLE_QUALIFICATION_ARCHITECTURE,BEETLE_UPGRADE_FROM_COMPOSE,BEETLE_STORAGE_DELAY_MS --
+          "$(command -v node)" --import tsx
+          tools/qualification/native-application/disk/delay.ts "$RUNNER_TEMP/source-stage/images/bundle.json" "$RUNNER_TEMP/delay"
+      - name: Keep only the closed outcome
+        if: ${{ always() }}
+        run: |
+          if sudo test -f "$RUNNER_TEMP/delay/delay-public.json"; then
+            sudo cp "$RUNNER_TEMP/delay/delay-public.json" "$RUNNER_TEMP/delay-public.json"
+            sudo chown --no-dereference -- "$(id -u):$(id -g)" "$RUNNER_TEMP/delay-public.json"
+          fi
+      - name: Retain the closed outcome
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: storage-delay-amd64
+          path: ${{ runner.temp }}/delay-public.json
+          if-no-files-found: error
+          retention-days: 7
