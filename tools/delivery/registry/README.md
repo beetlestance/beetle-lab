@@ -58,8 +58,8 @@ native jobs and finalization succeed; a published candidate alone is insufficien
 
 ## Version promotion
 
-`delivery/promote-version` needs the finalizer, uses the same `beetle-release`
-environment and publication concurrency group, and runs:
+`delivery/promote-version` needs the finalizer, runs under the `delivery/publish`
+approval (no second `beetle-release` gate) in the publication concurrency group, and runs:
 
 ```sh
 node --import tsx tools/delivery/registry/promote.ts PUBLICATION NEW_OUTPUT REGCTL

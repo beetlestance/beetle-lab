@@ -3,7 +3,7 @@ name: Release
 # Runs after every successful first-attempt CI push run on main. CI only runs its gates
 # on main for a release commit (a plain X.Y.Z package.json version without a vX.Y.Z
 # release); for those, the six source profiles qualify that run's preserved images and
-# delivery follows, each publishing job waiting for approval in beetle-release.
+# delivery follows, its publish job waiting for one approval in beetle-release.
 on:
   workflow_run:
     workflows: [CI]
