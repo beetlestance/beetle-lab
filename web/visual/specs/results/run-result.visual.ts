@@ -4,6 +4,9 @@ import { fixture } from '../../world/index.js';
 import { buildCase, installResult, resultPath } from '../../world/results/install.js';
 import type { Variant } from '../../world/results/data.js';
 
+// The result page re-composes on a media change; see fullPageShot in harness.ts.
+test.use({ fullPage: 'grow' });
+
 test('run-result', async ({ page, api }) => {
   const c = buildCase({ variant: 'passed' });
   installResult(api, c);

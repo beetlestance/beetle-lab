@@ -11,12 +11,57 @@ web/visual/run.sh --update-snapshots       # write new baselines
 VISUAL_SKIP_BUILD=1 web/visual/run.sh specs/runs.visual.ts --project=darkroom
 web/visual/run.sh --a11y-only              # accessibility scan only, no screenshot comparison
 VISUAL_A11Y=0 web/visual/run.sh            # screenshots only, no accessibility scan
+VISUAL_THROTTLE=4 web/visual/run.sh --repeat-each=4 specs/runs   # 4x slower page CPU
 ```
 
 `run.sh` builds the app on the host, then runs Playwright inside the pinned
 `mcr.microsoft.com/playwright:v1.65.1-noble` container, so fonts and antialiasing are
 identical on every machine. Never update baselines outside the container. The HTML
 report lands in `web/visual/dist/report/` (open `index.html`).
+
+## In CI
+
+Every pull request runs `run.sh` (screenshots and the accessibility scan) as `ci/visual`,
+with `VISUAL_WORKERS=4`, on an arm64 runner (`ubuntu-24.04-arm`) so it renders like the
+Apple-silicon Docker hosts that write the baselines. `ci/checks` requires it. A failure
+uploads `visual-report-<sha>` (14 days): the HTML report (`dist/report/`), each failed
+case's expected, actual and diff PNGs and trace (`dist/results/`) and the accessibility
+report. There are no retries and `maxDiffPixels` is 0.
+
+## Updating baselines
+
+CI never writes baselines. When a change alters screens on purpose:
+
+1. `web/visual/run.sh --update-snapshots` (or name the specs that changed) in the
+   container, on an arm64 Docker host.
+2. Review every changed PNG in `git diff` and the report; an unexpected change is a bug.
+3. Commit the baselines with the change and show before and after in the pull request.
+
+## Deterministic captures
+
+A screenshot must not depend on how fast the machine is. The app polls on timers and gives
+up reads after 5 s, so a case that waits for "state drawn" and then captures can race a
+poll, a deadline or a freshness expiry on a loaded runner. When a case can change on its
+own after it is drawn:
+
+- `freeze(page)` pauses the page clock where it is and waits for open API requests. No app
+  timer fires again until the test calls `page.clock.runFor(ms)` or `thaw(page)`; Date keeps
+  its value (`page.clock.setFixedTime` still moves it). Freeze only once the state is drawn
+  (React Query delivers results through timers too) and `thaw` before navigating.
+  `specs/runs/live-ticks.visual.ts` drives one poll per `runFor(2000)`; the upgrade drain
+  views freeze their scrolled lists. The accessibility scan of a frozen page runs on native
+  timeouts.
+- `api.idle()` waits until every API request the page sent has been answered and read;
+  `waitForLoadState('networkidle')` only covers the initial load. `api.hold(route)` marks a
+  request a raw route leaves unanswered on purpose.
+- A full-page capture briefly emulates another viewport, so the page sees a resize and a
+  media change. Screens that re-compose on one (the run result page) use
+  `test.use({ fullPage: 'grow' })`: the viewport grows to the page height and is captured.
+- Wait for the exact text of the state under test, not a pattern an earlier state also
+  matches, and capture full pages with sticky panels from a fixed scroll position.
+- `VISUAL_THROTTLE=4` slows the page CPU to shake out new races before they reach CI.
+
+Never add retries, raise `maxDiffPixels` or mask a region to hide motion.
 
 ## How a case works
 

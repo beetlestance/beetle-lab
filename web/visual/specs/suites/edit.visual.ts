@@ -29,10 +29,19 @@ test('edit: save revision panel with a message', async ({ page, api }) => {
 
 test('edit: save revision panel with errors', async ({ page, api }) => {
   await openEditor(page, api, { deletedInputs: ['users.csv'] });
+  // The deleted input is found by per-input reads sent after the revision loads, which the
+  // load's networkidle need not cover; useQueries sends them all in one render.
+  await expect.poll(() => api.calls.some((call) => call.operation === 'getInput')).toBe(true);
+  await api.idle();
   await page.getByRole('textbox', { name: 'Request 4 Path' }).fill('checkout');
   await page.getByRole('textbox', { name: /Threshold 4 value/ }).fill('');
-  await expect(page.getByRole('heading', { name: /^Fix \d things? to save/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fix 3 things to save' })).toBeVisible();
+  await expect(page.getByText('users.csv was deleted.')).toBeVisible();
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  // Typing scrolled the page; a full-page capture of a scrolled page placed the sticky save
+  // panel either at its scrolled or its re-laid-out position, depending on timing. From the
+  // top it has one place.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await capture(page, 'save-revision-errors-desktop');
 });
 

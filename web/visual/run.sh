@@ -41,6 +41,6 @@ done
 # shellcheck disable=SC2086 # $links is a list of separate -v arguments.
 exec docker run --rm --init --ipc=host \
   -v "$repo:/repo" $links -w /repo/web/visual \
-  -e VISUAL_WORKERS -e VISUAL_A11Y -e VISUAL_A11Y_ONLY -e CI \
+  -e VISUAL_WORKERS -e VISUAL_THROTTLE -e VISUAL_A11Y -e VISUAL_A11Y_ONLY -e CI \
   mcr.microsoft.com/playwright:v1.65.1-noble \
   npx playwright test "$@"
