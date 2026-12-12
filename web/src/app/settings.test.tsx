@@ -43,7 +43,7 @@ describe('settings scope reads and values', () => {
     const api = testClient(settingsOr(data));
     mount(api.client, routes.workspaceSettings(ids.a, ids.workspace));
     const pids = (await screen.findByRole('heading', { name: 'Processes per run' })).closest('li')!;
-    expect(within(pids).getByText('Set here')).toBeVisible();
+    expect(within(pids).queryByText('Set here')).not.toBeInTheDocument();
     expect(within(pids).getByRole('button', { name: 'Inherit instead' })).toBeVisible();
     const cpu = screen.getByRole('heading', { name: 'Output per run' }).closest('li')!;
     expect(within(cpu).getByText('Inherited from organization')).toBeVisible();
