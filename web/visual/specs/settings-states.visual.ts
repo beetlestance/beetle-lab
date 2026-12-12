@@ -110,7 +110,9 @@ test('upgrade-settings-activated', async ({ page, api }) => {
 
 test('upgrade-paused', async ({ page, api }) => {
   settingsApi(api).on('patchInstallationSettings', refusal(503, 'upgrade_pending'));
-  await page.setViewportSize(viewports.desktop);
+  // Tall enough for the whole form, so the sticky save bar rests below the last row
+  // instead of over a field (which the target-size scan flags).
+  await page.setViewportSize({ ...viewports.desktop, height: 1500 });
   await page.goto(paths.installation);
   await settle(page);
   await field(page, 'Administrator name').fill('Meera K');

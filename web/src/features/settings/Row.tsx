@@ -42,15 +42,17 @@ export function SettingRow({
         <p>{row.help}</p>
         {row.note && <p>{row.note}</p>}
         {aside}
-        <p className="setting-origin" id={`${id}-origin`}>
-          {state.origin}
-          {error && raise && (
-            <>
-              {' '}
-              <Link to={raise.href}>{raise.label}</Link>
-            </>
-          )}
-        </p>
+        {state.origin && (
+          <p className="setting-origin" id={`${id}-origin`}>
+            {state.origin}
+            {error && raise && (
+              <>
+                {' '}
+                <Link to={raise.href}>{raise.label}</Link>
+              </>
+            )}
+          </p>
+        )}
         {hint && <p className="setting-inherited">{hint}</p>}
       </div>
       <div className="setting-control">
@@ -98,7 +100,8 @@ function RowActions({
 
 function rowState(row: RowFacts, value: DraftValue | undefined, error: string | undefined) {
   if (error) return { tone: 'error', origin: error };
-  if (!value) return { tone: row.setHere ? 'here' : 'inherited', origin: row.origin };
+  // A value set at this level needs no label; only an inherited one names its source.
+  if (!value) return row.setHere ? { tone: 'here', origin: '' } : { tone: 'inherited', origin: row.origin };
   if (value.kind === 'inherit') return { tone: 'changed', origin: inheritText(row) };
   return { tone: 'changed', origin: 'Changed here, not saved yet' };
 }
