@@ -4,6 +4,45 @@ previous release.
 
 ## Unreleased
 
+### Upgrade from any supported release in one step
+
+`setup upgrade` no longer needs you to go through every release in turn. Each
+release names the oldest release it upgrades from, and any installation at or above
+it upgrades in one step: backup, every migration in order, the health check, then
+**Activate**, or the same automatic rollback to the backup if anything fails. This
+release upgrades from 2.0.2 or later. An older installation is refused before
+anything changes, with a message naming its release and the oldest one supported.
+
+### Check for upgrade checks now
+
+In **Settings › Installation › Upgrade**, **Check for upgrade** asks GitHub for the
+latest release straight away, even when the daily check is off, and shows the result
+in place: up to date, a newer release with its notes, or that GitHub could not be
+reached along with the last successful check. Nothing about the installation is sent.
+**Prepare upgrade** is the main button only when a newer release is known; otherwise
+it stays available as a link for upgrading from a release you downloaded yourself.
+
+### Slow and stalled storage
+
+- **Startup waits for a slow disk.** The agent and backend now give up only after 5
+  seconds with no progress while opening their databases, instead of 5 seconds in
+  total, and each migration step is saved on its own. A slow volume starts and
+  upgrades more slowly instead of failing; a stalled one says "Storage made no
+  progress for 5 seconds" instead of a generic error.
+- **New work pauses during a stall.** If a disk operation stops responding, the app
+  shows a banner and refuses new runs, exports and uploads; running work continues,
+  and you can still read results and cancel. Everything resumes on its own once the
+  disk answers. `/health/ready` reports `storage_stalled` meanwhile.
+- **Slow storage is reported.** Setup and `./deploy/local/beetle up` time the data
+  volume and warn, without stopping, when commits take over 100 ms. Run
+  `docker compose run --rm --no-deps setup check-storage` (or
+  `./deploy/local/beetle check-storage`) to measure it again. **Engines** and
+  **Settings › Capacity** say when storage is slow, and `/healthz` includes the
+  latency.
+
+See
+[Storage is slow](https://www.beetlestance.com/lab/docs/reference/troubleshooting/#storage-is-slow).
+
 ### Upgrading after a source install no longer needs the old image tags
 
 An installation set up from locally built images (for example
