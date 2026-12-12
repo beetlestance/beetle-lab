@@ -10,36 +10,42 @@ const cleanups: (() => Promise<void>)[] = [];
 beforeEach(resetNative);
 afterEach(async () => { vi.useRealTimers(); await Promise.all(cleanups.splice(0).map(clean => clean())); });
 async function setup() { const value = await fixture(); cleanups.push(value.cleanup); return value; }
+// Reaching the build is real staging I/O (over 1 s on a loaded host), not a latency check:
+// the phase limits here are 5 s, or held still by a controlled clock.
+const building = { timeout: 5000 };
 function deferred() {
   let resolve!: () => void;
   return { promise: new Promise<void>(yes => { resolve = yes; }), resolve: () => resolve() };
 }
 it('concurrent reentry never launches another invocation', async () => {
   const f = await setup(); const build = deferred(); native.blockBuild = build.promise;
-  const first = f.run(); await vi.waitFor(() => expect(native.built).toBeDefined());
+  const first = f.run(); await vi.waitFor(() => expect(native.built).toBeDefined(), building);
   const second = await f.run(); expect(second.ok).toBe(false); expect(native.calls).toBe(0);
   build.resolve(); expect((await first).ok).toBe(true); expect(native.calls).toBe(1);
 });
 it('parent cancellation fences a late successful original build and awaits it', async () => {
   const f = await setup(); const build = deferred(); native.blockBuild = build.promise;
   let settled = false; const running = f.run().then(result => { settled = true; return result; });
-  await vi.waitFor(() => expect(native.built).toBeDefined());
+  await vi.waitFor(() => expect(native.built).toBeDefined(), building);
   f.controller.abort(); f.controller.abort(); await Promise.resolve(); expect(settled).toBe(false);
   build.resolve(); const result = await running;
   expect(result.reason).toBe('cancelled'); expect(result.result).toBeNull(); expect(result.quiescence.execution).toBe('confirmed');
   expect(native.calls).toBe(0);
 });
 it('prepare phase expiry preserves original build ownership with no late target start', async () => {
-  const f = await setup(); f.manifest.phases.find(phase => phase.phase === 'prepare')!.timeoutMs = 30;
-  f.offer.installedIdentity = syntheticInstalledIdentity(f.manifest); await f.save();
-  // Monotonic time holds still until the build is held, then passes the 30 ms limit. On real
-  // time a slow host expired prepare before the build began, so the build was never reached.
-  let mono = performance.now(); let advanced = false; let expired!: () => void;
-  const observed = new Promise<void>(resolve => { expired = resolve; });
-  f.clock.monotonic = () => { if (advanced) expired(); return mono; };
+  const f = await setup(); const prepareMs = f.manifest.phases.find(phase => phase.phase === 'prepare')!.timeoutMs;
+  // Monotonic time holds still until the build is held, then passes the prepare limit. A real
+  // 30 ms limit also bounded the phase event's durable write before the build, so a slow host
+  // expired prepare before the build began and the build was never reached.
+  let mono = performance.now(); f.clock.monotonic = () => mono;
+  let attempt!: AbortSignal;
   const build = deferred(); native.blockBuild = build.promise;
-  const running = f.run(); await vi.waitFor(() => expect(native.built).toBeDefined());
-  mono += 60; advanced = true; await observed; build.resolve();
+  const running = f.run({}, { execute: options => { attempt = options.signal!; return runCompiledK6(options); } });
+  await vi.waitFor(() => expect(native.built).toBeDefined(), building);
+  // Release the build only once the attempt's own fence has fenced the expired phase.
+  mono += prepareMs + 1;
+  await new Promise<void>(resolve => { if (attempt.aborted) resolve(); else attempt.addEventListener('abort', () => resolve(), { once: true }); });
+  build.resolve();
   const result = await running; expect(result.reason).toBe('deadline'); expect(native.calls).toBe(0); expect(result.result).toBeNull();
 });
 it('sticky wall rollback fences later phase work', async () => {
@@ -84,12 +90,14 @@ it('captures heartbeat cancellation while the actual original native cleanup rem
   await vi.advanceTimersByTimeAsync(10_000); expect(await readFile(join(f.outputRoot, 'control.ndjson'), 'utf8')).toBe(before);
 });
 it('a timed-out original notification must quiesce before an eligible seal', async () => {
-  const f = await setup(); const notification = deferred(); let calls = 0; let aborted = false;
-  let settled = false;
+  const f = await setup(); const notification = deferred(); let calls = 0;
+  let settled = false; const abort = deferred();
   const running = f.run({ onEvent: async (_event, signal) => {
-    calls++; signal.addEventListener('abort', () => { aborted = true; }); await notification.promise;
+    calls++; signal.addEventListener('abort', () => abort.resolve()); await notification.promise;
   } }).then(value => { settled = true; return value; });
-  await vi.waitFor(() => expect(aborted).toBe(true), { timeout: 2000 });
+  // The 1 s notification bound starts only after setup and the first event; a 2 s wall cap on
+  // the whole path failed on a loaded host. Wait for the abort itself.
+  await abort.promise;
   expect(settled).toBe(false); expect(calls).toBe(1);
   await expect(readFile(join(f.outputRoot, 'engine-result.json'))).rejects.toMatchObject({ code: 'ENOENT' });
   notification.resolve(); const result = await running;
