@@ -8,8 +8,8 @@ organization render inside SettingsFrame (Frame.tsx: h1, description, ScopeTabs 
 while the level or `?view` below dissolves). The chooser picks an organization only.
 Decision 036: no CPU or memory budget or ceiling rows; an organization shows its `capacity`
 CPU and memory rows (inherit allowed, maximum the shared pool). Rows (`model.ts`) show each value in a display unit (`units.ts`: min, GB, CPUs; exact
-BigInt conversion, never truncated) with where it comes from: "Set here",
-"Inherited from …". Scoped levels offer Inherit instead (explicit null) for values set
+BigInt conversion, never truncated) with where an inherited value comes from ("Inherited from …"); a value set at the level
+itself carries no label. Scoped levels offer Inherit instead (explicit null) for values set
 there, showing the leaf's `inherited` value ("If inherited: 0.5 GB from installation";
 drafted: "Will inherit 0.5 GB from installation, not saved yet"); the installation has no inheritance and adds the administrator name (031),
 shared pool and per-run ceilings, with host facts from `getInstallationStatus` (035).
