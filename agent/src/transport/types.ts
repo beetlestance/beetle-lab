@@ -18,6 +18,8 @@ import type { OutputSourceReader } from '../output-transfer/index.js';
 
 export interface AgentHttpOptions {
   readonly health?: () => 'ready' | 'closing' | 'unavailable';
+  /** A lasting reason the agent cannot offer capacity; `/healthz` reports it as unavailable. */
+  readonly capabilityGap?: () => string | null;
   readonly settlement?: Pick<StorageSettlement, 'settle'>;
   /** Explicit trusted pipeline; raw receipt rows cannot service this route. */
   readonly cleanup?: Pick<RetirementPipeline, 'tick'>;

@@ -117,9 +117,9 @@ owns no lifecycle transition and certifies neither termination nor release.
 - Registration never restarts the budget. An expired or fenced registration
   stops before launch. Duplicate identical registration returns the same watch;
   conflicting identity rejects without extending the deadline.
-- Wall or monotonic rollback, invalid clocks, durable fencing or unsafe
-  arithmetic fence all watches and request `clock_integrity`. Forward wall jumps
-  can only shorten time.
+- Monotonic rollback, invalid clocks, durable fencing or unsafe arithmetic fence all
+  watches, request `clock_integrity` and latch the guard. A wall rollback (VM resync after
+  host sleep) fences every watch the same way, then re-baselines; forward jumps only shorten.
 - Stop intent is persisted before signalling. Stop rejection is sticky and
   rejects close. Close fences callbacks and drains every original; unknown stop
   mutations are never retried. No watch authorizes deletion or capacity release.
@@ -212,7 +212,7 @@ count, increment and merge sum is overflow-checked.
 | `agent/src/admission/` | `50bf3477dbf7` |
 | `agent/src/observation/` | `fab8b3cb1c87` |
 | `agent/src/bootstrap/capacity-observation.ts` | `00e0adf781b6` |
-| `agent/src/timeout/` | `d08c24a94279` |
+| `agent/src/timeout/` | `b6655e6d382f` |
 | `agent/src/telemetry/` | `adae7a0b7973` |
 | `tools/install/capacity/` | `b3208b26ba71` |
 | `agent/src/bootstrap/capacity-policy.ts` | `86020eda735b` |

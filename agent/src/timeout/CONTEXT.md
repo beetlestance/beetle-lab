@@ -6,7 +6,9 @@ independent polling; `watch.ts` retains original typed stops and draining close.
 
 The installation captures monotonic time before reading durable supervision and
 registers admittedAt/timeoutMs/high-water/fence before staging. Deadlines never
-restart. Wall and monotonic ceilings both apply; invalid clocks fail closed.
+restart. Wall and monotonic ceilings both apply; invalid clocks fail closed. A wall
+rollback fences every watch as clock_integrity, then re-baselines instead of latching,
+so a host sleep or VM resync cannot leave the guard (and capabilities) down until restart.
 Stop acknowledgement means intent only, not runtime exit or release.
 
 At most 64 watches, one interval, no pending queue. One timeout stop may escalate
