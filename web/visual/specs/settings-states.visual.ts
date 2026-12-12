@@ -165,11 +165,13 @@ async function scrollRegion(page: Page, label: string, top: number) {
   const region = page.getByRole('region', { name: label, exact: true });
   await place(page, region, top);
   await freeze(page);
-  await region.evaluate((node) => {
+  // In one task, so no frame is painted between the fresh layout and the offset.
+  await region.evaluate((node, y) => {
     node.style.display = 'none';
     void node.offsetHeight;
     node.style.display = '';
-  });
+    node.scrollTo(0, y);
+  }, top);
   await place(page, region, top);
 }
 
