@@ -43,6 +43,25 @@ it.each(['wall', 'mono', 'invalid'] as const)('fences all watches on %s clock fa
   expect(f.stop.mock.calls.map(call => call[1])).toEqual(['clock_integrity', 'clock_integrity']);
   expect(a.status().ready).toBe(false); expect(f.guard.status().ready).toBe(false);
 });
+it('recovers from a wall clock set back once the fenced watches retire, so admission is not latched off', async () => {
+  const f = setup(); f.guard.start(); const a = f.guard.watch(f.request());
+  // A VM time correction sets the wall clock back by 1 ms; monotonic time keeps going.
+  f.time(999, 110); await vi.advanceTimersByTimeAsync(10);
+  expect(f.stop).toHaveBeenCalledExactlyOnceWith(f.request().key, 'clock_integrity');
+  expect(f.guard.status()).toMatchObject({ ready: false, clockRollbacks: 1 });
+  await a.close(); f.time(1005, 120); await vi.advanceTimersByTimeAsync(10);
+  expect(f.guard.status()).toMatchObject({ ready: true, reason: null, watched: 0 });
+  // A later run anchored after the correction is watched normally.
+  const b = f.guard.watch({ ...f.request(2), admittedAt: 1005, clockHighWater: 1005, sampledAt: 120 });
+  expect(b.status().ready).toBe(true);
+  f.time(1205, 320); await vi.advanceTimersByTimeAsync(10);
+  expect(f.stop).toHaveBeenLastCalledWith(f.request(2).key, 'timeout');
+});
+it('still latches on monotonic time going back, which no correction explains', async () => {
+  const f = setup(); f.guard.start(); f.time(1000, 99); await vi.advanceTimersByTimeAsync(10);
+  f.time(1010, 120); await vi.advanceTimersByTimeAsync(10);
+  expect(f.guard.status()).toMatchObject({ ready: false, reason: 'clock_integrity', clockRollbacks: 0 });
+});
 it.each([
   { sampledAt: 101 }, { clockFenced: true }, { clockHighWater: 1001 },
   { admittedAt: 8_640_000_000_000_000, clockHighWater: 8_640_000_000_000_000, timeoutMs: 8_640_000_000_000_000 },

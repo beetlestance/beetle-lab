@@ -282,7 +282,7 @@ function createTransportServer(options: AgentHttpOptions): FastifyInstance {
     keepAliveTimeout: 5000,
   });
   server.server.maxConnections = HTTP_LIMITS.sockets;
-  if (options.health) registerStorageHealth(server, options.health);
+  if (options.health) registerStorageHealth(server, options.health, options.capabilityGap);
 
   return server;
 }

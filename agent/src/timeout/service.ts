@@ -14,6 +14,7 @@ export class TimeoutService implements TimeoutGuard {
   private accepting = false;
   private lastWall = 0;
   private lastMono = 0;
+  private rollbacks = 0;
   private timer?: ReturnType<typeof setInterval>;
   private closing?: Promise<void>;
   constructor(options: TimeoutOptions) {
@@ -87,7 +88,7 @@ export class TimeoutService implements TimeoutGuard {
       watch.stop('clock_integrity');
     }
   }
-  status(): TimeoutStatus & { readonly watched: number; readonly running: boolean } {
+  status(): TimeoutStatus & { readonly watched: number; readonly running: boolean; readonly clockRollbacks: number } {
     this.check();
     return {
       ready:
@@ -98,6 +99,7 @@ export class TimeoutService implements TimeoutGuard {
       closed: this.closed,
       running: this.running,
       watched: this.watches.size,
+      clockRollbacks: this.rollbacks,
       reason: this.failed ? 'clock_integrity' : null,
       stopRequested: [...this.watches.values()].some((watch) => watch.stopped),
     };
@@ -106,6 +108,21 @@ export class TimeoutService implements TimeoutGuard {
     this.failed = true;
     if (this.closed) return;
     for (const watch of this.watches.values()) watch.stop('clock_integrity');
+  }
+  /**
+   * A wall clock set back (a VM or NTP correction) fences every watch in flight, as any
+   * clock failure does, then takes the new time as the baseline. Watches registered later
+   * are checked against their own durable high-water. Latching the guard instead left the
+   * whole agent unable to admit work until a restart, while it still reported healthy.
+   */
+  private wallRollback(wall: number, monotonic: number): boolean {
+    if (!Number.isSafeInteger(wall) || wall < 0 || wall >= this.lastWall) return false;
+    if (!Number.isFinite(monotonic) || monotonic < this.lastMono || monotonic > Number.MAX_SAFE_INTEGER) return false;
+    for (const watch of this.watches.values()) watch.stop('clock_integrity');
+    this.lastWall = wall;
+    this.lastMono = monotonic;
+    this.rollbacks++;
+    return true;
   }
   private validTime(wall: number, monotonic: number): boolean {
     return (
@@ -127,6 +144,7 @@ export class TimeoutService implements TimeoutGuard {
     try {
       const wall = this.options.wallNow();
       const monotonic = this.options.monotonicNow();
+      if (!this.failed && this.wallRollback(wall, monotonic)) return null;
       if (this.failed || !this.validTime(wall, monotonic)) throw new TimeoutError('invalid_input');
       this.lastWall = wall;
       this.lastMono = monotonic;
