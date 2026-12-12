@@ -151,8 +151,10 @@ export async function snapshot(root: string, relative = ''): Promise<Record<stri
     if (entry.isDirectory()) Object.assign(result, await snapshot(root, path));
     else {
       const bytes = await readFile(join(root, path));
-      // Read-only inspection may leave an empty WAL and its index; neither carries data.
+      // Read-only inspection may leave an empty WAL and its index; neither carries data. The
+      // host record is written after a restore, on purpose; tests read it on its own.
       if (path.endsWith('-shm') || (path.endsWith('-wal') && bytes.length === 0)) continue;
+      if (path === join('backend', 'upgrade-host.json')) continue;
       result[path] = bytes.toString('base64');
     }
   }

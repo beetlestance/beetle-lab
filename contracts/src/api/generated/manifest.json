@@ -49,7 +49,7 @@
     "api/v2/suite-listing.schema.json": "2aba95e18b1ab3d205d5e2a7590ad0d73fa0c3c59cf111845e08b5585117199b",
     "api/v2/suite-requests.schema.json": "0116fdbd31844237a17491f3cc4e2ed866aea8312d00ef49f4c7ca5a65573a5e",
     "api/v2/suite.schema.json": "5124e1b8a2c85bb5107af81743bcf1d3a153cd5d4bd0f0c4345a01b15da353b5",
-    "api/v2/upgrade.schema.json": "b8c6c215523c370d074a22913759b4cefea346ddd67edb7ed5ef5b60d4f7877d"
+    "api/v2/upgrade.schema.json": "79f50a43b676592684ec8d3e6aee6961164ff0bd7f585e3292321b982b26d5de"
   },
   "operationsSha256": "3e4203c6fbcd451e5f178b130af99b67c3a127d357bd61cb087a11fefbcc79bf",
   "outputs": [

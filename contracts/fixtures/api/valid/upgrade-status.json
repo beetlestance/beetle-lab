@@ -6,5 +6,24 @@
   "phase": "fenced",
   "operationId": "00000000-0000-4000-8000-0000000000a1",
   "unfinished": { "runs": 1, "exports": 0, "uploads": 0, "removals": 2 },
-  "backup": { "atLeastBytes": 1073741824, "freeBytes": { "status": "measured", "value": 50000000000 } }
+  "backup": { "atLeastBytes": 1073741824, "freeBytes": { "status": "measured", "value": 50000000000 } },
+  "host": {
+    "operationId": "00000000-0000-4000-8000-0000000000a1",
+    "state": "awaiting_activation",
+    "from": "2.0.0",
+    "to": "2.1.0",
+    "backupPath": "/home/beetle/.beetle/upgrade/00000000-0000-4000-8000-0000000000a1/backup",
+    "health": {
+      "result": "passed",
+      "checkedAt": "2026-01-01T00:00:01.000Z",
+      "elapsedMs": 14250,
+      "backend": "passed",
+      "capabilities": "passed",
+      "protocol": "passed",
+      "authority": "passed"
+    },
+    "cause": null,
+    "failedStep": null,
+    "recordedAt": "2026-01-01T00:00:02.000Z"
+  }
 }

@@ -9,6 +9,7 @@ import {
   PLANNED_ENGINES,
 } from '../../src/application/installation-status/index.js';
 import type { AgentFacts, InstallationStatusReader, PoolUsageFacts } from '../../src/ports/installation-status.js';
+import type { UpgradeStatus } from '@beetle/contracts/api';
 
 const digest = `sha256:${'a'.repeat(64)}`;
 const missing = `sha256:${'b'.repeat(64)}`;
@@ -106,20 +107,34 @@ it('reports ready measured facts with per-field provenance and image presence fr
 
 it('reports host use only beside measured daemon totals and never above them', async () => {
   const board = new AgentStatusBoard(pins);
-  const measuredUse = { ...facts(1000), hostUsage: { cpuUsedMillis: 5100, memoryAvailableBytes: 4096 },
-    poolLimit: { cpuMillis: 7000, memoryBytes: 12288 } };
+  const measuredUse = {
+    ...facts(1000),
+    hostUsage: { cpuUsedMillis: 5100, memoryAvailableBytes: 4096 },
+    poolLimit: { cpuMillis: 7000, memoryBytes: 12288 },
+  };
   board.record({ kind: 'ready', checkedAtMs: 1000, facts: measuredUse });
   const ready = await status(board, 1500);
-  expect(ready.pool.limit).toEqual({ cpuMillis: { status: 'measured', value: 7000 }, memoryBytes: { status: 'measured', value: 12288 } });
+  expect(ready.pool.limit).toEqual({
+    cpuMillis: { status: 'measured', value: 7000 },
+    memoryBytes: { status: 'measured', value: 12288 },
+  });
   expect(ready.pool.poolMemoryBytes).toBe(usage.pool.poolMemoryBytes);
   expect(ready.host.cpuUsedMillis).toEqual({ status: 'measured', value: 5100 });
   expect(ready.host.memoryAvailableBytes).toEqual({ status: 'measured', value: 4096 });
-  board.record({ kind: 'ready', checkedAtMs: 2000, facts: { ...facts(2000), hostUsage: { cpuUsedMillis: null, memoryAvailableBytes: 99999 } } });
+  board.record({
+    kind: 'ready',
+    checkedAtMs: 2000,
+    facts: { ...facts(2000), hostUsage: { cpuUsedMillis: null, memoryAvailableBytes: 99999 } },
+  });
   const first = await status(board, 2000);
   expect(first.pool.limit?.cpuMillis).toEqual({ status: 'not_measured', value: null });
   expect(first.host.cpuUsedMillis).toEqual({ status: 'not_measured', value: null });
   expect(first.host.memoryAvailableBytes).toEqual({ status: 'not_measured', value: null });
-  board.record({ kind: 'ready', checkedAtMs: 3000, facts: { ...facts(3000, null), hostUsage: { cpuUsedMillis: 1, memoryAvailableBytes: 1 } } });
+  board.record({
+    kind: 'ready',
+    checkedAtMs: 3000,
+    facts: { ...facts(3000, null), hostUsage: { cpuUsedMillis: 1, memoryAvailableBytes: 1 } },
+  });
   expect((await status(board, 3000)).host.memoryAvailableBytes).toEqual({ status: 'not_measured', value: null });
   board.record({ kind: 'unreachable', checkedAtMs: 3100 });
   expect((await status(board, 3200)).host.cpuUsedMillis).toEqual({ status: 'unknown', value: null });
@@ -214,24 +229,53 @@ it('detaches retained version and image facts from mutable recorder inputs', asy
 it('reports the upgrade fence, unfinished work and backup size against measured free space', async () => {
   const board = new AgentStatusBoard(pins);
   const facts0 = { release: null, metadataSchema: 42 };
-  const gate = (phase: 'open' | 'fenced', operationId: string | null) => ({ phase: () => phase, operationId: () => operationId });
-  const open = await getUpgradeStatus({ reader, agent: board.snapshot(), facts: facts0, gate: gate('open', null), nowMs: 1000 });
+  const gate = (phase: 'open' | 'fenced', operationId: string | null, host: UpgradeStatus['host'] = null) => ({
+    phase: () => phase,
+    operationId: () => operationId,
+    host: () => host,
+  });
+  const open = await getUpgradeStatus({
+    reader,
+    agent: board.snapshot(),
+    facts: facts0,
+    gate: gate('open', null),
+    nowMs: 1000,
+  });
   expect(open).toMatchObject({ phase: 'open', operationId: null, path: 'next_release_only' });
   expect(open.release).toEqual({ name: null, metadataSchema: 42 });
   expect(open.unfinished).toEqual({ runs: 1, exports: 0, uploads: 2, removals: 0 });
   expect(open.backup).toEqual({ atLeastBytes: 10, freeBytes: { status: 'unknown', value: null } });
   board.record({ kind: 'ready', checkedAtMs: 1000, facts: facts(1000) });
   const fence = '00000000-0000-4000-8000-0000000000a1';
+  const host: UpgradeStatus['host'] = {
+    operationId: fence,
+    state: 'awaiting_activation',
+    from: '2.0.0',
+    to: '2.1.0',
+    backupPath: `/home/beetle/upgrade/${fence}/backup`,
+    health: null,
+    cause: null,
+    failedStep: null,
+    recordedAt: '2026-01-01T00:00:00.000Z',
+  };
   const fenced = await getUpgradeStatus({
     reader,
     agent: board.snapshot(),
     facts: { release: '2.0.0', metadataSchema: 42 },
-    gate: gate('fenced', fence),
+    gate: gate('fenced', fence, host),
     nowMs: 2000,
   });
   expect(fenced).toMatchObject({ phase: 'fenced', operationId: fence, release: { name: '2.0.0' } });
+  expect(fenced.host).toEqual(host);
+  expect(open.host).toBeNull();
   expect(fenced.backup.freeBytes).toEqual({ status: 'measured', value: 7000 });
-  const stale = await getUpgradeStatus({ reader, agent: board.snapshot(), facts: facts0, gate: gate('open', null), nowMs: 1000 + AGENT_STALE_AFTER_MS + 1 });
+  const stale = await getUpgradeStatus({
+    reader,
+    agent: board.snapshot(),
+    facts: facts0,
+    gate: gate('open', null),
+    nowMs: 1000 + AGENT_STALE_AFTER_MS + 1,
+  });
   expect(stale.backup.freeBytes.status).toBe('unknown');
 });
 
