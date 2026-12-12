@@ -9,13 +9,13 @@ import { inspect } from '../src/inspection.js';
 import { readReceipt } from '../src/receipt.js';
 import type { Receipt } from '../src/receipt.js';
 import { evaluate, imagePins } from '../src/selection.js';
-import { releaseBlockers, releaseIdentity } from '../src/release.js';
+import { releaseBlockers, releaseIdentity, schemaBlockers } from '../src/release.js';
 import type { Evaluation } from '../src/selection.js';
 import { takeBackup } from './backup.js';
 import type { BackupLimits } from './backup.js';
 import { privateDirectory } from './files.js';
 import type { Operation } from './files.js';
-import { acquireLeases, dockerBlockers, inspectSchemas } from './quiescence.js';
+import { acquireLeases, dockerBlockers, inspectSchemas, recoveryControlSchema } from './quiescence.js';
 import type { ColdLeases } from './quiescence.js';
 import { archiveUpgradeReceipt, operationDirectory, terminal, writeUpgradeReceipt } from './receipt.js';
 import type { UpgradeReceipt, UpgradeStep } from './receipt.js';
@@ -51,7 +51,14 @@ async function quiescent(c: Captured, installed: Installed, leases: ColdLeases) 
   const agent = evaluation.selection.selected['agent.json'] as { installation?: { expectedDaemonId?: unknown } };
   const schemas = inspectSchemas(c, receipt, leases.journalAuthority);
   const docker = await dockerBlockers(c, receipt.installationId, String(agent.installation?.expectedDaemonId));
-  const blockers = [...releaseBlockers(receipt.release), ...docker, ...schemas.blockers];
+  // Once the fence is committed the selector names the target release while migration resumes.
+  const observed = receipt.upgradeFence ? {} : { metadata: schemas.metadataSchema, journal: schemas.journalSchema };
+  const blockers = [
+    ...releaseBlockers(receipt.release),
+    ...schemaBlockers(receipt.release, observed),
+    ...docker,
+    ...schemas.blockers,
+  ];
   if (blockers.length) throw new UpgradeBlockedError(blockers);
   return schemas;
 }
@@ -143,6 +150,10 @@ export async function prepareUpgrade(
   const c = input.fresh();
   const installed = await readInstalled(c);
   if (terminal(existing) && settled(installed)) return 'unchanged';
+  // Named before the lease: a recovery control of another schema cannot be leased.
+  const recoveryControl = installed.receipt.upgradeFence ? undefined : recoveryControlSchema(c);
+  const early = schemaBlockers(installed.receipt.release, { recoveryControl });
+  if (early.length) throw new UpgradeBlockedError([...releaseBlockers(installed.receipt.release), ...early]);
   const leases = acquireLeases(c, installed.receipt);
   try {
     const schemas = await quiescent(c, installed, leases);

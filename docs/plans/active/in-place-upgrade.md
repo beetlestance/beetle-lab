@@ -28,10 +28,8 @@ out of scope.
 
 ## Release identity
 
-Built: release names (`version` and `beetle.upgradesFrom`, recorded in the selector,
-[upgrade](../../system/contracts/upgrade.md#command)). Still open: the bundle also declares
-the predecessor's schema versions (metadata `user_version`, journal version,
-recovery-control version), and `prepare` checks the recovery-control schema.
+Built: release names and the predecessor's schema versions (`beetle.upgradesFrom` and
+`beetle.upgradesFromSchemas`, [upgrade](../../system/contracts/upgrade.md#command)).
 
 ## Retire the `rewrite` names
 

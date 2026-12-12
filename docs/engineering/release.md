@@ -40,7 +40,8 @@ GitHub's administrative capabilities; this is not a two-person guarantee.
 
 1. Set the root `package.json` version (and the workspace versions) to `X.Y.Z`, its
    `beetle.upgradesFrom` to the previous release (the one release `setup upgrade`
-   accepts), and the source Compose image tags to `beetle-lab-<role>:X.Y.Z`
+   accepts), `beetle.upgradesFromSchemas` to that release's metadata, Journal and
+   recovery-control schema versions, and the source Compose image tags to `beetle-lab-<role>:X.Y.Z`
    (`install-compose.test.ts` fails on a mismatch). Add a `## X.Y.Z — YYYY-MM-DD`
    section to `CHANGELOG.md`. The text under that heading, up to the next `## `
    heading, opens the GitHub release notes.

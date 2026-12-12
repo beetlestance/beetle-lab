@@ -195,7 +195,7 @@ Test: `app/test/storage/clock-reason/migration.test.ts`.
 
 | Code | Reviewed |
 | --- | --- |
-| `app/src/bootstrap/recovery-control/` | `11ff9036a2ef` |
+| `app/src/bootstrap/recovery-control/` | `84e75311b54e` |
 | `contracts/src/recovery/` | `29c0467d1e7e` |
 | `tools/recovery/src/restore.ts` | `c750dcfc2872` |
 | `tools/recovery/src/backup.ts` | `9162094ddc58` |

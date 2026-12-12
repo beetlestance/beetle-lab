@@ -4,7 +4,12 @@
   "description": "Local container-based testing workbench with isolated k6 engines.",
   "private": true,
   "beetle": {
-    "upgradesFrom": "2.0.1"
+    "upgradesFrom": "2.0.1",
+    "upgradesFromSchemas": {
+      "metadata": 47,
+      "journal": 31,
+      "recoveryControl": 1
+    }
   },
   "type": "module",
   "scripts": {
