@@ -16,7 +16,11 @@ import { controlled, clock, scope } from '../supervisor/fixtures.js';
 
 const f = fixture();
 it('wires actual stager, control filesystem, journal checkpoint and supervisor without rescanning history', async () => {
-  const e = await f.environment(false);
+  // The fake wall clock never advances on its own, so the controller turns the attempt's
+  // remaining budget into a real performance.now() collection deadline. A 1 s budget made
+  // the collection outcome depend on host speed (CI saw `failed` after 3.4 s of slow I/O).
+  // Exceed the test timeout so only the wiring under test can decide the outcome.
+  const e = await f.environment(false, 60_000);
   e.offer.budget.outputBytes = 4000;
   const profile = outputProfile(e);
   await f.enqueue(e.owner, e.offer); await f.admit(e.owner, e.offer);
