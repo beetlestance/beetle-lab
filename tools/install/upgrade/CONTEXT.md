@@ -5,8 +5,8 @@ One operation per process; services must be stopped. Normal replay never re-pins
 `src/selection.ts` reports `upgrade_required` when only image identities moved.
 
 `apply.ts` prepares: both startup leases (`quiescence.ts`), named offline blockers
-(a recorded release other than this one or `upgradesFrom`, or stores whose schemas differ
-from that release's declared ones, `src/release.ts`; Docker containers, metadata and Journal cold inspection for predecessor schemas, where
+(a recorded release below the floor `upgradesFrom` or above this one, or stores whose schemas
+lie outside the floor's to this release's, `src/release.ts`, decision 043; Docker containers, metadata and Journal cold inspection, where
 unfinished input uploads are carried across rather than blocking; a pending
 origin change, `origin_change`, read from `originDirectory`),
 receipt `backing_up`, sealed copy (`backup.ts`), then recorded steps in `steps.ts`:

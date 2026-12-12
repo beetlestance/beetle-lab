@@ -52,12 +52,14 @@ GitHub's administrative capabilities; this is not a two-person guarantee.
 ## Releasing a version
 
 1. Set the root `package.json` version (and the workspace versions) to `X.Y.Z`, its
-   `beetle.upgradesFrom` to the previous release (the one release `setup upgrade`
-   accepts), `beetle.upgradesFromSchemas` to that release's metadata, Journal and
-   recovery-control schema versions, and the source Compose image tags to `beetle-lab-<role>:X.Y.Z`
+   `beetle.upgradesFrom` to the release floor (the oldest release `setup upgrade` accepts;
+   [decision 043](../decisions/043-upgrade-floor.md)) and `beetle.upgradesFromSchemas` to the
+   floor's metadata, Journal and recovery-control schema versions, and the source Compose image tags to `beetle-lab-<role>:X.Y.Z`
    (`install-compose.test.ts` fails on a mismatch). Add a `## X.Y.Z — YYYY-MM-DD`
    section to `CHANGELOG.md`. The text under that heading, up to the next `## `
-   heading, opens the GitHub release notes.
+   heading, opens the GitHub release notes; it names the floor. Keep the floor unless
+   migrations below it are pruned or a step cannot be skipped; a raised floor is said so
+   in the release notes.
 2. Merge to `main`. The release build, qualification and delivery follow on their own.
 3. Approve the `delivery/publish` job of the `Release` run in `beetle-release` after
    checking its revision is the expected one.

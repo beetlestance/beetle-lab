@@ -33,6 +33,7 @@ import {
 } from '../move/index.js';
 import type { MoveArguments } from '../move/index.js';
 import { checkStorage, storageResult } from '../src/storage.js';
+import { releaseIdentity } from '../src/release.js';
 const UPGRADE_DEADLINE_MS = 30 * 60_000;
 /** `[]` is ordinary setup; `['upgrade', action?]` is the offline upgrade; `['origin', …]` see origin.ts. */
 export function setupAction(args: readonly string[]): UpgradeAction | undefined {
@@ -64,6 +65,10 @@ const blockedHints: Partial<Record<string, string>> = {
 function reportUpgradeBlocked(error: UpgradeBlockedError): void {
   process.stderr.write(`upgrade_blocked ${error.items.join(',')}\n`);
   for (const item of error.items) if (blockedHints[item]) process.stderr.write(blockedHints[item]);
+  if (error.items.includes('release_not_supported'))
+    process.stderr.write(
+      `Installed ${error.installed ?? 'an unrecorded release'}; this release (${releaseIdentity.release}) upgrades from ${releaseIdentity.floor} or later. Upgrade to ${releaseIdentity.floor} or later first.\n`,
+    );
 }
 function report(error: unknown): void {
   if (error instanceof UpgradeBlockedError) reportUpgradeBlocked(error);
