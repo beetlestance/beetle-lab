@@ -53,6 +53,5 @@ remaining three need status fields the backend does not report yet.
 
 ## Evidence still owed
 
-A drain test per admission path, including uploads and outstanding originals;
-fault-injected automatic rollback (each part restored, partial-restore refusal, refusal
+Fault-injected automatic rollback (each part restored, partial-restore refusal, refusal
 after activation).
