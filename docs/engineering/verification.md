@@ -18,7 +18,7 @@ and admission test files on the runner's own disk, with an `LD_PRELOAD` shim
 (`tools/slow-storage/slowfs.c`) adding 50 ms to every `fsync` and `fdatasync` under the
 scratch directory. Only vitest's per-test limit is raised there (60 s); the product's 5 s
 watchdogs are unchanged. The lane fails if the shim delayed fewer than 500 calls. `ci/checks`
-requires it, in the same way as `ci/visual`. At release, `storage-delay-amd64` repeats a fresh
+requires it, in the same way as `ci/visual`. At release, `storage-delay` (amd64 and arm64) repeats a fresh
 install, a run and an upgrade on a device-mapper `delay` volume
 ([disk qualification](../../tools/qualification/native-application/disk/CONTEXT.md)).
 

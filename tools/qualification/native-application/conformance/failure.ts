@@ -36,15 +36,15 @@ function partialMemory(input: unknown) {
 function resultsOf(input: unknown): Record<string, unknown> {
   return input && typeof input === 'object' && !Array.isArray(input) ? record(input) : {};
 }
-function sourceBound(row: Record<string, unknown>, revision: string) {
+function sourceBound(row: Record<string, unknown>, revision: string, architecture: string) {
   return (
     (row.sourceRevision ?? row.revision) === revision &&
-    row.architecture === 'amd64' &&
+    row.architecture === architecture &&
     (row.status === 'passed' || row.status === 'failed' || row.status === 'target-missed')
   );
 }
 /** Closed failure facts only; no raw exception, path, API body or claimed partial pass. */
-export function publicFailure(input: unknown, id: string, revision: string) {
+export function publicFailure(input: unknown, id: string, revision: string, architecture: 'amd64' | 'arm64') {
   const value = {
     id,
     status: 'failed',
@@ -59,7 +59,7 @@ export function publicFailure(input: unknown, id: string, revision: string) {
   };
   try {
     const row = record(input);
-    if (!sourceBound(row, revision)) return value;
+    if (!sourceBound(row, revision, architecture)) return value;
     const results = resultsOf(row.results);
     if (id === 'repeated-memory') value.memory = partialMemory(results.trials);
     if (/^(?:engine-|parallel-|long-stream$|repeated-memory$)/.test(id))

@@ -8,6 +8,7 @@ import { readLongReport } from '../soak/report.js';
 import { sourceCases } from './cases.js';
 import { publicCase } from './outcome.js';
 import { publicFailure } from './failure.js';
+import { qualificationArchitecture } from '../../resources/values.js';
 const [root, revision, kind, destination, extra] = process.argv.slice(2);
 assert(
   root &&
@@ -19,6 +20,7 @@ assert(
     !extra &&
     /^[a-f0-9]{40}$/.test(revision),
 );
+const architecture = qualificationArchitecture(process.arch, process.env.BEETLE_QUALIFICATION_ARCHITECTURE);
 const selected = sourceCases(kind);
 let imageIds: Record<string, string> | undefined;
 const cases: unknown[] = [];
@@ -30,14 +32,14 @@ for (const row of selected) {
     raw = await (['long-stream', 'rss', 'repeated-memory'].includes(kind)
       ? readLongReport(path)
       : readDeliveryJson(path));
-    const value = publicCase(raw, row.id, revision);
+    const value = publicCase(raw, row.id, revision, architecture);
     assert.equal(value.harnessNode, process.version);
     if (imageIds) assert.deepEqual(value.imageIds, imageIds);
     else imageIds = value.imageIds;
     cases.push(value);
   } catch {
     valid = false;
-    cases.push(publicFailure(raw, row.id, revision));
+    cases.push(publicFailure(raw, row.id, revision, architecture));
   }
 }
 const git = (args: string[]) =>
@@ -57,7 +59,7 @@ await writeFile(
       status,
       profile: kind,
       sourceRevision: revision,
-      architecture: 'amd64',
+      architecture,
       harnessRevision,
       harnessDirty,
       executionSucceeded,

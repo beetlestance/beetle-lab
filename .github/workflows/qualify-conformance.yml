@@ -1,8 +1,8 @@
-name: Read-only missing native conformance
+name: Read-only native source conformance
 on:
   workflow_call:
     inputs:
-      profile: {type: string, required: false, default: missing-amd64}
+      profile: {type: string, required: true}
       source_run_id: {type: string, required: true}
       source_revision: {type: string, required: true}
 permissions:
@@ -10,17 +10,21 @@ permissions:
   actions: read
 jobs:
   native:
-    name: qualification/source-native (amd64, ${{ matrix.kind }})
+    name: qualification/source-native (${{ matrix.arch }}, ${{ matrix.kind }})
     if: ${{ github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        kind: ${{ fromJSON(inputs.profile == 'repeated-memory-amd64' && '["repeated-memory"]' || inputs.profile == 'conformance-amd64' && '["conformance"]' || inputs.profile == 'rss-amd64' && '["rss"]' || inputs.profile == 'long-amd64' && '["long-stream"]' || '["conformance","long-stream"]') }}
+        kind: ['${{ inputs.profile }}']
+        arch: [amd64, arm64]
+        include:
+          - {arch: amd64, runner: ubuntu-24.04}
+          - {arch: arm64, runner: ubuntu-24.04-arm}
     env:
-      BEETLE_QUALIFICATION_ARCHITECTURE: amd64
+      BEETLE_QUALIFICATION_ARCHITECTURE: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -74,7 +78,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: native-amd64-${{ matrix.kind }}
+          name: native-${{ matrix.arch }}-${{ matrix.kind }}
           path: ${{ runner.temp }}/native-public.json
           if-no-files-found: error
           retention-days: 7

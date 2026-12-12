@@ -13,11 +13,24 @@ is a read-only archive of the rewrite's history. Nothing is dispatched by hand:
 3. When that run succeeds on its first attempt, `release.yml` (workflow `Release`,
    `workflow_run`) starts on `main`. `release/plan` rechecks the version at the
    exact revision, then the seven source profiles run against the run's images:
-   `short-control`, `conformance-amd64`, `long-amd64`, `repeated-memory-amd64`,
-   `telemetry-amd64`, `storage-stall-amd64` and `storage-delay-amd64`.
-4. When every profile passes, `delivery/qualified-candidates` runs. Its publish job
+   `short-control`, `conformance`, `long-stream`, `repeated-memory`, `telemetry`,
+   `storage-stall` and `storage-delay`. Each runs on amd64 (`ubuntu-24.04`) and arm64
+   (`ubuntu-24.04-arm`) in parallel, 14 jobs at once, and keeps one artifact per
+   architecture (for example `storage-stall-arm64`, `native-arm64-long-stream`).
+4. When every profile passes on both architectures, `delivery/qualified-candidates` runs. Its publish job
    waits for one approval in `beetle-release`; the rest of delivery follows from it. Afterwards the published-release
-   profiles `kernel-controls`, `active-recovery` and `cold-recovery` check it.
+   profiles `kernel-controls`, `active-recovery` and `cold-recovery` check it, each on
+   amd64 and arm64.
+
+Delivery requires the profiles through `needs: [plan, qualify]` in `release.yml`: a
+failed profile job on either architecture fails its `qualify` matrix entry, so delivery
+does not start. No delivery tool lists the profiles by name; `tools/delivery/trust.ts`
+checks the source CI run's gates and artifacts, and the approval policy checks only the
+`beetle-release` environment. The free plan runs 20 hosted jobs at once across the
+account, so the 14 qualification jobs fit; a pull request CI run (about 15 jobs) started
+alongside them makes the rest queue, so do not push pull requests while a release
+qualifies. The slowest profile, `long-stream`, takes about 33 minutes on either
+architecture.
 
 The release build repeats at the `main` revision because a squash merge creates a
 new commit: images and tags must name a revision that exists on `main`. A plain
