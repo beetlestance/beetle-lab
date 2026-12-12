@@ -24,5 +24,13 @@ release's docker-compose.yml): it installs that release, runs a suite, prepares 
 the candidate, checks the fenced release (old run readable, new run refused with
 `upgrade_pending`), activates in the app, runs again, then restarts so setup records the
 host activation. CI runs it on both architectures after smoke.ts.
-On CI failure failure-logs.ts prints each saved container state and log tail; inspect
-environment and mounts are never printed.
+Reads follow the app's busy-read rule (web/src/app/queries.ts): a GET refused with a
+retryable 503 storage_unavailable/capacity_unavailable (two large metadata reads at once, e.g.
+during a finished run's ingest) is read again for up to 5 s, the metadata watchdog bound;
+mutations are never repeated. A failing smoke, upgrade or source-active phase writes
+failure-evidence.json before teardown: phase, error, the last 64 public exchanges (time,
+method, redacted route, status, ApiError code; no headers, cookies, tokens or bodies),
+backend/agent health and readiness as served, docker stats and runner load, plus each
+container's inspect and timestamped log tail (upgrade.ts captures before the previous file's
+`down`, which shares the project). On CI failure failure-logs.ts prints them; inspect
+environment and mounts are never printed, and a passed root prints one line, not its logs.

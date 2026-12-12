@@ -373,12 +373,6 @@ jobs:
             "beetle-candidate-installer:$CANDIDATE_REVISION" \
             "beetle-candidate-engine:$CANDIDATE_REVISION" \
             "beetle-candidate-export:$CANDIDATE_REVISION"
-      - name: Show failed qualification container logs
-        if: ${{ failure() }}
-        run: |
-          for root in "$RUNNER_TEMP"/beetle-compose-evidence-*; do
-            if [ -d "$root" ]; then node --import tsx tools/qualification/native-application/compose/failure-logs.ts "$root"; fi
-          done
       - name: Retain native qualification outcome
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -457,6 +451,18 @@ jobs:
           writeFileSync(join(root, 'source-active-plan.json'), JSON.stringify({cwd: process.cwd(), checks}), {flag: 'wx', mode: 0o600});
           JS
           node --import tsx tools/check-runner/cli.ts "$RUNNER_TEMP/source-active-plan.json" "$RUNNER_TEMP/source-active-checks"
+      # After every qualification step: smoke, upgrade and source-active fixtures all save their
+      # failure record and container logs under beetle-compose-evidence-* before teardown.
+      - name: Show failed qualification evidence and container logs
+        if: ${{ failure() }}
+        run: |
+          for root in "$RUNNER_TEMP"/beetle-compose-evidence-*; do
+            if [ -d "$root" ]; then node --import tsx tools/qualification/native-application/compose/failure-logs.ts "$root"; fi
+          done
+          for mode in crashes cancel; do
+            log="$RUNNER_TEMP/source-active-checks/$mode.log"
+            if [ -f "$log" ]; then echo "::group::source-active $mode output"; tail -c 16384 "$log"; echo "::endgroup::"; fi
+          done
       - name: Independently clean native lifecycle fixtures
         if: ${{ always() }}
         timeout-minutes: 7

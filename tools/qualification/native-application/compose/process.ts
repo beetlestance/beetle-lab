@@ -42,7 +42,7 @@ export function composeProcesses(
   const composeWithin = (timeout: number, ...command: string[]) => bounded(timeout, command);
   const logs = (id: string) => {
     assert(/^[a-f0-9]{64}$/.test(id));
-    const result = spawnSync('docker', ['--context', context, 'logs', '--tail', '100', id], {
+    const result = spawnSync('docker', ['--context', context, 'logs', '--timestamps', '--tail', '400', id], {
       env: environment,
       encoding: 'utf8',
       timeout: 10000,
