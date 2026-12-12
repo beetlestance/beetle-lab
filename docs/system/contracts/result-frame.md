@@ -130,7 +130,7 @@ at `memory_limit`. Diagnostics always lists the Load generator facts.
 | `web/src/features/runs/result/phone.css` | `f760b964db68` |
 | `web/src/features/runs/result/ReportTabs.tsx` | `8ed9dc86f4c4` |
 | `web/src/features/runs/result/EndpointTable.tsx` | `992cc7cfab59` |
-| `web/src/features/runs/result/overview.css` | `5d868a563f67` |
+| `web/src/features/runs/result/overview.css` | `3412cd086c3d` |
 | `web/src/features/runs/result/PhoneSummary.tsx` | `68d10e26b948` |
 | `web/src/features/runs/result/RecordedCharts.tsx` | `5b673f28a315` |
 | `web/src/features/runs/result/charts.css` | `16f39f9e223b` |
