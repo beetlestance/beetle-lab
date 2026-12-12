@@ -40,8 +40,10 @@ host command; normal startup never re-pins. Default action is `prepare`.
   version (a compatible revision of the same schema `$id`; the Journal step approves it). Any
   other difference is `recovery_required`.
 - Order: durable receipt `backing_up` (old and new image pins and schema versions) in
-  `<home>/upgrade/receipt.json`; a cold copy of the whole root plus `bootstrap.sqlite`,
-  sealed by the SHA-256 of its manifest (path, kind, mode, size, SHA-256 per entry), then
+  `<home>/upgrade/receipt.json`; a cold copy of the whole root plus `bootstrap.sqlite`
+  (copied as evidence, never restored: after installation nothing writes it, since setup's gate
+  only holds its lock and commits no change, and the candidate and services mount only `data/`
+  subpaths of the volume), sealed by the SHA-256 of its manifest (path, kind, mode, size, SHA-256 per entry), then
   `applying`; one atomic selector rename that sets the new pins as a generation together with
   `upgradeFence` (and `imageNames` when the inspected image references differ from the recorded
   ones, [decision 040](../../decisions/040-image-references-outside-identity.md)); Journal profile approval; metadata migration; health check;
@@ -71,7 +73,7 @@ host command; normal startup never re-pins. Default action is `prepare`.
   `recovery_required`; roll back instead. When the app had already activated, the receipt
   records `recovery_required` (step `activation`, `images_moved`), retried with `activate`.
 - `rollback` is allowed only before activation and records cause `administrator` (an interrupted
-  rollback resumed keeps its cause). It verifies the seal and installation
+  rollback resumed keeps its cause; the failure a rollback recovers from moves to `history`). It verifies the seal and installation
   identity, requires stopped containers and both leases, rebuilds the root from the backup
   beside it, compares the result with the manifest and swaps it in with two renames recorded
   under `rolling_back`; a rerun completes an interrupted swap. The old pins remain, so normal
@@ -81,9 +83,16 @@ host command; normal startup never re-pins. Default action is `prepare`.
   was and records `recovery_required` (step `rollback`).
 - **Recovery.** `recovery_required` keeps the failed step and cause; `prepare` refuses it.
   Recovery is fix forward: the operator fixes the cause and reruns the step (`rollback` for
-  `health` and `rollback`, `activate` for `activation`). Setup cannot choose which images
-  Compose runs, so after any rollback the operator restores the previous compose file or
-  images.
+  `health` and `rollback`, `activate` for `activation`).
+- **Previous release.** A rollback restores the previous pins, not a running stack, and setup
+  does not start the previous release itself: the installation pins only the agent and engine
+  image IDs (`from.pins` in the receipt), never the backend or frontend; a release file names
+  images by digest, which cannot be retagged, and retagging a source install's new tags would
+  run the old images under the new file; containers started outside Compose would contend with
+  its names and lifecycle (`compose/previous.ts`). Every `rolled_back` result, `status`
+  included, carries `restore`: `docker compose -f docker-compose.previous.yml up -d --no-build`,
+  the previous release's own file that the upgrade guide keeps, whose images the restored pins
+  select. Ordinary setup refused with `upgrade_required` after a rollback prints that command.
 - `GET /api/v2/installation/upgrade` (`getUpgradeStatus`, read-only) reports the running
   release (a valid `BEETLE_RELEASE`, else the backend package version bundled at build time) and metadata schema, the phase (`open`, `draining`, `fenced` or
   `activated`, with the operation UUID when not open), the rule `next_release_only`, unfinished runs, exports, uploads and removals,
@@ -121,8 +130,12 @@ host command; normal startup never re-pins. Default action is `prepare`.
   parse against the API schema, 4 KiB, atomic replace) with the services stopped: at
   `awaiting_activation` (from and to release, backup path, health), at `activated`, and after a
   rollback, written into the restored root (`rolled_back`, `cause` such as `administrator`); a
-  step with no way back writes `recovery_required` with `failedStep` and `cause`. The backend
-  reads it once at startup; an invalid record stops startup, like an invalid upgrade control.
+  step with no way back writes `recovery_required` with `failedStep` and `cause`. `history`
+  keeps the failures a later outcome replaced (a failed check that started the rollback, then each
+  `recovery_required`), oldest first, at most four (the first and the latest three), in the
+  receipt and the record. Version 1 records without it stay valid. The rollback writes the record
+  into the root the previous release serves, so any later field must stay readable by it. The
+  backend reads it once at startup; an invalid record stops startup, like an invalid upgrade control.
 - Ordinary `setup` starts a fenced stack only when the receipt is `awaiting_activation`;
   otherwise it stops with `upgrade_blocked upgrade_incomplete` and asks for `setup upgrade`
   again.
@@ -138,11 +151,15 @@ administrator discards it, deleting a published input stays refused without writ
 `app/test/bootstrap/upgrade-host-record.test.ts`, `tools/install/test/upgrade-host-record.test.ts`,
 `tools/install/test/upgrade-release.test.ts`, `tools/install/test/upgrade-health.test.ts`,
 `tools/install/test/upgrade-candidate.test.ts`, `tools/install/test/upgrade-rollback-evidence.test.ts` (every
-part restored, a mismatched copy or seal refused with the root untouched, refusal after activation), `web/src/features/upgrade/upgrade.test.tsx`,
+part restored, a mismatched copy or seal refused with the root untouched, refusal after activation, the
+history kept), `tools/install/test/upgrade-bootstrap-gate.test.ts` (`bootstrap.sqlite` unchanged byte for
+byte under the real gate across prepare, the check and rollback), `tools/install/test/compose-upgrade-previous.test.ts`,
+`web/src/features/upgrade/upgrade.test.tsx`,
 `app/test/application/installation-status.test.ts`,
 `app/test/storage/upgrade-schema029.test.ts`, `app/test/storage/upgrade-carried-inputs.test.ts`.
 Every CI container run upgrades the latest published release to the candidate images end to end,
-with a run before and after, the health check passed and activation in the app
+with a run before and after, a prepare rolled back and the previous release started again with
+`restore` (same installation, its run readable), the health check passed and activation in the app
 (`tools/qualification/native-application/compose/upgrade.ts`).
 
 ## Related
@@ -154,7 +171,7 @@ with a run before and after, the health check passed and activation in the app
 
 | Code | Reviewed |
 | --- | --- |
-| `tools/install/upgrade/` | `b1562df66d72` |
+| `tools/install/upgrade/` | `e37c6199cff9` |
 | `tools/install/src/selection.ts` | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts` | `7fedb6bfada3` |
 | `app/src/bootstrap/upgrade-gate.ts` | `81b54018fc49` |

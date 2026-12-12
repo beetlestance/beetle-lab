@@ -75,7 +75,8 @@ never normalised or scrubbed, because rollback must restore the installation byt
   failed seal is `backup_invalid`) and swaps it in. A failed health check runs the same rollback. An interrupted
   swap is completed from the recorded `rolling_back` state. After the swap the host writes
   its record (`backend/upgrade-host.json`, [upgrade](upgrade.md#command)) into the restored
-  root; nothing else differs from the backup.
+  root; nothing else differs from the backup. The bootstrap gate is not restored: after
+  installation nothing writes it, so it still equals its copy.
 - The backup is private (0700/0600) and contains the agent credential. It stays under
   `<home>/upgrade/<operation>/` until the operator removes it.
 

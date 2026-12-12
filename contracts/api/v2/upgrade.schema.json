@@ -54,7 +54,7 @@
     },
     "UpgradeHostRecord": {
       "type": "object",
-      "description": "The host tool's record of the last upgrade operation, read from the data directory. awaiting_activation: prepared and health-checked. activated: activated on the host. rolled_back: the sealed backup was restored and cause says why (administrator, or the health check that failed). recovery_required: a step failed with no way back; failedStep and cause name it, and recovery is fix forward on the host. backupPath is the sealed backup as the setup container sees it.",
+      "description": "The host tool's record of the last upgrade operation, read from the data directory. awaiting_activation: prepared and health-checked. activated: activated on the host. rolled_back: the sealed backup was restored and cause says why (administrator, or the health check that failed). recovery_required: a step failed with no way back; failedStep and cause name it, and recovery is fix forward on the host. history keeps the earlier failures of the same operation that a later outcome replaced, oldest first, so a rollback run to recover still shows what went wrong; records written before it existed omit it. backupPath is the sealed backup as the setup container sees it.",
       "properties": {
         "operationId": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" },
         "state": { "enum": ["awaiting_activation", "activated", "rolled_back", "recovery_required"] },
@@ -84,9 +84,37 @@
           ]
         },
         "failedStep": { "anyOf": [{ "enum": ["health", "rollback", "activation"] }, { "type": "null" }] },
+        "history": {
+          "type": "array",
+          "maxItems": 4,
+          "items": { "$ref": "https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeHostFailure" }
+        },
         "recordedAt": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunTimestamp" }
       },
       "required": ["operationId", "state", "from", "to", "backupPath", "health", "cause", "failedStep", "recordedAt"],
+      "additionalProperties": false
+    },
+    "UpgradeHostFailure": {
+      "type": "object",
+      "description": "An earlier failure of the same operation that a later outcome replaced. rolling_back: the health check failed with cause and the rollback began. recovery_required: failedStep failed with cause and had no way back.",
+      "properties": {
+        "state": { "enum": ["rolling_back", "recovery_required"] },
+        "cause": {
+          "enum": [
+            "candidate_start_failed",
+            "backend_not_ready",
+            "capabilities_unavailable",
+            "protocol_mismatch",
+            "authority_mismatch",
+            "candidate_stop_failed",
+            "backup_invalid",
+            "restore_mismatch",
+            "images_moved"
+          ]
+        },
+        "failedStep": { "anyOf": [{ "enum": ["health", "rollback", "activation"] }, { "type": "null" }] }
+      },
+      "required": ["state", "cause", "failedStep"],
       "additionalProperties": false
     },
     "UpgradeDrainRequest": {

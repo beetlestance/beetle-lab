@@ -115,5 +115,45 @@ it('records an activation that fails after the app activated, refuses rollback, 
     state: 'activated',
     cause: null,
     failedStep: null,
+    history: [{ state: 'recovery_required', cause: 'images_moved', failedStep: 'activation' }],
+  });
+});
+
+it('keeps the health failure and the failed restore when the administrator rolls back to recover', async () => {
+  const e = await setup();
+  const before = await snapshot(e.root);
+  e.movePins();
+  let tampered: { path: string; original: Buffer } | undefined;
+  // The backup is sealed before the check; corrupt it while the candidate runs.
+  e.candidate.start = async () => {
+    const directory = join(e.outside, 'upgrade');
+    const operation = (await readdir(directory)).find((name) => name !== 'receipt.json')!;
+    const path = await backupFile(e, operation);
+    tampered = { path, original: await readFile(path) };
+    await writeFile(path, 'tampered', { mode: 0o600 });
+  };
+  e.candidate.round = (base) => ({ ...base, capabilities: { status: 503, body: null } });
+  expect(await code(e.run('prepare'))).toBe('recovery_required');
+  const failedCheck = { state: 'rolling_back', cause: 'capabilities_unavailable', failedStep: null };
+  expect(await e.run('status')).toMatchObject({
+    status: 'recovery_required',
+    failedStep: 'rollback',
+    cause: 'restore_mismatch',
+    history: [failedCheck],
+  });
+  expect(await readUpgradeHostRecord(e.installed.paths.backendData)).toMatchObject({
+    state: 'recovery_required',
+    cause: 'restore_mismatch',
+    history: [failedCheck],
+  });
+  await writeFile(tampered!.path, tampered!.original, { mode: 0o600 });
+  const history = [failedCheck, { state: 'recovery_required', cause: 'restore_mismatch', failedStep: 'rollback' }];
+  expect(await e.run('rollback')).toMatchObject({ status: 'rolled_back', cause: 'administrator', history });
+  expect(await snapshot(e.root)).toEqual(before);
+  expect(await readUpgradeHostRecord(e.installed.paths.backendData)).toMatchObject({
+    state: 'rolled_back',
+    cause: 'administrator',
+    health: { result: 'failed', capabilities: 'failed' },
+    history,
   });
 });

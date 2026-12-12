@@ -9,7 +9,7 @@ import { readManifest, restoreInto } from './backup.js';
 import { stat, syncDirectory, upgradeNative } from './files.js';
 import type { Operation } from './files.js';
 import { acquireLeases, dockerBlockers } from './quiescence.js';
-import { operationDirectory, writeUpgradeReceipt } from './receipt.js';
+import { operationDirectory, superseded, writeUpgradeReceipt } from './receipt.js';
 import type { FailedStep, UpgradeCause, UpgradeReceipt } from './receipt.js';
 import { activatedInApp } from './app-control.js';
 import { writeHostRecord } from './host-record.js';
@@ -115,6 +115,7 @@ export async function recordRecovery(
 ): Promise<UpgradeReceipt> {
   const receipt = await writeUpgradeReceipt(session.directory, {
     ...settled(existing, 'recovery_required'),
+    ...withHistory(superseded(existing, { cause, failedStep })),
     failedStep,
     cause,
   });
@@ -127,6 +128,8 @@ export async function recordRecovery(
     });
   return receipt;
 }
+/** Older receipts have no history; an empty one is not written. */
+export const withHistory = (history: UpgradeReceipt['history']) => (history?.length ? { history } : {});
 /** After activation, on the host or in the app, the new release has taken new work. */
 async function refuseActivated(session: RollbackSession, existing: UpgradeReceipt): Promise<void> {
   if (existing.phase === 'activated' || existing.failedStep === 'activation')
@@ -136,7 +139,8 @@ async function refuseActivated(session: RollbackSession, existing: UpgradeReceip
 }
 /**
  * A resumed rollback keeps the cause that started it; one run to recover from
- * `recovery_required` is the administrator's.
+ * `recovery_required` is the administrator's, and the failure it recovers from moves to the
+ * history.
  */
 function causeOf(existing: UpgradeReceipt, requested: UpgradeCause): UpgradeCause {
   return existing.phase === 'rolling_back' ? (existing.cause ?? requested) : requested;
@@ -156,8 +160,10 @@ export async function rollbackOperation(
 ): Promise<UpgradeReceipt> {
   if (existing.phase === 'rolled_back') return existing;
   await refuseActivated(session, existing);
-  const marked = { ...existing, cause: causeOf(existing, requested) };
-  const { cause } = marked;
+  const cause = causeOf(existing, requested);
+  const { history: _history, ...rest } = existing;
+  void _history;
+  const marked = { ...rest, ...withHistory(superseded(existing, { cause })), cause };
   try {
     // Before the backup is sealed nothing in the installation has changed.
     if (existing.phase !== 'backing_up') await restore(session, marked);

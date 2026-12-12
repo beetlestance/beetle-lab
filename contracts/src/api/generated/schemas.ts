@@ -282,6 +282,7 @@ export const apiMessageSchemas = freezeSchema({
   UpgradeBackup: { $ref: 'https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeBackup' },
   UpgradeHealth: { $ref: 'https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeHealth' },
   UpgradeHostRecord: { $ref: 'https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeHostRecord' },
+  UpgradeHostFailure: { $ref: 'https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeHostFailure' },
   UpgradeDrainRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeDrainRequest' },
   UpgradeActivationRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeActivationRequest' },
   UpgradeStatus: { $ref: 'https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeStatus' },

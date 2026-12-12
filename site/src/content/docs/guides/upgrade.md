@@ -74,7 +74,8 @@ docker compose run --rm setup upgrade activate
 docker compose up -d
 ```
 
-A source install skips `mv` and `curl`. Carry your own edits into the new file before
+A source install keeps its file with `cp docker-compose.yml docker-compose.previous.yml`
+instead of `mv` and `curl`. Carry your own edits into the new file before
 `prepare`, and fetch that release's [maintenance files](/guides/backup-and-restore/).
 Each `setup upgrade` command prints one JSON line and exits 0 on success, for example
 `{"operationId":"…","status":"awaiting_activation",…}`; on failure it prints the code on
@@ -103,7 +104,7 @@ steps, recording each one before moving on:
 A failed check prints `upgrade_blocked health_check,<cause>` (such as `capabilities_unavailable`)
 and one `upgrade_health_failed` line, then rolls back on its own (below; status `rolled_back`).
 
-Running prepare again when it is already awaiting activation changes nothing. If the images did not move, it reports `unchanged`.
+Prepare again when awaiting activation changes nothing; with images unmoved it reports `unchanged`.
 
 ## Check the new version
 
@@ -136,24 +137,22 @@ activate: every build gives the images new IDs, and activate then refuses with
 
 ## Roll back
 
-Before activation only, `docker compose run --rm setup upgrade rollback` puts the
-installation back exactly as it was. With the services stopped, it verifies the
-backup's seal and the installation's identity, rebuilds the installation beside
-the current one, compares it entry by entry with the manifest, then swaps it in.
-After activation, rollback is refused with `upgrade_blocked activated`.
+Before activation only, `docker compose run --rm setup upgrade rollback` puts the installation
+back exactly as it was: with the services stopped, it verifies the backup's seal and the
+installation's identity, rebuilds the installation beside it, compares it entry by entry with
+the manifest and swaps it in. After activation it is refused with `upgrade_blocked activated`.
 
-Rollback restores the data and the old image pins, not the old images; startup
-reports `upgrade_required` until the pinned images are back. For a release install,
-`mv docker-compose.previous.yml docker-compose.yml` and `docker compose up -d`: its
-digests select exactly the old images, pulled again if Docker removed them.
+Rollback restores the data and the old image pins, but the directory holds the new release's
+file, so plain startup refuses with `upgrade_required`. Setup cannot start the previous release
+itself (it records only the agent and engine images); run `restore` from the result or `status`:
 
-For a source install, note the image IDs under `from` in
-`docker compose run --rm setup upgrade status`, check each with
-`docker image inspect <id>`, point each tag of the old checkout back at its ID
-(`docker tag <agent id> beetle-lab-agent:<old version>`, likewise `beetle-lab-k6` and
-`beetle-lab-k6-export`; before 2.1.0 the tag was `rewrite`), then `docker compose up -d`
-with no `--build`. A rebuild gives new IDs that do not satisfy the pins; if an old
-image is gone, prepare the upgrade again with the new images.
+```sh
+docker compose -f docker-compose.previous.yml up -d --no-build
+```
+
+A release file's digests select exactly the old images, pulled again if Docker removed them;
+a source install's old tags still name them unless you rebuilt the same version. If setup
+still reports `upgrade_required`, the old images are gone: prepare the upgrade again.
 
 ## Interrupted or refused
 
@@ -162,12 +161,13 @@ Run the same command again. Every step is recorded and safe to repeat:
 - `upgrade_blocked images_moved`: images rebuilt mid-upgrade. Roll back, prepare again.
 - `recovery_required`: status names `failedStep` and `cause`. Fix the cause (stop a leftover
   check container, restore the backup), then rerun that step: `rollback`, or `activate`.
+  `history` keeps each earlier failure, so the rollback that recovers still shows it.
 - `upgrade_blocked origin_change`: an
   [address change](/guides/private-network/#change-the-address-of-an-existing-installation)
   is unfinished. Finish it with the same operation ID, then prepare.
 
-`upgrade_blocked upgrade_incomplete` at startup: prepare has not finished; run it again.
-`setup upgrade status` prints the phase and steps; `"status":"none"`: no upgrade is open.
+`upgrade_blocked upgrade_incomplete` at startup: run prepare again. `setup upgrade status`
+prints the phase and steps; `"status":"none"`: no upgrade is open.
 
 ## Where backups live
 

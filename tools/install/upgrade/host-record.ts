@@ -10,7 +10,7 @@ import { writePrivate } from './files.js';
 import { operationDirectory } from './receipt.js';
 import type { UpgradeReceipt } from './receipt.js';
 
-type Recorded = Pick<UpgradeReceipt, 'operationId' | 'from' | 'to'>;
+type Recorded = Pick<UpgradeReceipt, 'operationId' | 'from' | 'to' | 'history'>;
 export interface HostOutcome {
   readonly state: UpgradeHostRecord['state'];
   readonly health?: UpgradeHostRecord['health'];
@@ -39,6 +39,7 @@ export async function writeHostRecord(
     health: outcome.health ?? null,
     cause: outcome.cause ?? null,
     failedStep: outcome.failedStep ?? null,
+    history: [...(receipt.history ?? [])],
     recordedAt: new Date().toISOString(),
   };
   await writePrivate(join(paths(root).backendData, UPGRADE_HOST_RECORD_FILE), encodeUpgradeHostRecord(record));
