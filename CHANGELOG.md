@@ -2,6 +2,19 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### Upgrading after a source install no longer needs the old image tags
+
+An installation set up from locally built images (for example
+`beetle-lab-agent:rewrite`) and later upgraded under the same names could refuse
+`setup upgrade` and `setup upgrade status` with `recovery_required` once it moved
+to a release file's image names, because Docker had pruned the images it was first
+set up with. Setup now also finds the original names on the images the installation
+runs now, and the upgrade records them, so later runs need neither the old tags nor
+`BEETLE_*_IMAGE` overrides naming them. See
+[Image names](https://www.beetlestance.com/lab/docs/reference/troubleshooting/#image-names).
+
 ## 2.1.0 — 2026-12-12
 
 ### Safer in-place upgrades
