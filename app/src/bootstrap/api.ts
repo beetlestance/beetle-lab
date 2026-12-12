@@ -164,8 +164,8 @@ class ApplicationOwner {
       });
       registerRuntimePoolRoutes(this.server, store, () => this.agentRuntime?.runtimePool ?? null, publicAuthorize);
       const inputs = readInputs(this.historicalInputs, this.inputRuntime);
-      if (inputs)
-        this.inputHttp = registerInputRoutes(this.server, { inputs, newId: randomUUID, authorize: publicAuthorize });
+      const inputRoutes = { newId: randomUUID, authorize: publicAuthorize, gate };
+      if (inputs) this.inputHttp = registerInputRoutes(this.server, { inputs, ...inputRoutes });
       this.server.addHook('onClose', async () => {
         this.closeSession();
         const readers = await Promise.allSettled([

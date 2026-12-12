@@ -4,7 +4,7 @@ import { apiOperations, INPUT_CHUNK_ROUTE } from '@beetle/contracts/api';
 import type { FastifyInstance } from 'fastify';
 import type * as ApiErrors from '../../src/adapters/inbound/http/api-errors.js';
 import { apiRoutePath } from '../../src/adapters/inbound/http/api-route.js';
-import { upgradeFenceExchanges } from '../../src/bootstrap/upgrade-fence.js';
+import { upgradeDrainExchanges, upgradeFenceExchanges } from '../../src/bootstrap/upgrade-fence.js';
 import { drainFixture, persisted, session, workspace } from './upgrade-drain-fixture.js';
 import type { Opened, Session } from './upgrade-drain-fixture.js';
 
@@ -28,7 +28,8 @@ vi.mock('../../src/adapters/inbound/http/api-errors.js', async (load) => {
  * Every admission path that is not a read, and what an upgrade drain or fence does to it.
  * A new mutating route fails the first test until it is classified here. `admitted` paths
  * are the contract's exceptions: browser-session exchange, run/export cancellation,
- * comparison, previews and the upgrade controls themselves.
+ * comparison, previews and the upgrade controls themselves. `drain` paths pass the gate under an
+ * app drain only, where the handler narrows them (discarding a staging upload: upgrade-drain-work).
  */
 const admission = {
   createOrganization: 'refused',
@@ -54,7 +55,7 @@ const admission = {
   createInput: 'refused',
   appendInputChunk: 'refused',
   sealInput: 'refused',
-  deleteInput: 'refused',
+  deleteInput: 'drain',
   patchInput: 'refused',
   createRun: 'refused',
   cancelRun: 'admitted',
@@ -109,12 +110,15 @@ async function checkClosed(
   api: Session,
   ids: Record<string, string>,
   open: Map<string, { status: number; code: unknown }>,
+  phase: 'draining' | 'fenced',
 ) {
   const routes = mutatingRoutes();
   const before = await persisted(opened);
   const closed = await replies(api, routes, ids);
   for (const [name, reply] of closed) {
-    if (admission[name as Path] === 'refused') expect(reply, name).toEqual({ status: 503, code: 'upgrade_pending' });
+    const kind = admission[name as Path];
+    if (kind === 'refused' || (kind === 'drain' && phase === 'fenced'))
+      expect(reply, name).toEqual({ status: 503, code: 'upgrade_pending' });
     else expect(reply, name).toEqual(open.get(name));
   }
   // Nothing the backend owns on disk changed: no row, no staged byte, no control write.
@@ -129,6 +133,8 @@ it('classifies every registered mutating route, and admits exactly the contract 
   expect([...routes.keys()].sort()).toEqual(Object.keys(admission).sort());
   const admitted = Object.entries(admission).filter(([, kind]) => kind === 'admitted');
   expect(new Set(admitted.map(([name]) => routes.get(name)))).toEqual(upgradeFenceExchanges);
+  const drained = Object.entries(admission).filter(([, kind]) => kind === 'drain');
+  expect(new Set(drained.map(([name]) => routes.get(name)))).toEqual(upgradeDrainExchanges);
   await fixture.close(opened.app);
 });
 
@@ -143,7 +149,7 @@ it('refuses every other admission path before body parsing and without writes, u
 
   await api.json('POST', '/api/v2/installation/upgrade/drain', { scope: { kind: 'installation' } }, 200);
   expect((await api.upgrade()).phase).toBe('draining');
-  await checkClosed(opened, api, params, open);
+  await checkClosed(opened, api, params, open, 'draining');
   const ready = await opened.app.server.inject({ method: 'GET', url: '/health/ready' });
   expect([ready.statusCode, ready.json()]).toMatchObject([503, { reason: 'upgrade_pending' }]);
   await api.json('DELETE', '/api/v2/installation/upgrade/drain', { scope: { kind: 'installation' } }, 200);
@@ -154,7 +160,7 @@ it('refuses every other admission path before body parsing and without writes, u
   const fenced = await fixture.open({ fence, from: opened });
   const host = await session(fenced.app);
   expect(await host.upgrade()).toMatchObject({ phase: 'fenced', operationId: fence });
-  await checkClosed(fenced, host, params, open);
+  await checkClosed(fenced, host, params, open, 'fenced');
   await host.json(
     'POST',
     '/api/v2/installation/upgrade/activation',
