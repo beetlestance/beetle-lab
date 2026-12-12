@@ -13,6 +13,7 @@ targeting BEETLE_ORIGIN; its records live in the home's `origin/`. The home is t
 volume's root (decision 037): `move-data --operation-id <uuid>` runs ../move/ from the
 read-only BEETLE_COMPOSE_HOST_HOME view; a fresh home beside host data, or an unsettled
 move, is `move_required`. `maintenance/` is free for backup and history work.
+Ordinary setup and `check-storage` run the warn-only storage probe (../src/storage.ts) there.
 An existing root's request keeps its baseline settings and policy before the gate
 opens (../src/installed-request.ts, decision 031); changed recorded bindings print
 `binding_changed` with fixed names and a fixed hint. options.ts admits a non-loopback
