@@ -24,18 +24,13 @@ release's docker-compose.yml): it installs that release, runs a suite, prepares 
 the candidate, checks the fenced release (old run readable, new run refused with
 `upgrade_pending`), activates in the app, runs again, then restarts so setup records the
 host activation. CI runs it on both architectures after smoke.ts.
-The automatic session's client follows the public read contract the app follows
-(web/src/app/queries.ts): the backend admits two large metadata reads at once and refuses a
-third at once with a retryable 503 `storage_unavailable` while, for example, a finished run's
-events and outputs are being ingested. A GET meeting that refusal (or a retryable
-`capacity_unavailable`) is read again for up to 5 s, the metadata progress watchdog's bound;
-mutations are never repeated and every other refusal fails at once.
-A failing phase of smoke.ts, upgrade.ts or the source-active lifecycle writes
-failure-evidence.json in its evidence root before any teardown: the phase and error, the last
-64 public exchanges (time, method, route with identifiers replaced, status, closed ApiError
-code; never headers, cookies, tokens or bodies), backend and agent /healthz and backend
-/health/ready as served at that moment, docker stats and the runner load. Container inspect and
-a timestamped log tail are saved next to it, also before teardown: upgrade.ts captures them before
-the previous release's `down`, which shares the project. On CI failure failure-logs.ts prints
-that record and each saved container state and log tail; inspect environment and mounts are
-never printed, and a root whose evidence records a pass prints one line instead of its logs.
+Reads follow the app's busy-read rule (web/src/app/queries.ts): a GET refused with a
+retryable 503 storage_unavailable/capacity_unavailable (two large metadata reads at once, e.g.
+during a finished run's ingest) is read again for up to 5 s, the metadata watchdog bound;
+mutations are never repeated. A failing smoke, upgrade or source-active phase writes
+failure-evidence.json before teardown: phase, error, the last 64 public exchanges (time,
+method, redacted route, status, ApiError code; no headers, cookies, tokens or bodies),
+backend/agent health and readiness as served, docker stats and runner load, plus each
+container's inspect and timestamped log tail (upgrade.ts captures before the previous file's
+`down`, which shares the project). On CI failure failure-logs.ts prints them; inspect
+environment and mounts are never printed, and a passed root prints one line, not its logs.
