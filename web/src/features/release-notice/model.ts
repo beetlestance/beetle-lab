@@ -7,6 +7,8 @@ export const latestReleaseUrl = 'https://api.github.com/repos/beetlestance/beetl
 export const releaseNotesUrl = (version: string) =>
   `https://github.com/beetlestance/beetle-lab/releases/tag/v${version}`;
 export const whatsNewPath = '/docs/reference/release-notes/';
+/** Dispatched on window after each recorded check, so an open Upgrade screen shows it. */
+export const CHECKED_EVENT = 'beetle:release-checked';
 export const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const TIMEOUT_MS = 10_000;
 const MAX_BYTES = 512 * 1024;
@@ -84,12 +86,21 @@ export const dismissedUpdate = () => store.get(keys.dismissed);
 export const dismissUpdate = (version: string) => store.set(keys.dismissed, version);
 export const dismissWhatsNew = () => store.set(keys.whatsNew, null);
 
-type Latest = { checkedAt: number; version: string | null };
-export function cachedLatest(): Latest | null {
+/**
+ * The last finished check: when it ran, the newest release known (kept from an earlier
+ * success when this one failed), whether it failed, and when a check last succeeded.
+ */
+export type LatestCheck = { checkedAt: number; version: string | null; failed: boolean; succeededAt: number | null };
+const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+export function cachedLatest(): LatestCheck | null {
   try {
-    const value = JSON.parse(store.get(keys.latest) ?? 'null') as Partial<Latest> | null;
-    if (!value || typeof value.checkedAt !== 'number' || !Number.isFinite(value.checkedAt)) return null;
-    return { checkedAt: value.checkedAt, version: isRelease(value.version) ? value.version! : null };
+    const value = JSON.parse(store.get(keys.latest) ?? 'null') as Partial<LatestCheck> | null;
+    if (!value || !finite(value.checkedAt)) return null;
+    const version = isRelease(value.version) ? value.version! : null;
+    // Records written before `failed` existed only lacked a version when the check failed.
+    const failed = typeof value.failed === 'boolean' ? value.failed : version === null;
+    const succeededAt = failed ? (finite(value.succeededAt) ? value.succeededAt : null) : value.checkedAt;
+    return { checkedAt: value.checkedAt, version, failed, succeededAt };
   } catch {
     return null;
   }
@@ -133,28 +144,70 @@ async function boundedText(response: Response): Promise<string | null> {
   return new TextDecoder().decode(bytes);
 }
 
-/** The latest published release version from GitHub, or null on any failure. Sends no identifiers. */
-export async function fetchLatest(fetcher: typeof fetch, signal: AbortSignal): Promise<string | null> {
+type Lookup = { kind: 'release'; version: string } | { kind: 'missing' } | { kind: 'failed' };
+
+/** A release reply's `vX.Y.Z` tag; drafts and prereleases are not releases. */
+function releaseOf(reply: unknown): Lookup {
+  const release = reply as { tag_name?: unknown; draft?: unknown; prerelease?: unknown } | null;
+  if (!release || typeof release !== 'object') return { kind: 'failed' };
+  if (release.draft === true || release.prerelease === true) return { kind: 'missing' };
+  const tag = typeof release.tag_name === 'string' ? /^v(\d+\.\d+\.\d+)$/u.exec(release.tag_name) : null;
+  return tag && isRelease(tag[1]) ? { kind: 'release', version: tag[1]! } : { kind: 'failed' };
+}
+
+/** One bounded GET of the latest GitHub release: a published `vX.Y.Z` release, none (404, draft, prerelease), or a failure. */
+async function lookupRelease(fetcher: typeof fetch, url: string, signal: AbortSignal): Promise<Lookup> {
   try {
-    const response = await fetcher(latestReleaseUrl, {
+    const response = await fetcher(url, {
       headers: { Accept: 'application/vnd.github+json' },
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       cache: 'no-store',
       signal,
     });
-    if (!response.ok) return null;
-    const text = await boundedText(response);
-    const release = JSON.parse(text ?? 'null') as { tag_name?: unknown; draft?: unknown; prerelease?: unknown };
-    if (!release || release.draft === true || release.prerelease === true) return null;
-    const tag = typeof release.tag_name === 'string' ? /^v(\d+\.\d+\.\d+)$/u.exec(release.tag_name) : null;
-    return tag && isRelease(tag[1]) ? tag[1]! : null;
+    if (response.status === 404) return { kind: 'missing' };
+    if (!response.ok) return { kind: 'failed' };
+    return releaseOf(JSON.parse((await boundedText(response)) ?? 'null'));
   } catch {
-    return null;
+    return { kind: 'failed' };
   }
 }
 
-const fresh = (cached: Latest | null, now: number): boolean =>
+/** Runs `work` with the 10 s bound and the caller's signal; null when either stops it. */
+async function bounded<T>(signal: AbortSignal, work: (signal: AbortSignal) => Promise<T>): Promise<T | null> {
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), TIMEOUT_MS);
+  const stop = () => timeout.abort();
+  signal.addEventListener('abort', stop, { once: true });
+  try {
+    const result = await work(timeout.signal);
+    return signal.aborted ? null : result;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', stop);
+  }
+}
+
+/** The latest published release version from GitHub, or null on any failure. Sends no identifiers. */
+export async function fetchLatest(fetcher: typeof fetch, signal: AbortSignal): Promise<string | null> {
+  const found = await lookupRelease(fetcher, latestReleaseUrl, signal);
+  return found.kind === 'release' ? found.version : null;
+}
+
+/** One request for the latest release, recorded (failure included) unless the caller abandoned it. */
+async function attempt(fetcher: typeof fetch, signal: AbortSignal, now: number): Promise<LatestCheck | null> {
+  const cached = cachedLatest();
+  const version = await bounded(signal, (bound) => fetchLatest(fetcher, bound));
+  if (signal.aborted) return null;
+  const record: LatestCheck = version
+    ? { checkedAt: now, version, failed: false, succeededAt: now }
+    : { checkedAt: now, version: cached?.version ?? null, failed: true, succeededAt: cached?.succeededAt ?? null };
+  store.set(keys.latest, JSON.stringify(record));
+  window.dispatchEvent(new Event(CHECKED_EVENT));
+  return record;
+}
+
+const fresh = (cached: LatestCheck | null, now: number): boolean =>
   !!cached && now >= cached.checkedAt && now - cached.checkedAt < CHECK_INTERVAL_MS;
 
 /**
@@ -171,17 +224,11 @@ export async function latestRelease(
   const cached = cachedLatest();
   if (fresh(cached, now)) return cached!.version;
   if (!store.set(keys.latest, store.get(keys.latest) ?? '{}')) return null;
-  const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), TIMEOUT_MS);
-  const stop = () => timeout.abort();
-  signal.addEventListener('abort', stop, { once: true });
-  try {
-    const version = (await fetchLatest(fetcher, timeout.signal)) ?? cached?.version ?? null;
-    if (signal.aborted) return null;
-    store.set(keys.latest, JSON.stringify({ checkedAt: now, version }));
-    return version;
-  } finally {
-    clearTimeout(timer);
-    signal.removeEventListener('abort', stop);
-  }
+  return (await attempt(fetcher, signal, now))?.version ?? null;
 }
+
+/**
+ * An explicit check (Check for upgrade): one request now, whatever the daily limit or the
+ * Check for updates setting says, recorded like the daily one. Null when abandoned.
+ */
+export const checkNow = (fetcher: typeof fetch, signal: AbortSignal, now = Date.now()) => attempt(fetcher, signal, now);

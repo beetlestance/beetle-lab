@@ -3,9 +3,13 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ReleaseNotice, UpdateCheckSetting } from './index.js';
+import { checkView, upgradeKnown } from './check.js';
 import {
   CHECK_INTERVAL_MS,
   bundledVersion,
+  cachedLatest,
+  checkNow,
+  setChecksEnabled,
   compareVersions,
   fetchLatest,
   latestRelease,
@@ -168,4 +172,48 @@ it("records the first visit silently, then shows What's new once the install mov
   expect(pendingWhatsNew('2.1.0')).toBeNull();
   expect(pendingWhatsNew('2.0.0')).toBeNull();
   expect(pendingWhatsNew('2.2.0-dev')).toBeNull();
+});
+
+it('checks now on request, past the daily limit and the setting, and records the outcome', async () => {
+  const now = Date.UTC(2026, 11, 11);
+  setChecksEnabled(false);
+  const fetcher = fakeFetch(() => release('v2.1.0'));
+  // Off stops the daily notice from asking; Check for upgrade is an explicit request.
+  expect(await checkNow(fetcher, signal(), now)).toEqual({ checkedAt: now, version: '2.1.0', failed: false, succeededAt: now });
+  expect(await checkNow(fetcher, signal(), now + 1000)).toMatchObject({ checkedAt: now + 1000 });
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  const failing = vi.fn<typeof fetch>(() => Promise.reject(new TypeError('offline')));
+  expect(await checkNow(failing, signal(), now + 2000)).toEqual({
+    checkedAt: now + 2000,
+    version: '2.1.0',
+    failed: true,
+    succeededAt: now + 1000,
+  });
+  expect(cachedLatest()).toMatchObject({ failed: true, succeededAt: now + 1000 });
+  expect(localStorage.getItem('beetle.updates.check')).toBe('off');
+});
+
+it('reads records written before failures were marked', () => {
+  localStorage.setItem('beetle.updates.latest', JSON.stringify({ checkedAt: 5, version: '2.0.2' }));
+  expect(cachedLatest()).toEqual({ checkedAt: 5, version: '2.0.2', failed: false, succeededAt: 5 });
+  localStorage.setItem('beetle.updates.latest', JSON.stringify({ checkedAt: 5, version: null }));
+  expect(cachedLatest()).toEqual({ checkedAt: 5, version: null, failed: true, succeededAt: null });
+  localStorage.setItem('beetle.updates.latest', '{}');
+  expect(cachedLatest()).toBeNull();
+});
+
+it('describes each check outcome against the installed release', () => {
+  const ok = (version: string) => ({ checkedAt: 1, version, failed: false, succeededAt: 1 });
+  expect(checkView('2.1.0', null)).toEqual({ kind: 'none' });
+  expect(checkView('2.1.0', ok('2.1.0'))).toMatchObject({ kind: 'current', latest: '2.1.0' });
+  expect(checkView('2.1.0', ok('2.0.2'))).toMatchObject({ kind: 'current', latest: '2.0.2' });
+  expect(checkView('2.1.0', ok('2.1.1'))).toEqual({ kind: 'available', latest: '2.1.1', checkedAt: 1 });
+  expect(checkView('2.1.0', ok('2.4.0'))).toEqual({ kind: 'available', latest: '2.4.0', checkedAt: 1 });
+  expect(checkView(null, ok('2.1.0'))).toMatchObject({ kind: 'development' });
+  const failed = { checkedAt: 2, version: '2.2.0', failed: true, succeededAt: 1 };
+  expect(checkView('2.1.0', failed)).toEqual({ kind: 'failed', checkedAt: 2, succeededAt: 1, known: '2.2.0' });
+  expect(upgradeKnown('2.1.0', failed)).toBe(true);
+  expect(upgradeKnown('2.1.0', ok('2.1.0'))).toBe(false);
+  expect(upgradeKnown(null, ok('2.2.0'))).toBe(false);
+  expect(upgradeKnown('2.1.0', null)).toBe(false);
 });
