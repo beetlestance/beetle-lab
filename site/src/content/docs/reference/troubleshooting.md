@@ -92,17 +92,17 @@ On slower storage, `docker compose logs backend agent` shows a line such as `{"c
 - `progress_timeout`: work was waiting, but nothing finished for 5 s. Writes that are slow but
   still completing do not cause it. A write in flight may have committed; restart checks it.
 
-If a container stays `unhealthy` and does not restart, the disk has most likely stopped completing
-writes. The process cannot exit until its pending fsync returns, and Docker restarts a container
-only when it exits. It recovers once the disk responds; if not, check the disk or VM on the host.
+A container that stays `unhealthy` without restarting has a disk that stopped completing writes: it cannot exit before
+its fsync returns, and Docker restarts only on exit. It recovers once the disk responds; else check the host.
 
-A stall in result files rather than a database restarts nothing: past its time limit the service
-logs `storage_stalled` with an `owner` (`output_files`, `upload_staging`, `staging` or `collection`)
-and `/healthz` answers 503 with `"stall":"storage_stalled"`, so it shows `unhealthy`. When the disk
-answers it logs `storage_stall_cleared` and the work continues, with nothing lost or written twice.
+A stall in result files restarts nothing: the service logs `storage_stalled` with an `owner` (`output_files`,
+`upload_staging`, `staging` or `collection`), and `/healthz` (`unhealthy`) and `/health/ready` (`not_ready`) answer
+503 naming `storage_stalled`. No new work starts: the app says "Storage is stalled; new runs are paused until it
+recovers", a new run, export, upload or retention apply gets 503 `storage_stalled` and creates nothing, and a stalled
+agent keeps runs queued. Running work, reads and cancelling go on. Once the disk answers it logs
+`storage_stall_cleared` and takes new work again.
 
-Measure the data volume, even while the services run. With the
-[launcher](/start/install/#launcher-for-a-separate-directory), use the second command:
+Measure the data volume, even while the services run. With the [launcher](/start/install/#launcher-for-a-separate-directory), use the second command:
 
 ```sh
 docker compose run --rm --no-deps setup check-storage

@@ -13,6 +13,7 @@ The caller retains that owner and controls job settlement/admission/lifecycle.
 No input metadata, publication policy or output store lives here.
 `stalls.ts` is the process stall monitor (decision 042): `watchedPort` times
 each native operation of a job against its owner's bound; `/healthz` reports one past it
-as `storage_stalled`. It logs once per stall and never cancels or retries.
+as `storage_stalled`, and new work is refused meanwhile (`bootstrap/storage-admission.ts`).
+It logs once per stall and never cancels or retries.
 Focused verification: input native tests in `app/test/files/inputs` and
 `app/test/files/custody-extraction.test.ts`.

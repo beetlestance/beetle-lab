@@ -175,6 +175,11 @@
     "valid": true
   },
   {
+    "path": "valid/storage-stalled-error.json",
+    "schema": "ApiError",
+    "valid": true
+  },
+  {
     "path": "invalid/uuid-empty.json",
     "schema": "Workspace",
     "valid": false
@@ -771,6 +776,16 @@
   },
   {
     "path": "invalid/installation-status-storage-latency-unknown-component.json",
+    "schema": "InstallationStatus",
+    "valid": false
+  },
+  {
+    "path": "valid/installation-status-storage-stall.json",
+    "schema": "InstallationStatus",
+    "valid": true
+  },
+  {
+    "path": "invalid/installation-status-storage-stall-unknown.json",
     "schema": "InstallationStatus",
     "valid": false
   },

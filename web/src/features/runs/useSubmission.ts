@@ -8,7 +8,8 @@ import { queryKeys } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
 
 function failureText(failure: ApiClientFailure) {
-  if (failure.protocol?.code === 'upgrade_pending') return errorMessage(failure);
+  if (failure.protocol?.code === 'upgrade_pending' || failure.protocol?.code === 'storage_stalled')
+    return errorMessage(failure);
   if (unknownOutcome(failure))
     return 'The submission outcome is unknown. A run may have been queued. Check history or replay the original request.';
   switch (failure.status) {

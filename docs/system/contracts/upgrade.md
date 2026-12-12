@@ -73,7 +73,8 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
   exchanges, run/export cancellation, comparison and previews with retryable `503
   upgrade_pending`, before body parsing, so nothing is written (the input chunk upload included);
   the exceptions are matched as Fastify registers the route (`:param`); reads continue and
-  `/health/ready` reports `not_ready` with reason `upgrade_pending`. Capacity changes refuse with `upgrade_blocked`. Releases that predate the fence
+  `/health/ready` reports `not_ready` with reason `upgrade_pending`, ahead of a storage stall, whose
+  refusal (`storage_stalled`, [storage](storage.md#metadata-worker)) runs in the same `onRequest` admission pattern. Capacity changes refuse with `upgrade_blocked`. Releases that predate the fence
   refuse the selector outright, because their receipt capture rejects unknown fields.
 - `activate` requires the selected configuration to match freshly inspected images, removes
   the fence and records `activated`; it is idempotent. Images that moved again refuse with
@@ -183,7 +184,7 @@ with a run before and after, a prepare rolled back and the previous release star
 | --- | --- |
 | `tools/install/upgrade/` | `fea060cc3bf1` |
 | `tools/install/src/selection.ts` | `9567b14e41c3` |
-| `app/src/bootstrap/upgrade-fence.ts` | `7fedb6bfada3` |
+| `app/src/bootstrap/upgrade-fence.ts` | `e2462e33df79` |
 | `app/src/bootstrap/upgrade-gate.ts` | `81b54018fc49` |
 | `agent/src/journal/cold-inspection/` | `b2d2ead5196b` |
 | `app/src/adapters/outbound/sqlite/cold-inspection/` | `2e2f39e8493b` |

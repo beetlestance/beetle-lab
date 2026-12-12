@@ -15,7 +15,7 @@ automation client and agents following the embedded reference.
   `implemented`; `app/test/bootstrap/route-catalogue.test.ts` checks every descriptor
   against the composed routes. All current descriptors are implemented.
 - Byte routes for input chunks and input/artifact/export content use `apiBinaryOperations` outside the JSON catalogue.
-- `/healthz` is private; `/health/ready` (no session, `no-store`) is 200 `ready` or 503 `not_ready` (`storage`, `upgrade_pending`). No SSE; clients poll.
+- `/healthz` is private; `/health/ready` (no session, `no-store`) is 200 `ready` or 503 `not_ready` (`storage`, `upgrade_pending`, `storage_stalled`). No SSE; clients poll.
 
 ## Conventions
 
@@ -45,7 +45,7 @@ automation client and agents following the embedded reference.
 | 413, 416 | `body_limit`; byte-range failure on content routes only (`invalid_value` body) |
 | 422 | `invalid_value`, `search_too_broad` |
 | 429, 500 | `rate_limited` (retryable); `internal_error` |
-| 503 | `capacity_unavailable`, `storage_unavailable`, `search_indexing`, `upgrade_pending` (retryable; [upgrade](upgrade.md): refused before the body, nothing written) |
+| 503 | `capacity_unavailable`, `storage_unavailable`, `search_indexing`, `upgrade_pending` (retryable; [upgrade](upgrade.md): refused before the body, nothing written), `storage_stalled` (retryable; new runs, exports, uploads and retention applies during a file stall, refused before the body, nothing written: [storage](storage.md#metadata-worker)) |
 
 Creating a run returns 202 with `validationStatus: pending`. Semantic engine validation runs
 under admission before target contact; a rejection becomes a durable run outcome, never a
@@ -211,9 +211,9 @@ characters and shows at most 80 matches.
 
 | Code | Reviewed |
 | --- | --- |
-| `contracts/api/v2/` | `3ca06a4c73b9` |
+| `contracts/api/v2/` | `d999fbdb0eac` |
 | `contracts/src/api/client/` | `59a2b14b8be1` |
 | `contracts/src/api/run-list.ts` | `1c4b7b193309` |
-| `app/src/adapters/inbound/http/api-errors.ts` | `8ae5f0501c1c` |
+| `app/src/adapters/inbound/http/api-errors.ts` | `355298fa99e8` |
 | `app/src/adapters/inbound/http/session/` | `0490a5f3f65c` |
 | `app/src/client/cli/` | `6ad28393ff6c` |
