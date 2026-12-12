@@ -29,7 +29,13 @@ missing the state or renders it wrongly (note says what; this is a finding, not 
 - [x] upgrade-settings-open — Upgrade / States — `/settings?view=upgrade`, phase open — D
 - [x] upgrade-settings-fenced — Upgrade / States — phase fenced — D
 - [!] upgrade-settings-draining — Upgrade / States — contract has no draining phase; open + unfinished work captured; board is "Planned / Not built" — D
-- [x] upgrade-settings-blocked — Upgrade / States — draining with unfinished uploads and not enough space: each reason with its link — D
+- [x] upgrade-settings-blocked — Upgrade / States — draining with unfinished uploads (listed by workspace, each with Discard) and not enough space: each reason with its link — D
+- [x] upgrade-blocked-long — Upgrade / States — 40 staging uploads over 6 workspaces plus runs, exports, removals: reasons collapsed — D P
+- [x] upgrade-blocked-long-review — Upgrade / States — the uploads reason expanded, Review 40 uploads dialog scrolled — D P
+- [x] upgrade-blocked-scroll — Upgrade / States — two reasons expanded, 7 uploads inline in a bounded region, scrolled — D P
+- [x] upgrade-discard-confirm — Upgrade / States — Discard on a staging upload asks first — D
+- [x] upgrade-discard-refused — Upgrade / States — discard refused `upgrade_pending` (not staging, or fenced) — D
+- [x] upgrade-discard-stale — Upgrade / States — discard refused `conflict` (stale version) — D
 - [x] upgrade-settings-blocked-open — Upgrade / States — open, not enough space for the backup — D
 - [x] upgrade-offline — Upgrade / States — backend stopped after the tab read the drain: offline for the upgrade — D
 - [x] upgrade-still-offline — Upgrade / States — still offline after 10 minutes, naming `setup upgrade status` — D

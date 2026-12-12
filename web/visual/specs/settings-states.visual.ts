@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { NOW, capture, expect, settle, shoot, test, viewports } from '../harness.js';
 import { refusal, switchableConnection } from '../world/session.js';
-import { paths, settingsApi, upgradeStatus, workspaceSettings } from '../world/settings.js';
+import { longDrain, paths, settingsApi, stagingUploads, upgradeStatus, workspaceSettings } from '../world/settings.js';
 
 async function openWorkspace(page: Page) {
   await page.setViewportSize(viewports.desktop);
@@ -109,9 +109,94 @@ test('upgrade-settings-activated', async ({ page, api }) => {
 });
 
 test('upgrade-settings-blocked', async ({ page, api }) => {
-  settingsApi(api).on('getUpgradeStatus', upgradeStatus('blocked'));
-  await shoot(page, paths.upgrade, 'upgrade-settings-blocked');
+  settingsApi(api).on('getUpgradeStatus', upgradeStatus('blocked')).on('listInputs', stagingUploads());
+  await shoot(page, paths.upgrade, 'upgrade-settings-blocked', {
+    ready: async (ready) => {
+      await expect(ready.getByRole('region', { name: 'Unfinished uploads in Checkout' })).toBeVisible();
+    },
+  });
 });
+
+// A long drain: 40 staging uploads over 6 workspaces plus runs, exports and removals.
+// Four reasons start collapsed; the panel stays short and Cancel sits in its footer.
+test('upgrade-blocked-long', async ({ page, api }) => {
+  longDrain(settingsApi(api), 40, 6);
+  await shoot(page, paths.upgrade, 'upgrade-blocked-long', {
+    viewports: ['desktop', 'phone'],
+    ready: async (ready) => {
+      await expect(ready.getByText('40 unfinished uploads')).toBeVisible();
+    },
+  });
+});
+
+/** Scrolls a list region part way, as a reader would, and drops focus before the shot. */
+async function scrollRegion(page: Page, label: string, top: number) {
+  await page.getByRole('region', { name: label, exact: true }).evaluate((node, y) => node.scrollTo(0, y), top);
+  await expect(page.getByText(/ of \d+ shown/)).toBeVisible();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+}
+
+// The uploads reason expanded: over 8 uploads review in a dialog, scrolled.
+test('upgrade-blocked-long-review', async ({ page, api }) => {
+  longDrain(settingsApi(api), 40, 6);
+  for (const viewport of ['desktop', 'phone'] as const) {
+    await page.setViewportSize(viewports[viewport]);
+    await page.goto(paths.upgrade);
+    await settle(page);
+    await page.getByText('40 unfinished uploads').click();
+    await page.getByRole('button', { name: 'Review 40 uploads' }).click();
+    await expect(page.getByRole('dialog', { name: 'Unfinished uploads (40)' })).toBeVisible();
+    await scrollRegion(page, 'Unfinished uploads', 420);
+    await capture(page, `upgrade-blocked-long-review-${viewport}`, { viewportOnly: true });
+  }
+});
+
+// Two reasons start expanded; seven uploads stay inline in a bounded region, scrolled.
+test('upgrade-blocked-scroll', async ({ page, api }) => {
+  longDrain(settingsApi(api), 7, 2, { runs: 2, exports: 0, removals: 0 });
+  for (const viewport of ['desktop', 'phone'] as const) {
+    await page.setViewportSize(viewports[viewport]);
+    await page.goto(paths.upgrade);
+    await settle(page);
+    await expect(page.getByRole('region', { name: 'Unfinished uploads', exact: true })).toBeVisible();
+    await scrollRegion(page, 'Unfinished uploads', 160);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await capture(page, `upgrade-blocked-scroll-${viewport}`);
+  }
+});
+
+/** Opens the blocked drain and asks to discard the first staging upload. */
+async function askDiscard(page: Page) {
+  await page.setViewportSize(viewports.desktop);
+  await page.goto(paths.upgrade);
+  await settle(page);
+  const uploads = page.getByRole('region', { name: 'Unfinished uploads in Checkout' });
+  await uploads.getByRole('button', { name: 'Discard… orders-2026-11.csv' }).click();
+  await expect(page.getByRole('dialog', { name: 'Discard this upload' })).toBeVisible();
+}
+
+test('upgrade-discard-confirm', async ({ page, api }) => {
+  settingsApi(api).on('getUpgradeStatus', upgradeStatus('blocked')).on('listInputs', stagingUploads());
+  await askDiscard(page);
+  await capture(page, 'upgrade-discard-confirm-desktop', { viewportOnly: true });
+});
+
+for (const [name, status, code, text] of [
+  ['upgrade-discard-refused', 503, 'upgrade_pending', 'cannot be discarded now'],
+  ['upgrade-discard-stale', 409, 'conflict', 'changed since this list was read'],
+] as const) {
+  test(name, async ({ page, api }) => {
+    settingsApi(api)
+      .on('getUpgradeStatus', upgradeStatus('blocked'))
+      .on('listInputs', stagingUploads())
+      .on('deleteInput', refusal(status, code));
+    await askDiscard(page);
+    await page.getByRole('button', { name: 'Discard upload' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: text })).toBeVisible();
+    await still(page);
+    await capture(page, `${name}-desktop`);
+  });
+}
 
 test('upgrade-settings-blocked-open', async ({ page, api }) => {
   settingsApi(api).on('getUpgradeStatus', upgradeStatus('blocked-open'));
@@ -133,6 +218,8 @@ test('upgrade-offline', async ({ page, api }) => {
   await capture(page, 'upgrade-offline-desktop');
   // Ten minutes on, the next check still finds nothing: "Still offline", never a success.
   await page.clock.setFixedTime(new Date(Date.parse(NOW) + 11 * 60_000));
+  // Check now instead of waiting out the backoff, which may have reached 30 s under load.
+  await page.getByRole('button', { name: 'Check now' }).click();
   await expect(page.getByText('Still offline')).toBeVisible({ timeout: 20_000 });
   await still(page);
   await capture(page, 'upgrade-still-offline-desktop');

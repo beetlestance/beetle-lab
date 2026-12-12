@@ -42,7 +42,7 @@ function workBlockers(work: UpgradeStatus['unfinished']): Blocker[] {
       id: 'uploads',
       kind: 'wait',
       title: `${count(work.uploads, 'unfinished upload', 'unfinished uploads')}`,
-      detail: 'Finish or remove uploads that never completed from the Inputs page of their workspace.',
+      detail: 'Uploads that never completed. Discard them below, or from the Inputs page of their workspace.',
       link: workspaces,
     });
   if (work.removals)
