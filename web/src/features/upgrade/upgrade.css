@@ -73,20 +73,143 @@
 .upgrade-drained code {
   overflow-wrap: anywhere;
 }
-/* Blocked: each reason as a title, what to do, and where to do it. */
-.upgrade-blockers {
+/* A phase panel: header (title, one-line summary), body, actions bottom right. */
+.upgrade-panel {
   display: grid;
   gap: var(--s-12);
-  margin: var(--s-8) 0 0;
+  padding: var(--s-14) var(--s-18);
+  border: 1px solid var(--warn-line);
+  border-radius: var(--r-lg);
+  background: var(--warn-bg);
+  color: var(--ink);
+}
+.upgrade-panel-header {
+  display: grid;
+  gap: var(--s-2);
+}
+.upgrade-panel-header p {
+  margin: 0;
+}
+.upgrade-panel-title {
+  color: var(--amber);
+  font-weight: 500;
+  font-size: var(--fs-base);
+}
+.upgrade-panel-summary {
+  color: var(--mute);
+  font-size: var(--fs-md);
+}
+.upgrade-panel-body {
+  display: grid;
+  gap: var(--s-12);
+  min-width: 0;
+}
+.upgrade-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s-8);
+  padding-top: var(--s-12);
+  border-top: 1px solid var(--warn-line);
+}
+/* Blocked: each reason a disclosure row; its explanation, link and list inside. */
+.upgrade-blockers {
+  display: grid;
+  gap: var(--s-6);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
-.upgrade-blockers li {
+.upgrade-blockers details {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+}
+.upgrade-blockers summary {
+  padding: var(--s-8) var(--s-12);
+  font-weight: 500;
+  cursor: pointer;
+}
+.upgrade-blockers summary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.upgrade-blocker-body {
   display: grid;
   justify-items: start;
-  gap: var(--s-2);
+  gap: var(--s-6);
+  padding: 0 var(--s-12) var(--s-12);
+  color: var(--mute);
+  font-size: var(--fs-md);
 }
-.upgrade-blockers strong {
+.upgrade-blocker-body p {
+  margin: 0;
+}
+/* Staging uploads: by workspace, each with Discard (inline or in the review dialog). */
+.upgrade-staging-groups {
+  display: grid;
+  gap: var(--s-8);
+}
+.upgrade-staging {
+  display: grid;
+  gap: var(--s-8);
+  justify-self: stretch;
+}
+.upgrade-staging-groups section {
+  display: grid;
+  gap: var(--s-6);
+  padding-bottom: var(--s-8);
+}
+.upgrade-staging-groups ul {
+  display: grid;
+  gap: var(--s-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.upgrade-staging-groups li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-8);
+  padding: var(--s-6) var(--s-10);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
   color: var(--ink);
-  font-weight: 500;
+}
+.upgrade-staging p,
+.upgrade-staging-review p {
+  margin: 0;
+}
+.upgrade-staging-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-12);
+}
+/* A bounded list region: a visible edge, scrolls inside, never grows the panel. */
+.upgrade-scroll {
+  display: grid;
+  gap: var(--s-6);
+}
+.upgrade-scroll-region {
+  max-height: 240px;
+  overflow: auto;
+  padding: var(--s-8);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  scrollbar-gutter: stable;
+}
+.upgrade-scroll-tall {
+  max-height: min(60vh, 480px);
+}
+.upgrade-scroll-region:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.upgrade-scroll-count {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--fs-sm);
 }
