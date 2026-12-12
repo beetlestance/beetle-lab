@@ -88,9 +88,10 @@ The data volume needs durable writes (fsync) at p99 of 100 ms or less; see
 shows a line such as `{"component":"journal","event":"worker_failed","reason":"startup_timeout",…}`
 (`journal` is the agent's database, `metadata` the backend's), and the service restarts:
 
-- `startup_timeout`: the database did not open and migrate within 5 s. This is a
-  fixed 5 s in total, so a fresh install or an upgrade on a slow disk can restart
-  a few times before it starts.
+- `startup_timeout`: opening or migrating the database made no progress for 5 s.
+  A slow start that keeps finishing its steps takes as long as it needs; only 5 s
+  without a finished step fails it. The service then reports that storage made no
+  progress for 5 seconds and that the data volume is slow or stalled.
 - `progress_timeout`: work was waiting, but nothing finished for 5 s. Writes that are
   slow but still completing do not cause it; a disk that stops completing them does.
   A write in flight may have committed; restart checks it rather than repeating it.
