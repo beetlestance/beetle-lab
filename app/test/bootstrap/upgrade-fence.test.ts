@@ -2,7 +2,15 @@ import Fastify from 'fastify';
 import { expect, it } from 'vitest';
 import { apiOperations } from '@beetle/contracts/api';
 import { apiRoutePath } from '../../src/adapters/inbound/http/api-route.js';
-import { installedRelease, protectUpgrade, releaseName, upgradeFacts, upgradeFenced, upgradeFenceExchanges } from '../../src/bootstrap/upgrade-fence.js';
+import {
+  installedRelease,
+  protectUpgrade,
+  releaseName,
+  upgradeFacts,
+  upgradeDrainExchanges,
+  upgradeFenced,
+  upgradeFenceExchanges,
+} from '../../src/bootstrap/upgrade-fence.js';
 
 const operation = (name: string) => apiOperations.find((item) => item.name === name)!;
 function concrete(path: string): string {
@@ -71,4 +79,34 @@ it('permits only named exchanges that exist in the contract', () => {
   expect(upgradeFenceExchanges.has(key('cancelUpgradeDrain'))).toBe(true);
   expect(upgradeFenceExchanges.has(key('cancelRun'))).toBe(true);
   expect(upgradeFenceExchanges.has(key('createRun'))).toBe(false);
+  // Discarding an input passes only an app drain; its handler admits only a staging upload.
+  expect([...upgradeDrainExchanges]).toEqual([key('deleteInput')]);
+  expect(upgradeFenceExchanges.has(key('deleteInput'))).toBe(false);
+});
+
+it('admits the drain-only exchanges under a drain and refuses them under the fence', async () => {
+  for (const draining of [true, false]) {
+    const server = Fastify();
+    server.setErrorHandler((error: { statusCode?: number; code?: string }, _request, reply) => {
+      void reply.code(error.statusCode ?? 500).send({ code: error.code });
+    });
+    protectUpgrade(
+      server,
+      () => true,
+      () => draining,
+    );
+    for (const name of ['deleteInput', 'sealInput']) {
+      const { method, path } = operation(name);
+      server.route({ method, url: apiRoutePath(path), handler: async () => ({ ok: true }) });
+    }
+    await server.ready();
+    try {
+      const call = (name: string) =>
+        server.inject({ method: operation(name).method, url: concrete(operation(name).path), payload: {} });
+      expect((await call('deleteInput')).statusCode, String(draining)).toBe(draining ? 200 : 503);
+      expect((await call('sealInput')).statusCode, String(draining)).toBe(503);
+    } finally {
+      await server.close();
+    }
+  }
 });

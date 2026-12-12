@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 import type { ApiClient } from '@beetle/contracts/api';
 import { savedSuite, value } from './run-fixture.js';
 import { settingsFixture } from '../storage/fixture.js';
-import { drainFixture, session } from './upgrade-drain-fixture.js';
+import { drainFixture, persisted, session } from './upgrade-drain-fixture.js';
 import type { Session } from './upgrade-drain-fixture.js';
 
 const fixture = drainFixture();
@@ -180,4 +180,70 @@ it('lets uploads and publications already admitted finish under the drain, and c
     (status) => status.unfinished.uploads === 0,
   );
   expect(settled).toMatchObject({ phase: 'open', unfinished: { runs: 0, exports: 0, uploads: 0, removals: 0 } });
+});
+
+it('lets the administrator discard an upload still staging under the drain, and refuses every other input deletion without writes', async () => {
+  const opened = await fixture.open();
+  const raw = await session(opened.app);
+  const api = raw.api;
+  const saved = await savedSuite(api);
+  const base = `/api/v2/organizations/${saved.params.organizationId}/workspaces/${saved.params.workspaceId}`;
+  const read = (id: string) =>
+    raw.json<{ version: number; state: string }>('GET', `${base}/inputs/${id}`, undefined, 200);
+  const remove = (id: string, expectedVersion: number, requestId: string = randomUUID()) =>
+    raw.send({
+      method: 'DELETE',
+      url: `${base}/inputs/${id}`,
+      payload: JSON.stringify({ scope: saved.scope, requestId, expectedVersion }),
+    });
+  const sealed = dataset('discard-sealed,synthetic\n1,2\n');
+  const kept = await createInput(raw, base, saved.scope, 'Published before the drain', sealed.bytes);
+  const put = (id: string, bytes: Buffer) =>
+    raw.send({
+      method: 'PUT',
+      url: `${base}/inputs/${id}/chunks?offset=0`,
+      payload: bytes,
+      type: 'application/octet-stream',
+    });
+  expect((await put(kept.id, sealed.bytes)).statusCode).toBe(200);
+  const seal = { scope: saved.scope, requestId: randomUUID(), expectedVersion: (await read(kept.id)).version };
+  await raw.json('POST', `${base}/inputs/${kept.id}/seal`, seal, 202);
+  const published = await eventually(
+    () => read(kept.id),
+    (record) => record.state === 'published',
+  );
+  const abandoned = dataset('discard-staging,synthetic\n3,4\n');
+  const staging = await createInput(raw, base, saved.scope, 'Abandoned mid-upload', abandoned.bytes);
+  expect((await put(staging.id, abandoned.bytes.subarray(0, 8))).statusCode).toBe(200);
+  value(await api.startUpgradeDrain({ body: drain }));
+  const staged = await read(staging.id);
+  expect(staged.state).toBe('staging');
+  expect((await raw.upgrade()).unfinished).toEqual({ runs: 0, exports: 0, uploads: 1, removals: 0 });
+
+  // A published input is not drain work: deleting it is refused as under the fence, with nothing written.
+  const before = await persisted(opened);
+  const refused = await remove(kept.id, published.version);
+  expect([refused.statusCode, refused.json()]).toMatchObject([503, { code: 'upgrade_pending', retryable: true }]);
+  // A staging discard at a stale version is a conflict, also without a write.
+  const stale = await remove(staging.id, staged.version - 1);
+  expect([stale.statusCode, stale.json()]).toMatchObject([409, { code: 'conflict' }]);
+  expect(await persisted(opened)).toEqual(before);
+  expect((await read(kept.id)).state).toBe('published');
+
+  // The administrator discards the abandoned upload; a retry replays its receipt.
+  const requestId = randomUUID();
+  const discarded = await remove(staging.id, staged.version, requestId);
+  expect([discarded.statusCode, discarded.json()]).toMatchObject([
+    202,
+    { operation: 'delete', acceptedVersion: staged.version + 1 },
+  ]);
+  const replayed = await remove(staging.id, staged.version, requestId);
+  expect([replayed.statusCode, replayed.json()]).toEqual([discarded.statusCode, discarded.json()]);
+  const drained = await eventually(
+    () => raw.upgrade(),
+    (status) => status.unfinished.uploads === 0,
+  );
+  expect(drained).toMatchObject({ phase: 'draining', unfinished: { runs: 0, exports: 0, uploads: 0, removals: 0 } });
+  // Chunks and seals stay refused under the drain.
+  expect((await put(staging.id, abandoned.bytes)).statusCode).toBe(503);
 });

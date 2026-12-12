@@ -70,7 +70,15 @@ host command; normal startup never re-pins. Default action is `prepare`.
   start, at most eight app activations; strict parse, 4 KiB, atomic replace; only the
   serving backend writes it). While draining, the backend refuses the same mutations as
   under the fence, reports phase `draining` and `/health/ready` `not_ready`. Drained means
-  every unfinished count is zero; nothing is cancelled for the administrator. A backend
+  every unfinished count is zero; nothing is cancelled for the administrator. The one
+  drain-only exception lets the administrator discard an abandoned upload: `deleteInput`
+  (`DELETE /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/inputs/{inputId}`,
+  body scope, request UUID and `expectedVersion`) passes the gate, and its handler accepts
+  only an input still `staging` at that version (`202` receipt, operation `delete`; the
+  upload count drops once its bytes are released). Any other input is `503 upgrade_pending`,
+  a stale version `409 conflict`, both without a write; a retried discard replays its receipt.
+  Chunks and seal stay refused. Under the fence `deleteInput` is refused before parsing, as
+  startup recovery owns staged uploads there. A backend
   started under the selector fence clears the drain: the host fence has taken over. The file
   is part of the cold backup, so a rollback restores the drain as it was.
 - **App activation.** Under the fence, `activateUpgrade` (`POST
@@ -91,7 +99,8 @@ registered non-read route classified; under a drain and under the fence each ref
 `503 upgrade_pending` to an unparsable body with nothing on disk changed, and each exception behaves
 as when open), `app/test/bootstrap/upgrade-drain-work.test.ts` (the drain cancels nothing; the
 administrator's cancellations, comparison and previews drain every count to zero; an admitted chunk
-upload and a sealed publication finish under the drain, a staged upload stays counted),
+upload and a sealed publication finish under the drain, a staged upload stays counted until the
+administrator discards it, deleting a published input stays refused without writes),
 `web/src/features/upgrade/upgrade.test.tsx`,
 `app/test/application/installation-status.test.ts`,
 `app/test/storage/upgrade-schema029.test.ts`, `app/test/storage/upgrade-carried-inputs.test.ts`.
@@ -110,7 +119,7 @@ with a run before and after and activation in the app
 | --- | --- |
 | `tools/install/upgrade/` | `fff7bb3e4bb2` |
 | `tools/install/src/selection.ts` | `9567b14e41c3` |
-| `app/src/bootstrap/upgrade-fence.ts` | `5b76921c16c7` |
-| `app/src/bootstrap/upgrade-gate.ts` | `e6cbd952b6bf` |
+| `app/src/bootstrap/upgrade-fence.ts` | `7fedb6bfada3` |
+| `app/src/bootstrap/upgrade-gate.ts` | `a9c5d44a6501` |
 | `agent/src/journal/cold-inspection/` | `b2d2ead5196b` |
 | `app/src/adapters/outbound/sqlite/cold-inspection/` | `2e2f39e8493b` |

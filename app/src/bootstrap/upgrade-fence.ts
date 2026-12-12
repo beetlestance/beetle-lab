@@ -12,6 +12,8 @@ import { version as bundledVersion } from '../../package.json';
  * explicit activation. While it is set, or while an app drain is open, the serving backend
  * accepts reads, browser-session exchanges, cancellation, previews and the upgrade controls,
  * and refuses every other mutation before body parsing with the retryable 503 `upgrade_pending`.
+ * An app drain alone also admits `deleteInput`, so the administrator can discard an upload still
+ * staging; its handler refuses any other input with the same code (`inputs/json.ts`).
  */
 export function upgradeFenced(receipt: unknown): string | null {
   if (receipt === null || typeof receipt !== 'object' || Array.isArray(receipt)) return null;
@@ -54,11 +56,26 @@ export const upgradeFenceExchanges: ReadonlySet<string> = new Set(
     .filter((operation) => permitted.has(operation.name))
     .map((operation) => `${operation.method} ${apiRoutePath(operation.path)}`),
 );
-/** `closed` is read per request: an app drain or activation changes it while serving. */
-export function protectUpgrade(server: FastifyInstance, closed: () => boolean = () => true): void {
+const drainOnly = new Set(['deleteInput']);
+/**
+ * Admitted under an app drain but not the host fence: the handler narrows each to the work that
+ * lets the drain finish. Under the fence the services restart and startup recovery owns uploads.
+ */
+export const upgradeDrainExchanges: ReadonlySet<string> = new Set(
+  apiOperations
+    .filter((operation) => drainOnly.has(operation.name))
+    .map((operation) => `${operation.method} ${apiRoutePath(operation.path)}`),
+);
+/** `closed` and `draining` are read per request: an app drain or activation changes them while serving. */
+export function protectUpgrade(
+  server: FastifyInstance,
+  closed: () => boolean = () => true,
+  draining: () => boolean = () => false,
+): void {
   server.addHook('onRequest', async (request) => {
     if (request.method === 'GET' || request.method === 'HEAD' || !closed()) return;
-    if (!upgradeFenceExchanges.has(`${request.method} ${request.routeOptions.url}`))
-      throw new ApiFault('upgrade_pending');
+    const route = `${request.method} ${request.routeOptions.url}`;
+    if (upgradeFenceExchanges.has(route) || (draining() && upgradeDrainExchanges.has(route))) return;
+    throw new ApiFault('upgrade_pending');
   });
 }
