@@ -1,8 +1,8 @@
 // Settings states reached by editing and saving (CASES.md sections 1 and 8): field states,
 // save refusals, the save conflict, and the upgrade views and pause.
 import type { Page } from '@playwright/test';
-import { capture, expect, settle, shoot, test, viewports } from '../harness.js';
-import { refusal } from '../world/session.js';
+import { NOW, capture, expect, settle, shoot, test, viewports } from '../harness.js';
+import { refusal, switchableConnection } from '../world/session.js';
 import { paths, settingsApi, upgradeStatus, workspaceSettings } from '../world/settings.js';
 
 async function openWorkspace(page: Page) {
@@ -106,6 +106,36 @@ test('upgrade-settings-drained', async ({ page, api }) => {
 test('upgrade-settings-activated', async ({ page, api }) => {
   settingsApi(api).on('getUpgradeStatus', upgradeStatus('activated'));
   await shoot(page, paths.upgrade, 'upgrade-settings-activated');
+});
+
+test('upgrade-settings-blocked', async ({ page, api }) => {
+  settingsApi(api).on('getUpgradeStatus', upgradeStatus('blocked'));
+  await shoot(page, paths.upgrade, 'upgrade-settings-blocked');
+});
+
+test('upgrade-settings-blocked-open', async ({ page, api }) => {
+  settingsApi(api).on('getUpgradeStatus', upgradeStatus('blocked-open'));
+  await shoot(page, paths.upgrade, 'upgrade-settings-blocked-open');
+});
+
+// Upgrading: the tab read the drain, then the backend stopped for the host step.
+test('upgrade-offline', async ({ page, api }) => {
+  settingsApi(api).on('getUpgradeStatus', upgradeStatus('drained'));
+  const connection = await switchableConnection(page);
+  await page.setViewportSize(viewports.desktop);
+  await page.goto(paths.upgrade);
+  await settle(page);
+  connection.down = true;
+  // The draining page reads again every 5 s; that read finds Beetle stopped.
+  await expect(page.getByText('Beetle is offline for the upgrade')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/^Lost connection to Beetle/)).toHaveCount(0);
+  await still(page);
+  await capture(page, 'upgrade-offline-desktop');
+  // Ten minutes on, the next check still finds nothing: "Still offline", never a success.
+  await page.clock.setFixedTime(new Date(Date.parse(NOW) + 11 * 60_000));
+  await expect(page.getByText('Still offline')).toBeVisible({ timeout: 20_000 });
+  await still(page);
+  await capture(page, 'upgrade-still-offline-desktop');
 });
 
 test('upgrade-paused', async ({ page, api }) => {
