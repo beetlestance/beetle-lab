@@ -138,6 +138,37 @@ test('upgrade-offline', async ({ page, api }) => {
   await capture(page, 'upgrade-still-offline-desktop');
 });
 
+// Upgrading after a reload: the tab saw the drain, Beetle stopped, then the page was reloaded.
+test('upgrade-offline-reload', async ({ page, api }) => {
+  settingsApi(api).on('getUpgradeStatus', upgradeStatus('drained'));
+  const connection = await switchableConnection(page);
+  await page.setViewportSize(viewports.desktop);
+  await page.goto(paths.upgrade);
+  await settle(page);
+  connection.down = true;
+  await page.route('**/api/v2/auth/session', (route) => route.abort('connectionrefused'));
+  await page.reload();
+  const title = page.getByRole('heading', { level: 1, name: 'Beetle is offline for the upgrade' });
+  await expect(title).toBeVisible();
+  await capture(page, 'upgrade-offline-reload-desktop');
+});
+
+test('upgrade-still-offline-reload', async ({ page, api }) => {
+  settingsApi(api);
+  const since = Date.parse(NOW) - 11 * 60_000;
+  await page.addInitScript((value) => {
+    sessionStorage.setItem(
+      'beetle.upgrade.announced',
+      JSON.stringify({ operationId: '00000000-0000-4000-8000-0000000000a1', phase: 'fenced', offlineSince: value }),
+    );
+  }, since);
+  await page.route('**/api/v2/auth/session', (route) => route.abort('connectionrefused'));
+  await page.setViewportSize(viewports.desktop);
+  await page.goto(paths.upgrade);
+  await expect(page.getByRole('heading', { level: 1, name: 'Still offline' })).toBeVisible();
+  await capture(page, 'upgrade-still-offline-reload-desktop');
+});
+
 test('upgrade-paused', async ({ page, api }) => {
   settingsApi(api).on('patchInstallationSettings', refusal(503, 'upgrade_pending'));
   // Tall enough for the whole form, so the sticky save bar rests below the last row
