@@ -30,11 +30,11 @@ deliberate steps: back up, migrate, check, then activate or roll back.
 
 ## Before you start
 
-Let every run and export finish, or cancel them, then stop the services. An
-upload that has not finished does not need to: the upgrade keeps it. In
-**Settings › Installation › Upgrade**, **Prepare upgrade** drains the installation:
-it refuses new work, counts what is still running and, once it reaches zero,
-shows **Ready to upgrade** with the host commands. **Cancel upgrade** lifts it.
+Let every run and export finish, or cancel them, then stop the services. An upload that has
+not finished does not need to: the upgrade keeps it. In **Settings › Installation › Upgrade**,
+**Check for upgrade** asks GitHub whether a newer release exists (nothing about the installation
+is sent); **Prepare upgrade** drains the installation: it refuses new work, counts what is still
+running and, once it reaches zero, shows **Ready to upgrade** with the host commands. **Cancel upgrade** lifts it.
 Before writing anything, the upgrade checks that nothing is in progress, else refuses
 naming each kind of blocker:
 

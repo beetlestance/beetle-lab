@@ -17,8 +17,10 @@ Staging uploads (`staging.ts`: organizations → workspaces → inputs, 100 per 
 pages each, saying when cut short) each have Discard (`discard.tsx`): confirm, then
 `deleteInput` at the listed version; success is a toast, 409 and 503 `upgrade_pending` each say
 nothing was discarded and why.
-"Check for upgrade…" explains the installation never looks online and names the host command;
-Update notices hosts the per-browser opt-out from ../release-notice.
+Check for upgrade (`check.tsx`, `useReleaseCheck`) asks GitHub's latest release now, even with
+Check for updates off; a polite live region shows the last check: up to date, newer (notes link,
+path left to them), Couldn't reach GitHub with the last success, or none. Prepare is primary only
+when a newer release is known, else a quiet "Upgrading from a downloaded release?" link. Update notices hosts the per-browser opt-out from ../release-notice.
 `watch.tsx` wraps the ApiClient in App: the first `upgrade_pending` refusal raises
 `UpgradeBanner.tsx`; a backend that stops answering after an announced upgrade (draining or
 fenced read, or a refusal) is offline for it. `offline.tsx` (around the shell's Connection lost

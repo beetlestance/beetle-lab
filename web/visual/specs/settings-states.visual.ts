@@ -1,7 +1,7 @@
 // Settings states reached by editing and saving (CASES.md sections 1 and 8): field states,
 // save refusals, the save conflict, and the upgrade views and pause.
 import type { Locator, Page } from '@playwright/test';
-import { NOW, capture, expect, freeze, settle, shoot, test, thaw, viewports } from '../harness.js';
+import { NOW, capture, type Json, expect, freeze, settle, shoot, test, thaw, viewports } from '../harness.js';
 import { refusal, switchableConnection } from '../world/session.js';
 import {
   hostRecordStatus,
@@ -25,6 +25,26 @@ async function still(page: Page) {
     window.scrollTo(0, 0);
   });
 }
+/**
+ * The browser's release check (release-notice) as one recorded outcome: GitHub is never
+ * reached from a test (a request fails), and the record is fresh, so the shell does not ask.
+ * By default the last check found the fixture's release 2.4.0 at 23:15.
+ */
+const CHECKED = Date.parse(NOW) - 25 * 60_000;
+type ReleaseRecord = { checkedAt: number; version: string | null; failed: boolean; succeededAt: number | null };
+async function releaseCheck(page: Page, record: ReleaseRecord) {
+  await page.addInitScript((value) => localStorage.setItem('beetle.updates.latest', value), JSON.stringify(record));
+}
+test.beforeEach(async ({ page }) => {
+  await page.route('https://api.github.com/**', (route) => route.abort('connectionrefused'));
+  await releaseCheck(page, { checkedAt: CHECKED, version: '2.4.0', failed: false, succeededAt: CHECKED });
+});
+/** The reported installation: 2.1.0, open, nothing unfinished. */
+const installed210 = (): Json => ({
+  ...(upgradeStatus('open') as { [key: string]: Json }),
+  release: { name: '2.1.0', metadataSchema: 47 },
+});
+
 const field = (page: Page, label: string) => page.getByRole('textbox', { name: label });
 const save = (page: Page) => page.getByRole('button', { name: 'Save Checkout' });
 
@@ -88,6 +108,35 @@ test('settings-changed-elsewhere', async ({ page, api }) => {
 test('upgrade-settings-open', async ({ page, api }) => {
   settingsApi(api).on('getUpgradeStatus', upgradeStatus('open'));
   await shoot(page, paths.upgrade, 'upgrade-settings-open');
+});
+
+// Check for upgrade: up to date (Prepare a quiet link), a newer release (Prepare primary), and
+// GitHub unreachable after a click, with the last successful check.
+test('upgrade-check-current', async ({ page, api }) => {
+  settingsApi(api).on('getUpgradeStatus', installed210());
+  await releaseCheck(page, { checkedAt: CHECKED, version: '2.1.0', failed: false, succeededAt: CHECKED });
+  await shoot(page, paths.upgrade, 'upgrade-check-current', { viewports: ['desktop', 'phone'] });
+});
+
+test('upgrade-check-available', async ({ page, api }) => {
+  settingsApi(api).on('getUpgradeStatus', installed210());
+  await releaseCheck(page, { checkedAt: CHECKED, version: '2.2.0', failed: false, succeededAt: CHECKED });
+  await shoot(page, paths.upgrade, 'upgrade-check-available', { viewports: ['desktop', 'phone'] });
+});
+
+test('upgrade-check-failed', async ({ page, api }) => {
+  settingsApi(api).on('getUpgradeStatus', installed210());
+  const yesterday = Date.parse(NOW) - 26 * 60 * 60_000;
+  await releaseCheck(page, { checkedAt: yesterday, version: '2.1.0', failed: false, succeededAt: yesterday });
+  for (const viewport of ['desktop', 'phone'] as const) {
+    await page.setViewportSize(viewports[viewport]);
+    await page.goto(paths.upgrade);
+    await settle(page);
+    await page.getByRole('button', { name: 'Check for upgrade' }).click();
+    await expect(page.getByText('Couldn’t reach GitHub')).toBeVisible();
+    await still(page);
+    await capture(page, `upgrade-check-failed-${viewport}`);
+  }
 });
 
 // Fenced with the host's record of this operation: Awaiting activation.
