@@ -167,8 +167,9 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # Covered by the delivery/publish approval: it runs only after that approved job and the
+  # native qualification succeed in the same run, with no further gate.
   delivery-complete:
-    environment: beetle-release
     name: delivery/complete
     needs: [delivery-publish, delivery-native]
     runs-on: ubuntu-24.04
@@ -215,8 +216,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # Covered by the delivery/publish approval, like delivery/complete.
   delivery-promote:
-    environment: beetle-release
     name: delivery/promote-version
     needs: [delivery-publish, delivery-complete]
     runs-on: ubuntu-24.04
