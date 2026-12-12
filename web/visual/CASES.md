@@ -27,7 +27,13 @@ missing the state or renders it wrongly (note says what; this is a finding, not 
 - [x] connection-lost-never-loaded — — — nothing loaded yet variant — D
 - [x] upgrade-paused — Upgrade / States — a request refused `upgrade_pending` → paused banner — D
 - [x] upgrade-settings-open — Upgrade / States — `/settings?view=upgrade`, phase open — D
-- [x] upgrade-settings-fenced — Upgrade / States — phase fenced — D
+- [x] upgrade-settings-fenced — Upgrade / States — phase fenced, with the host record of this operation (Awaiting activation) — D
+- [x] upgrade-host-awaiting — Upgrade / States — Awaiting activation: from → to, four health checks, backup path, rollback command, Activate — D P
+- [x] upgrade-host-activated — Upgrade / States — activated in the app, health kept — D P
+- [x] upgrade-host-rolled-back — Upgrade / States — rolled back after a failed health check (capabilities) — D P
+- [x] upgrade-host-rolled-back-admin — Upgrade / States — rolled back by the administrator — D P
+- [x] upgrade-host-rolled-back-history — Upgrade / States — rolled back by the administrator after a failed check and a failed rollback (history chain) — D P
+- [x] upgrade-host-recovery — Upgrade / States — recovery required after a rollback that did not match its backup — D P
 - [!] upgrade-settings-draining — Upgrade / States — contract has no draining phase; open + unfinished work captured; board is "Planned / Not built" — D
 - [x] upgrade-settings-blocked — Upgrade / States — draining with unfinished uploads (listed by workspace, each with Discard) and not enough space: each reason with its link — D
 - [x] upgrade-blocked-long — Upgrade / States — 40 staging uploads over 6 workspaces plus runs, exports, removals: reasons collapsed — D P

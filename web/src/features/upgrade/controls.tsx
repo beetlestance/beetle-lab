@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ApiClientFailure, UpgradeStatus } from '@beetle/contracts/api';
 import { errorMessage, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
-import { Banner } from '../../components/Banner.js';
 import { Button } from '../../components/Button.js';
-import { Dialog } from '../../components/Dialog.js';
 import { BlockerList } from './blocked.js';
 import { blockedTitle, upgradeBlockers } from './blockers.js';
 import { StagingUploads } from './discard.js';
 import { UpgradePanel } from './panel.js';
+import { ActivateButton } from './confirm.js';
+import { Confirm } from './confirm.js';
+import { HostPanel } from './host-panels.js';
 import { command, drainedCommands } from './model.js';
 
 type Action = 'start' | 'cancel' | 'activate';
@@ -46,31 +46,6 @@ function Failure({ failure }: { failure: ApiClientFailure | null }) {
       ? 'The upgrade moved on since this page was read. Nothing changed; the status below is current.'
       : errorMessage(failure);
   return <p role="alert">{text}</p>;
-}
-
-function Confirm(props: { title: string; confirm: string; close: () => void; act: () => void; children: ReactNode }) {
-  return (
-    <Dialog
-      title={props.title}
-      onClose={props.close}
-      actions={
-        <>
-          <Button onClick={props.close}>Keep as is</Button>
-          <Button
-            variant="primary"
-            onClick={() => {
-              props.close();
-              props.act();
-            }}
-          >
-            {props.confirm}
-          </Button>
-        </>
-      }
-    >
-      {props.children}
-    </Dialog>
-  );
 }
 
 function OpenControls({ status, start, busy }: { status: UpgradeStatus; start: () => void; busy: boolean }) {
@@ -140,53 +115,52 @@ function Draining({ status, cancel, busy }: { status: UpgradeStatus; cancel: () 
   );
 }
 
+/** Fenced without a host record for this operation: the generic pause, Activate and the rollback command. */
 function Fenced({ activate, busy, refresh }: { activate: () => void; busy: boolean; refresh: () => void }) {
-  const [asking, setAsking] = useState(false);
   return (
-    <Banner
-      tone="warning"
-      live={false}
+    <UpgradePanel
       title="Paused for upgrade"
+      summary="The host has swapped in the next release. Reading and cancelling work; new work waits."
       actions={
         <>
           <Button size="sm" onClick={refresh}>
             Refresh
           </Button>
-          <Button size="sm" variant="primary" disabled={busy} onClick={() => setAsking(true)}>
-            Activate…
-          </Button>
+          <ActivateButton activate={activate} busy={busy} />
         </>
       }
     >
-      The host has swapped in the next release. Reading and cancelling work; new work waits. Check this release, then
-      activate it here, or roll back with <code>{command('rollback')}</code>.
-      {asking && (
-        <Confirm title="Activate this release" confirm="Activate" close={() => setAsking(false)} act={activate}>
-          <p>New work opens on this release at once. After activation the backup can no longer be rolled back.</p>
-          <p>Setup records the activation on the host the next time the services start.</p>
-        </Confirm>
-      )}
-    </Banner>
+      <p className="upgrade-panel-text">
+        Check this release, then activate it here, or roll back with <code>{command('rollback')}</code>.
+      </p>
+    </UpgradePanel>
   );
 }
 
-/** The pause and its controls, by phase. */
+function Activated() {
+  return (
+    <UpgradePanel
+      tone="info"
+      title="Activated"
+      summary="New work is open on this release. Setup records the activation on the host the next time the services start."
+    />
+  );
+}
+
+/** The pause and its controls, by phase; a host record of this upgrade takes the phase's place. */
 export function UpgradeControls({ status, refresh }: { status: UpgradeStatus; refresh: () => void }) {
   const { busy, failure, run } = useUpgradeAction(status);
   const working = busy !== null;
+  const activate = () => void run('activate');
   const panel = {
     open: <OpenControls status={status} start={() => void run('start')} busy={working} />,
     draining: <Draining status={status} cancel={() => void run('cancel')} busy={working} />,
-    fenced: <Fenced activate={() => void run('activate')} busy={working} refresh={refresh} />,
-    activated: (
-      <Banner tone="info" live={false} title="Activated">
-        New work is open on this release. Setup records the activation on the host the next time the services start.
-      </Banner>
-    ),
+    fenced: <Fenced activate={activate} busy={working} refresh={refresh} />,
+    activated: <Activated />,
   }[status.phase];
   return (
     <>
-      {panel}
+      <HostPanel status={status} activate={activate} busy={working} refresh={refresh} fallback={panel} />
       <Failure failure={failure} />
     </>
   );

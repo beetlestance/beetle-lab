@@ -3,7 +3,15 @@
 import type { Page } from '@playwright/test';
 import { NOW, capture, expect, settle, shoot, test, viewports } from '../harness.js';
 import { refusal, switchableConnection } from '../world/session.js';
-import { longDrain, paths, settingsApi, stagingUploads, upgradeStatus, workspaceSettings } from '../world/settings.js';
+import {
+  hostRecordStatus,
+  longDrain,
+  paths,
+  settingsApi,
+  stagingUploads,
+  upgradeStatus,
+  workspaceSettings,
+} from '../world/settings.js';
 
 async function openWorkspace(page: Page) {
   await page.setViewportSize(viewports.desktop);
@@ -82,10 +90,25 @@ test('upgrade-settings-open', async ({ page, api }) => {
   await shoot(page, paths.upgrade, 'upgrade-settings-open');
 });
 
+// Fenced with the host's record of this operation: Awaiting activation.
 test('upgrade-settings-fenced', async ({ page, api }) => {
   settingsApi(api).on('getUpgradeStatus', upgradeStatus('fenced'));
   await shoot(page, paths.upgrade, 'upgrade-settings-fenced');
 });
+
+for (const outcome of [
+  'awaiting',
+  'activated',
+  'rolled-back',
+  'rolled-back-admin',
+  'rolled-back-history',
+  'recovery',
+] as const) {
+  test(`upgrade-host-${outcome}`, async ({ page, api }) => {
+    settingsApi(api).on('getUpgradeStatus', hostRecordStatus(outcome));
+    await shoot(page, paths.upgrade, `upgrade-host-${outcome}`, { viewports: ['desktop', 'phone'] });
+  });
+}
 
 // Open with unfinished work, before any drain was started.
 test('upgrade-settings-draining', async ({ page, api }) => {
@@ -131,9 +154,15 @@ test('upgrade-blocked-long', async ({ page, api }) => {
 
 /** Scrolls a list region part way, as a reader would, and drops focus before the shot. */
 async function scrollRegion(page: Page, label: string, top: number) {
-  await page.getByRole('region', { name: label, exact: true }).evaluate((node, y) => node.scrollTo(0, y), top);
-  await expect(page.getByText(/ of \d+ shown/)).toBeVisible();
+  const region = page.getByRole('region', { name: label, exact: true });
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  // Re-applied until it holds: a dialog that is still settling can reset the offset.
+  await expect(async () => {
+    await region.evaluate((node, y) => node.scrollTo(0, y), top);
+    await page.waitForTimeout(100);
+    expect(await region.evaluate((node) => node.scrollTop)).toBe(top);
+  }).toPass();
+  await expect(page.getByText(/ of \d+ shown/)).toBeVisible();
 }
 
 // The uploads reason expanded: over 8 uploads review in a dialog, scrolled.

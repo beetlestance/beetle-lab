@@ -213,3 +213,60 @@
   color: var(--mute);
   font-size: var(--fs-sm);
 }
+/* Panel tones: warning (default), info, danger. */
+.upgrade-panel-info {
+  border-color: var(--line);
+  background: var(--panel);
+}
+.upgrade-panel-info .upgrade-panel-title {
+  color: var(--info);
+}
+.upgrade-panel-info .upgrade-panel-actions {
+  border-top-color: var(--line);
+}
+.upgrade-panel-danger {
+  border-color: var(--danger-line);
+  background: var(--danger-bg);
+}
+.upgrade-panel-danger .upgrade-panel-title {
+  color: var(--red);
+}
+.upgrade-panel-danger .upgrade-panel-actions {
+  border-top-color: var(--danger-line);
+}
+.upgrade-panel-text {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--fs-md);
+}
+/* Host record: the four health checks, a command or path on its own line. */
+.upgrade-health {
+  display: grid;
+  gap: var(--s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  justify-self: stretch;
+  max-width: 32rem;
+}
+.upgrade-health li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-12);
+}
+.upgrade-health strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.upgrade-health li[data-result='failed'] strong {
+  color: var(--red);
+}
+.upgrade-command {
+  max-width: 100%;
+  padding: var(--s-4) var(--s-8);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}

@@ -242,3 +242,75 @@ export function longDrain(api: Api, uploads: number, spaces: number, work = { ru
       return { scope, items, nextCursor: null };
     });
 }
+
+const minutesBefore = (minutes: number) => new Date(Date.parse(NOW) - minutes * 60_000).toISOString();
+
+/**
+ * The host's record of the last operation, by outcome: awaiting activation (health passed),
+ * rolled back after a failed health check or by the administrator, or needing recovery.
+ */
+export function hostRecordStatus(
+  outcome: 'awaiting' | 'activated' | 'rolled-back' | 'rolled-back-admin' | 'rolled-back-history' | 'recovery',
+): Json {
+  const base = fixture<Dict>('upgrade-status');
+  const release = { name: '2.4.0', metadataSchema: 42 };
+  const passed = {
+    result: 'passed',
+    checkedAt: minutesBefore(14),
+    elapsedMs: 14_250,
+    backend: 'passed',
+    capabilities: 'passed',
+    protocol: 'passed',
+    authority: 'passed',
+  };
+  const record = { ...(base.host as Dict), from: '2.3.0', to: '2.4.0', health: passed, recordedAt: minutesBefore(13) };
+  const open = {
+    ...base,
+    generatedAt: NOW,
+    phase: 'open',
+    operationId: null,
+    unfinished: { runs: 0, exports: 0, uploads: 0, removals: 0 },
+  };
+  if (outcome === 'awaiting') return { ...base, generatedAt: NOW, release, phase: 'fenced', host: record };
+  if (outcome === 'activated') return { ...base, generatedAt: NOW, release, phase: 'activated', host: record };
+  if (outcome === 'rolled-back-admin')
+    return {
+      ...open,
+      release: { ...release, name: '2.3.0' },
+      host: { ...record, state: 'rolled_back', cause: 'administrator' },
+    };
+  if (outcome === 'rolled-back-history')
+    return {
+      ...open,
+      release: { ...release, name: '2.3.0' },
+      host: {
+        ...record,
+        state: 'rolled_back',
+        cause: 'administrator',
+        history: [
+          { state: 'rolling_back', cause: 'capabilities_unavailable', failedStep: 'health' },
+          { state: 'recovery_required', cause: 'restore_mismatch', failedStep: 'rollback' },
+        ],
+      },
+    };
+  if (outcome === 'rolled-back') {
+    const failed = {
+      ...passed,
+      result: 'failed',
+      elapsedMs: 120_000,
+      capabilities: 'failed',
+      protocol: 'not_checked',
+      authority: 'not_checked',
+    };
+    return {
+      ...open,
+      release: { ...release, name: '2.3.0' },
+      host: { ...record, state: 'rolled_back', cause: 'capabilities_unavailable', health: failed },
+    };
+  }
+  return {
+    ...open,
+    release: { ...release, name: '2.3.0' },
+    host: { ...record, state: 'recovery_required', failedStep: 'rollback', cause: 'restore_mismatch' },
+  };
+}

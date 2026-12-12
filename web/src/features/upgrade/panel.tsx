@@ -6,18 +6,20 @@ import type { ReactNode } from 'react';
  * centred against content of variable height.
  */
 export function UpgradePanel({
+  tone = 'warning',
   title,
   summary,
   actions,
   children,
 }: {
+  tone?: 'warning' | 'info' | 'danger';
   title: string;
   summary: ReactNode;
   actions?: ReactNode;
   children?: ReactNode;
 }) {
   return (
-    <section className="upgrade-panel" aria-label={title}>
+    <section className={`upgrade-panel upgrade-panel-${tone}`} aria-label={title}>
       <header className="upgrade-panel-header">
         <p className="upgrade-panel-title">{title}</p>
         <p className="upgrade-panel-summary">{summary}</p>
