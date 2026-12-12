@@ -1,3 +1,4 @@
+import { startupReply } from '../../../tools/fixtures/worker-bundles.js';
 import { expect, it, vi } from 'vitest';
 import { Worker } from 'node:worker_threads';
 import { once } from 'node:events';
@@ -32,7 +33,7 @@ it('actual compiled worker refuses UTF8 close overflow before JSON.parse', async
     await import(${JSON.stringify(f.workerUrl().href)});`);
   const worker = new Worker(pathToFileURL(script), { workerData: { path, spoolQuotaBytes: 67108864 } });
   try {
-    expect((await once(worker, 'message'))[0].kind).toBe('ready'); const reply = once(worker, 'message');
+    expect(await startupReply(worker)).toMatchObject({ kind: 'ready' }); const reply = once(worker, 'message');
     worker.postMessage({ kind: 'outputDeliveryClose', id: 1, json: 'é'.repeat(513) });
     expect((await reply)[0]).toMatchObject({ kind: 'result', id: 1, ok: false, code: 'invalid_input' });
   } finally { await worker.terminate(); }

@@ -10,6 +10,7 @@ it('recovers a lost committed ACK reply through actual worker termination/reopen
  const worker=new Worker(storage.workerUrl(),{workerData:{path,bootstrap:{installation:settingsFixture().chain.installation,runtime:observation(),runs:f.config}}});
  try{
   await new Promise<void>((resolve,reject)=>{worker.once('error',reject);worker.on('message',(message:{kind:string;ok?:boolean})=>{
+   if(message.kind==='progress')return;
    if(message.kind==='ready')worker.postMessage({kind:'recordOutputCleanupAck',request,messageId:1});
    else if(message.kind==='result'&&message.ok)resolve();else reject(Error('Compiled worker did not commit ACK'));
   });});

@@ -120,20 +120,24 @@ it('historical10 foreign-key validation rolls back marker schema on v9 corruptio
   } finally { db.close(); }
 });
 
-it('latest initialization rejects missing v9 debt facts and rolls back all schema additions', () => {
+it('latest initialization rejects missing v9 debt facts and rolls back that step', () => {
   const path = f.path(); const seed = old(path, true); const before = durable(seed);
   expect(seed.prepare('SELECT attempt_id,organization_id,workspace_id,intent_digest FROM accepted_attempts').get()).toEqual({
     attempt_id: f.offer().attemptId, organization_id: f.offer().organizationId,
     workspace_id: f.offer().workspaceId, intent_digest: f.offer().intentDigest });
   expect(seed.prepare('SELECT reservation_json FROM reservations').get()?.reservation_json)
     .toBe('{"charged":133333,"staging":{"policyVersion":1}}');
-  const schema = seed.prepare('SELECT * FROM sqlite_master ORDER BY type,name').all(); seed.close();
+  seed.close();
+  // Step 10 commits on its own (decision 041); step 11 refuses the debt and rolls back alone.
+  const reference = old(f.path(), true);
+  try { transaction(reference, () => reference.exec(migration010)); } catch (error) { reference.close(); throw error; }
+  const schema = reference.prepare('SELECT * FROM sqlite_master ORDER BY type,name').all(); reference.close();
   expect(() => initialize(path)).toThrow('unavailable');
   const db = registeredDatabase(path, { enableForeignKeyConstraints: true });
   try {
     expect(durable(db)).toEqual(before);
     expect(db.prepare('SELECT * FROM sqlite_master ORDER BY type,name').all()).toEqual(schema);
-    expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(9);
+    expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(10);
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
     expect(() => readJournalAuthority(db)).toThrow('recovery_required');
   } finally { db.close(); }

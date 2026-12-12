@@ -4,6 +4,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { expect, it } from 'vitest';
 import { initialize } from '../../src/journal/schema.js';
 import { migration008 } from '../../src/journal/migration008.js';
+import { migration009 } from '../../src/journal/migration009.js';
+import { migration010 } from '../../src/journal/migration010.js';
 import { transaction } from '../../src/journal/sql.js';
 import { journalFixture } from './fixtures.js';
 
@@ -120,17 +122,23 @@ it('rolls back on bounded SQLite disk-full and preserves the v7 graph for retry'
   finally { retry.close(); }
 });
 
-it('latest migration rejects opaque v7 reservation debt atomically without guessing holds', () => {
+it('latest migration rejects opaque v7 reservation debt in its own step without guessing holds', () => {
   const path = f.path(); const old = legacy(path); const before = contents(old); const highs = sequences(old);
-  const schema = old.prepare('SELECT * FROM sqlite_master ORDER BY type,name').all();
   const settings = old.prepare('SELECT * FROM admission_settings').all(); old.close();
+  // Steps 8 to 10 commit on their own (decision 041); step 11 refuses the debt and rolls back alone.
+  const reference = legacy(f.path());
+  try {
+    for (const step of [migration008, `${migration009}INSERT INTO journal_authority VALUES(1,NULL);`, migration010])
+      transaction(reference, () => reference.exec(step));
+  } catch (error) { reference.close(); throw error; }
+  const schema = reference.prepare('SELECT * FROM sqlite_master ORDER BY type,name').all(); reference.close();
   expect(() => initialize(path)).toThrow('unavailable');
   const db = new DatabaseSync(path, { enableForeignKeyConstraints: true });
   try {
     expect(contents(db)).toEqual(before); expect(sequences(db)).toEqual(highs);
     expect(db.prepare('SELECT * FROM sqlite_master ORDER BY type,name').all()).toEqual(schema);
     expect(db.prepare('SELECT * FROM admission_settings').all()).toEqual(settings);
-    expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(7);
+    expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(10);
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
   } finally { db.close(); }
 });

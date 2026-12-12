@@ -20,6 +20,7 @@ it('compiled Metadata adopts, retains/reopens and replays lost committed reply w
   try {
     await new Promise<void>((resolve, reject) => {
       worker.once('error', reject); worker.on('message', (message: { kind: string; ok?: boolean }) => {
+        if (message.kind === 'progress') return;
         if (message.kind === 'ready') worker.postMessage({ kind: 'absenceFinalize', request: command, messageId: 1 });
         else if (message.kind === 'result' && message.ok) resolve(); else reject(new Error('Compiled commit failed'));
       });

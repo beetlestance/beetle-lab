@@ -11,6 +11,7 @@ it('reopens an actual committed worker adoption after discarded reply with ident
   await new Promise<void>((resolve, reject) => {
     worker.once('error', reject);
     worker.on('message', (message: {kind: string; ok?: boolean}) => {
+        if (message.kind === 'progress') return;
       if (message.kind === 'ready') worker.postMessage({messageId: 1, kind: 'outputAdopt', request: {binding: f.binding, envelope: f.envelope}});
       if (message.kind === 'startup_error' || message.kind === 'result' && !message.ok) reject(new Error('Worker refused original'));
       // The actual original COMMIT precedes this transport reply. Discard its value.

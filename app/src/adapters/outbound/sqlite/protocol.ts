@@ -135,9 +135,19 @@ export class StorageError extends Error {
     readonly code: ErrorCode,
     /** Closed settings leaf pointers carried from a settings refusal; empty otherwise. */
     readonly fields: readonly SemanticField[] = [],
+    options?: ErrorOptions,
   ) {
-    super(`Storage ${code}`);
+    super(`Storage ${code}`, options);
     this.name = 'StorageError';
+  }
+}
+/** Cause of a startup that made no open or migration progress for 5 s: slow or stalled storage. */
+export class StartupTimeout extends Error {
+  readonly code = 'startup_timeout';
+
+  constructor() {
+    super('Metadata startup made no progress');
+    this.name = 'StartupTimeout';
   }
 }
 import type { RuntimeObservation } from '../../../ports/runtime.js';
@@ -263,6 +273,7 @@ export type Value =
   | null;
 export type Command = Operation & { messageId: number };
 export type Reply =
+  | { kind: 'progress' }
   | { kind: 'ready' }
   | { kind: 'startup_error'; code: ErrorCode }
   | { kind: 'result'; messageId: number; ok: true; value: Value }
