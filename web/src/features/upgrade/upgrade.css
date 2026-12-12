@@ -90,3 +90,34 @@
   color: var(--ink);
   font-weight: 500;
 }
+/* Staging uploads under the unfinished-uploads reason: by workspace, each with Discard. */
+.upgrade-staging {
+  display: grid;
+  gap: var(--s-12);
+  justify-self: stretch;
+  margin-top: var(--s-6);
+}
+.upgrade-staging section {
+  display: grid;
+  gap: var(--s-6);
+}
+.upgrade-staging ul {
+  display: grid;
+  gap: var(--s-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.upgrade-staging li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-8);
+  padding: var(--s-6) var(--s-10);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+.upgrade-staging p {
+  margin: 0;
+}

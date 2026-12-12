@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { NOW, capture, expect, settle, shoot, test, viewports } from '../harness.js';
 import { refusal, switchableConnection } from '../world/session.js';
-import { paths, settingsApi, upgradeStatus, workspaceSettings } from '../world/settings.js';
+import { paths, settingsApi, stagingUploads, upgradeStatus, workspaceSettings } from '../world/settings.js';
 
 async function openWorkspace(page: Page) {
   await page.setViewportSize(viewports.desktop);
@@ -109,9 +109,46 @@ test('upgrade-settings-activated', async ({ page, api }) => {
 });
 
 test('upgrade-settings-blocked', async ({ page, api }) => {
-  settingsApi(api).on('getUpgradeStatus', upgradeStatus('blocked'));
-  await shoot(page, paths.upgrade, 'upgrade-settings-blocked');
+  settingsApi(api).on('getUpgradeStatus', upgradeStatus('blocked')).on('listInputs', stagingUploads());
+  await shoot(page, paths.upgrade, 'upgrade-settings-blocked', {
+    ready: async (ready) => {
+      await expect(ready.getByRole('region', { name: 'Unfinished uploads in Checkout' })).toBeVisible();
+    },
+  });
 });
+
+/** Opens the blocked drain and asks to discard the first staging upload. */
+async function askDiscard(page: Page) {
+  await page.setViewportSize(viewports.desktop);
+  await page.goto(paths.upgrade);
+  await settle(page);
+  const uploads = page.getByRole('region', { name: 'Unfinished uploads in Checkout' });
+  await uploads.getByRole('button', { name: 'Discard… orders-2026-11.csv' }).click();
+  await expect(page.getByRole('dialog', { name: 'Discard this upload' })).toBeVisible();
+}
+
+test('upgrade-discard-confirm', async ({ page, api }) => {
+  settingsApi(api).on('getUpgradeStatus', upgradeStatus('blocked')).on('listInputs', stagingUploads());
+  await askDiscard(page);
+  await capture(page, 'upgrade-discard-confirm-desktop', { viewportOnly: true });
+});
+
+for (const [name, status, code, text] of [
+  ['upgrade-discard-refused', 503, 'upgrade_pending', 'cannot be discarded now'],
+  ['upgrade-discard-stale', 409, 'conflict', 'changed since this list was read'],
+] as const) {
+  test(name, async ({ page, api }) => {
+    settingsApi(api)
+      .on('getUpgradeStatus', upgradeStatus('blocked'))
+      .on('listInputs', stagingUploads())
+      .on('deleteInput', refusal(status, code));
+    await askDiscard(page);
+    await page.getByRole('button', { name: 'Discard upload' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: text })).toBeVisible();
+    await still(page);
+    await capture(page, `${name}-desktop`);
+  });
+}
 
 test('upgrade-settings-blocked-open', async ({ page, api }) => {
   settingsApi(api).on('getUpgradeStatus', upgradeStatus('blocked-open'));

@@ -9,6 +9,7 @@ import { Button } from '../../components/Button.js';
 import { Dialog } from '../../components/Dialog.js';
 import { BlockerList } from './blocked.js';
 import { blockedTitle, upgradeBlockers } from './blockers.js';
+import { StagingUploads } from './discard.js';
 import { command, drainedCommands } from './model.js';
 
 type Action = 'start' | 'cancel' | 'activate';
@@ -117,7 +118,7 @@ function Draining({ status, cancel, busy }: { status: UpgradeStatus; cancel: () 
       }
     >
       {!ready && <p>New work is paused. The upgrade goes on once each of these is resolved:</p>}
-      <BlockerList blockers={blockers} />
+      <BlockerList blockers={blockers} details={{ uploads: <StagingUploads /> }} />
       {ready && (
         <>
           <p>Nothing is running. From the installation directory on the host, run:</p>

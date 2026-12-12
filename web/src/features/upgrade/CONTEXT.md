@@ -12,6 +12,12 @@ Blocked (`blockers.ts`, `blocked.tsx`): each reason the upgrade cannot go on, wi
 where it is resolved: unfinished runs, exports, uploads and removals while draining (Workspaces),
 not enough free space for the backup (Shared capacity) and unknown free space (Engines, the
 agent). Host commands appear only when nothing but an unknown-space check remains.
+While draining, the unfinished-uploads reason lists each upload still `staging` by workspace
+(`staging.ts` walks listOrganizations, listWorkspaces and listInputs, 100 per page, at most
+10 pages each, saying when it stopped short) with Discard (`discard.tsx`): a confirmation, then
+`deleteInput` at the listed version. Success is a toast (the list may go with the reason); a
+409 says the upload changed and nothing was discarded; a 503 `upgrade_pending` says only a
+staging upload can be discarded and nothing can under the fence.
 "Check for upgrade…" explains that the installation never looks online (only the browser's optional
 daily check does) and names the host command. Update notices hosts the per-browser "Check for updates"
 opt-out from ../release-notice.

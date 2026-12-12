@@ -174,3 +174,29 @@ export function upgradeStatus(
       : { runs: 0, exports: 0, uploads: 0, removals: 0 };
   return { ...base, generatedAt: NOW, release, phase: 'open', operationId: null, unfinished };
 }
+
+/** Uploads in Checkout while draining: three never finished (staging), one published. */
+export function stagingUploads(): Json {
+  const base = fixture<Dict>('input');
+  const scope = { kind: 'workspace', organizationId: ids.organization, workspaceId: ids.workspace };
+  const upload = (n: number, name: string, bytes: number, offset: number, state = 'staging') => ({
+    ...base,
+    id: `00000000-0000-4000-8000-0000000003${String(n).padStart(2, '0')}`,
+    scope,
+    name,
+    bytes,
+    offset,
+    state,
+    version: 3,
+  });
+  return {
+    scope,
+    items: [
+      upload(1, 'orders-2026-11.csv', 6_400_000, 2_100_000),
+      upload(2, 'customers.csv', 3_200_000, 0),
+      upload(3, 'sku-catalog.json', 1_800_000, 1_350_000),
+      upload(4, 'regions.csv', 900_000, 900_000, 'published'),
+    ],
+    nextCursor: null,
+  };
+}
