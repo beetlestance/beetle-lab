@@ -1,10 +1,10 @@
 {
   "name": "beetle-lab",
-  "version": "2.0.2",
+  "version": "2.1.0",
   "description": "Local container-based testing workbench with isolated k6 engines.",
   "private": true,
   "beetle": {
-    "upgradesFrom": "2.0.1",
+    "upgradesFrom": "2.0.2",
     "upgradesFromSchemas": {
       "metadata": 47,
       "journal": 31,
