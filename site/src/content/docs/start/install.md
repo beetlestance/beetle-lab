@@ -18,6 +18,7 @@ them under **Settings → Resources**.
 | CPU | 3 CPUs | 4 or more |
 | Memory | 1 GiB | 2 GiB or more |
 | Disk | About 1.6 GB for the images, plus room for results | Several GB more if you build from source |
+| Storage speed | Local SSD-class storage for the data volume: durable writes (fsync) at p99 of 100 ms or less | A local SSD or NVMe disk |
 | Platform | Linux containers on amd64 or arm64: Docker Engine with Compose, or Docker Desktop | |
 
 The backend, agent and frontend keep 2.1 CPUs and 576 MiB for themselves, plus a
@@ -25,6 +26,29 @@ headroom of 0.25 CPU and 128 MiB. Runs share everything else, so with 1 GiB they
 about 320 MiB between them; each run's k6 container needs at least 0.25 CPU and
 64 MiB. Load generation is usually limited by CPU, so more CPUs mean higher request
 rates. Results grow with every run; [retention](/concepts/retention/) removes old ones.
+
+### Storage
+
+Beetle Lab writes every change durably: each SQLite commit waits for an fsync. The
+backend and agent must open their databases within 5 s, and a fresh installation's
+first start alone takes about 58 fsyncs, so roughly 86 ms each at most. On slower
+storage the first start fails, and at about 100 ms per fsync queued writes already take
+seconds. A local SSD commits in a few milliseconds, so the requirement is a p99 of
+100 ms or less for durable writes on the data volume.
+
+- **Docker Desktop:** keep the default named volume `beetle-lab-data`. Do not
+  replace it with a bind mount of a folder on your Mac or Windows disk; file
+  sharing into the Docker VM is much slower.
+- **Network file systems:** do not put the data volume on NFS, SMB/CIFS or sshfs.
+  Their fsync is slow and has no upper bound.
+- **Cloud and VPS disks:** burst-credit volumes can fall to tens of IOPS once the
+  credit runs out. On a disk limited to 20 write IOPS, a fresh first start took
+  6.1 s and failed. Choose provisioned or local SSD storage for a server.
+
+Setup measures the data volume on every start with 30 durable commits. Above the
+target it prints `storage_slow` with the p50 and p99 to `docker compose logs setup`,
+then carries on: it only warns, because laptop disks vary too much for a hard limit.
+To measure the volume yourself, see [Storage is slow](/reference/troubleshooting/#storage-is-slow).
 
 ## Start it
 
