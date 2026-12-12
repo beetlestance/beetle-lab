@@ -46,6 +46,7 @@ import { installationStatePath } from './authority-state.js';
 import { verifyInstalledImages } from './installed-images.js';
 import { AgentRuntimeError, type AgentRuntime, type AgentRuntimeOptions, type ReconcileRuntime } from './types.js';
 import { reconcileHandle } from './reconcile-handle.js';
+import { CapabilityHealth } from './capability-health.js';
 type Mode = 'serve' | 'reconcile';
 let owner: RuntimeOwner | undefined;
 /** One retained owner covers initialization, service originals and failed cleanup. */
@@ -62,6 +63,7 @@ class RuntimeOwner {
   private timeout?: TimeoutGuard;
   private observer?: ResourceObserver;
   private publisher?: ObservationPublisher;
+  private capabilityHealth?: CapabilityHealth;
   private scheduler?: Scheduler;
   private policy?: CapacityPolicyService;
   private server?: FastifyInstance;
@@ -239,12 +241,7 @@ class RuntimeOwner {
       installation: this.installation,
     });
     if (mode === 'reconcile') return;
-    this.observer = createResourceObserver({
-      root,
-      transport: options.transport,
-      configuration,
-      hostCounters: procfsCounters(),
-    });
+    this.observer = createResourceObserver({ root, transport, configuration, hostCounters: procfsCounters() });
     const policy = this.policy!;
     const view = new CapabilityView({
       configuration: () => policy.configuration(),
@@ -260,6 +257,7 @@ class RuntimeOwner {
       timeout: this.timeout,
       ...(options.onStorageFailure ? { onFailure: options.onStorageFailure } : {}),
     });
+    this.capabilityHealth = new CapabilityHealth({ publisher: this.publisher, guards: [this.output, this.timeout] });
     this.scheduler = createScheduler({ journal, installation: this.installation, onProgress: this.waits.record });
     this.createServer(options, journalAuthority, supervisor, gate, view);
   }
@@ -286,6 +284,7 @@ class RuntimeOwner {
       absences: journal,
       deliveries: journal,
       capabilities: () => view.capabilities(),
+      capabilityGap: () => (this.closed ? null : (this.capabilityHealth?.unhealthy() ?? null)),
       capacityPolicy: (change) => this.policy!.request(change),
       admissionWaits: this.waits,
     });
@@ -354,6 +353,7 @@ class RuntimeOwner {
     if (this.output) guards.push(() => this.output!.close());
     if (this.timeout) guards.push(() => this.timeout!.close());
     if (this.observer) guards.push(() => this.observer!.close());
+    this.capabilityHealth?.close();
     return guards;
   }
   private async shutdown(): Promise<void> {

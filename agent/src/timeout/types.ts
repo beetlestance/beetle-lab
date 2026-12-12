@@ -24,7 +24,8 @@ export interface TimeoutWatch {
 export interface TimeoutGuard {
   start(): void;
   watch(request: TimeoutRequest): TimeoutWatch;
-  status(): TimeoutStatus & { readonly watched: number; readonly running: boolean };
+  /** `clockRollbacks` counts wall-clock set-backs the guard fenced and recovered from. */
+  status(): TimeoutStatus & { readonly watched: number; readonly running: boolean; readonly clockRollbacks: number };
   close(): Promise<void>;
 }
 export interface TimeoutOptions {

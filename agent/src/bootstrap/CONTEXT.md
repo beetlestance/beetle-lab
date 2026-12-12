@@ -26,8 +26,8 @@ and an opted-in profile with the assigned mailbox mount. It shares producer
 policy/epoch rules, retaining compact approval only; all profiles remain off.
 Private live HTTP is wired to existing Supervisor ownership, never actor creation.
 
-Startup/shutdown diagnostics expose at most four allow-listed cause codes, never
-error text, stack, paths or credentials. Diagnostic failure cannot block cleanup.
+Startup/shutdown diagnostics expose at most four allow-listed cause codes, never error text, stack, paths or
+credentials; failure cannot block cleanup. capability-health.ts: a capability gap logs after 30 s, fails /healthz after 120 s.
 
 Startup order: reserve the single process owner, then check installation root,
 daemon binding, installed images and the ready authority gate against the journal

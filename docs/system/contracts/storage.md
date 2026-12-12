@@ -65,6 +65,10 @@ Missing data stays unknown, never zero.
   uncertain work after restart without retrying writes. Backend and agent `GET`/`HEAD
   /healthz` on the private listeners return 200 only while the storage owner is ready, else
   503, with no user data; Compose restarts on exit (`unless-stopped`), not on a failed probe.
+- The agent's `/healthz` also returns 503 with a fixed `capabilities` reason (for example
+  `timeout_guard_clock`) once it has published no capabilities for 120 s. After 30 s it logs
+  `capabilities_unavailable` with that reason, then `capabilities_restored`; every survived
+  wall-clock rollback logs `clock_rollback` (`bootstrap/capability-health.ts`).
 - The backend's agent runtime (capacity poller, run delivery, output publication) has no
   in-process restart. When it fails the backend logs `agent_runtime_failed` with its fixed
   reason and takes the same exit, so it never stays healthy with capacity revoked. A full

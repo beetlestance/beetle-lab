@@ -21,7 +21,7 @@ export function setup(overrides: Partial<PublisherOptions> = {}) {
   });
   const options: PublisherOptions = { journal: { admission }, observer: { sample },
     output: { status: () => ({ ready: guards.output, running: true, closed: false, watched: 0 }) },
-    timeout: { status: () => ({ ready: guards.timeout, running: true, closed: false, watched: 0, stopRequested: false, reason: null }) },
+    timeout: { status: () => ({ ready: guards.timeout, running: true, closed: false, watched: 0, stopRequested: false, reason: null, clockRollbacks: 0 }) },
     intervalMs: 10, sampleTimeoutMs: 30, ttlMs: 100,
     wallNow: () => clock.wall, monotonicNow: () => clock.mono, ...overrides };
   const publisher = createObservationPublisher(options);
