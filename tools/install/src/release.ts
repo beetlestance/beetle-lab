@@ -31,31 +31,67 @@ function schemas(value: unknown): SchemaVersions {
   } as SchemaVersions);
 }
 /**
- * The release this installer ships in and the one release it upgrades from (root
- * `package.json`: `version`, `beetle.upgradesFrom` and the predecessor's schema versions
- * `beetle.upgradesFromSchemas`). An installation records the release that installed or
+ * The release this installer ships in and its floor: the oldest release it upgrades from
+ * directly ([decision 043](../../../docs/decisions/043-upgrade-floor.md)). Root `package.json`:
+ * `version`, `beetle.upgradesFrom` (the floor) and `beetle.upgradesFromSchemas` (the floor's
+ * schema versions). The field names predate the floor; only this bundle reads them, as the
+ * bundler inlines them, so they stay. An installation records the release that installed or
  * last upgraded it in its selector.
  */
 export const releaseIdentity = Object.freeze({
   release: required(version),
-  upgradesFrom: required(beetle.upgradesFrom),
+  floor: required(beetle.upgradesFrom),
   schemas: schemas({
     metadata: METADATA_SCHEMA_VERSION,
     journal: JOURNAL_SCHEMA_VERSION,
     recoveryControl: RECOVERY_CONTROL_SCHEMA_VERSION,
   }),
-  predecessorSchemas: schemas(beetle.upgradesFromSchemas),
+  floorSchemas: schemas(beetle.upgradesFromSchemas),
 });
 export type ReleaseIdentity = typeof releaseIdentity;
+if (compareReleases(releaseIdentity.floor, releaseIdentity.release) > 0) throw new TypeError('Invalid release floor');
+for (const key of schemaKeys)
+  if (releaseIdentity.floorSchemas[key] > releaseIdentity.schemas[key]) throw new TypeError('Invalid release floor');
 
 /**
- * `setup upgrade` accepts an installation of this release (images rebuilt within it) or of
- * the one predecessor. An installation from before releases were recorded (2.0.2 and older)
- * has no name; its schemas decide, as the cold inspection already checks them.
+ * Semantic-version precedence of two valid release names: negative when `a` is older. A
+ * prerelease sorts before its release; its identifiers compare numerically when both are
+ * numeric, else as text, and a longer list wins a tie.
+ */
+export function compareReleases(a: string, b: string): number {
+  const x = splitRelease(a);
+  const y = splitRelease(b);
+  for (let index = 0; index < 3; index += 1) {
+    const difference = x.core[index]! - y.core[index]!;
+    if (difference !== 0) return Math.sign(difference);
+  }
+  if (x.pre === null || y.pre === null) return x.pre === y.pre ? 0 : x.pre === null ? 1 : -1;
+  for (let index = 0; index < Math.min(x.pre.length, y.pre.length); index += 1) {
+    const order = compareIdentifier(x.pre[index]!, y.pre[index]!);
+    if (order !== 0) return order;
+  }
+  return Math.sign(x.pre.length - y.pre.length);
+}
+function splitRelease(value: string): { core: number[]; pre: string[] | null } {
+  const [core = '', pre] = value.split(/-(.*)/su, 2);
+  return { core: core.split('.').map(Number), pre: pre === undefined ? null : pre.split('.') };
+}
+function compareIdentifier(p: string, q: string): number {
+  if (/^\d+$/u.test(p) && /^\d+$/u.test(q)) return Math.sign(Number(p) - Number(q));
+  return p < q ? -1 : p > q ? 1 : 0;
+}
+
+/**
+ * `setup upgrade` accepts an installation of any release from the floor up to this one (images
+ * rebuilt within it included) and runs the whole forward chain from there. An older or newer
+ * release is `release_not_supported`. An installation from before releases were recorded
+ * (2.0.2 and older) has no name; its schemas decide, as the cold inspection already checks them.
  */
 export function releaseBlockers(installed: string | undefined, identity: ReleaseIdentity = releaseIdentity): string[] {
-  if (installed === undefined || installed === identity.release || installed === identity.upgradesFrom) return [];
-  return ['release_not_supported'];
+  if (installed === undefined) return [];
+  const supported =
+    compareReleases(installed, identity.floor) >= 0 && compareReleases(installed, identity.release) <= 0;
+  return supported ? [] : ['release_not_supported'];
 }
 const schemaBlocker: Readonly<Record<keyof SchemaVersions, string>> = {
   metadata: 'metadata_schema',
@@ -63,28 +99,23 @@ const schemaBlocker: Readonly<Record<keyof SchemaVersions, string>> = {
   recoveryControl: 'recovery_control_schema',
 };
 /**
- * The stores of a named release must carry exactly that release's schemas: this one's when
- * images were rebuilt within it, the declared predecessor's otherwise. An unnamed (2.0.2 and
- * older) installation keeps the cold inspection's metadata and Journal ranges, and its
- * recovery control must be one of the two. An unsupported release is named by
- * `releaseBlockers` instead.
+ * The stores of a named release in range must carry schemas from the floor's up to this
+ * release's: the chain migrates each forward from wherever it stands. An unnamed (2.0.2 and
+ * older) installation keeps the cold inspection's metadata and Journal ranges, and its recovery
+ * control must be in the same range. A release out of range is named by `releaseBlockers`.
  */
 export function schemaBlockers(
   installed: string | undefined,
   observed: { readonly [K in keyof SchemaVersions]?: number | undefined },
   identity: ReleaseIdentity = releaseIdentity,
 ): string[] {
-  const accepted = (key: keyof SchemaVersions): readonly number[] | null => {
-    if (installed === identity.release) return [identity.schemas[key]];
-    if (installed === identity.upgradesFrom) return [identity.predecessorSchemas[key]];
-    if (installed !== undefined) return null;
-    return key === 'recoveryControl' ? [identity.predecessorSchemas[key], identity.schemas[key]] : null;
-  };
+  if (installed !== undefined && releaseBlockers(installed, identity).length) return [];
+  const checked = (key: keyof SchemaVersions) => installed !== undefined || key === 'recoveryControl';
   return schemaKeys
     .filter((key) => {
       const value = observed[key];
-      const expected = accepted(key);
-      return value !== undefined && expected !== null && !expected.includes(value);
+      if (value === undefined || !checked(key)) return false;
+      return value < identity.floorSchemas[key] || value > identity.schemas[key];
     })
     .map((key) => schemaBlocker[key]);
 }

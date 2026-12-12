@@ -141,6 +141,7 @@ with `docker compose logs setup`.
 | --- | --- |
 | `runs`, `exports` and other work names | Something is still in progress; see [the blocker table](/guides/upgrade/#before-you-start) |
 | `engine_containers`, `agent_container` | Stop the services and wait for engine containers to exit |
+| `release_not_supported` | The installed release is below this release's floor, or newer than this release. The next line names the installed release and the floor; upgrade with a release whose floor it meets first. See [Upgrade an installation](/guides/upgrade/) |
 | `not_awaiting_activation` | `activate` needs a finished prepare; run prepare first |
 | `no_pending_upgrade` | There is no upgrade to roll back |
 | `activated` | The upgrade was activated; rollback is no longer possible |
@@ -160,8 +161,7 @@ with `docker compose logs setup`.
 
 `setup origin` reusing an operation ID with other addresses stops with `conflict`.
 
-Do not delete the data volume or its `upgrade/` or `origin/` directories to get past one of these
-codes. They hold your data and, during an upgrade, the only way back.
+Do not delete the data volume or its `upgrade/` or `origin/` directories to get past one of these codes. They hold your data and, during an upgrade, the only way back.
 
 ## Image names
 

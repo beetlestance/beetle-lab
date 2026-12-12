@@ -11,7 +11,8 @@ replay never re-pins ([installation](installation.md#offline-provisioning)).
 
 `docker compose run --rm setup upgrade [prepare|status|activate|rollback]`
 (`tools/install/upgrade/`) re-pins a ready installation to rebuilt images. It is an explicit
-host command; normal startup never re-pins. Default action is `prepare`.
+host command; normal startup never re-pins. Default action is `prepare`. Every result carries
+`releases.floor`, with `from` and `to` once an operation exists.
 
 - Preconditions, checked offline before anything is written: both startup leases (a serving
   owner is `conflict`); the configured daemon; no live engine container or agent container
@@ -25,16 +26,19 @@ host command; normal startup never re-pins. Default action is `prepare`.
   as after a restart. A migration that changes `input_blobs` converts such rows. Each blocker is named:
   `upgrade_blocked engine_containers,runs`. A pending [origin change](origin-change.md) is
   `upgrade_blocked origin_change`; the selector's `origin` field is carried unchanged. Release
-  identity: the installer ships the root `package.json` `version` and `beetle.upgradesFrom`
-  (`tools/install/src/release.ts`); the selector's `release` names the release that installed
-  or last prepared it. Any other recorded release than these two is
-  `upgrade_blocked release_not_supported`; a selector without one (2.0.2 and older) is left to
-  the schema checks. The bundle also declares the predecessor's schemas
-  (`beetle.upgradesFromSchemas`: metadata `user_version`, Journal and recovery-control
-  versions): a named release must carry exactly its own (this release's after a rebuild, the
-  declared predecessor's otherwise), else `upgrade_blocked metadata_schema`, `journal_schema`
-  or `recovery_control_schema`. Recovery control is read before its lease, which cannot
-  open another schema; an unnamed installation's must be one of the two. The fence commit records this release, and the receipt's `from`/`to` carry both. The request keeps the installation's baseline settings
+  identity ([decision 043](../../decisions/043-upgrade-floor.md)): the installer ships the root
+  `package.json` `version` and its floor `beetle.upgradesFrom`, the oldest release it upgrades
+  from (`tools/install/src/release.ts`); the selector's `release` names the release that
+  installed or last prepared it. A recorded release below the floor or above this one (semver
+  precedence, a prerelease before its release) is refused before the lease with
+  `upgrade_blocked release_not_supported`, and stderr names the installed release and the floor;
+  a selector without one (2.0.2 and older) is left to the schema checks. The bundle also
+  declares the floor's schemas (`beetle.upgradesFromSchemas`: metadata `user_version`, Journal
+  and recovery-control versions): a named release must carry each from the floor's up to this
+  release's, as the forward chain migrates each from wherever it stands, else
+  `upgrade_blocked metadata_schema`, `journal_schema` or `recovery_control_schema`. Recovery
+  control is read before its lease, which opens only this release's schema; an unnamed
+  installation's must be in the same range. The fence commit records this release, and the receipt's `from`/`to` carry both. The request keeps the installation's baseline settings
   and policy ([decision 031](../../decisions/031-installed-defaults.md)). Nothing else may differ from it except the
   config schema digest of an installed identity with the same manifest, profile and catalog
   version (a compatible revision of the same schema `$id`; the Journal step approves it). Any
@@ -96,7 +100,7 @@ host command; normal startup never re-pins. Default action is `prepare`.
   select. Ordinary setup refused with `upgrade_required` after a rollback prints that command.
 - `GET /api/v2/installation/upgrade` (`getUpgradeStatus`, read-only) reports the running
   release (a valid `BEETLE_RELEASE`, else the backend package version bundled at build time) and metadata schema, the phase (`open`, `draining`, `fenced` or
-  `activated`, with the operation UUID when not open), the rule `next_release_only`, unfinished runs, exports, uploads and removals,
+  `activated`, with the operation UUID when not open), the rule `next_release_only` (stale since [decision 043](../../decisions/043-upgrade-floor.md); `setup upgrade status` gives the floor), unfinished runs, exports, uploads and removals,
   and the backup's lower bound (charged storage) against fresh agent free space, else unknown.
   The host phase and steps stay with `upgrade status`; `host` reports the host's record of the
   last operation (below), else null. Settings › Installation › Upgrade shows it;
@@ -171,7 +175,7 @@ with a run before and after, a prepare rolled back and the previous release star
 
 | Code | Reviewed |
 | --- | --- |
-| `tools/install/upgrade/` | `e37c6199cff9` |
+| `tools/install/upgrade/` | `291b054480db` |
 | `tools/install/src/selection.ts` | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts` | `e2462e33df79` |
 | `app/src/bootstrap/upgrade-gate.ts` | `81b54018fc49` |
