@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import type { ApiClient, ApiClientFailure } from '@beetle/contracts/api';
+import { ApiContext, errorMessage, unknownOutcome, useApi } from '../../app/api.js';
+import { installationStatus } from '../engines/test-fixtures.js';
+import { StorageStallBanner } from './StorageStallBanner.js';
+import { STALL_POLL_MS, StorageStallWatch, stallAfter } from './watch.js';
+
+const TITLE = 'Storage is stalled; new runs are paused until it recovers';
+const refusal: ApiClientFailure = {
+  kind: 'protocol',
+  status: 503,
+  protocol: {
+    code: 'storage_stalled',
+    message: 'Storage stalled',
+    requestId: '12345678-1234-4234-8234-123456789012',
+    retryable: true,
+    fields: [],
+  },
+};
+const stalledStatus = installationStatus('ready', { storageStall: 'storage_stalled' });
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+it('raises on a refusal or a stalled status, and clears on a clear status or admitted work', () => {
+  expect(stallAfter(false, 'createRun', { ok: false, error: refusal })).toBe(true);
+  expect(stallAfter(false, 'getInstallationStatus', { ok: true, value: stalledStatus })).toBe(true);
+  expect(stallAfter(true, 'getInstallationStatus', { ok: true, value: installationStatus() })).toBe(false);
+  expect(stallAfter(true, 'createExport', { ok: true, value: {} })).toBe(false);
+  expect(stallAfter(true, 'listRuns', { ok: true, value: {} })).toBe(true);
+  expect(stallAfter(true, 'cancelRun', { ok: false, error: { kind: 'transport' } })).toBe(true);
+  expect(stallAfter(false, 'listRuns', { ok: false, error: { kind: 'protocol', status: 503 } })).toBe(false);
+});
+
+it('treats a stall refusal as a known refusal that wrote nothing, with its own message', () => {
+  expect(unknownOutcome(refusal)).toBe(false);
+  expect(errorMessage(refusal)).toBe(
+    'Storage is stalled, so nothing was started. New runs, exports and uploads start again on their own once storage recovers.',
+  );
+});
+
+function Caller() {
+  const api = useApi();
+  return (
+    <button type="button" onClick={() => void api.createRun({} as Parameters<ApiClient['createRun']>[0])}>
+      Start
+    </button>
+  );
+}
+
+it('shows the banner after a refusal, polls the status while stalled, and leaves once storage recovers', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const statuses = [stalledStatus, installationStatus()];
+  const getInstallationStatus = vi.fn(() => Promise.resolve({ ok: true, value: statuses.shift() }));
+  const fake = {
+    createRun: () => Promise.resolve({ ok: false, error: refusal }),
+    getInstallationStatus,
+  } as unknown as ApiClient;
+  render(
+    <ApiContext.Provider value={fake}>
+      <StorageStallWatch>
+        <Caller />
+        <StorageStallBanner />
+      </StorageStallWatch>
+    </ApiContext.Provider>,
+  );
+  expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+  expect(getInstallationStatus).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  expect(await screen.findByText(TITLE)).toBeVisible();
+  expect(screen.getByRole('status')).toHaveClass('banner-warning');
+  // Still stalled at the first read; the second read reports none and the banner leaves.
+  await act(() => vi.advanceTimersByTimeAsync(STALL_POLL_MS));
+  expect(getInstallationStatus).toHaveBeenCalledTimes(1);
+  expect(screen.getByText(TITLE)).toBeVisible();
+  await act(() => vi.advanceTimersByTimeAsync(STALL_POLL_MS));
+  expect(getInstallationStatus).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+  // No polling once it cleared.
+  await act(() => vi.advanceTimersByTimeAsync(STALL_POLL_MS * 3));
+  expect(getInstallationStatus).toHaveBeenCalledTimes(2);
+});

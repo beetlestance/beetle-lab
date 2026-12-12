@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { ApiClient, ApiClientResult, UpgradeStatus } from '@beetle/contracts/api';
+import type { ApiClientResult, UpgradeStatus } from '@beetle/contracts/api';
 import { ApiContext, useApi } from '../../app/api.js';
+import { watchReplies } from '../../app/reply-watch.js';
 import type { Announcement } from './announced.js';
 import { afterStatus, readAnnouncement, storeAnnouncement } from './announced.js';
 
@@ -97,25 +98,10 @@ export function UpgradeWatch({ children }: { children: ReactNode }) {
     }),
     [state],
   );
-  const watched = useMemo(() => {
-    const watch =
-      (name: string, method: (...args: unknown[]) => unknown) =>
-      (...args: unknown[]) => {
-        const result = method.apply(api, args);
-        if (!(result instanceof Promise)) return result;
-        return result.then((reply: unknown) => {
-          if (reply && typeof reply === 'object' && 'ok' in reply)
-            setState((current) => observe(current, name, reply as ApiClientResult<unknown>, Date.now()));
-          return reply;
-        });
-      };
-    // The client is frozen, so a Proxy may not substitute its methods; a copy with wrapped methods may.
-    const entries = Object.entries(api).map(([key, value]) => [
-      key,
-      typeof value === 'function' ? watch(key, value as (...args: unknown[]) => unknown) : value,
-    ]);
-    return Object.freeze(Object.fromEntries(entries)) as ApiClient;
-  }, [api]);
+  const watched = useMemo(
+    () => watchReplies(api, (name, reply) => setState((current) => observe(current, name, reply, Date.now()))),
+    [api],
+  );
   return (
     <ApiContext.Provider value={watched}>
       <WatchContext.Provider value={connection}>{children}</WatchContext.Provider>

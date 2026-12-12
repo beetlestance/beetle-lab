@@ -204,6 +204,10 @@
         "pool": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/PoolUsage" },
         "storageLatency": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/StorageLatency"
+        },
+        "storageStall": {
+          "const": "storage_stalled",
+          "description": "Additive. Present only while a file operation outside the backend's metadata database is past its no-progress bound. Until it returns, new runs, exports, uploads and retention applies are refused with 503 storage_stalled; running work, reads and cancellation continue."
         }
       },
       "required": ["scope", "generatedAt", "agent", "host", "disk", "engines", "pool"],
