@@ -20,5 +20,16 @@
   "configFiles": [
     "eslint.config.js",
     "vitest.config.ts"
-  ]
+  ],
+  "markdown": {
+    "roots": [
+      "docs",
+      "site/src"
+    ],
+    "files": [
+      "README.md",
+      "CHANGELOG.md",
+      "AGENTS.md"
+    ]
+  }
 }

@@ -63,8 +63,8 @@ host command; normal startup never re-pins. Default action is `prepare`.
   refuses `upgrade_blocked health_check,<cause>`, ending `rolled_back`. A candidate that
   cannot be stopped is `recovery_required` (step `health`, `candidate_stop_failed`).
 - While `upgradeFence` is set the backend refuses every mutation except browser-session
-  exchanges, run/export cancellation, comparison and previews with retryable `503
-  upgrade_pending`, before body parsing, so nothing is written (the input chunk upload included);
+  exchanges, run/export cancellation, comparison and previews with retryable
+  `503 upgrade_pending`, before body parsing, so nothing is written (the input chunk upload included);
   the exceptions are matched as Fastify registers the route (`:param`); reads continue and
   `/health/ready` reports `not_ready` with reason `upgrade_pending`. Capacity changes refuse with `upgrade_blocked`. Releases that predate the fence
   refuse the selector outright, because their receipt capture rejects unknown fields.
@@ -101,8 +101,8 @@ host command; normal startup never re-pins. Default action is `prepare`.
   last operation (below), else null. Settings › Installation › Upgrade shows it;
   the web shell explains a refused action once. The backend never checks for releases online;
   the browser's optional daily release check is in [Web UI](web-ui.md#release-notices).
-- **App drain.** `startUpgradeDrain` and `cancelUpgradeDrain` (`POST`/`DELETE
-  /api/v2/installation/upgrade/drain`) open and lift a drain recorded in
+- **App drain.** `startUpgradeDrain` and `cancelUpgradeDrain`
+  (`POST`/`DELETE /api/v2/installation/upgrade/drain`) open and lift a drain recorded in
   `<data>/backend/upgrade-control.json` (`upgrade-control.ts`: version, drain operation and
   start, at most eight app activations; strict parse, 4 KiB, atomic replace; only the
   serving backend writes it). While draining, the backend refuses the same mutations as
@@ -118,11 +118,11 @@ host command; normal startup never re-pins. Default action is `prepare`.
   startup recovery owns staged uploads there. A backend
   started under the selector fence clears the drain: the host fence has taken over. The file
   is part of the cold backup, so a rollback restores the drain as it was.
-- **App activation.** Under the fence, `activateUpgrade` (`POST
-  /api/v2/installation/upgrade/activation`, body operation UUID) records that operation as
+- **App activation.** Under the fence, `activateUpgrade`
+  (`POST /api/v2/installation/upgrade/activation`, body operation UUID) records that operation as
   activated and lifts the fence in-process (phase `activated`); any other operation is
-  `409 conflict`. On the next start, ordinary `setup` completes it exactly as `setup upgrade
-  activate` (selector and receipt) when it can take both leases, and otherwise leaves it for
+  `409 conflict`. On the next start, ordinary `setup` completes it exactly as
+  `setup upgrade activate` (selector and receipt) when it can take both leases, and otherwise leaves it for
   a later start (`compose/fenced-start.ts`). Host `rollback` refuses an operation activated
   in the app with `upgrade_blocked activated`.
 - **Host record.** The host writes `<data>/backend/upgrade-host.json`

@@ -124,7 +124,7 @@ every fact from stored owners. `OutputAbsence` (≤ 2048 bytes) binds scope, int
 `finalAgentSeq`, rejected or released admission and a reason. Eligible: rejected with no reservation;
 never started (no create or start token, reservation aborted); settled with failed collection. Never with
 a committed source, pending intent, unknown launch or release, or timeout. Closure charges proof bytes
-+ 256, fences later launch, collection and source work, and alone clears indexed absence debt.
+\+ 256, fences later launch, collection and source work, and alone clears indexed absence debt.
 `OUTPUT_REJECTION_REASONS` maps cancellation → `cancelled`, `staging_policy` → `setup_failed`,
 unsupported, unapproved or unavailable controls → `unsupported_capability` and minimum, ceiling or
 impossible request → `budget_unavailable`. A never-started original reports its durable stop reason, else

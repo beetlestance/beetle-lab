@@ -151,8 +151,7 @@ docker compose -f docker-compose.previous.yml up -d --no-build
 ```
 
 A release file's digests select exactly the old images, pulled again if Docker removed them;
-a source install's old tags still name them unless you rebuilt the same version. If setup
-still reports `upgrade_required`, the old images are gone: prepare the upgrade again.
+a source install's old tags still name them unless you rebuilt the same version. If setup still reports `upgrade_required`, the old images are gone: prepare the upgrade again.
 
 ## Interrupted or refused
 

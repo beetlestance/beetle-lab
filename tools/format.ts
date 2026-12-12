@@ -15,18 +15,22 @@ function authored(input: string): boolean {
   );
 }
 const discovered = (await Promise.all(scope.roots.map((root) => sourceFiles(root)))).flat();
-const files = [...new Set([...discovered.filter(authored), ...scope.configFiles])].sort();
-const options = (await resolveConfig('package.json')) ?? {};
+// Hand-written Markdown: docs, user site pages and root files. prettier keeps prose line breaks (`.prettierrc.json`).
+const markdown = (await Promise.all(scope.markdown.roots.map((root) => sourceFiles(root, /\.mdx?$/)))).flat();
+const files = [
+  ...new Set([...discovered.filter(authored), ...scope.configFiles, ...markdown, ...scope.markdown.files]),
+].sort();
 const changed: string[] = [];
 for (const file of files) {
   const source = await readFile(file, 'utf8');
-  const settings = { ...options, filepath: file };
+  // Per file, so `.prettierrc.json` overrides (Markdown) apply.
+  const settings = { ...(await resolveConfig(file)), filepath: file };
   if (await check(source, settings)) continue;
   changed.push(file);
   if (write) await writeFile(file, await format(source, settings));
 }
 console.log(
-  `Checked ${files.length} authored production/tooling files; ${changed.length} ${write ? 'formatted' : 'need formatting'}.`,
+  `Checked ${files.length} authored production/tooling and Markdown files; ${changed.length} ${write ? 'formatted' : 'need formatting'}.`,
 );
 if (!write && changed.length) {
   console.error(changed.slice(0, 20).join('\n'));

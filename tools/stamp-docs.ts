@@ -3,6 +3,7 @@
  * Running it states that you reread each page against its anchored code (decision 017).
  */
 import { readFile, writeFile } from 'node:fs/promises';
+import { format, resolveConfig } from 'prettier';
 import { anchorHash, parseAnchors } from './doc-anchors.js';
 
 const files = process.argv.slice(2);
@@ -16,6 +17,7 @@ for (const file of files) {
     if (!hash) throw new Error(`${file}:${anchor.line}: anchor ${anchor.path} does not exist`);
     lines[anchor.line - 1] = `| \`${anchor.path}\` | \`${hash}\` |`;
   }
-  await writeFile(file, lines.join('\n'));
+  // Re-align the table so the stamped page still passes format:check.
+  await writeFile(file, await format(lines.join('\n'), { ...(await resolveConfig(file)), filepath: file }));
   console.log(`Stamped ${anchors.length} anchors in ${file}.`);
 }
