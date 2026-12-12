@@ -1,7 +1,7 @@
 # Rewrite acceptance and evidence
 
 The lanes below map to the `ci.yml` jobs `ci/source`, `ci/tests` (six shards),
-`ci/accessibility`, `ci/checks`, `ci/rewrite-container`, `ci/container` and the supply-chain steps.
+`ci/accessibility`, `ci/checks`, `ci/native-container`, `ci/container` and the supply-chain steps.
 
 ## Required lanes
 

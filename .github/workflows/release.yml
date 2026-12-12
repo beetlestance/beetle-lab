@@ -115,5 +115,5 @@ jobs:
       contents: read
     uses: ./.github/workflows/published-qualification.yml
     with:
-      release: rewrite-${{ needs.plan.outputs.revision }}-${{ needs.plan.outputs.run_id }}
+      release: qualified-${{ needs.plan.outputs.revision }}-${{ needs.plan.outputs.run_id }}
       profile: ${{ matrix.profile }}

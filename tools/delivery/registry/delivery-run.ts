@@ -1,6 +1,7 @@
 import { captureRun, captureJobs, captureArtifact, deliveryWorkflow } from '../trust.js';
 import { readRunMetadata } from '../github.js';
 import { object } from './descriptors.js';
+import { planPrefix } from './value.js';
 import type { RegistryPlan } from './value.js';
 const prefix = 'delivery/qualified-candidates / ';
 const gates = [
@@ -19,9 +20,10 @@ export function captureDeliveryRun(
   if (!Array.isArray(page.artifacts) || page.artifacts.length > 100 || page.total_count !== page.artifacts.length)
     throw Error('Incomplete delivery artifacts');
   const rows = page.artifacts.map(object);
+  const record = planPrefix(plan);
   const names = [
-    `rewrite-published-${plan.revision}-${plan.sourceRunId}`,
-    ...['amd64', 'arm64'].map((arch) => `rewrite-anonymous-${arch}-${plan.revision}-${plan.sourceRunId}`),
+    `${record}-published-${plan.revision}-${plan.sourceRunId}`,
+    ...['amd64', 'arm64'].map((arch) => `${record}-anonymous-${arch}-${plan.revision}-${plan.sourceRunId}`),
   ];
   const artifacts = names.map((name) => {
     const matches = rows.filter((row) => row.name === name);

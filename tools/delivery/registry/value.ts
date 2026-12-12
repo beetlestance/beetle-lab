@@ -18,6 +18,11 @@ export interface RegistryPlan {
   sources: { bytes: number; sha256: string; url: string };
   images: RegistryImage[];
 }
+/** Prefix of the records delivery writes: release tags, image tags and the sources URL. */
+export const recordPrefix = 'qualified';
+/** Prefixes readers accept. `rewrite` names records published before 2.1.0. */
+export const recordPrefixes = ['qualified', 'rewrite'] as const;
+export type RecordPrefix = (typeof recordPrefixes)[number];
 function count(value: unknown, maximum: number): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1 || value > maximum)
     throw Error('Publication numeric bound');
@@ -45,7 +50,7 @@ function image(value: unknown, revision: string, runId: number): RegistryImage {
   if (
     !role ||
     Object.keys(row).length !== 4 ||
-    row.tag !== `rewrite-${revision}-${runId}-${role}` ||
+    !recordPrefixes.some((prefix) => row.tag === `${prefix}-${revision}-${runId}-${role}`) ||
     !Array.isArray(row.platforms) ||
     row.platforms.length !== 2
   )
@@ -60,8 +65,18 @@ function image(value: unknown, revision: string, runId: number): RegistryImage {
     throw Error('Publication platform index invalid');
   return { role, tag: String(row.tag), index, platforms };
 }
+/** The one record prefix shared by every image tag of a plan. */
+export function planPrefix(plan: Pick<RegistryPlan, 'images'>): RecordPrefix {
+  const found = new Set(plan.images.map((item) => recordPrefixes.find((prefix) => item.tag.startsWith(`${prefix}-`))));
+  const [prefix] = found;
+  if (found.size !== 1 || !prefix) throw Error('Publication record prefix mixed or unknown');
+  return prefix;
+}
+export function sourcesUrl(prefix: RecordPrefix, revision: string, runId: number): string {
+  return `https://github.com/beetlestance/beetle-lab/releases/download/${prefix}-sources-${revision}-${runId}/sources.tar.gz`;
+}
 export function releaseTag(plan: RegistryPlan, sources = false): string {
-  return `rewrite-${sources ? 'sources-' : ''}${plan.revision}-${plan.sourceRunId}`;
+  return `${planPrefix(plan)}-${sources ? 'sources-' : ''}${plan.revision}-${plan.sourceRunId}`;
 }
 function planHeader(value: unknown) {
   const row = object(value);
@@ -83,7 +98,7 @@ export function captureRegistryPlan(value: unknown): RegistryPlan {
   const images = imageRows.map((item) => image(item, revision, sourceRunId));
   if (new Set(images.map((item) => item.role)).size !== 6) throw Error('Duplicate publication role');
   const sources = object(row.sources);
-  const url = `https://github.com/beetlestance/beetle-lab/releases/download/rewrite-sources-${revision}-${sourceRunId}/sources.tar.gz`;
+  const url = sourcesUrl(planPrefix({ images }), revision, sourceRunId);
   if (
     Object.keys(sources).length !== 3 ||
     sources.url !== url ||

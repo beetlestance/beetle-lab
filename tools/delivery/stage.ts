@@ -26,7 +26,7 @@ async function main(): Promise<void> {
     const directory = join(output, architecture);
     await mkdir(directory, { mode: 0o700 });
     for (const kind of ['images', 'native', 'supply-chain', 'roundtrip'] as const) {
-      const name = `rewrite-${kind}-${architecture}-${revision}`;
+      const name = `qualified-${kind}-${architecture}-${revision}`;
       const artifact = proof.artifacts.find((row) => row.name === name);
       if (!artifact) throw Error('Missing selected artifact');
       const target = join(directory, kind);

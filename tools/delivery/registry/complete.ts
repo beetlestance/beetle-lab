@@ -44,7 +44,7 @@ export async function completeDelivery(args: ReturnType<typeof argumentsFor>): P
     api,
     releaseTag(plan),
     plan.revision,
-    `Qualified rewrite candidate ${plan.revision}; source CI ${plan.sourceRunId}.\n\n` +
+    `Qualified candidate ${plan.revision}; source CI ${plan.sourceRunId}.\n\n` +
       'Anonymous image pulls and packaged execution passed on Linux AMD64 and ARM64. The UI is provisional.\n\n' +
       'This is a qualification candidate, not full release sign-off: a historical prepare-phase guard stop and the broader resource/failure matrix remain open.\n\n' +
       'Download docker-compose.yml into an empty directory, then run:\n\n' +

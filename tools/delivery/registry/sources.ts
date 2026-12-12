@@ -3,6 +3,7 @@ import { candidateRoles } from '../identity.js';
 import type { DeliveryBundle } from '../bundle.js';
 import { deliveryDigest, readDeliveryJson } from '../files.js';
 import { object } from './descriptors.js';
+import { recordPrefix, sourcesUrl } from './value.js';
 function sourceBundle(input: unknown, revision: string) {
   const source = object(input);
   const archive = object(source.archive);
@@ -38,7 +39,7 @@ export function verifySourceMetadata(
   sourcePlatforms(captured.candidates, bundles);
 }
 export async function registrySources(directory: string, bundles: readonly DeliveryBundle[], sourceRunId: number) {
-  const { source, archive, candidates } = sourceBundle(
+  const { archive, candidates } = sourceBundle(
     await readDeliveryJson(join(directory, 'source-bundle.json')),
     bundles[0]!.revision,
   );
@@ -49,6 +50,6 @@ export async function registrySources(directory: string, bundles: readonly Deliv
   return {
     bytes: actual.bytes,
     sha256: actual.sha256,
-    url: `https://github.com/beetlestance/beetle-lab/releases/download/rewrite-sources-${source.revision}-${sourceRunId}/sources.tar.gz`,
+    url: sourcesUrl(recordPrefix, bundles[0]!.revision, sourceRunId),
   };
 }

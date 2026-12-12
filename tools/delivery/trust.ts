@@ -6,8 +6,8 @@ const gates = [
   'ci/source',
   'ci/checks',
   'ci/container',
-  'ci/rewrite-container (amd64)',
-  'ci/rewrite-container (arm64)',
+  'ci/native-container (amd64)',
+  'ci/native-container (arm64)',
   ...Array.from({ length: 6 }, (_, index) => `ci/tests (${index + 1}/6)`),
 ];
 const kinds = ['images', 'native', 'supply-chain', 'roundtrip'] as const;
@@ -127,7 +127,7 @@ function captureArtifacts(input: unknown, run: ReturnType<typeof captureRun>): r
   const selected: QualifiedArtifact[] = [];
   for (const architecture of ['amd64', 'arm64'])
     for (const kind of kinds) {
-      const name = `rewrite-${kind}-${architecture}-${run.revision}`;
+      const name = `qualified-${kind}-${architecture}-${run.revision}`;
       const matches = artifacts.filter((row) => row.name === name);
       if (matches.length !== 1) throw Error('Missing or duplicate delivery artifact');
       const maximum = kind === 'images' ? maximumArtifactZipBytes : kind === 'supply-chain' ? 50 * 1024 ** 2 : 65536;

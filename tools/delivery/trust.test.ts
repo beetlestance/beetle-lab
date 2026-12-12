@@ -9,13 +9,13 @@ function fixture() {
     path: '.github/workflows/ci.yml', event: 'push', head_branch: 'main',
     head_sha: expected.revision, run_attempt: 1, status: 'completed', conclusion: 'success'};
   const names = ['ci/source', 'ci/checks', 'ci/container',
-    'ci/rewrite-container (amd64)', 'ci/rewrite-container (arm64)',
+    'ci/native-container (amd64)', 'ci/native-container (arm64)',
     ...Array.from({length: 6}, (_, index) => `ci/tests (${index + 1}/6)`)];
   const jobs = {total_count: names.length, jobs: names.map(name => ({name, run_id: 17,
     run_attempt: 1, head_sha: expected.revision, status: 'completed', conclusion: 'success'}))};
   const artifacts = {total_count: 8, artifacts: ['amd64', 'arm64'].flatMap((arch, index) =>
     ['images', 'native', 'supply-chain', 'roundtrip'].map((kind, ordinal) => ({
-      id: index * 4 + ordinal + 1, name: `rewrite-${kind}-${arch}-${expected.revision}`, expired: false,
+      id: index * 4 + ordinal + 1, name: `qualified-${kind}-${arch}-${expected.revision}`, expired: false,
       size_in_bytes: 100, digest: `sha256:${'b'.repeat(64)}`, workflow_run: {id: 17,
         repository_id: 42, head_repository_id: 42, head_branch: 'main', head_sha: expected.revision}})))};
   return {input: {run, jobs, artifacts}, expected};
@@ -23,7 +23,7 @@ function fixture() {
 it('selects exactly eight immutable ZIP identities only after every gate succeeds', () => {
   const f = fixture(); const proof = captureQualifiedRun(f.input, f.expected);
   expect(proof.artifacts).toHaveLength(8); expect(proof.repositoryId).toBe(42);
-  expect(proof.artifacts[0]).toEqual({id: 1, name: `rewrite-images-amd64-${f.expected.revision}`,
+  expect(proof.artifacts[0]).toEqual({id: 1, name: `qualified-images-amd64-${f.expected.revision}`,
     bytes: 100, artifactDigest: `sha256:${'b'.repeat(64)}`});
   expect(Object.isFrozen(proof)).toBe(true); expect(Object.isFrozen(proof.artifacts[0])).toBe(true);
 });
