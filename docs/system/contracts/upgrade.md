@@ -49,7 +49,8 @@ host command; normal startup never re-pins. Default action is `prepare`.
   root has changed, so a resume before it retakes the backup.
 - While `upgradeFence` is set the backend refuses every mutation except browser-session
   exchanges, run/export cancellation, comparison and previews with retryable `503
-  upgrade_pending`, before body parsing, so nothing is written; reads continue and
+  upgrade_pending`, before body parsing, so nothing is written (the input chunk upload included);
+  the exceptions are matched as Fastify registers the route (`:param`); reads continue and
   `/health/ready` reports `not_ready` with reason `upgrade_pending`. Capacity changes refuse with `upgrade_blocked`. Releases that predate the fence
   refuse the selector outright, because their receipt capture rejects unknown fields.
 - `activate` requires the selected configuration to match freshly inspected images, removes
@@ -90,7 +91,13 @@ host command; normal startup never re-pins. Default action is `prepare`.
   checks it.
 
 Tests: `tools/install/test/upgrade-operation.test.ts`, `app/test/bootstrap/upgrade-fence.test.ts`,
-`app/test/bootstrap/upgrade-gate.test.ts`, `web/src/features/upgrade/upgrade.test.tsx`,
+`app/test/bootstrap/upgrade-gate.test.ts`, `app/test/bootstrap/upgrade-drain-routes.test.ts` (every
+registered non-read route classified; under a drain and under the fence each refused one answers
+`503 upgrade_pending` to an unparsable body with nothing on disk changed, and each exception behaves
+as when open), `app/test/bootstrap/upgrade-drain-work.test.ts` (the drain cancels nothing; the
+administrator's cancellations, comparison and previews drain every count to zero; an admitted chunk
+upload and a sealed publication finish under the drain, a staged upload stays counted),
+`web/src/features/upgrade/upgrade.test.tsx`,
 `app/test/application/installation-status.test.ts`,
 `app/test/storage/upgrade-schema029.test.ts`, `app/test/storage/upgrade-carried-inputs.test.ts`.
 Every CI container run upgrades the latest published release to the candidate images end to end,
@@ -108,7 +115,7 @@ with a run before and after and activation in the app
 | --- | --- |
 | `tools/install/upgrade/` | `227e18e6f2e7` |
 | `tools/install/src/selection.ts` | `9567b14e41c3` |
-| `app/src/bootstrap/upgrade-fence.ts` | `6ade2c3bf82e` |
+| `app/src/bootstrap/upgrade-fence.ts` | `5b76921c16c7` |
 | `app/src/bootstrap/upgrade-gate.ts` | `e6cbd952b6bf` |
 | `agent/src/journal/cold-inspection/` | `b2d2ead5196b` |
 | `app/src/adapters/outbound/sqlite/cold-inspection/` | `2e2f39e8493b` |
