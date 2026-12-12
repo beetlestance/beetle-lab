@@ -100,6 +100,15 @@
 .engine-sample-foot .engine-sample-caption {
   min-height: 2lh;
 }
+.engine-name {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+.engine-name strong {
+  color: var(--ink);
+  font-family: var(--font-mono);
+}
 .engine-card-unavailable {
   box-shadow: inset 0 0 0 1px var(--amber);
 }

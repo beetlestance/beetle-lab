@@ -2,7 +2,8 @@
 
 Route `routes.engines` (`/engines`), Penpot "Engines" and "Engines / Unavailable".
 Installed engines are `InstallationSettings.values.supportedProfiles`; k6 profiles
-share one "k6 load tests" card and the default is `runDefaults.engineProfile`.
+share one "Load test" card naming the engine k6. A single profile is the engine, so
+its ID stays out of sight; several are listed by ID with `runDefaults.engineProfile` as Default.
 `getInstallationStatus` (035) adds image digest and verification per profile and
 the agent state. `unreachable`, `unavailable` and `stale` mark the card Unavailable
 and show the notice (minutes since `lastSeenAt` for stale) with a link to
