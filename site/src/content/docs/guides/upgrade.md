@@ -53,9 +53,8 @@ upgrade_blocked engine_containers,runs
 | `release_not_supported` | The installation is older than the release before this one. Upgrade through each release in turn; `status` shows `releases` |
 | `metadata_schema`, `journal_schema`, `recovery_control_schema` | A database does not match the release the installation records. Do not edit it; restore it from a backup of that release |
 
-A refusal with `conflict` means a service still holds the installation: stop it
-and run the command again. `recovery_required` means something other than the
-images differs from what the installation expects; the upgrade will not guess.
+A refusal with `conflict` means a service still holds the installation: stop it and run the command again. `recovery_required` means
+something other than the images differs, or Docker lost the [image names](/reference/troubleshooting/#image-names) it was set up with; the upgrade will not guess.
 
 ## Run the upgrade
 

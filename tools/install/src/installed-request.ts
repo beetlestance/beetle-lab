@@ -27,6 +27,8 @@ type Baseline = {
   backendAgent: string;
   origin?: OriginSelector;
   images?: RecordedImages;
+  /** The selector (`configuration-state.json`), whose generation pins the images in use now. */
+  selector?: Record<string, unknown>;
 };
 /** The provisioned receipt without the selector-only fields, so only baseline files are selected. */
 function baselineReceipt(value: unknown): Record<string, unknown> | undefined {
@@ -53,7 +55,7 @@ async function readBaseline(files: PrivateFiles, root: string): Promise<Baseline
   const [agent, installation, backendAgent] = await Promise.all(
     [p.agent, p.installation, p.backendAgent].map(async (path) => decode(await files.read(path))),
   );
-  const { origin, images } = await selected(files, root);
+  const { origin, images, selector } = await selected(files, root);
   return {
     receipt,
     agent: agent!,
@@ -61,13 +63,17 @@ async function readBaseline(files: PrivateFiles, root: string): Promise<Baseline
     backendAgent: backendAgent!,
     ...(origin ? { origin } : {}),
     ...(images ? { images } : {}),
+    ...(selector ? { selector } : {}),
   };
 }
-/** The selector's changed origin and recorded image references, if any; an absent selector (older installation) has neither. */
+/**
+ * The selector, with its changed origin and recorded image references, if any; an absent
+ * selector (older installation) has neither.
+ */
 async function selected(
   files: PrivateFiles,
   root: string,
-): Promise<{ origin?: OriginSelector; images?: RecordedImages }> {
+): Promise<{ origin?: OriginSelector; images?: RecordedImages; selector?: Record<string, unknown> }> {
   let bytes: Uint8Array;
   try {
     bytes = await files.read(configurationStatePath(root), INSTALLATION_RECEIPT_BYTES);
@@ -77,6 +83,7 @@ async function selected(
   }
   const selector = record(parse(bytes));
   return {
+    selector,
     ...(Object.hasOwn(selector, 'origin') ? { origin: captureOriginSelector(selector.origin) } : {}),
     ...(Object.hasOwn(selector, 'imageNames') ? { images: captureRecordedImages(selector.imageNames) } : {}),
   };
@@ -204,9 +211,12 @@ function originOptions(
 /**
  * Decision 040: the request with the image references its digest was recorded with. The
  * selector names them once an upgrade moved to other references; otherwise they are the
- * current ones, or, when those no longer match, the tags Docker still holds for the pinned
- * image IDs. A combination is used only when it reproduces the recorded digest exactly;
- * with none, the current references stay and the digest check refuses as before.
+ * current ones, or, when those no longer match, the tags Docker still holds for the image
+ * IDs pinned now (the selector's generation) or at setup (the receipt). An upgrade that
+ * kept the references re-pins without recording them, and Docker prunes the images an
+ * installation was set up with, so the selected pins are searched first. Only the names
+ * matter: a combination is used only when it reproduces the recorded digest exactly; with
+ * none, the current references stay and the digest check refuses as before.
  */
 async function recordedImages(
   request: ProvisionRequest,
@@ -222,13 +232,19 @@ async function recordedImages(
         baseline.receipt.requestDigest,
     );
   if (matches(requestImages(request))) return request;
-  const agent = record(selectInstalledConfiguration(baseline.receipt, 'agent.json', baseline.agent, digest));
-  const pins = imageIds(agent);
-  const tags = async (id: string) => repoTags(context, id);
+  const pins = [baseline.selector, baseline.receipt]
+    .filter((receipt) => receipt !== undefined)
+    .map((receipt) => imageIds(record(selectInstalledConfiguration(receipt, 'agent.json', baseline.agent, digest))));
+  // At most two IDs per role, each inspected once; `combinations` keeps eight names per role.
+  const tags = async (ids: (string | undefined)[]) => {
+    const names: string[] = [];
+    for (const id of new Set(ids.filter((value) => value !== undefined))) names.push(...(await repoTags(context, id)));
+    return [...new Set(names)];
+  };
   const candidates = {
-    agent: await tags(pins.agent),
-    engine: await tags(pins.engine),
-    ...(request.exportEngine ? { export: pins.export ? await tags(pins.export) : [] } : {}),
+    agent: await tags(pins.map((pin) => pin.agent)),
+    engine: await tags(pins.map((pin) => pin.engine)),
+    ...(request.exportEngine ? { export: await tags(pins.map((pin) => pin.export)) } : {}),
   };
   const found = combinations(candidates).find(matches);
   return found ? capture(withImages(request, found), context).request : request;

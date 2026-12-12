@@ -15,12 +15,28 @@ recorded image IDs stay the only identity of the images; the references only fin
   references when they reproduce the digest; otherwise the local tags and digest references
   (`RepoDigests`, which is all an image pulled by digest from a release Compose file has)
   Docker still holds for the pinned image IDs, used only when one combination reproduces
-  the digest exactly.
+  the digest exactly. The IDs searched are those the selector's generation pins now, then
+  those the receipt pinned at setup: at most two per role, at most eight references per role.
   With none, the run refuses with `recovery_required` as before.
 - An upgrade fence that inspects other references writes `imageNames` (version 1 and the
   recorded references by role) into the selector. Activation, capacity and origin changes
   keep it; rollback restores the selector without it. Unchanged references omit it.
 - Moved image IDs still mean `upgrade_required`, then the offline upgrade.
+
+## Amendment, 12 December 2026: search the images pinned now
+
+The lookup first searched only the receipt's pins, the images the installation was set up
+with. An upgrade that keeps the references (a source install rebuilt under the same tags)
+re-pins without writing `imageNames`, and Docker later prunes the set-up images. A real
+installation set up from `:rewrite` tags, upgraded twice and moving to the version-tagged
+2.1.0 images then found no tags at all, and `setup upgrade` and its `status` refused with
+`recovery_required` at the Compose gate. The set-up references were still the tags of the
+images pinned now. Only the reference names matter, so the lookup searches those images
+too; the exact-digest rule and the bounds are unchanged, and the upgrade that moves to
+other references records `imageNames`, after which no run depends on Docker tags.
+
+A separate error code for this case was rejected: the run cannot tell unknown references
+from other drift (such as a changed engine template), so a precise name could mislead.
 
 ## Why
 
@@ -43,7 +59,8 @@ with the pinned ID either way, and two references to one image ID run the same i
 
 Releases that predate the field refuse a selector carrying `imageNames`, as they refuse
 `origin`. A change of references with unchanged image IDs is served as long as Docker still
-tags a pinned image with its recorded reference; the next upgrade records it.
+tags the image pinned now or at setup with its recorded reference; the next upgrade
+records it.
 
 ## Review triggers
 
