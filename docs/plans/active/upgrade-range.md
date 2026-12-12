@@ -121,10 +121,10 @@ Compose home `<home>`, the root `<root>` = `<home>/data` and `<data>` = `<root>/
    - `tools/install/test/upgrade-floor.test.ts`: an installation in the floor's state
      (2.0.2's selector without `release`) through prepare and activation, config, receipts,
      settings, authority and files intact.
-5. **Qualification from the floor.** `compose/upgrade.ts` also upgrades from the floor
-   release's published Compose file when the floor differs from the latest release.
-   - A workflow change is allowed only while `gh release view v<package.json version>`
-     exists.
+5. **Qualification from the floor.** Built: after the pass from the latest release,
+   `compose/upgrade.ts` downloads the floor's Compose file and runs the same pass from it
+   (install, run, rollback and restore, prepare, fenced check, activation, run) unless the
+   file is the latest's. No workflow change; the storage-delay profile skips it.
 6. **Rules in the engineering docs.** Rule 1 and Rule 2 become mandatory review items in
    `verification.md` and `conventions.md`. They replace "an upgrade test from the previous
    version".
