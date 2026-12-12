@@ -15,8 +15,8 @@ is a read-only archive of the rewrite's history. Nothing is dispatched by hand:
    exact revision, then the six source profiles run against the run's images:
    `short-control`, `conformance-amd64`, `long-amd64`, `repeated-memory-amd64`,
    `telemetry-amd64` and `storage-stall-amd64`.
-4. When every profile passes, `delivery/qualified-candidates` runs. Each publishing
-   job waits for approval in `beetle-release`. Afterwards the published-release
+4. When every profile passes, `delivery/qualified-candidates` runs. Its publish job
+   waits for one approval in `beetle-release`; the rest of delivery follows from it. Afterwards the published-release
    profiles `kernel-controls`, `active-recovery` and `cold-recovery` check it.
 
 The release build repeats at the `main` revision because a squash merge creates a
@@ -27,8 +27,10 @@ attempt never triggers delivery: push a new commit.
 `beetle-release` must have at least one required reviewer and a selected deployment
 branch rule for exactly `main` (branch, not tag). The read-only delivery authority
 job refuses missing or broader policy before a publishing job can create an implicit
-unprotected environment. Source/image publication, final installer publication and
-version promotion each reference that environment and need GitHub's approval gate.
+unprotected environment. Only source/image publication (`delivery/publish`) references
+that environment, so a release needs one approval. Final installer publication and version
+promotion run after it in the same run with no further gate, once the native qualification
+passes; to stop between them, cancel the run.
 
 For a sole maintainer, approving a release run is allowed. The coding agent must
 never approve its own deployment or bypass a review. Repository admins retain
@@ -40,8 +42,8 @@ GitHub's administrative capabilities; this is not a two-person guarantee.
    add a `## X.Y.Z — YYYY-MM-DD` section to `CHANGELOG.md`. The text under that
    heading, up to the next `## ` heading, opens the GitHub release notes.
 2. Merge to `main`. The release build, qualification and delivery follow on their own.
-3. Approve each `beetle-release` job of the `Release` run after checking its
-   revision is the expected one.
+3. Approve the `delivery/publish` job of the `Release` run in `beetle-release` after
+   checking its revision is the expected one.
 
 Delivery first publishes the immutable qualification record exactly as before:
 the `rewrite-sources-SHA-RUN` and `rewrite-SHA-RUN` prereleases and the
