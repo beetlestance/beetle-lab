@@ -1,6 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { fail } from './lease-errors.js';
 
+/** `PRAGMA user_version` of the output namespace lease; a change is a numbered upgrade step (decision 043). */
+export const OUTPUT_LEASE_SCHEMA_VERSION = 1;
 const schema =
   'CREATE TABLE lease_state(id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL CHECK(version=1)) STRICT';
 function value(db: DatabaseSync, name: string): unknown {
@@ -14,7 +16,8 @@ export function configure(db: DatabaseSync, create: boolean): void {
   if (create) db.exec('PRAGMA page_size=4096;');
   db.exec('PRAGMA max_page_count=16; BEGIN EXCLUSIVE;');
   try {
-    if (create) db.exec(`${schema}; INSERT INTO lease_state VALUES(1,1); PRAGMA user_version=1;`);
+    if (create)
+      db.exec(`${schema}; INSERT INTO lease_state VALUES(1,1); PRAGMA user_version=${OUTPUT_LEASE_SCHEMA_VERSION};`);
     verify(db);
     db.exec('COMMIT;');
   } catch (error) {
@@ -32,7 +35,7 @@ function verifySettings(db: DatabaseSync): void {
     max_page_count: 16,
     page_size: 4096,
     busy_timeout: 100,
-    user_version: 1,
+    user_version: OUTPUT_LEASE_SCHEMA_VERSION,
   };
   for (const [name, required] of Object.entries(expected)) if (value(db, name) !== required) fail('integrity');
   const count = value(db, 'page_count');

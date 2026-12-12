@@ -9,6 +9,7 @@ import { inspect } from '../src/inspection.js';
 import { readReceipt } from '../src/receipt.js';
 import type { Receipt } from '../src/receipt.js';
 import { evaluate, imagePins } from '../src/selection.js';
+import { migrateState, stateBlockers } from './state.js';
 import { releaseBlockers, releaseIdentity, schemaBlockers } from '../src/release.js';
 import type { Evaluation } from '../src/selection.js';
 import { takeBackup } from './backup.js';
@@ -120,6 +121,10 @@ async function applySteps(input: PrepareInput, progress: Progress, installed: In
       });
     progress = await record(input.directory, progress, 'configuration');
   }
+  // Non-database formats, inside the backup and before anything opens them; recorded only
+  // when a step ran, so a receipt without one stays readable by releases from the floor up.
+  if (!progress.steps.includes('state') && (await migrateState(input.fresh().request.root)))
+    progress = await record(input.directory, progress, 'state');
   if (!progress.steps.includes('journal')) {
     await configureJournal(input.fresh(), selector, selector.authority!);
     progress = await record(input.directory, progress, 'journal');
@@ -140,11 +145,15 @@ function settled({ receipt, evaluation }: Installed): boolean {
  * Named before the lease: a release out of range, and a recovery control of another schema,
  * which cannot be leased. Once the fence is set the selector names this release.
  */
-function refuseEarly(c: Captured, installed: Installed): void {
-  const recoveryControl = installed.receipt.upgradeFence ? undefined : recoveryControlSchema(c);
+async function refuseEarly(c: Captured, installed: Installed): Promise<void> {
+  const fenced = installed.receipt.upgradeFence !== undefined;
+  const recoveryControl = fenced ? undefined : recoveryControlSchema(c);
   const early = schemaBlockers(installed.receipt.release, { recoveryControl });
   const release = releaseBlockers(installed.receipt.release);
-  if (early.length || release.length) throw new UpgradeBlockedError([...release, ...early], installed.receipt.release);
+  // Formats outside the floor's to this release's versions; once fenced, the state step owns them.
+  const state = fenced ? [] : await stateBlockers(c.request.root);
+  const items = [...release, ...early, ...state];
+  if (items.length) throw new UpgradeBlockedError(items, installed.receipt.release);
 }
 /**
  * Offline upgrade preparation. Order: leases and quiescence, durable receipt, sealed cold
@@ -160,7 +169,7 @@ export async function prepareUpgrade(
   const c = input.fresh();
   const installed = await readInstalled(c);
   if (terminal(existing) && settled(installed)) return 'unchanged';
-  refuseEarly(c, installed);
+  await refuseEarly(c, installed);
   const leases = acquireLeases(c, installed.receipt);
   try {
     const schemas = await quiescent(c, installed, leases);

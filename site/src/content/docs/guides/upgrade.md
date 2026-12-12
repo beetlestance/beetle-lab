@@ -92,7 +92,7 @@ steps, recording each one before moving on:
    seals the copy with the SHA-256 of its manifest. Phase `applying`. Until this
    point nothing in the installation has changed.
 3. **Fence.** Selects the new image pins and sets the upgrade fence in one
-   atomic step (`configuration`).
+   atomic step (`configuration`), then updates any other file format that changed (`state`).
 4. **Profiles.** Approves the new engine profiles in the agent's journal
    (`journal`).
 5. **Migration.** Migrates the metadata database (`metadata`).

@@ -11,6 +11,8 @@ import type { UpgradeHostRecord } from '@beetle/contracts/api';
  * byte and then writes the record, so the backend that serves again can say why.
  */
 export const UPGRADE_HOST_RECORD_FILE = 'upgrade-host.json';
+/** Envelope version; the installer rewrites the file at every step, and a rollback writes it for the restored release. */
+export const UPGRADE_HOST_RECORD_VERSION = 1;
 export const UPGRADE_HOST_RECORD_BYTES = 4096;
 export type { UpgradeHostRecord };
 
@@ -34,7 +36,7 @@ export function parseUpgradeHostRecord(text: string): UpgradeHostRecord {
     typeof envelope !== 'object' ||
     Array.isArray(envelope) ||
     Object.keys(envelope).sort().join() !== 'record,version' ||
-    envelope.version !== 1
+    envelope.version !== UPGRADE_HOST_RECORD_VERSION
   )
     throw new UpgradeHostRecordError();
   const checked = validateApi('UpgradeHostRecord', envelope.record);
@@ -43,7 +45,7 @@ export function parseUpgradeHostRecord(text: string): UpgradeHostRecord {
 }
 /** Canonical bytes for the host tool's atomic write; refuses a record the backend could not read. */
 export function encodeUpgradeHostRecord(record: UpgradeHostRecord): Uint8Array {
-  const text = JSON.stringify({ version: 1, record });
+  const text = JSON.stringify({ version: UPGRADE_HOST_RECORD_VERSION, record });
   if (Buffer.byteLength(text) > UPGRADE_HOST_RECORD_BYTES) throw new UpgradeHostRecordError();
   parseUpgradeHostRecord(text);
   return Buffer.from(text);
