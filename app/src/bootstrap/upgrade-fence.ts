@@ -50,22 +50,24 @@ const permitted = new Set([
   'cancelUpgradeDrain',
   'activateUpgrade',
 ]);
-/** Keyed as Fastify registers the route (`:param`), because the hook matches `routeOptions.url`. */
-export const upgradeFenceExchanges: ReadonlySet<string> = new Set(
-  apiOperations
-    .filter((operation) => permitted.has(operation.name))
-    .map((operation) => `${operation.method} ${apiRoutePath(operation.path)}`),
-);
+/**
+ * The routes of the named API operations, keyed as Fastify registers them (`:param`), because
+ * admission hooks match `routeOptions.url`. The storage stall refusal (`storage-admission.ts`) uses it too.
+ */
+export function operationRoutes(names: ReadonlySet<string>): ReadonlySet<string> {
+  return new Set(
+    apiOperations
+      .filter((operation) => names.has(operation.name))
+      .map((operation) => `${operation.method} ${apiRoutePath(operation.path)}`),
+  );
+}
+export const upgradeFenceExchanges: ReadonlySet<string> = operationRoutes(permitted);
 const drainOnly = new Set(['deleteInput']);
 /**
  * Admitted under an app drain but not the host fence: the handler narrows each to the work that
  * lets the drain finish. Under the fence the services restart and startup recovery owns uploads.
  */
-export const upgradeDrainExchanges: ReadonlySet<string> = new Set(
-  apiOperations
-    .filter((operation) => drainOnly.has(operation.name))
-    .map((operation) => `${operation.method} ${apiRoutePath(operation.path)}`),
-);
+export const upgradeDrainExchanges: ReadonlySet<string> = operationRoutes(drainOnly);
 /** `closed` and `draining` are read per request: an app drain or activation changes them while serving. */
 export function protectUpgrade(
   server: FastifyInstance,

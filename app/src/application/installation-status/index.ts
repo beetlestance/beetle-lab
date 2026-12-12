@@ -78,6 +78,10 @@ function storageLatency(reader: InstallationStatusReader): Pick<InstallationStat
   const { samples, p50Ms, p99Ms, maxMs } = latency;
   return { storageLatency: { metadata: { samples, p50Ms, p99Ms, maxMs } } };
 }
+/** Present only while new work is refused for a storage stall; the reason is fixed. */
+function storageStall(reader: InstallationStatusReader): Pick<InstallationStatus, 'storageStall'> {
+  return reader.storageStall?.() ? { storageStall: 'storage_stalled' } : {};
+}
 function checked<T>(name: 'InstallationStatus' | 'RunQueueStatus', value: unknown): T {
   const result = validateApi(name, JSON.parse(encodeJson(value, 65536)) as unknown);
   requireRule(result.ok);
@@ -117,6 +121,7 @@ export async function getInstallationStatus(input: InstallationStatusInput): Pro
       ...(facts?.capacityPolicy ? { policy: runtimePoolPolicy(facts.capacityPolicy) } : {}),
     },
     ...storageLatency(input.reader),
+    ...storageStall(input.reader),
   });
 }
 /** Scoped queue view: names only same-workspace holders; other workspaces are a count. */
