@@ -128,8 +128,8 @@ An installation is pinned to the images it was set up with. Starting it again
 never moves it to newer images: after `docker compose up --build` on a newer
 checkout, setup stops with `upgrade_required`. Move a Compose installation to the
 new images with the offline upgrade command; see
-[Upgrade an installation](/guides/upgrade/). Only the previous release can be
-upgraded, and downgrading is not supported.
+[Upgrade an installation](/guides/upgrade/). One upgrade moves any release at or
+above the new release's floor straight to it; downgrading is not supported.
 
 An installation keeps the settings and resource limits it was set up with. When
 a newer release ships different defaults, only new installations get them. Its

@@ -6,6 +6,7 @@ import { ProvisionError, UpgradeBlockedError } from '../types.js';
 import { capture } from '../src/capture.js';
 import type { Captured } from '../src/capture.js';
 import type { ImagePins } from '../src/selection.js';
+import { releaseIdentity } from '../src/release.js';
 import { prepareUpgrade, readInstalled } from './apply.js';
 import type { Installed } from './apply.js';
 import { defaultBackupLimits } from './backup.js';
@@ -50,8 +51,12 @@ export interface UpgradeResult {
   readonly operationId?: string;
   readonly from?: ImagePins;
   readonly to?: ImagePins;
-  /** Release names, "2.0.2 → 2.1.0"; null where the installation recorded none. */
-  readonly releases?: { readonly from: string | null; readonly to: string | null };
+  /**
+   * Release names, "2.0.2 → 2.1.0" (null where the installation recorded none), and this
+   * release's floor: the oldest release it upgrades from (decision 043). Without an operation
+   * only the floor.
+   */
+  readonly releases: { readonly from?: string | null; readonly to?: string | null; readonly floor: string };
   readonly steps?: readonly string[];
   readonly health?: UpgradeHealth;
   /** Why it was rolled back, or what left it `recovery_required`, with the failed step. */
@@ -62,9 +67,10 @@ export interface UpgradeResult {
 }
 let active = false;
 function describe(receipt: UpgradeReceipt | undefined): UpgradeResult {
-  if (!receipt) return Object.freeze({ installationId: null, status: 'none' });
+  const { floor } = releaseIdentity;
+  if (!receipt) return Object.freeze({ installationId: null, status: 'none', releases: { floor } });
   const { installationId, operationId, phase: status, from, to, steps } = receipt;
-  const releases = { from: from.release ?? null, to: to.release ?? null };
+  const releases = { from: from.release ?? null, to: to.release ?? null, floor };
   const outcome = {
     ...(receipt.health ? { health: receipt.health } : {}),
     ...(receipt.cause ? { cause: receipt.cause } : {}),
@@ -208,7 +214,11 @@ async function prepare(session: Session, existing: UpgradeReceipt | undefined): 
     return describe(await healthStep({ ...rollbackSession(session), candidate, timing }, prepared));
   }
   const receipt = await installedReceipt(session.fresh());
-  return Object.freeze({ installationId: receipt.installationId, status: 'unchanged' });
+  return Object.freeze({
+    installationId: receipt.installationId,
+    status: 'unchanged',
+    releases: { floor: releaseIdentity.floor },
+  });
 }
 /** Explicit offline upgrade entrypoint; one operation per process. Services must be stopped. */
 export async function upgradeInstallation(input: UpgradeInput, context: ProvisionContext): Promise<UpgradeResult> {

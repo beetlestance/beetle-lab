@@ -99,7 +99,9 @@ Compose home `<home>`, the root `<root>` = `<home>/data` and `<data>` = `<root>/
      installed release.
    - `schemaBlockers` accepts each schema from the floor's version up to the current one.
      Unnamed installations (2.0.2 and older) keep today's cold-inspection ranges.
-   - Status replaces `path: next_release_only` with `releases: { floor }`.
+   - `setup upgrade status` reports `releases.floor`. The app's `getUpgradeStatus.path`
+     (`next_release_only`) is replaced by `releases: { floor }` once the web upgrade work in
+     flight lands, because its shared test fixture must change with it.
    - The site upgrade guide loses its N−1 caution; the CLI reference, troubleshooting,
      `upgrade.md`, `release.md` and `CONTEXT.md` follow.
 3. **Migrations for non-database state.**
