@@ -108,10 +108,10 @@
   }
 }
 .session-panel h1.session-failed {
-  color: var(--red);
+  color: var(--status-error);
 }
 .session-form input[aria-invalid='true'] {
-  border-color: var(--red);
+  border-color: var(--status-error);
 }
 .session-hint {
   margin-top: calc(-1 * var(--s-4));

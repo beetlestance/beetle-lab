@@ -68,7 +68,7 @@
 .compare-native-failures {
   margin: 0;
   padding-left: var(--s-20);
-  color: var(--error);
+  color: var(--status-error);
   overflow-wrap: anywhere;
 }
 
@@ -229,7 +229,7 @@
   color: var(--ink);
 }
 .compare-slo-fail {
-  color: var(--error);
+  color: var(--status-error);
 }
 .compare-own-limit {
   display: block;
@@ -253,10 +253,10 @@
   font-size: var(--fs-sm);
 }
 .compare-summary .compare-change-worse {
-  color: var(--error);
+  color: var(--status-error);
 }
 .compare-summary .compare-change-better {
-  color: var(--green);
+  color: var(--status-success);
 }
 
 .compare-column-summary::before {
@@ -266,13 +266,14 @@
   background: var(--ink);
 }
 .compare-column-summary[data-run-index='1']::before {
-  background: var(--amber);
+  background: var(--series-2);
 }
+/* Run keys follow the chart series order: ink, accent, violet (--series-4), info (--series-3). */
 .compare-column-summary[data-run-index='2']::before {
-  background: var(--violet);
+  background: var(--series-4);
 }
 .compare-column-summary[data-run-index='3']::before {
-  background: var(--series-4);
+  background: var(--series-3);
 }
 
 /* Compare chart cards use the board's120px plot without changing source coordinates. */

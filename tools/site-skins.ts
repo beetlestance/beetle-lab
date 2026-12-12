@@ -57,9 +57,11 @@ export const TEXT_PAIRS: readonly (readonly [string, string])[] = [
   ['--on-amber', '--amber'],
   ['--amber', '--panel'],
   ['--doc-code', '--panel'],
-  ['--green', '--panel'],
-  ['--red', '--panel'],
-  ['--info', '--panel'],
+  ['--status-success', '--panel'],
+  ['--status-warning', '--panel'],
+  ['--status-error', '--panel'],
+  ['--status-info', '--panel'],
+  ['--status-progress', '--panel'],
 ];
 
 function luminance(hex: string): number {

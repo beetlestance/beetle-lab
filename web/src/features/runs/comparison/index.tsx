@@ -205,7 +205,7 @@ function RunColumn({
       </span>
       <span className="sr-only">{context ? `revision ${context.revisionOrdinal}` : 'Revision unknown'}</span>
       {index === 0 ? (
-        <Badge tone="amber">Baseline</Badge>
+        <Badge tone="accent">Baseline</Badge>
       ) : (
         <Link
           className={buttonClass('text', 'sm')}

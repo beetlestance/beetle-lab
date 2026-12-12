@@ -84,7 +84,7 @@
   color: var(--ink);
 }
 .live-early-phase .is-current > span:first-child {
-  color: var(--amber);
+  color: var(--status-progress);
 }
 
 .live-early-actions .btn {

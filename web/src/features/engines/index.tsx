@@ -111,7 +111,7 @@ function EngineCard({ title, unavailable, children }: { title: string; unavailab
     <li className={unavailable ? 'engine-card engine-card-unavailable' : 'engine-card'}>
       <div className="engine-card-head">
         <h3>{title}</h3>
-        <Status tone={unavailable ? 'running' : 'pass'}>{unavailable ? 'Unavailable' : 'Installed'}</Status>
+        <Status tone={unavailable ? 'warn' : 'pass'}>{unavailable ? 'Unavailable' : 'Installed'}</Status>
       </div>
       {children}
     </li>

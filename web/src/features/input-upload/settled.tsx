@@ -44,7 +44,7 @@ function published(context: StageContext): StageView {
     description: `Suites in ${context.workspace.name} can now read it. It never changes; upload a new file to replace it.`,
     body: (
       <>
-        <FileRow name={context.label} facts={fileFacts(record.name, record.bytes, record)} tone="green" />
+        <FileRow name={context.label} facts={fileFacts(record.name, record.bytes, record)} tone="success" />
         <p className="sr-only" role="status">
           {context.state.message}
         </p>
@@ -72,7 +72,7 @@ function failed(context: StageContext): StageView {
       'Beetle could not confirm the file was stored intact, so it was not made available. It stays in the inventory until you delete it.',
     body: (
       <>
-        <FileRow name={context.label} facts="failed" tone="red" />
+        <FileRow name={context.label} facts="failed" tone="error" />
         <Message state={context.state} />
       </>
     ),

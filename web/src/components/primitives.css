@@ -47,14 +47,14 @@
   background: var(--amber-pressed);
 }
 .btn-danger {
-  background: var(--red);
+  background: var(--status-error);
   color: var(--on-amber);
 }
 .btn-danger:hover {
-  background: var(--red-hover);
+  background: var(--status-error-hover);
 }
 .btn-danger:active {
-  background: var(--red-pressed);
+  background: var(--status-error-pressed);
 }
 /* Light-on-dark emphasis that is not the amber call to action (Live run / Cancel run). */
 .btn-inverse {
@@ -104,7 +104,7 @@ a.btn-inverse:hover {
   background: var(--amber);
 }
 .btn-danger[aria-busy='true'] {
-  background: var(--red);
+  background: var(--status-error);
 }
 .btn-secondary[aria-busy='true'] {
   background: var(--line);
@@ -148,7 +148,7 @@ a.btn-inverse:hover {
   font-size: var(--fs-xs);
 }
 .field-error {
-  color: var(--red);
+  color: var(--status-error);
   font-size: var(--fs-sm);
 }
 .input,
@@ -188,7 +188,7 @@ a.btn-inverse:hover {
 }
 .input[aria-invalid='true'],
 .select[aria-invalid='true'] {
-  border-color: var(--red);
+  border-color: var(--status-error);
 }
 .select {
   appearance: none;
@@ -257,7 +257,7 @@ a.btn-inverse:hover {
   color: var(--dim);
 }
 .checkbox input[aria-invalid='true'] {
-  border-color: var(--red);
+  border-color: var(--status-error);
 }
 .checkbox:has(input:disabled) {
   color: var(--dim);
@@ -380,16 +380,20 @@ ul.tabs {
 .badge-strong {
   background: var(--chip-strong);
 }
-.badge-amber {
-  background: var(--warn-bg);
+.badge-accent {
+  background: var(--amber-bg);
   color: var(--amber);
 }
+.badge-warn {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
 .badge-pass {
-  color: var(--green);
+  color: var(--status-success);
 }
 .badge-fail {
-  background: var(--danger-bg);
-  color: var(--red);
+  background: var(--status-error-bg);
+  color: var(--status-error);
 }
 .badge-history {
   background: var(--history-bg);
@@ -413,17 +417,21 @@ ul.tabs {
   background: currentColor;
   flex: none;
 }
+/* Status colour is meaning, so it comes from --status-* only, never the brand accent. */
 .status-running {
-  color: var(--amber);
+  color: var(--status-progress);
+}
+.status-warn {
+  color: var(--status-warning);
 }
 .status-pass {
-  color: var(--green);
+  color: var(--status-success);
 }
 .status-fail {
-  color: var(--red);
+  color: var(--status-error);
 }
 .status-info {
-  color: var(--info);
+  color: var(--status-info);
 }
 .status-skipped {
   color: var(--dim);
@@ -460,21 +468,21 @@ ul.tabs {
   flex: none;
 }
 .banner-warning {
-  background: var(--warn-bg);
-  border-color: var(--warn-line);
+  background: var(--status-warning-bg);
+  border-color: var(--status-warning-line);
 }
 .banner-warning .banner-title {
-  color: var(--amber);
+  color: var(--status-warning);
 }
 .banner-danger {
-  background: var(--danger-bg);
-  border-color: var(--danger-line);
+  background: var(--status-error-bg);
+  border-color: var(--status-error-line);
 }
 .banner-danger .banner-title {
-  color: var(--red);
+  color: var(--status-error);
 }
 .banner-info .banner-title {
-  color: var(--info);
+  color: var(--status-info);
 }
 .banner-history {
   background: var(--history-bg);

@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import './primitives.css';
 
-export type BadgeTone = 'neutral' | 'strong' | 'amber' | 'pass' | 'fail' | 'history';
+export type BadgeTone = 'neutral' | 'strong' | 'accent' | 'warn' | 'pass' | 'fail' | 'history';
 
-/** Pill chip for tags, counts and labels such as "Latest" or "This run". */
+/** Pill chip for tags, counts and labels such as "Latest" or "This run". `accent` is a brand highlight, not a status. */
 export function Badge({
   tone = 'neutral',
   children,
@@ -20,7 +20,8 @@ export function Badge({
   );
 }
 
-export type StatusTone = 'running' | 'pass' | 'fail' | 'info' | 'skipped' | 'neutral';
+/** `running` is in progress, `warn` needs attention (unavailable, degraded); each maps to a --status-* role. */
+export type StatusTone = 'running' | 'warn' | 'pass' | 'fail' | 'info' | 'skipped' | 'neutral';
 
 /** Coloured dot plus label, as in "● Running" or "● Passed". The label carries the meaning. */
 export function Status({

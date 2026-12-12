@@ -117,7 +117,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--s-6);
-  color: var(--amber);
+  color: var(--status-progress);
   font-size: var(--fs-sm);
 }
 .shell-nav-badge::before {
@@ -125,7 +125,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--amber);
+  background: var(--status-progress);
 }
 .shell-nav-running {
   display: none;

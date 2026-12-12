@@ -15,7 +15,7 @@ feature's `CONTEXT.md`; the stack choice is [decision 019](../../decisions/019-f
 | Session access               | The session gate's one verified read, passed down as `SessionContext` (`web/src/app/session.tsx`: read-only and restored backup); features never read the session           |
 | Input bytes                  | One byte client per paired session (`InputTransferContext`); see [inputs](inputs.md)                                                                                        |
 | Drafts, chart and form state | The feature that renders them; never in the query cache or browser storage                                                                                                  |
-| Visual tokens and motion     | `web/src/styles/tokens.css` (Darkroom and Scarab skins, bundled fonts, reduced-motion policy) and the primitives in `web/src/components/`; features add no palette or fonts |
+| Visual tokens and motion     | `web/src/styles/tokens.css` (Darkroom and Scarab skins, `--status-*` roles, bundled fonts, reduced-motion policy) and the primitives in `web/src/components/`; features add no palette or fonts |
 
 ## Scope and lifetime
 
@@ -56,6 +56,8 @@ feature's `CONTEXT.md`; the stack choice is [decision 019](../../decisions/019-f
 - Event rows show plain labels only: never raw event JSON, private runtime
   identifiers or filesystem paths. Event timestamps are for correlation, not
   elapsed time.
+- Status colour is meaning. Success, warning, error, info and in progress paint only through `--status-<role>` (`-bg`, `-line`); the brand accent (`--amber`, `--accent`) never paints a state, since Scarab's accent is its success green. In progress uses the info blue, so Running reads as neither a pass nor a problem.
+  `check:status-colours` resolves both skins: warning, error and in progress stay 45° of OKLCH hue from success (warning–error 30°), text is 4.5:1 and borders 3:1 on every surface, and status rules name no accent, raw palette or literal colour.
 - Dynamic text is rendered as React text. Relative paths, IDs and names never
   become URLs except through route builders or the shared content-path helpers.
 
@@ -201,7 +203,7 @@ document navigation. `/reference` remains the standalone generated API viewer.
 
 | Code                                           | Reviewed       |
 | ---------------------------------------------- | -------------- |
-| `web/src/features/runs/HistoryTable.tsx` | `207ab5f796ef` |
+| `web/src/features/runs/HistoryTable.tsx` | `80be536a97d7` |
 | `web/src/features/runs/result/PinControl.tsx` | `ed6f156380e4` |
 | `web/src/features/runs/result/usePin.ts` | `722f5660f124` |
 | `web/src/app/routes.ts` | `69990b61dab7` |
@@ -213,5 +215,5 @@ document navigation. `/reference` remains the standalone generated API viewer.
 | `web/src/features/runs/timeline/read.ts` | `cbd57b66d9b4` |
 | `web/src/features/runs/timeline/projection.ts` | `d570ba052071` |
 | `web/src/features/command-search/model.ts` | `88ca924e38b8` |
-| `web/src/features/release-notice/` | `a53a3d3c5900` |
+| `web/src/features/release-notice/` | `b283a233d0d6` |
 | `web/src/features/input-directory/plan.ts` | `f0ec22cf9b89` |

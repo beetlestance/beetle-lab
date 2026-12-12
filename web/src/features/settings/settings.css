@@ -84,10 +84,10 @@
   background: var(--panel);
 }
 .setting-row-changed {
-  box-shadow: inset 3px 0 0 var(--amber);
+  box-shadow: inset 3px 0 0 var(--status-warning);
 }
 .setting-row-error {
-  box-shadow: inset 0 0 0 1px var(--red);
+  box-shadow: inset 0 0 0 1px var(--status-error);
 }
 .setting-copy {
   flex: 1 1 24rem;
@@ -106,10 +106,10 @@
   color: var(--ink);
 }
 .setting-row-changed .setting-origin {
-  color: var(--amber);
+  color: var(--status-warning);
 }
 .setting-row-error .setting-origin {
-  color: var(--red);
+  color: var(--status-error);
 }
 .setting-control {
   display: flex;
@@ -151,12 +151,12 @@
   color: var(--bg);
 }
 .settings-savebar-refused {
-  border-color: var(--red);
-  background: var(--danger-bg);
+  border-color: var(--status-error);
+  background: var(--status-error-bg);
 }
 .settings-savebar-saved {
-  border-color: color-mix(in srgb, var(--green) 25%, var(--line));
-  background: color-mix(in srgb, var(--green) 8%, var(--panel));
+  border-color: color-mix(in srgb, var(--status-success) 25%, var(--line));
+  background: color-mix(in srgb, var(--status-success) 8%, var(--panel));
 }
 .settings-savebar-actions {
   display: flex;

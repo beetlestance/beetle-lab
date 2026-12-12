@@ -110,7 +110,7 @@ function HistoryIdentity({
         <span className="history-revision">, {context ? `rev ${context.revisionOrdinal}` : 'revision unknown'}</span>
         <span className="sr-only">, run {run.id}</span>
       </Link>
-      {position === 0 && <Badge tone="amber">Baseline</Badge>}
+      {position === 0 && <Badge tone="accent">Baseline</Badge>}
       {run.note && <span className="history-note">{run.note}</span>}
     </th>
   );

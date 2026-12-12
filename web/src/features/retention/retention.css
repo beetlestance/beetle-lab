@@ -79,7 +79,7 @@
   font-variant-numeric: tabular-nums;
 }
 .retention-stat .retention-stat-pass {
-  color: var(--green);
+  color: var(--status-success);
 }
 .retention-stat .retention-stat-note {
   color: var(--dim);
@@ -166,16 +166,16 @@
   background: var(--data-track);
 }
 .retention-meter progress::-webkit-progress-value {
-  background: var(--green);
+  background: var(--status-success);
 }
 .retention-meter progress::-moz-progress-bar {
-  background: var(--green);
+  background: var(--status-success);
 }
 .retention-stage-pass {
-  color: var(--green);
+  color: var(--status-success);
 }
 .retention-stage-fail {
-  color: var(--red);
+  color: var(--status-error);
 }
 @media (max-width: 760px) {
   .retention-protected li {

@@ -1,7 +1,15 @@
 import { useState } from 'react';
 
 /** The board's file row: monospace name on the left, facts on the right in the stage's tone. */
-export function FileRow({ name, facts, tone }: { name: string; facts: string; tone?: 'amber' | 'green' | 'red' }) {
+export function FileRow({
+  name,
+  facts,
+  tone,
+}: {
+  name: string;
+  facts: string;
+  tone?: 'progress' | 'success' | 'error';
+}) {
   return (
     <div className="upload-file">
       <span className="upload-file-name">{name}</span>

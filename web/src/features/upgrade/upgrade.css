@@ -78,9 +78,9 @@
   display: grid;
   gap: var(--s-12);
   padding: var(--s-14) var(--s-18);
-  border: 1px solid var(--warn-line);
+  border: 1px solid var(--status-warning-line);
   border-radius: var(--r-lg);
-  background: var(--warn-bg);
+  background: var(--status-warning-bg);
   color: var(--ink);
 }
 .upgrade-panel-header {
@@ -91,7 +91,7 @@
   margin: 0;
 }
 .upgrade-panel-title {
-  color: var(--amber);
+  color: var(--status-warning);
   font-weight: 500;
   font-size: var(--fs-base);
 }
@@ -110,7 +110,7 @@
   justify-content: flex-end;
   gap: var(--s-8);
   padding-top: var(--s-12);
-  border-top: 1px solid var(--warn-line);
+  border-top: 1px solid var(--status-warning-line);
 }
 /* Blocked: each reason a disclosure row; its explanation, link and list inside. */
 .upgrade-blockers {
@@ -218,21 +218,25 @@
   border-color: var(--line);
   background: var(--panel);
 }
+.upgrade-panel-info {
+  border-color: var(--status-info-line);
+  background: var(--status-info-bg);
+}
 .upgrade-panel-info .upgrade-panel-title {
-  color: var(--info);
+  color: var(--status-info);
 }
 .upgrade-panel-info .upgrade-panel-actions {
-  border-top-color: var(--line);
+  border-top-color: var(--status-info-line);
 }
 .upgrade-panel-danger {
-  border-color: var(--danger-line);
-  background: var(--danger-bg);
+  border-color: var(--status-error-line);
+  background: var(--status-error-bg);
 }
 .upgrade-panel-danger .upgrade-panel-title {
-  color: var(--red);
+  color: var(--status-error);
 }
 .upgrade-panel-danger .upgrade-panel-actions {
-  border-top-color: var(--danger-line);
+  border-top-color: var(--status-error-line);
 }
 .upgrade-panel-text {
   margin: 0;
@@ -259,7 +263,7 @@
   font-weight: 500;
 }
 .upgrade-health li[data-result='failed'] strong {
-  color: var(--red);
+  color: var(--status-error);
 }
 .upgrade-command {
   max-width: 100%;

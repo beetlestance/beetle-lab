@@ -55,7 +55,7 @@
 }
 .artifact-verified {
   margin: 0;
-  color: var(--green);
+  color: var(--status-success);
   font-size: var(--fs-sm);
 }
 .artifact-viewer-text {
@@ -75,7 +75,7 @@
 }
 .artifact-viewer-error p {
   margin: 0 0 var(--s-8);
-  color: var(--red);
+  color: var(--status-error);
 }
 
 .artifact-inventory {

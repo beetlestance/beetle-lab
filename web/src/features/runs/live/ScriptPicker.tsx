@@ -89,7 +89,7 @@ function ScriptRow({ run, suite, revision, onClose }: RowProps) {
         <span className="live-picker-main">
           <span className="live-picker-title">
             Revision {revision.ordinal}
-            {current && <Badge tone="amber">This run</Badge>}
+            {current && <Badge tone="accent">This run</Badge>}
             {latest && <Badge>Latest</Badge>}
           </span>
           <span className="live-picker-date" title={revision.savedAt ?? undefined}>

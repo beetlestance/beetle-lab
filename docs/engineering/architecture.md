@@ -116,5 +116,6 @@ when set empty). A page with `installationNote: true` shows "Matches this instal
 under its lede only in the in-app build (`DOCS_BASE` unset). `site/src/pages/llms.txt.ts` publishes the page list for tools. The
 public build lives in beetle-web, which builds `site/` at a pinned commit with
 `DOCS_BASE=/lab/docs`. `check:site-docs` guards page
-spacing, length, the docs skin tokens and contrast; `ci/accessibility` scans every page
-in both skins with axe.
+spacing, length, the docs skin tokens and contrast; `check:status-colours` keeps status
+colours (app and docs) on the `--status-*` roles with distinct hues per skin, which axe
+cannot see; `ci/accessibility` scans every page in both skins with axe.

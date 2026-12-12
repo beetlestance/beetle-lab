@@ -9,7 +9,7 @@
   flex-wrap: wrap;
   margin-top: var(--s-32);
   padding: var(--s-20);
-  border: 1px solid var(--red);
+  border: 1px solid var(--status-error);
   border-radius: var(--r-lg);
 }
 .retire-panel > div {
@@ -84,6 +84,6 @@
   font-size: var(--fs-sm);
 }
 .deletion-state-live {
-  color: var(--amber);
+  color: var(--status-progress);
   font-size: var(--fs-sm);
 }
