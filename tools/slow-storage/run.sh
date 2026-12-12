@@ -22,6 +22,11 @@ log="$work/sync.log"
 # output transfer sync files and directories; admission commits per decision. reader and
 # ownership are the two files that failed `startup_timeout` and `progress_timeout` in the
 # 2.1.0 run before PR #41 moved ci/tests scratch into memory.
+#
+# Not here: the staging prepare files (close, races, prepare). Their fixture gives the attempt a
+# 1 s wall budget (offer timeoutMs 1000), which bounds the whole prepare. At 50 ms per fsync a
+# prepare takes longer, so it correctly fails `deadline`. The fixture's budget, not the
+# product, is too tight for slow storage.
 files=(
   agent/test/journal/journal.test.ts
   agent/test/journal/progress.test.ts
@@ -29,8 +34,8 @@ files=(
   app/test/storage/transactions.test.ts
   app/test/storage/runs.test.ts
   app/test/storage/execution-foundation-upgrade.test.ts
-  agent/test/staging/close.test.ts
-  agent/test/staging/races.test.ts
+  agent/test/staging/output-scan.test.ts
+  agent/test/staging-namespace/native.test.ts
   agent/test/output-transfer/reader.test.ts
   agent/test/output-transfer/sticky-close.test.ts
   app/test/output-transfer/composed.test.ts

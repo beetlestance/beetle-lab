@@ -36,5 +36,5 @@ deletion/refund. Recovery requires freeing space and restarting the owned backen
 
 Root-only `stall.ts` (suspends the backend-only volume) and `delay.ts` own a sparse image,
 loop and device-mapper device, recorded before effects and removed in `finally`. `delay.ts`
-puts the home, so the data volume backend and agent share, on a 15 ms `delay` target and
+puts the home, so the data volume backend and agent share, on a 5 ms `delay` target and
 runs unchanged `compose/smoke.ts` and `compose/upgrade.ts`; an fsync probe proves the delay.

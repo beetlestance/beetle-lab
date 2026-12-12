@@ -23,7 +23,10 @@ assert(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/.test(context));
 const evidence: string = output;
 const previousCompose = process.env.BEETLE_UPGRADE_FROM_COMPOSE ?? '';
 assert(isAbsolute(previousCompose), 'BEETLE_UPGRADE_FROM_COMPOSE must be an absolute path');
-const delayMs = Number(process.env.BEETLE_STORAGE_DELAY_MS ?? '15');
+// On ubuntu-24.04 ext4, 15 ms per I/O measured a 62 ms fsync p50 (four serial I/Os), near the
+// 86 ms at which a fresh metadata start passes its fixed 5 s startup limit. 5 ms (about 20 ms
+// per fsync) is slow but progressing until startup becomes progress-based (plan decision 1).
+const delayMs = Number(process.env.BEETLE_STORAGE_DELAY_MS ?? '5');
 assert(Number.isSafeInteger(delayMs) && delayMs >= 1 && delayMs <= 100);
 assert(/^v24\./.test(process.version) && process.platform === 'linux' && process.getuid?.() === 0);
 
