@@ -4,15 +4,21 @@ import type {
   RunHistoryMetricReader,
   RunHistoryStore,
 } from '../../ports/run-history.js';
-import { HistoryTurn, HistoryTurnRetired } from './turn.js';
+import { HistoryTurn, HistoryTurnRetired, HISTORY_STALL_MS } from './turn.js';
 export interface RunHistoryIndexOptions {
   readonly store: RunHistoryStore;
   readonly metrics: RunHistoryMetricReader;
   /** Fixed safe notification; must not await this indexer's close. */
   readonly onFailure: (problem: 'deadline' | 'operation') => Promise<void>;
   readonly intervalMs?: number;
+  /** No-progress bound of one turn (default 45 s). */
+  readonly stallMs?: number;
 }
-/** One original, no queue; expiry fences independently but never releases custody. */
+/**
+ * One original, no queue. A turn without progress for its bound is fenced and reported as
+ * problem `deadline` while its original is retained; once that original returns, indexing
+ * resumes (slow-storage decision 6). Expiry never releases custody and is not a failure.
+ */
 export function startRunHistoryIndexer(options: RunHistoryIndexOptions): RunHistoryIndexer {
   const store = {
     retirement: options.store.retirement.bind(options.store),
@@ -23,7 +29,10 @@ export function startRunHistoryIndexer(options: RunHistoryIndexOptions): RunHist
   const metrics = { readRunHistorySummary: options.metrics.readRunHistorySummary.bind(options.metrics) };
   const onFailure = options.onFailure;
   const interval = options.intervalMs ?? 1000;
+  const stallMs = options.stallMs ?? HISTORY_STALL_MS;
   if (typeof onFailure !== 'function' || !Number.isSafeInteger(interval) || interval < 25 || interval > 60000)
+    throw new Error('Invalid history index configuration');
+  if (!Number.isSafeInteger(stallMs) || stallMs < 25 || stallMs > 300_000)
     throw new Error('Invalid history index configuration');
   let status: RunHistoryIndexerState['status'] = 'running';
   let problem: RunHistoryIndexerState['problem'] = null;
@@ -50,16 +59,20 @@ export function startRunHistoryIndexer(options: RunHistoryIndexOptions): RunHist
   function tick(): void {
     scheduled = undefined;
     if (status !== 'running' || active) return;
-    const turn = new HistoryTurn(() => fail('deadline', new Error('History indexing deadline')));
+    const turn = new HistoryTurn(() => {
+      if (status === 'running') problem = 'deadline';
+    }, stallMs);
     const original = Promise.resolve()
       .then(() => turn.run(store, metrics))
       .catch((error) => {
-        if (status === 'running') fail(performance.now() >= turn.deadline ? 'deadline' : 'operation', error);
+        if (status === 'running' && error instanceof HistoryTurnRetired) return;
+        if (status === 'running') fail('operation', error);
         else if (status === 'closed' && !(error instanceof HistoryTurnRetired)) fail('operation', error);
       })
       .finally(() => {
         turn.dispose();
         active = undefined;
+        if (status !== 'failed') problem = null;
         schedule();
       });
     active = { turn, original };

@@ -8,11 +8,14 @@ function reserve(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) fail('invalid_input');
   return value;
 }
+/** The context deadline sets a no-progress window: each returned native operation renews it. */
 export class JobPolicy {
   readonly controller = new AbortController();
   private previous = 0;
   private signal?: AbortSignal;
   private deadline = 0;
+  /** The caller's bound, kept as time without a returned native operation (slow-storage decision 6). */
+  windowMs = 0;
   reserve = 0;
   constructor(private readonly clock: () => number) {}
   capture(context: OutputFileContext): void {
@@ -25,6 +28,7 @@ export class JobPolicy {
     if (typeof value.deadline !== 'number' || !Number.isFinite(value.deadline)) fail('invalid_input');
     if (value.deadline - now > 300_000) fail('invalid_input');
     this.deadline = value.deadline;
+    this.windowMs = Math.max(0, value.deadline - now);
     this.reserve = reserve(value.freeSpaceReserveBytes);
     if (value.signal !== undefined) {
       try {
@@ -41,6 +45,11 @@ export class JobPolicy {
     if (!Number.isFinite(now) || now < this.previous) fail('deadline');
     this.previous = now;
     return now;
+  }
+  /** A native operation returned; an invalid clock is left for the next check to fence. */
+  progress(): void {
+    const now = this.clock();
+    if (Number.isFinite(now) && now >= this.previous && this.windowMs > 0) this.deadline = now + this.windowMs;
   }
   check(): void {
     if (this.controller.signal.aborted) fail('cancelled');

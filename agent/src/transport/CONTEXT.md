@@ -2,7 +2,7 @@
 
 createAgentServer composes shipped runner routes. It does not listen, schedule,
 launch Docker, close the journal or finalize artifacts. Bootstrap owns those effects.
-Handlers use trusted installation services plus the public journal, not raw SQL; `/healthz` adds the Journal's `storageLatency: {p99Ms}` without changing 200/503.
+Handlers use trusted installation services plus the public journal, not raw SQL; `/healthz` adds the Journal's `storageLatency: {p99Ms}` without changing 200/503, and answers 503 with `stall: storage_stalled` while a staging or collection file operation is stalled (`storage-stall/`).
 
 Authentication runs before body parsing. One mounted bearer credential, constant-
 size hash comparison, bounded raw headers and no Origin/Cookie/browser-site metadata.

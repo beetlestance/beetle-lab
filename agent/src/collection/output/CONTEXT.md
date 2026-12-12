@@ -37,4 +37,4 @@ bounded deadline and safe offset/length. Its independent two slots remain reserv
 through original quiescence. It shares OutputLifetime and OutputFiles custody with
 collection, pins the stored root before payload IO and returns <=65536 owned bytes.
 EOF still opens/checks/closes; success follows closes and final named checks.
-Chunks remain provisional until the backend verifies the whole artifact SHA256.
+Chunks remain provisional until the backend verifies the whole artifact SHA256. Stall health times each native `io` and close as `collection` against this deadline window (`storage-stall/`).
