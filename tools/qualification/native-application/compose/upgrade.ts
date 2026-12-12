@@ -1,0 +1,204 @@
+/**
+ * Upgrade qualification: install the previous release from its published Compose file, run a
+ * suite, then upgrade to the candidate images with `setup upgrade`, check the fenced release,
+ * activate it in the app and run again. Accepts the six candidate images like smoke.ts and
+ * BEETLE_UPGRADE_FROM_COMPOSE, the absolute path of the previous release's docker-compose.yml.
+ */
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFile, writeFile } from 'node:fs/promises';
+import { isAbsolute, join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import type { Run, SuiteRevision } from '@beetle/contracts/api';
+import { fixture } from './fixture.js';
+import type { Fixture } from './fixture.js';
+import { composeProcesses } from './process.js';
+import { automaticClient } from './public.js';
+import { cleanup } from './evidence.js';
+import { nativeFailure } from './failure.js';
+import { saveRevision, value, finished } from '../public-api.js';
+
+type Client = Awaited<ReturnType<typeof automaticClient>>;
+type Saved = Awaited<ReturnType<typeof saveRevision>>;
+interface SetupReply {
+  readonly status: string;
+  readonly operationId?: string;
+}
+
+const previousCompose = process.env.BEETLE_UPGRADE_FROM_COMPOSE ?? '';
+assert(isAbsolute(previousCompose), 'BEETLE_UPGRADE_FROM_COMPOSE must be an absolute path');
+const f = await fixture(process.argv.slice(2));
+const previous = await previousStack(f, previousCompose);
+let installation: string | undefined;
+const evidence: Record<string, unknown> = {
+  status: 'running',
+  phase: 'startup',
+  revision: f.revision,
+  architecture: f.architecture,
+  candidateImageIds: f.imageIds,
+  limits: ['One run before and after; no export, upload or retention traffic crosses the upgrade.'],
+};
+console.log(JSON.stringify({ state: 'started', root: f.root, project: f.project, origin: f.origin }));
+try {
+  evidence.phase = 'previous-pull';
+  previous.pull();
+  evidence.phase = 'previous-up';
+  previous.compose('up', '-d', '--no-build');
+  const before = await automaticClient(f.origin);
+  installation = before.installation.id;
+  evidence.phase = 'previous-run';
+  const saved = await saveRevision(before.api, { offer: { config: await config() } });
+  const first = await oneRun(before, saved);
+  assert.equal(first.outcome, 'passed');
+  previous.compose('down');
+
+  evidence.phase = 'prepare';
+  const prepared = setup(f, 'upgrade');
+  assert.equal(prepared.status, 'awaiting_activation');
+  assert(prepared.operationId);
+
+  evidence.phase = 'fenced';
+  f.compose('up', '-d', '--no-build');
+  const fenced = await automaticClient(f.origin);
+  assert.equal(fenced.installation.id, installation);
+  const status = value(await fenced.api.getUpgradeStatus());
+  assert.equal(status.phase, 'fenced');
+  assert.equal(status.operationId, prepared.operationId);
+  assert.equal(value(await fenced.api.getRun({ params: runParams(first) })).id, first.id);
+  await refusedWhileFenced(fenced, saved);
+
+  evidence.phase = 'activate-in-app';
+  const activated = value(
+    await fenced.api.activateUpgrade({ body: { scope: { kind: 'installation' }, operationId: prepared.operationId } }),
+  );
+  assert.equal(activated.phase, 'activated');
+  const second = await oneRun(fenced, saved);
+  assert.equal(second.outcome, 'passed');
+
+  evidence.phase = 'host-completes-activation';
+  f.compose('down');
+  f.compose('up', '-d', '--no-build');
+  const settled = await automaticClient(f.origin);
+  assert.equal(value(await settled.api.getUpgradeStatus()).phase, 'open');
+  assert.equal(setup(f, 'upgrade', 'status').status, 'activated');
+  Object.assign(evidence, {
+    status: 'passed',
+    phase: 'cleanup',
+    installationId: installation,
+    operationId: prepared.operationId,
+    runs: [first.id, second.id],
+  });
+} catch (error) {
+  evidence.status = 'failed';
+  evidence.diagnosis = nativeFailure(error);
+  evidence.failure = error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 1024) : 'Unknown failure';
+  evidence.stack = error instanceof Error ? error.stack?.slice(0, 8192) : undefined;
+  process.exitCode = 1;
+} finally {
+  try {
+    previous.compose('down');
+    Object.assign(evidence, await cleanup(f, installation), { cleanupVerified: true });
+  } catch (error) {
+    evidence.cleanupVerified = false;
+    evidence.cleanupFailure = error instanceof Error ? error.message : 'Unknown cleanup failure';
+    evidence.status = 'failed';
+    process.exitCode = 1;
+  }
+  await writeFile(join(f.root, 'upgrade-evidence.json'), JSON.stringify(evidence, null, 2), { mode: 0o600 });
+  console.log(JSON.stringify({ status: evidence.status, phase: evidence.phase, root: f.root }));
+}
+
+/** The same project, home and port as the candidate, served by the previous release's own file. */
+async function previousStack(f: Fixture, file: string) {
+  const envFile = join(f.root, 'previous.env');
+  const variables = { BEETLE_HOME: f.home, BEETLE_INSTANCE: f.instance, BEETLE_PORT: new URL(f.origin).port };
+  await writeFile(
+    envFile,
+    Object.entries({ ...variables, COMPOSE_PARALLEL_LIMIT: '1' })
+      .map(([key, entry]) => `${key}='${entry}'`)
+      .join('\n') + '\n',
+    { mode: 0o600 },
+  );
+  const args = ['compose', '--project-name', f.project, '--env-file', envFile, '--file', file];
+  const withTarget = [...args, '--file', join(f.root, 'target.json')];
+  const { compose } = composeProcesses(f.context, withTarget, f.root);
+  // Pulling six images exceeds the 60 s Compose step limit; give it its own bound.
+  const pull = () => {
+    const environment: NodeJS.ProcessEnv = { ...process.env, DOCKER_API_VERSION: '1.47' };
+    delete environment.DOCKER_HOST;
+    delete environment.DOCKER_CONTEXT;
+    execFileSync('docker', ['--context', f.context, ...args, 'pull', '--quiet'], {
+      env: environment,
+      timeout: 600_000,
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+  };
+  return { compose, pull };
+}
+
+function setup(f: Fixture, ...command: string[]): SetupReply {
+  const output = f.compose('run', '--rm', '--no-deps', 'setup', ...command);
+  const line = output
+    .split('\n')
+    .filter((row) => row.startsWith('{'))
+    .at(-1);
+  assert(line, 'setup printed no result');
+  return JSON.parse(line) as SetupReply;
+}
+
+async function config(): Promise<SuiteRevision['config']> {
+  const source = JSON.parse(
+    await readFile('contracts/fixtures/api/valid/suite-revision.json', 'utf8'),
+  ) as SuiteRevision;
+  const config = source.config;
+  config.target = 'http://target:8080';
+  config.secrets = [];
+  config.requests = [
+    {
+      id: 'get',
+      name: 'Owned request',
+      method: 'GET',
+      path: '/work',
+      query: {},
+      headers: {},
+      assertions: [{ id: 'required', required: true, kind: 'statusEq', value: 200 }],
+    },
+  ];
+  config.readiness = {
+    path: '/ready',
+    attempts: 1,
+    intervalMs: 0,
+    timeoutMs: 1000,
+    wallBudgetMs: 1000,
+    expectedStatus: 200,
+    assertions: [],
+  };
+  return config;
+}
+
+function runBody(client: Client, saved: Saved) {
+  return {
+    scope: saved.scope,
+    requestId: randomUUID(),
+    revisionId: saved.revision.id,
+    engineProfile: 'k6-local',
+    budget: client.installation.values.runDefaults.budget,
+    executionPolicy: { mode: 'parallel' as const, preferIdle: false },
+  };
+}
+
+async function oneRun(client: Client, saved: Saved): Promise<Run> {
+  const queued = value(await client.api.createRun({ params: saved.params, body: runBody(client, saved) }));
+  return (await finished(client.api, queued, 200)).run;
+}
+
+async function refusedWhileFenced(client: Client, saved: Saved): Promise<void> {
+  const refused = await client.api.createRun({ params: saved.params, body: runBody(client, saved) });
+  assert(!refused.ok, 'a run was accepted under the upgrade fence');
+  assert.equal(refused.error.status, 503);
+  assert.equal(refused.error.protocol?.code, 'upgrade_pending');
+}
+
+function runParams(run: Run) {
+  return { organizationId: run.scope.organizationId, workspaceId: run.scope.workspaceId, runId: run.id };
+}

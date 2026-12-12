@@ -103,7 +103,11 @@ const published = {
   agent: 'ghcr.io/example/beetle-lab-agent:1.1.0',
   engine: 'ghcr.io/example/beetle-lab-engine:1.1.0',
 };
-function tagged(e: Awaited<ReturnType<typeof f.setup>>, tags: Record<string, string[]>) {
+function tagged(
+  e: Awaited<ReturnType<typeof f.setup>>,
+  tags: Record<string, string[]>,
+  digests: Record<string, string[]> = {},
+) {
   return {
     ...e.context,
     images: published,
@@ -114,7 +118,11 @@ function tagged(e: Awaited<ReturnType<typeof f.setup>>, tags: Record<string, str
           return {
             ok: true as const,
             status: 200,
-            body: { Id: decodeURIComponent(id), RepoTags: tags[decodeURIComponent(id)] ?? [] },
+            body: {
+              Id: decodeURIComponent(id),
+              RepoTags: tags[decodeURIComponent(id)] ?? [],
+              RepoDigests: digests[decodeURIComponent(id)] ?? [],
+            },
           };
         return e.context.docker.request(input);
       },
@@ -141,6 +149,19 @@ it('rebuilds the recorded image references from the tags Docker still holds for 
   e.calls.length = 0;
   expect((await readInstalled(capture(pinned, context))).evaluation.current).toBe(true);
   expect(e.calls.map((call) => call.path)).toContain(`/v1.47/images/${encodeURIComponent(published.agent)}/json`);
+});
+
+it('finds the recorded reference of an image pulled by digest, which carries no tag', async () => {
+  const e = await f.setup();
+  await provisionFreshInstallation(e.request, e.context);
+  const context = tagged(
+    e,
+    { [agentId]: [], [engineId]: [] },
+    { [agentId]: [e.request.agentImage], [engineId]: [e.request.engineImage] },
+  );
+  const pinned = await installedRequest(renamed(e.request), context);
+  expect([pinned.agentImage, pinned.engineImage]).toEqual([e.request.agentImage, e.request.engineImage]);
+  expect(digest(canonical(pinned))).toBe(await requestDigest(e.root));
 });
 
 it('keeps refusing with recovery_required when no held tag reproduces the recorded digest', async () => {

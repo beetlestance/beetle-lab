@@ -275,6 +275,24 @@ jobs:
             "beetle-candidate-installer:$CANDIDATE_REVISION" \
             "beetle-candidate-engine:$CANDIDATE_REVISION" \
             "beetle-candidate-export:$CANDIDATE_REVISION"
+      - name: Upgrade from the latest published release to the candidate
+        env:
+          CANDIDATE_REVISION: ${{ github.sha }}
+          BEETLE_QUALIFICATION_REVISION: ${{ github.sha }}
+          BEETLE_QUALIFICATION_ARCHITECTURE: ${{ matrix.arch }}
+          BEETLE_UPGRADE_FROM_COMPOSE: ${{ runner.temp }}/previous-release/docker-compose.yml
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/previous-release"
+          curl -fsSL --retry 3 -o "$BEETLE_UPGRADE_FROM_COMPOSE" \
+            https://github.com/beetlestance/beetle-lab/releases/latest/download/docker-compose.yml
+          node --import tsx tools/qualification/native-application/compose/upgrade.ts \
+            "beetle-candidate-frontend:$CANDIDATE_REVISION" \
+            "beetle-candidate-backend:$CANDIDATE_REVISION" \
+            "beetle-candidate-agent:$CANDIDATE_REVISION" \
+            "beetle-candidate-installer:$CANDIDATE_REVISION" \
+            "beetle-candidate-engine:$CANDIDATE_REVISION" \
+            "beetle-candidate-export:$CANDIDATE_REVISION"
       - name: Show failed qualification container logs
         if: ${{ failure() }}
         run: |

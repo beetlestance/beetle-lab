@@ -83,6 +83,9 @@ Tests: `tools/install/test/upgrade-operation.test.ts`, `app/test/bootstrap/upgra
 `app/test/bootstrap/upgrade-gate.test.ts`, `web/src/features/upgrade/upgrade.test.tsx`,
 `app/test/application/installation-status.test.ts`,
 `app/test/storage/upgrade-schema029.test.ts`, `app/test/storage/upgrade-carried-inputs.test.ts`.
+Every CI container run upgrades the latest published release to the candidate images end to end,
+with a run before and after and activation in the app
+(`tools/qualification/native-application/compose/upgrade.ts`).
 
 ## Related
 

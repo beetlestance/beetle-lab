@@ -12,8 +12,10 @@ recorded image IDs stay the only identity of the images; the references only fin
   references the digest was recorded with and inspects the references it was given
   (`ProvisionContext.images`, outside the digest).
 - The recorded references are, in order: the selector's `imageNames` field; the current
-  references when they reproduce the digest; otherwise the local tags Docker still holds
-  for the pinned image IDs, used only when one combination reproduces the digest exactly.
+  references when they reproduce the digest; otherwise the local tags and digest references
+  (`RepoDigests`, which is all an image pulled by digest from a release Compose file has)
+  Docker still holds for the pinned image IDs, used only when one combination reproduces
+  the digest exactly.
   With none, the run refuses with `recovery_required` as before.
 - An upgrade fence that inspects other references writes `imageNames` (version 1 and the
   recorded references by role) into the selector. Activation, capacity and origin changes

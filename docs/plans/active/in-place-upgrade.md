@@ -64,5 +64,4 @@ concludes success while disconnected; only a receipt read from a serving backend
 
 A drain test per admission path, including uploads and outstanding originals;
 fault-injected automatic rollback (each part restored, partial-restore refusal, refusal
-after activation); a Compose end-to-end upgrade from the published N−1 release in CI
-(cost approved; needs push authorisation).
+after activation).
