@@ -87,7 +87,7 @@ Compose home `<home>`, the root `<root>` = `<home>/data` and `<data>` = `<root>/
 ## Work items
 
 1. **Plan and decision** (this pull request): this plan and decision 043.
-2. **Floor.**
+2. **Floor.** Built ([upgrade](../../system/contracts/upgrade.md#command)), except the app status field below.
    - `releaseIdentity` carries `floor` and `floorSchemas`, read from the unchanged
      `beetle.upgradesFrom` and `upgradesFromSchemas`. The names stay because nothing but
      this release's own bundled installer reads them. Older installers inline their own
