@@ -34,8 +34,3 @@ to release, backup path, health, outcome with cause or failed step,
 | Awaiting activation | From → to, backup path and health result beside Activate and the rollback command |
 | Rolled back | Previous release restored from the backup, cause, fence lifted |
 | Recovery required | Host tool: failed step, backup path, fix-forward instructions; browser only "Still offline" |
-
-## Evidence still owed
-
-Fault-injected automatic rollback (each part restored, partial-restore refusal, refusal
-after activation).
