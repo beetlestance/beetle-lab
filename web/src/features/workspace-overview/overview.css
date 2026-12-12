@@ -127,10 +127,10 @@
   background: transparent;
 }
 .overview-bar-passed {
-  background: var(--green);
+  background: var(--status-success);
 }
 .overview-bar-failed {
-  background: var(--red);
+  background: var(--status-error);
 }
 .overview-bar-inProgress {
   background: var(--mute);

@@ -58,9 +58,11 @@ describe('docs text contrast and token references', () => {
     '--on-amber': '#1d1408',
     '--amber': '#f2a541',
     '--doc-code': '#e9c68f',
-    '--green': '#9fcf8a',
-    '--red': '#ff7f6b',
-    '--info': '#8db4e8',
+    '--status-success': '#9fcf8a',
+    '--status-warning': '#f2a541',
+    '--status-error': '#ff7f6b',
+    '--status-info': '#8db4e8',
+    '--status-progress': '#8db4e8',
   };
 
   it('accepts AA pairs and names a pair under 4.5:1 per skin', () => {

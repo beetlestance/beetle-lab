@@ -1,7 +1,13 @@
 /* Design tokens from the Penpot file (token sets primitives, theme/darkroom,
    theme/scarab, semantic) and the "States / Controls" board. Two dark skins:
    Scarab (default) and Darkroom, selected by data-theme on <html>.
-   Features use these tokens only; they add no palette, fonts or motion values. */
+   Features use these tokens only; they add no palette, fonts or motion values.
+   Status colours: success, warning, error, info and progress (in progress) each have
+   --status-<role>, -bg and -line. They are the only way to paint a state. --amber and its
+   --accent alias are the brand accent (primary buttons, focus, selection, links, chart
+   series) and never a status: in Scarab the accent is the success green. In progress uses
+   the info blue so Running reads as neither a pass (green) nor a problem (amber, red).
+   tools/check-status-colours.ts keeps the hues apart and the contrast at AA. */
 
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/jetbrains-mono';
@@ -23,18 +29,32 @@
   --mute: #a99f90;
   --dim: #988e80;
   --faint: #5c544a;
-  /* Accent and status */
+  /* Brand accent: primary buttons, focus, selection, links and chart series. Never a status. */
   --amber: #f2a541;
   --amber-hover: #f5b55e;
   --amber-pressed: #d98f2f;
   --amber-strong: #c9852f;
   --amber-stronger: #a86c22;
+  --amber-bg: #2a2112;
   --on-amber: #1d1408;
-  --red: #ff7f6b;
-  --red-hover: #ff9886;
-  --red-pressed: #e66a57;
-  --green: #9fcf8a;
-  --info: #8db4e8;
+  /* Status roles (see "Status colours" below): text, tinted surface, border. */
+  --status-success: #9fcf8a;
+  --status-success-bg: #1c2418;
+  --status-success-line: #5f7752;
+  --status-warning: #f2a541;
+  --status-warning-bg: #2a2112;
+  --status-warning-line: #96682d;
+  --status-error: #ff7f6b;
+  --status-error-hover: #ff9886;
+  --status-error-pressed: #e66a57;
+  --status-error-bg: #2c1915;
+  --status-error-line: #a9574a;
+  --status-info: #8db4e8;
+  --status-info-bg: #1a2230;
+  --status-info-line: #5c7290;
+  --status-progress: #8db4e8;
+  --status-progress-bg: #1a2230;
+  --status-progress-line: #5c7290;
   /* Secondary controls */
   --control-hover: #36312b;
   --control-pressed: #24201c;
@@ -45,11 +65,6 @@
   --inverse: #ece4d6;
   --inverse-hover: #d5ccbe;
   --on-inverse: #161412;
-  /* Banners */
-  --warn-bg: #2a2112;
-  --warn-line: #5a4320;
-  --danger-bg: #2c1915;
-  --danger-line: #5e2b23;
   /* Restored history (read-only) */
   --history-ink: #8fb8de;
   --history-bg: #1b2430;
@@ -80,17 +95,31 @@
   --mute: #95a89d;
   --dim: #82948a;
   --faint: #4b5d54;
+  /* Scarab's brand accent is its success green, so status colours never use the accent. */
   --amber: #5ee0a0;
   --amber-hover: #76e4ae;
   --amber-pressed: #55ca90;
   --amber-strong: #3fb47c;
   --amber-stronger: #2e8f60;
+  --amber-bg: #12291e;
   --on-amber: #06180f;
-  --red: #ff8c7c;
-  --red-hover: #ff9d8f;
-  --red-pressed: #e67e70;
-  --green: #5ee0a0;
-  --info: #86b6f0;
+  --status-success: #5ee0a0;
+  --status-success-bg: #12291e;
+  --status-success-line: #387f5c;
+  --status-warning: #f2b84b;
+  --status-warning-bg: #2b2416;
+  --status-warning-line: #8b6f32;
+  --status-error: #ff8c7c;
+  --status-error-hover: #ff9d8f;
+  --status-error-pressed: #e67e70;
+  --status-error-bg: #2a1a17;
+  --status-error-line: #9f5c52;
+  --status-info: #86b6f0;
+  --status-info-bg: #142430;
+  --status-info-line: #557495;
+  --status-progress: #86b6f0;
+  --status-progress-bg: #142430;
+  --status-progress-line: #557495;
   --control-hover: #283630;
   --control-pressed: #16241f;
   --tab-hover: #131d1a;
@@ -98,10 +127,6 @@
   --inverse: #e2ebe5;
   --inverse-hover: #c9d6ce;
   --on-inverse: #0e1513;
-  --warn-bg: #12291e;
-  --warn-line: #1f5a41;
-  --danger-bg: #2a1a17;
-  --danger-line: #5e2f28;
   --data-band: #1b2b25;
   --data-area: #253a31;
   --data-tape: #2f4a3e;
@@ -198,8 +223,6 @@
   --accent-hover: var(--amber-hover);
   --on-accent: var(--on-amber);
   --focus: var(--amber);
-  --error: var(--red);
-  --error-surface: var(--danger-bg);
   --sidebar: var(--bg);
   --sidebar-ink: var(--ink);
   --sidebar-muted: var(--mute);

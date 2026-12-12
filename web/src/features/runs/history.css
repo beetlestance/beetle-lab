@@ -180,7 +180,7 @@
   margin: 0;
   max-width: 24ch;
   white-space: normal;
-  color: var(--red);
+  color: var(--status-error);
   font-size: var(--fs-sm);
 }
 .history-id {

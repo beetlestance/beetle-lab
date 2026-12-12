@@ -117,7 +117,7 @@ function stopped(context: StageContext): StageView {
     description: `Beetle confirmed the first ${formatBytes(record.offset)}. Nothing is retried for you.`,
     body: (
       <>
-        <FileRow name={context.label} facts={`${partOf(record.offset, record.bytes)} confirmed`} tone="amber" />
+        <FileRow name={context.label} facts={`${partOf(record.offset, record.bytes)} confirmed`} tone="progress" />
         <div className="upload-meter">
           <Bar value={record.offset} max={record.bytes} />
           <p className="upload-meter-text">{hint}</p>

@@ -80,14 +80,14 @@
   font-size: var(--fs-sm);
   color: var(--mute);
 }
-.upload-tone-amber {
-  color: var(--amber);
+.upload-tone-progress {
+  color: var(--status-progress);
 }
-.upload-tone-green {
-  color: var(--green);
+.upload-tone-success {
+  color: var(--status-success);
 }
-.upload-tone-red {
-  color: var(--red);
+.upload-tone-error {
+  color: var(--status-error);
 }
 
 .upload-working {

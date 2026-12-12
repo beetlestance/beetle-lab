@@ -1,8 +1,8 @@
 # Shared primitives
 Penpot "States / Controls" source of truth; styles in primitives.css, tokens in
-styles/tokens.css (`--s-*` spacing, `--r-*` radii, `--fs-*` type, motion zeroed
-under reduced motion). Legacy aliases (`--surface`, `--space-*`) remain for
-unconverted features; new code uses the new tokens. Optional props accept undefined.
+styles/tokens.css (`--s-*`, `--r-*`, `--fs-*`; motion zeroed when reduced). States paint only with
+`--status-{success,warning,error,info,progress}` (+`-bg`, `-line`); `--amber`/`--accent` are brand, as Scarab's
+accent is its success green (`check:status-colours`). Legacy aliases remain; optional props accept undefined.
 - Button: variant primary|secondary|danger|text, size md|sm, loading, loadingLabel.
   Loading keeps focus, sets aria-busy and swallows presses; width never shifts.
   `buttonClass(variant, size, extra)` styles a Link as a button. Default type=button.
@@ -13,8 +13,8 @@ unconverted features; new code uses the new tokens. Optional props accept undefi
   TabPanel/PageTransition {motionKey}: 220 ms two-surface dissolve; reduced motion swaps at once.
 - SegmentedFilter: label, options {value,label,count,disabled}, value, onChange.
   Radiogroup; a missing count is omitted, never shown as zero.
-- Badge tone neutral|strong|amber|pass|fail|history; Status tone
-  running|pass|fail|info|skipped|neutral (dot plus text, never colour alone).
+- Badge tone neutral|strong|accent (brand highlight)|warn|pass|fail|history; Status tone running
+  (progress)|warn|pass|fail|info|skipped|neutral (dot plus text, never colour alone).
 - Banner: tone neutral|info|warning|danger|history, title, actions, live (danger is
   an alert, others status; live=false for static notes).
 - Dialog: title, onClose, description, actions, initialFocus, role, dismissible.

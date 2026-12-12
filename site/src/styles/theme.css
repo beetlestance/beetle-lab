@@ -15,7 +15,7 @@
   --sl-nav-height: 70px;
   --sl-mobile-toc-height: 53px;
   --sl-content-pad-x: 0px;
-  --sl-color-accent-low: var(--warn-bg);
+  --sl-color-accent-low: var(--amber-bg);
   --sl-color-accent: var(--amber);
   --sl-color-accent-high: var(--amber-hover);
   --sl-color-white: var(--ink);
@@ -34,9 +34,11 @@
   --bl-raised: var(--line);
   --bl-track: var(--data-track);
   --bl-code: var(--doc-code);
-  --bl-pass: var(--green);
-  --bl-fail: var(--red);
-  --bl-info: var(--info);
+  /* Status meaning goes through --status-*; the accent is brand only (in Scarab it is the success green). */
+  --bl-pass: var(--status-success);
+  --bl-warn: var(--status-warning);
+  --bl-fail: var(--status-error);
+  --bl-info: var(--status-info);
   --bl-accent-ink: var(--on-amber);
   --sl-color-bg-nav: var(--bg);
   --sl-color-bg-sidebar: var(--bg);
@@ -201,20 +203,20 @@ body {
   color: var(--ink);
 }
 .starlight-aside--note {
-  --sl-color-asides-border: var(--info);
-  --sl-color-asides-text-accent: var(--info);
+  --sl-color-asides-border: var(--status-info);
+  --sl-color-asides-text-accent: var(--status-info);
 }
 .starlight-aside--tip {
-  --sl-color-asides-border: var(--green);
-  --sl-color-asides-text-accent: var(--green);
+  --sl-color-asides-border: var(--status-success);
+  --sl-color-asides-text-accent: var(--status-success);
 }
 .starlight-aside--caution {
-  --sl-color-asides-border: var(--amber);
-  --sl-color-asides-text-accent: var(--amber);
+  --sl-color-asides-border: var(--status-warning);
+  --sl-color-asides-text-accent: var(--status-warning);
 }
 .starlight-aside--danger {
-  --sl-color-asides-border: var(--red);
-  --sl-color-asides-text-accent: var(--red);
+  --sl-color-asides-border: var(--status-error);
+  --sl-color-asides-text-accent: var(--status-error);
 }
 .starlight-aside:is(.starlight-aside--note, .starlight-aside--tip, .starlight-aside--caution, .starlight-aside--danger) {
   background: var(--panel);

@@ -122,10 +122,10 @@
   gap: var(--s-8);
 }
 .live-sealing-steps .is-done > span {
-  color: var(--green);
+  color: var(--status-success);
 }
 .live-sealing-steps .is-active > span {
-  color: var(--amber);
+  color: var(--status-progress);
 }
 .live-sealing-steps .is-pending {
   color: var(--mute);

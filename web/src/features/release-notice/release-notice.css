@@ -3,7 +3,7 @@
   margin-bottom: var(--s-24);
 }
 .release-notice .banner-text a {
-  color: var(--info);
+  color: var(--status-info);
 }
 .release-notice-dismiss {
   min-width: var(--control-sm);

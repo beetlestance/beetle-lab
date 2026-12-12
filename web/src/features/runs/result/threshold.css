@@ -35,7 +35,7 @@
   border-radius: inherit;
 }
 .result-threshold-card.is-failed .result-threshold-meter > span {
-  background: var(--red);
+  background: var(--status-error);
 }
 .result-threshold-card[data-unjudged] .result-threshold-meter > span {
   background: var(--mute);

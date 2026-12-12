@@ -60,7 +60,7 @@
   12% {
     border-color: var(--amber);
     box-shadow: inset 0 0 0 1px var(--amber);
-    background: var(--warn-bg);
+    background: var(--amber-bg);
   }
 }
 .bl-flow figcaption {
@@ -80,7 +80,7 @@
   .bl-flow .node.current {
     border-color: var(--amber);
     box-shadow: inset 0 0 0 1px var(--amber);
-    background: var(--warn-bg);
+    background: var(--amber-bg);
   }
   .bl-flow .node.current .name {
     color: var(--amber);
@@ -162,13 +162,13 @@
   box-shadow: inset 0 0 0 1px var(--data-area);
 }
 .bl-chip.active {
-  --dot: var(--amber);
+  --dot: var(--status-progress);
 }
 .bl-chip.pass {
-  --dot: var(--green);
+  --dot: var(--status-success);
 }
 .bl-chip.fail {
-  --dot: var(--red);
+  --dot: var(--status-error);
 }
 .bl-states .note {
   flex-basis: 100%;

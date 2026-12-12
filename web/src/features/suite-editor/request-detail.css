@@ -188,7 +188,7 @@
   font-variant-numeric: tabular-nums;
 }
 .sampling-limit {
-  color: var(--amber);
+  color: var(--status-warning);
 }
 @media (max-width: 1100px) {
   .suite-editor-subpage .mix-row {

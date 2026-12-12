@@ -249,7 +249,7 @@
 }
 .save-done {
   margin: 0;
-  color: var(--green);
+  color: var(--status-success);
   font-size: var(--fs-sm);
 }
 .save-problems,
@@ -257,9 +257,9 @@
   display: grid;
   gap: var(--s-8);
   padding: var(--s-12);
-  border: 1px solid var(--danger-line);
+  border: 1px solid var(--status-error-line);
   border-radius: var(--r-md);
-  background: var(--danger-bg);
+  background: var(--status-error-bg);
   font-size: var(--fs-sm);
 }
 .save-unknown p,
@@ -268,7 +268,7 @@
 }
 .save-problems-title {
   margin: 0;
-  color: var(--red);
+  color: var(--status-error);
   font-weight: 500;
 }
 .save-problems ul {

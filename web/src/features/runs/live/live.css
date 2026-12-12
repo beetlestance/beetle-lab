@@ -78,7 +78,7 @@
   border-radius: inherit;
 }
 .live-threshold.is-over .live-meter > span {
-  background: var(--red);
+  background: var(--status-error);
 }
 .live-method {
   color: var(--mute);
@@ -201,7 +201,7 @@
   --key: var(--series-4);
 }
 .tone-fail {
-  --key: var(--red);
+  --key: var(--status-error);
 }
 .tone-mute {
   --key: var(--dim);
@@ -228,7 +228,7 @@
   vector-effect: non-scaling-stroke;
 }
 .live-limit {
-  stroke: var(--red);
+  stroke: var(--status-error);
   stroke-dasharray: 4 4;
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
@@ -291,7 +291,7 @@
   list-style: none;
 }
 .live-steps .is-done > span[aria-hidden] {
-  color: var(--green);
+  color: var(--status-success);
 }
 .live-steps .is-pending {
   color: var(--mute);

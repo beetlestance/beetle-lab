@@ -59,7 +59,7 @@
 .result-inline-error {
   margin: 0;
   max-width: 36ch;
-  color: var(--error);
+  color: var(--status-error);
   font-size: var(--fs-sm);
 }
 .result-inline-error a {

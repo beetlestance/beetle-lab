@@ -51,9 +51,9 @@ accepted when its capture matches the Penpot board and the baseline has been rev
 
 | Code | Reviewed |
 | --- | --- |
-| `web/src/components/primitives.css` | `9fa2375a3916` |
+| `web/src/components/primitives.css` | `a33f5d734e5e` |
 | `web/src/app/shell/AppShell.tsx` | `b873fb5ca6a2` |
 | `web/src/features/runs/result/PinControl.tsx` | `ed6f156380e4` |
 | `web/src/features/suites/FolderView.tsx` | `1ef7daff2f66` |
 | `web/src/features/suites/NewSuite.tsx` | `61e688c673cc` |
-| `web/src/features/suite-editor/editor.css` | `9d7a6520195a` |
+| `web/src/features/suite-editor/editor.css` | `bad5e3b7005f` |

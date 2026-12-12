@@ -101,13 +101,13 @@
 }
 .diff-del .diff-text,
 .diff-text.diff-del {
-  background: var(--danger-bg);
+  background: var(--status-error-bg);
 }
 .diff-unified .diff-add .diff-mark {
-  color: var(--green);
+  color: var(--status-success);
 }
 .diff-unified .diff-del .diff-mark {
-  color: var(--red);
+  color: var(--status-error);
 }
 .diff-fold td {
   padding: var(--s-4) var(--s-12);

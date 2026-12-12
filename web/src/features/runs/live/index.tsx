@@ -228,7 +228,7 @@ function reconnectHeader(stream: LiveStream, at: Positions) {
   return {
     headline: `No word from the agent for ${seconds} s`,
     sentence: `The figures below are from ${lastUpdate} and may be out of date. The run continues on the agent while this page reconnects.`,
-    status: { label: 'Reconnecting', tone: 'running' as const },
+    status: { label: 'Reconnecting', tone: 'warn' as const },
     retryStream: stream.retry,
   };
 }

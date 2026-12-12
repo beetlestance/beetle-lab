@@ -27,8 +27,8 @@
   min-height: 52px;
   padding: 8px 12px 8px 26px;
   border-radius: var(--r-md);
-  background: var(--danger-bg);
-  color: var(--red);
+  background: var(--status-error-bg);
+  color: var(--status-error);
   text-align: left;
   text-decoration: none;
   font-size: var(--fs-sm);
