@@ -17,11 +17,11 @@ const phases: Record<string, string> = {
   'control-rss': 'post-idle',
   'repeated-memory': 'custody',
 };
-export function publicCase(input: unknown, id: string, revision: string) {
+export function publicCase(input: unknown, id: string, revision: string, architecture: 'amd64' | 'arm64') {
   assert(/^[a-f0-9]{40}$/.test(revision) && Object.hasOwn(phases, id));
   const row = record(input);
   assert.equal(row.sourceRevision ?? row.revision, revision);
-  assert.equal(row.architecture, 'amd64');
+  assert.equal(row.architecture, architecture);
   assert(typeof row.harnessNode === 'string' && /^v24\.[0-9]+\.[0-9]+$/.test(row.harnessNode));
   assert.equal(row.status, 'passed');
   assert.equal(row.phase, phases[id]);

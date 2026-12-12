@@ -55,10 +55,10 @@ it('checks retention, unchanged settings and complete artifact sets while droppi
 it('binds successful/failed memory facts to the runtime source without a partial-pass claim',()=>{
  const input={sourceRevision:revision,architecture:'amd64',harnessNode:'v24.22.3',status:'passed',phase:'custody',cleanupVerified:true,
   imageIds:Object.fromEntries(['frontend','backend','agent','installer','engine','offline'].map(role=>[role,'sha256:'+'c'.repeat(64)])),results:fixture()};
- expect(publicCase(input,'repeated-memory',revision).status).toBe('passed');
+ expect(publicCase(input,'repeated-memory',revision, 'amd64').status).toBe('passed');
  input.results.trials[1]!.loaded.apiP95Ms=300;input.status='failed';
- const failure=publicFailure(input,'repeated-memory',revision);expect(failure.status).toBe('failed');expect(failure.memory?.met).toBe(false);
- expect(JSON.stringify(failure)).not.toContain(canary);expect(publicFailure({...input,sourceRevision:'b'.repeat(40)},'repeated-memory',revision).memory).toBeNull();
+ const failure=publicFailure(input,'repeated-memory',revision, 'amd64');expect(failure.status).toBe('failed');expect(failure.memory?.met).toBe(false);
+ expect(JSON.stringify(failure)).not.toContain(canary);expect(publicFailure({...input,sourceRevision:'b'.repeat(40)},'repeated-memory',revision, 'amd64').memory).toBeNull();
  expect(sourceCases('repeated-memory')).toEqual([{id:'repeated-memory',script:'bounded-load/run.ts',args:[],timeoutMs:600000}]);
 });
 

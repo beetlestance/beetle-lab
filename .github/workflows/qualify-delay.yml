@@ -9,12 +9,19 @@ permissions:
   actions: read
 jobs:
   native:
-    name: qualification/storage-delay (amd64)
+    name: qualification/storage-delay (${{ matrix.arch }})
     if: ${{ github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, arch: amd64}
+          - {runner: ubuntu-24.04-arm, arch: arm64}
     env:
-      BEETLE_QUALIFICATION_ARCHITECTURE: amd64
+      BEETLE_QUALIFICATION_ARCHITECTURE: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -53,7 +60,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: storage-delay-amd64
+          name: storage-delay-${{ matrix.arch }}
           path: ${{ runner.temp }}/delay-public.json
           if-no-files-found: error
           retention-days: 7

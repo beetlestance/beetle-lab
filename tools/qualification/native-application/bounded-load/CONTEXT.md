@@ -10,6 +10,6 @@ Control container IDs/start times/restart counts and installation settings stay
 unchanged. No forcedGC,restarts,purge or pool increase. Ledger verifies four held
 8 MiB output plus 64 KiB cleanup allocations and released execution before normal cleanup. Summed RSS can
 count shared pages repeatedly; finite evidence does not establish leak freedom.
-`repeated-memory-amd64` reuses qualified archives on hosted AMD64,with distinct
+`repeated-memory` reuses qualified archives on hosted amd64 and arm64, with distinct
 harness/runtimeSHAs and independently checked cleanup. No runtime image changes.
 Outer 600 s,each run<=60 s,RSSobserver existing 120 s/128point bound unchanged.
