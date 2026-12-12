@@ -32,9 +32,14 @@ it('parent cancellation fences a late successful original build and awaits it', 
 it('prepare phase expiry preserves original build ownership with no late target start', async () => {
   const f = await setup(); f.manifest.phases.find(phase => phase.phase === 'prepare')!.timeoutMs = 30;
   f.offer.installedIdentity = syntheticInstalledIdentity(f.manifest); await f.save();
+  // Monotonic time holds still until the build is held, then passes the 30 ms limit. On real
+  // time a slow host expired prepare before the build began, so the build was never reached.
+  let mono = performance.now(); let advanced = false; let expired!: () => void;
+  const observed = new Promise<void>(resolve => { expired = resolve; });
+  f.clock.monotonic = () => { if (advanced) expired(); return mono; };
   const build = deferred(); native.blockBuild = build.promise;
   const running = f.run(); await vi.waitFor(() => expect(native.built).toBeDefined());
-  await new Promise(resolve => setTimeout(resolve, 60)); build.resolve();
+  mono += 60; advanced = true; await observed; build.resolve();
   const result = await running; expect(result.reason).toBe('deadline'); expect(native.calls).toBe(0); expect(result.result).toBeNull();
 });
 it('sticky wall rollback fences later phase work', async () => {

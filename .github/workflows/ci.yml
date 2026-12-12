@@ -137,6 +137,14 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      # Test journals and metadata databases sync every commit. On the runner's disk a
+      # single fsync has stalled past the 5 s storage watchdog (decision 037 keeps it), so
+      # the whole Journal failed `unavailable` mid-test. Test scratch lives in memory instead.
+      - name: Keep test scratch files in memory
+        run: |
+          sudo mkdir -p /mnt/beetle-test-tmp
+          sudo mount -t tmpfs -o size=6g,mode=1777 tmpfs /mnt/beetle-test-tmp
+          echo "TMPDIR=/mnt/beetle-test-tmp" >> "$GITHUB_ENV"
       - name: Run the assigned test shard
         run: npm run test:v2 -- --shard=${{ matrix.shard }}/6 --reporter=default
 

@@ -17,13 +17,22 @@ const f = fixture();
 // Startup reaches its held step in ~0.5 s on two CPUs; vi.waitFor gives up after 1 s by default.
 const reached = { timeout: 8000 };
 it('serves actual Journal absence proof and source marker through authenticated production runtime HTTP wiring', async () => {
-  const e = await f.setup(); const runtime = f.keep(await openAgentRuntime(e.options)); await runtime.initial;
+  const e = await f.setup();
+  // The cancel request closes the absence itself unless the scheduler's delivery lane picks
+  // the absence debt up first; then the 200 can precede the durable proof, which is served
+  // as an ordinary 409 source_pending until then. Wait for the actual closure, not time.
+  const closeAbsence = Journal.prototype.closeOutputAbsence; let closed!: () => void;
+  const absenceClosed = new Promise<void>(resolve => { closed = resolve; });
+  const closing = vi.spyOn(Journal.prototype, 'closeOutputAbsence').mockImplementation(async function (this: Journal, ...args) {
+    const value = await closeAbsence.apply(this, args); if (value !== null) closed(); return value;
+  });
+  const runtime = f.keep(await openAgentRuntime(e.options)); await runtime.initial;
   const origin = await runtime.server.listen({ host: '127.0.0.1', port: 0 });
   const path = `/runner/v1/attempts/${e.offer.attemptId}`;
   try {
     const refused = await fetch(origin + path + '/cancel-original', { method: 'POST', headers: { ...e.headers, 'content-type': 'application/json' },
       body: JSON.stringify(e.offer) });
-    expect(refused.status).toBe(200);
+    expect(refused.status).toBe(200); await absenceClosed;
     const response = await fetch(origin + path + '/source/absence', { headers: e.headers });
     expect(response.status).toBe(200); const body = await response.text(); expect(Buffer.byteLength(body)).toBeLessThanOrEqual(2048);
     const proof = JSON.parse(body) as { journalAuthority: string; finalAgentSeq: number };
@@ -33,7 +42,7 @@ it('serves actual Journal absence proof and source marker through authenticated 
     expect(marker.status).toBe(409); expect(await marker.json()).toMatchObject({ reason: 'source_absent', retry: 'never' });
     const denied = await fetch(origin + path + '/source/absence', { headers: { ...e.headers, authorization: 'Bearer ' + 'X'.repeat(64) } });
     expect(denied.status).toBe(401); expect(e.daemon.mutations()).toHaveLength(0);
-  } finally { await runtime.close(); }
+  } finally { closing.mockRestore(); await runtime.close(); }
   const journal = await f.open(e.journalPath);
   expect(await journal.readOutputAbsence({ organizationId: e.offer.organizationId, workspaceId: e.offer.workspaceId,
     attemptId: e.offer.attemptId, generation: 1 })).toMatchObject({ journalAuthority: e.journalAuthority, finalAgentSeq: 0 });

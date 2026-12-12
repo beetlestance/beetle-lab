@@ -141,6 +141,11 @@ it('cancel and kill proceed while stats are held; final source closure drains th
   Object.assign(e.backend, { sampleResources: (_plan: unknown, operation: Operation) => { issued.resolve(operation); return sample.promise; } });
   const manager = create(e.options); await e.accepted(manager); await manager.drive(scope(e.offer), { deadline: performance.now() + 5000 });
   const operation = await issued.promise; await writeResult(e, manager);
+  // The kill's exited observation closes telemetry, which aborts the held sample; that
+  // follows the kill by a Journal round trip (runtime bind), so wait for the abort itself.
+  const aborted = new Promise<void>(resolve => {
+    if (operation.signal!.aborted) resolve(); else operation.signal!.addEventListener('abort', () => resolve(), { once: true });
+  });
   const begin = vi.spyOn(e.owner, 'beginOutputCollection'); const close = vi.spyOn(e.owner, 'closeOutputDelivery');
   const journalGate = deferred<void>(); const journalIssued = deferred<void>();
   const append = e.owner.appendSupervisor.bind(e.owner);
@@ -153,7 +158,9 @@ it('cancel and kill proceed while stats are held; final source closure drains th
   let settled = false; void cancelling.then(() => { settled = true; });
   try {
     await vi.waitFor(() => expect(e.backend.kills).toBe(1));
-    expect(operation.signal!.aborted).toBe(true); expect(settled).toBe(true);
+    // Neither the abort nor the stop request may wait for the held sample.
+    await aborted; await cancelling;
+    expect(operation.signal!.aborted).toBe(true); expect(settled).toBe(true); expect(e.backend.kills).toBe(1);
     const finishing = e.finish(manager); await turns();
     expect(begin).not.toHaveBeenCalled(); expect(close).not.toHaveBeenCalled();
     sample.resolve(reading); await cancelling; await journalIssued.promise;

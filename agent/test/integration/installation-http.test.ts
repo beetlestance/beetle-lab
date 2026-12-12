@@ -26,7 +26,10 @@ const digest = (value: string) => createHash('sha256').update(value).digest('hex
 // naming its last error.
 const settle = { timeout: 15_000, interval: 25 };
 it.each(['manual', 'scheduled', 'output_limit'] as const)('composes authenticated offer through staging verification and release (%s)', async mode => {
-  const e = await f.environment(false); const time = clock(); const runtime = controlled(e.owner, time);
+  // The controlled wall clock stands still, so the attempt's remaining budget becomes a real
+  // performance.now() collection deadline. Keep it past the test timeout: a 1 s budget let a
+  // slow host turn the expected `finished` collection into `failed`.
+  const e = await f.environment(false, 60_000); const time = clock(); const runtime = controlled(e.owner, time);
   const schema = createK6ConfigSchema(digest); e.offer.inputs = []; e.offer.budget.outputBytes = 65_536;
   e.offer.config = { version: 1, target: 'https://synthetic.invalid', datasets: [], secrets: [],
     requests: [{ id: 'read', name: 'read', method: 'GET', path: '/', query: {}, headers: {},
@@ -40,7 +43,7 @@ it.each(['manual', 'scheduled', 'output_limit'] as const)('composes authenticate
   const validation = { ...e.options.validation, schemaDigest: schema.schemaDigest };
   const catalog = createEngineCatalog([{ manifest, profile, validation, configSchema: schema, configVersion: 1 }]);
   e.offer.installedIdentity = catalog.engines[0]!.installedIdentity;
-  const config = configuration(); config.pool.outputBytes = 131_072; config.perRun.outputBytes = 131_072;
+  const config = configuration(); config.pool.outputBytes = 131_072; config.perRun.outputBytes = 131_072; config.maxTimeoutMs = 60_000;
   await e.owner.admission({ kind: 'configure', configuration: { ...config,
     profiles: catalog.engines.map(engine => structuredClone(engine.approved)) } });
   time.advance(1);
