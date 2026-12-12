@@ -137,7 +137,8 @@ upload and a sealed publication finish under the drain, a staged upload stays co
 administrator discards it, deleting a published input stays refused without writes),
 `app/test/bootstrap/upgrade-host-record.test.ts`, `tools/install/test/upgrade-host-record.test.ts`,
 `tools/install/test/upgrade-release.test.ts`, `tools/install/test/upgrade-health.test.ts`,
-`tools/install/test/upgrade-candidate.test.ts`, `web/src/features/upgrade/upgrade.test.tsx`,
+`tools/install/test/upgrade-candidate.test.ts`, `tools/install/test/upgrade-rollback-evidence.test.ts` (every
+part restored, a mismatched copy or seal refused with the root untouched, refusal after activation), `web/src/features/upgrade/upgrade.test.tsx`,
 `app/test/application/installation-status.test.ts`,
 `app/test/storage/upgrade-schema029.test.ts`, `app/test/storage/upgrade-carried-inputs.test.ts`.
 Every CI container run upgrades the latest published release to the candidate images end to end,
