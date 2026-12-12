@@ -1,18 +1,16 @@
 # Backlog
 
-Status: active. Open product and release work. Current behaviour is described in
-[capabilities](../system/capabilities.md); the acceptance ledger is an evidence
-inventory, not a release certificate. Historical reports are indexed in
-[evidence](../evidence/README.md). Row validation closed at `4dac33c7`: every partial path in the
-[row validation audit](../evidence/row-validation-audit.md) is checked or shown bounded, with
-corrupt-row tests (`4ec8351a`–`26e4304f`).
+Status: active. Open product and release work only. Current behaviour is described in
+[capabilities](../system/capabilities.md); finished work and its measurements are in
+[evidence](../evidence/README.md).
 
 ## Open work
 
 | Area | Gap |
 | --- | --- |
-| Release acceptance | Every hosted source profile passed on `9fdb0336` ([release acceptance](../evidence/release-acceptance-9fdb0336.md)): conformance, long-stream, repeated-memory, telemetry and storage stall on amd64, and short-control on amd64 and arm64. Repeated-memory now judges latency after the warm-up trial (`c5e43443`) and allows 8 MiB RSS growth per process; both processes shrank. Earlier attempts: [`4dac33c7`](../evidence/release-acceptance-4dac33c7.md) and its [rerun](../evidence/repeated-memory-4dac33c7.md). The published-release profiles passed with [2.0.1](../evidence/release-2.0.1.md): kernel controls and active recovery on amd64 and arm64, cold recovery on amd64. Open: source profiles other than short-control, and cold recovery, exist for amd64 only. |
-| Stopped runs | Retained observations after a stop are in source and tested; cancel, OOM, output-limit and early stops pass on the packaged `8874589a` arm64 build through the browser acceptance profiles (see the [browser harness](../../tools/qualification/browser/README.md)). Corrupt or missing tails, mismatched scope, a stop during a checkpoint write, restart before the receipt and deletion during a read now have source tests at the native reader, agent journal, delivery and backend settlement (`*stopped*faults*` tests, `e4c37122`). Not run: those cases on a packaged build with real k6 stops and restarts, and measured per-run disk and CPU cost (code bounds: 2 MiB of history per attempt, 256 MiB archive re-hashed per read, 30 s read deadline). |
+| Release acceptance | Source profiles other than short-control, and cold recovery, run on amd64 only; arm64 has no conformance, long-stream, repeated-memory, telemetry, storage-stall or cold-recovery profile. |
+| Stopped runs | Not run on a packaged build with real k6 stops and restarts: corrupt or missing tails, mismatched scope, a stop during a checkpoint write, restart before the receipt and deletion during a read (source tests only, `*stopped*faults*`). Not measured: per-run disk and CPU cost (code bounds: 2 MiB of history per attempt, 256 MiB archive re-hashed per read, 30 s read deadline). |
+| In-place upgrade | Health check, automatic rollback, release identity and the remaining screens: [plan](active/in-place-upgrade.md). |
 
 Each new migration needs its own upgrade test; that is a rule in
 [verification](../engineering/verification.md), not a gap.
