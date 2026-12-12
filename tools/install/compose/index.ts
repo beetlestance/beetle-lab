@@ -4,6 +4,8 @@ import { BindingChangedError, MoveBlockedError, OriginBlockedError, UpgradeBlock
 import { pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { join, resolve } from 'node:path';
+import { lstat } from 'node:fs/promises';
+import type { BigIntStats } from 'node:fs';
 import { enterContainerIdentity } from '../../../agent/src/bootstrap/index.js';
 import { UnixDockerTransport } from '../../../agent/src/backends/docker/index.js';
 import { provisionFreshInstallation, inspectReadyConfiguration, ProvisionError } from '../index.js';
@@ -30,10 +32,11 @@ import {
   projectMoveFact,
 } from '../move/index.js';
 import type { MoveArguments } from '../move/index.js';
+import { checkStorage } from '../src/storage.js';
 const UPGRADE_DEADLINE_MS = 30 * 60_000;
 /** `[]` is ordinary setup; `['upgrade', action?]` is the offline upgrade; `['origin', …]` see origin.ts. */
 export function setupAction(args: readonly string[]): UpgradeAction | undefined {
-  if (args.length === 0 || args[0] === 'origin' || args[0] === 'move-data') return undefined;
+  if (args.length === 0 || args[0] === 'origin' || args[0] === 'move-data' || storageArguments(args)) return undefined;
   const actions: readonly UpgradeAction[] = ['prepare', 'status', 'activate', 'rollback'];
   const action = (args[1] ?? 'prepare') as UpgradeAction;
   if (args[0] !== 'upgrade' || args.length > 2 || !actions.includes(action)) throw new ProvisionError('invalid_input');
@@ -87,7 +90,7 @@ export async function runComposeSetup(
   let home: ComposeHome | undefined;
   let gate: ComposeGate | undefined;
   let success = false;
-  let result: { installationId: string | null; status: string } | undefined;
+  let result: { status: string } | undefined;
   let operation = { signal: controller.signal, deadline: performance.now() + 30000 };
   try {
     const action = setupAction(args);
@@ -95,22 +98,25 @@ export async function runComposeSetup(
     const move = moveArguments(args);
     if (action || move) operation = { ...operation, deadline: performance.now() + UPGRADE_DEADLINE_MS };
     const captured = composeOptions(environment);
-    home = new ComposeHome(captured.home, { uid: 1000, gid: 1000 }, operation);
-    await home.prepare();
-    enterContainerIdentity();
-    const context = {
-      ...operation,
-      docker: new UnixDockerTransport('/var/run/docker.sock'),
-      agentWorkerUrl: new URL('./agent-worker.js', import.meta.url),
-      backendWorkerUrl: new URL('./backend-worker.js', import.meta.url),
-      // Decision 040: inspect the references in .env; the request keeps the recorded ones.
-      images: composeImages(captured.options),
-    };
-    result = move
-      ? await moveData(captured, context, move)
-      : await setupHome({ home, captured, context, action, origin, own: (owned) => (gate = owned) });
-    check(operation);
-    await gate?.assertPin();
+    if (storageArguments(args)) result = await checkStorageCommand(captured.home, operation);
+    else {
+      home = new ComposeHome(captured.home, { uid: 1000, gid: 1000 }, operation);
+      await home.prepare();
+      enterContainerIdentity();
+      const context = {
+        ...operation,
+        docker: new UnixDockerTransport('/var/run/docker.sock'),
+        agentWorkerUrl: new URL('./agent-worker.js', import.meta.url),
+        backendWorkerUrl: new URL('./backend-worker.js', import.meta.url),
+        // Decision 040: inspect the references in .env; the request keeps the recorded ones.
+        images: composeImages(captured.options),
+      };
+      result = move
+        ? await moveData(captured, context, move)
+        : await setupHome({ home, captured, context, action, origin, own: (owned) => (gate = owned) });
+      check(operation);
+      await gate?.assertPin();
+    }
     success = true;
   } catch (error) {
     report(error);
@@ -143,6 +149,8 @@ async function setupHome(input: {
   // Decision 037: a fresh volume never starts over a pre-volume host folder or a half move.
   await (fresh ? assertNoHostData(captured.hostHome) : assertMoveSettled(captured.home));
   if (!fresh) await projectMoveFact(captured.home);
+  // Warn-only storage probe on the data volume, once the volume is known to be this installation's.
+  if (!origin && !action) await checkStorage({ parent: join(captured.home, 'maintenance'), operation: context });
   const request = await composeRequest(fresh, captured, context, origin);
   const gate = new ComposeGate(home, { uid: 1000, gid: 1000 });
   input.own(gate);
@@ -153,6 +161,29 @@ async function setupHome(input: {
     : action
       ? await upgrade({ ...owned, home: captured.home, action, backendImage: captured.backendImage })
       : await initialize({ ...owned, homePath: captured.home });
+}
+/** `['check-storage']` measures the data volume only; anything after it is invalid. */
+export function storageArguments(args: readonly string[]): boolean {
+  if (args[0] !== 'check-storage') return false;
+  if (args.length !== 1) throw new ProvisionError('invalid_input');
+  return true;
+}
+/**
+ * `setup check-storage`: the same probe as ordinary setup, without adopting the home or its gate.
+ * An installed home is probed as the runtime identity under `maintenance/`; a volume setup has not
+ * prepared yet stays untouched apart from a temporary directory that the probe removes.
+ */
+const ownedBy = (info: BigIntStats, id: bigint, mode: bigint) =>
+  info.uid === id && info.gid === id && (info.mode & 0o777n) === mode;
+async function checkStorageCommand(home: string, operation: { signal: AbortSignal; deadline: number }) {
+  const info = await lstat(home, { bigint: true });
+  if (!info.isDirectory() || info.isSymbolicLink()) throw new ProvisionError('unsafe_root');
+  const installed = ownedBy(info, 1000n, 0o700n);
+  // Otherwise only the Docker-created root:root 0755 volume that setup itself would accept.
+  if (!installed && !ownedBy(info, 0n, 0o755n)) throw new ProvisionError('unsafe_root');
+  if (installed) enterContainerIdentity();
+  const report = await checkStorage({ parent: installed ? join(home, 'maintenance') : home, operation });
+  return report ? { status: 'storage_checked', ...report } : { status: 'storage_unmeasured' };
 }
 /** `setup move-data`: copies the read-only host folder into the fresh volume (decision 037). */
 async function moveData(captured: Captured, context: ProvisionContext, move: MoveArguments) {

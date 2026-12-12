@@ -159,8 +159,7 @@ or its state is unknown, 4 cancelled, 5 still being prepared or session refused.
 `export-download` creates `--out` as a new `0600` file and does not follow a
 symbolic link there; if the path exists, nothing is written and it exits 2. The
 script is checked against the published size (at most 64 MiB) and SHA-256 as it
-is written; on any failure the client removes the partial file it created and exits
-3, so a file left at `--out` always matches.
+is written; on any failure the client removes the partial file it created and exits 3, so a file left at `--out` always matches.
 
 ## Upgrade and address commands
 
@@ -174,6 +173,7 @@ Run on the host, from the checkout, with the services stopped; see [Upgrade an i
 | `docker compose run --rm setup upgrade rollback` | Before activation only, restores the sealed backup |
 | `docker compose run --rm setup origin --from URL --operation-id UUID` | Changes the address to `BEETLE_ORIGIN`; see [Open it over a private network](/guides/private-network/#change-the-address-of-an-existing-installation) |
 | `docker compose run --rm --no-deps setup move-data --operation-id UUID` | Copies an installation's pre-volume host folder into the data volume once; see [Move data into the Docker volume](/guides/move-data-to-volume/) |
+| `docker compose run --rm --no-deps setup check-storage` | Times 30 durable commits on the data volume and prints their p50 and p99; warns with `storage_slow` above 100 ms but never refuses, and is safe while the services run; see [Troubleshooting](/reference/troubleshooting/#storage-is-slow) |
 | `docker compose run --rm --no-deps --entrypoint node setup /beetle/install/compose-capacity.js --memory-mib MIB --operation-id UUID` | Raises installed capacity offline; see [Change capacity](/guides/change-capacity/) |
 
 Each prints one JSON line with `status` and exits 0, or prints a code such as `upgrade_blocked runs`
