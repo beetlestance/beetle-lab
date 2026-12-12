@@ -64,8 +64,8 @@ Missing data stays unknown, never zero.
   admitted FIFO work and waits for worker termination.
 - A fatal worker failure fences commands, reports bounded codes and shuts the process down;
   it exits 1 after cleanup or at its 10-second deadline, and journal recovery resolves
-  uncertain work after restart without retrying writes. Backend and agent `GET`/`HEAD
-  /healthz` on the private listeners return 200 only while the storage owner is ready, else
+  uncertain work after restart without retrying writes. Backend and agent
+  `GET`/`HEAD /healthz` on the private listeners return 200 only while the storage owner is ready, else
   503, with no user data; Compose restarts on exit (`unless-stopped`), not on a failed probe.
 - Storage latency is diagnostics only and changes no failure decision. The Journal and
   metadata workers time every operation on the main thread, from dispatch (or the previous

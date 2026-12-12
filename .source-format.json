@@ -20,5 +20,20 @@
   "configFiles": [
     "eslint.config.js",
     "vitest.config.ts"
-  ]
+  ],
+  "markdown": {
+    "roots": [
+      "docs",
+      "site/src"
+    ],
+    "files": [
+      "README.md",
+      "CHANGELOG.md",
+      "AGENTS.md"
+    ],
+    "exclude": [
+      "docs/system/contracts/upgrade.md",
+      "docs/plans/active/upgrade-range.md"
+    ]
+  }
 }

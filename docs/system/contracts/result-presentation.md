@@ -156,8 +156,7 @@ and rounding preserves the distinction between exact and near-100% changes.
 One complete peer failure names its bound in the headline ("and it failed the p99 limit"); others keep their evidence list.
 
 ## Ownership
-The backend owns this projection. The browser consumes only the generated DTO; it must
-not pool percentile estimates or treat excluded endpoint rows as the entire run.
+The backend owns this projection. The browser consumes only the generated DTO; it must not pool percentile estimates or treat excluded endpoint rows as the entire run.
 Numeric hash and manifest bind ready source identity; restored history reads it without starting work, mutation or polling.
 
 Run history displays up to 12 sampled one-second execute HTTP p95 estimates from
