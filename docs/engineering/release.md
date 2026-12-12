@@ -12,9 +12,9 @@ is a read-only archive of the rewrite's history. Nothing is dispatched by hand:
    restoration proof and supply-chain records for delivery (retained 14 days).
 3. When that run succeeds on its first attempt, `release.yml` (workflow `Release`,
    `workflow_run`) starts on `main`. `release/plan` rechecks the version at the
-   exact revision, then the six source profiles run against the run's images:
+   exact revision, then the seven source profiles run against the run's images:
    `short-control`, `conformance-amd64`, `long-amd64`, `repeated-memory-amd64`,
-   `telemetry-amd64` and `storage-stall-amd64`.
+   `telemetry-amd64`, `storage-stall-amd64` and `storage-delay-amd64`.
 4. When every profile passes, `delivery/qualified-candidates` runs. Its publish job
    waits for one approval in `beetle-release`; the rest of delivery follows from it. Afterwards the published-release
    profiles `kernel-controls`, `active-recovery` and `cold-recovery` check it.

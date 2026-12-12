@@ -1,0 +1,31 @@
+name: Temporary dm-delay probe (removed before review)
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: |
+          set -eux
+          uname -r
+          sudo modprobe dm-delay
+          sudo dmsetup targets
+          truncate -s 4G "$RUNNER_TEMP/d.img"
+          L=$(sudo losetup --find --show "$RUNNER_TEMP/d.img")
+          sudo mkfs.ext4 -q -F "$L"
+          S=$(sudo blockdev --getsz "$L")
+          sudo dmsetup create tdelay --table "0 $S delay $L 0 15"
+          mkdir "$RUNNER_TEMP/v"
+          sudo mount -o noatime /dev/mapper/tdelay "$RUNNER_TEMP/v"
+          sudo chmod 0777 "$RUNNER_TEMP/v"
+          node -e '
+          const fs=require("fs");const fd=fs.openSync(process.argv[1]+"/p","wx");const s=[];
+          for(let i=0;i<16;i++){fs.writeSync(fd,Buffer.alloc(4096,i),0,4096,i*4096);const t=performance.now();fs.fsyncSync(fd);s.push(performance.now()-t)}
+          s.sort((a,b)=>a-b);console.log("p50",Math.round(s[8]),"max",Math.round(s[15]))' "$RUNNER_TEMP/v"
+          sudo umount "$RUNNER_TEMP/v"
+          sudo dmsetup remove tdelay
+          sudo losetup --detach "$L"

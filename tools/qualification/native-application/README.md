@@ -13,6 +13,7 @@ qualification at a user's installation or data.
 | Cold history/restart/restore | [Cold execution](cold/execute.ts), [history](cold/history.ts) |
 | Resource/flood/cardinality and telemetry | Their focused directories and the workflow-selected profiles |
 | Native insufficient-VU warning oracle | [smoke-warnings.ts](smoke-warnings.ts) |
+| Stalled and slow data volumes (device-mapper) | [stall.ts](disk/stall.ts), [delay.ts](disk/delay.ts) |
 
 ## Restored history in the browser
 
