@@ -72,7 +72,9 @@ never normalised or scrubbed, because rollback must restore the installation byt
 - Rollback runs only before activation, verifies the seal, operation and installation, holds
   both leases, rebuilds the root beside it, compares it entry by entry with the manifest
   (a mismatch removes the copy and is `recovery_required`) and swaps it in. An interrupted
-  swap is completed from the recorded `rolling_back` state.
+  swap is completed from the recorded `rolling_back` state. After the swap the host writes
+  its record (`backend/upgrade-host.json`, [upgrade](upgrade.md#command)) into the restored
+  root; nothing else differs from the backup.
 - The backup is private (0700/0600) and contains the agent credential. It stays under
   `<home>/upgrade/<operation>/` until the operator removes it.
 

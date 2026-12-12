@@ -16,6 +16,8 @@ export interface UpgradeControls {
   phase(): UpgradeStatus['phase'];
   /** The host fence's operation, else the drain's, else null. */
   operationId(): string | null;
+  /** The host tool's record of the last operation, else null. */
+  host(): UpgradeStatus['host'];
   startDrain(): Promise<void>;
   cancelDrain(): Promise<void>;
   activate(operationId: string): Promise<void>;
@@ -24,7 +26,7 @@ export interface UpgradeStatusInput {
   readonly reader: InstallationStatusReader;
   readonly agent: AgentStatusView | null;
   readonly facts: UpgradeFacts;
-  readonly gate: Pick<UpgradeControls, 'phase' | 'operationId'>;
+  readonly gate: Pick<UpgradeControls, 'phase' | 'operationId' | 'host'>;
   readonly nowMs: number;
 }
 
@@ -52,8 +54,9 @@ export async function getUpgradeStatus(input: UpgradeStatusInput): Promise<Upgra
     operationId: input.gate.operationId(),
     unfinished: work,
     backup: { atLeastBytes: usage.storage.chargedBytes, freeBytes: freeBytes(input.agent, input.nowMs) },
+    host: input.gate.host(),
   };
-  const result = validateApi('UpgradeStatus', JSON.parse(encodeJson(value, 4096)) as unknown);
+  const result = validateApi('UpgradeStatus', JSON.parse(encodeJson(value, 8192)) as unknown);
   requireRule(result.ok);
   return result.value;
 }

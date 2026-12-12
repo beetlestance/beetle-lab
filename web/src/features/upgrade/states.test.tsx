@@ -30,6 +30,7 @@ function status(overrides: Partial<UpgradeStatus> = {}): UpgradeStatus {
     operationId: '00000000-0000-4000-8000-0000000000d1',
     unfinished: { runs: 0, exports: 0, uploads: 0, removals: 0 },
     backup: { atLeastBytes: 3_000_000_000, freeBytes: { status: 'measured', value: 50_000_000_000 } },
+    host: null,
     ...overrides,
   };
 }

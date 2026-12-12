@@ -20,7 +20,9 @@ the root; terminal receipts are archived under their operation directory.
 fault seam used by tests. Activation clears the fence; rollback (before activation
 only) restores the sealed copy beside the root and swaps it in with two renames.
 
-The backend reads the fence through `app/src/bootstrap/upgrade-fence.ts`.
+`host-record.ts` writes the record the backend reports in `getUpgradeStatus`
+(`<data>/backend/upgrade-host.json`) at `awaiting_activation`, at activation and into the
+restored root after a rollback. The backend reads the fence through `app/src/bootstrap/upgrade-fence.ts`.
 Contract: docs/system/contracts/upgrade.md.
 Focused checks: `tools/install/test/upgrade-operation.test.ts`,
 `app/test/bootstrap/upgrade-fence.test.ts`, `app/test/storage/upgrade-schema029.test.ts`, `app/test/storage/upgrade-carried-inputs.test.ts`.
