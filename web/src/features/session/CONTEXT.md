@@ -8,6 +8,9 @@ Local install (loopback) or Remote install. Copy follows the Penpot Session boar
 Address not allowed shows the expected address and an Open link only when the refusal
 carries a contract-checked loopback `allowedOrigin` (decision 035).
 "Beetle is not answering" rechecks once after 15 s (Retry.tsx) while it is shown.
+After a reload during an upgrade this tab saw announced (`../upgrade/announced.ts`), that
+screen says "Beetle is offline for the upgrade", or "Still offline" with `setup upgrade status`
+after 10 minutes from the stored start; it never claims success.
 SessionApp: the host supplies a Router, trusted baseUrl,
 and optional trusted fetch adapter. autoOpen defaults true; paired-profile test/
 developer hosts may explicitly disable that exchange. Session is checked before App/resource queries

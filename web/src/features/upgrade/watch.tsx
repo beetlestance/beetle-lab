@@ -1,27 +1,39 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ApiClient, ApiClientResult, UpgradeStatus } from '@beetle/contracts/api';
 import { ApiContext, useApi } from '../../app/api.js';
+import type { Announcement } from './announced.js';
+import { afterStatus, readAnnouncement, storeAnnouncement } from './announced.js';
 
 /**
  * What this tab knows of an upgrade: `paused` once any request was refused for it;
- * `announced` while the last upgrade status it read was draining or fenced (or a request
- * was refused for the upgrade); `offlineSince` when, after that announcement, Beetle stopped
- * answering. Only a reply from a serving backend clears `offlineSince`.
+ * `announcement` (kept across reloads, `announced.ts`) while a serving backend last
+ * reported it draining, fenced or activated, or refused a request for it; its
+ * `offlineSince` once Beetle stopped answering after that. Only a reply from a serving
+ * backend clears `offlineSince`.
  */
 export interface UpgradeWatchState {
+  readonly paused: boolean;
+  readonly announcement: Announcement | null;
+}
+export interface UpgradeConnection {
   readonly paused: boolean;
   readonly announced: boolean;
   readonly offlineSince: number | null;
 }
-const initial: UpgradeWatchState = { paused: false, announced: false, offlineSince: null };
-const WatchContext = createContext<UpgradeWatchState>(initial);
+const WatchContext = createContext<UpgradeConnection>({ paused: false, announced: false, offlineSince: null });
 export function useUpgradePaused(): boolean {
   return useContext(WatchContext).paused;
 }
 /** Announced upgrade and, once Beetle stops answering during it, since when. */
-export function useUpgradeConnection(): UpgradeWatchState {
+export function useUpgradeConnection(): UpgradeConnection {
   return useContext(WatchContext);
+}
+
+/** The App mounts only after a session check answered, so a stored offline spell has ended. */
+function initialState(): UpgradeWatchState {
+  const stored = readAnnouncement();
+  return { paused: false, announcement: stored && { ...stored, offlineSince: null } };
 }
 
 /** Operations whose reply is the upgrade status. */
@@ -35,27 +47,36 @@ function unreachable(reply: ApiClientResult<unknown>): boolean {
   return !protocol && status !== undefined && status >= 502 && status <= 504;
 }
 
-/** Whether this reply announces an upgrade (true), ends one (false) or says nothing of it (null). */
-function announcement(method: string, reply: ApiClientResult<unknown>): boolean | null {
-  if (!reply.ok) return reply.error.protocol?.code === 'upgrade_pending' ? true : null;
-  if (!statusReplies.has(method)) return null;
-  const phase = (reply.value as UpgradeStatus).phase;
-  return phase === 'draining' || phase === 'fenced';
+const refusedForUpgrade = (reply: ApiClientResult<unknown>) =>
+  !reply.ok && reply.error.protocol?.code === 'upgrade_pending';
+
+/** The announcement after a reply from a serving backend; that reply ends any offline spell. */
+function announcementAfter(stored: Announcement | null, method: string, reply: ApiClientResult<unknown>) {
+  if (reply.ok && statusReplies.has(method)) return afterStatus(stored, reply.value as UpgradeStatus);
+  if (refusedForUpgrade(reply))
+    return { operationId: stored?.operationId ?? null, phase: stored?.phase ?? null, offlineSince: null };
+  return stored?.offlineSince != null ? { ...stored, offlineSince: null } : stored;
 }
 
-/** A reply from a serving backend: it ends any offline spell and may announce or end the upgrade. */
-function answered(state: UpgradeWatchState, method: string, reply: ApiClientResult<unknown>): UpgradeWatchState {
-  const announced = announcement(method, reply) ?? state.announced;
-  const paused = state.paused || (!reply.ok && reply.error.protocol?.code === 'upgrade_pending');
-  if (state.offlineSince === null && announced === state.announced && paused === state.paused) return state;
-  return { paused, announced, offlineSince: null };
+/** Beetle stopped answering: an announced upgrade is offline from now, unless it already was. */
+function wentOffline(state: UpgradeWatchState, now: number): UpgradeWatchState {
+  const stored = state.announcement;
+  return stored && stored.offlineSince === null ? { ...state, announcement: { ...stored, offlineSince: now } } : state;
 }
 
 /** The next watch state after one reply; an unchanged state is returned as is. */
 export function observe(state: UpgradeWatchState, method: string, reply: ApiClientResult<unknown>, now: number) {
   if (!reply.ok && reply.error.kind === 'cancelled') return state;
-  if (!unreachable(reply)) return answered(state, method, reply);
-  return state.announced && state.offlineSince === null ? { ...state, offlineSince: now } : state;
+  if (unreachable(reply)) return wentOffline(state, now);
+  const announcement = announcementAfter(state.announcement, method, reply);
+  const paused = state.paused || refusedForUpgrade(reply);
+  if (paused === state.paused && sameAnnouncement(announcement, state.announcement)) return state;
+  return { paused, announcement };
+}
+
+function sameAnnouncement(a: Announcement | null, b: Announcement | null): boolean {
+  if (!a || !b) return a === b;
+  return a.operationId === b.operationId && a.phase === b.phase && a.offlineSince === b.offlineSince;
 }
 
 /**
@@ -65,7 +86,17 @@ export function observe(state: UpgradeWatchState, method: string, reply: ApiClie
  */
 export function UpgradeWatch({ children }: { children: ReactNode }) {
   const api = useApi();
-  const [state, setState] = useState(initial);
+  const [state, setState] = useState(initialState);
+  // Kept for a reload of this tab while the backend is stopped (the session screen reads it).
+  useEffect(() => storeAnnouncement(state.announcement), [state.announcement]);
+  const connection = useMemo(
+    () => ({
+      paused: state.paused,
+      announced: state.announcement !== null,
+      offlineSince: state.announcement?.offlineSince ?? null,
+    }),
+    [state],
+  );
   const watched = useMemo(() => {
     const watch =
       (name: string, method: (...args: unknown[]) => unknown) =>
@@ -87,7 +118,7 @@ export function UpgradeWatch({ children }: { children: ReactNode }) {
   }, [api]);
   return (
     <ApiContext.Provider value={watched}>
-      <WatchContext.Provider value={state}>{children}</WatchContext.Provider>
+      <WatchContext.Provider value={connection}>{children}</WatchContext.Provider>
     </ApiContext.Provider>
   );
 }

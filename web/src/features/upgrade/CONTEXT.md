@@ -22,7 +22,12 @@ answering after it is offline for the upgrade. Upgrading (`offline.tsx`, around 
 Connection lost and paused banners): "Beetle is offline for the upgrade", status reads with
 backoff (2, 4, 8, 15 then 30 s), "Still offline" naming `setup upgrade status` after 10 minutes;
 only a serving backend's reply ends it, never a success claim. This screen keeps the last status read
-while disconnected. States still to come
+while disconnected.
+`announced.ts` keeps the announcement in sessionStorage (`beetle.upgrade.announced`: operation,
+phase, offline start; strict parse, 256 chars), so a reload while Beetle is stopped shows the
+same offline/"Still offline" copy on the session card instead of "Beetle is not answering". A
+serving backend's draining or fenced status sets it; open or activated clears it only for a
+different operation or none. It never says how the upgrade went. States still to come
 (Awaiting activation, Rolled back) slot into the phase map in `controls.tsx`. Refused actions
 show the upgrade message from `app/errors.ts`, which never treats it as an unknown outcome.
 Stop, backup and swap stay on the host: `docker compose run --rm setup upgrade prepare|status|activate|rollback`.

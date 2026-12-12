@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button, buttonClass } from '../../components/Button.js';
 import { useSkin } from '../../components/ThemeSwitch.js';
+import { OfflineMessage, offlineTitle } from '../upgrade/offline.js';
 import { RetryCountdown } from './Retry.js';
 import type { SessionState } from './session.js';
 import './session.css';
@@ -110,31 +111,50 @@ function actionLabel(state: PendingSession): string | null {
   return state.kind === 'unavailable' ? 'Check session status' : null;
 }
 
+/** During an announced upgrade, "not answering" is expected: how long it has been, else null. */
+function offlineWait(screen: string | undefined, since: number | null): number | null {
+  return screen === 'unreachable' && since !== null ? Date.now() - since : null;
+}
+
+/** The board's message, or the upgrade's offline copy, which never claims success. */
+function Message({ state, waited }: { state: PendingSession; waited: number | null }) {
+  if (waited === null) return <SessionMessage state={state} />;
+  return (
+    <div role="alert">
+      <OfflineMessage waited={waited} className="session-message" />
+    </div>
+  );
+}
+
 /** Shared layout for every session board; only verified gate state chooses a screen. */
 export function SessionScreen({
   state,
   address,
   check,
   children,
+  upgradeOfflineSince = null,
 }: {
   state: PendingSession;
   address: SessionAddress;
   check: () => void;
   children?: ReactNode;
+  /** Set when this tab saw an upgrade announced before Beetle stopped answering (`upgrade/announced.ts`). */
+  upgradeOfflineSince?: number | null;
 }) {
   useSkin();
   const action = actionLabel(state);
   const screen = screenOf(state);
+  const waited = offlineWait(screen, upgradeOfflineSince);
   return (
     <main className="session-page" id="main" tabIndex={-1}>
       <div className="session-column">
         <p className="session-brand">Beetle Lab</p>
         <section className="session-panel" aria-labelledby="session-title">
           <h1 id="session-title" className={screen === 'pairing-failed' ? 'session-failed' : undefined}>
-            {title(state)}
+            {waited === null ? title(state) : offlineTitle(waited)}
           </h1>
           <Intro state={state} address={address} />
-          <SessionMessage state={state} />
+          <Message state={state} waited={waited} />
           {screen === 'unreachable' && <RetryCountdown retry={check} />}
           {children}
           {action && (
