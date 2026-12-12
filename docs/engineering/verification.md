@@ -9,7 +9,7 @@ The lanes below map to the `ci.yml` jobs `ci/source`, `ci/tests` (six shards),
 | --- | --- | --- |
 | Fast | Format/lint/typecheck, schema generation, imports/cycles, size/docs, unit/contract tests | Every PR |
 | Integration | SQLite transactions, isolated agent/fake engine, local targets, browser mock fixtures | Behavior-changing PRs |
-| Container | Image build, non-root setup, limits/cancel/restart and real k6 smoke | Execution/image changes; required release lane |
+| Container | Image build, non-root setup, limits/cancel/restart, real k6 smoke and an upgrade from the latest published release | Execution/image changes; required release lane |
 | Supply chain | Lockfile secret/dependency scan, image scan, SBOM and license inventory | Dependency/image/release changes |
 | Qualification | Resource/soak/overhead, OS/backends, backup/restore | Explicit release gate; expensive lane |
 

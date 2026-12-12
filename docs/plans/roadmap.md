@@ -22,22 +22,15 @@ when implementing supported resource or installation changes.
 
 ## Delivery phases
 
+R0–R4 (primitives, execution, the k6 path, UI and API, supported installation and
+qualification) shipped as [2.0.1](../evidence/release-2.0.1.md); their remaining gaps
+are in the [backlog](backlog.md).
+
 | Phase | Scope |
 | --- | --- |
-| R0 | Workspace, contracts, dependency rules and bounded primitives |
-| R1 | Admission, journal, container execution, cancellation and recovery |
-| R2 | Complete k6 path, scenarios, assertions, datasets and target observations |
-| R3 | Organisation/workspace UI, settings, API, history, reports and exports |
-| R4 | Supported installation, native/resource/failure qualification and evidence |
 | R5 | Additional engines such as Playwright and mutation adapters |
 | R6 | Test-case authoring and generation with reviewable outputs |
 | R7 | Optional shared storage, remote agents and hosted authorisation |
-
-R0–R3 have substantial implementation. Known parity, configuration and hardening
-gaps remain. R4 shipped as [2.0.1](../evidence/release-2.0.1.md), the first published
-release; its remaining qualification gaps are in the backlog. The current backlog is maintained
-once in the [backlog](backlog.md). The UI redesign is applied; layout and visual
-acceptance rules are in [web layout](../system/contracts/web-layout.md).
 
 ## Ownership and scope
 

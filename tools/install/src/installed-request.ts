@@ -255,8 +255,11 @@ async function repoTags(context: ProvisionContext, id: string): Promise<string[]
     });
     if (!reply.ok || reply.status !== 200) return [];
     const body = record(reply.body);
-    if (body.Id !== id || !Array.isArray(body.RepoTags)) return [];
-    return (body.RepoTags as unknown[]).filter(validReference).slice(0, 8);
+    if (body.Id !== id) return [];
+    // An image pulled by digest (a release Compose file) has no tag on the classic image
+    // store; its `name@sha256:…` reference is in RepoDigests.
+    const names = [body.RepoTags, body.RepoDigests].flatMap((list) => (Array.isArray(list) ? list : []));
+    return [...new Set((names as unknown[]).filter(validReference))].slice(0, 8);
   } catch {
     return [];
   }
