@@ -1,8 +1,8 @@
 // Settings fixtures: installation, organization and workspace levels with the values the
 // Penpot boards show, plus the retention preview and progress of the "Checkout" workspace.
-import type { Api, Json } from '../harness.js';
+import type { Api, Call, Json } from '../harness.js';
 import { NOW } from '../harness.js';
-import { fixture, ids, signedIn } from './index.js';
+import { fixture, ids, organization, signedIn } from './index.js';
 
 const GB = 1_000_000_000;
 const MIN = 60_000;
@@ -199,4 +199,46 @@ export function stagingUploads(): Json {
     ],
     nextCursor: null,
   };
+}
+
+const workspaceNames = ['Checkout', 'Payments', 'Search', 'Catalog', 'Accounts', 'Shipping'] as const;
+const workspaceId = (n: number) => (n === 0 ? ids.workspace : `00000000-0000-4000-8000-00000000040${n}`);
+const fileNames = ['orders', 'customers', 'sku-catalog', 'sessions', 'carts', 'prices', 'stock'] as const;
+
+/**
+ * A long drain: `uploads` staging uploads spread over `spaces` workspaces, plus runs,
+ * exports and removals, so the reasons list and the per-upload list both overflow.
+ */
+export function longDrain(api: Api, uploads: number, spaces: number, work = { runs: 4, exports: 2, removals: 3 }): Api {
+  const base = fixture<Dict>('input');
+  const perSpace = (n: number) => Array.from({ length: uploads }, (_, i) => i).filter((i) => i % spaces === n);
+  const status = upgradeStatus('blocked') as Dict;
+  const roomy = { atLeastBytes: 6_400_000_000, freeBytes: { status: 'measured', value: 210_000_000_000 } };
+  return api
+    .on('getUpgradeStatus', { ...status, unfinished: { ...work, uploads }, backup: roomy })
+    .on('listWorkspaces', {
+      scope: { kind: 'organization', organizationId: ids.organization },
+      items: workspaceNames
+        .slice(0, spaces)
+        .map((name, n) => ({ ...fixture<Dict>('workspace'), id: workspaceId(n), name })),
+      nextCursor: null,
+    })
+    .on('listInputs', (call: Call) => {
+      const n = Math.max(
+        0,
+        workspaceNames.findIndex((_, i) => workspaceId(i) === call.params.workspaceId),
+      );
+      const scope = { kind: 'workspace', organizationId: organization.id, workspaceId: workspaceId(n) };
+      const items = perSpace(n).map((i) => ({
+        ...base,
+        id: `00000000-0000-4000-8000-0000000005${String(i).padStart(2, '0')}`,
+        scope,
+        name: `${fileNames[i % fileNames.length]}-${String(i + 1).padStart(2, '0')}.csv`,
+        bytes: 2_000_000 + i * 150_000,
+        offset: (i * 97_000) % 2_000_000,
+        state: 'staging',
+        version: 2,
+      }));
+      return { scope, items, nextCursor: null };
+    });
 }

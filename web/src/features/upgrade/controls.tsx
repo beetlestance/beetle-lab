@@ -10,6 +10,7 @@ import { Dialog } from '../../components/Dialog.js';
 import { BlockerList } from './blocked.js';
 import { blockedTitle, upgradeBlockers } from './blockers.js';
 import { StagingUploads } from './discard.js';
+import { UpgradePanel } from './panel.js';
 import { command, drainedCommands } from './model.js';
 
 type Action = 'start' | 'cancel' | 'activate';
@@ -94,12 +95,17 @@ function OpenControls({ status, start, busy }: { status: UpgradeStatus; start: (
         )}
       </div>
       {title && (
-        <Banner tone="warning" live={false} title={title}>
+        <UpgradePanel title={title} summary={reasonsSummary(blockers.length, 'Preparing is possible; the host step')}>
           <BlockerList blockers={blockers} />
-        </Banner>
+        </UpgradePanel>
       )}
     </>
   );
+}
+
+/** "The upgrade waits on 3 reasons below." with who waits leading. */
+function reasonsSummary(count: number, who = 'New work is paused. The upgrade'): string {
+  return `${who} waits on ${count === 1 ? 'the reason' : `${count.toLocaleString()} reasons`} below.`;
 }
 
 /** Draining: what the drain still waits for and what blocks the host step; once clear, the host commands. */
@@ -107,32 +113,30 @@ function Draining({ status, cancel, busy }: { status: UpgradeStatus; cancel: () 
   const blockers = upgradeBlockers(status);
   const ready = !blockers.some((blocker) => blocker.kind !== 'check');
   return (
-    <Banner
-      tone="warning"
-      live={false}
-      title={ready ? 'Ready to upgrade' : blockedTitle(blockers)}
+    <UpgradePanel
+      title={ready ? 'Ready to upgrade' : (blockedTitle(blockers) ?? 'Draining for upgrade')}
+      summary={
+        ready
+          ? 'Nothing is running. Run these commands on the host, then come back here to activate.'
+          : reasonsSummary(blockers.length)
+      }
       actions={
         <Button size="sm" disabled={busy} onClick={cancel}>
           Cancel upgrade
         </Button>
       }
     >
-      {!ready && <p>New work is paused. The upgrade goes on once each of these is resolved:</p>}
       <BlockerList blockers={blockers} details={{ uploads: <StagingUploads /> }} />
       {ready && (
-        <>
-          <p>Nothing is running. From the installation directory on the host, run:</p>
-          <ol className="upgrade-drained" aria-label="Drained commands">
-            {drainedCommands.map((line) => (
-              <li key={line}>
-                <code>{line}</code>
-              </li>
-            ))}
-          </ol>
-          <p>Then come back here to check the new release and activate it.</p>
-        </>
+        <ol className="upgrade-drained" aria-label="Drained commands">
+          {drainedCommands.map((line) => (
+            <li key={line}>
+              <code>{line}</code>
+            </li>
+          ))}
+        </ol>
       )}
-    </Banner>
+    </UpgradePanel>
   );
 }
 

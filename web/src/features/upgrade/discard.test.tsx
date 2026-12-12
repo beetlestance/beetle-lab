@@ -8,6 +8,7 @@ import type { RequestRecord } from '../../app/test-fixtures.js';
 import { routes } from '../../app/routes.js';
 import { settings } from '../settings/test-fixtures.js';
 import { discardText } from './discard.js';
+import { upgradeStatus } from './test-fixtures.js';
 
 afterEach(() => {
   cleanup();
@@ -33,16 +34,12 @@ const stuck = upload('11111111-1111-4111-8111-111111111111', 'orders.csv');
 const done = { ...upload('22222222-2222-4222-8222-222222222222', 'users.csv', 'published'), offset: 4_000_000 };
 
 function draining(uploads: number): UpgradeStatus {
-  return {
-    scope: { kind: 'installation' },
-    generatedAt: '2026-11-18T10:00:00.000Z',
-    release: { name: '2.0.0', metadataSchema: 42 },
-    path: 'next_release_only',
+  return upgradeStatus({
     phase: 'draining',
     operationId: '00000000-0000-4000-8000-0000000000d1',
     unfinished: { runs: 0, exports: 0, uploads, removals: 0 },
     backup: { atLeastBytes: 1_000_000, freeBytes: { status: 'measured', value: 50_000_000_000 } },
-  };
+  });
 }
 
 function server(discard: (request: RequestRecord) => Response) {
@@ -120,4 +117,31 @@ it('words each outcome', () => {
   expect(discardText('a.csv', failure('conflict', 409))).toMatch(/Nothing was discarded/);
   expect(discardText('a.csv', failure('upgrade_pending', 503))).toMatch(/host has set the upgrade pause/);
   expect(discardText('a.csv', { kind: 'transport' })).toMatch(/is unknown/);
+});
+
+it('opens many staging uploads in a review dialog instead of inline', async () => {
+  const many = Array.from({ length: 12 }, (_, n) =>
+    upload(`33333333-3333-4333-8333-${String(n).padStart(12, '0')}`, `part-${n}.csv`),
+  );
+  const api = testClient((request) => {
+    const path = request.path.split('?')[0]!;
+    if (path === '/api/v2/settings') return json(settings());
+    if (path === '/api/v2/installation/upgrade') return json(draining(12));
+    if (path === '/api/v2/organizations')
+      return json({ scope: { kind: 'installation' }, items: [org()], nextCursor: null });
+    if (path.endsWith('/workspaces'))
+      return json({ scope: { kind: 'organization', organizationId: ids.a }, items: [workspace()], nextCursor: null });
+    if (path.endsWith('/inputs')) return json({ scope, items: many, nextCursor: null });
+    return json({ scope: { kind: 'installation' }, items: [], nextCursor: null });
+  });
+  mount(api.client, routes.upgradeSettings);
+  fireEvent.click(await screen.findByRole('button', { name: 'Review 12 uploads' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Unfinished uploads (12)' });
+  const region = within(dialog).getByRole('region', { name: 'Unfinished uploads' });
+  expect(region).toHaveAttribute('tabindex', '0');
+  expect(within(region).getAllByRole('button', { name: /^Discard…/ })).toHaveLength(12);
+  // Discard replaces the review with its confirmation.
+  fireEvent.click(within(region).getByRole('button', { name: 'Discard… part-3.csv' }));
+  expect(await screen.findByRole('dialog', { name: 'Discard this upload' })).toHaveTextContent('“part-3.csv”');
+  expect(screen.queryByRole('dialog', { name: 'Unfinished uploads (12)' })).not.toBeInTheDocument();
 });

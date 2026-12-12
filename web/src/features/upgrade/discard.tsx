@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import type { ApiClientFailure, InputRecord } from '@beetle/contracts/api';
@@ -9,7 +10,9 @@ import { Button } from '../../components/Button.js';
 import { Dialog } from '../../components/Dialog.js';
 import { useToast } from '../../components/Toast.js';
 import { size } from './model.js';
+import { ScrollList } from './scroll-list.js';
 import { readStagingUploads } from './staging.js';
+import type { StagingUploads as StagingUploadsRead } from './staging.js';
 
 const stagingKey = [...queryKeys.upgradeStatus, 'staging'] as const;
 
@@ -56,20 +59,95 @@ function useDiscard() {
   return { busy, outcome, discard };
 }
 
+/** Over this many uploads the list opens in a dialog ("Review 37 uploads") instead of inline. */
+export const INLINE_MAX = 8;
+
 /**
  * The staging uploads the drain waits for, by workspace, each with Discard after a
- * confirmation. Read when shown and again after every discard.
+ * confirmation: inline in a bounded scroll region, or in a dialog when there are many.
+ * Read when shown and again after every discard.
  */
 export function StagingUploads() {
   const api = useApi();
   const query = useQuery({ queryKey: stagingKey, queryFn: ({ signal }) => readStagingUploads(api, signal) });
   const { busy, outcome, discard } = useDiscard();
   const [asking, setAsking] = useState<InputRecord | null>(null);
-  if (query.isPending) return <p className="upgrade-staging-note">Finding the unfinished uploads…</p>;
-  if (query.isError) return <p className="upgrade-staging-note">The unfinished uploads could not be listed.</p>;
+  const [reviewing, setReviewing] = useState(false);
+  if (!query.isSuccess)
+    return (
+      <p className="upgrade-staging-note">
+        {query.isError ? 'The unfinished uploads could not be listed.' : 'Finding the unfinished uploads…'}
+      </p>
+    );
   const { groups, truncated } = query.data;
+  const total = groups.reduce((sum, group) => sum + group.inputs.length, 0);
+  // From the review dialog, the confirmation replaces it rather than stacking a second dialog.
+  const ask = (input: InputRecord) => {
+    setReviewing(false);
+    setAsking(input);
+  };
+  const list = <Groups groups={groups} busy={busy} ask={ask} />;
   return (
     <div className="upgrade-staging">
+      <Listing total={total} workspaces={groups.length} review={() => setReviewing(true)}>
+        {list}
+      </Listing>
+      {truncated && <p className="upgrade-staging-note">Only the first pages of each list were read.</p>}
+      {outcome && <p role="alert">{outcome}</p>}
+      {reviewing && (
+        <Dialog
+          title={`Unfinished uploads (${total.toLocaleString()})`}
+          onClose={() => setReviewing(false)}
+          actions={<Button onClick={() => setReviewing(false)}>Close</Button>}
+        >
+          <ScrollList label="Unfinished uploads" total={total} tall>
+            {list}
+          </ScrollList>
+        </Dialog>
+      )}
+      {asking && <ConfirmDiscard input={asking} close={() => setAsking(null)} discard={() => void discard(asking)} />}
+    </div>
+  );
+}
+
+/** None, inline in a bounded region, or (over INLINE_MAX) a prompt to review them in a dialog. */
+function Listing(props: { total: number; workspaces: number; review: () => void; children: ReactNode }) {
+  if (props.total === 0) return <p className="upgrade-staging-note">No upload is still staging.</p>;
+  if (props.total > INLINE_MAX)
+    return <ReviewPrompt total={props.total} workspaces={props.workspaces} open={props.review} />;
+  return (
+    <ScrollList label="Unfinished uploads" total={props.total}>
+      {props.children}
+    </ScrollList>
+  );
+}
+
+/** "40 uploads in 6 workspaces." with Review, for lists too long to show inline. */
+function ReviewPrompt({ total, workspaces, open }: { total: number; workspaces: number; open: () => void }) {
+  return (
+    <div className="upgrade-staging-review">
+      <p>
+        {total.toLocaleString()} uploads in {workspaces.toLocaleString()}{' '}
+        {workspaces === 1 ? 'workspace' : 'workspaces'}.
+      </p>
+      <Button size="sm" onClick={open}>
+        Review {total.toLocaleString()} uploads
+      </Button>
+    </div>
+  );
+}
+
+function Groups({
+  groups,
+  busy,
+  ask,
+}: {
+  groups: StagingUploadsRead['groups'];
+  busy: string | null;
+  ask: (input: InputRecord) => void;
+}) {
+  return (
+    <div className="upgrade-staging-groups">
       {groups.map(({ organization, workspace, inputs }) => (
         <section key={workspace.id} aria-label={`Unfinished uploads in ${workspace.name}`}>
           <Link to={routes.inputs(organization.id, workspace.id)}>
@@ -81,7 +159,7 @@ export function StagingUploads() {
                 <span>
                   {input.name} · {receivedText(input)}
                 </span>
-                <Button size="sm" disabled={busy !== null} onClick={() => setAsking(input)}>
+                <Button size="sm" disabled={busy !== null} onClick={() => ask(input)}>
                   {busy === input.id ? 'Discarding…' : 'Discard…'} <span className="sr-only">{input.name}</span>
                 </Button>
               </li>
@@ -89,10 +167,6 @@ export function StagingUploads() {
           </ul>
         </section>
       ))}
-      {groups.length === 0 && <p className="upgrade-staging-note">No upload is still staging.</p>}
-      {truncated && <p className="upgrade-staging-note">Only the first pages of each list were read.</p>}
-      {outcome && <p role="alert">{outcome}</p>}
-      {asking && <ConfirmDiscard input={asking} close={() => setAsking(null)} discard={() => void discard(asking)} />}
     </div>
   );
 }

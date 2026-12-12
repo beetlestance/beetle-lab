@@ -13,6 +13,7 @@ import { blockedTitle, upgradeBlockers } from './blockers.js';
 import { UpgradeOffline, stillOfflineAfterMs } from './offline.js';
 import { UpgradeWatch, observe } from './watch.js';
 import { parseAnnouncement, readAnnouncement, storeAnnouncement } from './announced.js';
+import { upgradeStatus } from './test-fixtures.js';
 
 afterEach(() => {
   cleanup();
@@ -21,18 +22,12 @@ afterEach(() => {
 });
 
 function status(overrides: Partial<UpgradeStatus> = {}): UpgradeStatus {
-  return {
-    scope: { kind: 'installation' },
-    generatedAt: '2026-11-18T10:00:00.000Z',
-    release: { name: '2.0.0', metadataSchema: 42 },
-    path: 'next_release_only',
+  return upgradeStatus({
     phase: 'draining',
     operationId: '00000000-0000-4000-8000-0000000000d1',
     unfinished: { runs: 0, exports: 0, uploads: 0, removals: 0 },
-    backup: { atLeastBytes: 3_000_000_000, freeBytes: { status: 'measured', value: 50_000_000_000 } },
-    host: null,
     ...overrides,
-  };
+  });
 }
 const lowSpace = { atLeastBytes: 3_000_000_000, freeBytes: { status: 'measured' as const, value: 1_000_000_000 } };
 const unknownSpace = { atLeastBytes: 3_000_000_000, freeBytes: { status: 'unknown' as const, value: null } };
@@ -216,4 +211,20 @@ it('says offline for the upgrade, then still offline after ten minutes, never su
   await step(0);
   expect(screen.queryByText('Still offline')).not.toBeInTheDocument();
   expect(screen.getByText('Lost connection')).toBeVisible();
+});
+
+it('starts more than two reasons collapsed, each a keyboard-operable disclosure', async () => {
+  const many = status({ unfinished: { runs: 2, exports: 1, uploads: 0, removals: 3 }, backup: lowSpace });
+  mount(serve(many).client, routes.upgradeSettings);
+  expect(await screen.findByText('Draining for upgrade')).toBeVisible();
+  expect(screen.getByText('New work is paused. The upgrade waits on 4 reasons below.')).toBeVisible();
+  const runs = screen.getByText('2 runs not finished');
+  expect(runs.tagName).toBe('SUMMARY');
+  expect(runs.closest('details')).not.toHaveAttribute('open');
+  expect(screen.getByText(/Let them finish or cancel them/)).not.toBeVisible();
+  fireEvent.click(runs);
+  expect(runs.closest('details')).toHaveAttribute('open');
+  // The action sits in the panel's footer, not beside the list.
+  const cancel = screen.getByRole('button', { name: 'Cancel upgrade' });
+  expect(cancel.closest('footer')).toHaveClass('upgrade-panel-actions');
 });
