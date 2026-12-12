@@ -8,7 +8,7 @@ import { QueryState } from '../../components/QueryState.js';
 import { LoadingState } from '../../components/States.js';
 import { UpdateCheckSetting, useReleaseCheck } from '../release-notice/index.js';
 import { ReleaseCheck } from './check.js';
-import { backupText, command, hostCommands, releaseText, unfinishedText } from './model.js';
+import { backupText, command, hostCommands, pathText, releaseText, unfinishedText } from './model.js';
 import { UpgradeControls } from './controls.js';
 import './upgrade.css';
 
@@ -65,7 +65,7 @@ function UpgradeView({ status, refresh }: { status: UpgradeStatus; refresh: () =
       <UpgradeControls status={status} refresh={refresh} upgradeKnown={release.upgrade} />
       <dl className="upgrade-facts">
         <dt>Path</dt>
-        <dd>One release at a time. Skipping a release is refused; upgrade through each one in turn.</dd>
+        <dd>{pathText(status)}</dd>
         <dt>Unfinished work</dt>
         <dd>
           {unfinished ? `${unfinished}. The upgrade waits for it to finish.` : 'None. The installation can drain now.'}

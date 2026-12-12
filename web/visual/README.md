@@ -74,7 +74,8 @@ Never add retries, raise `maxDiffPixels` or mask a region to hide motion.
   path against `contracts/api/v2/http-operations.json` and answered by the handler set
   with `api.on('<operationName>', reply)`. A call without a handler fails the test.
   A reply is a JSON body, `{ status, body }`, a function of the call, or `'pending'`
-  (never answered: loading states).
+  (never answered: loading states). Every request to api.github.com fails, so the shell's
+  release notice never shows what GitHub says today; a case that shows a check seeds it.
 - The clock is fixed at `NOW` (2026-11-07 23:40 UTC), the time zone is UTC, motion is
   reduced, and the skin comes from the Playwright project (`darkroom`, `scarab`).
 - `world/` holds the data the screens show. `world/index.ts` has the shared

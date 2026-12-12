@@ -5,8 +5,10 @@ Status: accepted on 12 December 2026. It supersedes the "N−1 only" decision of
 (`docs/plans/proposed/in-place-upgrade.md` at `d8d08899`, deleted in `25a32ec5`), and no
 earlier decision record exists to amend. The rest of that plan's decisions stand: no
 schema upgrade while work is unfinished, rollback only before activation, and no general
-mutable restore. The work is in the [plan](../plans/active/upgrade-range.md); the behaviour
-is in [upgrade](../system/contracts/upgrade.md#command).
+mutable restore. The plan that built it, with its audit of persisted state at release 2.1.0,
+is preserved in Git (`docs/plans/active/upgrade-range.md` at `603c9c09`, retired once
+`getUpgradeStatus` reported the floor); the behaviour is in
+[upgrade](../system/contracts/upgrade.md#command).
 
 ## Decision
 

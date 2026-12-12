@@ -22,6 +22,18 @@ export function releaseText(status: UpgradeStatus): string {
   return status.release.name ? `Beetle ${status.release.name}` : 'Beetle (development build)';
 }
 
+/**
+ * The one-step upgrade path (decision 043): this release upgrades from its floor or later. A newer
+ * release declares its own floor in its release notes, so the screen never names one for it.
+ */
+export function pathText(status: UpgradeStatus): string {
+  const notes = 'see the release notes for the oldest version it upgrades from.';
+  const { floor } = status.releases;
+  if (floor === null) return `Upgrading is one step from any supported release; ${notes}`;
+  const subject = status.release.name ? `Beetle ${status.release.name}` : 'This build';
+  return `${subject} upgrades in one step from ${floor} or later. For a newer release, ${notes}`;
+}
+
 const plural = (count: number, one: string, many: string) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
 /** "1 run and 2 removals still finishing", or null when the installation has drained. */
 export function unfinishedText(work: UpgradeStatus['unfinished']): string | null {

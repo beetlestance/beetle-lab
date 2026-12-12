@@ -49,7 +49,10 @@ either rule:
   any other format (file and directory layout, config, receipt and selector formats, small
   SQLite stores), with the Journal engine approvals done by the upgrade's `journal` step.
   No runtime fix-up that converts old data in one release's readers, and no step that
-  needs an intermediate release's code or images.
+  needs an intermediate release's code or images. Four fix-ups predate the rule and are
+  frozen: the Journal nulls `observation_json` on every open, capacity converts a legacy
+  `pending.memoryBytes`, settlements accept versions 1 and 2, and numeric artifacts accept
+  versions 3 to 5.
 - **Rule 2.** Old migrations are never edited, and are removed only below the floor, when
   the floor is raised on purpose and the release notes say so.
 

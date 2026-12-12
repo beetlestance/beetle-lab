@@ -26,9 +26,9 @@ measurements live in [evidence](../evidence/README.md).
   metadata, pool usage, backend storage latency with a "Storage is slow" notice; a file stall refuses new work with a "Storage is stalled" banner) and run queue position and capacity or isolation reasons. Host CPU use and available memory
   are measured from the daemon host's kernel when it matches Docker info, else not measured; the pool the daemon could hold is shown beside the installed pool, and Settings raises the CPU/memory runtime pool live up to it.
   An engine catalogue (installed k6 and the engines still to come), `/health/ready`, and the upgrade status with drain and activation controls.
-- Cold backup and fresh read-only historical restoration. Offline forward upgrade with
-  a sealed backup and rollback until activation; the app drains work before it and activates after it,
-  explains the pause (`upgrade_pending`) and shows release, schema, unfinished work and backup size. Downgrade and mutable restore are not claimed.
+- Cold backup and fresh read-only historical restoration. Offline forward upgrade in one step from
+  any release at or above the floor (043), with a sealed backup and rollback until activation; the app drains work before it and activates after it,
+  explains the pause (`upgrade_pending`) and shows release, its floor, schema, unfinished work and backup size. Downgrade and mutable restore are not claimed.
 - Opt-in HTTPS access for one administrator over a private network (decision 032) and an
   offline `setup origin` address change (decision 033); the automation client is loopback unless
   `--private-network` admits an RFC 1918 or IPv6 unique-local origin.
@@ -48,4 +48,4 @@ The Docker host trust boundary is recorded in
 
 | Code                | Reviewed       |
 | ------------------- | -------------- |
-| `contracts/api/v2/` | `d999fbdb0eac` |
+| `contracts/api/v2/` | `13971e172e7d` |

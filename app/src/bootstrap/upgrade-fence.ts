@@ -5,6 +5,8 @@ import { apiRoutePath } from '../adapters/inbound/http/api-route.js';
 import { METADATA_SCHEMA_VERSION } from '../adapters/outbound/sqlite/schema.js';
 // The bundler inlines this field at build time, so the image reports the version it was built from.
 import { version as bundledVersion } from '../../package.json';
+// The release floor (decision 043) lives in the root package.json, beside the installer's copy of it.
+import { beetle } from '../../../package.json';
 
 /**
  * Offline upgrade fence. The installer sets `upgradeFence` (the upgrade operation UUID)
@@ -31,9 +33,12 @@ export function releaseName(value: string | undefined): string | null {
 export function installedRelease(override: string | undefined, bundled: string = bundledVersion): string | null {
   return releaseName(override) ?? releaseName(bundled);
 }
-/** What the upgrade status reports about this process: its release and metadata schema. */
-export function upgradeFacts(options: { readonly release?: string }) {
-  return { release: options.release ?? null, metadataSchema: METADATA_SCHEMA_VERSION };
+/**
+ * What the upgrade status reports about this process: its release, the oldest release it upgrades
+ * from in one step (`beetle.upgradesFrom`, the floor the bundled installer enforces) and its metadata schema.
+ */
+export function upgradeFacts(options: { readonly release?: string }, floor: string | undefined = beetle.upgradesFrom) {
+  return { release: options.release ?? null, floor: releaseName(floor), metadataSchema: METADATA_SCHEMA_VERSION };
 }
 const permitted = new Set([
   'openLocalBrowserSession',

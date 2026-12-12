@@ -7,7 +7,7 @@
     "name": "2.0.0",
     "metadataSchema": 42
   },
-  "path": "next_release_only",
+  "releases": { "floor": "1.9.0" },
   "phase": "open",
   "operationId": null,
   "unfinished": {

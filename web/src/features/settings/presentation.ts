@@ -4,7 +4,7 @@ const intro =
 export const workspaceIntro =
   'Values set here apply to this workspace only. Anything left to inherit follows the organization and installation settings.';
 const upgradeIntro =
-  'Which release this installation runs and how to move it to the next one. Upgrades run on the host, one release at a time.';
+  'Which release this installation runs and how to upgrade it. Upgrades run on the host, in one step.';
 const capacityIntro =
   'Capacity every run on this installation shares. A run that does not fit waits in the queue; nothing running is ever stopped to make room.';
 

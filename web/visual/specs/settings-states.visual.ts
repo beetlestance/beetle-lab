@@ -27,9 +27,8 @@ async function still(page: Page) {
 }
 /**
  * The browser's release check (release-notice) as one recorded outcome: GitHub is never
- * reached from a test (a request fails), and the record is fresh, so the shell does not ask.
- * By default the last check found the fixture's release 2.4.0 at 23:15.
- * Without this, the shell would ask GitHub live and the screen would show whatever it said.
+ * reached from a test (the harness fails every request), and the record is fresh, so the shell
+ * does not ask. By default the last check found the fixture's release 2.4.0 at 23:15.
  */
 const CHECKED = Date.parse(NOW) - 25 * 60_000;
 type ReleaseRecord = { checkedAt: number; version: string | null; failed: boolean; succeededAt: number | null };
@@ -45,7 +44,6 @@ async function releaseCheck(page: Page, record: ReleaseRecord) {
   );
 }
 test.beforeEach(async ({ page }) => {
-  await page.route('https://api.github.com/**', (route) => route.abort('connectionrefused'));
   await releaseCheck(page, { checkedAt: CHECKED, version: '2.4.0', failed: false, succeededAt: CHECKED });
 });
 /** The reported installation: 2.1.0, open, nothing unfinished. */

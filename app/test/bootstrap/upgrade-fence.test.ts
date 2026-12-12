@@ -63,6 +63,14 @@ it('reports a release name only when it is well formed', () => {
   expect(upgradeFacts({})).toMatchObject({ release: null });
 });
 
+it('reports the floor from the root package.json, the one the bundled installer enforces (decision 043)', async () => {
+  const { beetle } = (await import('../../../package.json')).default;
+  expect(upgradeFacts({}).floor).toBe(beetle.upgradesFrom);
+  expect(upgradeFacts({}, '1.9.0').floor).toBe('1.9.0');
+  expect(upgradeFacts({}, undefined).floor).toBe(beetle.upgradesFrom);
+  expect(upgradeFacts({}, '-bad').floor).toBeNull();
+});
+
 it('falls back to the bundled package version unless BEETLE_RELEASE names a valid release', async () => {
   const { version } = (await import('../../package.json')).default;
   expect(installedRelease(undefined)).toBe(version);
