@@ -163,7 +163,11 @@ history kept), `tools/install/test/upgrade-bootstrap-gate.test.ts` (`bootstrap.s
 byte under the real gate across prepare, the check and rollback), `tools/install/test/compose-upgrade-previous.test.ts`,
 `web/src/features/upgrade/upgrade.test.tsx`,
 `app/test/application/installation-status.test.ts`,
-`app/test/storage/upgrade-schema029.test.ts`, `app/test/storage/upgrade-carried-inputs.test.ts`.
+`app/test/storage/upgrade-schema029.test.ts`, `app/test/storage/upgrade-carried-inputs.test.ts`,
+`tools/install/test/upgrade-state.test.ts` (formats outside the databases), and the chain from the floor
+([decision 043](../../decisions/043-upgrade-floor.md)): `app/test/storage/upgrade-chain.test.ts` (populated metadata
+from every schema 29 to current), `agent/test/journal/upgrade-chain.test.ts` (the Journal from 26) and
+`tools/install/test/upgrade-floor.test.ts` (an installation in the floor's state).
 Every CI container run upgrades the latest published release to the candidate images end to end,
 with a run before and after, a prepare rolled back and the previous release started again with
 `restore` (same installation, its run readable), the health check passed and activation in the app

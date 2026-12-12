@@ -113,15 +113,14 @@ Compose home `<home>`, the root `<root>` = `<home>/data` and `<data>` = `<root>/
    read first (the output lease). Formats the installer or a lease reads first (selector,
    receipts, config, upgrade control, recovery control, installation state) need that reader
    to decode from the floor before their first step; home files never migrate.
-4. **Chain test.** It runs in the existing vitest lane (`ci/tests` shards) with no workflow
-   change.
-   - The fixture is an installation populated at the floor's state: selector and receipts as
-     2.0.2 wrote them, metadata at 47 and Journal at 31 with runs, inputs, outputs and
-     settings, plus config.
-   - `setup upgrade` runs with the fake candidate. The test asserts the data, identity and
-     pins.
-   - It also starts from every intermediate metadata schema (29–46) and Journal schema
-     (26–30) where the fixture can stop the chain cheaply.
+4. **Chain test.** Built, in the `ci/tests` shards:
+   - `app/test/storage/upgrade-chain.test.ts`: a populated metadata store at every schema
+     from 29 to 46, migrated to current in one go, rows intact;
+   - `agent/test/journal/upgrade-chain.test.ts`: a Journal at every schema from 26 to 30,
+     authority and settings kept (no attempts in the fixture);
+   - `tools/install/test/upgrade-floor.test.ts`: an installation in the floor's state
+     (2.0.2's selector without `release`) through prepare and activation, config, receipts,
+     settings, authority and files intact.
 5. **Qualification from the floor.** `compose/upgrade.ts` also upgrades from the floor
    release's published Compose file when the floor differs from the latest release.
    - A workflow change is allowed only while `gh release view v<package.json version>`
