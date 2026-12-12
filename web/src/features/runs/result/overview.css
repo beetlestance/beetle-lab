@@ -109,6 +109,10 @@
   .result-endpoint-table thead :is(th):nth-child(2),
   .result-endpoint-table thead :is(th):nth-child(3) {
     background: var(--panel);
+    /* Painted on their own. Without paint containment, Chromium drew these sticky header
+       cells 1 px lower, with the scroller's rounded corner, in some renders of the same
+       page (about 1 in 10); the body's sticky cells never moved. */
+    contain: paint;
   }
 }
 

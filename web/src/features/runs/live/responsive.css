@@ -48,6 +48,10 @@
   .live-endpoints .data-table tr > :last-child {
     right: 0;
   }
+  /* Sticky header cells painted on their own; see the result page's endpoint table. */
+  .live-endpoints .data-table thead th:nth-last-child(-n + 2) {
+    contain: paint;
+  }
   .live-endpoints .data-table tbody td:nth-last-child(-n + 2) {
     background: var(--bg);
   }
