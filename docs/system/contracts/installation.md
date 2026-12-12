@@ -39,7 +39,7 @@ volume subpath mounts. Staging is exactly one read-write volume mount; ancestor 
 | `config/backend-agent.json` | provisioner | agent origin, token path, installation UUID, profile pins, storage ceilings |
 | `config/agent.json` | provisioner | closed agent configuration with inspected daemon/image facts |
 | `config/agent-token` | provisioner | 43–128 character base64url credential, never printed |
-| `config/configuration-state.json` | capacity change, offline upgrade, origin change | mutable selector ([resources](resources.md#offline-capacity-change)); `upgradeFence` while an upgrade awaits activation; `origin` after an [origin change](origin-change.md); `imageNames` after an upgrade to other image references |
+| `config/configuration-state.json` | capacity change, offline upgrade, origin change | mutable selector ([resources](resources.md#offline-capacity-change)); `upgradeFence` while an upgrade awaits activation; `origin` after an [origin change](origin-change.md); `imageNames` after an upgrade to other image references; `release`, the release that created or last upgraded it ([upgrade](upgrade.md#command)) |
 | `backend/` | backend | `metadata.sqlite`, `inputs/{staging,published}`, `outputs/`, `upgrade-control.json` ([app drain and activation](upgrade.md)) |
 | `agent/journal/journal.sqlite` | agent | journal, its authority UUID and the adopted [live pool](resources.md#live-pool-policy) (the installed pool stays the baseline) |
 | `agent/staging/` | agent | per-attempt staging |
@@ -212,7 +212,7 @@ request alias never becomes an environment variable name or file path
 
 | Code | Reviewed |
 | --- | --- |
-| `tools/install/src/` | `d06be05fcd95` |
+| `tools/install/src/` | `a2dc289e233b` |
 | `tools/install/compose/` | `121b4742af3b` |
 | `tools/install/starter/policy.ts` | `87d9acf47bff` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |

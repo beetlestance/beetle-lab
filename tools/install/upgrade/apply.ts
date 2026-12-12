@@ -9,6 +9,7 @@ import { inspect } from '../src/inspection.js';
 import { readReceipt } from '../src/receipt.js';
 import type { Receipt } from '../src/receipt.js';
 import { evaluate, imagePins } from '../src/selection.js';
+import { releaseBlockers, releaseIdentity } from '../src/release.js';
 import type { Evaluation } from '../src/selection.js';
 import { takeBackup } from './backup.js';
 import type { BackupLimits } from './backup.js';
@@ -50,7 +51,7 @@ async function quiescent(c: Captured, installed: Installed, leases: ColdLeases) 
   const agent = evaluation.selection.selected['agent.json'] as { installation?: { expectedDaemonId?: unknown } };
   const schemas = inspectSchemas(c, receipt, leases.journalAuthority);
   const docker = await dockerBlockers(c, receipt.installationId, String(agent.installation?.expectedDaemonId));
-  const blockers = [...docker, ...schemas.blockers];
+  const blockers = [...releaseBlockers(receipt.release), ...docker, ...schemas.blockers];
   if (blockers.length) throw new UpgradeBlockedError(blockers);
   return schemas;
 }
@@ -62,11 +63,13 @@ function begin(input: PrepareInput, installed: Installed, schemas: { metadataSch
     installationId: receipt.installationId,
     phase: 'backing_up' as const,
     from: {
+      release: receipt.release ?? null,
       pins: imagePins(evaluation.selection.selected['agent.json']),
       metadataSchema: schemas.metadataSchema,
       journalSchema: schemas.journalSchema,
     },
     to: {
+      release: releaseIdentity.release,
       pins: imagePins(evaluation.expected['agent.json']),
       metadataSchema: METADATA_SCHEMA_VERSION,
       journalSchema: JOURNAL_SCHEMA_VERSION,

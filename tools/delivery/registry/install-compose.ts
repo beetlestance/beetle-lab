@@ -2,15 +2,17 @@ import { candidateRoles } from '../identity.js';
 import type { CandidateRole } from '../identity.js';
 import { imageVariables, pinnedImage } from './value.js';
 import type { RegistryPlan } from './value.js';
+import { version } from '../../../package.json';
 
-// Image names the source Compose files build locally; the release files pull instead.
-const localImages: Readonly<Record<CandidateRole, string>> = {
-  frontend: 'beetle-lab-frontend:rewrite',
-  backend: 'beetle-lab-backend:rewrite',
-  agent: 'beetle-lab-agent:rewrite',
-  installer: 'beetle-lab-installer:rewrite',
-  engine: 'beetle-lab-k6:rewrite',
-  export: 'beetle-lab-k6-export:rewrite',
+// Image names the source Compose files build locally, tagged with the root package version;
+// the release files pull instead.
+export const localImages: Readonly<Record<CandidateRole, string>> = {
+  frontend: `beetle-lab-frontend:${version}`,
+  backend: `beetle-lab-backend:${version}`,
+  agent: `beetle-lab-agent:${version}`,
+  installer: `beetle-lab-installer:${version}`,
+  engine: `beetle-lab-k6:${version}`,
+  export: `beetle-lab-k6-export:${version}`,
 };
 const installHeader = `# Beetle Lab installation. Every image is pinned to this release by digest and is
 # pulled from ghcr.io; no source checkout or build is needed. From this directory run:
@@ -66,7 +68,8 @@ function pinImages(text: string, plan: RegistryPlan): string {
   return pinned;
 }
 function verifyRelease(body: string): void {
-  if (/build|:rewrite\b|checkout/.test(body)) throw Error('Installation Compose still refers to source builds');
+  if (/build|beetle-lab-[a-z0-9-]+:|checkout/.test(body))
+    throw Error('Installation Compose still refers to source builds');
   if (/\$\{BEETLE_[A-Z]+_IMAGE:-(?!ghcr\.io\/beetlestance\/beetle-lab@sha256:[a-f0-9]{64}\})/.test(body))
     throw Error('Installation Compose has an unpinned image');
 }

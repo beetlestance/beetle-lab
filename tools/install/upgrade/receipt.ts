@@ -3,6 +3,7 @@ import { validatePrimitive } from '@beetle/contracts';
 import { ProvisionError } from '../types.js';
 import { canonical, fields } from '../src/capture.js';
 import type { ImagePins } from '../src/selection.js';
+import { validRelease } from '../src/release.js';
 import type { BackupSeal } from './backup.js';
 import { privateDirectory, readPrivate, stat, syncDirectory, upgradeNative, writePrivate } from './files.js';
 
@@ -18,6 +19,8 @@ export type UpgradePhase = (typeof phases)[number];
 export const steps = ['configuration', 'journal', 'metadata'] as const;
 export type UpgradeStep = (typeof steps)[number];
 export interface UpgradeIdentity {
+  /** Recorded release name; null for an installation from before releases were recorded. Absent in older receipts. */
+  readonly release?: string | null;
   readonly pins: ImagePins;
   readonly metadataSchema: number;
   readonly journalSchema: number;
@@ -39,8 +42,11 @@ export const receiptPath = (directory: string) => join(directory, 'receipt.json'
 function valid(condition: unknown): asserts condition {
   if (!condition) throw new ProvisionError('recovery_required');
 }
+const optionalRelease = (value: unknown): string[] =>
+  value !== null && typeof value === 'object' && Object.hasOwn(value, 'release') ? ['release'] : [];
 function identity(value: unknown): void {
-  fields(value, ['pins', 'metadataSchema', 'journalSchema']);
+  fields(value, ['pins', 'metadataSchema', 'journalSchema', ...optionalRelease(value)]);
+  if (Object.hasOwn(value, 'release')) valid(value.release === null || validRelease(value.release));
   fields(value.pins, ['agent', 'engines']);
   valid(typeof value.pins.agent === 'string' && Array.isArray(value.pins.engines));
   valid(Number.isSafeInteger(value.metadataSchema) && Number.isSafeInteger(value.journalSchema));
