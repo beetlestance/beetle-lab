@@ -141,6 +141,7 @@ with `docker compose logs setup`.
 | --- | --- |
 | `runs`, `exports` and other work names | Something is still in progress; see [the blocker table](/guides/upgrade/#before-you-start) |
 | `engine_containers`, `agent_container` | Stop the services and wait for engine containers to exit |
+| `release_not_supported` | The installed release is below this release's floor, or newer than this release. The next line names the installed release and the floor; upgrade with a release whose floor it meets first. See [Upgrade an installation](/guides/upgrade/) |
 | `not_awaiting_activation` | `activate` needs a finished prepare; run prepare first |
 | `no_pending_upgrade` | There is no upgrade to roll back |
 | `activated` | The upgrade was activated; rollback is no longer possible |
@@ -160,8 +161,7 @@ with `docker compose logs setup`.
 
 `setup origin` reusing an operation ID with other addresses stops with `conflict`.
 
-Do not delete the data volume or its `upgrade/` or `origin/` directories to get past one of these
-codes. They hold your data and, during an upgrade, the only way back.
+Do not delete the data volume or its `upgrade/` or `origin/` directories to get past one of these codes. They hold your data and, during an upgrade, the only way back.
 
 ## Image names
 
@@ -170,11 +170,11 @@ An installation is pinned to image IDs, not to image names. You may change
 example to a newer version tag. If the images moved, startup asks for the
 [upgrade](/guides/upgrade/), which records the change.
 
-Until an upgrade records it, startup recognises the installation by the old
-names, which it finds in the tags Docker still holds for the pinned images, so
-keep the old tags until then. If you removed one and startup refuses with
-`recovery_required`, give an image the old name again with
-`docker tag <image> <old name>`. Use the old image if Docker still has it
-(`docker images` lists it untagged). Otherwise tag the new image, set the old
-name back in `.env`, run the upgrade, and keep that tag until a later upgrade
-records the new name.
+Until an upgrade records it, startup recognises the installation by the names it
+was set up with, found in the tags Docker holds for the images it runs now or was
+set up with. An upgrade to other names records them, after which no tag or
+`BEETLE_*_IMAGE` override naming them is needed. If startup or `setup upgrade`
+refuses with `recovery_required` after a name change, no such tag is left (for a
+source install, for example `beetle-lab-agent:rewrite`): give the images the
+installation runs now the old names with `docker tag <image> <old name>`, run
+the upgrade, then remove the tags.

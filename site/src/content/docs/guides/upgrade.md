@@ -17,11 +17,12 @@ Images moved: stop services, then run `docker compose run --rm setup upgrade`.
 The backend and agent wait for `setup` to succeed, so they do not start; nothing has changed yet. If it stops with `move_required` instead, first
 [move the data into the Docker volume](/guides/move-data-to-volume/). The offline upgrade moves the installation to the new images in
 deliberate steps: back up, migrate, check, then activate or roll back.
+Skip the releases in between: each release names its **floor**, the oldest release it upgrades from (the release notes give it; `setup upgrade status` prints `releases.floor`),
+and one upgrade moves any installation at or above the floor straight to it with only its own Compose file and images.
+Installations from 2.1.0 on record their release and are checked by it; older ones by their databases.
 
 :::caution[What is not built yet]
 
-- Only the previous release can be upgraded (N−1); skipping releases is not
-  supported. Installations from 2.1.0 on record their release and are checked by it.
 - There is no free-space check. The backup is a full copy of the installation,
   so make sure the disk holds that much again before you start.
 - Stopping, backing up and swapping images run on the host; the app drains work
@@ -50,12 +51,11 @@ upgrade_blocked engine_containers,runs
 | `attempt_ownership`, names starting `journal_` | The agent still holds work. Start the services and let it settle. An attempt the agent closed without starting does not block |
 | `engine_containers`, `agent_container` | A container is still running. Stop the services and wait for engine containers to exit |
 | `docker_daemon` | This is not the Docker daemon the installation was set up on |
-| `release_not_supported` | The installation is older than the release before this one. Upgrade through each release in turn; `status` shows `releases` |
-| `metadata_schema`, `journal_schema`, `recovery_control_schema` | A database does not match the release the installation records. Do not edit it; restore it from a backup of that release |
+| `release_not_supported` | The installation's release is below this release's floor, or newer than this release (downgrading is not supported). The next line names both. Upgrade first with a release whose floor it meets, then with this one; `status` shows `releases.floor` |
+| `metadata_schema`, `journal_schema`, `recovery_control_schema` | A database is older than the floor's or newer than this release's. Do not edit it; restore it from a backup of the release the installation records |
 
-A refusal with `conflict` means a service still holds the installation: stop it
-and run the command again. `recovery_required` means something other than the
-images differs from what the installation expects; the upgrade will not guess.
+A refusal with `conflict` means a service still holds the installation: stop it and run the command again. `recovery_required` means
+something other than the images differs, or Docker lost the [image names](/reference/troubleshooting/#image-names) it was set up with; the upgrade will not guess.
 
 ## Run the upgrade
 
@@ -103,7 +103,6 @@ steps, recording each one before moving on:
 
 A failed check prints `upgrade_blocked health_check,<cause>` (such as `capabilities_unavailable`)
 and one `upgrade_health_failed` line, then rolls back on its own (below; status `rolled_back`).
-
 Prepare again when awaiting activation changes nothing; with images unmoved it reports `unchanged`.
 
 ## Check the new version

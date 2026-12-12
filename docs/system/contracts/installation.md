@@ -68,7 +68,7 @@ installation ID, `created`/`unchanged` and paths; never a credential.
 - Existing Compose roots keep baseline `installationValues` and `agentPolicy` ([decision 031](../../decisions/031-installed-defaults.md));
   changed recorded bindings, and an origin other than the one served (`external_origin`; [origin change](origin-change.md)),
   refuse with `binding_changed`; other differences (such as the engine template) stay `recovery_required`. Image references
-  only locate images: the digest keeps the recorded ones, the run inspects the given ones ([decision 040](../../decisions/040-image-references-outside-identity.md)).
+  only locate images: the digest keeps the recorded ones (selector `imageNames`, else tags Docker holds for the image IDs pinned now or at setup), the run inspects the given ones ([decision 040](../../decisions/040-image-references-outside-identity.md)).
 - `inspectReadyConfiguration` checks receipt, configuration and pins without the Journal.
 - Failure codes: `invalid_input`, `inspection`, `unsafe_root`, `conflict`, `recovery_required`,
   `upgrade_required`, `upgrade_blocked`, `origin_blocked`, `binding_changed`, `network_access_required`, `move_required`, `move_blocked`,
@@ -212,8 +212,8 @@ request alias never becomes an environment variable name or file path
 
 | Code | Reviewed |
 | --- | --- |
-| `tools/install/src/` | `928af8e2ea32` |
-| `tools/install/compose/` | `02f9ece8b45e` |
+| `tools/install/src/` | `df06ca0e9000` |
+| `tools/install/compose/` | `1e4b4bd659d0` |
 | `tools/install/starter/policy.ts` | `87d9acf47bff` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |
 | `agent/src/installation-state/` | `0beedc07f9a0` |

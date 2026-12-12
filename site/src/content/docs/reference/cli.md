@@ -166,8 +166,8 @@ Run on the host, from the checkout, with the services stopped; see [Upgrade an i
 
 | Command | Does |
 | --- | --- |
-| `docker compose run --rm setup upgrade [prepare]` | Backs up, fences and migrates the installation to the rebuilt images; resumes if interrupted |
-| `docker compose run --rm setup upgrade status` | Prints the open upgrade's phase and steps; changes nothing |
+| `docker compose run --rm setup upgrade [prepare]` | Backs up, fences and migrates the installation to the new images in one step from any release at or above this release's floor; resumes if interrupted |
+| `docker compose run --rm setup upgrade status` | Prints the open upgrade's phase and steps, and `releases` (`from`, `to` and this release's `floor`); changes nothing |
 | `docker compose run --rm setup upgrade activate` | Lifts the fence after you checked the new version |
 | `docker compose run --rm setup upgrade rollback` | Before activation only, restores the sealed backup |
 | `docker compose run --rm setup origin --from URL --operation-id UUID` | Changes the address to `BEETLE_ORIGIN`; see [Open it over a private network](/guides/private-network/#change-the-address-of-an-existing-installation) |

@@ -223,14 +223,32 @@ export async function capture(page: Page, name: string, options: Pick<ShotOption
   await page.evaluate(() => document.fonts.ready);
   if (!a11yOnly) {
     if (options.viewportOnly) await expect(page).toHaveScreenshot(`${name}.png`);
-    else if (fullPageModes.get(page) === 'grow') await fullPageShot(page, `${name}.png`);
-    else await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
+    else {
+      await scrollToTop(page);
+      if (fullPageModes.get(page) === 'grow') await fullPageShot(page, `${name}.png`);
+      else await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
+    }
   }
   // After the screenshot settles, so the scan can never change what was captured.
   if (a11yEnabled) {
     const scan = () => scanPage(page, name, viewports);
     await (frozen.has(page) ? withNativeTimeouts(page, scan) : scan());
   }
+}
+
+/**
+ * A full-page screenshot starts from the top of the document. Typing and clicking scroll the
+ * page to the element (`fill` left Suite / Edit at 267 px), and a full-page capture of a
+ * scrolled page is not stable: Chromium captures beyond the viewport by resizing it, and on a
+ * loaded machine the page came back elsewhere (267 px before the capture, 2113 px after it in
+ * ci/visual), so fixed and sticky elements (the skip link, the save panel) landed in a
+ * different place in each of the capture's attempts. At the top there is nothing to move.
+ */
+async function scrollToTop(page: Page): Promise<void> {
+  // Instant (reduced motion sets scroll-behavior: auto), and no timer or animation frame:
+  // a frozen page's clock fakes both.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => page.evaluate(() => window.scrollY), { message: 'page scrolled to the top' }).toBe(0);
 }
 
 /**
@@ -269,9 +287,10 @@ const frozen = new WeakMap<Page, number>();
  * From then on no app timer (polls, refetch intervals, read deadlines, freshness expiry,
  * the 1 s elapsed counter) fires until the test calls `page.clock.runFor(ms)` or `thaw`, so a
  * page that polls cannot redraw between the state the test waited for and the screenshot,
- * however slow the machine. Date keeps its value. Freeze only once the state is drawn:
- * React Query delivers results through timers too, so a read still in flight would never
- * show. A frozen page must not navigate: the new document would start paused.
+ * however slow the machine. Date keeps its value. Reads still open are awaited and their
+ * zero-delay delivery fired, but a read that only starts after a later timer never runs, so
+ * freeze once the state is drawn. A frozen page must not navigate: the new document would
+ * start paused.
  */
 export async function freeze(page: Page): Promise<void> {
   if (!frozen.has(page)) {
@@ -280,6 +299,9 @@ export async function freeze(page: Page): Promise<void> {
     frozen.set(page, now);
   }
   await pageApis.get(page)?.idle();
+  // A reply that landed after the pause is delivered by a zero-delay timer (React Query's
+  // notify); fire those, and nothing later, so the frame shows every read that finished.
+  await page.clock.runFor(0);
 }
 
 /** Lets the page clock run again, with Date fixed where `freeze` found it. */
