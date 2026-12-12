@@ -9,12 +9,17 @@ export const nativeFailureCodes = new Set([
   'internal',
   'cleanup',
 ]);
-export const nativeFailureFiles = new Set(['smoke', 'fixture', 'public', 'public-api', 'evidence']);
-/** Only a whitelisted source name and numeric location may leave private stacks. */
+export const nativeFailureFiles = new Set(['smoke', 'upgrade', 'fixture', 'public', 'public-api', 'evidence']);
+/**
+ * Only a whitelisted source name and numeric location may leave private stacks. The script's own
+ * frame (smoke or upgrade) names the failing step; a shared helper such as `value` cannot.
+ */
 function site(error: Error) {
+  const stack = error.stack ?? '';
   const match =
-    /native-application\/(?:compose\/)?(smoke|fixture|public|public-api|evidence)\.(?:ts|js):(\d{1,4}):(\d{1,4})\b/.exec(
-      error.stack ?? '',
+    /native-application\/compose\/(smoke|upgrade)\.(?:ts|js):(\d{1,4}):(\d{1,4})\b/.exec(stack) ??
+    /native-application\/(?:compose\/)?(smoke|upgrade|fixture|public|public-api|evidence)\.(?:ts|js):(\d{1,4}):(\d{1,4})\b/.exec(
+      stack,
     );
   return match ? { file: match[1]!, line: Number(match[2]), column: Number(match[3]) } : null;
 }

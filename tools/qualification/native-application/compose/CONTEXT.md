@@ -24,5 +24,12 @@ release's docker-compose.yml): it installs that release, runs a suite, prepares 
 the candidate, checks the fenced release (old run readable, new run refused with
 `upgrade_pending`), activates in the app, runs again, then restarts so setup records the
 host activation. CI runs it on both architectures after smoke.ts.
-On CI failure failure-logs.ts prints each saved container state and log tail; inspect
-environment and mounts are never printed.
+A failing phase of smoke.ts, upgrade.ts or the source-active lifecycle writes
+failure-evidence.json in its evidence root before any teardown: the phase and error, the last
+64 public exchanges (time, method, route with identifiers replaced, status, closed ApiError
+code; never headers, cookies, tokens or bodies), backend and agent /healthz and backend
+/health/ready as served at that moment, docker stats and the runner load. Container inspect and
+a timestamped log tail are saved next to it, also before teardown: upgrade.ts captures them before
+the previous release's `down`, which shares the project. On CI failure failure-logs.ts prints
+that record and each saved container state and log tail; inspect environment and mounts are
+never printed, and a root whose evidence records a pass prints one line instead of its logs.

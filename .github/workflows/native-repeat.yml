@@ -1,0 +1,166 @@
+name: TEMPORARY native qualification repeat
+
+# Temporary: repeats the native-container qualification steps to reproduce intermittent
+# failures and to show they no longer recur. Remove before merge.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-repeat-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repeat:
+    name: repeat (${{ matrix.arch }} ${{ matrix.shard }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+        arch: [amd64, arm64]
+        include:
+          - {arch: amd64, runner: ubuntu-24.04}
+          - {arch: arm64, runner: ubuntu-24.04-arm}
+    env:
+      ITERATIONS: '4'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: |
+            cpu-period=100000
+            cpu-quota=200000
+            memory=2147483648
+            memory-swap=2147483648
+          buildkitd-config-inline: |
+            [worker.oci]
+              max-parallelism = 1
+      - name: Build candidate frontend (cache read only)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: web/Dockerfile
+          target: frontend
+          load: true
+          push: false
+          tags: beetle-candidate-frontend:${{ github.sha }}
+          build-args: VCS_REF=${{ github.sha }}
+          cache-from: type=gha,scope=beetle-frontend-${{ matrix.arch }}
+      - name: Build candidate backend (cache read only)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: app/Dockerfile
+          target: backend
+          load: true
+          push: false
+          tags: beetle-candidate-backend:${{ github.sha }}
+          build-args: VCS_REF=${{ github.sha }}
+          cache-from: type=gha,scope=beetle-backend-${{ matrix.arch }}
+      - name: Build candidate agent (cache read only)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: agent/Dockerfile
+          target: agent
+          load: true
+          push: false
+          tags: beetle-candidate-agent:${{ github.sha }}
+          build-args: VCS_REF=${{ github.sha }}
+          cache-from: type=gha,scope=beetle-agent-${{ matrix.arch }}
+      - name: Build candidate installer (cache read only)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: tools/install/Dockerfile
+          target: installer
+          load: true
+          push: false
+          tags: beetle-candidate-installer:${{ github.sha }}
+          build-args: VCS_REF=${{ github.sha }}
+          cache-from: type=gha,scope=beetle-installer-${{ matrix.arch }}
+      - name: Build candidate engine (cache read only)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: engines/k6/Dockerfile
+          target: engine
+          load: true
+          push: false
+          tags: beetle-candidate-engine:${{ github.sha }}
+          build-args: VCS_REF=${{ github.sha }}
+          cache-from: type=gha,scope=beetle-engine-${{ matrix.arch }}
+      - name: Build candidate export (cache read only)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: engines/k6/Dockerfile
+          target: export-engine
+          load: true
+          push: false
+          tags: beetle-candidate-export:${{ github.sha }}
+          build-args: VCS_REF=${{ github.sha }}
+          cache-from: type=gha,scope=beetle-export-${{ matrix.arch }}
+      - name: Repeat smoke, upgrade and source-active crashes/cancel
+        env:
+          SHA: ${{ github.sha }}
+          BEETLE_QUALIFICATION_REVISION: ${{ github.sha }}
+          BEETLE_QUALIFICATION_ARCHITECTURE: ${{ matrix.arch }}
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          set -u
+          images=()
+          for role in frontend backend agent installer engine export; do images+=("beetle-candidate-$role:$SHA"); done
+          mkdir -p "$RUNNER_TEMP/previous-release" "$RUNNER_TEMP/repeat"
+          export BEETLE_UPGRADE_FROM_COMPOSE="$RUNNER_TEMP/previous-release/docker-compose.yml"
+          curl -fsSL --retry 3 -o "$BEETLE_UPGRADE_FROM_COMPOSE" \
+            https://github.com/beetlestance/beetle-lab/releases/latest/download/docker-compose.yml
+          roots() { ls -d "$RUNNER_TEMP"/beetle-compose-evidence-* 2>/dev/null | sort; }
+          failed=0
+          for i in $(seq 1 "$ITERATIONS"); do
+            for step in smoke upgrade crashes cancel; do
+              out="$RUNNER_TEMP/repeat/$i-$step.log"
+              roots > "$RUNNER_TEMP/repeat/before"
+              start=$(date +%s)
+              case "$step" in
+                smoke) cmd=(node --import tsx tools/qualification/native-application/compose/smoke.ts "${images[@]}") ;;
+                upgrade) cmd=(node --import tsx tools/qualification/native-application/compose/upgrade.ts "${images[@]}") ;;
+                *) cmd=(node --import tsx tools/qualification/native-application/diagnostics/source-active.ts "$RUNNER_TEMP/repeat/active-$i-$step" "$step" "${images[@]}") ;;
+              esac
+              if "${cmd[@]}" > "$out" 2>&1; then result=passed; else result=failed; failed=$((failed + 1)); fi
+              line="$(date -u +%H:%M:%S) iteration=$i step=$step result=$result seconds=$(( $(date +%s) - start ))"
+              echo "$line" | tee -a "$RUNNER_TEMP/repeat/summary.txt"
+              if [ "$result" = failed ]; then
+                echo "::group::$step $i output"; tail -c 16384 "$out"; echo "::endgroup::"
+                for root in $(comm -13 "$RUNNER_TEMP/repeat/before" <(roots)); do
+                  node --import tsx tools/qualification/native-application/compose/failure-logs.ts "$root"
+                  if [ -f "$root/failure-evidence.json" ]; then cp "$root/failure-evidence.json" "$RUNNER_TEMP/repeat/$i-$step-failure-evidence.json"; fi
+                done
+                if [ -f "$RUNNER_TEMP/repeat/active-$i-$step/owner.json" ]; then
+                  node --import tsx tools/qualification/resources/lifecycle/cleanup.ts "$RUNNER_TEMP/repeat/active-$i-$step" || true
+                fi
+              fi
+            done
+          done
+          echo "failed=$failed"
+          test "$failed" = 0
+      - name: Retain repeat summary and failure records
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-repeat-${{ matrix.arch }}-${{ matrix.shard }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/repeat/summary.txt
+            ${{ runner.temp }}/repeat/*-failure-evidence.json
+          if-no-files-found: warn
+          retention-days: 3
