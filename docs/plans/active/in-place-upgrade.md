@@ -33,6 +33,20 @@ predecessor's schema versions (metadata `user_version`, journal version,
 recovery-control version). `prepare` refuses any other source by identity, not only by
 schema, and checks the recovery-control schema.
 
+## Retire the `rewrite` names
+
+The local image tag for source builds (`beetle-lab-<role>:rewrite`) and the delivery
+record prefixes (`rewrite-SHA-RUN` prereleases, `rewrite-SHA-RUN-ROLE` image tags) date
+from when the rewrite lived beside the legacy app. Rename them in the release that ships
+this plan's next step, so the one upgrade carries both:
+
+- Compose defaults and source builds tag `beetle-lab-<role>:<version>`. A source
+  installation moves to them through `setup upgrade` once (its stored image names change);
+  release installations pin digests and are unaffected.
+- Delivery writes `qualified-SHA-RUN` records. `promote`, published qualification and
+  the evidence readers accept both prefixes, because published records are immutable.
+- The release notes name the one-time `setup upgrade` for source installations.
+
 ## Interface states not built
 
 The browser treats a stopped backend as expected during an announced upgrade and never
