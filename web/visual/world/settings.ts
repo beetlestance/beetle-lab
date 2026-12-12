@@ -145,11 +145,22 @@ export const paths = {
   workspace: `/organizations/${ids.organization}/workspaces/${ids.workspace}/settings`,
 } as const;
 
-/** Upgrade status for the three states the Upgrade view can show. */
-export function upgradeStatus(state: 'open' | 'fenced' | 'draining' | 'drain' | 'drained' | 'activated'): Json {
+/** Upgrade status for each state the Upgrade view can show; `blocked*` lack space for the backup. */
+export function upgradeStatus(
+  state: 'open' | 'fenced' | 'draining' | 'drain' | 'drained' | 'activated' | 'blocked' | 'blocked-open',
+): Json {
   const base = fixture<Dict>('upgrade-status');
   const release = { name: '2.4.0', metadataSchema: 42 };
   if (state === 'fenced' || state === 'activated') return { ...base, generatedAt: NOW, release, phase: state };
+  const lowSpace = { atLeastBytes: 64_000_000_000, freeBytes: { status: 'measured', value: 21_500_000_000 } };
+  if (state === 'blocked') {
+    const unfinished = { runs: 0, exports: 0, uploads: 3, removals: 0 };
+    return { ...base, generatedAt: NOW, release, phase: 'draining', unfinished, backup: lowSpace };
+  }
+  if (state === 'blocked-open') {
+    const unfinished = { runs: 0, exports: 0, uploads: 0, removals: 0 };
+    return { ...base, generatedAt: NOW, release, phase: 'open', operationId: null, unfinished, backup: lowSpace };
+  }
   if (state === 'drain' || state === 'drained') {
     const work =
       state === 'drain'

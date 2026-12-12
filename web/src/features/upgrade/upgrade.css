@@ -73,3 +73,20 @@
 .upgrade-drained code {
   overflow-wrap: anywhere;
 }
+/* Blocked: each reason as a title, what to do, and where to do it. */
+.upgrade-blockers {
+  display: grid;
+  gap: var(--s-12);
+  margin: var(--s-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.upgrade-blockers li {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-2);
+}
+.upgrade-blockers strong {
+  color: var(--ink);
+  font-weight: 500;
+}
