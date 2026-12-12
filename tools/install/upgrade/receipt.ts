@@ -20,7 +20,7 @@ export const phases = [
   'recovery_required',
 ] as const;
 export type UpgradePhase = (typeof phases)[number];
-export const steps = ['configuration', 'journal', 'metadata', 'health'] as const;
+export const steps = ['configuration', 'state', 'journal', 'metadata', 'health'] as const;
 export type UpgradeStep = (typeof steps)[number];
 export interface UpgradeIdentity {
   /** Recorded release name; null for an installation from before releases were recorded. Absent in older receipts. */
