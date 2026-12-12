@@ -20,7 +20,6 @@ test('run-result-what-happened', async ({ page, api }) => {
   await page.getByRole('heading', { name: 'What happened' }).waitFor();
   await page.waitForLoadState('networkidle');
   await page.mouse.click(2, 2);
-  await page.evaluate(() => window.scrollTo(0, 0));
   await capture(page, 'run-result-what-happened-desktop');
 });
 

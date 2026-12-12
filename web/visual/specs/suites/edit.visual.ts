@@ -38,10 +38,6 @@ test('edit: save revision panel with errors', async ({ page, api }) => {
   await expect(page.getByRole('heading', { name: 'Fix 3 things to save' })).toBeVisible();
   await expect(page.getByText('users.csv was deleted.')).toBeVisible();
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  // Typing scrolled the page; a full-page capture of a scrolled page placed the sticky save
-  // panel either at its scrolled or its re-laid-out position, depending on timing. From the
-  // top it has one place.
-  await page.evaluate(() => window.scrollTo(0, 0));
   await capture(page, 'save-revision-errors-desktop');
 });
 
