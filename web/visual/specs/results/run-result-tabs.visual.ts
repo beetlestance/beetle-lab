@@ -3,6 +3,9 @@ import { capture, settle, test, viewports } from '../../harness.js';
 import type { Page } from '@playwright/test';
 import { buildCase, installResult, resultPath } from '../../world/results/install.js';
 
+// The result page re-composes on a media change; see fullPageShot in harness.ts.
+test.use({ fullPage: 'grow' });
+
 async function open(page: Page, hash: string, c: ReturnType<typeof buildCase>) {
   await page.setViewportSize(viewports.desktop);
   await page.goto(resultPath(c.ids.run) + hash);

@@ -9,9 +9,10 @@ Integrate through squash pull requests to `main`, the only long-lived branch; ea
 requires `ci/checks` and `ci/container`. `rewrite/integration` is an archive; never push to it.
 Pull requests run every gate; `main` reruns them, qualifies and starts
 [release delivery](release.md) only for an unreleased version, behind `beetle-release` approval.
-A pull request that changes the web UI reruns the [screenshot suite](../../web/visual/README.md)
-(`web/visual/run.sh`), updates the affected baselines in the same pull request and shows
-each changed screen as before and after in its description.
+Every pull request runs the [screenshot suite](../../web/visual/README.md) as `ci/visual`.
+One that changes the web UI updates the affected baselines locally
+(`web/visual/run.sh --update-snapshots`) in the same pull request and shows each changed
+screen as before and after in its description.
 Do not merge or approve a release without explicit user approval. Task completion
 and passing checks do not authorise promotion.
 

@@ -66,6 +66,10 @@ export class Api {
   private readonly counts = new Map<string, number>();
   readonly calls: Call[] = [];
   readonly unhandled: string[] = [];
+  /** API requests the page has sent whose response it has not finished reading. */
+  private readonly open = new Set<Request>();
+  /** Requests left unanswered on purpose (`'pending'` replies and held raw routes). */
+  private readonly held = new Set<Request>();
 
   /** Answers an operation by its name in http-operations.json. Later calls replace earlier ones. */
   on(operation: string, handler: Handler): this {
@@ -79,7 +83,26 @@ export class Api {
     return this;
   }
   async install(page: Page): Promise<void> {
+    pageApis.set(page, this);
     await page.route('**/api/**', (route) => this.answer(route));
+    const api = (request: Request) => new URL(request.url()).pathname.startsWith('/api/');
+    const done = (request: Request) => {
+      if (api(request)) this.open.delete(request);
+    };
+    page.on('request', (request) => {
+      if (api(request)) this.open.add(request);
+    });
+    page.on('requestfinished', done);
+    page.on('requestfailed', done);
+  }
+  /** Leaves a request unanswered on purpose; `idle` stops waiting for it. */
+  hold(route: Route): void {
+    this.held.add(route.request());
+  }
+  /** Waits until every API request the page sent, except held ones, has been answered and read. */
+  async idle(): Promise<void> {
+    const waiting = () => [...this.open].filter((request) => !this.held.has(request)).length;
+    await expect.poll(waiting, { message: 'API requests still open' }).toBe(0);
   }
   private match(method: string, pathname: string) {
     for (const op of ordered) {
@@ -117,7 +140,7 @@ export class Api {
     }
     const call = this.call(match.op.name, request, url, match.params);
     const reply = typeof handler === 'function' ? handler(call) : handler;
-    if (reply === 'pending') return; // Left unanswered: loading states.
+    if (reply === 'pending') return this.hold(route); // Left unanswered: loading states.
     const { status, body, headers } = isStatus(reply) ? reply : { status: 200, body: reply, headers: undefined };
     return route.fulfill({
       status,
@@ -128,17 +151,35 @@ export class Api {
   }
 }
 
+/** The fixture API answering each page, so `capture` can wait for its open requests. */
+const pageApis = new WeakMap<Page, Api>();
+
 export type Skin = 'darkroom' | 'scarab';
+/**
+ * How `capture` takes a full-page screenshot: `capture` is Playwright's `fullPage`; `grow`
+ * captures a viewport grown to the page height (see `fullPageShot`). `grow` is for screens
+ * that re-compose on a media change and have no viewport-sized layout.
+ */
+export type FullPage = 'capture' | 'grow';
 interface Fixtures {
   api: Api;
   skin: Skin;
+  fullPage: FullPage;
 }
+const fullPageModes = new WeakMap<Page, FullPage>();
 
 /** The Playwright test with `api` (strict fixtures) and `skin` (from the project). */
 export const test = base.extend<Fixtures>({
   skin: ['darkroom', { option: true }],
-  api: async ({ page, skin }, use) => {
+  fullPage: ['capture', { option: true }],
+  api: async ({ page, skin, fullPage }, use) => {
     const api = new Api();
+    fullPageModes.set(page, fullPage);
+    // VISUAL_THROTTLE=<n> slows the page's CPU n times, to expose captures that race the app's timers.
+    if (process.env.VISUAL_THROTTLE) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.VISUAL_THROTTLE) });
+    }
     await page.clock.setFixedTime(new Date(NOW));
     await page.addInitScript((value) => {
       try {
@@ -180,9 +221,103 @@ export async function shoot(page: Page, path: string, name: string, options: Sho
 /** Screenshot of the current page state, for states reached by clicking or typing; then the accessibility scan. */
 export async function capture(page: Page, name: string, options: Pick<ShotOptions, 'viewportOnly'> = {}) {
   await page.evaluate(() => document.fonts.ready);
-  if (!a11yOnly) await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: !options.viewportOnly });
+  if (!a11yOnly) {
+    if (options.viewportOnly) await expect(page).toHaveScreenshot(`${name}.png`);
+    else if (fullPageModes.get(page) === 'grow') await fullPageShot(page, `${name}.png`);
+    else await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
+  }
   // After the screenshot settles, so the scan can never change what was captured.
-  if (a11yEnabled) await scanPage(page, name, viewports);
+  if (a11yEnabled) {
+    const scan = () => scanPage(page, name, viewports);
+    await (frozen.has(page) ? withNativeTimeouts(page, scan) : scan());
+  }
+}
+
+/**
+ * A full-page screenshot without Playwright's `fullPage`. Chromium captures beyond the
+ * viewport by briefly emulating another one: the page sees a resize and a
+ * `(max-width: 759px)` media change. The run result page switches its phone composition on
+ * that query, so it re-mounts its readers and re-reads its reports mid-capture ("Loading
+ * artifact inventory…", "Reading…"), and a loaded machine photographs that. Instead the
+ * viewport grows to the page height at the same width, the reads that resize starts are
+ * answered, and the viewport is captured; then it is restored. Pages sized by the viewport
+ * (sticky bars, full-height shells) would change, so specs opt in with `fullPage: 'grow'`.
+ */
+async function fullPageShot(page: Page, name: string): Promise<void> {
+  const size = page.viewportSize();
+  if (!size) throw new Error('A full-page capture needs a viewport size');
+  // Growing can lengthen a page that sizes anything by the viewport; follow it a few times.
+  for (let pass = 0; pass < 3; pass++) {
+    const height = Math.max(size.height, await page.evaluate(() => document.documentElement.scrollHeight));
+    if (height === page.viewportSize()?.height) break;
+    await page.setViewportSize({ width: size.width, height });
+  }
+  await pageApis.get(page)?.idle();
+  await page.evaluate(() => document.fonts.ready);
+  try {
+    await expect(page).toHaveScreenshot(name);
+  } finally {
+    await page.setViewportSize(size);
+  }
+}
+
+/** Page clock time at which each frozen page was paused. */
+const frozen = new WeakMap<Page, number>();
+
+/**
+ * Pauses the page clock where it is, then waits for every open API request to be answered.
+ * From then on no app timer (polls, refetch intervals, read deadlines, freshness expiry,
+ * the 1 s elapsed counter) fires until the test calls `page.clock.runFor(ms)` or `thaw`, so a
+ * page that polls cannot redraw between the state the test waited for and the screenshot,
+ * however slow the machine. Date keeps its value. Freeze only once the state is drawn:
+ * React Query delivers results through timers too, so a read still in flight would never
+ * show. A frozen page must not navigate: the new document would start paused.
+ */
+export async function freeze(page: Page): Promise<void> {
+  if (!frozen.has(page)) {
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(now);
+    frozen.set(page, now);
+  }
+  await pageApis.get(page)?.idle();
+}
+
+/** Lets the page clock run again, with Date fixed where `freeze` found it. */
+export async function thaw(page: Page): Promise<void> {
+  const now = frozen.get(page);
+  if (now === undefined) return;
+  frozen.delete(page);
+  await page.clock.setFixedTime(now);
+  await page.clock.resume();
+}
+
+/**
+ * axe-core defers work with setTimeout(0), which never fires on a paused clock. Gives the
+ * page Playwright's native timeouts for the scan only; no app timer is due meanwhile.
+ */
+async function withNativeTimeouts(page: Page, scan: () => Promise<void>): Promise<void> {
+  const swap = (native: boolean) =>
+    page.evaluate((on) => {
+      const scope = globalThis as unknown as Record<string, unknown> & {
+        __pwClock?: { builtins: Record<string, unknown> };
+        __visualTimers?: Record<string, unknown>;
+      };
+      if (!scope.__pwClock) return;
+      if (on) {
+        scope.__visualTimers = { setTimeout: scope.setTimeout, clearTimeout: scope.clearTimeout };
+        scope.setTimeout = scope.__pwClock.builtins.setTimeout;
+        scope.clearTimeout = scope.__pwClock.builtins.clearTimeout;
+      } else if (scope.__visualTimers) {
+        Object.assign(scope, scope.__visualTimers);
+        delete scope.__visualTimers;
+      }
+    }, native);
+  await swap(true);
+  try {
+    await scan();
+  } finally {
+    await swap(false);
+  }
 }
 
 export async function settle(page: Page, ready?: (page: Page) => Promise<void>): Promise<void> {

@@ -1,7 +1,7 @@
 // Settings states reached by editing and saving (CASES.md sections 1 and 8): field states,
 // save refusals, the save conflict, and the upgrade views and pause.
-import type { Page } from '@playwright/test';
-import { NOW, capture, expect, settle, shoot, test, viewports } from '../harness.js';
+import type { Locator, Page } from '@playwright/test';
+import { NOW, capture, expect, freeze, settle, shoot, test, thaw, viewports } from '../harness.js';
 import { refusal, switchableConnection } from '../world/session.js';
 import {
   hostRecordStatus,
@@ -152,9 +152,28 @@ test('upgrade-blocked-long', async ({ page, api }) => {
   });
 });
 
-/** Scrolls a list region part way, as a reader would, and drops focus before the shot. */
+/**
+ * Scrolls a list region part way, as a reader would, and drops focus before the shot.
+ *
+ * The rows' text sits on fractional pixels (y = n.75), and Chromium can reuse the region's
+ * text painted before the scroll: with an identical layout, the glyph rows snapped 1 px up or
+ * down in about half the runs while the row boxes stayed put. So once the offset holds and the
+ * clock is frozen (no re-read can re-render the list), the region is laid out afresh and
+ * scrolled again, so it paints first at the final offset. `thaw` after the shot.
+ */
 async function scrollRegion(page: Page, label: string, top: number) {
   const region = page.getByRole('region', { name: label, exact: true });
+  await place(page, region, top);
+  await freeze(page);
+  await region.evaluate((node) => {
+    node.style.display = 'none';
+    void node.offsetHeight;
+    node.style.display = '';
+  });
+  await place(page, region, top);
+}
+
+async function place(page: Page, region: Locator, top: number) {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   // Re-applied until it holds: a dialog that is still settling can reset the offset.
   await expect(async () => {
@@ -177,6 +196,7 @@ test('upgrade-blocked-long-review', async ({ page, api }) => {
     await expect(page.getByRole('dialog', { name: 'Unfinished uploads (40)' })).toBeVisible();
     await scrollRegion(page, 'Unfinished uploads', 420);
     await capture(page, `upgrade-blocked-long-review-${viewport}`, { viewportOnly: true });
+    await thaw(page);
   }
 });
 
@@ -191,6 +211,7 @@ test('upgrade-blocked-scroll', async ({ page, api }) => {
     await scrollRegion(page, 'Unfinished uploads', 160);
     await page.evaluate(() => window.scrollTo(0, 0));
     await capture(page, `upgrade-blocked-scroll-${viewport}`);
+    await thaw(page);
   }
 });
 

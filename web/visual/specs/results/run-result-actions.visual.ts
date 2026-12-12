@@ -5,6 +5,9 @@ import { buildCase, installResult, resultPath } from '../../world/results/instal
 import type { Json } from '../../harness.js';
 import { exportJob } from '../../world/suites/script.js';
 
+// The result page re-composes on a media change; see fullPageShot in harness.ts.
+test.use({ fullPage: 'grow' });
+
 async function open(page: Page, c: ReturnType<typeof buildCase>) {
   await page.setViewportSize(viewports.desktop);
   await page.goto(resultPath(c.ids.run));

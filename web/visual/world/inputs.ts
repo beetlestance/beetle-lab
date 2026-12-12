@@ -166,7 +166,7 @@ export function uploadBackend(api: Api, script: UploadScript = {}): void {
   let chunks = 0;
   async function chunk(route: Route, current: UploadScript) {
     chunks += 1;
-    if (current.holdChunk === chunks) return;
+    if (current.holdChunk === chunks) return api.hold(route);
     const length = route.request().postDataBuffer()?.length ?? 0;
     record = { ...record!, offset: Number(record!.offset) + length, version: Number(record!.version) + 1 };
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(record) });
