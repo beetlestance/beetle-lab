@@ -136,7 +136,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - name: Run the assigned rewrite test shard
+      - name: Run the assigned test shard
         run: npm run test:v2 -- --shard=${{ matrix.shard }}/6 --reporter=default
 
   checks:
@@ -158,8 +158,8 @@ jobs:
           test "$TEST_RESULT" = success
           test "$ACCESSIBILITY_RESULT" = success
 
-  rewrite-container:
-    name: ci/rewrite-container (${{ matrix.arch }})
+  native-container:
+    name: ci/native-container (${{ matrix.arch }})
     needs: scope
     if: ${{ needs.scope.outputs.full == 'true' }}
     # Starts beside ci/source; ci/container still requires ci/checks, which requires source.
@@ -199,8 +199,8 @@ jobs:
           push: false
           tags: beetle-candidate-frontend:${{ github.sha }}
           build-args: VCS_REF=${{ github.sha }}
-          cache-from: type=gha,scope=rewrite-frontend-${{ matrix.arch }}
-          cache-to: type=gha,mode=min,scope=rewrite-frontend-${{ matrix.arch }}
+          cache-from: type=gha,scope=beetle-frontend-${{ matrix.arch }}
+          cache-to: type=gha,mode=min,scope=beetle-frontend-${{ matrix.arch }}
       - name: Build candidate backend
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -211,8 +211,8 @@ jobs:
           push: false
           tags: beetle-candidate-backend:${{ github.sha }}
           build-args: VCS_REF=${{ github.sha }}
-          cache-from: type=gha,scope=rewrite-backend-${{ matrix.arch }}
-          cache-to: type=gha,mode=min,scope=rewrite-backend-${{ matrix.arch }}
+          cache-from: type=gha,scope=beetle-backend-${{ matrix.arch }}
+          cache-to: type=gha,mode=min,scope=beetle-backend-${{ matrix.arch }}
       - name: Build candidate agent
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -223,8 +223,8 @@ jobs:
           push: false
           tags: beetle-candidate-agent:${{ github.sha }}
           build-args: VCS_REF=${{ github.sha }}
-          cache-from: type=gha,scope=rewrite-agent-${{ matrix.arch }}
-          cache-to: type=gha,mode=min,scope=rewrite-agent-${{ matrix.arch }}
+          cache-from: type=gha,scope=beetle-agent-${{ matrix.arch }}
+          cache-to: type=gha,mode=min,scope=beetle-agent-${{ matrix.arch }}
       - name: Build candidate installer
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -235,8 +235,8 @@ jobs:
           push: false
           tags: beetle-candidate-installer:${{ github.sha }}
           build-args: VCS_REF=${{ github.sha }}
-          cache-from: type=gha,scope=rewrite-installer-${{ matrix.arch }}
-          cache-to: type=gha,mode=min,scope=rewrite-installer-${{ matrix.arch }}
+          cache-from: type=gha,scope=beetle-installer-${{ matrix.arch }}
+          cache-to: type=gha,mode=min,scope=beetle-installer-${{ matrix.arch }}
       - name: Build candidate engine
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -247,8 +247,8 @@ jobs:
           push: false
           tags: beetle-candidate-engine:${{ github.sha }}
           build-args: VCS_REF=${{ github.sha }}
-          cache-from: type=gha,scope=rewrite-engine-${{ matrix.arch }}
-          cache-to: type=gha,mode=min,scope=rewrite-engine-${{ matrix.arch }}
+          cache-from: type=gha,scope=beetle-engine-${{ matrix.arch }}
+          cache-to: type=gha,mode=min,scope=beetle-engine-${{ matrix.arch }}
       - name: Build candidate export
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -259,8 +259,8 @@ jobs:
           push: false
           tags: beetle-candidate-export:${{ github.sha }}
           build-args: VCS_REF=${{ github.sha }}
-          cache-from: type=gha,scope=rewrite-export-${{ matrix.arch }}
-          cache-to: type=gha,mode=min,scope=rewrite-export-${{ matrix.arch }}
+          cache-from: type=gha,scope=beetle-export-${{ matrix.arch }}
+          cache-to: type=gha,mode=min,scope=beetle-export-${{ matrix.arch }}
       - name: Qualify the matched candidate stack with isolated synthetic data
         env:
           CANDIDATE_REVISION: ${{ github.sha }}
@@ -303,7 +303,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rewrite-native-${{ matrix.arch }}-${{ github.sha }}
+          name: qualified-native-${{ matrix.arch }}-${{ github.sha }}
           path: ${{ runner.temp }}/beetle-compose-evidence-*/outcome.json
           if-no-files-found: warn
           retention-days: 14
@@ -314,14 +314,14 @@ jobs:
           CANDIDATE_REVISION: ${{ github.sha }}
           CANDIDATE_ARCHITECTURE: ${{ matrix.arch }}
         run: |
-          bash scripts/rewrite-supply-chain.sh "$CANDIDATE_REVISION" "$CANDIDATE_ARCHITECTURE" \
-            "$RUNNER_TEMP/beetle-trivy/trivy" "$RUNNER_TEMP/rewrite-supply-chain"
+          bash scripts/supply-chain.sh "$CANDIDATE_REVISION" "$CANDIDATE_ARCHITECTURE" \
+            "$RUNNER_TEMP/beetle-trivy/trivy" "$RUNNER_TEMP/beetle-supply-chain"
       - name: Retain image identities, SBOMs, license and vulnerability reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rewrite-supply-chain-${{ matrix.arch }}-${{ github.sha }}
-          path: ${{ runner.temp }}/rewrite-supply-chain/*.*
+          name: qualified-supply-chain-${{ matrix.arch }}-${{ github.sha }}
+          path: ${{ runner.temp }}/beetle-supply-chain/*.*
           if-no-files-found: warn
           retention-days: 14
           compression-level: 6
@@ -335,26 +335,26 @@ jobs:
           test "$#" = 1
           test -f "$1"
           node --import tsx tools/delivery/archive.ts "$CANDIDATE_REVISION" "$CANDIDATE_ARCHITECTURE" \
-            "$RUNNER_TEMP/rewrite-supply-chain" "$1" "$RUNNER_TEMP/rewrite-bundle"
+            "$RUNNER_TEMP/beetle-supply-chain" "$1" "$RUNNER_TEMP/beetle-bundle"
       - name: Restore all six images into a fresh isolated store
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        run: scripts/verify-rewrite-archive.sh "$RUNNER_TEMP/rewrite-bundle" "$RUNNER_TEMP/rewrite-roundtrip"
+        run: scripts/verify-archive.sh "$RUNNER_TEMP/beetle-bundle" "$RUNNER_TEMP/beetle-roundtrip"
       - name: Retain isolated image restoration proof
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rewrite-roundtrip-${{ matrix.arch }}-${{ github.sha }}
-          path: ${{ runner.temp }}/rewrite-roundtrip/roundtrip.json
+          name: qualified-roundtrip-${{ matrix.arch }}-${{ github.sha }}
+          path: ${{ runner.temp }}/beetle-roundtrip/roundtrip.json
           if-no-files-found: error
           retention-days: 14
       - name: Retain exact qualified images for the delivery step
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rewrite-images-${{ matrix.arch }}-${{ github.sha }}
+          name: qualified-images-${{ matrix.arch }}-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/rewrite-bundle/bundle.json
-            ${{ runner.temp }}/rewrite-bundle/images.tar.gz
+            ${{ runner.temp }}/beetle-bundle/bundle.json
+            ${{ runner.temp }}/beetle-bundle/images.tar.gz
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
@@ -404,7 +404,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rewrite-active-${{ matrix.arch }}-${{ github.sha }}
+          name: qualified-active-${{ matrix.arch }}-${{ github.sha }}
           path: ${{ runner.temp }}/source-active-*/public-outcome.json
           if-no-files-found: warn
           retention-days: 1
@@ -412,14 +412,14 @@ jobs:
   container:
     name: ci/container
     if: ${{ always() && (github.event_name == 'pull_request' || needs.scope.outputs.full == 'true') }}
-    needs: [checks, rewrite-container]
+    needs: [checks, native-container]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Require rewrite image qualification
+      - name: Require native image qualification
         env:
           CHECK_RESULT: ${{ needs.checks.result }}
-          REWRITE_RESULT: ${{ needs.rewrite-container.result }}
+          NATIVE_RESULT: ${{ needs.native-container.result }}
         run: |
           test "$CHECK_RESULT" = success
-          test "$REWRITE_RESULT" = success
+          test "$NATIVE_RESULT" = success

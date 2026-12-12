@@ -28,7 +28,7 @@ const architecture = qualificationArchitecture(process.arch, process.env.BEETLE_
 nativeArchitecture(daemon.Architecture, process.arch, architecture);
 await mkdir(output, { mode: 0o700 });
 for (const kind of ['images', 'native', 'supply-chain', 'roundtrip'] as const) {
-  const artifact = proof.artifacts.find((row) => row.name === `rewrite-${kind}-${architecture}-${revision}`);
+  const artifact = proof.artifacts.find((row) => row.name === `qualified-${kind}-${architecture}-${revision}`);
   assert(artifact);
   const target = join(output, kind);
   await mkdir(target, { mode: 0o700 });

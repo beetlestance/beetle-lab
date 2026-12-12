@@ -1,8 +1,10 @@
 # Qualified registry delivery
 
 `plan.ts` imports twelve checked configs by OCI digest and creates six two-platform
-indexes. Tags include source SHA and qualifying run ID. `value.ts` validates the
-closed public plan; private layouts, auth/config files and logs are never uploaded.
+indexes. Tags are `qualified-SHA-RUN-ROLE`. `value.ts` validates the closed public
+plan and also accepts the `rewrite-` prefix of records published before 2.1.0. A
+plan never mixes prefixes; `planPrefix` names its release tags and delivery
+artifacts. Private layouts, auth/config files and logs are never uploaded.
 `tool.ts` verifies pinned regctl and owns its empty or explicit CI credentials.
 
 `publish.ts` requires the owned Release workflow context and fresh successful source-run

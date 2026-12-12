@@ -1,10 +1,11 @@
 import { candidateRoles } from '../identity.js';
 import { hash } from './descriptors.js';
-import type { RegistryPlan, RegistryImage } from './value.js';
-export function publicationFixture() {
+import { sourcesUrl } from './value.js';
+import type { RegistryPlan, RegistryImage, RecordPrefix } from './value.js';
+export function publicationFixture(prefix: RecordPrefix = 'qualified') {
   const revision = 'a'.repeat(40);
   const sourceRunId = 17;
-  const url = `https://github.com/beetlestance/beetle-lab/releases/download/rewrite-sources-${revision}-${sourceRunId}/sources.tar.gz`;
+  const url = sourcesUrl(prefix, revision, sourceRunId);
   const bodies = new Map<string, Buffer>();
   const images: RegistryImage[] = candidateRoles.map((role, ordinal) => {
     const platforms = (['amd64', 'arm64'] as const).map((architecture, index) => ({
@@ -21,7 +22,7 @@ export function publicationFixture() {
         annotations: {
           'org.opencontainers.image.revision': revision,
           'dev.beetlestance.sources': url,
-          'org.opencontainers.image.documentation': `https://github.com/beetlestance/beetle-lab/releases/tag/rewrite-${revision}-${sourceRunId}`,
+          'org.opencontainers.image.documentation': `https://github.com/beetlestance/beetle-lab/releases/tag/${prefix}-${revision}-${sourceRunId}`,
         },
         manifests: platforms.map((image) => ({
           digest: image.digest,
@@ -35,7 +36,7 @@ export function publicationFixture() {
     bodies.set(digest, raw);
     return {
       role,
-      tag: `rewrite-${revision}-${sourceRunId}-${role}`,
+      tag: `${prefix}-${revision}-${sourceRunId}-${role}`,
       platforms,
       index: { digest, size: raw.length, mediaType: 'application/vnd.oci.image.index.v1+json' },
     };

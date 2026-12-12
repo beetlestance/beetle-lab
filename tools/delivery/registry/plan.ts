@@ -15,6 +15,7 @@ import {
 } from './descriptors.js';
 import type { PlatformImage } from './descriptors.js';
 import { registrySources } from './sources.js';
+import { recordPrefix } from './value.js';
 function sourceRunId(value: unknown, revision: string): number {
   const source = object(value);
   if (
@@ -102,12 +103,17 @@ async function main(): Promise<void> {
       '--annotation',
       'org.opencontainers.image.source=https://github.com/beetlestance/beetle-lab',
       '--annotation',
-      `org.opencontainers.image.documentation=https://github.com/beetlestance/beetle-lab/releases/tag/rewrite-${inputs.revision}-${inputs.runId}`,
+      `org.opencontainers.image.documentation=https://github.com/beetlestance/beetle-lab/releases/tag/${recordPrefix}-${inputs.revision}-${inputs.runId}`,
       '--annotation',
       `dev.beetlestance.sources=${sources.url}`,
     ]);
     const index = captureRoleIndex(await tool.raw(['manifest', 'get', reference, '--format', 'raw-body']), roles[role]);
-    images.push({ role, tag: `rewrite-${inputs.revision}-${inputs.runId}-${role}`, index, platforms: roles[role] });
+    images.push({
+      role,
+      tag: `${recordPrefix}-${inputs.revision}-${inputs.runId}-${role}`,
+      index,
+      platforms: roles[role],
+    });
   }
   await writeFile(
     join(output, 'publication-plan.json'),

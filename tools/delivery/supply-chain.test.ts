@@ -8,7 +8,7 @@ import {spawnSync} from 'node:child_process';
 const roots: string[] = [];
 const revision = 'a'.repeat(40);
 const imageId = `sha256:${'b'.repeat(64)}`;
-const script = fileURLToPath(new URL('../../scripts/rewrite-supply-chain.sh', import.meta.url));
+const script = fileURLToPath(new URL('../../scripts/supply-chain.sh', import.meta.url));
 afterEach(async () => {await Promise.all(roots.splice(0).map(root => rm(root, {recursive: true, force: true})));});
 async function fixture(mode: 'pass' | 'audit' | 'image' | 'identity' | 'gate') {
   const root = await mkdtemp(join(tmpdir(), 'beetle-supply-test-')); roots.push(root);

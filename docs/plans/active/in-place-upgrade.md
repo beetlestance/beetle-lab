@@ -35,13 +35,8 @@ recovery-control version), and `prepare` checks the recovery-control schema.
 
 ## Retire the `rewrite` names
 
-Built: Compose defaults and source builds tag `beetle-lab-<role>:<version>`. Still open,
-in the same release (2.1.0):
+Still open, in the same release (2.1.0):
 
-- Delivery writes `qualified-SHA-RUN` records instead of `rewrite-SHA-RUN` prereleases and
-  `rewrite-SHA-RUN-ROLE` image tags. `promote`, published qualification and the evidence
-  readers accept both prefixes, because published records are immutable. The CI job
-  `ci/rewrite-container` and its artifacts rename with it; the trust check accepts both.
 - The release notes name the one-time `setup upgrade` for source installations; release
   installations pin digests and are unaffected.
 

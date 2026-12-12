@@ -28,12 +28,15 @@ successful source CI run ID and full revision, then downloads and verifies that
 run's eight artifacts. It never rebuilds accepted images or runs source artifacts.
 The source run must retain every gate required by `trust.ts`.
 
-Publication uses two prereleases: `rewrite-sources-SHA-RUN` contains source/notices
-before image distribution; `rewrite-SHA-RUN` receives installation assets only
+Publication uses two prereleases: `qualified-sources-SHA-RUN` contains source/notices
+before image distribution; `qualified-SHA-RUN` receives installation assets only
 after AMD64 and ARM64 anonymously pull and execute the candidate. Existing release
 tags must resolve to the candidate SHA; conflicting assets/tags are never replaced.
-All six role tags include SHA and RUN. Compose references use immutable index
-digests, preserving exact child/config identities across architectures.
+All six role tags are `qualified-SHA-RUN-ROLE`. Records published before 2.1.0 use
+the `rewrite-` prefix for both releases, the role tags and the sources URL; readers
+accept either prefix but refuse a plan that mixes them. Compose references use
+immutable index digests, preserving exact child/config identities across
+architectures.
 
 The publisher has narrowly scoped registry/release credentials. Native jobs have
 no registry credentials and use a fresh private vfs daemon, then a second empty
@@ -70,8 +73,8 @@ root `package.json` version at the candidate revision decides the outcome: a
 prerelease suffix logs a skip and records `promotion.json` as skipped; a plain
 `X.Y.Z` requires a non-empty `## X.Y.Z` CHANGELOG section (`../release-notes.ts`).
 
-The finalized `rewrite-SHA-RUN` prerelease must exist at the candidate SHA. Its
-four installation assets are downloaded anonymously, matched to GitHub's recorded
+The finalized `qualified-SHA-RUN` prerelease (`rewrite-SHA-RUN` before 2.1.0) must
+exist at the candidate SHA. Its four installation assets are downloaded anonymously, matched to GitHub's recorded
 size/digest, then rebound: the environment to the plan, Compose to the revision,
 `publication.json` to the plan with passed anonymous qualification, and both
 native records to the plan. Registry indexes and existing `X.Y.Z-ROLE` tags are
@@ -87,7 +90,7 @@ Replays are verify-only: an existing `vX.Y.Z` tag must resolve to the candidate
 SHA, an existing release must be a non-prerelease with identical notes, and
 assets and `X.Y.Z-ROLE` tags must match by digest. Floating tags move only while
 the release is still a draft, so replaying an older version never moves them back.
-The rewrite release and tag names stay the immutable qualification record.
+The prerelease and tag names stay the immutable qualification record.
 See [image delivery](https://github.com/beetlestance/beetle-lab/blob/4fabd9fa0db7c9de3fe6be8a749eeace83cfdddc/docs/verification/rewrite-image-delivery.md).
 
 GitHub release APIs require `Workflows: write` when a candidate changes workflows

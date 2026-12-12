@@ -48,10 +48,12 @@ GitHub's administrative capabilities; this is not a two-person guarantee.
 3. Approve the `delivery/publish` job of the `Release` run in `beetle-release` after
    checking its revision is the expected one.
 
-Delivery first publishes the immutable qualification record exactly as before:
-the `rewrite-sources-SHA-RUN` and `rewrite-SHA-RUN` prereleases and the
-`rewrite-SHA-RUN-ROLE` image tags. Its last job, `delivery/promote-version`, needs
-the finalizer and then promotes that record without rebuilding anything:
+Delivery first publishes the immutable qualification record: the
+`qualified-sources-SHA-RUN` and `qualified-SHA-RUN` prereleases and the
+`qualified-SHA-RUN-ROLE` image tags. Records published before 2.1.0 carry the
+`rewrite-` prefix instead; they cannot be renamed, so every reader still accepts
+them. Its last job, `delivery/promote-version`, needs the finalizer and then
+promotes that record without rebuilding anything:
 
 - It reads `package.json` and `CHANGELOG.md` at the exact qualified revision. A
   prerelease version such as `2.1.0-dev` skips promotion with a log line.
@@ -59,7 +61,7 @@ the finalizer and then promotes that record without rebuilding anything:
   prerelease, marked latest). Its body is the CHANGELOG section followed by GitHub's
   generated notes: merged pull requests, new contributors and the full-changelog
   link since the previous release. A replay keeps the stored body. The
-  installation assets are downloaded anonymously from `rewrite-SHA-RUN`, checked
+  installation assets are downloaded anonymously from `qualified-SHA-RUN`, checked
   against GitHub's recorded digests and the qualified plan, then uploaded.
 - It tags each role index by digest as `X.Y.Z-ROLE`, `X.Y-ROLE` and `latest-ROLE`
   in `ghcr.io/beetlestance/beetle-lab` and reads every tag back by digest.

@@ -20,11 +20,14 @@ describe('read-only native qualification input', () => {
   });
   it('accepts the exact completed release, bounded asset and published identities', () => {
     expect(qualificationTag(tag)).toBe(tag);
+    expect(tag.startsWith('qualified-')).toBe(true);
+    const legacy = releaseTag(publicationFixture('rewrite').plan);
+    expect(qualificationTag(legacy)).toBe(legacy);
     expect(publicationAsset(release, tag)).toEqual({bytes: 40, sha256: 'b'.repeat(64)});
     expect(qualificationPlan(publication, tag)).toEqual(plan);
   });
   it('rejects arbitrary, noncanonical and unsafe run tags', () => {
-    for (const value of ['main', tag + '/other', tag.replace('-17', '-017'), tag.replace('-17', '-9999999999999999')]) expect(() => qualificationTag(value)).toThrow();
+    for (const value of ['main', tag + '/other', tag.replace('qualified-', 'other-'), tag.replace('-17', '-017'), tag.replace('-17', '-9999999999999999')]) expect(() => qualificationTag(value)).toThrow();
   });
   it('rejects drafts, mismatched releases and ambiguous or unbounded assets', () => {
     for (const row of [{...release, draft: true}, {...release, tag_name: 'main'}, {...release, assets: []},

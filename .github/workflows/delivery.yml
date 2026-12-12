@@ -1,4 +1,4 @@
-name: Qualified rewrite delivery
+name: Qualified delivery
 
 on:
   workflow_call:
@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     concurrency:
-      group: beetle-qualified-rewrite-publication
+      group: beetle-qualified-publication
       cancel-in-progress: false
     permissions:
       contents: write
@@ -79,20 +79,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >-
           node --import tsx tools/delivery/stage.ts "$DELIVERY_SOURCE_RUN" "$DELIVERY_SOURCE_REVISION"
-          "$RUNNER_TEMP/rewrite-stage"
+          "$RUNNER_TEMP/beetle-stage"
       - name: Collect corresponding sources and notices
         run: >-
-          node --import tsx tools/delivery/sources/collect.ts "$RUNNER_TEMP/rewrite-stage"
-          "$RUNNER_TEMP/rewrite-sources"
+          node --import tsx tools/delivery/sources/collect.ts "$RUNNER_TEMP/beetle-stage"
+          "$RUNNER_TEMP/beetle-sources"
       - name: Freeze the complete local registry plan
         run: >-
-          node --import tsx tools/delivery/registry/plan.ts "$RUNNER_TEMP/rewrite-stage"
-          "$RUNNER_TEMP/rewrite-sources" "$RUNNER_TEMP/rewrite-plan" "$RUNNER_TEMP/beetle-regctl/regctl"
+          node --import tsx tools/delivery/registry/plan.ts "$RUNNER_TEMP/beetle-stage"
+          "$RUNNER_TEMP/beetle-sources" "$RUNNER_TEMP/beetle-plan" "$RUNNER_TEMP/beetle-regctl/regctl"
       - name: Preserve the public-safe plan before registry writes
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rewrite-publication-plan-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
-          path: ${{ runner.temp }}/rewrite-plan/publication-plan.json
+          name: qualified-publication-plan-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
+          path: ${{ runner.temp }}/beetle-plan/publication-plan.json
           if-no-files-found: error
           retention-days: 14
       - name: Publish sources, preserve image digests and verify all indexes
@@ -100,15 +100,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BEETLE_RELEASE_TOKEN: ${{ secrets.release_token }}
         run: >-
-          node --import tsx tools/delivery/registry/publish.ts "$RUNNER_TEMP/rewrite-plan"
-          "$RUNNER_TEMP/rewrite-sources" "$RUNNER_TEMP/rewrite-published" "$RUNNER_TEMP/beetle-regctl/regctl"
+          node --import tsx tools/delivery/registry/publish.ts "$RUNNER_TEMP/beetle-plan"
+          "$RUNNER_TEMP/beetle-sources" "$RUNNER_TEMP/beetle-published" "$RUNNER_TEMP/beetle-regctl/regctl"
       - name: Retain only the closed publication and installer records
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rewrite-published-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
+          name: qualified-published-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
           path: |
-            ${{ runner.temp }}/rewrite-published/publication.json
-            ${{ runner.temp }}/rewrite-published/beetle-lab.env
+            ${{ runner.temp }}/beetle-published/publication.json
+            ${{ runner.temp }}/beetle-published/beetle-lab.env
           if-no-files-found: error
           retention-days: 14
 
@@ -139,10 +139,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: rewrite-published-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
+          name: qualified-published-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
           path: ${{ runner.temp }}/published
       - name: Pull every image anonymously into a fresh private native store
-        run: bash scripts/verify-rewrite-pull.sh "$RUNNER_TEMP/published/publication.json" "$RUNNER_TEMP/anonymous-pull"
+        run: bash scripts/verify-pull.sh "$RUNNER_TEMP/published/publication.json" "$RUNNER_TEMP/anonymous-pull"
       - name: Execute the normal packaged native acceptance with anonymous pulls
         env:
           BEETLE_QUALIFICATION_ARCHITECTURE: ${{ matrix.arch }}
@@ -155,14 +155,14 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rewrite-anonymous-failure-${{ matrix.arch }}-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
+          name: qualified-anonymous-failure-${{ matrix.arch }}-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
           path: ${{ runner.temp }}/anonymous-native/native-failure.json
           if-no-files-found: ignore
           retention-days: 14
       - name: Retain only closed anonymous qualification records
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rewrite-anonymous-${{ matrix.arch }}-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
+          name: qualified-anonymous-${{ matrix.arch }}-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
           path: ${{ runner.temp }}/anonymous-native/qualification.json
           if-no-files-found: error
           retention-days: 14
@@ -190,15 +190,15 @@ jobs:
       - run: bash scripts/install-ci-regctl.sh "$RUNNER_TEMP/beetle-regctl"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: rewrite-published-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
+          name: qualified-published-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
           path: ${{ runner.temp }}/published
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: rewrite-anonymous-amd64-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
+          name: qualified-anonymous-amd64-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
           path: ${{ runner.temp }}/anonymous-amd64
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: rewrite-anonymous-arm64-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
+          name: qualified-anonymous-arm64-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
           path: ${{ runner.temp }}/anonymous-arm64
       - name: Publish installer only after both native architectures qualify
         env:
@@ -207,12 +207,12 @@ jobs:
         run: >-
           node --import tsx tools/delivery/registry/complete.ts "$RUNNER_TEMP/published/publication.json"
           "$RUNNER_TEMP/published/beetle-lab.env" "$RUNNER_TEMP/anonymous-amd64/qualification.json"
-          "$RUNNER_TEMP/anonymous-arm64/qualification.json" "$RUNNER_TEMP/rewrite-complete"
+          "$RUNNER_TEMP/anonymous-arm64/qualification.json" "$RUNNER_TEMP/beetle-complete"
           "$RUNNER_TEMP/beetle-regctl/regctl"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rewrite-delivery-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
-          path: ${{ runner.temp }}/rewrite-complete/delivery.json
+          name: qualified-delivery-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
+          path: ${{ runner.temp }}/beetle-complete/delivery.json
           if-no-files-found: error
           retention-days: 14
 
@@ -223,7 +223,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     concurrency:
-      group: beetle-qualified-rewrite-publication
+      group: beetle-qualified-publication
       cancel-in-progress: false
     permissions:
       contents: write
@@ -243,7 +243,7 @@ jobs:
         run: bash scripts/install-ci-regctl.sh "$RUNNER_TEMP/beetle-regctl"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: rewrite-published-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
+          name: qualified-published-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
           path: ${{ runner.temp }}/published
       - name: Promote a plain X.Y.Z package version to vX.Y.Z and version image tags
         env:
@@ -251,10 +251,10 @@ jobs:
           BEETLE_RELEASE_TOKEN: ${{ secrets.release_token }}
         run: >-
           node --import tsx tools/delivery/registry/promote.ts "$RUNNER_TEMP/published/publication.json"
-          "$RUNNER_TEMP/rewrite-promotion" "$RUNNER_TEMP/beetle-regctl/regctl"
+          "$RUNNER_TEMP/beetle-promotion" "$RUNNER_TEMP/beetle-regctl/regctl"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rewrite-promotion-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
-          path: ${{ runner.temp }}/rewrite-promotion/promotion.json
+          name: qualified-promotion-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
+          path: ${{ runner.temp }}/beetle-promotion/promotion.json
           if-no-files-found: error
           retention-days: 14

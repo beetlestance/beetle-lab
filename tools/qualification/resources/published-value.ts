@@ -2,7 +2,9 @@ import { candidateRoles } from '../../delivery/identity.js';
 import { object } from '../../delivery/registry/descriptors.js';
 import { capturePublishedPlan, releaseTag } from '../../delivery/registry/value.js';
 export function qualificationTag(value: string): string {
-  if (!/^rewrite-[a-f0-9]{40}-[1-9][0-9]{0,15}$/.test(value)) throw Error('Canonical public rewrite tag required');
+  // `rewrite-` names releases published before 2.1.0.
+  if (!/^(qualified|rewrite)-[a-f0-9]{40}-[1-9][0-9]{0,15}$/.test(value))
+    throw Error('Canonical public release tag required');
   const run = Number(value.split('-')[2]);
   if (!Number.isSafeInteger(run)) throw Error('Release run bound');
   return value;

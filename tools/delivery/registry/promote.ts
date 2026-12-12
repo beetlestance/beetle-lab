@@ -18,7 +18,7 @@ import { preflightPromotion, promoteRegistry, promotionTags, verifyPublishedRegi
 import { GithubDelivery, GithubDeliveryError } from './github-api.js';
 import type { GithubApi } from './github-api.js';
 import { ensureAsset, ensureRelease, publishRelease, readPublishedCandidate, verifyLatestRelease } from './releases.js';
-/** The installation assets of the qualified `rewrite-SHA-RUN` release, copied byte for byte. */
+/** The installation assets of the `qualified-SHA-RUN` release (`rewrite-SHA-RUN` before 2.1.0), copied byte for byte. */
 const installationAssets = [
   'beetle-lab.env',
   ...releaseComposeFiles,

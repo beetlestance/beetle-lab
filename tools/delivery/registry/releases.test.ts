@@ -2,7 +2,7 @@ import {expect, it} from 'vitest';
 import {ensureRelease, ensureAsset, publishRelease, readPublishedCandidate, verifyLatestRelease} from './releases.js';
 import {parseGithubReply, releaseEnvironment} from './github-api.js';
 import type {GithubApi, GithubReply} from './github-api.js';
-const revision = 'a'.repeat(40); const tag = `rewrite-sources-${revision}-17`; const hash = 'b'.repeat(64);
+const revision = 'a'.repeat(40); const tag = `qualified-sources-${revision}-17`; const hash = 'b'.repeat(64);
 it('isolates an optional release credential to the GitHub subprocess environment', () => {
   const original = {GH_TOKEN: 'synthetic-registry', BEETLE_RELEASE_TOKEN: 'synthetic-release', PATH: '/synthetic'};
   expect(releaseEnvironment(original)).toEqual({GH_TOKEN: 'synthetic-release', PATH: '/synthetic'});
