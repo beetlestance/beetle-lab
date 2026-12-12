@@ -53,6 +53,7 @@ missing the state or renders it wrongly (note says what; this is a finding, not 
 - [x] overview — Overview — workspace dashboard, populated (one run active) — D P T U
 - [x] overview-idle — — — workspace dashboard, nothing running — D
 - [x] overview-empty — Overview / Empty — new workspace, no suites or runs — D P
+- [x] overview-storage-stalled — — — status names a storage stall → "Storage is stalled" banner over the empty workspace — D P
 - [x] overview-loading — Overview / Loading — overview read pending — D
 - [x] overview-error — — — overview read fails — D
 - [x] overview-search — Overview / Search — search typed in overview — D

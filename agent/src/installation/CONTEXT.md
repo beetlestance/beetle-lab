@@ -9,7 +9,7 @@ One installation controller owns each journal and at most 64 generation entries;
 drive lane. Original preparation result/quiescence, cancellation and controller
 close promises stay owned until settled. Failed cleanup retains ownership/charge.
 
-Enqueue accepts only durable queued/replayed intents. Drives admit atomically,
+Enqueue accepts only durable queued/replayed intents; during a storage stall a new original defers (`storage_stalled`, 429) before preflight. Drives admit atomically,
 prepare fresh local setup once, or reconstruct exact claimed plans for tick.
 Tokenless abandoned setup is aborted without restaging. Released controllers close
 before owner eviction. Cancel persists clocked intent before signalling runtime.
