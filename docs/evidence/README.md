@@ -27,6 +27,8 @@ current status; use the [backlog](../plans/backlog.md) for open work and support
 | [Hosted release acceptance at 9fdb0336](release-acceptance-9fdb0336.md) | All hosted source profiles passed, repeated-memory included (8 MiB growth limit) |
 | [Published release 2.0.1](release-2.0.1.md) | Source and published-release profiles passed; images and `v2.0.1` published |
 | [Data move at 8874589a](move-data-8874589a.md) | `setup move-data`, upgrade and deletion on a local test installation |
+| [Slow storage at acfd88df](slow-storage-acfd88df.md) | Injected fsync latency and a throttled Docker Desktop disk against the Journal and metadata workers; the [harness](slow-storage-acfd88df/README.md) and raw results |
+| [Slow-storage behaviour at acfd88df](slow-storage-behaviour-acfd88df.md) | Methods, and each storage owner's behaviour and visibility before decisions 041 and 042 |
 
 ## Selected hosted records
 

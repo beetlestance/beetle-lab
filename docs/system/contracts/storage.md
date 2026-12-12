@@ -86,7 +86,7 @@ Missing data stays unknown, never zero.
   `capabilities_unavailable` with that reason, then `capabilities_restored`; every survived
   wall-clock rollback logs `clock_rollback` (`bootstrap/capability-health.ts`).
 - File I/O outside the databases reports a stall through health and never exits for it
-  (slow-storage decision 6). Each native file operation is timed from issue to return against
+  ([decision 042](../../decisions/042-slow-and-stalling-storage.md)). Each native file operation is timed from issue to return against
   its owner's no-progress bound: output publication 300 s, deletion 30 s, history indexing 45 s,
   upload staging 30 s (`custody/stalls.ts`); agent staging 30 s and collection reads their own
   deadline (`storage-stall/`). Past it, `/healthz` returns 503 with `stall: storage_stalled` and

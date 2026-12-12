@@ -13,7 +13,7 @@ export class HistoryTurnRetired extends Error {
     super('History indexing turn retired');
   }
 }
-/** A turn's bound, measured since its last progress (slow-storage decision 6). */
+/** A turn's bound, measured since its last progress (decision 042). */
 export const HISTORY_STALL_MS = 45000;
 export class HistoryTurn {
   readonly controller = new AbortController();

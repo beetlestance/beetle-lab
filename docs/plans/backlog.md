@@ -8,9 +8,10 @@ Status: active. Open product and release work only. Current behaviour is describ
 
 | Area | Gap |
 | --- | --- |
-| Release acceptance | Source profiles other than short-control, and cold recovery, run on amd64 only; arm64 has no conformance, long-stream, repeated-memory, telemetry, storage-stall or cold-recovery profile. |
+| Release acceptance | Source profiles other than short-control, and cold recovery, run on amd64 only; arm64 has no conformance, long-stream, repeated-memory, telemetry, storage-stall, storage-delay or cold-recovery profile. |
 | Stopped runs | Not run on a packaged build with real k6 stops and restarts: corrupt or missing tails, mismatched scope, a stop during a checkpoint write, restart before the receipt and deletion during a read (source tests only, `*stopped*faults*`). Not measured: per-run disk and CPU cost (code bounds: 2 MiB of history per attempt, 256 MiB archive re-hashed per read, 30 s read deadline). |
-| In-place upgrade | Health check, automatic rollback, release identity and the remaining screens: [plan](active/in-place-upgrade.md). |
+| Slow storage | Stalls: only the backend's volume has a device-mapper suspend profile (`storage-stall-amd64`); the agent's volume is slowed by `storage-delay-amd64` but never stalled. The stall monitor does not time `handle.stat()` on an already open file. A stall turns `/healthz` 503 (`stall: storage_stalled`) but leaves `/health/ready` unchanged. Not in CI: the injected-latency startup experiments (fresh and upgrade starts at 200 ms and 1 s per fsync, run locally for #50 with the [harness](../evidence/slow-storage-acfd88df/README.md)); CI covers progress renewal and kills mid-migration only. |
+| Storage delay profile | `storage-delay-amd64` has not run end to end yet; its first run is the next release. It delays each I/O by 10 ms because the upgrade starts from the latest published release, 2.1.0, whose startup still has a fixed 5 s limit; once the latest release has progress-based startup ([decision 041](../decisions/041-startup-progress.md)), raise it to 15 ms (`BEETLE_STORAGE_DELAY_MS` in `qualify-delay.yml`). |
 
 Each new migration needs its own upgrade test; that is a rule in
 [verification](../engineering/verification.md), not a gap.

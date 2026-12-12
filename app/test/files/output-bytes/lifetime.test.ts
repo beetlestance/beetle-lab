@@ -61,7 +61,7 @@ it.each(['expired', 'backwards', 'invalid'] as const)('retains an issued write a
   } }, () => now);
   const ctx = { deadline: 200, freeSpaceReserveBytes: 0 }; let value = record(); value = advance(value, await finish(files.store.prepare(value, ctx))); enabled = true;
   const job = files.store.append({ record: value, offset: 0, bytes: Buffer.from('abc') }, ctx);
-  // A held write that returns late is progress (slow-storage decision 6): the window renews from its return.
+  // A held write that returns late is progress (decision 042): the window renews from its return.
   const rejection = kind === 'expired' ? expect(job.result).resolves.toMatchObject({ offset: 3 }) : expect(job.result).rejects.toMatchObject({ code: 'deadline' });
   await entered.promise;
   now = kind === 'expired' ? 201 : kind === 'backwards' ? 99 : NaN; expect(await pending(job.settled)).toBe(true);
