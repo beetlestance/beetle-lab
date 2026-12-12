@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { apiOperations } from '@beetle/contracts/api';
 import { ApiFault } from '../adapters/inbound/http/api-errors.js';
+import { apiRoutePath } from '../adapters/inbound/http/api-route.js';
 import { METADATA_SCHEMA_VERSION } from '../adapters/outbound/sqlite/schema.js';
 // The bundler inlines this field at build time, so the image reports the version it was built from.
 import { version as bundledVersion } from '../../package.json';
@@ -47,10 +48,11 @@ const permitted = new Set([
   'cancelUpgradeDrain',
   'activateUpgrade',
 ]);
+/** Keyed as Fastify registers the route (`:param`), because the hook matches `routeOptions.url`. */
 export const upgradeFenceExchanges: ReadonlySet<string> = new Set(
   apiOperations
     .filter((operation) => permitted.has(operation.name))
-    .map((operation) => `${operation.method} ${operation.path}`),
+    .map((operation) => `${operation.method} ${apiRoutePath(operation.path)}`),
 );
 /** `closed` is read per request: an app drain or activation changes it while serving. */
 export function protectUpgrade(server: FastifyInstance, closed: () => boolean = () => true): void {

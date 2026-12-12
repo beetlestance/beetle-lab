@@ -1,11 +1,12 @@
 import Fastify from 'fastify';
 import { expect, it } from 'vitest';
 import { apiOperations } from '@beetle/contracts/api';
+import { apiRoutePath } from '../../src/adapters/inbound/http/api-route.js';
 import { installedRelease, protectUpgrade, releaseName, upgradeFacts, upgradeFenced, upgradeFenceExchanges } from '../../src/bootstrap/upgrade-fence.js';
 
 const operation = (name: string) => apiOperations.find((item) => item.name === name)!;
 function concrete(path: string): string {
-  return path.replace(/:[A-Za-z]+/g, '00000000-0000-4000-8000-000000000001');
+  return path.replace(/\{[A-Za-z]+\}/g, '00000000-0000-4000-8000-000000000001');
 }
 
 it('reads the fence only from a valid selector field', () => {
@@ -27,7 +28,7 @@ it('refuses new work with a retryable 503 while reads, cancellation and previews
   const names = ['createRun', 'cancelRun', 'listRuns', 'previewRunDeletion', 'pairBrowserSession'];
   for (const name of names) {
     const { method, path } = operation(name);
-    server.route({ method, url: path, handler: async () => ({ ok: true }) });
+    server.route({ method, url: apiRoutePath(path), handler: async () => ({ ok: true }) });
   }
   await server.ready();
   try {
@@ -64,7 +65,8 @@ it('falls back to the bundled package version unless BEETLE_RELEASE names a vali
 });
 
 it('permits only named exchanges that exist in the contract', () => {
-  const key = (name: string) => `${operation(name).method} ${operation(name).path}`;
+  // Keyed as Fastify registers them, so parameterised exceptions such as cancelRun match.
+  const key = (name: string) => `${operation(name).method} ${apiRoutePath(operation(name).path)}`;
   expect(upgradeFenceExchanges.size).toBe(13);
   expect(upgradeFenceExchanges.has(key('cancelUpgradeDrain'))).toBe(true);
   expect(upgradeFenceExchanges.has(key('cancelRun'))).toBe(true);

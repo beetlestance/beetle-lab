@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { apiOperations } from '@beetle/contracts/api';
+import { apiRoutePath } from '../../src/adapters/inbound/http/api-route.js';
 import { guardUpgrade, UpgradeGate } from '../../src/bootstrap/upgrade-gate.js';
 import { parseUpgradeControl, readUpgradeControl, UPGRADE_CONTROL_FILE } from '../../src/bootstrap/upgrade-control.js';
 
@@ -94,8 +95,8 @@ it('refuses new work while draining and accepts it again after cancel, per reque
   });
   const gate = await guardUpgrade(server, { upgradeControl: directory });
   const create = apiOperations.find((item) => item.name === 'createRun')!;
-  const url = create.path.replace(/:[A-Za-z]+/g, fence);
-  server.route({ method: create.method, url: create.path, handler: async () => ({ ok: true }) });
+  const url = create.path.replace(/\{[A-Za-z]+\}/g, fence);
+  server.route({ method: create.method, url: apiRoutePath(create.path), handler: async () => ({ ok: true }) });
   await server.ready();
   try {
     expect((await server.inject({ method: create.method, url, payload: {} })).statusCode).toBe(200);
