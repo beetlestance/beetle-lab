@@ -80,7 +80,7 @@ installation ID, `created`/`unchanged` and paths; never a credential.
 ## Compose first boot
 
 `tools/install/compose/` is the setup entrypoint for `docker compose up`; the home (default path `$PWD/.beetle`)
-is the volume root, installation in `data`. Pre-volume host data refuses `move_required` until `setup move-data`; a settled move is projected to `data/backend/move.json` ([decision 038](../../decisions/038-moved-output-removal.md)). Ordinary setup and `setup check-storage` time 30 `synchronous=FULL` commits in a temporary directory under `maintenance/` (an untouched volume: its root) and only warn, `storage_slow`, above a 100 ms p99; they never refuse.
+is the volume root, installation in `data`. Pre-volume host data refuses `move_required` until `setup move-data`; a settled move is projected to `data/backend/move.json` ([decision 038](../../decisions/038-moved-output-removal.md)). Ordinary setup and `setup check-storage` time 30 `synchronous=FULL` commits in a temporary directory under `maintenance/` (an untouched volume: its root) and only warn, `storage_slow`, above a 100 ms p99; they never refuse. The local launcher's `up` and `check-storage` run it under the deployment's `data/`; local setup removes a `.storage-probe-XXXXXX` directory left there, if it holds only probe files, before its exact-name checks.
 
 - A fresh root and every skeleton directory must be Docker-created `root:root` 0755; foreign
   ownership refuses before any mutation. Only proven empty skeleton directories are touched
@@ -212,8 +212,8 @@ request alias never becomes an environment variable name or file path
 
 | Code | Reviewed |
 | --- | --- |
-| `tools/install/src/` | `6ef083f9a472` |
-| `tools/install/compose/` | `bef5d3152b9e` |
+| `tools/install/src/` | `c27102ff7fba` |
+| `tools/install/compose/` | `02f9ece8b45e` |
 | `tools/install/starter/policy.ts` | `87d9acf47bff` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |
 | `agent/src/installation-state/` | `0beedc07f9a0` |
