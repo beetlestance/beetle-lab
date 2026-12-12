@@ -7,7 +7,9 @@ import { queryKeys } from '../../app/queries.js';
 import { Banner } from '../../components/Banner.js';
 import { Button } from '../../components/Button.js';
 import { Dialog } from '../../components/Dialog.js';
-import { command, drainedCommands, unfinishedText } from './model.js';
+import { BlockerList } from './blocked.js';
+import { blockedTitle, upgradeBlockers } from './blockers.js';
+import { command, drainedCommands } from './model.js';
 
 type Action = 'start' | 'cancel' | 'activate';
 const scope = { kind: 'installation' } as const;
@@ -69,43 +71,54 @@ function Confirm(props: { title: string; confirm: string; close: () => void; act
   );
 }
 
-function OpenControls({ start, busy }: { start: () => void; busy: boolean }) {
+function OpenControls({ status, start, busy }: { status: UpgradeStatus; start: () => void; busy: boolean }) {
   const [asking, setAsking] = useState(false);
+  const blockers = upgradeBlockers(status);
+  const title = blockedTitle(blockers);
   return (
-    <div className="upgrade-phase">
-      <p>No upgrade is in progress.</p>
-      <Button size="sm" variant="primary" disabled={busy} onClick={() => setAsking(true)}>
-        Prepare upgrade…
-      </Button>
-      {asking && (
-        <Confirm title="Prepare upgrade" confirm="Start draining" close={() => setAsking(false)} act={start}>
-          <p>
-            New runs, exports, uploads and changes pause until the upgrade finishes or you cancel it. Work already
-            running keeps going; nothing is cancelled for you.
-          </p>
-          <p>When every count reaches zero, this page shows the commands to run on the host.</p>
-        </Confirm>
+    <>
+      <div className="upgrade-phase">
+        <p>No upgrade is in progress.</p>
+        <Button size="sm" variant="primary" disabled={busy} onClick={() => setAsking(true)}>
+          Prepare upgrade…
+        </Button>
+        {asking && (
+          <Confirm title="Prepare upgrade" confirm="Start draining" close={() => setAsking(false)} act={start}>
+            <p>
+              New runs, exports, uploads and changes pause until the upgrade finishes or you cancel it. Work already
+              running keeps going; nothing is cancelled for you.
+            </p>
+            <p>When every count reaches zero, this page shows the commands to run on the host.</p>
+          </Confirm>
+        )}
+      </div>
+      {title && (
+        <Banner tone="warning" live={false} title={title}>
+          <BlockerList blockers={blockers} />
+        </Banner>
       )}
-    </div>
+    </>
   );
 }
 
+/** Draining: what the drain still waits for and what blocks the host step; once clear, the host commands. */
 function Draining({ status, cancel, busy }: { status: UpgradeStatus; cancel: () => void; busy: boolean }) {
-  const unfinished = unfinishedText(status.unfinished);
+  const blockers = upgradeBlockers(status);
+  const ready = !blockers.some((blocker) => blocker.kind !== 'check');
   return (
     <Banner
       tone="warning"
       live={false}
-      title={unfinished ? 'Draining for upgrade' : 'Ready to upgrade'}
+      title={ready ? 'Ready to upgrade' : blockedTitle(blockers)}
       actions={
         <Button size="sm" disabled={busy} onClick={cancel}>
           Cancel upgrade
         </Button>
       }
     >
-      {unfinished ? (
-        <p>New work is paused. Waiting for {unfinished.replace(/ still finishing$/, '')} to finish.</p>
-      ) : (
+      {!ready && <p>New work is paused. The upgrade goes on once each of these is resolved:</p>}
+      <BlockerList blockers={blockers} />
+      {ready && (
         <>
           <p>Nothing is running. From the installation directory on the host, run:</p>
           <ol className="upgrade-drained" aria-label="Drained commands">
@@ -157,7 +170,7 @@ export function UpgradeControls({ status, refresh }: { status: UpgradeStatus; re
   const { busy, failure, run } = useUpgradeAction(status);
   const working = busy !== null;
   const panel = {
-    open: <OpenControls start={() => void run('start')} busy={working} />,
+    open: <OpenControls status={status} start={() => void run('start')} busy={working} />,
     draining: <Draining status={status} cancel={() => void run('cancel')} busy={working} />,
     fenced: <Fenced activate={() => void run('activate')} busy={working} refresh={refresh} />,
     activated: (

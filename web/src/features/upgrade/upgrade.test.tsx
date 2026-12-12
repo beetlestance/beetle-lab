@@ -84,9 +84,10 @@ function upgradeServer(initial: UpgradeStatus) {
     if (request.path === '/api/v2/settings') return json(settings());
     if (request.path === '/api/v2/installation/upgrade') return json(current);
     if (request.path === '/api/v2/installation/upgrade/drain') {
-      current = request.method === 'POST'
-        ? { ...current, phase: 'draining', operationId: '00000000-0000-4000-8000-0000000000d1' }
-        : { ...current, phase: 'open', operationId: null };
+      current =
+        request.method === 'POST'
+          ? { ...current, phase: 'draining', operationId: '00000000-0000-4000-8000-0000000000d1' }
+          : { ...current, phase: 'open', operationId: null };
       return json(current);
     }
     if (request.path === '/api/v2/installation/upgrade/activation') {
@@ -106,7 +107,8 @@ it('starts a drain after confirmation, shows the counts, and cancels it', async 
   expect(dialog).toHaveTextContent('nothing is cancelled for you');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Start draining' }));
   expect(await screen.findByText('Draining for upgrade')).toBeVisible();
-  expect(screen.getByText(/Waiting for 1 run and 2 removals to finish/)).toBeVisible();
+  expect(screen.getByText('1 run not finished')).toBeVisible();
+  expect(screen.getByText('2 removals still freeing files')).toBeVisible();
   const drain = api.records.find((record) => record.path === '/api/v2/installation/upgrade/drain');
   expect(drain).toMatchObject({ method: 'POST', body: { scope: { kind: 'installation' } } });
   fireEvent.click(screen.getByRole('button', { name: 'Cancel upgrade' }));
@@ -116,7 +118,11 @@ it('starts a drain after confirmation, shows the counts, and cancels it', async 
 
 it('shows the host commands once drained', async () => {
   const api = upgradeServer(
-    status({ phase: 'draining', operationId: '00000000-0000-4000-8000-0000000000d1', unfinished: { runs: 0, exports: 0, uploads: 0, removals: 0 } }),
+    status({
+      phase: 'draining',
+      operationId: '00000000-0000-4000-8000-0000000000d1',
+      unfinished: { runs: 0, exports: 0, uploads: 0, removals: 0 },
+    }),
   );
   mount(api.client, routes.upgradeSettings);
   expect(await screen.findByText('Ready to upgrade')).toBeVisible();
@@ -134,7 +140,10 @@ it('activates the fenced operation from the browser after confirmation', async (
   fireEvent.click(within(dialog).getByRole('button', { name: 'Activate' }));
   expect(await screen.findByText('Activated')).toBeVisible();
   const activation = api.records.find((record) => record.path === '/api/v2/installation/upgrade/activation');
-  expect(activation?.body).toEqual({ scope: { kind: 'installation' }, operationId: '00000000-0000-4000-8000-0000000000a1' });
+  expect(activation?.body).toEqual({
+    scope: { kind: 'installation' },
+    operationId: '00000000-0000-4000-8000-0000000000a1',
+  });
 });
 
 it('describes drained work and never claims the backup fits when free space is unknown', () => {

@@ -40,13 +40,11 @@ Still open, in the same release (2.1.0):
 
 ## Interface states not built
 
-The browser treats a stopped backend as expected during an announced upgrade and never
-concludes success while disconnected; only a receipt read from a serving backend does.
+Built: Blocked and Upgrading ([web UI](../../system/contracts/web-ui.md)). The
+remaining three need status fields the backend does not report yet.
 
 | State | Shows |
 | --- | --- |
-| Blocked | Unknown states, abandoned uploads or not enough space, each named with a link |
-| Upgrading | "Beetle is offline for the upgrade"; polls with backoff; after 10 minutes "Still offline", naming `setup upgrade status`; never a success claim |
 | Awaiting activation | From → to, backup path and health result beside Activate and the rollback command |
 | Rolled back | Previous release restored from the backup, cause, fence lifted |
 | Recovery required | Host tool: failed step, backup path, fix-forward instructions; browser only "Still offline" |
