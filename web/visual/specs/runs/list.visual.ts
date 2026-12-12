@@ -48,11 +48,8 @@ test('runs-connection-lost keeps cached rows and disables actions until recovery
   await expect(cached).toBeDisabled();
   await expect(page.getByRole('radio', { name: /^Passed/ })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Pinned run b089/ })).toBeDisabled();
-  // The disabled Refresh drops focus, so where focus and scroll land is not fixed; reset both.
-  await page.evaluate(() => {
-    (document.activeElement as HTMLElement | null)?.blur();
-    window.scrollTo(0, 0);
-  });
+  // The disabled Refresh drops focus, so where focus lands is not fixed; `capture` resets scroll.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await capture(page, 'runs-connection-lost-desktop');
   connection.down = false;
   await page.getByRole('button', { name: 'Try now' }).click();

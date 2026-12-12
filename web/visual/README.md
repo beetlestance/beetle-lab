@@ -57,8 +57,12 @@ own after it is drawn:
 - A full-page capture briefly emulates another viewport, so the page sees a resize and a
   media change. Screens that re-compose on one (the run result page) use
   `test.use({ fullPage: 'grow' })`: the viewport grows to the page height and is captured.
+- `capture` scrolls the document to the top before a full-page screenshot. Chromium's
+  full-page capture resizes the viewport, and on a loaded machine a scrolled page came back
+  at another offset mid-capture, moving fixed and sticky elements (the skip link, the save
+  panel). Viewport-only captures keep the scroll position the test set.
 - Wait for the exact text of the state under test, not a pattern an earlier state also
-  matches, and capture full pages with sticky panels from a fixed scroll position.
+  matches.
 - `VISUAL_THROTTLE=4` slows the page CPU to shake out new races before they reach CI.
 
 Never add retries, raise `maxDiffPixels` or mask a region to hide motion.
