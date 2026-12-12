@@ -1,5 +1,5 @@
 // fsync latency injector for Linux (LD_PRELOAD). Test harness only: the Linux twin of the
-// macOS injector in docs/plans/active/slow-storage-harness/slowfs.c.
+// macOS injector in docs/evidence/slow-storage-acfd88df/slowfs.c.
 // SLOWFS_MS: delay per fsync/fdatasync call. SLOWFS_MATCH: only delay fds whose path contains
 // this. SLOWFS_STALL_FILE: while this file exists, sync calls block (simulated stall).
 // SLOWFS_LOG: append "<epoch_ms> <op> <wait_ms> <path>" per delayed call.

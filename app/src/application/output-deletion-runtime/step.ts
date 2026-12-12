@@ -30,7 +30,7 @@ export async function deletionStep(
   }
   check(context);
 }
-/** A turn's bound measured since its last progress, not from its start (slow-storage decision 6). */
+/** A turn's bound measured since its last progress, not from its start (decision 042). */
 export interface DeletionContext {
   readonly signal: AbortSignal;
   readonly freeSpaceReserveBytes: number;

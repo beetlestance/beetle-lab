@@ -9,7 +9,7 @@ import { Docker } from '../../docker.js';
 import { delayTable, fsyncSummary, profileVerdict, startedProject } from './delay-values.js';
 
 /**
- * Native slow-but-progressing storage (slow-storage plan, decision 7). The qualification home,
+ * Native slow-but-progressing storage (decision 042). The qualification home,
  * and so the one installation data volume that the backend and the agent share (decision 037),
  * is ext4 on a task-owned device-mapper `delay` device: every read and write waits DELAY_MS.
  * On it, the unchanged Compose profiles must pass: a fresh install with a run, an export and
@@ -23,10 +23,13 @@ assert(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/.test(context));
 const evidence: string = output;
 const previousCompose = process.env.BEETLE_UPGRADE_FROM_COMPOSE ?? '';
 assert(isAbsolute(previousCompose), 'BEETLE_UPGRADE_FROM_COMPOSE must be an absolute path');
-// On ubuntu-24.04 ext4, 15 ms per I/O measured a 62 ms fsync p50 (four serial I/Os), near the
-// 86 ms at which a fresh metadata start passes its fixed 5 s startup limit. 5 ms (about 20 ms
-// per fsync) is slow but progressing until startup becomes progress-based (plan decision 1).
-const delayMs = Number(process.env.BEETLE_STORAGE_DELAY_MS ?? '5');
+// On ubuntu-24.04 ext4, 15 ms per I/O measured a 62 ms fsync p50 (about four serial I/Os). The
+// candidate's startup counts no-progress time (decision 041), but upgrade.ts first installs the
+// latest published release, and 2.1.0 still fails a start that takes 5 s in total: about 86 ms
+// per fsync for its 58-fsync fresh metadata database, before worker boot. 10 ms (about 41 ms
+// per fsync, about 2.4 s of those fsyncs) is twice the old default and keeps half that budget
+// free. Raise it to 15 ms once the latest release starts progress-based (backlog).
+const delayMs = Number(process.env.BEETLE_STORAGE_DELAY_MS ?? '10');
 assert(Number.isSafeInteger(delayMs) && delayMs >= 1 && delayMs <= 100);
 assert(/^v24\./.test(process.version) && process.platform === 'linux' && process.getuid?.() === 0);
 

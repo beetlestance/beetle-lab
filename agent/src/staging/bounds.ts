@@ -86,7 +86,7 @@ export class Boundary {
       this.signal.removeEventListener('abort', abort);
     }
   }
-  /** One native file operation, timed for storage health until it settles (slow-storage decision 6). */
+  /** One native file operation, timed for storage health until it settles (decision 042). */
   io<T>(issue: () => Promise<T>): Promise<T> {
     return this.wait(() => storageStalls.watch('staging', this.windowMs, issue));
   }

@@ -9,7 +9,7 @@ interface Issued {
   reported: boolean;
 }
 /**
- * Issued native file operations outside the metadata database (slow-storage decision 6).
+ * Issued native file operations outside the metadata database (decision 042).
  * An operation still unanswered after its owner's no-progress bound is a stall: `/healthz`
  * reports it until the operation returns. Nothing is cancelled, retried or exited here;
  * the issuing job keeps the original and its outcome, as before.

@@ -1,6 +1,6 @@
 # Storage stall monitor
 
-Public entrypoint: `index.ts`, the process `storageStalls` monitor (slow-storage decision 6).
+Public entrypoint: `index.ts`, the process `storageStalls` monitor (decision 042).
 Staging (`Boundary.io`) and collection reads (`io` of control and output collection) register
 each issued native file operation with their own no-progress bound. One still unanswered past
 it is a stall: `/healthz` (`transport/storage-health.ts`) answers 503 with
