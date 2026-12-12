@@ -58,6 +58,19 @@ function readOnly<T>(path: string, read: (db: DatabaseSync) => T): T {
     db.close();
   }
 }
+/**
+ * The recovery control's schema, read before its lease: a store of another schema cannot be
+ * leased, so a predecessor mismatch must be named first. A store held by a serving owner
+ * reads as undefined and the lease then reports `conflict`.
+ */
+export function recoveryControlSchema(c: Captured): number | undefined {
+  const path = join(paths(c.request.root).backendData, 'recovery-control.sqlite');
+  try {
+    return readOnly(path, (db) => Number(db.prepare('PRAGMA user_version').get()?.user_version));
+  } catch {
+    return undefined;
+  }
+}
 export interface ColdSchemas {
   readonly metadataSchema: number;
   readonly journalSchema: number;

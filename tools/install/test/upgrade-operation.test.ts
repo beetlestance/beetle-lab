@@ -1,14 +1,8 @@
-import { beforeAll, afterAll, afterEach, expect, it, vi } from 'vitest';
-import { build } from 'tsup';
-import { mkdtemp, rm, readFile, writeFile, readdir, realpath } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { expect, it, vi } from 'vitest';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { performance } from 'node:perf_hooks';
 import { DatabaseSync } from 'node:sqlite';
-import { fixture, agentId, engineId } from './fixtures.js';
 import { provisionFreshInstallation, inspectReadyConfiguration } from '../index.js';
-import { ProvisionError, UpgradeBlockedError } from '../types.js';
 import { changeInstalledCapacity } from '../capacity/index.js';
 import { upgradeInstallation } from '../upgrade/index.js';
 import { settleFencedStart } from '../compose/fenced-start.js';
@@ -19,153 +13,8 @@ import { upgradeNative } from '../upgrade/files.js';
 import { configurationStatePath } from '../src/configuration.js';
 import { releaseBlockers, releaseIdentity } from '../src/release.js';
 import { native } from '../src/files.js';
-import { openMetadata } from '../../../app/src/adapters/outbound/sqlite/index.js';
-import { loadAgentConfiguration } from '../../../agent/src/bootstrap/index.js';
 import { openBackendRecovery } from '../../../app/src/bootstrap/recovery-control/index.js';
-import type { DockerRequest, DockerReply } from '../../../agent/src/backends/docker/index.js';
-
-const f = fixture();
-let worker: URL;
-let bundle: string;
-const scratch: string[] = [];
-beforeAll(async () => {
-  bundle = await mkdtemp(join(tmpdir(), 'beetle-upgrade-worker-'));
-  await build({
-    entry: ['app/src/adapters/outbound/sqlite/worker.ts'],
-    outDir: bundle,
-    format: ['esm'],
-    platform: 'node',
-    target: 'node24',
-    bundle: true,
-    noExternal: [/.*/],
-    shims: true,
-    removeNodeProtocol: false,
-    splitting: false,
-    silent: true,
-  });
-  worker = pathToFileURL(join(bundle, 'worker.js'));
-}, 20000);
-afterAll(async () => {
-  if (bundle) await rm(bundle, { recursive: true, force: true });
-});
-afterEach(async () => {
-  vi.restoreAllMocks();
-  await Promise.all(scratch.splice(0).map((path) => rm(path, { recursive: true, force: true })));
-});
-const nextEngine = 'sha256:' + 'e'.repeat(64);
-const nextAgent = 'sha256:' + 'd'.repeat(64);
-async function setup() {
-  const e = await f.setup();
-  const installed = await provisionFreshInstallation(e.request, e.context);
-  const record = JSON.parse(await readFile(installed.paths.installation, 'utf8'));
-  const metadataPath = join(installed.paths.backendData, 'metadata.sqlite');
-  const metadata = await openMetadata({ path: metadataPath, workerUrl: worker, installation: record, runtime: null });
-  await metadata.close();
-  await writeFile(join(installed.paths.backendData, 'history-canary'), 'keep', { mode: 0o600 });
-  const outside = await realpath(await mkdtemp(join(tmpdir(), 'beetle-upgrade-home-')));
-  scratch.push(outside);
-  const extra = join(outside, 'bootstrap.sqlite');
-  await writeFile(extra, 'bootstrap-canary', { mode: 0o600 });
-  let agentPin = agentId;
-  let enginePin = engineId;
-  let engines: unknown[] = [];
-  let agentState = 'exited';
-  const docker = {
-    async request(input: DockerRequest): Promise<DockerReply> {
-      if (input.path === `/v1.47/containers/${e.request.agentContainer}/json`)
-        return { ok: true, status: 200, body: { Id: 'a'.repeat(64), State: { Status: agentState } } };
-      if (input.path.startsWith('/v1.47/containers/json?')) return { ok: true, status: 200, body: engines };
-      const reply = await e.context.docker.request(input);
-      if (input.path.startsWith('/v1.47/images/') && reply.ok)
-        return {
-          ...reply,
-          body: { ...(reply.body as Record<string, unknown>), Id: input.path.includes('agent') ? agentPin : enginePin },
-        };
-      return reply;
-    },
-  };
-  const context = () => ({ ...e.context, docker, backendWorkerUrl: worker, deadline: performance.now() + 30000 });
-  const run = (action: UpgradeAction) =>
-    upgradeInstallation(
-      {
-        request: e.request,
-        action,
-        upgradeDirectory: join(outside, 'upgrade'),
-        extras: [{ name: 'bootstrap.sqlite', path: extra }],
-      },
-      context(),
-    );
-  const loaded = async () => {
-    const value = await loadAgentConfiguration({ BEETLE_AGENT_CONFIG_FILE: installed.paths.agent }, f.worker());
-    try {
-      return {
-        agent: value.runtime.installation.agentImageId,
-        engine: value.runtime.catalog.engines[0]!.profile.imageDigest,
-      };
-    } finally {
-      await value.close();
-    }
-  };
-  const userVersion = () => {
-    const db = new DatabaseSync(metadataPath, { readOnly: true });
-    try {
-      return db.prepare('PRAGMA user_version').get()!.user_version;
-    } finally {
-      db.close();
-    }
-  };
-  return {
-    ...e,
-    installed,
-    metadataPath,
-    outside,
-    extra,
-    context,
-    run,
-    loaded,
-    userVersion,
-    selector: () => readFile(configurationStatePath(e.root), 'utf8').then((text) => JSON.parse(text)),
-    movePins(engine = nextEngine) {
-      agentPin = nextAgent;
-      enginePin = engine;
-    },
-    setEngines(value: unknown[]) {
-      engines = value;
-    },
-    setAgentState(value: string) {
-      agentState = value;
-    },
-  };
-}
-type Setup = Awaited<ReturnType<typeof setup>>;
-async function code(promise: Promise<unknown>): Promise<string> {
-  try {
-    await promise;
-  } catch (error) {
-    if (error instanceof UpgradeBlockedError) return `upgrade_blocked:${error.items.join(',')}`;
-    if (error instanceof ProvisionError) return error.code;
-    throw error;
-  }
-  return 'resolved';
-}
-async function snapshot(root: string, relative = ''): Promise<Record<string, string>> {
-  const result: Record<string, string> = {};
-  for (const entry of await readdir(join(root, relative), { withFileTypes: true })) {
-    const path = join(relative, entry.name);
-    if (entry.isDirectory()) Object.assign(result, await snapshot(root, path));
-    else {
-      const bytes = await readFile(join(root, path));
-      // Read-only inspection may leave an empty WAL and its index; neither carries data.
-      if (path.endsWith('-shm') || (path.endsWith('-wal') && bytes.length === 0)) continue;
-      result[path] = bytes.toString('base64');
-    }
-  }
-  return result;
-}
-async function prepared(e: Setup) {
-  e.movePins();
-  return e.run('prepare');
-}
+import { agentId, code, engineId, nextAgent, nextEngine, prepared, setup, snapshot } from './upgrade-fixture.js';
 
 it('names the upgrade command when images move and keeps recovery_required for other drift', async () => {
   const e = await setup();
