@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { capturedState, InstallationStateError } from './types.js';
 import type { State } from './types.js';
 import { ControlFiles } from './files.js';
-import { schema } from './schema.js';
+import { INSTALLATION_STATE_SCHEMA_VERSION, schema } from './schema.js';
 
 function translated(error: unknown): InstallationStateError {
   if (error instanceof InstallationStateError) return error;
@@ -79,7 +79,7 @@ export class ControlStore {
       'PRAGMA busy_timeout=100; PRAGMA cache_size=-64; PRAGMA mmap_size=0; PRAGMA synchronous=EXTRA; PRAGMA locking_mode=EXCLUSIVE; BEGIN EXCLUSIVE; COMMIT;',
     );
     if (create) ControlStore.initialize(db);
-    if (db.prepare('PRAGMA user_version').get()?.user_version !== 1)
+    if (db.prepare('PRAGMA user_version').get()?.user_version !== INSTALLATION_STATE_SCHEMA_VERSION)
       throw new InstallationStateError('recovery_required');
     if (db.prepare('PRAGMA page_size').get()?.page_size !== 4096) throw new InstallationStateError('recovery_required');
     db.exec('PRAGMA max_page_count=16;');

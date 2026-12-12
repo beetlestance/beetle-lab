@@ -17,7 +17,8 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
 - Preconditions, checked offline before anything is written: both startup leases (a serving
   owner is `conflict`); the configured daemon; no live engine container or agent container
   (created-but-not-started is allowed); metadata schema 29 to current and Journal schema 26 to
-  current, with no nonterminal runs, exports, executions, dispatch outbox rows, output
+  current, every format in `upgrade/state.ts` from its floor version to this release's (else
+  `upgrade_blocked state_schema`), with no nonterminal runs, exports, executions, dispatch outbox rows, output
   deletions, output sources or slots, attempt ownership, Journal reservations, admission
   queue, attempts, delivery or staging. An attempt with an output absence closure is terminal
   even though the closure freezes it before `exited` (a never-started or refused attempt). Unfinished input uploads, publications and deletions
@@ -50,7 +51,9 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
   subpaths of the volume), sealed by the SHA-256 of its manifest (path, kind, mode, size, SHA-256 per entry), then
   `applying`; one atomic selector rename that sets the new pins as a generation together with
   `upgradeFence` (and `imageNames` when the inspected image references differ from the recorded
-  ones, [decision 040](../../decisions/040-image-references-outside-identity.md)); Journal profile approval; metadata migration; health check;
+  ones, [decision 040](../../decisions/040-image-references-outside-identity.md)); the numbered
+  steps of every other persisted format that changed since the floor (`state`, recorded only
+  when one ran; `upgrade/state.ts`); Journal profile approval; metadata migration; health check;
   `awaiting_activation`. Each step is recorded and idempotent; a rerun resumes. Until the
   selector rename nothing in the root has changed, so a resume before it retakes the backup.
 - **Health check.** With the leases released and the fence still set, `prepare` starts the
@@ -175,7 +178,7 @@ with a run before and after, a prepare rolled back and the previous release star
 
 | Code | Reviewed |
 | --- | --- |
-| `tools/install/upgrade/` | `291b054480db` |
+| `tools/install/upgrade/` | `fea060cc3bf1` |
 | `tools/install/src/selection.ts` | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts` | `e2462e33df79` |
 | `app/src/bootstrap/upgrade-gate.ts` | `81b54018fc49` |
