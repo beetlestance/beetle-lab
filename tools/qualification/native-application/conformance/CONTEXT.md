@@ -1,6 +1,6 @@
 # Read-only source conformance qualification
 
-Select missing AMD64 engine/request/admission cases or the30-minute stream.
+Select engine/request/admission cases or the30-minute stream, on amd64 and arm64.
 Reuse the verified required-gate source archive; never rebuild or publish images.
 Each profile has its own owned installation and independent cleanup. Normal CI
 and the existing short-control profile retain their defaults.
@@ -17,12 +17,12 @@ It is not an uninterrupted-availability or process-RSS assertion. The workflows
 require execution and independent cleanup success plus a clean matching harness.
 
 Failure projection retains a fixed allowlisted phase and cleanup facts after
-source/architecture binding. Unknown phase/error/config fields never pass through.
-`long-amd64` selects only the long job, avoiding repeated finite conformance checks.
+source/architecture binding (the matrix architecture, `BEETLE_QUALIFICATION_ARCHITECTURE`). Unknown phase/error/config fields never pass through.
+`long-stream` selects only the long job, avoiding repeated finite conformance checks.
 
-`conformance-amd64` selects only finite conformance without repeating the stream.
+`conformance` selects only finite conformance without repeating the stream.
 Engine failures retain only fixed error category/source coordinates/HTTP status, plus a run's
 closed terminal state, outcome, validation status and reason when it settled without finishing.
 
-`repeated-memory-amd64` runs four fixed trials; 250 ms/zero-growth targets stay strict.
+`repeated-memory` runs four fixed trials; 250 ms/zero-growth targets stay strict.
 Its failure projection keeps closed measurements without claiming partial success.

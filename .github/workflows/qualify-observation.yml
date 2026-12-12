@@ -73,9 +73,9 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  missing-amd64:
-    name: qualification/missing-amd64
-    if: ${{ contains(fromJSON('["missing-amd64","conformance-amd64","repeated-memory-amd64","long-amd64","rss-amd64"]'), inputs.profile) && github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
+  source-native:
+    name: qualification/source-native
+    if: ${{ contains(fromJSON('["conformance","long-stream","repeated-memory","rss"]'), inputs.profile) && github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: read
       actions: read
@@ -85,9 +85,9 @@ jobs:
       source_revision: ${{ inputs.source_revision }}
       profile: ${{ inputs.profile }}
 
-  telemetry-amd64:
-    name: qualification/telemetry-amd64
-    if: ${{ inputs.profile == 'telemetry-amd64' && github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
+  telemetry:
+    name: qualification/telemetry
+    if: ${{ inputs.profile == 'telemetry' && github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: read
       actions: read
@@ -96,9 +96,9 @@ jobs:
       source_run_id: ${{ inputs.source_run_id }}
       source_revision: ${{ inputs.source_revision }}
 
-  storage-stall-amd64:
-    name: qualification/storage-stall-amd64
-    if: ${{ inputs.profile == 'storage-stall-amd64' && github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
+  storage-stall:
+    name: qualification/storage-stall
+    if: ${{ inputs.profile == 'storage-stall' && github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: read
       actions: read
@@ -107,9 +107,9 @@ jobs:
       source_run_id: ${{ inputs.source_run_id }}
       source_revision: ${{ inputs.source_revision }}
 
-  storage-delay-amd64:
-    name: qualification/storage-delay-amd64
-    if: ${{ inputs.profile == 'storage-delay-amd64' && github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
+  storage-delay:
+    name: qualification/storage-delay
+    if: ${{ inputs.profile == 'storage-delay' && github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: read
       actions: read
