@@ -86,7 +86,10 @@ function InstalledEngines({
     <>
       <ul className="engine-cards engine-cards-installed">
         {k6.length > 0 && (
-          <EngineCard title="k6 load tests" unavailable={unavailable}>
+          <EngineCard title="Load test" unavailable={unavailable}>
+            <p className="engine-name">
+              Engine <strong>k6</strong>
+            </p>
             <EngineFacts {...k6Facts} />
             <Profiles profiles={k6} settings={settings} status={status} />
           </EngineCard>
@@ -115,7 +118,10 @@ function EngineCard({ title, unavailable, children }: { title: string; unavailab
   );
 }
 
-/** Profile names with the image facts the agent reported at start; unreported images stay unlabelled. */
+/**
+ * Image facts the agent reported at start; unreported images stay unlabelled. One profile is the
+ * engine itself, so its ID (k6-local) is not shown; several are listed by ID with the default.
+ */
 function Profiles({
   profiles,
   settings,
@@ -125,26 +131,30 @@ function Profiles({
   settings: InstallationSettings;
   status: InstallationStatus | undefined;
 }) {
+  const single = profiles.length === 1;
   return (
-    <ul className="engine-profiles" aria-label="Profiles">
+    <ul className="engine-profiles" aria-label={single ? 'Image' : 'Profiles'}>
       {profiles.map((profile) => {
         const image = status?.engines.find((engine) => engine.profileId === profile);
+        if (single && !image) return null;
         return (
-          <li key={profile}>
-            <span className="mono">{profile}</span>
-            {profile === settings.values.runDefaults.engineProfile && <Badge>Default</Badge>}
-            {image && (
-              <span className="engine-image" title={image.imageDigest}>
-                {image.imageDigest.slice(7, 19)} ·{' '}
-                {image.image === 'verified_at_agent_start'
-                  ? 'image verified when the agent started'
-                  : 'image not verified'}
-              </span>
-            )}
+          <li key={profile} title={single ? `Profile ${profile}` : undefined}>
+            {!single && <span className="mono">{profile}</span>}
+            {!single && profile === settings.values.runDefaults.engineProfile && <Badge>Default</Badge>}
+            {image && <ImageFacts image={image} />}
           </li>
         );
       })}
     </ul>
+  );
+}
+
+function ImageFacts({ image }: { image: InstallationStatus['engines'][number] }) {
+  return (
+    <span className="engine-image" title={image.imageDigest}>
+      {image.imageDigest.slice(7, 19)} ·{' '}
+      {image.image === 'verified_at_agent_start' ? 'image verified when the agent started' : 'image not verified'}
+    </span>
   );
 }
 
