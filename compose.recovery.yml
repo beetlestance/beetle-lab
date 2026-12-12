@@ -1,7 +1,7 @@
 # Offline maintenance only. Existing home must match the source installation.
 name: beetle-recovery-${BEETLE_INSTANCE:-lab}
 x-maintenance: &maintenance
-  image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:2.0.2}
+  image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:2.1.0}
   build: {context: ., dockerfile: tools/install/Dockerfile}
   read_only: true
   init: true

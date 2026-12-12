@@ -13,7 +13,7 @@ x-runtime: &runtime
 services:
   backend:
     <<: *runtime
-    image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:2.0.2}
+    image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:2.1.0}
     build: {context: ., dockerfile: tools/install/Dockerfile}
     user: "${BEETLE_HISTORY_USER:-1000:1000}"
     cpus: 0.5
@@ -34,7 +34,7 @@ services:
     networks: [history]
   frontend:
     <<: *runtime
-    image: ${BEETLE_FRONTEND_IMAGE:-beetle-lab-frontend:2.0.2}
+    image: ${BEETLE_FRONTEND_IMAGE:-beetle-lab-frontend:2.1.0}
     build: {context: ., dockerfile: web/Dockerfile, target: frontend}
     user: "101:101"
     cpus: 0.1

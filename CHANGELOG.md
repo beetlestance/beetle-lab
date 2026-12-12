@@ -2,6 +2,58 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## 2.1.0 — 2026-12-12
+
+### Safer in-place upgrades
+
+`docker compose run --rm setup upgrade` now checks the new version before you can
+activate it. After migrating, it starts the new release with work still paused and,
+within 120 seconds, checks that the backend is ready, the agent can run engines, the
+runner protocol matches and the Journal belongs to this installation. Only a pass
+offers **Activate**.
+
+If the check fails, the upgrade rolls back on its own: it restores the backup taken
+before anything changed and records why. Start the previous release again with
+`docker compose -f docker-compose.previous.yml up -d --no-build`. If a step of the
+rollback itself fails, the installation stops as `recovery_required` with the failed
+step and the command that finishes it; `setup upgrade status` shows the whole record,
+including earlier failures.
+
+2.1.0 upgrades from 2.0.2 only. On 2.0.1, upgrade to 2.0.2 first.
+
+### Upgrade screens in the app
+
+**Settings › Installation › Upgrade** follows the whole upgrade:
+
+- **Draining** lists what is still running, with a link to each, and lets you
+  discard an upload that was never finished.
+- While the services are stopped the app says **Beetle is offline for the upgrade**,
+  keeps checking, and after ten minutes names `setup upgrade status`. It never
+  reports success until Beetle answers again, even across a reload.
+- **Awaiting activation** shows the versions, the backup path and each health check
+  beside **Activate**; **Rolled back** and **Recovery required** say what happened
+  and what to run next.
+
+### The agent no longer goes quiet after the computer sleeps
+
+A clock correction after the host slept could leave the agent unable to run engines
+until it was restarted, while it still reported healthy. It now recovers on its own.
+If it ever cannot run engines for two minutes, its health check fails with the reason,
+and it logs `capabilities_unavailable` after 30 seconds.
+
+### Source installations: one step once
+
+Images built from source are now tagged `beetle-lab-<role>:<version>`. After pulling
+2.1.0 and running `docker compose build`, run `docker compose run --rm setup upgrade`
+once, as for any upgrade. Installations from the release files pin image digests and
+need nothing extra.
+
+### Fixes
+
+- During a drain, cancelling runs and exports, comparing runs and the retention and
+  deletion previews were refused, so a drain with queued work could not finish.
+- Settings no longer repeats "Set here" beside every value.
+
 ## 2.0.2 — 2026-12-11
 
 ### Install without the source
