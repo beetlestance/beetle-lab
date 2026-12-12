@@ -19,7 +19,7 @@ import { fixture } from './fixture.js';
 import type { Fixture } from './fixture.js';
 import { composeProcesses } from './process.js';
 import { automaticClient } from './public.js';
-import { cleanup } from './evidence.js';
+import { captureContainers, cleanup, failureText, writeFailureEvidence } from './evidence.js';
 import { nativeFailure } from './failure.js';
 import { saveRevision, value, finished } from '../public-api.js';
 
@@ -31,6 +31,8 @@ interface SetupReply {
   readonly restore?: string;
 }
 
+/** The client of the stack now serving in the current pass, for status evidence when a phase fails. */
+let serving: Client | undefined;
 const previousCompose = process.env.BEETLE_UPGRADE_FROM_COMPOSE ?? '';
 assert(isAbsolute(previousCompose), 'BEETLE_UPGRADE_FROM_COMPOSE must be an absolute path');
 await upgradeFrom(previousCompose, 'latest');
@@ -47,6 +49,7 @@ async function upgradeFrom(from: string, source: 'latest' | 'floor'): Promise<vo
   const f = await fixture(process.argv.slice(2));
   const previous = await previousStack(f, from);
   const state: PassState = {};
+  serving = undefined;
   const evidence: Record<string, unknown> = {
     source,
     status: 'running',
@@ -63,13 +66,22 @@ async function upgradeFrom(from: string, source: 'latest' | 'floor'): Promise<vo
     evidence.status = 'failed';
     evidence.diagnosis = nativeFailure(error);
     evidence.at = upgradeSite(error);
-    evidence.failure = error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 1024) : 'Unknown failure';
-    evidence.stack = error instanceof Error ? error.stack?.slice(0, 8192) : undefined;
+    Object.assign(evidence, failureText(error));
+    await writeFailureEvidence(f, {
+      script: 'upgrade',
+      source,
+      phase: evidence.phase,
+      diagnosis: evidence.diagnosis,
+      ...failureText(error),
+      ...(await servingStatus(serving)),
+    });
     process.exitCode = 1;
   } finally {
     try {
+      // Both stacks share one project: capture before the previous file's `down` removes them.
+      const captured = await captureContainers(f);
       previous.compose('down');
-      Object.assign(evidence, await cleanup(f, state.installation), { cleanupVerified: true });
+      Object.assign(evidence, await cleanup(f, state.installation, captured), { cleanupVerified: true });
     } catch (error) {
       evidence.cleanupVerified = false;
       evidence.cleanupFailure = error instanceof Error ? error.message : 'Unknown cleanup failure';
@@ -84,6 +96,25 @@ async function upgradeFrom(from: string, source: 'latest' | 'floor'): Promise<vo
     const { status, phase, diagnosis, at } = evidence;
     console.log(JSON.stringify({ status, phase, diagnosis, at, root: f.root }));
   }
+}
+
+/** Upgrade and installation status as the serving backend reports them, for failure evidence. */
+async function servingStatus(client: Client | undefined): Promise<Record<string, unknown>> {
+  if (!client) return { status: null };
+  const read = async <T>(
+    call: (signal: AbortSignal) => Promise<{ ok: true; value: T } | { ok: false; error: unknown }>,
+  ) => {
+    try {
+      const result = await call(AbortSignal.timeout(5000));
+      return result.ok ? result.value : { refused: result.error };
+    } catch (error) {
+      return { unavailable: error instanceof Error ? error.name : 'unknown' };
+    }
+  };
+  return {
+    upgradeStatus: await read((signal) => client.api.getUpgradeStatus({ signal })),
+    installationStatus: await read((signal) => client.api.getInstallationStatus({ signal })),
+  };
 }
 
 /** Only this file's name and the numeric location of the first upgrade.ts frame leave the stack. */
@@ -104,6 +135,7 @@ async function previousThenRollback(f: Fixture, previous: Stack, evidence: Recor
   evidence.phase = 'previous-up';
   previous.compose('up', '-d', '--no-build');
   const before = await automaticClient(f.origin);
+  serving = before;
   state.installation = before.installation.id;
   const installation = state.installation;
   evidence.phase = 'previous-run';
@@ -137,6 +169,7 @@ async function candidateActivated(
   evidence.phase = 'fenced';
   f.compose('up', '-d', '--no-build');
   const fenced = await automaticClient(f.origin);
+  serving = fenced;
   assert.equal(fenced.installation.id, installation);
   const status = value(await fenced.api.getUpgradeStatus());
   assert.equal(status.phase, 'fenced');
@@ -161,6 +194,7 @@ async function candidateActivated(
   f.compose('down');
   f.compose('up', '-d', '--no-build');
   const settled = await automaticClient(f.origin);
+  serving = settled;
   const after = value(await settled.api.getUpgradeStatus());
   assert.equal(after.phase, 'open');
   assert.equal(after.host?.state, 'activated');
@@ -246,6 +280,7 @@ async function rollbackToPrevious(
   assert.equal(rolled.restore, 'docker compose -f docker-compose.previous.yml up -d --no-build');
   stack.compose('up', '-d', '--no-build');
   const restored = await automaticClient(f.origin);
+  serving = restored;
   assert.equal(restored.installation.id, installationId);
   assert.equal(value(await restored.api.getRun({ params: runParams(run) })).id, run.id);
   stack.compose('down');
