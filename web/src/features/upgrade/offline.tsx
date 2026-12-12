@@ -63,24 +63,36 @@ function OfflineBanner({ since }: { since: number }) {
     <Banner
       tone={still ? 'warning' : 'info'}
       className="upgrade-offline"
-      title={still ? 'Still offline' : 'Beetle is offline for the upgrade'}
+      title={offlineTitle(waited)}
       actions={
         <Button size="sm" disabled={checking} onClick={() => void check()}>
           {checking ? 'Checking…' : 'Check now'}
         </Button>
       }
     >
-      {still ? (
-        <p>
-          Beetle has not answered for {Math.floor(waited / 60_000)} minutes. On the host, run{' '}
-          <code>{command('status')}</code> to see which step the upgrade is on.
-        </p>
-      ) : (
-        <p>
-          The services stopped for the announced upgrade. This page checks again on its own and shows the upgrade status
-          once Beetle answers; until then nothing here can say whether the upgrade worked.
-        </p>
-      )}
+      <OfflineMessage waited={waited} />
     </Banner>
+  );
+}
+
+/** The offline title: "Still offline" once Beetle has not answered for ten minutes. */
+export function offlineTitle(waited: number): string {
+  return waited >= stillOfflineAfterMs ? 'Still offline' : 'Beetle is offline for the upgrade';
+}
+
+/** What to do while offline for the upgrade; shared with the session screen after a reload. */
+export function OfflineMessage({ waited, className }: { waited: number; className?: string }) {
+  if (waited >= stillOfflineAfterMs)
+    return (
+      <p className={className}>
+        Beetle has not answered for {Math.floor(waited / 60_000)} minutes. On the host, run{' '}
+        <code>{command('status')}</code> to see which step the upgrade is on.
+      </p>
+    );
+  return (
+    <p className={className}>
+      The services stopped for the announced upgrade. This page checks again on its own and shows the upgrade status
+      once Beetle answers; until then nothing here can say whether the upgrade worked.
+    </p>
   );
 }

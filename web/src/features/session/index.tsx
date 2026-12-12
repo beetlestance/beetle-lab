@@ -1,7 +1,8 @@
-import { useEffect, useId, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from 'react';
 import { App } from '../../app/App.js';
 import { sessionAccess } from '../../app/session.js';
 import { Button } from '../../components/Button.js';
+import { readAnnouncement, storeAnnouncement } from '../upgrade/announced.js';
 import { SessionScreen, sessionAddress } from './SessionScreen.js';
 import { BrowserSessionGate } from './session.js';
 import type { SessionOptions } from './session.js';
@@ -16,6 +17,7 @@ export function SessionApp(options: SessionOptions) {
     gate.start();
     return () => gate.stop();
   }, [gate]);
+  const upgradeOffline = useUpgradeOffline(state.kind === 'unavailable' && state.screen === 'unreachable');
   if (state.kind === 'paired')
     return (
       <App
@@ -26,13 +28,28 @@ export function SessionApp(options: SessionOptions) {
       />
     );
   return (
-    <SessionScreen state={state} address={address} check={gate.reconnect}>
+    <SessionScreen state={state} address={address} check={gate.reconnect} upgradeOfflineSince={upgradeOffline}>
       {state.kind === 'unpaired' && state.screen !== 'signed-out' && state.screen !== 'expired' && (
         <PairForm pair={gate.pair} failed={state.screen === 'pairing-failed'} />
       )}
     </SessionScreen>
   );
 }
+/**
+ * Since when Beetle has been offline for an upgrade this tab saw announced, or null. The
+ * start is stored, so the ten minutes before "Still offline" survive a reload.
+ */
+function useUpgradeOffline(unreachable: boolean): number | null {
+  const announcement = useMemo(() => {
+    const stored = unreachable ? readAnnouncement() : null;
+    return stored && { ...stored, offlineSince: stored.offlineSince ?? Date.now() };
+  }, [unreachable]);
+  useEffect(() => {
+    if (announcement) storeAnnouncement(announcement);
+  }, [announcement]);
+  return announcement?.offlineSince ?? null;
+}
+
 function PairForm({ pair, failed }: { pair: (token: string) => void; failed: boolean }) {
   const id = useId();
   const [token, setToken] = useState('');

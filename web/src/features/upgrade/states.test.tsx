@@ -12,9 +12,11 @@ import { settings } from '../settings/test-fixtures.js';
 import { blockedTitle, upgradeBlockers } from './blockers.js';
 import { UpgradeOffline, stillOfflineAfterMs } from './offline.js';
 import { UpgradeWatch, observe } from './watch.js';
+import { parseAnnouncement, readAnnouncement, storeAnnouncement } from './announced.js';
 
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   vi.useRealTimers();
 });
 
@@ -92,19 +94,56 @@ it('blocks an open installation without space, while Prepare stays available', a
 const down: ApiClientResult<unknown> = { ok: false, error: { kind: 'transport' } };
 const up = (phase: UpgradeStatus['phase']): ApiClientResult<unknown> => ({ ok: true, value: status({ phase }) });
 
+const op = '00000000-0000-4000-8000-0000000000d1';
+const other = '00000000-0000-4000-8000-0000000000e2';
+const withOp = (phase: UpgradeStatus['phase'], operationId: string | null): ApiClientResult<unknown> => ({
+  ok: true,
+  value: status({ phase, operationId }),
+});
+
 it('treats a stopped backend as offline only after the upgrade was announced', () => {
-  const start = { paused: false, announced: false, offlineSince: null };
+  const start = { paused: false, announcement: null };
   expect(observe(start, 'listRuns', down, 5)).toBe(start);
   const announced = observe(start, 'getUpgradeStatus', up('draining'), 1);
-  expect(announced.announced).toBe(true);
+  expect(announced.announcement).toEqual({ operationId: op, phase: 'draining', offlineSince: null });
   const offline = observe(announced, 'listRuns', down, 7);
-  expect(offline.offlineSince).toBe(7);
-  expect(observe(offline, 'listRuns', down, 9).offlineSince).toBe(7);
+  expect(offline.announcement?.offlineSince).toBe(7);
+  expect(observe(offline, 'listRuns', down, 9).announcement?.offlineSince).toBe(7);
   const proxy = observe(announced, 'listRuns', { ok: false, error: { kind: 'response', status: 502 } }, 8);
-  expect(proxy.offlineSince).toBe(8);
-  // Only a reply from a serving backend ends it; the phase it reports decides the rest.
-  const back = observe(offline, 'getUpgradeStatus', up('activated'), 11);
-  expect(back).toEqual({ paused: false, announced: false, offlineSince: null });
+  expect(proxy.announcement?.offlineSince).toBe(8);
+  // Any served reply ends the spell without ending the announcement.
+  expect(observe(offline, 'listRuns', { ok: true, value: {} }, 10).announcement).toEqual(announced.announcement);
+});
+
+it('clears the announcement only for open or activated with a different operation or none', () => {
+  const fenced = observe({ paused: false, announcement: null }, 'getUpgradeStatus', withOp('fenced', op), 1);
+  // The same operation activated stays announced: setup restarts the services to record it.
+  const activated = observe(fenced, 'getUpgradeStatus', withOp('activated', op), 2);
+  expect(activated.announcement).toEqual({ operationId: op, phase: 'activated', offlineSince: null });
+  expect(observe(fenced, 'getUpgradeStatus', withOp('activated', other), 3).announcement).toBeNull();
+  expect(observe(fenced, 'getUpgradeStatus', withOp('open', null), 3).announcement).toBeNull();
+  // A refusal alone announces, without an operation; the next open status clears it.
+  const refusal: ApiClientResult<unknown> = {
+    ok: false,
+    error: { kind: 'protocol', status: 503, protocol: { code: 'upgrade_pending' } as never },
+  };
+  const refused = observe({ paused: false, announcement: null }, 'patchInstallationSettings', refusal, 4);
+  expect(refused).toEqual({ paused: true, announcement: { operationId: null, phase: null, offlineSince: null } });
+  expect(observe(refused, 'getUpgradeStatus', withOp('open', null), 5).announcement).toBeNull();
+});
+
+it('reads only a well-formed stored announcement', () => {
+  const good = { operationId: op, phase: 'fenced', offlineSince: 12 };
+  expect(parseAnnouncement(JSON.stringify(good))).toEqual(good);
+  expect(parseAnnouncement(JSON.stringify({ ...good, extra: 1 }))).toBeNull();
+  expect(parseAnnouncement(JSON.stringify({ ...good, phase: 'open' }))).toBeNull();
+  expect(parseAnnouncement(JSON.stringify({ ...good, operationId: 'x' }))).toBeNull();
+  expect(parseAnnouncement('{')).toBeNull();
+  expect(parseAnnouncement('x'.repeat(300))).toBeNull();
+  storeAnnouncement(good as never);
+  expect(readAnnouncement()).toEqual(good);
+  storeAnnouncement(null);
+  expect(readAnnouncement()).toBeNull();
 });
 
 function Reads() {
@@ -158,6 +197,8 @@ it('says offline for the upgrade, then still offline after ten minutes, never su
   fireEvent.click(screen.getByRole('button', { name: 'Read' }));
   await step(0);
   expect(screen.getByText('Beetle is offline for the upgrade')).toBeVisible();
+  // Kept for a reload while the backend is down.
+  expect(readAnnouncement()).toMatchObject({ phase: 'fenced', offlineSince: expect.any(Number) });
   expect(screen.queryByText('Lost connection')).not.toBeInTheDocument();
   const calls = getUpgradeStatus.mock.calls.length;
   await step(2_000);

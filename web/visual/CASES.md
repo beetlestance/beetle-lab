@@ -33,6 +33,8 @@ missing the state or renders it wrongly (note says what; this is a finding, not 
 - [x] upgrade-settings-blocked-open — Upgrade / States — open, not enough space for the backup — D
 - [x] upgrade-offline — Upgrade / States — backend stopped after the tab read the drain: offline for the upgrade — D
 - [x] upgrade-still-offline — Upgrade / States — still offline after 10 minutes, naming `setup upgrade status` — D
+- [x] upgrade-offline-reload — Upgrade / States — reload while offline for an announced upgrade: the session card says offline for the upgrade, not "not answering" — D
+- [x] upgrade-still-offline-reload — Upgrade / States — reload with a stored spell over 10 minutes old: still offline — D
 
 ## 2. Shell, overview and navigation — `specs/overview/`
 
