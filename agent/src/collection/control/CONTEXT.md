@@ -37,4 +37,4 @@ remain provisional until close succeeds and confer no source/intent/release auth
 
 Focused checks: `vitest run agent/test/collection-control --maxWorkers=1`, Node TS,
 and scoped ESLint. Tests use owned temp files/private faults; journal integration
-uses only its public entrypoint.
+uses only its public entrypoint. Stall health times each native `io` and close as `collection` against this deadline window (`storage-stall/`).

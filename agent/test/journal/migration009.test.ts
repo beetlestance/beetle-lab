@@ -75,14 +75,19 @@ it('keeps an empty old journal quarantined through latest initialization and rep
   }
 });
 
-it('refuses unsupported legacy reservation debt atomically without creating authority or retention state', async () => {
-  const path = f.path(); const old = v8(path); const before = durableRows(old); const graph = definitions(old); old.close();
+it('refuses unsupported legacy reservation debt in its own step without a fresh authority or retention state', async () => {
+  const path = f.path(); const old = v8(path); const before = durableRows(old); old.close();
+  // Steps 9 and 10 commit on their own (decision 041); step 11 refuses the debt and rolls back alone.
+  const reference = v8(f.path());
+  try { migrateAuthority(reference); } catch (error) { reference.close(); throw error; }
+  const graph = definitions(reference); reference.close();
   await expect(f.open(path)).rejects.toMatchObject({ code: 'unavailable' });
   const db = new DatabaseSync(path);
   try {
-    expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(8);
+    expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(10);
     expect(durableRows(db)).toEqual(before); expect(definitions(db)).toEqual(graph);
-    expect(db.prepare("SELECT name FROM sqlite_master WHERE name IN ('journal_authority','cancelled_originals','disk_holds','disk_retention_stats')").all()).toEqual([]);
+    expect(db.prepare('SELECT authority FROM journal_authority').all()).toEqual([{ authority: null }]);
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE name IN ('disk_holds','disk_retention_stats')").all()).toEqual([]);
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
   } finally { db.close(); }
 });

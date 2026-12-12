@@ -1,7 +1,12 @@
-# Slow storage: measurements and the 5 s design
+# Slow storage at acfd88df: measurements and the 5 s design
 
-Status: evidence for the approved plan; measured 12 December 2026.
-Part of the [slow and stalling storage plan](slow-storage.md).
+Measured on 12 December 2026, between 19:12 and 19:36 IST, at `acfd88df`, before any
+change it led to: a macOS host with Docker Desktop (linuxkit VM, `/dev/vda`), Node v26.7.0
+on the host and v24.23.0 in the image. Methods and the per-component behaviour at that
+commit are in [behaviour](slow-storage-behaviour-acfd88df.md); the harness, raw results
+and replay script are in [`slow-storage-acfd88df/`](slow-storage-acfd88df/README.md). The
+decisions it led to are [041](../decisions/041-startup-progress.md) and
+[042](../decisions/042-slow-and-stalling-storage.md).
 
 ### 2. Measurements
 
@@ -79,7 +84,7 @@ Other Journal results:
 | 2 write IOPS | **58640 ms, startup_timeout** | **6879 ms, startup_timeout** | 34.2 s, max gap 1.4 s, no failure | J 1026 / 1527 ms; M 1062 ms |
 
 Raw SQLite commit (16 KiB, `synchronous=FULL`) and 64 KiB fsync, from
-`slow-storage-harness/bench.js`:
+`slow-storage-acfd88df/bench.js`:
 
 | Throttle | Commit p50 / p99 | fsync p50 / max |
 | --- | --- | --- |

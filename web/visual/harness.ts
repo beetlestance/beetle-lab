@@ -269,9 +269,10 @@ const frozen = new WeakMap<Page, number>();
  * From then on no app timer (polls, refetch intervals, read deadlines, freshness expiry,
  * the 1 s elapsed counter) fires until the test calls `page.clock.runFor(ms)` or `thaw`, so a
  * page that polls cannot redraw between the state the test waited for and the screenshot,
- * however slow the machine. Date keeps its value. Freeze only once the state is drawn:
- * React Query delivers results through timers too, so a read still in flight would never
- * show. A frozen page must not navigate: the new document would start paused.
+ * however slow the machine. Date keeps its value. Reads still open are awaited and their
+ * zero-delay delivery fired, but a read that only starts after a later timer never runs, so
+ * freeze once the state is drawn. A frozen page must not navigate: the new document would
+ * start paused.
  */
 export async function freeze(page: Page): Promise<void> {
   if (!frozen.has(page)) {
@@ -280,6 +281,9 @@ export async function freeze(page: Page): Promise<void> {
     frozen.set(page, now);
   }
   await pageApis.get(page)?.idle();
+  // A reply that landed after the pause is delivered by a zero-delay timer (React Query's
+  // notify); fire those, and nothing later, so the frame shows every read that finished.
+  await page.clock.runFor(0);
 }
 
 /** Lets the page clock run again, with Date fixed where `freeze` found it. */

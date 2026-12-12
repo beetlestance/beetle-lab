@@ -51,13 +51,15 @@ Missing data stays unknown, never zero.
 | Pragmas | `synchronous=FULL`, `foreign_keys=ON`, cache 2 MiB, busy timeout 100 ms, `locking_mode=EXCLUSIVE` |
 | Queue | default 32, maximum 64 including in-flight work; close keeps one slot |
 | Worker heap | ≤ 128 MiB |
-| Startup / stall | 5 s to start, then 5 s without a completed reply |
+| Startup / stall | startup fails after 5 s without open or migration progress ([decision 041](../../decisions/041-startup-progress.md)), then 5 s without a completed reply |
 | Schema | `user_version` 47 (045: header may hold an advisory `admissionWait` only while offered; 046: `attempt_targets` keeps each attempt's k6 target for dispatch, decision 036; 047: only the settlement purge of its own Run may delete a run note and its postings); a newer database refuses with `schema_newer` |
 
 - No adapter opens a connection outside the worker. Write transactions are short:
   no HTTP, file publication or engine call happens inside one.
 - Migrations are transactional and ordered (`migration0NN.ts`); applied
   migrations never change. A storage change reserves a new migration number.
+  Each step commits on its own, in the metadata and Journal databases alike, and
+  the worker reports progress after the open, the lock, the WAL switch and each step (decision 041).
 - Unknown outcomes never trigger an automatic mutation retry. Close drains
   admitted FIFO work and waits for worker termination.
 - A fatal worker failure fences commands, reports bounded codes and shuts the process down;
@@ -83,6 +85,15 @@ Missing data stays unknown, never zero.
   `timeout_guard_clock`) once it has published no capabilities for 120 s. After 30 s it logs
   `capabilities_unavailable` with that reason, then `capabilities_restored`; every survived
   wall-clock rollback logs `clock_rollback` (`bootstrap/capability-health.ts`).
+- File I/O outside the databases reports a stall through health and never exits for it
+  ([decision 042](../../decisions/042-slow-and-stalling-storage.md)). Each native file operation is timed from issue to return against
+  its owner's no-progress bound: output publication 300 s, deletion 30 s, history indexing 45 s,
+  upload staging 30 s (`custody/stalls.ts`); agent staging 30 s and collection reads their own
+  deadline (`storage-stall/`). Past it, `/healthz` returns 503 with `stall: storage_stalled` and
+  logs `storage_stalled` once (fixed `owner`, `forMs`), then `storage_stall_cleared`. Nothing is
+  cancelled, released or retried. Output file jobs, deletion and history turns measure their bound
+  since the last returned operation, so held work continues; a deletion or history turn that still
+  expires restarts from durable metadata, not as a failure.
 - The backend's agent runtime (capacity poller, run delivery, output publication) has no
   in-process restart. When it fails the backend logs `agent_runtime_failed` with its fixed
   reason and takes the same exit, so it never stays healthy with capacity revoked. A full
@@ -195,7 +206,7 @@ metadata worker persists it (`local-session/`, migration 014). Shapes are in
 
 | Code | Reviewed |
 | --- | --- |
-| `app/src/adapters/outbound/sqlite/schema.ts` | `b8f5c67fde32` |
+| `app/src/adapters/outbound/sqlite/schema.ts` | `9fcce627a4b4` |
 | `app/src/adapters/outbound/sqlite/runs.ts` | `50ac037ea7e0` |
 | `app/src/adapters/outbound/sqlite/run-pins/` | `74b3a12c5dc9` |
 | `app/src/adapters/outbound/sqlite/migration033.ts` | `fc87dbbd4a35` |

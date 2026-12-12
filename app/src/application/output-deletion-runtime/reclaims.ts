@@ -1,9 +1,9 @@
 import { encodeCanonicalJson } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
 import type { OutputDeletionPage } from '../../ports/output-deletion-metadata.js';
-import type { OutputFileContext } from '../../ports/output-bytes.js';
 import type { ReclaimProgress } from './types.js';
 import { check } from './step.js';
+import type { DeletionContext } from './step.js';
 /** Rows examined per turn; matches the other bounded discovery lanes. */
 export const RECLAIM_LIMIT = 32;
 /** A full pass that began nothing waits this long before walking the namespace again. */
@@ -24,7 +24,7 @@ export class Reclaims {
     if (now < this.idleUntil - RECLAIM_IDLE_MS) this.idleUntil = 0;
     return now < this.idleUntil;
   }
-  async step(context: OutputFileContext): Promise<void> {
+  async step(context: DeletionContext): Promise<void> {
     const now = this.options.clock();
     check(context);
     const query = {

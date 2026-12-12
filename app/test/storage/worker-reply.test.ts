@@ -13,7 +13,7 @@ it('captures only the fixed worker control envelope before operation-specific pa
 });
 
 it.each([
-  { kind: 'ready' }, { kind: 'startup_error', code: 'schema_newer' },
+  { kind: 'ready' }, { kind: 'progress' }, { kind: 'startup_error', code: 'schema_newer' },
   { kind: 'result', messageId: Number.MAX_SAFE_INTEGER, ok: false, code: 'owned' },
   { kind: 'result', messageId: 1, ok: false, code: 'invalid_value',
     fields: [{ path: '/overrides/retention', code: 'range', reason: 'rule_required' }] },
@@ -22,7 +22,7 @@ it.each([
 });
 
 it.each([
-  null, [], 'result', { kind: 'ready', extra: true }, { kind: 'unknown' },
+  null, [], 'result', { kind: 'ready', extra: true }, { kind: 'progress', step: 1 }, { kind: 'unknown' },
   { kind: 'startup_error', code: 'invented' },
   { kind: 'result', messageId: 0, ok: true, value: null },
   { kind: 'result', messageId: 0.5, ok: true, value: null },

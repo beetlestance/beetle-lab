@@ -103,15 +103,13 @@ export class Journal
     } catch {
       throw new JournalError('unavailable');
     }
-    const timer = setTimeout(() => journal.fail('unavailable', 'startup_timeout'), 5000);
+    journal.watchStartup();
     try {
       await journal.ready;
       return journal;
     } catch (error) {
       await journal.terminate();
       throw error;
-    } finally {
-      clearTimeout(timer);
     }
   }
 

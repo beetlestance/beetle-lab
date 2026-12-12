@@ -6,13 +6,15 @@ import type { OutputDeletionRuntime, OutputDeletionRuntimeOptions } from './type
 import { deletionPage, capacityRefusal, sameDeletion } from './values.js';
 import { Retirements } from './retirements.js';
 import { Reclaims } from './reclaims.js';
-import { deletionStep, check } from './step.js';
+import { deletionStep, deletionContext, check, stalledTurn } from './step.js';
+import type { DeletionContext } from './step.js';
 import { Quarantine, fileRefusal } from './quarantine.js';
 export type { OutputDeletionRuntime, OutputDeletionRuntimeOptions, DeletionProgress } from './types.js';
+/** Time a turn may go without progress before it gives way to the next turn. */
+const DELETION_STALL_MS = 30000;
 class Deletions implements OutputDeletionRuntime {
   private readonly abort = new AbortController();
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private deadlineTimer: ReturnType<typeof setTimeout> | undefined;
   private original: Promise<void> | undefined;
   private closing: Promise<void> | undefined;
   private notification: Promise<void> | undefined;
@@ -41,37 +43,40 @@ class Deletions implements OutputDeletionRuntime {
       .catch((error) => {
         if (error instanceof OutputByteError && error.code === 'busy') return;
         if (this.abort.signal.aborted && !this.failure) return;
+        if (stalledTurn(error)) return this.restartFiles();
         this.fail(error);
       })
       .finally(() => {
-        clearTimeout(this.deadlineTimer);
-        this.deadlineTimer = undefined;
         this.original = undefined;
         if (!this.abort.signal.aborted) this.timer = setTimeout(() => this.turn(), this.options.intervalMs ?? 250);
       });
   }
   private async step(): Promise<void> {
     if (this.abort.signal.aborted) return;
-    const context = {
-      signal: this.abort.signal,
-      deadline: performance.now() + 30000,
-      freeSpaceReserveBytes: this.options.freeSpaceReserveBytes,
-    };
-    this.deadlineTimer = setTimeout(
-      () => this.fail(Error('Deletion deadline')),
-      Math.max(0, context.deadline - performance.now()),
+    const context = deletionContext(
+      this.abort.signal,
+      this.options.freeSpaceReserveBytes,
+      this.options.stallMs ?? DELETION_STALL_MS,
     );
     this.turnNumber = (this.turnNumber + 1) % (this.reclaims ? 4 : this.settlements ? 3 : 2);
     await this.lane()(context);
   }
+  /**
+   * A stalled turn is not a failure (decision 042): storage health reports a stalled
+   * native operation, and the file lane restarts from durable metadata, as a new start would.
+   */
+  private restartFiles(): void {
+    this.current = undefined;
+    this.cursor = undefined;
+  }
   /** One lane per turn; an idle reclaim turn goes to file removal, so other lanes keep their share. */
-  private lane(): (context: Parameters<typeof check>[0]) => Promise<void> {
+  private lane(): (context: DeletionContext) => Promise<void> {
     if (this.turnNumber === 3 && this.reclaims && !this.reclaims.idle()) return (c) => this.reclaims!.step(c);
     if (this.turnNumber === 2 && this.settlements) return (c) => this.settlements!.step(c);
     if (this.turnNumber === 1 && this.retirements) return (c) => this.retirements!.step(c);
     return (c) => this.fileStep(c);
   }
-  private async fileStep(context: Parameters<typeof check>[0]): Promise<void> {
+  private async fileStep(context: DeletionContext): Promise<void> {
     if (!this.current) {
       const query = { limit: 1, ...(this.cursor ? { cursor: this.cursor } : {}) };
       const page = deletionPage(await this.options.metadata.scan(query));
@@ -99,7 +104,7 @@ class Deletions implements OutputDeletionRuntime {
     await this.fileProgress(context);
   }
   /** One ordinal of the current deletion; an item refusal sets that deletion aside. */
-  private async fileProgress(context: Parameters<typeof check>[0]): Promise<void> {
+  private async fileProgress(context: DeletionContext): Promise<void> {
     const { summary, ordinal } = this.current!;
     this.current!.ordinal++;
     if (this.current!.ordinal === summary.fileCount) this.current = undefined;
@@ -130,7 +135,8 @@ class Deletions implements OutputDeletionRuntime {
       !value.ok &&
       !this.abort.signal.aborted &&
       !(value.error instanceof OutputByteError && value.error.code === 'busy') &&
-      !fileRefusal(value.error)
+      !fileRefusal(value.error) &&
+      !stalledTurn(value.error)
     )
       this.fail(value.error);
     await settled;
@@ -142,8 +148,6 @@ class Deletions implements OutputDeletionRuntime {
     this.abort.abort();
     clearTimeout(this.timer);
     this.timer = undefined;
-    clearTimeout(this.deadlineTimer);
-    this.deadlineTimer = undefined;
   }
   private fail(error: unknown): void {
     if (this.failure) return;
@@ -199,10 +203,13 @@ function requireOptions(options: OutputDeletionRuntimeOptions): void {
   if (Boolean(options.fileOnly) === Boolean(options.retirement)) throw Error('Explicit deletion mode required');
 }
 function requireBounds(options: OutputDeletionRuntimeOptions): void {
-  const interval = options.intervalMs ?? 250;
-  if (!Number.isSafeInteger(interval) || interval < 25 || interval > 60000) throw Error('Invalid deletion interval');
+  if (!within(options.intervalMs ?? 250, 60000)) throw Error('Invalid deletion interval');
+  if (!within(options.stallMs ?? DELETION_STALL_MS, 300_000)) throw Error('Invalid deletion stall bound');
   if (!Number.isSafeInteger(options.freeSpaceReserveBytes) || options.freeSpaceReserveBytes < 0)
     throw Error('Invalid deletion reserve');
+}
+function within(value: number, maximum: number): boolean {
+  return Number.isSafeInteger(value) && value >= 25 && value <= maximum;
 }
 function captureRetirement(options: OutputDeletionRuntimeOptions): Pick<OutputDeletionRuntimeOptions, 'retirement'> {
   const r = options.retirement;

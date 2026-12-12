@@ -7,9 +7,8 @@ import { check } from './capture.js';
 
 /**
  * Storage target for the data volume: the slowest durable commit at or under 100 ms.
- * A fresh metadata database needs 58 fsyncs inside its 5 s startup budget (about 86 ms
- * each), and a disk limited to 20 write IOPS measured p50 97 ms / p99 584 ms and failed
- * that start. Setup only warns: laptop and VM disks vary too much for a hard limit.
+ * At about 100 ms per fsync, queued Journal writes take seconds and approach the backend's
+ * 5 s runner calls; a disk limited to 20 write IOPS measured p50 97 ms / p99 584 ms. Setup only warns: laptop and VM disks vary too much for a hard limit.
  */
 export const STORAGE_P99_TARGET_MS = 100;
 export const STORAGE_COMMITS = 30;

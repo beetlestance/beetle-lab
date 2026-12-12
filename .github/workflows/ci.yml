@@ -190,24 +190,51 @@ jobs:
       - name: Run the assigned test shard
         run: npm run test:v2 -- --shard=${{ matrix.shard }}/6 --reporter=default
 
+  slow-storage:
+    name: ci/slow-storage
+    needs: scope
+    if: ${{ needs.scope.outputs.full == 'true' }}
+    # ci/tests keeps scratch in memory, so it never sees a slow disk. This lane runs the
+    # storage-heavy test files on the runner's own disk with about 50 ms injected into every
+    # fsync and fdatasync (tools/slow-storage, decision 042).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NODE_OPTIONS: --max-old-space-size=1024
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Run the storage-heavy test files at 50 ms per fsync on the runner disk
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: tools/slow-storage/run.sh
+
   checks:
     name: ci/checks
     if: ${{ always() && (github.event_name == 'pull_request' || needs.scope.outputs.full == 'true') }}
-    needs: [scope, source, tests, accessibility, visual]
+    needs: [scope, source, tests, slow-storage, accessibility, visual]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Require successful source checks, every test shard, the accessibility scan and the screenshots
+      - name: Require successful source checks, every test shard, the slow-storage lane, the accessibility scan and the screenshots
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}
           SOURCE_RESULT: ${{ needs.source.result }}
           TEST_RESULT: ${{ needs.tests.result }}
+          SLOW_STORAGE_RESULT: ${{ needs.slow-storage.result }}
           ACCESSIBILITY_RESULT: ${{ needs.accessibility.result }}
           VISUAL_RESULT: ${{ needs.visual.result }}
         run: |
           test "$SCOPE_RESULT" = success
           test "$SOURCE_RESULT" = success
           test "$TEST_RESULT" = success
+          test "$SLOW_STORAGE_RESULT" = success
           test "$ACCESSIBILITY_RESULT" = success
           test "$VISUAL_RESULT" = success
 

@@ -2,6 +2,10 @@ import { InputByteError } from '../../../../ports/input-bytes.js';
 import type { InputByteContext, InputByteJob } from '../../../../ports/input-bytes.js';
 import { Custody, FileCustodyError } from '../custody/index.js';
 import type { NativePort } from '../custody/index.js';
+import { watchedPort } from '../custody/stalls.js';
+
+/** An upload request's lifetime; an operation unanswered this long is reported as a stall. */
+export const INPUT_STALL_MS = 30_000;
 
 // Reachability is custody, not admission: the service alone limits concurrent jobs.
 const owners = new Set<Custody>();
@@ -24,7 +28,7 @@ export function startJob<T>(
   work: (owner: Custody) => Promise<T>,
 ): InputByteJob<T> {
   const captured: InputByteContext = { ...context };
-  const owner = new Custody(port, captured);
+  const owner = new Custody(watchedPort(port, { owner: 'upload_staging', boundMs: INPUT_STALL_MS }), captured);
   owners.add(owner);
   let release!: () => void;
   const settled = new Promise<void>((resolve) => {

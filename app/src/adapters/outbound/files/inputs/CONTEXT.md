@@ -13,6 +13,7 @@ Failure codes are fixed; cancellation drains originals. Failed close retains the
 job/handle with pending settlement, allowing the service to fence intake.
 Physical custody owner: sibling `custody/index.ts`; input jobs map neutral errors.
 Native test seam: `store.ts`/`native.ts`; production always uses Node operations.
+Each native operation is timed for stall health as `upload_staging` (30 s, `custody/stalls.ts`).
 Limits:8 MiB expected payload,64 KiB chunks; statfs supplements logical quota.
 Contract: `docs/system/contracts/inputs.md`, `app/src/ports/input-bytes.ts`.
 Focused verification: `npx vitest run app/test/files/inputs --maxWorkers=1`.

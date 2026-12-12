@@ -25,7 +25,7 @@ All services: read-only root filesystem, `cap_drop: ALL` plus the listed additio
 all capabilities dropped and none added, `no-new-privileges`, the admitted PID limit and a
 bounded tmpfs; it joins only the target network and never gets the socket. The upgrade health check runs agent and backend in setup's network namespace for at most 120 s ([upgrade](upgrade.md#command)). Sources:
 `docker-compose.yml` (ordinary first boot) and `compose.rewrite.yml` (explicit setup
-profile). The frontend proxies only `/api/v2/` to `backend:4311` with buffering and upstream
+profile). Built from source, images are tagged `beetle-lab-<role>:<version>` in `docker-compose.yml`, `compose.recovery.yml` and `compose.history.yml`, so a source installation runs `setup upgrade` once after building a new version, as for any upgrade; the release files pin image digests. The frontend proxies only `/api/v2/` to `backend:4311` with buffering and upstream
 retries off and a 2 MiB body limit (`web/container/nginx.conf`). All Compose data lives in the volume `beetle-<instance>-data` ([decision 037](../../decisions/037-installation-data-volume.md)),
 mounted by subpath at the same absolute paths in setup, backend and agent; engine folders are
 volume subpath mounts. Staging is exactly one read-write volume mount; ancestor mounts reject.
@@ -212,7 +212,7 @@ request alias never becomes an environment variable name or file path
 
 | Code | Reviewed |
 | --- | --- |
-| `tools/install/src/` | `506a7334c8d4` |
+| `tools/install/src/` | `cf4e2a8397d8` |
 | `tools/install/compose/` | `02f9ece8b45e` |
 | `tools/install/starter/policy.ts` | `87d9acf47bff` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |

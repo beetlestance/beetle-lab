@@ -92,36 +92,110 @@ const migration001 = `CREATE TABLE accepted_attempts (
   canonical_json TEXT NOT NULL CHECK(length(CAST(canonical_json AS BLOB))<=1048576)
 ); PRAGMA user_version=1;`;
 
-function migrateOwnership(db: DatabaseSync, version: number, authority: string | null): void {
-  if (version < 9) {
-    db.exec(migration009);
-    db.prepare('INSERT INTO journal_authority(id,authority) VALUES (1,?)').run(authority);
-  }
-  if (version < 10) db.exec(migration010);
-  if (version < 11) migration011(db);
-  if (version < 12) migration012(db);
-  if (version < 13) migration013(db);
-  if (version < 14) migration014(db);
-  migration015(db);
+/** One committed migration step; `to` is the version it leaves the Journal at. */
+interface Step {
+  readonly to: number;
+  run(db: DatabaseSync): void;
 }
-export function initialize(path: string): DatabaseSync {
+const sql =
+  (statements: string) =>
+  (db: DatabaseSync): void => {
+    db.exec(statements);
+  };
+// A fresh Journal is created at version 9 in one step: its durable authority is written
+// with the schema, so no reopen point exists where a new Journal looks like a legacy one.
+function freshFoundation(authority: string): Step {
+  return {
+    to: 9,
+    run: (db) => {
+      for (const step of steps.slice(0, 8)) step.run(db);
+      db.exec(migration009);
+      db.prepare('INSERT INTO journal_authority(id,authority) VALUES (1,?)').run(authority);
+    },
+  };
+}
+const steps: readonly Step[] = [
+  { to: 1, run: sql(migration001) },
+  { to: 2, run: sql(migration002) },
+  { to: 3, run: sql(migration003) },
+  { to: 4, run: sql(migration004) },
+  { to: 5, run: sql(migration005) },
+  { to: 6, run: sql(migration006) },
+  { to: 7, run: sql(migration007) },
+  { to: 8, run: sql(migration008) },
+  {
+    to: 9,
+    // A Journal created before version 9 has no recorded authority and requires recovery.
+    run: (db) => {
+      db.exec(migration009);
+      db.prepare('INSERT INTO journal_authority(id,authority) VALUES (1,NULL)').run();
+    },
+  },
+  { to: 10, run: sql(migration010) },
+  { to: 11, run: migration011 },
+  { to: 12, run: migration012 },
+  { to: 13, run: migration013 },
+  { to: 14, run: migration014 },
+  { to: 15, run: migration015 },
+  ...[
+    migration016,
+    migration017,
+    migration018,
+    migration019,
+    migration020,
+    migration021,
+    migration022,
+    migration023,
+    migration024,
+    migration025,
+    migration026,
+    migration027,
+    migration028,
+    migration029,
+    migration030,
+    migration031,
+  ].map((statements, index) => ({ to: 16 + index, run: sql(statements) })),
+];
+
+function userVersion(db: DatabaseSync): unknown {
+  return db.prepare('PRAGMA user_version').get()?.user_version;
+}
+
+/**
+ * Each step commits on its own, in order, so every intermediate version is a valid reopen
+ * point and a crash keeps every step already committed (decision 041). A step that does
+ * not land exactly on its own version is refused and rolled back. `onProgress` runs after
+ * each commit; the parent renews its no-progress startup deadline on it.
+ */
+function migrate(db: DatabaseSync, version: number, onProgress: () => void): void {
+  const pending = version === 0 ? [freshFoundation(randomUUID()), ...steps.slice(9)] : steps.slice(version);
+  for (const step of pending) {
+    transaction(db, () => {
+      step.run(db);
+      if (userVersion(db) !== step.to || db.prepare('PRAGMA foreign_key_check').get()) throw new Failure('unavailable');
+    });
+    onProgress();
+  }
+}
+
+export function initialize(path: string, onProgress: () => void = () => undefined): DatabaseSync {
   const db = new DatabaseSync(path, { timeout: 100, enableForeignKeyConstraints: true });
   try {
-    db.exec(
-      'PRAGMA busy_timeout=100; PRAGMA cache_size=-2048; PRAGMA locking_mode=EXCLUSIVE; BEGIN EXCLUSIVE; COMMIT;',
-    );
+    // Worker boot, the lock, the WAL switch and each migration step are reported apart:
+    // on a fresh file the lock and the WAL switch each cost several fsyncs.
+    onProgress();
+    db.exec('PRAGMA busy_timeout=100; PRAGMA cache_size=-2048; PRAGMA locking_mode=EXCLUSIVE;');
+    // A new, empty file switches to WAL before its first write: creating it then costs one
+    // statement of about four fsyncs instead of six, plus three more for a later switch.
+    if (db.prepare('PRAGMA page_count').get()?.page_count === 0) db.exec('PRAGMA journal_mode=WAL;');
+    db.exec('BEGIN EXCLUSIVE; COMMIT;');
     const version = db.prepare('PRAGMA user_version').get()?.user_version;
     if (typeof version !== 'number' || version > JOURNAL_SCHEMA_VERSION) throw new Failure('schema_newer');
+    onProgress();
     db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;');
-    const authority = version === 0 ? randomUUID() : null;
     registerJournalFunctions(db);
-    if (version < JOURNAL_SCHEMA_VERSION)
-      transaction(db, () => {
-        migrateFoundation(db, version);
-        if (version < 15) migrateOwnership(db, version, authority);
-        migrateCleanup(db, version);
-        if (db.prepare('PRAGMA foreign_key_check').get()) throw new Failure('unavailable');
-      });
+    onProgress();
+    migrate(db, version, onProgress);
     // Samples and process-owned guard readiness are not valid startup authority.
     // Preserve configurations, clocks, queue and charged ownership; require refresh.
     db.prepare('UPDATE admission_settings SET observation_json=NULL WHERE id=1').run();
@@ -130,44 +204,6 @@ export function initialize(path: string): DatabaseSync {
     db.close();
     throw error;
   }
-}
-
-function migrateFoundation(db: DatabaseSync, version: number): void {
-  if (version === 0) db.exec(migration001);
-  if (version < 2) db.exec(migration002);
-  if (version < 3) db.exec(migration003);
-  if (version < 4) db.exec(migration004);
-  if (version < 5) db.exec(migration005);
-  if (version < 6) db.exec(migration006);
-  if (version < 7) db.exec(migration007);
-  if (version < 8) db.exec(migration008);
-}
-
-function migrateCleanup(db: DatabaseSync, version: number): void {
-  if (version < 16) db.exec(migration016);
-  if (version < 17) db.exec(migration017);
-  if (version < 18) db.exec(migration018);
-  if (version < 19) db.exec(migration019);
-  if (version < 20) db.exec(migration020);
-  if (version < 21) db.exec(migration021);
-  migrateSettlementFunding(db, version);
-  migrateCapacityPolicy(db, version);
-}
-
-function migrateSettlementFunding(db: DatabaseSync, version: number): void {
-  if (version < 22) db.exec(migration022);
-  if (version < 23) db.exec(migration023);
-  if (version < 24) db.exec(migration024);
-  if (version < 25) db.exec(migration025);
-  if (version < 26) db.exec(migration026);
-  if (version < 27) db.exec(migration027);
-  if (version < 28) db.exec(migration028);
-  if (version < 29) db.exec(migration029);
-  if (version < 30) db.exec(migration030);
-}
-
-function migrateCapacityPolicy(db: DatabaseSync, version: number): void {
-  if (version < 31) db.exec(migration031);
 }
 
 function registerJournalFunctions(db: DatabaseSync): void {

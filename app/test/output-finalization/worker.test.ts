@@ -20,6 +20,7 @@ it('recovers a lost committed compiled-worker reply after reopening with exactly
     await new Promise<void>((resolve, reject) => {
       worker.once('error', reject);
       worker.on('message', (message: { kind: string; ok?: boolean }) => {
+        if (message.kind === 'progress') return;
         if (message.kind === 'ready') worker.postMessage({ kind: 'outputFinalize', request: original, messageId: 1 });
         else if (message.kind === 'result' && message.ok) resolve();
         else reject(new Error('Compiled worker did not commit'));
@@ -107,6 +108,7 @@ it('rejects corruption through the compiled worker and malformed ingress without
     const reply = await new Promise<unknown>((resolve, reject) => {
       worker.once('error', reject);
       worker.on('message', (message: { kind: string }) => {
+        if (message.kind === 'progress') return;
         if (message.kind === 'ready') worker.postMessage({ kind: 'outputFinalize', messageId: 1, request: f.command(), extra: true });
         else resolve(message);
       });

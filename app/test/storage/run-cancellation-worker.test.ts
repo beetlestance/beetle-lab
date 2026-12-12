@@ -1,3 +1,4 @@
+import { startupReply } from '../../../tools/fixtures/worker-bundles.js';
 import { expect, it } from 'vitest';
 import { Worker } from 'node:worker_threads';
 import { once } from 'node:events';
@@ -98,7 +99,7 @@ it('validates cancellation digest again at the compiled worker boundary', async 
   const worker = new Worker(fixture.workerUrl(), { workerData: { path, bootstrap: {
     installation: settingsFixture().chain.installation, runtime: observation(), ...runOptions() } } });
   try {
-    expect((await once(worker, 'message'))[0]).toEqual({ kind: 'ready' });
+    expect(await startupReply(worker)).toEqual({ kind: 'ready' });
     const next = once(worker, 'message');
     worker.postMessage({ kind: 'cancelRun', command: { ...cancelCommand(run.id), intentDigest: 'f'.repeat(64) }, messageId: 1 });
     expect((await next)[0] as Reply).toMatchObject({ ok: false, code: 'invalid_value', messageId: 1 });

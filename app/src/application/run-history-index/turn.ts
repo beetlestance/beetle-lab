@@ -13,18 +13,31 @@ export class HistoryTurnRetired extends Error {
     super('History indexing turn retired');
   }
 }
+/** A turn's bound, measured since its last progress (decision 042). */
+export const HISTORY_STALL_MS = 45000;
 export class HistoryTurn {
   readonly controller = new AbortController();
-  readonly deadline = performance.now() + 45000;
-  private readonly timer: ReturnType<typeof setTimeout>;
-  constructor(expired: () => void) {
-    this.timer = setTimeout(() => {
+  /** Renewed by every passed check; an expired turn is fenced, never failed. */
+  deadline: number;
+  private timer: ReturnType<typeof setTimeout>;
+  constructor(
+    private readonly expired: () => void,
+    private readonly windowMs = HISTORY_STALL_MS,
+  ) {
+    this.deadline = performance.now() + windowMs;
+    this.timer = this.arm();
+  }
+  private arm(): ReturnType<typeof setTimeout> {
+    return setTimeout(() => {
       this.controller.abort();
-      expired();
-    }, 45000);
+      this.expired();
+    }, this.windowMs);
   }
   check(): void {
     if (this.controller.signal.aborted || performance.now() >= this.deadline) throw new HistoryTurnRetired();
+    this.deadline = performance.now() + this.windowMs;
+    clearTimeout(this.timer);
+    this.timer = this.arm();
   }
   dispose(): void {
     clearTimeout(this.timer);

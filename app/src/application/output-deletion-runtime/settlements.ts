@@ -1,10 +1,10 @@
 import { captureSettlementRequest, captureSettlementReply } from '@beetle/contracts/output-settlement';
 import { captureOutputRetirementRequest } from '@beetle/contracts/output-retirement';
 import type { OutputDeletionSummary } from '../../ports/output-deletion-metadata.js';
-import type { OutputFileContext } from '../../ports/output-bytes.js';
 import type { SettlementProgress } from './types.js';
 import { settlementPage, sameDeletion, capacityRefusal } from './values.js';
 import { check } from './step.js';
+import type { DeletionContext } from './step.js';
 import { transportRetry } from './retirements.js';
 import type { Quarantine } from './quarantine.js';
 /** Serial reconciliation; uncertain agent delivery preserves all remaining backend debt. */
@@ -17,7 +17,7 @@ export class Settlements {
     private readonly options: SettlementProgress,
     private readonly quarantine: Quarantine,
   ) {}
-  async step(context: OutputFileContext): Promise<void> {
+  async step(context: DeletionContext): Promise<void> {
     if (performance.now() < this.retryAt) return;
     check(context);
     const candidate = await this.discover(context);
@@ -65,7 +65,7 @@ export class Settlements {
       if (!this.quarantine.admit('settlement', candidate, error)) throw error;
     }
   }
-  private async discover(context: OutputFileContext) {
+  private async discover(context: DeletionContext) {
     if (!this.candidates.length) {
       const page = settlementPage(
         await this.options.metadata.scanSettlements({ limit: 32, ...(this.cursor ? { cursor: this.cursor } : {}) }),

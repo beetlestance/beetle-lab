@@ -54,7 +54,7 @@ export interface PoolUsageFacts {
   readonly storage: { readonly chargedBytes: number; readonly allocationBytes: number; readonly reserveBytes: number };
 }
 export type RunQueueFacts = Omit<RunQueueStatus, 'generatedAt' | 'scope'>;
-/** Counts that keep an upgrade from draining (docs/plans/active/in-place-upgrade.md). */
+/** Counts that keep an upgrade from draining (docs/system/contracts/upgrade.md). */
 export interface UnfinishedWorkFacts {
   readonly runs: number;
   readonly exports: number;

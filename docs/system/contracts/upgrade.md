@@ -165,7 +165,6 @@ with a run before and after, a prepare rolled back and the previous release star
 ## Related
 
 - [Installation](installation.md), [Recovery](recovery.md#upgrade-backup-and-rollback), [Resources](resources.md#offline-capacity-change)
-- [Plan: in-place upgrade](../../plans/active/in-place-upgrade.md)
 
 ## Anchors
 

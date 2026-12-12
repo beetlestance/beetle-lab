@@ -5,7 +5,7 @@ import { Worker } from 'node:worker_threads';
 import { DEFAULT_QUOTA_BYTES } from './event-input.js';
 
 import type { ErrorCode, Operation, Reply, Value } from './protocol.js';
-import { JournalError } from './options.js';
+import { JournalError, StartupTimeout } from './options.js';
 import type { JournalOptions } from './options.js';
 import { StorageLatency } from './storage-latency.js';
 import type { StorageLatencySnapshot } from './storage-latency.js';
@@ -54,6 +54,8 @@ export abstract class JournalWorker {
   private readonly limit: number;
 
   private progressTimer: NodeJS.Timeout | undefined;
+
+  private startupTimer: NodeJS.Timeout | undefined;
 
   private nextId = 0;
 
@@ -182,12 +184,8 @@ export abstract class JournalWorker {
 
   private receive(reply: Reply): void {
     if (this.failed) return;
-    if (reply.kind === 'ready') {
-      this.readyResolve();
-      return;
-    }
-    if (reply.kind === 'startup_error') {
-      this.fail(reply.code);
+    if (reply.kind !== 'result') {
+      this.startup(reply);
       return;
     }
     const pending = this.pending.get(reply.id);
@@ -209,6 +207,26 @@ export abstract class JournalWorker {
     }
   }
 
+  private startup(reply: Exclude<Reply, { kind: 'result' }>): void {
+    if (reply.kind === 'startup_error') this.fail(reply.code);
+    else if (reply.kind === 'ready') {
+      clearTimeout(this.startupTimer);
+      this.startupTimer = undefined;
+      this.readyResolve();
+    } else if (this.startupTimer) this.watchStartup();
+    // Progress belongs to startup only; after ready it is a protocol violation.
+    else this.fail('unavailable');
+  }
+
+  /**
+   * Startup fails after 5 s without progress, not after 5 s in total (decision 041). The
+   * worker reports progress after the open and after each committed migration step.
+   */
+  protected watchStartup(): void {
+    clearTimeout(this.startupTimer);
+    this.startupTimer = setTimeout(() => this.fail('unavailable', 'startup_timeout'), 5000);
+  }
+
   /** Serial worker: every completion resets the bounded no-progress deadline. */
   private watchProgress(reset = true): void {
     if (!reset && this.progressTimer) return;
@@ -221,6 +239,7 @@ export abstract class JournalWorker {
   protected fail(code: ErrorCode, reason = 'storage_failure'): void {
     if (this.failed) return;
     clearTimeout(this.progressTimer);
+    clearTimeout(this.startupTimer);
     this.failed = true;
     code = captureFailureCode(code);
     reportWorkerFailure({
@@ -230,7 +249,9 @@ export abstract class JournalWorker {
       operation: this.pending.values().next().value?.operation ?? null,
       ...this.latency.failure(),
     });
-    this.readyReject(new JournalError(code));
+    this.readyReject(
+      new JournalError(code, undefined, reason === 'startup_timeout' ? { cause: new StartupTimeout() } : undefined),
+    );
     for (const pending of this.pending.values()) {
       pending.reject(new JournalError(code));
     }

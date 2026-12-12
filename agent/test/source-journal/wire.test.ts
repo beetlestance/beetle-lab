@@ -1,3 +1,4 @@
+import { startupReply } from '../../../tools/fixtures/worker-bundles.js';
 import { expect, it, vi } from 'vitest';
 import { Worker } from 'node:worker_threads';
 import { once } from 'node:events';
@@ -38,7 +39,7 @@ it.each([
     await import(${JSON.stringify(f.workerUrl().href)});`);
   const worker = new Worker(pathToFileURL(script), { workerData: { path, spoolQuotaBytes: 67108864 } });
   try {
-    const [ready] = await once(worker, 'message'); expect(ready.kind).toBe('ready');
+    expect(await startupReply(worker)).toMatchObject({ kind: 'ready' });
     const reply = once(worker, 'message');
     worker.postMessage({ kind, id: 1, json: 'é'.repeat(Math.floor(cap / 2) + 1) });
     expect((await reply)[0]).toMatchObject({ kind: 'result', id: 1, ok: false, code: 'invalid_input' });

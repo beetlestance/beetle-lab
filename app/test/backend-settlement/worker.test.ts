@@ -11,6 +11,7 @@ it('recovers a lost committed credit through a fresh compiled worker without ref
  let original:BackendSettlementResult|undefined;
  try{
   await new Promise<void>((resolve,reject)=>{worker.once('error',reject);worker.on('message',(message:{kind:string;ok?:boolean;value?:BackendSettlementResult})=>{
+   if(message.kind==='progress')return;
    if(message.kind==='ready')worker.postMessage({...f.operation,messageId:1});
    else if(message.kind==='result'&&message.ok){original=message.value;resolve();}else reject(Error('Settlement did not commit'));
   });});

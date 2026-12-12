@@ -4,7 +4,7 @@ import './storage-slow.css';
 /**
  * The backend's metadata p99 above this reads as slow storage. Local SSDs stay in the tens of
  * milliseconds; 500 ms is a disk an order of magnitude slower, close to where startup and
- * migrations run out of time (docs/plans/active/slow-storage.md).
+ * migrations ran out of time before decision 041 (docs/evidence/slow-storage-acfd88df.md).
  */
 export const STORAGE_SLOW_P99_MS = 500;
 

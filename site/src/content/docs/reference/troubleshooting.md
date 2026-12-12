@@ -83,22 +83,23 @@ work until you [activate or roll back](/guides/upgrade/#check-the-new-version).
 
 ## Storage is slow
 
-The data volume needs durable writes (fsync) at p99 of 100 ms or less; see
-[Storage](/start/install/#storage). On slower storage, `docker compose logs backend agent`
-shows a line such as `{"component":"journal","event":"worker_failed","reason":"startup_timeout",…}`
+The data volume needs durable writes (fsync) at p99 of 100 ms or less; see [Storage](/start/install/#storage).
+On slower storage, `docker compose logs backend agent` shows a line such as `{"component":"journal","event":"worker_failed","reason":"startup_timeout",…}`
 (`journal` is the agent's database, `metadata` the backend's), and the service restarts:
 
-- `startup_timeout`: the database did not open and migrate within 5 s. This is a
-  fixed 5 s in total, so a fresh install or an upgrade on a slow disk can restart
-  a few times before it starts.
-- `progress_timeout`: work was waiting, but nothing finished for 5 s. Writes that are
-  slow but still completing do not cause it; a disk that stops completing them does.
-  A write in flight may have committed; restart checks it rather than repeating it.
+- `startup_timeout`: opening or migrating the database made no progress for 5 s; a slow start
+  that keeps finishing steps takes as long as it needs. The data volume is slow or stalled.
+- `progress_timeout`: work was waiting, but nothing finished for 5 s. Writes that are slow but
+  still completing do not cause it. A write in flight may have committed; restart checks it.
 
-If a container stays `unhealthy` and does not restart, the disk has most likely
-stopped completing writes. The process cannot exit until its pending fsync returns, and
-Docker restarts a container only when it exits, not when it is unhealthy. It
-recovers by itself once the disk responds; if not, check the disk or VM on the host.
+If a container stays `unhealthy` and does not restart, the disk has most likely stopped completing
+writes. The process cannot exit until its pending fsync returns, and Docker restarts a container
+only when it exits. It recovers once the disk responds; if not, check the disk or VM on the host.
+
+A stall in result files rather than a database restarts nothing: past its time limit the service
+logs `storage_stalled` with an `owner` (`output_files`, `upload_staging`, `staging` or `collection`)
+and `/healthz` answers 503 with `"stall":"storage_stalled"`, so it shows `unhealthy`. When the disk
+answers it logs `storage_stall_cleared` and the work continues, with nothing lost or written twice.
 
 Measure the data volume, even while the services run. With the
 [launcher](/start/install/#launcher-for-a-separate-directory), use the second command:
@@ -110,11 +111,10 @@ docker compose run --rm --no-deps setup check-storage
 
 Each times 30 durable commits in a temporary directory on the data's storage, removes it and
 prints, for example, `{"status":"storage_checked","commits":30,"p50Ms":2.6,"p99Ms":7.1,"targetMs":100,"slow":false}`.
-With 30 commits, p99 is the slowest one; above 100 ms it also prints `storage_slow`.
-Fewer than 30 commits means it stopped at its 4 s limit. Run it a few times: one
-slow commit can be noise, a high p50 is not. Setup and the launcher's `up` run the same
-check on every start and only warn. The fix is faster storage: a local SSD, not NFS, SMB or a
-burst-credit cloud disk. [Back up](/guides/backup-and-restore/) before you move it.
+With 30 commits, p99 is the slowest one; above 100 ms it also prints `storage_slow`. Fewer than 30
+commits means it stopped at its 4 s limit. Run it a few times: one slow commit can be noise, a high
+p50 is not. Setup and the launcher's `up` run the same check on every start and only warn. The fix
+is faster storage: a local SSD, not NFS, SMB or a burst-credit cloud disk. [Back up](/guides/backup-and-restore/) before you move it.
 
 ## Setup stops with a code
 
