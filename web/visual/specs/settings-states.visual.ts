@@ -147,9 +147,15 @@ test('upgrade-blocked-long', async ({ page, api }) => {
 
 /** Scrolls a list region part way, as a reader would, and drops focus before the shot. */
 async function scrollRegion(page: Page, label: string, top: number) {
-  await page.getByRole('region', { name: label, exact: true }).evaluate((node, y) => node.scrollTo(0, y), top);
-  await expect(page.getByText(/ of \d+ shown/)).toBeVisible();
+  const region = page.getByRole('region', { name: label, exact: true });
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  // Re-applied until it holds: a dialog that is still settling can reset the offset.
+  await expect(async () => {
+    await region.evaluate((node, y) => node.scrollTo(0, y), top);
+    await page.waitForTimeout(100);
+    expect(await region.evaluate((node) => node.scrollTop)).toBe(top);
+  }).toPass();
+  await expect(page.getByText(/ of \d+ shown/)).toBeVisible();
 }
 
 // The uploads reason expanded: over 8 uploads review in a dialog, scrolled.
