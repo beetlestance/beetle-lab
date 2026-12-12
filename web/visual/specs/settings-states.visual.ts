@@ -3,7 +3,15 @@
 import type { Page } from '@playwright/test';
 import { NOW, capture, expect, settle, shoot, test, viewports } from '../harness.js';
 import { refusal, switchableConnection } from '../world/session.js';
-import { longDrain, paths, settingsApi, stagingUploads, upgradeStatus, workspaceSettings } from '../world/settings.js';
+import {
+  hostRecordStatus,
+  longDrain,
+  paths,
+  settingsApi,
+  stagingUploads,
+  upgradeStatus,
+  workspaceSettings,
+} from '../world/settings.js';
 
 async function openWorkspace(page: Page) {
   await page.setViewportSize(viewports.desktop);
@@ -82,10 +90,18 @@ test('upgrade-settings-open', async ({ page, api }) => {
   await shoot(page, paths.upgrade, 'upgrade-settings-open');
 });
 
+// Fenced with the host's record of this operation: Awaiting activation.
 test('upgrade-settings-fenced', async ({ page, api }) => {
   settingsApi(api).on('getUpgradeStatus', upgradeStatus('fenced'));
   await shoot(page, paths.upgrade, 'upgrade-settings-fenced');
 });
+
+for (const outcome of ['awaiting', 'activated', 'rolled-back', 'rolled-back-admin', 'recovery'] as const) {
+  test(`upgrade-host-${outcome}`, async ({ page, api }) => {
+    settingsApi(api).on('getUpgradeStatus', hostRecordStatus(outcome));
+    await shoot(page, paths.upgrade, `upgrade-host-${outcome}`, { viewports: ['desktop', 'phone'] });
+  });
+}
 
 // Open with unfinished work, before any drain was started.
 test('upgrade-settings-draining', async ({ page, api }) => {

@@ -28,6 +28,10 @@ ends it, never a success claim. This screen keeps its last status while disconne
 `announced.ts` keeps the announcement in sessionStorage (`beetle.upgrade.announced`: operation,
 phase, offline start; strict, 256 chars) so a reload while stopped shows the same copy on the
 session card; open or activated clears it only for a different operation or none.
-Awaiting activation and Rolled back slot into the phase map in `controls.tsx`.
+Host record (`host.ts`, `host-panels.tsx`, from `status.host`): Awaiting activation (fenced, same
+operation: from → to, the four health checks, backup path, rollback command, Activate), Activated
+with its health, Rolled back (open: cause in plain words, failed check, pause lifted, restore the
+previous compose file or tags; Prepare stays below), Recovery required (step, cause, fix-forward
+`rollback` or `activate`). Codes appear only in a Details row.
 Stop, backup and swap stay on the host: `docker compose run --rm setup upgrade prepare|status|activate|rollback`.
 Check: vitest run web/src/features/upgrade.
