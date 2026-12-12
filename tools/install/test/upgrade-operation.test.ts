@@ -9,12 +9,16 @@ import { settleFencedStart } from '../compose/fenced-start.js';
 import { writeUpgradeControl } from '../../../app/src/bootstrap/upgrade-control.js';
 import { installedRequest } from '../src/installed-request.js';
 import type { UpgradeAction } from '../upgrade/index.js';
+import { canonical, digest } from '../src/capture.js';
+import type { ProvisionContext, ProvisionRequest } from '../types.js';
+import type { DockerReply, DockerRequest } from '../../../agent/src/backends/docker/index.js';
 import { upgradeNative } from '../upgrade/files.js';
 import { configurationStatePath } from '../src/configuration.js';
 import { releaseBlockers, releaseIdentity } from '../src/release.js';
 import { native } from '../src/files.js';
 import { openBackendRecovery } from '../../../app/src/bootstrap/recovery-control/index.js';
 import { agentId, code, engineId, nextAgent, nextEngine, prepared, setup, snapshot } from './upgrade-fixture.js';
+import type { Setup } from './upgrade-fixture.js';
 
 it('names the upgrade command when images move and keeps recovery_required for other drift', async () => {
   const e = await setup();
@@ -218,6 +222,91 @@ it('records the original image references when an upgrade moves to other ones (d
   expect([request.agentImage, request.engineImage]).toEqual([e.request.agentImage, e.request.engineImage]);
   expect((await inspectReadyConfiguration(request, { ...e.context(), images })).upgrade).toBe('none');
   expect(await run('prepare')).toMatchObject({ status: 'unchanged' });
+});
+
+// Decision 040: an installation upgraded under its set-up references records no `imageNames`,
+// and Docker prunes the images it was set up with; the references are then found among the
+// tags of the images pinned now.
+const released = { agent: 'ghcr.io/example/beetle-lab-agent:2.1.0', engine: 'ghcr.io/example/beetle-lab-engine:2.1.0' };
+/** The fixture daemon, answering inspection by image ID with only the given tags; other IDs were pruned. */
+function tagsOnly(e: Setup, tags: Record<string, string[]>) {
+  const daemon = e.context().docker;
+  return {
+    async request(input: DockerRequest): Promise<DockerReply> {
+      const id = /^\/v1\.47\/images\/(sha256%3A[a-f0-9]{64})\/json$/u.exec(input.path)?.[1];
+      if (!id) return daemon.request(input);
+      const key = decodeURIComponent(id);
+      const held = tags[key];
+      return held
+        ? { ok: true, status: 200, body: { Id: key, RepoTags: held, RepoDigests: [] } }
+        : { ok: true, status: 404, body: { message: 'No such image' } };
+    },
+  };
+}
+async function upgradedUnderSetupReferences() {
+  const e = await setup();
+  expect((await prepared(e)).status).toBe('awaiting_activation');
+  expect(await e.run('activate')).toMatchObject({ status: 'activated' });
+  expect(Object.hasOwn(await e.selector(), 'imageNames')).toBe(false);
+  const run = (request: ProvisionRequest, context: ProvisionContext, action: UpgradeAction) =>
+    upgradeInstallation(
+      {
+        request,
+        action,
+        upgradeDirectory: join(e.outside, 'upgrade'),
+        extras: [{ name: 'bootstrap.sqlite', path: e.extra }],
+        ...e.upgradeInput,
+      },
+      context,
+    );
+  const recordedDigest = (await e.selector()).requestDigest as string;
+  const renamed = { ...e.request, agentImage: released.agent, engineImage: released.engine };
+  return { e, run, recordedDigest, renamed };
+}
+
+it('finds the set-up references on the images pinned now once the original images are pruned', async () => {
+  const { e, run, recordedDigest, renamed } = await upgradedUnderSetupReferences();
+  // The original images (agentId, engineId) are gone; the pinned ones still carry the set-up tags.
+  const tagged = {
+    ...e.context(),
+    images: released,
+    docker: tagsOnly(e, { [nextAgent]: [e.request.agentImage], [nextEngine]: ['other:tag', e.request.engineImage] }),
+  };
+  const request = await installedRequest(renamed, tagged);
+  expect([request.agentImage, request.engineImage]).toEqual([e.request.agentImage, e.request.engineImage]);
+  // The Compose gate compares exactly this digest.
+  expect(digest(canonical(request))).toBe(recordedDigest);
+  expect((await inspectReadyConfiguration(request, tagged)).upgrade).toBe('none');
+  expect(await run(request, tagged, 'status')).toMatchObject({ status: 'activated' });
+  // The next release's images: prepare records the set-up references in the selector.
+  e.movePins('sha256:' + '1'.repeat(64));
+  expect(await run(request, tagged, 'prepare')).toMatchObject({ status: 'awaiting_activation' });
+  const recorded = { version: 1, recorded: { agent: e.request.agentImage, engine: e.request.engineImage } };
+  expect((await e.selector()).imageNames).toEqual(recorded);
+  expect(await run(request, tagged, 'activate')).toMatchObject({ status: 'activated' });
+  expect((await e.selector()).imageNames).toEqual(recorded);
+  // Later runs need no tag at all: the selector names the references.
+  const untagged = { ...e.context(), images: released, docker: tagsOnly(e, {}) };
+  const later = await installedRequest(renamed, untagged);
+  expect(digest(canonical(later))).toBe(recordedDigest);
+  expect((await inspectReadyConfiguration(later, untagged)).upgrade).toBe('none');
+  expect(await run(later, untagged, 'prepare')).toMatchObject({ status: 'unchanged' });
+});
+
+it('still refuses with recovery_required when no image carries the set-up references', async () => {
+  const { e, run, recordedDigest, renamed } = await upgradedUnderSetupReferences();
+  const untagged = {
+    ...e.context(),
+    images: released,
+    docker: tagsOnly(e, { [nextAgent]: [released.agent], [nextEngine]: [released.engine] }),
+  };
+  const request = await installedRequest(renamed, untagged);
+  expect([request.agentImage, request.engineImage]).toEqual([released.agent, released.engine]);
+  expect(digest(canonical(request))).not.toBe(recordedDigest);
+  expect(await code(inspectReadyConfiguration(request, untagged))).toBe('recovery_required');
+  e.movePins('sha256:' + '1'.repeat(64));
+  expect(await code(run(request, untagged, 'prepare'))).toBe('recovery_required');
+  expect(Object.hasOwn(await e.selector(), 'imageNames')).toBe(false);
 });
 
 it('leaves the selector without image references when an upgrade keeps them', async () => {
