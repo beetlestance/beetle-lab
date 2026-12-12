@@ -7,5 +7,8 @@ it is a stall: `/healthz` (`transport/storage-health.ts`) answers 503 with
 `stall: storage_stalled` until the operation returns. It logs `storage_stalled` once per stall
 and `storage_stall_cleared` with a fixed `owner` and `forMs`, never a path.
 It never cancels, releases, retries or exits; owners keep their originals and outcomes.
+While it reports a stall, `installation/enqueue.ts` defers each new original offer before
+preflight or a Journal write (429 `budget_unavailable`, retry `transport`); accepted originals
+replay. The backend keeps the run queued; the capabilities frame is unchanged (decision 042).
 The Journal has its own watchdog and is not tracked here.
 Contract: `docs/system/contracts/storage.md`. Tests: `agent/test/*/stall.test.ts`.
