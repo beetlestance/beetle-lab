@@ -7,15 +7,15 @@ returning journaled events and sealed outputs. Lifecycle wire shapes live in
 
 ## Authority
 
-| Party | Owns | Never |
-| --- | --- | --- |
-| Backend runner gateway (`app/src/adapters/outbound/runner/`) | Offer/cancel/ACK issue, response identity checks, event ingest before ACK | Runtime control, Docker, resource limits |
-| Backend delivery (`app/src/adapters/outbound/runner/delivery/`) | One timer, at most one original Offer or event batch in flight | Retrying test execution |
-| Agent HTTP (`agent/src/transport/`) | Authentication, scope, bounded JSON, routing to installed services | Launch, profile, schema or Docker-flag endpoints |
-| Agent journal (`agent/src/journal/`) | Sole durable authority for acceptance, reservations, events, cancel intent | Inferring native I/O from rows |
-| Supervisor (`agent/src/supervisor/`) | Create/start claims, cancellation, timeout, exit evidence | Test outcome |
-| Controller (`agent/src/controller/`) | Launch handoff, control intake, output verification, reservation release | Admission, staging, finalization, deletion |
-| Engine wrapper | One engine invocation and its phase/result events | Container resource evidence, sibling attempts |
+| Party                                                           | Owns                                                                       | Never                                            |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------ |
+| Backend runner gateway (`app/src/adapters/outbound/runner/`)    | Offer/cancel/ACK issue, response identity checks, event ingest before ACK  | Runtime control, Docker, resource limits         |
+| Backend delivery (`app/src/adapters/outbound/runner/delivery/`) | One timer, at most one original Offer or event batch in flight             | Retrying test execution                          |
+| Agent HTTP (`agent/src/transport/`)                             | Authentication, scope, bounded JSON, routing to installed services         | Launch, profile, schema or Docker-flag endpoints |
+| Agent journal (`agent/src/journal/`)                            | Sole durable authority for acceptance, reservations, events, cancel intent | Inferring native I/O from rows                   |
+| Supervisor (`agent/src/supervisor/`)                            | Create/start claims, cancellation, timeout, exit evidence                  | Test outcome                                     |
+| Controller (`agent/src/controller/`)                            | Launch handoff, control intake, output verification, reservation release   | Admission, staging, finalization, deletion       |
+| Engine wrapper                                                  | One engine invocation and its phase/result events                          | Container resource evidence, sibling attempts    |
 
 The browser and the engine never receive the agent credential. Job payloads never
 carry a shell command, host path, mount option, environment map or Docker flag.
@@ -35,31 +35,31 @@ carry a shell command, host path, mount option, environment map or Docker flag.
 
 ## Routes
 
-| Route | Behaviour |
-| --- | --- |
-| `GET /runner/v1/capabilities` | Policy ceilings clipped by the latest daemon observation and required `journalAuthority`; advisory, not a reservation; unavailable without fresh evidence |
-| `PUT /runner/v1/capacity-policy` | Live CPU/memory pool change bound to `x-beetle-journal-authority`, no organisation scope; 200 receipt `pending`, `adopted` or `refused` ([resources](resources.md#live-pool-policy)) |
-| `PUT /attempts/{id}` | Idempotent Offer: 202 accepted, 409 `conflicting_digest`, 429 `budget_unavailable` deferral, 422 unsupported engine or refused budget |
-| `PUT /attempts/{id}/export` | Same, for a standalone export assignment |
-| `GET /attempts/{id}` | Journaled snapshot: state, generation, phase, exit evidence; an offered, uncharged attempt may add advisory `admissionWait` (in-memory latest deferral, never journaled or granting) |
-| `POST /attempts/{id}/cancel` | Persists cancel intent; idempotent; returns the terminal snapshot once closed |
-| `POST /attempts/{id}/cancel-original`, `/export/cancel-original` | Cancels an original whose delivery is uncertain without enqueueing it |
-| `GET /attempts/{id}/events?after=N` | Ordered batch of at most 100 events / 256 KiB |
-| `POST /attempts/{id}/ack` | Confirms an application-durable cursor; never a test result |
-| `GET /attempts/{id}/live-metrics`, `/live-history` | Advisory window (64 KiB, 5 s) or verified sampled prefix (2 MiB, 65536 nodes, 30 s); neither grants output custody |
-| `source`, `source/chunk`, `source/absence`, `source/absence/history`, `source/history`, `output-retirement`, `output-settlement` | Output custody routes; see [outputs collection](outputs-collection.md) and [retirement](retirement.md) |
+| Route                                                                                                                            | Behaviour                                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /runner/v1/capabilities`                                                                                                    | Policy ceilings clipped by the latest daemon observation and required `journalAuthority`; advisory, not a reservation; unavailable without fresh evidence                            |
+| `PUT /runner/v1/capacity-policy`                                                                                                 | Live CPU/memory pool change bound to `x-beetle-journal-authority`, no organisation scope; 200 receipt `pending`, `adopted` or `refused` ([resources](resources.md#live-pool-policy)) |
+| `PUT /attempts/{id}`                                                                                                             | Idempotent Offer: 202 accepted, 409 `conflicting_digest`, 429 `budget_unavailable` deferral, 422 unsupported engine or refused budget                                                |
+| `PUT /attempts/{id}/export`                                                                                                      | Same, for a standalone export assignment                                                                                                                                             |
+| `GET /attempts/{id}`                                                                                                             | Journaled snapshot: state, generation, phase, exit evidence; an offered, uncharged attempt may add advisory `admissionWait` (in-memory latest deferral, never journaled or granting) |
+| `POST /attempts/{id}/cancel`                                                                                                     | Persists cancel intent; idempotent; returns the terminal snapshot once closed                                                                                                        |
+| `POST /attempts/{id}/cancel-original`, `/export/cancel-original`                                                                 | Cancels an original whose delivery is uncertain without enqueueing it                                                                                                                |
+| `GET /attempts/{id}/events?after=N`                                                                                              | Ordered batch of at most 100 events / 256 KiB                                                                                                                                        |
+| `POST /attempts/{id}/ack`                                                                                                        | Confirms an application-durable cursor; never a test result                                                                                                                          |
+| `GET /attempts/{id}/live-metrics`, `/live-history`                                                                               | Advisory window (64 KiB, 5 s) or verified sampled prefix (2 MiB, 65536 nodes, 30 s); neither grants output custody                                                                   |
+| `source`, `source/chunk`, `source/absence`, `source/absence/history`, `source/history`, `output-retirement`, `output-settlement` | Output custody routes; see [outputs collection](outputs-collection.md) and [retirement](retirement.md)                                                                               |
 
 Paths are under `/runner/v1`. The initial Offer always uses generation 1; later ownership generations cannot be requested through an Offer.
 
 ## Authentication and scope
 
-| Check | Rule | Failure |
-| --- | --- | --- |
-| Credential | Exactly one `Authorization: Bearer <token>`, 43–128 base64url characters, SHA-256 digest comparison | 401, empty body, before body parsing |
-| Browser markers, raw headers | `Origin`, `Cookie` or site headers present; header count, size or non-ASCII over limit | 403 |
-| Scope headers | `x-beetle-organization-id`, `x-beetle-workspace-id` (UUID), `x-beetle-generation` (canonical positive decimal) | 400 |
-| Journal authority | `x-beetle-journal-authority` equals the agent's opened journal UUID, checked before receipt lookup or effects | 400 if malformed, 409 `authority_mismatch` |
-| Identity | Path attempt ID, header scope and body DTO identities agree; replies match request scope | 409 or response failure |
+| Check                        | Rule                                                                                                           | Failure                                    |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Credential                   | Exactly one `Authorization: Bearer <token>`, 43–128 base64url characters, SHA-256 digest comparison            | 401, empty body, before body parsing       |
+| Browser markers, raw headers | `Origin`, `Cookie` or site headers present; header count, size or non-ASCII over limit                         | 403                                        |
+| Scope headers                | `x-beetle-organization-id`, `x-beetle-workspace-id` (UUID), `x-beetle-generation` (canonical positive decimal) | 400                                        |
+| Journal authority            | `x-beetle-journal-authority` equals the agent's opened journal UUID, checked before receipt lookup or effects  | 400 if malformed, 409 `authority_mismatch` |
+| Identity                     | Path attempt ID, header scope and body DTO identities agree; replies match request scope                       | 409 or response failure                    |
 
 Failures before scope is established return only a status: there is no namespace
 for a ProtocolError. After that, errors are validated ProtocolErrors with fixed
@@ -68,13 +68,13 @@ reasons and no exception text, configuration or URL. Only a schema-valid scoped
 
 ## Transport limits
 
-| Limit | Agent server | Backend client |
-| --- | --- | --- |
-| Original Offer / cancel-original calls | 2, before body parsing | 2 |
-| Other original calls | 32 shared; source 2, live 2, history 1 | 8 shared; history subset 1 |
-| Sockets / headers | 64 sockets; 16 KiB / 128 fields | 16 KiB / 32 fields |
-| Deadline | 30 s request and connection | 5 s; history 30 s; credit held until native close |
-| Responses | Encoded and validated; history ≤ 2 MiB / 65536 nodes | ≤ 1 MiB normally, history ≤ 2 MiB; ≤ 4096 fragments |
+| Limit                                  | Agent server                                         | Backend client                                      |
+| -------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
+| Original Offer / cancel-original calls | 2, before body parsing                               | 2                                                   |
+| Other original calls                   | 32 shared; source 2, live 2, history 1               | 8 shared; history subset 1                          |
+| Sockets / headers                      | 64 sockets; 16 KiB / 128 fields                      | 16 KiB / 32 fields                                  |
+| Deadline                               | 30 s request and connection                          | 5 s; history 30 s; credit held until native close   |
+| Responses                              | Encoded and validated; history ≤ 2 MiB / 65536 nodes | ≤ 1 MiB normally, history ≤ 2 MiB; ≤ 4096 fragments |
 
 Saturation is a typed failure without a queue (429 on the agent). Neither side retries, follows
 redirects, uses proxies, keep-alive or decompression. The client resolves DNS once (≤ 8
@@ -105,17 +105,17 @@ authority.
 `AttemptSnapshot.state` is a pure projection of accepted events
 (`agent/src/journal/projection.ts`):
 
-| Event | State |
-| --- | --- |
-| Offer accepted | `offered` |
-| `admitted` | `admitted` |
-| `runtime.started` with no phase yet | `running` |
-| Wrapper phase `validate`/`prepare` | `preparing` |
-| Wrapper phase `execute` | `running` |
-| Wrapper phase `collect`/`seal` | `collecting` |
-| `cancellation.requested` | `stopping` |
-| `runtime.exited` | `exited` (terminal) |
-| `execution.lost` | `lost`, or `exited` if exit evidence exists (terminal) |
+| Event                               | State                                                  |
+| ----------------------------------- | ------------------------------------------------------ |
+| Offer accepted                      | `offered`                                              |
+| `admitted`                          | `admitted`                                             |
+| `runtime.started` with no phase yet | `running`                                              |
+| Wrapper phase `validate`/`prepare`  | `preparing`                                            |
+| Wrapper phase `execute`             | `running`                                              |
+| Wrapper phase `collect`/`seal`      | `collecting`                                           |
+| `cancellation.requested`            | `stopping`                                             |
+| `runtime.exited`                    | `exited` (terminal)                                    |
+| `execution.lost`                    | `lost`, or `exited` if exit evidence exists (terminal) |
 
 Phases only advance; terminal and `stopping` states keep their state, but a later
 wrapper phase and engine or export result are still recorded. The first exit witness is immutable and confirmed exit facts survive later
@@ -187,16 +187,16 @@ agent cannot leave an unbounded engine running. Clock-integrity faults fence dis
 
 ## Failure and recovery
 
-| Failure | Behaviour |
-| --- | --- |
-| Offer reply lost | Delivery GETs first; only a scoped `attempt_not_found` permits re-offer |
-| Agent restart, container exists | Reattach; recheck deadline and cancel intent |
-| Agent restart, runtime absent | Record lost; outcome inconclusive without a complete seal |
-| Docker unreachable | Unknown executions stay charged; no new admission |
-| Exit 137 | Not proof of OOM without Docker or kernel evidence |
-| Wrapper crash or invalid result | Engine error; exit 0 alone never passes |
-| Artifact transfer fails | Retry transfer from the sealed spool, never the test |
-| Startup or shutdown cleanup unknown | Journal and process owner retained; no clean-shutdown claim |
+| Failure                             | Behaviour                                                               |
+| ----------------------------------- | ----------------------------------------------------------------------- |
+| Offer reply lost                    | Delivery GETs first; only a scoped `attempt_not_found` permits re-offer |
+| Agent restart, container exists     | Reattach; recheck deadline and cancel intent                            |
+| Agent restart, runtime absent       | Record lost; outcome inconclusive without a complete seal               |
+| Docker unreachable                  | Unknown executions stay charged; no new admission                       |
+| Exit 137                            | Not proof of OOM without Docker or kernel evidence                      |
+| Wrapper crash or invalid result     | Engine error; exit 0 alone never passes                                 |
+| Artifact transfer fails             | Retry transfer from the sealed spool, never the test                    |
+| Startup or shutdown cleanup unknown | Journal and process owner retained; no clean-shutdown claim             |
 
 Typed reasons and retry classes are in `common.schema.json` and `error.schema.json`;
 retry applies only to transport or setup, and a new execution needs explicit intent.
@@ -210,11 +210,11 @@ Container removal requires a stopped, sealed and application-acknowledged attemp
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `contracts/runner/v1/` | `a76313b1503a` |
-| `agent/src/transport/` | `f0c23651d999` |
-| `agent/src/journal/projection.ts` | `7c77ac77f06a` |
-| `agent/src/controller/` | `816c81b515eb` |
-| `agent/src/supervisor/time.ts` | `9594485cfc76` |
+| Code                                | Reviewed       |
+| ----------------------------------- | -------------- |
+| `contracts/runner/v1/`              | `a76313b1503a` |
+| `agent/src/transport/`              | `f0c23651d999` |
+| `agent/src/journal/projection.ts`   | `7c77ac77f06a` |
+| `agent/src/controller/`             | `816c81b515eb` |
+| `agent/src/supervisor/time.ts`      | `9594485cfc76` |
 | `app/src/adapters/outbound/runner/` | `2e21090c400b` |

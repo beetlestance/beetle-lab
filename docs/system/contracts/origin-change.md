@@ -40,8 +40,8 @@ removes it. `baseline` never changes, so `requestDigest`, the Compose gate row a
 generation's `previousDigest` stay as recorded. Capture is strict: exact keys, UUID, two
 canonical valid origins that differ. The baseline receipt never carries the field.
 
-- Every start compares the requested origin with `current` (else `binding_changed
-  external_origin`) and proves the digest with `baseline`. The backend reads only
+- Every start compares the requested origin with `current`
+  (else `binding_changed external_origin`) and proves the digest with `baseline`. The backend reads only
   `BEETLE_EXTERNAL_ORIGIN`; its Host, Origin and CSRF checks are unchanged. Setup gates every
   start, so the backend does not reread the field. Browsers keep state per origin: the new
   origin starts a new automatic-access session ([decision 015](../../decisions/015-automatic-local-access.md)); there is no pairing step.
@@ -64,9 +64,9 @@ Tests: `tools/install/test/origin-operation.test.ts`, `tools/install/test/origin
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `tools/install/origin/` | `c6b16c6e65dd` |
-| `tools/install/src/origin-selector.ts` | `aec1b4512d09` |
+| Code                                     | Reviewed       |
+| ---------------------------------------- | -------------- |
+| `tools/install/origin/`                  | `c6b16c6e65dd` |
+| `tools/install/src/origin-selector.ts`   | `aec1b4512d09` |
 | `tools/install/src/installed-request.ts` | `6e59881500f8` |
-| `tools/install/compose/origin.ts` | `32a5b59d55d6` |
+| `tools/install/compose/origin.ts`        | `32a5b59d55d6` |

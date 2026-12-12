@@ -6,17 +6,17 @@ Scoped isolated-browser checks pass; approved release protections are applied. P
 
 ## Source identities
 
-| Boundary | Implementation commit |
-| --- | --- |
-| Installed memory increase | `fe84441ca958038f7ea8dc9332a87ed878200d7d` |
-| GC fields and readable target reports | `b49ad85e064926e25cf367b6e41b5adeed98aec5` |
-| Storage progress watchdog | `4b130b73e97e3a3fef5f032dc3df544b07098f0c` |
-| Startup diagnostics | `f49b35678a4a1e1215be985c4e0e7e1bebb11eb3` |
-| Environment approval guard | `6c0ee23cc04a37fd04ba69ab28f0881336a33aa0` |
-| Settings row validation | `947b62e72b8bc44df431fd5384a10292313b0d99` |
-| Failed-operation diagnostic context | `5b94b31bf3fbcd47d759ff37c09b2f19d8f967a1` |
+| Boundary                                            | Implementation commit                      |
+| --------------------------------------------------- | ------------------------------------------ |
+| Installed memory increase                           | `fe84441ca958038f7ea8dc9332a87ed878200d7d` |
+| GC fields and readable target reports               | `b49ad85e064926e25cf367b6e41b5adeed98aec5` |
+| Storage progress watchdog                           | `4b130b73e97e3a3fef5f032dc3df544b07098f0c` |
+| Startup diagnostics                                 | `f49b35678a4a1e1215be985c4e0e7e1bebb11eb3` |
+| Environment approval guard                          | `6c0ee23cc04a37fd04ba69ab28f0881336a33aa0` |
+| Settings row validation                             | `947b62e72b8bc44df431fd5384a10292313b0d99` |
+| Failed-operation diagnostic context                 | `5b94b31bf3fbcd47d759ff37c09b2f19d8f967a1` |
 | Packaged agent startup and preserved runtime causes | `8a38d15ad71e9563cecedc24d86c71a990dfc900` |
-| Aggregate output-capacity coordination | `40c4a5c181a890434c1b540ad09acde7dea7b8db` |
+| Aggregate output-capacity coordination              | `40c4a5c181a890434c1b540ad09acde7dea7b8db` |
 
 Later commits retain earlier changes. Check results apply to their relevant source,
 fixtures and configuration; this table does not imply a full suite ran at each SHA.
@@ -111,11 +111,11 @@ They reuse the qualified archives; no runtime rebuild or publication occurred.
 Execution, source/harness identity and independent cleanup were checked from the
 closed artifacts. No tests were rerun merely to review these measurements.
 
-| Case | Harness / run | Observed result |
-| --- | --- | --- |
-| Six engine/request/admission cases | `4e3adfc3`, [44004323095](https://github.com/beetlestance/beetle-lab/actions/runs/44004323095) | All six pass; original failure above remains unexplained. |
-| Long stream | `40c4a5c1`, [44002956313](https://github.com/beetlestance/beetle-lab/actions/runs/44002956313) | 1,836 seconds active; three fresh-reader spans over 1,823 seconds; live-read p95 111.02 ms including unavailable responses, 111.51 ms for successes. |
-| Four retained runs | `59a00083`, [44005995328](https://github.com/beetlestance/beetle-lab/actions/runs/44005995328) | Live p95 107.5–196.2 ms; backend/agent final RSS below warm-up by 12.19/5.64 MiB. |
+| Case                               | Harness / run                                                                                  | Observed result                                                                                                                                      |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Six engine/request/admission cases | `4e3adfc3`, [44004323095](https://github.com/beetlestance/beetle-lab/actions/runs/44004323095) | All six pass; original failure above remains unexplained.                                                                                            |
+| Long stream                        | `40c4a5c1`, [44002956313](https://github.com/beetlestance/beetle-lab/actions/runs/44002956313) | 1,836 seconds active; three fresh-reader spans over 1,823 seconds; live-read p95 111.02 ms including unavailable responses, 111.51 ms for successes. |
+| Four retained runs                 | `59a00083`, [44005995328](https://github.com/beetlestance/beetle-lab/actions/runs/44005995328) | Live p95 107.5–196.2 ms; backend/agent final RSS below warm-up by 12.19/5.64 MiB.                                                                    |
 
 The long component retained 51 unavailable responses among 2,696 live reads.
 Its whole workflow remains failed because of the separate original conformance job.

@@ -7,26 +7,26 @@ beetlestance/beetle-lab. The build includes decisions 034–040, settings reads 
 not depend on live capacity, the agent-runtime restart, the closed row-validation paths
 and the stopped-history fault tests.
 
-| Profile (amd64) | Run | Result |
-| --- | --- | --- |
+| Profile (amd64)            | Run         | Result |
+| -------------------------- | ----------- | ------ |
 | Source CI, images retained | 48726112362 | passed |
-| conformance | 48727600763 | passed |
-| long-stream | 48727612725 | passed |
-| telemetry | 48727636557 | passed |
-| native filesystem stall | 48727647371 | passed |
-| repeated-memory | 48727625342 | missed |
+| conformance                | 48727600763 | passed |
+| long-stream                | 48727612725 | passed |
+| telemetry                  | 48727636557 | passed |
+| native filesystem stall    | 48727647371 | passed |
+| repeated-memory            | 48727625342 | missed |
 
 ## Repeated memory
 
 Four finite runs, each followed by 32 s idle; the gate is p95 at most 250 ms and no
 resident-memory growth from the first trial to the last.
 
-| Trial | p95 | Live p95 | Backend RSS | Agent RSS |
-| --- | --- | --- | --- | --- |
-| 1 (warm-up) | 216 ms | 304 ms | 157.4 MiB | 139.7 MiB |
-| 2 | 61 ms | 107 ms | 159.7 MiB | 136.2 MiB |
-| 3 | 86 ms | 124 ms | 161.3 MiB | 136.7 MiB |
-| 4 | 116 ms | 164 ms | 152.8 MiB | 134.7 MiB |
+| Trial       | p95    | Live p95 | Backend RSS | Agent RSS |
+| ----------- | ------ | -------- | ----------- | --------- |
+| 1 (warm-up) | 216 ms | 304 ms   | 157.4 MiB   | 139.7 MiB |
+| 2           | 61 ms  | 107 ms   | 159.7 MiB   | 136.2 MiB |
+| 3           | 86 ms  | 124 ms   | 161.3 MiB   | 136.7 MiB |
+| 4           | 116 ms | 164 ms   | 152.8 MiB   | 134.7 MiB |
 
 Memory met its target: backend RSS fell 4.6 MiB and agent RSS 5.0 MiB. The miss is the
 first trial's live p95 (304 ms), the same warm-up effect recorded at `8874589a` (314 ms,

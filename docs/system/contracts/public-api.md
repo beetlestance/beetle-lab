@@ -36,16 +36,16 @@ automation client and agents following the embedded reference.
 (`api-errors.ts`); raw exceptions, config and environment values never appear, except a Host/Origin `forbidden` may add `allowedOrigin`, a loopback origin, for a loopback peer ([decision 035](../../decisions/035-loopback-origin-hint.md)). Only `conflict` and
 `protected_dependency` add a fixed `reason` (`active`, `pinned`, `pin_limit`, `cleanup_in_progress`; [run pinning](run-lifecycle.md#pinning); `unfinished`, `not_empty`); Folder fields: [refusals](namespaces.md#mutation-refusals); namespace deletes add bounded `blockers` ([refusal detail](namespaces.md#refusal-detail)); input delete adds bounded `dependencies` ([input metadata](input-metadata.md)). `no-store`.
 
-| Status | Codes |
-| --- | --- |
-| 400 | `malformed_request` (schema, framework parse, bad URL) |
-| 401, 403 | `unpaired`; `forbidden` (origin, host, CSRF) |
-| 404 | `not_found`, including every wrong-scope lookup |
-| 409 | `conflict` (version or intent), `cursor_expired`, `protected_dependency` |
-| 413, 416 | `body_limit`; byte-range failure on content routes only (`invalid_value` body) |
-| 422 | `invalid_value`, `search_too_broad` |
-| 429, 500 | `rate_limited` (retryable); `internal_error` |
-| 503 | `capacity_unavailable`, `storage_unavailable`, `search_indexing`, `upgrade_pending` (retryable; [upgrade](upgrade.md): refused before the body, nothing written), `storage_stalled` (retryable; new runs, exports, uploads and retention applies during a file stall, refused before the body, nothing written: [storage](storage.md#metadata-worker)) |
+| Status   | Codes                                                                                                                                                                                                                                                                                                                                                  |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 400      | `malformed_request` (schema, framework parse, bad URL)                                                                                                                                                                                                                                                                                                 |
+| 401, 403 | `unpaired`; `forbidden` (origin, host, CSRF)                                                                                                                                                                                                                                                                                                           |
+| 404      | `not_found`, including every wrong-scope lookup                                                                                                                                                                                                                                                                                                        |
+| 409      | `conflict` (version or intent), `cursor_expired`, `protected_dependency`                                                                                                                                                                                                                                                                               |
+| 413, 416 | `body_limit`; byte-range failure on content routes only (`invalid_value` body)                                                                                                                                                                                                                                                                         |
+| 422      | `invalid_value`, `search_too_broad`                                                                                                                                                                                                                                                                                                                    |
+| 429, 500 | `rate_limited` (retryable); `internal_error`                                                                                                                                                                                                                                                                                                           |
+| 503      | `capacity_unavailable`, `storage_unavailable`, `search_indexing`, `upgrade_pending` (retryable; [upgrade](upgrade.md): refused before the body, nothing written), `storage_stalled` (retryable; new runs, exports, uploads and retention applies during a file stall, refused before the body, nothing written: [storage](storage.md#metadata-worker)) |
 
 Creating a run returns 202 with `validationStatus: pending`. Semantic engine validation runs
 under admission before target contact; a rejection becomes a durable run outcome, never a
@@ -154,8 +154,8 @@ Codecs: `contracts/src/api/run-list.ts`, `run-search.ts`, `run-history-summary.t
   Listing never reads metrics or configs per row ([producer](results.md#derived-presentation)).
 - `pinned=true` reads at most 257 pinned rows of the workspace, then applies the other
   filters; its cursor is a distinct tuple version, so it never continues an unfiltered list.
-History pages may include the current workspace name. Optional `includeCounts=true`
-adds exact snapshot counts/ranges ([contract](history-counts.md)); it never changes cursor membership.
+  History pages may include the current workspace name. Optional `includeCounts=true`
+  adds exact snapshot counts/ranges ([contract](history-counts.md)); it never changes cursor membership.
 
 ## Run event reads
 
@@ -184,13 +184,13 @@ uses only this API: `connect`, `pair`, `run`, `status`, `result`, `cancel`, `com
   ready job, writes `--out` new (`O_EXCL|O_NOFOLLOW`, 0600) and removes only its own file on a size, SHA-256 or I/O failure.
   `validate --kind <k> --request-file` checks offline; `--origin` is loopback unless `--private-network` (RFC 1918, IPv6 ULA).
 
-| Exit | Meaning |
-| --- | --- |
-| 0 | passed, acknowledged submission, successful read or ready export |
-| 1, 4 | failed; cancelled (run or export) |
-| 2 | invalid input or local file error |
-| 3 | inconclusive, failed or unknown export, transport or invalid reply, unknown mutation outcome |
-| 5 | still pending at the deadline, unavailable (including an unpaired or forbidden session), interrupted |
+| Exit | Meaning                                                                                              |
+| ---- | ---------------------------------------------------------------------------------------------------- |
+| 0    | passed, acknowledged submission, successful read or ready export                                     |
+| 1, 4 | failed; cancelled (run or export)                                                                    |
+| 2    | invalid input or local file error                                                                    |
+| 3    | inconclusive, failed or unknown export, transport or invalid reply, unknown mutation outcome         |
+| 5    | still pending at the deadline, unavailable (including an unpaired or forbidden session), interrupted |
 
 ## Embedded reference
 
@@ -209,11 +209,11 @@ characters and shows at most 80 matches.
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `contracts/api/v2/` | `d999fbdb0eac` |
-| `contracts/src/api/client/` | `59a2b14b8be1` |
-| `contracts/src/api/run-list.ts` | `1c4b7b193309` |
+| Code                                          | Reviewed       |
+| --------------------------------------------- | -------------- |
+| `contracts/api/v2/`                           | `d999fbdb0eac` |
+| `contracts/src/api/client/`                   | `59a2b14b8be1` |
+| `contracts/src/api/run-list.ts`               | `1c4b7b193309` |
 | `app/src/adapters/inbound/http/api-errors.ts` | `355298fa99e8` |
-| `app/src/adapters/inbound/http/session/` | `0490a5f3f65c` |
-| `app/src/client/cli/` | `6ad28393ff6c` |
+| `app/src/adapters/inbound/http/session/`      | `0490a5f3f65c` |
+| `app/src/client/cli/`                         | `6ad28393ff6c` |

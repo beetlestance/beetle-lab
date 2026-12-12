@@ -10,17 +10,17 @@ closure, adoption, finalisation, deletion and settlement live in [output settlem
 Each step needs the genuine output of the step before it. Valid JSON, HTTP 404, a stopped
 container, an event ACK, CPU release or a timeout never substitutes for a step.
 
-| Step | Owner | Durable record | Grants | Does not grant |
-| --- | --- | --- | --- | --- |
-| Live guard | `agent/src/guard`, `agent/src/staging/output-scan.ts` | none | stop request on breach | hard quota, proof the test stopped |
-| Control intake | `agent/src/collection/control`, Journal | wrapper checkpoint | `stopped_verified` prefix | release, finalisation |
-| Collection intent | Journal 012 `output_collection_intents` | intent: pending, sourced or failed | running the collector | file integrity |
-| Collection | `agent/src/collection/output` | none | content and custody observation | authentication, release |
-| Source commit | Journal 012 `output_sources` | `PrivateSource`, `SourceReceipt` | finished physical release | publication, deletion |
-| Physical release | Journal admission | reservation released, disk hold retained | CPU/RAM/PID/isolation release | disk refund, event closure |
-| Delivery closure | Journal 013 | closure with `finalAgentSeq` | source routes | publication |
-| Transfer | `app/src/application/output-transfer` | artifact slots, native files | artifact publication | terminal Run |
-| Download | `app/src/adapters/inbound/http/run-artifacts` | none | verified bytes of a published artifact | anything else |
+| Step              | Owner                                                 | Durable record                           | Grants                                 | Does not grant                     |
+| ----------------- | ----------------------------------------------------- | ---------------------------------------- | -------------------------------------- | ---------------------------------- |
+| Live guard        | `agent/src/guard`, `agent/src/staging/output-scan.ts` | none                                     | stop request on breach                 | hard quota, proof the test stopped |
+| Control intake    | `agent/src/collection/control`, Journal               | wrapper checkpoint                       | `stopped_verified` prefix              | release, finalisation              |
+| Collection intent | Journal 012 `output_collection_intents`               | intent: pending, sourced or failed       | running the collector                  | file integrity                     |
+| Collection        | `agent/src/collection/output`                         | none                                     | content and custody observation        | authentication, release            |
+| Source commit     | Journal 012 `output_sources`                          | `PrivateSource`, `SourceReceipt`         | finished physical release              | publication, deletion              |
+| Physical release  | Journal admission                                     | reservation released, disk hold retained | CPU/RAM/PID/isolation release          | disk refund, event closure         |
+| Delivery closure  | Journal 013                                           | closure with `finalAgentSeq`             | source routes                          | publication                        |
+| Transfer          | `app/src/application/output-transfer`                 | artifact slots, native files             | artifact publication                   | terminal Run                       |
+| Download          | `app/src/adapters/inbound/http/run-artifacts`         | none                                     | verified bytes of a published artifact | anything else                      |
 
 ## Live output guard
 
@@ -60,14 +60,14 @@ intake and a committed collection intent.
 
 ## Native output custody
 
-| Owner | Limit |
-| --- | --- |
-| Output-native registry (`agent/src/collection/native-custody`) | 4 lifetimes: collection ≤ 2, range ≤ 2, cleanup ≤ 2 borrowed from free credits |
-| Advisory prefix history ([native owner](../../../agent/src/collection/live-history/CONTEXT.md)) | shares range credits; metric/target samples grant no source, publication or release authority |
-| Agent source routes | 2 source originals including stopped history, each with one of 32 request slots reserved before body parse |
-| Backend runner client | source calls use at most 2 of the 8 ordinary gateway credits |
-| Backend byte store (`app/src/adapters/outbound/files/outputs`) | 2 jobs, one original per upload token |
-| Transfer owner / output runtime / downloads | 2 run transfers / 2 active bindings / 1 HTTP download, no queues |
+| Owner                                                                                           | Limit                                                                                                      |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Output-native registry (`agent/src/collection/native-custody`)                                  | 4 lifetimes: collection ≤ 2, range ≤ 2, cleanup ≤ 2 borrowed from free credits                             |
+| Advisory prefix history ([native owner](../../../agent/src/collection/live-history/CONTEXT.md)) | shares range credits; metric/target samples grant no source, publication or release authority              |
+| Agent source routes                                                                             | 2 source originals including stopped history, each with one of 32 request slots reserved before body parse |
+| Backend runner client                                                                           | source calls use at most 2 of the 8 ordinary gateway credits                                               |
+| Backend byte store (`app/src/adapters/outbound/files/outputs`)                                  | 2 jobs, one original per upload token                                                                      |
+| Transfer owner / output runtime / downloads                                                     | 2 run transfers / 2 active bindings / 1 HTTP download, no queues                                           |
 
 - Capacity is reserved before input capture; refusal issues no filesystem call. Readers overlap;
   cleanup excludes any owner bound to an equal, ancestor or descendant directory and any unbound one.
@@ -80,13 +80,13 @@ The controller persists an intent, collects, commits the source, then releases w
 (codecs `agent/src/output-source`, storage `agent/src/journal/output-source*.ts`). The six operations
 are controller-only, share two large-original credits and do no file or network work in a transaction.
 
-| Operation | Wire contents, UTF-8 cap |
-| --- | --- |
-| `outputCollectionBegin` | canonical `CollectionIntent`, 32768 bytes |
-| `outputCollectionRead`, `outputSourceRead` | owned Scope; reply value or null |
-| `outputSourceCommit` | `PrivateSource` prepared by the parent, 131072 bytes; the worker re-verifies it |
-| `outputSourceRelease` / `outputCollectionFailed` | `SourceReceipt`, 1024 bytes / `FailedOutputCollection`, 8192 bytes |
-| Errors | null: tracked original without a record, never absent files; `not_found` unknown attempt, `stale_generation` wrong generation, `invalid_input` malformed, `conflict` replay or state disagreement, `quota_exceeded`, `unavailable` corrupt state |
+| Operation                                        | Wire contents, UTF-8 cap                                                                                                                                                                                                                         |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `outputCollectionBegin`                          | canonical `CollectionIntent`, 32768 bytes                                                                                                                                                                                                        |
+| `outputCollectionRead`, `outputSourceRead`       | owned Scope; reply value or null                                                                                                                                                                                                                 |
+| `outputSourceCommit`                             | `PrivateSource` prepared by the parent, 131072 bytes; the worker re-verifies it                                                                                                                                                                  |
+| `outputSourceRelease` / `outputCollectionFailed` | `SourceReceipt`, 1024 bytes / `FailedOutputCollection`, 8192 bytes                                                                                                                                                                               |
+| Errors                                           | null: tracked original without a record, never absent files; `not_found` unknown attempt, `stale_generation` wrong generation, `invalid_input` malformed, `conflict` replay or state disagreement, `quota_exceeded`, `unavailable` corrupt state |
 
 Charges: intent canonical bytes + 256 (≤ 33024, `collection_bytes`) and source canonical bytes + 256
 (≤ 131328, `source_bytes`); each is zero exactly when its row is absent, counts in every quota preflight
@@ -106,13 +106,13 @@ and DELETE, even with recursive triggers off.
 - Lost replies replay the captured request and return the same record without a second charge. Restart
   reads source, then intent, before any recovery, restaging or launch; no TTL, 404 or deadline releases.
 
-| Source | Intent | Meaning and permitted action |
-| --- | --- | --- |
-| present | sourced | Committed: reuse its receipt and release; never recollect |
-| absent | pending | Unresolved. After old owners quiesce, one artifact-only recovery collection under a fresh ≤ 5 min budget reuses the intent, never restaging or relaunching; a missing pinned root or profile, or an unknown runtime stop, makes it unavailable and never substitutes current values; failure stays pending, charged and visibly errored |
-| absent | failed | Committed failed release; replay only |
-| absent | absent | Never began (new-protocol rows only); failed release needs stopped and quiescence proofs |
-| any contradiction | any | Unavailable and charged |
+| Source            | Intent  | Meaning and permitted action                                                                                                                                                                                                                                                                                                            |
+| ----------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| present           | sourced | Committed: reuse its receipt and release; never recollect                                                                                                                                                                                                                                                                               |
+| absent            | pending | Unresolved. After old owners quiesce, one artifact-only recovery collection under a fresh ≤ 5 min budget reuses the intent, never restaging or relaunching; a missing pinned root or profile, or an unknown runtime stop, makes it unavailable and never substitutes current values; failure stays pending, charged and visibly errored |
+| absent            | failed  | Committed failed release; replay only                                                                                                                                                                                                                                                                                                   |
+| absent            | absent  | Never began (new-protocol rows only); failed release needs stopped and quiescence proofs                                                                                                                                                                                                                                                |
+| any contradiction | any     | Unavailable and charged                                                                                                                                                                                                                                                                                                                 |
 
 ## Source transfer
 
@@ -120,14 +120,14 @@ and DELETE, even with recursive triggers off.
 ≤ 90112) and `GET …/source/absence` (reply ≤ 2048) use bearer authentication, scoped headers, exact
 attempt and physical authority and `Connection: close`; [values](outputs-settlement.md#public-source-values).
 
-| Condition | Status, reason, retry |
-| --- | --- |
-| Known original whose source or closure is not yet durable | 409 `source_pending`, transport |
-| Durable source-free closure | 409 `source_absent`, never. Only this reply to the initial source GET hands off to source-free closure, once both transfer originals settle; a later chunk error never means absence |
-| Missing, mutated or unusable native file; other unavailable source | 409 `source_unavailable`, never |
-| Wrong source, manifest or artifact selector / malformed or beyond-end range | 409 `conflicting_digest` / 400 `invalid_protocol` |
-| Unknown original / physical mismatch | 404 `attempt_not_found` / 409 `authority_mismatch` |
-| Intake saturated | 429 `budget_unavailable`, transport |
+| Condition                                                                   | Status, reason, retry                                                                                                                                                                |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Known original whose source or closure is not yet durable                   | 409 `source_pending`, transport                                                                                                                                                      |
+| Durable source-free closure                                                 | 409 `source_absent`, never. Only this reply to the initial source GET hands off to source-free closure, once both transfer originals settle; a later chunk error never means absence |
+| Missing, mutated or unusable native file; other unavailable source          | 409 `source_unavailable`, never                                                                                                                                                      |
+| Wrong source, manifest or artifact selector / malformed or beyond-end range | 409 `conflicting_digest` / 400 `invalid_protocol`                                                                                                                                    |
+| Unknown original / physical mismatch                                        | 404 `attempt_not_found` / 409 `authority_mismatch`                                                                                                                                   |
+| Intake saturated                                                            | 429 `budget_unavailable`, transport                                                                                                                                                  |
 
 - A chunk names one declared artifact, an offset and a length of 1–65536; offset = total bytes returns
   empty base64 with `eof` after a real checked open and close. Paths are never accepted.
@@ -152,12 +152,12 @@ and an interrupted first initialisation fails startup unless it proves no output
   charged once. Receipts need full length, SHA-256, flushes and post-close checks; a changed file is never
   rehashed into one. Reads accept a moved inode once size, owner, 0600, one link and SHA-256 hold ([029](../../decisions/029-durable-staging-identity.md)).
 
-| Writer transition | Precondition | Effect |
-| --- | --- | --- |
-| `claimArtifact` | transferring, writer null | set UUID writer |
-| `recordProgress` | same writer, native receipt | store identity, monotonic offset ≤ expected |
-| `beginPublication` | same writer, full offset, staging identity | transferring → publishing |
-| `recordPublication` | publishing, published native receipt | published identity, writer null |
+| Writer transition   | Precondition                               | Effect                                      |
+| ------------------- | ------------------------------------------ | ------------------------------------------- |
+| `claimArtifact`     | transferring, writer null                  | set UUID writer                             |
+| `recordProgress`    | same writer, native receipt                | store identity, monotonic offset ≤ expected |
+| `beginPublication`  | same writer, full offset, staging identity | transferring → publishing                   |
+| `recordPublication` | publishing, published native receipt       | published identity, writer null             |
 
 Each write needs the exact slot version and advances it by one; equal replay returns current state.
 Migration 010 guards reject phase regression, offset reduction, writer replacement and DELETE/REPLACE;
@@ -210,11 +210,11 @@ numbers are per-start checks only ([decision 029](../../decisions/029-durable-st
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `agent/src/collection/` | `94e2ba3d8828` |
-| `agent/src/journal/output-source-protocol.ts` | `3633d477b92c` |
-| `agent/src/transport/sources.ts` | `0ca4d454eaf0` |
-| `app/src/ports/output-bytes.ts` | `10c5f59ca356` |
+| Code                                                 | Reviewed       |
+| ---------------------------------------------------- | -------------- |
+| `agent/src/collection/`                              | `94e2ba3d8828` |
+| `agent/src/journal/output-source-protocol.ts`        | `3633d477b92c` |
+| `agent/src/transport/sources.ts`                     | `0ca4d454eaf0` |
+| `app/src/ports/output-bytes.ts`                      | `10c5f59ca356` |
 | `app/src/adapters/outbound/sqlite/output-artifacts/` | `b0175dc3d649` |
-| `agent/src/guard/` | `4b7dff6c413a` |
+| `agent/src/guard/`                                   | `4b7dff6c413a` |

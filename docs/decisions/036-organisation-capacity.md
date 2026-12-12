@@ -10,11 +10,11 @@ Status: accepted. Recorded on 25 November 2026. Amends
 Capacity is set the way Docker sets it: one machine share, divided into organisation
 caps. Nobody sets a CPU or memory budget for a workspace, suite or run.
 
-| Level | Configured | Default |
-| --- | --- | --- |
-| Installation | Machine share Beetle may use (CPU, memory) | The measured Docker capacity minus the control reserve and headroom (today's informational `poolLimit`) |
-| Organisation | CPU cap, memory cap | Equal to the installation share; editable, never above it |
-| Workspace, suite revision, run | Nothing for CPU or memory | — |
+| Level                          | Configured                                 | Default                                                                                                 |
+| ------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Installation                   | Machine share Beetle may use (CPU, memory) | The measured Docker capacity minus the control reserve and headroom (today's informational `poolLimit`) |
+| Organisation                   | CPU cap, memory cap                        | Equal to the installation share; editable, never above it                                               |
+| Workspace, suite revision, run | Nothing for CPU or memory                  | —                                                                                                       |
 
 The run's `executionPolicy` (`parallel` or `isolated`) is unchanged and stays the only
 choice a run makes about sharing.

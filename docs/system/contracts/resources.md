@@ -7,18 +7,18 @@ host capacity. Offline capacity changes are owned by `tools/install/capacity/`.
 
 ## One capacity authority
 
-| Rule | Enforced by |
-| --- | --- |
-| Admission is one Journal transaction across all organisations; no engine, export or build bypasses it | `agent/src/admission/`, `Journal.admission` |
-| For each resource: sum(active reservations) + control reserve + headroom ≤ configured pool, bounded by runtime-reported capacity | `agent/src/admission/policy.ts` |
-| A job whose minimum exceeds the whole pool is rejected, never left queued | `agent/src/admission/` |
-| A temporarily blocked job defers with a typed reason and holds no execution slot | `agent/src/admission/`, `agent/src/installation/` |
-| FIFO within a class; smaller jobs may bypass for 30 s, then the queue drains for the oldest feasible job | `agent/src/admission/` |
-| Timeout never sums across attempts; lowering a pool preserves retained debt and drains | `agent/src/admission/` |
-| Raising a default never raises an installation cap; each accepted run stores its effective budget | settings resolver, `agent/src/admission/` |
-| Run CPU and memory are computed at intake from the organisation cap (default: the pool), the execution policy and the suite's last three runs (decision 036) | `app/src/domain/settings/capacity.ts` |
-| `isolated` runs wait until nothing else is charged, then hold the whole pool across organisations until release; `parallel` runs never start beside a charged isolated run | `agent/src/admission/policy.ts` |
-| An idle or thermal preference may defer a new start (`idle_unknown`, `thermal_busy`, `thermal_unknown`) but never alters an active run; an unknown sensor never counts as idle or cool | `agent/src/admission/policy.ts` |
+| Rule                                                                                                                                                                                   | Enforced by                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Admission is one Journal transaction across all organisations; no engine, export or build bypasses it                                                                                  | `agent/src/admission/`, `Journal.admission`       |
+| For each resource: sum(active reservations) + control reserve + headroom ≤ configured pool, bounded by runtime-reported capacity                                                       | `agent/src/admission/policy.ts`                   |
+| A job whose minimum exceeds the whole pool is rejected, never left queued                                                                                                              | `agent/src/admission/`                            |
+| A temporarily blocked job defers with a typed reason and holds no execution slot                                                                                                       | `agent/src/admission/`, `agent/src/installation/` |
+| FIFO within a class; smaller jobs may bypass for 30 s, then the queue drains for the oldest feasible job                                                                               | `agent/src/admission/`                            |
+| Timeout never sums across attempts; lowering a pool preserves retained debt and drains                                                                                                 | `agent/src/admission/`                            |
+| Raising a default never raises an installation cap; each accepted run stores its effective budget                                                                                      | settings resolver, `agent/src/admission/`         |
+| Run CPU and memory are computed at intake from the organisation cap (default: the pool), the execution policy and the suite's last three runs (decision 036)                           | `app/src/domain/settings/capacity.ts`             |
+| `isolated` runs wait until nothing else is charged, then hold the whole pool across organisations until release; `parallel` runs never start beside a charged isolated run             | `agent/src/admission/policy.ts`                   |
+| An idle or thermal preference may defer a new start (`idle_unknown`, `thermal_busy`, `thermal_unknown`) but never alters an active run; an unknown sensor never counts as idle or cool | `agent/src/admission/policy.ts`                   |
 
 Run budget means per-attempt CPU, memory, PID, timeout and output maxima. Pool
 budget means the installation-wide concurrent sum. CPU ceilings throttle, memory
@@ -27,12 +27,12 @@ closed `admission.reason` enum in `contracts/src/generated/`.
 
 ## Observation provenance
 
-| Resource | Source | Notes |
-| --- | --- | --- |
-| CPU, memory | Docker daemon/VM totals | Docker Desktop reports the VM, not the host |
-| PIDs, output, staging | Configured aggregate policy | `physicalPidCapacity` is always null |
-| Free staging disk | `statfs` of the verified agent staging root | Not backend metadata/input/output capacity |
-| Idle, thermal | Optional sensors | Stale, future, missing or null never implies ready |
+| Resource              | Source                                      | Notes                                              |
+| --------------------- | ------------------------------------------- | -------------------------------------------------- |
+| CPU, memory           | Docker daemon/VM totals                     | Docker Desktop reports the VM, not the host        |
+| PIDs, output, staging | Configured aggregate policy                 | `physicalPidCapacity` is always null               |
+| Free staging disk     | `statfs` of the verified agent staging root | Not backend metadata/input/output capacity         |
+| Idle, thermal         | Optional sensors                            | Stale, future, missing or null never implies ready |
 
 - Configured-only ceilings include reserve and headroom, so the effective pool
   subtracts them exactly once.
@@ -55,16 +55,16 @@ closed `admission.reason` enum in `contracts/src/generated/`.
 `CapacityObservation` in `contracts/src/generated/`. It is built only from
 `ObservationPublisher.snapshot` in `agent/src/bootstrap/capacity-observation.ts`.
 
-| Invariant | Value |
-| --- | --- |
-| Expiry | min(publisher expiry, sample start + `observationTtlMs`) |
-| Ordering | sample start ≤ observed time ≤ expiry; guards are never future-dated |
-| Refusal | absent, expired, malformed or exhausted facts return 503, never an empty catalogue |
-| Renewal | GET and acknowledgement never renew a source; repeated reads preserve times and digest |
-| Clock model | `local-shared-wall`: one host/VM wall clock is assumed, not proven |
-| Pool | total allowed capacity before active reservations, including staging, minus reserve and headroom once |
-| Per-run | clipped to the pool; staging allowance = min(pool staging, per-run staging) |
-| Runtime controls | filtered to `cpu`, `memory`, `pids` |
+| Invariant        | Value                                                                                                 |
+| ---------------- | ----------------------------------------------------------------------------------------------------- |
+| Expiry           | min(publisher expiry, sample start + `observationTtlMs`)                                              |
+| Ordering         | sample start ≤ observed time ≤ expiry; guards are never future-dated                                  |
+| Refusal          | absent, expired, malformed or exhausted facts return 503, never an empty catalogue                    |
+| Renewal          | GET and acknowledgement never renew a source; repeated reads preserve times and digest                |
+| Clock model      | `local-shared-wall`: one host/VM wall clock is assumed, not proven                                    |
+| Pool             | total allowed capacity before active reservations, including staging, minus reserve and headroom once |
+| Per-run          | clipped to the pool; staging allowance = min(pool staging, per-run staging)                           |
+| Runtime controls | filtered to `cpu`, `memory`, `pids`                                                                   |
 
 `policyDigest` is lowercase SHA-256 of the UTF-8 prefix
 `beetle-lab.capacity-policy.v1`, LF, then canonical JSON (≤ 128 KiB) of
@@ -104,11 +104,11 @@ neither contacts the agent nor grants dispatch. [Engine metadata](engine-metadat
 `agent/src/timeout/` requests typed `timeout` or `clock_integrity` stops. It
 owns no lifecycle transition and certifies neither termination nor release.
 
-| Limit | Value |
-| --- | --- |
-| Watches per service | 64; no pending queue |
-| Poll interval | default 100 ms, integer 10–1000 ms |
-| Timeout grace | supervisor's 5 s policy; `clock_integrity` requests emergency kill |
+| Limit               | Value                                                              |
+| ------------------- | ------------------------------------------------------------------ |
+| Watches per service | 64; no pending queue                                               |
+| Poll interval       | default 100 ms, integer 10–1000 ms                                 |
+| Timeout grace       | supervisor's 5 s policy; `clock_integrity` requests emergency kill |
 
 - Registration happens immediately after admission or recovery, before staging.
   A monotonic sample is captured before the durable supervision read; waiting
@@ -133,12 +133,12 @@ owns no lifecycle transition and certifies neither termination nor release.
 `agent/src/telemetry/` produces `resource.summary` events from the Docker
 one-shot stats endpoint for an already-owned, inspected, running container.
 
-| Limit | Value |
-| --- | --- |
-| Monitored actors | 64 per supervisor |
-| Concurrent stats reads | 2 shared originals, refused without a queue (counted as missed) |
-| Sample interval / deadline | 1 s / ≤ 1 s |
-| Journal publication | every 5 s plus one final summary on runtime exit |
+| Limit                      | Value                                                           |
+| -------------------------- | --------------------------------------------------------------- |
+| Monitored actors           | 64 per supervisor                                               |
+| Concurrent stats reads     | 2 shared originals, refused without a queue (counted as missed) |
+| Sample interval / deadline | 1 s / ≤ 1 s                                                     |
+| Journal publication        | every 5 s plus one final summary on runtime exit                |
 
 - Readings: CPU is the last cumulative counter in whole milliseconds; a decrease
   marks `counter_reset`. Memory is raw `memory_stats.usage` (not cache-adjusted)
@@ -160,12 +160,12 @@ one-shot stats endpoint for an already-owned, inspected, running container.
 `@beetle/contracts/metrics` owns the single `exponential-v1` histogram used by
 engine, backend and browser; percentiles are never averaged across windows.
 
-| Limit | Value |
-| --- | --- |
-| Positive buckets | 64 contiguous; start scale 4, downscale to −10 |
-| Standalone distribution JSON | ≤ 2 KiB, checked before parsing |
-| Percentiles | p50, p90, p95, p99 by nearest rank, with bounds clipped to observed extrema |
-| Engine transient metric buffer | 8 MiB |
+| Limit                          | Value                                                                       |
+| ------------------------------ | --------------------------------------------------------------------------- |
+| Positive buckets               | 64 contiguous; start scale 4, downscale to −10                              |
+| Standalone distribution JSON   | ≤ 2 KiB, checked before parsing                                             |
+| Percentiles                    | p50, p90, p95, p99 by nearest rank, with bounds clipped to observed extrema |
+| Engine transient metric buffer | 8 MiB                                                                       |
 
 Zero is counted separately; an empty population returns null; a missing sample
 never becomes a measured zero. Estimates carry source `histogram-estimate` and
@@ -207,14 +207,14 @@ count, increment and merge sum is overflow-checked.
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `agent/src/admission/` | `50bf3477dbf7` |
-| `agent/src/observation/` | `fab8b3cb1c87` |
+| Code                                          | Reviewed       |
+| --------------------------------------------- | -------------- |
+| `agent/src/admission/`                        | `50bf3477dbf7` |
+| `agent/src/observation/`                      | `fab8b3cb1c87` |
 | `agent/src/bootstrap/capacity-observation.ts` | `00e0adf781b6` |
-| `agent/src/timeout/` | `b6655e6d382f` |
-| `agent/src/telemetry/` | `adae7a0b7973` |
-| `tools/install/capacity/` | `b3208b26ba71` |
-| `agent/src/bootstrap/capacity-policy.ts` | `86020eda735b` |
-| `agent/src/journal/capacity-policy.ts` | `13a6e8a1e4de` |
-| `app/src/application/runtime-pool/` | `a2c346c14e75` |
+| `agent/src/timeout/`                          | `b6655e6d382f` |
+| `agent/src/telemetry/`                        | `adae7a0b7973` |
+| `tools/install/capacity/`                     | `b3208b26ba71` |
+| `agent/src/bootstrap/capacity-policy.ts`      | `86020eda735b` |
+| `agent/src/journal/capacity-policy.ts`        | `13a6e8a1e4de` |
+| `app/src/application/runtime-pool/`           | `a2c346c14e75` |

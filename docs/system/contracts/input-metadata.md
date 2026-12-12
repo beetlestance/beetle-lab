@@ -8,12 +8,12 @@ delete refusal. None of these facts grants or weakens any custody rule.
 
 ## Record fields
 
-| Field | Meaning | Absent value |
-| --- | --- | --- |
-| `createdAt` | metadata-worker clock when the create committed | `null` for rows created before migration 032 |
-| `publishedAt` | worker clock of the `publishing → published` commit | `null` until published, and for legacy rows |
+| Field                     | Meaning                                             | Absent value                                         |
+| ------------------------- | --------------------------------------------------- | ---------------------------------------------------- |
+| `createdAt`               | metadata-worker clock when the create committed     | `null` for rows created before migration 032         |
+| `publishedAt`             | worker clock of the `publishing → published` commit | `null` until published, and for legacy rows          |
 | `rowCount`, `columnCount` | exact counts measured once from the published bytes | `null` when not computed, unsupported or over budget |
-| `usedByCount` | exact number of revisions that pin the input | `0` |
+| `usedByCount`             | exact number of revisions that pin the input        | `0`                                                  |
 
 - The server always emits all five; the schema keeps them optional so older
   snapshots still validate. Values are never estimated or backfilled: a legacy row
@@ -32,12 +32,12 @@ never waits on or depends on the count: any read, parse or store failure leaves
 the counts `null`, and a conclusive custody failure fences the input exactly as a
 download would.
 
-| Rule | CSV (`.csv`) | JSON (`.json`) |
-| --- | --- | --- |
-| Parse | streaming strict RFC 4180, fatal UTF-8, BOM stripped | `JSON.parse` of one top-level array |
-| Rows | records after the header | array length |
-| Columns | header fields; every record must match | first object's keys, only if every element is a plain object with exactly those keys |
-| Budget | ≤ 1,048,576 rows, ≤ 1,024 columns, 8 MiB input cap | ≤ 2 MiB bytes, ≤ 1,048,576 rows, ≤ 1,024 keys |
+| Rule    | CSV (`.csv`)                                         | JSON (`.json`)                                                                       |
+| ------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Parse   | streaming strict RFC 4180, fatal UTF-8, BOM stripped | `JSON.parse` of one top-level array                                                  |
+| Rows    | records after the header                             | array length                                                                         |
+| Columns | header fields; every record must match               | first object's keys, only if every element is a plain object with exactly those keys |
+| Budget  | ≤ 1,048,576 rows, ≤ 1,024 columns, 8 MiB input cap   | ≤ 2 MiB bytes, ≤ 1,048,576 rows, ≤ 1,024 keys                                        |
 
 Other names, empty files, malformed content and anything over budget record no
 shape. `input_shapes` is insert-once for the exact published identity (ID, hash,
@@ -101,12 +101,12 @@ returned unchanged; the store decision stays authoritative.
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `app/src/application/inputs/columns.ts` | `cd85d8b29fe9` |
-| `app/src/adapters/inbound/http/inputs/columns.ts` | `a08ed9904d1e` |
-| `contracts/api/v2/input-columns.schema.json` | `1f40764aa5a2` |
-| `app/src/application/inputs/shape.ts` | `f3ebf9108d94` |
-| `app/src/application/inputs/dependencies.ts` | `a1572a1cd7b4` |
+| Code                                               | Reviewed       |
+| -------------------------------------------------- | -------------- |
+| `app/src/application/inputs/columns.ts`            | `cd85d8b29fe9` |
+| `app/src/adapters/inbound/http/inputs/columns.ts`  | `a08ed9904d1e` |
+| `contracts/api/v2/input-columns.schema.json`       | `1f40764aa5a2` |
+| `app/src/application/inputs/shape.ts`              | `f3ebf9108d94` |
+| `app/src/application/inputs/dependencies.ts`       | `a1572a1cd7b4` |
 | `app/src/adapters/outbound/sqlite/migration032.ts` | `dc3df90bc722` |
-| `app/src/adapters/outbound/sqlite/input-usage.ts` | `0a272d428248` |
+| `app/src/adapters/outbound/sqlite/input-usage.ts`  | `0a272d428248` |

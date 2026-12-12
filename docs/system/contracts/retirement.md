@@ -12,17 +12,17 @@ A pinned Run never gets a deletion intent: Begin refuses it with `run_pinned` ([
 Each step needs the genuine output of the previous one; a stored row, valid JSON,
 HTTP 404, stopped container or timeout never substitutes.
 
-| Step | Owner | Durable record | Grants | Does not grant |
-| --- | --- | --- | --- | --- |
-| Deletion intent | backend output-deletion metadata | deletion row, file progress | backend file removal | agent absence |
-| Request projection | `output-deletion/retirement-request.ts` | none (read-only) | one closed request | dispatch, ACK |
-| Retirement intent | agent Journal 017 (`retirement-values`) | immutable request, namespace, task snapshot | durable fence on new producer work | drain, absence |
-| Producer barrier | `producer-retirement` + `producer-gate` | none | process-local quiescence token | runtime removal |
-| Runtime absence | `runtime-retirement` | runtime association (Journal 021) | process-local `RuntimeAbsent` token | file absence |
-| Inventory | `task-inventory` | plan (Journal 018) | opaque post-close observation | deletion permission |
-| Native removal | `native-removal` | progress (Journal 019) | one reverse-order step | receipt |
-| Cleanup receipt | `native-receipt` | receipt (Journal 020) | `cleaned` reply | ACK, refund |
-| ACK | `output-deletion/acks.ts` (backend migration 022) | canonical cleaned reply | input to settlement | refund, purge |
+| Step               | Owner                                             | Durable record                              | Grants                              | Does not grant      |
+| ------------------ | ------------------------------------------------- | ------------------------------------------- | ----------------------------------- | ------------------- |
+| Deletion intent    | backend output-deletion metadata                  | deletion row, file progress                 | backend file removal                | agent absence       |
+| Request projection | `output-deletion/retirement-request.ts`           | none (read-only)                            | one closed request                  | dispatch, ACK       |
+| Retirement intent  | agent Journal 017 (`retirement-values`)           | immutable request, namespace, task snapshot | durable fence on new producer work  | drain, absence      |
+| Producer barrier   | `producer-retirement` + `producer-gate`           | none                                        | process-local quiescence token      | runtime removal     |
+| Runtime absence    | `runtime-retirement`                              | runtime association (Journal 021)           | process-local `RuntimeAbsent` token | file absence        |
+| Inventory          | `task-inventory`                                  | plan (Journal 018)                          | opaque post-close observation       | deletion permission |
+| Native removal     | `native-removal`                                  | progress (Journal 019)                      | one reverse-order step              | receipt             |
+| Cleanup receipt    | `native-receipt`                                  | receipt (Journal 020)                       | `cleaned` reply                     | ACK, refund         |
+| ACK                | `output-deletion/acks.ts` (backend migration 022) | canonical cleaned reply                     | input to settlement                 | refund, purge       |
 
 Settlement (tombstone, purge, refund) is a separate transaction after the ACK.
 Process-local tokens are bound to one physical Journal, revoked on owner close and
@@ -30,12 +30,12 @@ re-established after restart from live ownership and fresh native inspection.
 
 ## Agent retirement states
 
-| State | Permitted progress | Forbidden inference |
-| --- | --- | --- |
+| State    | Permitted progress                                                                  | Forbidden inference                              |
+| -------- | ----------------------------------------------------------------------------------- | ------------------------------------------------ |
 | Retiring | Immutable intent fences source reads, staging, collection, launch, delayed recovery | Caller timeout does not drain an issued original |
-| Prepared | Persist the observed native plan before any unlink | A digest recomputed from paths is not custody |
-| Cleaning | Replay that exact plan, one entry per progress version | A missing entry without its plan is not absence |
-| Cleaned | Receipt committed after all original closes and current absence | Receipt alone does not purge or refund |
+| Prepared | Persist the observed native plan before any unlink                                  | A digest recomputed from paths is not custody    |
+| Cleaning | Replay that exact plan, one entry per progress version                              | A missing entry without its plan is not absence  |
+| Cleaned  | Receipt committed after all original closes and current absence                     | Receipt alone does not purge or refund           |
 
 Progress versions (`agent/src/cleanup-control/progress.ts`): prepared has count 0,
 version 1; cleaning starts at count 0, version 2; each version removes exactly one
@@ -50,11 +50,11 @@ purpose, closure or namespace conflicts; transport failure never adds a generati
 
 Schemas, canonical digest and byte caps: `contracts/src/output-retirement`.
 
-| Value | Bound | Invariant |
-| --- | --- | --- |
-| `OutputRetirementRequest` | ≤3072 UTF-8 bytes | Protocol 1, performance purpose, generation 1, deletion version 1; source closure (source and manifest digests, final sequence) or absence closure (proof digest, final sequence) |
-| `OutputRetirementReply` | ≤4096 UTF-8 bytes | `pending` or `cleaned`; echoes every request identity and the digest of the complete request |
-| Cleaned extras | 64 lowercase hex each | `namespaceIdentity`, `preparationIdentity` (= agent task namespace identity, not the backend file-preparation commitment), `cleanupReceiptDigest` |
+| Value                     | Bound                 | Invariant                                                                                                                                                                         |
+| ------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OutputRetirementRequest` | ≤3072 UTF-8 bytes     | Protocol 1, performance purpose, generation 1, deletion version 1; source closure (source and manifest digests, final sequence) or absence closure (proof digest, final sequence) |
+| `OutputRetirementReply`   | ≤4096 UTF-8 bytes     | `pending` or `cleaned`; echoes every request identity and the digest of the complete request                                                                                      |
+| Cleaned extras            | 64 lowercase hex each | `namespaceIdentity`, `preparationIdentity` (= agent task namespace identity, not the backend file-preparation commitment), `cleanupReceiptDigest`                                 |
 
 - No path, filename, artifact list, quota or quiescence flag; original attempt and
   Journal authority spelling preserved exactly, backend UUIDs canonical.
@@ -65,12 +65,12 @@ Schemas, canonical digest and byte caps: `contracts/src/output-retirement`.
 
 ## Transport
 
-| Side | Behaviour |
-| --- | --- |
-| Agent route `POST /runner/v1/attempts/{attemptId}/output-retirement` (`agent/src/transport/retirement.ts`) | Bearer auth, scoped organisation/workspace/generation headers, path/body binding; body `journalAuthority` must equal the current physical authority |
-| Agent budget | Takes one of the two shared source-operation slots and the 30 s request budget before body intake; waits for result and settlement |
-| Agent status codes | 200 pending/cleaned; 400 invalid input; 409 conflict or authority mismatch; 429 capacity; 503 unavailable; 500 malformed producer reply |
-| Backend gateway (`app/src/adapters/outbound/runner/retirement.ts`) | Shares the runner gateway's origin, token and two source credits; fixed 5 s deadline including DNS; reply read ≤4096 bytes; non-200 or redirect yields no evidence |
+| Side                                                                                                       | Behaviour                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Agent route `POST /runner/v1/attempts/{attemptId}/output-retirement` (`agent/src/transport/retirement.ts`) | Bearer auth, scoped organisation/workspace/generation headers, path/body binding; body `journalAuthority` must equal the current physical authority                |
+| Agent budget                                                                                               | Takes one of the two shared source-operation slots and the 30 s request budget before body intake; waits for result and settlement                                 |
+| Agent status codes                                                                                         | 200 pending/cleaned; 400 invalid input; 409 conflict or authority mismatch; 429 capacity; 503 unavailable; 500 malformed producer reply                            |
+| Backend gateway (`app/src/adapters/outbound/runner/retirement.ts`)                                         | Shares the runner gateway's origin, token and two source credits; fixed 5 s deadline including DNS; reply read ≤4096 bytes; non-200 or redirect yields no evidence |
 
 Disconnect, deadline or abort never releases an issued original: slot and credit
 stay held until service settlement and socket closure. Without validated evidence
@@ -133,14 +133,14 @@ offline in a one-off container named as the agent: same process owner, no server
 Owned by `agent/src/cleanup-control/limits.ts`; enforced by `task-inventory`,
 `native-removal` and the plan codec.
 
-| Limit | Value |
-| --- | --- |
-| Plan entries (including task root) | 512 |
-| Path depth / relative path | 32 levels / 4096 UTF-8 bytes |
-| Canonical plan | 128 KiB |
-| Progress / receipt value | 8192 / 4096 bytes |
-| Read window / issued operation | 64 KiB / 30 s |
-| Inventory descriptors / cached-close records | 71 / 1539 per operation |
+| Limit                                        | Value                        |
+| -------------------------------------------- | ---------------------------- |
+| Plan entries (including task root)           | 512                          |
+| Path depth / relative path                   | 32 levels / 4096 UTF-8 bytes |
+| Canonical plan                               | 128 KiB                      |
+| Progress / receipt value                     | 8192 / 4096 bytes            |
+| Read window / issued operation               | 64 KiB / 30 s                |
+| Inventory descriptors / cached-close records | 71 / 1539 per operation      |
 
 Inventory runs on Linux only. It derives the task path from the `RuntimeAbsent` token
 and verified installed root (never a caller path), requires all four role folders to match
@@ -156,10 +156,10 @@ Both sides reserve cleanup capacity before admitting work, so a full payload poo
 cannot block cleanup. Control data consumes its bucket, never a second charge; this
 is logical accounting, not disk or WAL preallocation.
 
-| Reserve | Owner | Size | Taken |
-| --- | --- | --- | --- |
-| Agent control v1 | `agent/src/cleanup-control/limits.ts` | 196 608 bytes (named buckets 169 984, slack 26 624) | At admission, for performance and export purpose |
-| Backend policy 1 | `app/src/adapters/outbound/sqlite/cleanup-control` (migration 021) | 65 536 bytes per original | At Run enqueue, before execution intent or receipt |
+| Reserve          | Owner                                                              | Size                                                | Taken                                              |
+| ---------------- | ------------------------------------------------------------------ | --------------------------------------------------- | -------------------------------------------------- |
+| Agent control v1 | `agent/src/cleanup-control/limits.ts`                              | 196 608 bytes (named buckets 169 984, slack 26 624) | At admission, for performance and export purpose   |
+| Backend policy 1 | `app/src/adapters/outbound/sqlite/cleanup-control` (migration 021) | 65 536 bytes per original                           | At Run enqueue, before execution intent or receipt |
 
 Backend policy 1 buckets: deletion intent 4096; 128 file cells × 384 = 49 152; ACK
 4096 + 512 = 4608; tombstone 2048 + 512 = 2560; ledger row 1024; slack 4096.
@@ -211,10 +211,10 @@ recovery reuses only an exactly matching record and still proves absence first.
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `contracts/src/output-retirement/` | `43a6df3cf8bc` |
-| `agent/src/cleanup-control/` | `df348f0e5282` |
-| `agent/src/retirement-pipeline/` | `fd680b9ef3ea` |
-| `agent/src/transport/retirement.ts` | `01fa56695d4b` |
+| Code                                                | Reviewed       |
+| --------------------------------------------------- | -------------- |
+| `contracts/src/output-retirement/`                  | `43a6df3cf8bc` |
+| `agent/src/cleanup-control/`                        | `df348f0e5282` |
+| `agent/src/retirement-pipeline/`                    | `fd680b9ef3ea` |
+| `agent/src/transport/retirement.ts`                 | `01fa56695d4b` |
 | `app/src/adapters/outbound/sqlite/output-deletion/` | `343df27603f8` |

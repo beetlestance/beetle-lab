@@ -9,11 +9,11 @@ are in [output collection](outputs-collection.md); agent native cleanup is in [r
 
 ## Closure kinds
 
-| Kind | Agent closure | Backend receipt | Retained after finalisation | Permanent floor |
-| --- | --- | --- | --- | --- |
-| Source-backed | source + delivery closure (Journal 012–013) | `execution_output_finalizations` (backend 011) | C + M + A + H + 65536 metadata + 65536 control | backend 2560, agent 4096 |
-| Source-free | `OutputAbsence` (Journal 014) | absence proof and receipt (backend 012) | C + R + H + 65536 metadata + 65536 control | backend 2560, agent 4096 |
-| Positive unsent | none | unsent witness only | 65536 control | backend 2560 |
+| Kind            | Agent closure                               | Backend receipt                                | Retained after finalisation                    | Permanent floor          |
+| --------------- | ------------------------------------------- | ---------------------------------------------- | ---------------------------------------------- | ------------------------ |
+| Source-backed   | source + delivery closure (Journal 012–013) | `execution_output_finalizations` (backend 011) | C + M + A + H + 65536 metadata + 65536 control | backend 2560, agent 4096 |
+| Source-free     | `OutputAbsence` (Journal 014)               | absence proof and receipt (backend 012)        | C + R + H + 65536 metadata + 65536 control     | backend 2560, agent 4096 |
+| Positive unsent | none                                        | unsent witness only                            | 65536 control                                  | backend 2560             |
 
 C is charged event bytes (canonical + 128 per row), M the manifest, A declared artifact bytes, R the
 provisional result, H retained stopped history (each or zero), and P the original output budget.
@@ -24,14 +24,14 @@ Receipt families mutually exclude. Missing evidence never yields absence or a pa
 `contracts/src/output-source` owns the public values; `agent/src/output-source` adds the private
 ones and re-exports the public types. Runner JSON schemas define the structural shapes.
 
-| Value | Contents | Cap (UTF-8) |
-| --- | --- | --- |
-| `SourceBinding` | journal authority, scope, generation 1, intent digest, engine, installed identity, spec digest | — |
-| `PublicCore` / `PublicManifest` | binding, sealed `EngineResult` (≤ 65536, ≤ 128 artifacts), raw result, control and verified bytes / + `manifestDigest` | 73728 |
-| `PrivateCore` / `PrivateSource` (agent only) | manifest, root identity, wrapper checkpoint, release evidence / + `sourceDigest` | 131072 |
-| `SourceReceipt` | authority, scope, both digests | 1024 |
-| `SourceEnvelope` | manifest, opaque `sourceDigest`, delivery closure | 75776 |
-| `SourceChunkRequest` / `SourceChunk` | both digests, artifact ID, offset, length 1–65536 / + `nextOffset`, `totalBytes`, `eof`, padded base64 | 1024 / 90112 |
+| Value                                        | Contents                                                                                                               | Cap (UTF-8)  |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `SourceBinding`                              | journal authority, scope, generation 1, intent digest, engine, installed identity, spec digest                         | —            |
+| `PublicCore` / `PublicManifest`              | binding, sealed `EngineResult` (≤ 65536, ≤ 128 artifacts), raw result, control and verified bytes / + `manifestDigest` | 73728        |
+| `PrivateCore` / `PrivateSource` (agent only) | manifest, root identity, wrapper checkpoint, release evidence / + `sourceDigest`                                       | 131072       |
+| `SourceReceipt`                              | authority, scope, both digests                                                                                         | 1024         |
+| `SourceEnvelope`                             | manifest, opaque `sourceDigest`, delivery closure                                                                      | 75776        |
+| `SourceChunkRequest` / `SourceChunk`         | both digests, artifact ID, offset, length 1–65536 / + `nextOffset`, `totalBytes`, `eof`, padded base64                 | 1024 / 90112 |
 
 - manifestDigest = SHA-256(`beetle-lab.output-manifest.v1\n` + canonical(PublicCore));
   sourceDigest = SHA-256(`beetle-lab.output-source.v1\n` + canonical(PrivateCore)). Canonical JSON
@@ -100,17 +100,17 @@ pending; corrupt or contradictory evidence fails. It requires, in order:
 4. Contiguous events with count = durable = full ACK confirmation = `finalAgentSeq`, none above.
 5. Retained C + M + A ≤ P in safe integers; persisted cancellation read in the same transaction.
 
-| Evidence (first match wins) | Run state / outcome / reason |
-| --- | --- |
-| Wrapper OOM | errored / inconclusive / `memory_limit` |
-| Durable system stop or explicit wrapper system reason with known exit | errored / inconclusive / that cause (unknown exit stays pending) |
-| Persisted user cancellation | cancelled / inconclusive |
-| Missing wrapper exit code or OOM flag | pending `exit_evidence` |
-| Cancelled wrapper or child, or a stop request, without persisted user intent | pending `exit_evidence` |
-| Nonzero wrapper exit | errored / inconclusive / explicit reason, else `engine_crash` |
-| Explicit wrapper failure reason at exit 0 | errored / inconclusive / that reason |
-| Sealed child error or lost | errored / inconclusive / its reason or `execution_lost` |
-| Exit 0, no OOM, no reason, completed child | finished / sealed passed, failed or inconclusive |
+| Evidence (first match wins)                                                  | Run state / outcome / reason                                     |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Wrapper OOM                                                                  | errored / inconclusive / `memory_limit`                          |
+| Durable system stop or explicit wrapper system reason with known exit        | errored / inconclusive / that cause (unknown exit stays pending) |
+| Persisted user cancellation                                                  | cancelled / inconclusive                                         |
+| Missing wrapper exit code or OOM flag                                        | pending `exit_evidence`                                          |
+| Cancelled wrapper or child, or a stop request, without persisted user intent | pending `exit_evidence`                                          |
+| Nonzero wrapper exit                                                         | errored / inconclusive / explicit reason, else `engine_crash`    |
+| Explicit wrapper failure reason at exit 0                                    | errored / inconclusive / that reason                             |
+| Sealed child error or lost                                                   | errored / inconclusive / its reason or `execution_lost`          |
+| Exit 0, no OOM, no reason, completed child                                   | finished / sealed passed, failed or inconclusive                 |
 
 A `stop_evidence` wait refreshes the scope-bound snapshot after the agent closes delivery.
 The first durable stop leaves the exit witness intact. Completed execution passes validation.
@@ -124,7 +124,7 @@ every fact from stored owners. `OutputAbsence` (≤ 2048 bytes) binds scope, int
 `finalAgentSeq`, rejected or released admission and a reason. Eligible: rejected with no reservation;
 never started (no create or start token, reservation aborted); settled with failed collection. Never with
 a committed source, pending intent, unknown launch or release, or timeout. Closure charges proof bytes
-+ 256, fences later launch, collection and source work, and alone clears indexed absence debt.
+\+ 256, fences later launch, collection and source work, and alone clears indexed absence debt.
 `OUTPUT_REJECTION_REASONS` maps cancellation → `cancelled`, `staging_policy` → `setup_failed`,
 unsupported, unapproved or unavailable controls → `unsupported_capability` and minimum, ceiling or
 impossible request → `budget_unavailable`. A never-started original reports its durable stop reason, else
@@ -145,11 +145,11 @@ it). Begin replay by request receipt precedes version checks. Source intents pin
 holding a file's token blocks its preparation and removal until the read physically settles.
 `files_absent` means only that every captured backend file has an exact receipt.
 
-| File phase | Next step | Rule |
-| --- | --- | --- |
-| `pending_preparation` | native `prepareRemoval`, then `recordPlan` | Plan binds record, deletion ID/version and namespace; no unlink yet |
-| `prepared` | native `remove`, then record the absence receipt | Only the persisted plan; lost replies reuse it |
-| `absent` | none | Exact native receipt only |
+| File phase            | Next step                                        | Rule                                                                |
+| --------------------- | ------------------------------------------------ | ------------------------------------------------------------------- |
+| `pending_preparation` | native `prepareRemoval`, then `recordPlan`       | Plan binds record, deletion ID/version and namespace; no unlink yet |
+| `prepared`            | native `remove`, then record the absence receipt | Only the persisted plan; lost replies reuse it                      |
+| `absent`              | none                                             | Exact native receipt only                                           |
 
 - Native deletion checks the published identity, inode, size and single link, unlinks through the
   shared checked primitive, fsyncs the parent and confirms absence after every close. Staging and
@@ -210,11 +210,11 @@ settles in the backend alone. Rejected never-admitted originals use a 16384-byte
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `contracts/src/output-source/` | `3c46ca08d6f0` |
-| `agent/src/journal/output-delivery-protocol.ts` | `9c029c3752ab` |
+| Code                                                    | Reviewed       |
+| ------------------------------------------------------- | -------------- |
+| `contracts/src/output-source/`                          | `3c46ca08d6f0` |
+| `agent/src/journal/output-delivery-protocol.ts`         | `9c029c3752ab` |
 | `app/src/adapters/outbound/sqlite/output-finalization/` | `3e695ef5851f` |
-| `app/src/adapters/outbound/sqlite/output-absence/` | `1b4a7a8c94d8` |
-| `app/src/adapters/outbound/sqlite/output-deletion/` | `343df27603f8` |
-| `app/src/adapters/outbound/sqlite/backend-settlement/` | `319bfad92d2f` |
+| `app/src/adapters/outbound/sqlite/output-absence/`      | `1b4a7a8c94d8` |
+| `app/src/adapters/outbound/sqlite/output-deletion/`     | `343df27603f8` |
+| `app/src/adapters/outbound/sqlite/backend-settlement/`  | `319bfad92d2f` |

@@ -120,19 +120,19 @@ at `memory_limit`. Diagnostics always lists the Load generator facts.
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `web/src/features/runs/result/headline.ts` | `17a82edc2afd` |
-| `web/src/features/runs/result/SectionNav.tsx` | `4c1fcfbcfdd0` |
-| `web/src/features/runs/result/ResultHeader.tsx` | `3dc8f2170c71` |
-| `web/src/features/runs/result/RunNote.tsx` | `77d15ea26068` |
-| `web/src/features/runs/result/PhoneDisclosure.tsx` | `476db0bf7a25` |
-| `web/src/features/runs/result/phone.css` | `f760b964db68` |
-| `web/src/features/runs/result/ReportTabs.tsx` | `8ed9dc86f4c4` |
-| `web/src/features/runs/result/EndpointTable.tsx` | `992cc7cfab59` |
-| `web/src/features/runs/result/overview.css` | `3412cd086c3d` |
-| `web/src/features/runs/result/PhoneSummary.tsx` | `68d10e26b948` |
-| `web/src/features/runs/result/RecordedCharts.tsx` | `5b673f28a315` |
-| `web/src/features/runs/result/charts.css` | `16f39f9e223b` |
-| `web/src/features/runs/result/index.tsx` | `b7c82931b49c` |
+| Code                                                 | Reviewed       |
+| ---------------------------------------------------- | -------------- |
+| `web/src/features/runs/result/headline.ts`           | `17a82edc2afd` |
+| `web/src/features/runs/result/SectionNav.tsx`        | `4c1fcfbcfdd0` |
+| `web/src/features/runs/result/ResultHeader.tsx`      | `3dc8f2170c71` |
+| `web/src/features/runs/result/RunNote.tsx`           | `77d15ea26068` |
+| `web/src/features/runs/result/PhoneDisclosure.tsx`   | `476db0bf7a25` |
+| `web/src/features/runs/result/phone.css`             | `f760b964db68` |
+| `web/src/features/runs/result/ReportTabs.tsx`        | `8ed9dc86f4c4` |
+| `web/src/features/runs/result/EndpointTable.tsx`     | `992cc7cfab59` |
+| `web/src/features/runs/result/overview.css`          | `3412cd086c3d` |
+| `web/src/features/runs/result/PhoneSummary.tsx`      | `68d10e26b948` |
+| `web/src/features/runs/result/RecordedCharts.tsx`    | `5b673f28a315` |
+| `web/src/features/runs/result/charts.css`            | `16f39f9e223b` |
+| `web/src/features/runs/result/index.tsx`             | `b7c82931b49c` |
 | `web/src/features/runs/result/ResultReadProblem.tsx` | `acab58611569` |

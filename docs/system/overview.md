@@ -17,14 +17,14 @@ interference. Users running the target on the same machine must see contention.
 
 ## Components and ownership
 
-| Component | Owns | Must not own |
-| --- | --- | --- |
-| Frontend container | Static UI, same-origin API reverse proxy, browser interactions | Engine processes, SQL, Docker, resource attribution |
-| Application service | Workspaces, revisions, durable queue, public run state, result/index queries | Raw metric aggregation or container control |
-| Execution agent | Capacity admission, attempt journal, supervisor, cancellation, cgroup samples | Product case editing or assertion interpretation |
-| Engine wrapper | One engine invocation, phase events, parsing, bounded aggregation, result artifacts | Application metadata or sibling engine lifecycles |
-| Engine executable | Actual tests and engine-native assertions | UI state or global scheduler policy |
-| Artifact store | Staging, checksum, publication, paged/range reads and deletion | Test outcome inference |
+| Component           | Owns                                                                                | Must not own                                        |
+| ------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Frontend container  | Static UI, same-origin API reverse proxy, browser interactions                      | Engine processes, SQL, Docker, resource attribution |
+| Application service | Workspaces, revisions, durable queue, public run state, result/index queries        | Raw metric aggregation or container control         |
+| Execution agent     | Capacity admission, attempt journal, supervisor, cancellation, cgroup samples       | Product case editing or assertion interpretation    |
+| Engine wrapper      | One engine invocation, phase events, parsing, bounded aggregation, result artifacts | Application metadata or sibling engine lifecycles   |
+| Engine executable   | Actual tests and engine-native assertions                                           | UI state or global scheduler policy                 |
+| Artifact store      | Staging, checksum, publication, paged/range reads and deletion                      | Test outcome inference                              |
 
 Frontend, backend and agent ship as separate images. Only the frontend publishes
 a host port, loopback unless network access is chosen (decision 032); it proxies `/api/` to the private backend. The agent
@@ -173,7 +173,7 @@ its execution and result contract is clear.
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
+| Code                  | Reviewed       |
+| --------------------- | -------------- |
 | `compose.rewrite.yml` | `2485661d902a` |
-| `package.json` | `ee14b708d1b7` |
+| `package.json`        | `ee14b708d1b7` |

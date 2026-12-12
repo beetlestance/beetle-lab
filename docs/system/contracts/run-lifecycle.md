@@ -7,14 +7,14 @@ facts. Wire shapes live in `contracts/api/v2/` and `contracts/runner/v1/`.
 
 ## Run states
 
-| State | Entered by | Owner |
-| --- | --- | --- |
-| `queued` | Enqueue transaction | `sqlite/runs.ts` |
-| `dispatching` | First claim (possible delivery) or merged `offered` snapshot | `sqlite/dispatch-claims.ts`, observation |
-| `active` | Merged `admitted`, `preparing`, `running`, `stopping` or `collecting` | `sqlite/dispatch-observations.ts` |
-| `finalizing` | Merged `lost`/`exited`, or final admission `rejected`/`released` | observation |
-| `cancelled` | Cancel of provably unsent work, or finalization | `sqlite/run-cancellations.ts`, output finalization |
-| `finished`, `errored` | Finalization from verified result and stop evidence | output finalization |
+| State                 | Entered by                                                            | Owner                                              |
+| --------------------- | --------------------------------------------------------------------- | -------------------------------------------------- |
+| `queued`              | Enqueue transaction                                                   | `sqlite/runs.ts`                                   |
+| `dispatching`         | First claim (possible delivery) or merged `offered` snapshot          | `sqlite/dispatch-claims.ts`, observation           |
+| `active`              | Merged `admitted`, `preparing`, `running`, `stopping` or `collecting` | `sqlite/dispatch-observations.ts`                  |
+| `finalizing`          | Merged `lost`/`exited`, or final admission `rejected`/`released`      | observation                                        |
+| `cancelled`           | Cancel of provably unsent work, or finalization                       | `sqlite/run-cancellations.ts`, output finalization |
+| `finished`, `errored` | Finalization from verified result and stop evidence                   | output finalization                                |
 
 - Nonterminal runs carry outcome `pending`. Observation never sets outcome or
   validation; it only selects the state above (`app/src/domain/runs/index.ts`).
@@ -108,13 +108,13 @@ charged. It never ACKs events or finalizes (`app/test/storage/dispatch-observati
 `AttemptSnapshot.admission` (`contracts/runner/v1/attempt-admission.schema.json`) is
 projected by the journal from the same command as the snapshot, never defaulted:
 
-| State | Meaning |
-| --- | --- |
-| absent | No tracked admission facts; grants nothing |
-| `queued` | Owned queue record pending, no reservation |
-| `charged` | Active durable reservation for generation 1 |
+| State      | Meaning                                                                         |
+| ---------- | ------------------------------------------------------------------------------- |
+| absent     | No tracked admission facts; grants nothing                                      |
+| `queued`   | Owned queue record pending, no reservation                                      |
+| `charged`  | Active durable reservation for generation 1                                     |
 | `rejected` | Queue closed with a final policy reason (including `cancelled`), no reservation |
-| `released` | Reservation irreversibly released: `never_started` or `settled` |
+| `released` | Reservation irreversibly released: `never_started` or `settled`                 |
 
 Partial order: absent → `queued` → `charged` → `released`, or `queued` → `rejected`.
 Missing or earlier facts never erase known ones; incomparable pairs or conflicting
@@ -141,12 +141,12 @@ reasons fail closed; a final fact may arrive first.
 with the Run. It records monotonic intent without an expected version; acceptance
 never claims physical stop.
 
-| Case | Result |
-| --- | --- |
-| Terminal | Unchanged; outcome never rewritten |
+| Case                                                                                                             | Result                                                                               |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Terminal                                                                                                         | Unchanged; outcome never rewritten                                                   |
 | Provably unsent: one attempt, outbox `possible_delivery=0`, no generation, execution record or output allocation | Outbox deleted; `cancelled`/`inconclusive`, reason `cancelled`; validation preserved |
-| Otherwise | `cancellationRequested=true`; bindings, charges and result custody retained |
-| Already requested | No version change |
+| Otherwise                                                                                                        | `cancellationRequested=true`; bindings, charges and result custody retained          |
+| Already requested                                                                                                | No version change                                                                    |
 
 Agent side: `cancelOriginal` (`POST /runner/v1/attempts/{attemptId}/cancel-original`,
 body the exact Offer) shares Offer ingress slots and limits. One journal transaction
@@ -166,13 +166,13 @@ later; an older receipt without admission facts stays unknown and never gains on
 200 with a `RunPinReceipt` (`pinned`, and `pinnedAt` when pinned). The server clock
 stays outside the intent digest, so a replayed `requestId` returns the first receipt.
 
-| Case | Result |
-| --- | --- |
-| Pin a pinned run, unpin an unpinned run | No-op success with the current state |
-| Nonterminal run (including `finalizing`) | 409 `conflict`, reason `active` |
-| Run already admitted for removal | 409 `conflict`, reason `cleanup_in_progress` |
-| 256 pins already in the workspace | 409 `conflict`, reason `pin_limit` |
-| Manual delete of a pinned run | 409 `protected_dependency`, reason `pinned` |
+| Case                                     | Result                                       |
+| ---------------------------------------- | -------------------------------------------- |
+| Pin a pinned run, unpin an unpinned run  | No-op success with the current state         |
+| Nonterminal run (including `finalizing`) | 409 `conflict`, reason `active`              |
+| Run already admitted for removal         | 409 `conflict`, reason `cleanup_in_progress` |
+| 256 pins already in the workspace        | 409 `conflict`, reason `pin_limit`           |
+| Manual delete of a pinned run            | 409 `protected_dependency`, reason `pinned`  |
 
 Reads return `pinned` and `pinnedAt`. Pin, unpin and removal admission serialize in
 one metadata write transaction ([storage](storage.md#atomic-operations)); historical
@@ -206,15 +206,15 @@ ordering are in [run delivery](run-delivery.md).
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `app/src/adapters/outbound/sqlite/runs.ts` | `50ac037ea7e0` |
-| `app/src/adapters/outbound/sqlite/run-list-context.ts` | `6cd619fdff36` |
-| `contracts/api/v2/run.schema.json` | `15d4a6199c19` |
+| Code                                                    | Reviewed       |
+| ------------------------------------------------------- | -------------- |
+| `app/src/adapters/outbound/sqlite/runs.ts`              | `50ac037ea7e0` |
+| `app/src/adapters/outbound/sqlite/run-list-context.ts`  | `6cd619fdff36` |
+| `contracts/api/v2/run.schema.json`                      | `15d4a6199c19` |
 | `app/src/adapters/outbound/sqlite/run-cancellations.ts` | `60e439b897cb` |
-| `app/src/adapters/outbound/sqlite/run-pins/` | `74b3a12c5dc9` |
-| `app/src/application/runs/pin.ts` | `7883e8e6d0eb` |
-| `app/src/domain/runs/index.ts` | `a0f48647f5b4` |
-| `app/src/domain/attempt-observation/` | `210c560142b3` |
-| `contracts/runner/v1/attempt-admission.schema.json` | `b63de455d6f6` |
-| `agent/src/journal/cancel-original.ts` | `21cddd6e5807` |
+| `app/src/adapters/outbound/sqlite/run-pins/`            | `74b3a12c5dc9` |
+| `app/src/application/runs/pin.ts`                       | `7883e8e6d0eb` |
+| `app/src/domain/runs/index.ts`                          | `a0f48647f5b4` |
+| `app/src/domain/attempt-observation/`                   | `210c560142b3` |
+| `contracts/runner/v1/attempt-admission.schema.json`     | `b63de455d6f6` |
+| `agent/src/journal/cancel-original.ts`                  | `21cddd6e5807` |

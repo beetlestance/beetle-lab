@@ -20,11 +20,11 @@ field paths/codes cross the worker and HTTP boundaries; no database text is echo
 
 Owned by `app/src/adapters/outbound/sqlite/namespace-deletion` and `workspace-retirement`.
 
-| Target | Rule |
-| --- | --- |
-| Organisation | Refused with `conflict` and reason `active` while any workspace is active. No workspace: removed. Only retired workspaces: retired, like a workspace, and its slug freed |
-| Folder (non-root) | Empty only: no child, suite or input; root folder refuses. Non-empty: `conflict`, reason `not_empty` |
-| Workspace | Retired: hidden but retained with name, root, settings, history, receipts, pins and paid storage. Unfinished work: `conflict`, reason `unfinished` |
+| Target            | Rule                                                                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Organisation      | Refused with `conflict` and reason `active` while any workspace is active. No workspace: removed. Only retired workspaces: retired, like a workspace, and its slug freed |
+| Folder (non-root) | Empty only: no child, suite or input; root folder refuses. Non-empty: `conflict`, reason `not_empty`                                                                     |
+| Workspace         | Retired: hidden but retained with name, root, settings, history, receipts, pins and paid storage. Unfinished work: `conflict`, reason `unfinished`                       |
 
 ### Refusal detail
 
@@ -35,11 +35,11 @@ in its own snapshot. The storage refusal stays authoritative: if the follow-up r
 or is invalid, the bare refusal is returned. A version or other conflict has no reason
 and no blockers.
 
-| Reason | `blockers` |
-| --- | --- |
-| `active` | `workspaces`: count of active workspaces; up to 10 by folded name, each with suite and run totals |
+| Reason       | `blockers`                                                                                                                                                                                                        |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `active`     | `workspaces`: count of active workspaces; up to 10 by folded name, each with suite and run totals                                                                                                                 |
 | `unfinished` | `runs`, `exports`, `uploads`: exact totals and up to 10 rows each, using the same indexed predicates as the busy check (active or charged runs, unsettled or charged exports, staging/publishing/deleting inputs) |
-| `not_empty` | `contents`: direct child folders, suites and inputs; inputs include deleted records, which still hold their folder |
+| `not_empty`  | `contents`: direct child folders, suites and inputs; inputs include deleted records, which still hold their folder                                                                                                |
 
 The read is scope-checked (wrong owner `not_found`), runs a fixed number of queries
 (no per-row reads), and the reply is validated and capped at 16 KiB.
@@ -78,10 +78,10 @@ The read is scope-checked (wrong owner `not_found`), runs a fixed number of quer
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `app/src/adapters/outbound/sqlite/namespace-deletion/` | `5a5659ba4f63` |
+| Code                                                     | Reviewed       |
+| -------------------------------------------------------- | -------------- |
+| `app/src/adapters/outbound/sqlite/namespace-deletion/`   | `5a5659ba4f63` |
 | `app/src/adapters/outbound/sqlite/workspace-retirement/` | `56585f8b2161` |
-| `app/src/application/namespace-deletion/blockers.ts` | `b95ce22ff0a8` |
-| `app/src/adapters/inbound/http/workspace-visibility.ts` | `89d870a75696` |
-| `app/src/adapters/outbound/sqlite/retired-reclaim/` | `0964dacfa6a7` |
+| `app/src/application/namespace-deletion/blockers.ts`     | `b95ce22ff0a8` |
+| `app/src/adapters/inbound/http/workspace-visibility.ts`  | `89d870a75696` |
+| `app/src/adapters/outbound/sqlite/retired-reclaim/`      | `0964dacfa6a7` |

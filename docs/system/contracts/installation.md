@@ -11,13 +11,13 @@ Setup and the agent hold Docker host control through the socket; setup, agent co
 administrators sit inside that boundary ([decision 018](../../decisions/018-docker-host-trust-boundary.md)).
 The identity checks below reduce privileges; they do not sandbox socket access.
 
-| Service | Network | Identity | Limits (CPU / memory / PIDs) | Mounts |
-| --- | --- | --- | --- | --- |
-| frontend | ingress + control; only `<bind>:<port>` → 8080 published (bind is loopback unless [decision 032](../../decisions/032-private-network-access.md) network access) | UID/GID 101 | 0.1 / 64 MiB / 32 | none |
-| backend | control (internal) | 1000:1000 | 1 / 256 MiB / 64 | config ro, backend data rw |
-| agent | control (internal) | starts root with only `SETUID`/`SETGID`, drops to 1000:1000 + socket group | 1 / 256 MiB / 64 | config ro, journal rw, staging rw, published inputs ro, socket |
-| setup | targets; `agent` → loopback for the upgrade health check | starts root with `CHOWN`, `FOWNER`, `SETUID`, `SETGID` for empty-skeleton preparation, then drops | 1 / 256 MiB / 64 | home, socket |
-| engine attempts | `beetle-<instance>-targets` bridge, never control | non-root, per-attempt spec | admission budget | staged inputs, output, scratch |
+| Service         | Network                                                                                                                                                         | Identity                                                                                          | Limits (CPU / memory / PIDs) | Mounts                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------- |
+| frontend        | ingress + control; only `<bind>:<port>` → 8080 published (bind is loopback unless [decision 032](../../decisions/032-private-network-access.md) network access) | UID/GID 101                                                                                       | 0.1 / 64 MiB / 32            | none                                                           |
+| backend         | control (internal)                                                                                                                                              | 1000:1000                                                                                         | 1 / 256 MiB / 64             | config ro, backend data rw                                     |
+| agent           | control (internal)                                                                                                                                              | starts root with only `SETUID`/`SETGID`, drops to 1000:1000 + socket group                        | 1 / 256 MiB / 64             | config ro, journal rw, staging rw, published inputs ro, socket |
+| setup           | targets; `agent` → loopback for the upgrade health check                                                                                                        | starts root with `CHOWN`, `FOWNER`, `SETUID`, `SETGID` for empty-skeleton preparation, then drops | 1 / 256 MiB / 64             | home, socket                                                   |
+| engine attempts | `beetle-<instance>-targets` bridge, never control                                                                                                               | non-root, per-attempt spec                                                                        | admission budget             | staged inputs, output, scratch                                 |
 
 All services: read-only root filesystem, `cap_drop: ALL` plus the listed additions,
 `no-new-privileges`, bounded `/tmp` (16 MiB) and logs. Every engine attempt container
@@ -32,17 +32,17 @@ volume subpath mounts. Staging is exactly one read-write volume mount; ancestor 
 
 ## Installation layout
 
-| Path under root | Owner | Content |
-| --- | --- | --- |
-| `installation.json` | provisioner | receipt: version 1, operation UUID, installation UUID, request digest, phase `initializing`/`ready` |
-| `config/installation.json` | provisioner, immutable | settings seed |
-| `config/backend-agent.json` | provisioner | agent origin, token path, installation UUID, profile pins, storage ceilings |
-| `config/agent.json` | provisioner | closed agent configuration with inspected daemon/image facts |
-| `config/agent-token` | provisioner | 43–128 character base64url credential, never printed |
+| Path under root                   | Owner                                           | Content                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `installation.json`               | provisioner                                     | receipt: version 1, operation UUID, installation UUID, request digest, phase `initializing`/`ready`                                                                                                                                                                                                                            |
+| `config/installation.json`        | provisioner, immutable                          | settings seed                                                                                                                                                                                                                                                                                                                  |
+| `config/backend-agent.json`       | provisioner                                     | agent origin, token path, installation UUID, profile pins, storage ceilings                                                                                                                                                                                                                                                    |
+| `config/agent.json`               | provisioner                                     | closed agent configuration with inspected daemon/image facts                                                                                                                                                                                                                                                                   |
+| `config/agent-token`              | provisioner                                     | 43–128 character base64url credential, never printed                                                                                                                                                                                                                                                                           |
 | `config/configuration-state.json` | capacity change, offline upgrade, origin change | mutable selector ([resources](resources.md#offline-capacity-change)); `upgradeFence` while an upgrade awaits activation; `origin` after an [origin change](origin-change.md); `imageNames` after an upgrade to other image references; `release`, the release that created or last upgraded it ([upgrade](upgrade.md#command)) |
-| `backend/` | backend | `metadata.sqlite`, `inputs/{staging,published}`, `outputs/`, `upgrade-control.json` ([app drain and activation](upgrade.md)), `upgrade-host.json` (the host's record) |
-| `agent/journal/journal.sqlite` | agent | journal, its authority UUID and the adopted [live pool](resources.md#live-pool-policy) (the installed pool stays the baseline) |
-| `agent/staging/` | agent | per-attempt staging |
+| `backend/`                        | backend                                         | `metadata.sqlite`, `inputs/{staging,published}`, `outputs/`, `upgrade-control.json` ([app drain and activation](upgrade.md)), `upgrade-host.json` (the host's record)                                                                                                                                                          |
+| `agent/journal/journal.sqlite`    | agent                                           | journal, its authority UUID and the adopted [live pool](resources.md#live-pool-policy) (the installed pool stays the baseline)                                                                                                                                                                                                 |
+| `agent/staging/`                  | agent                                           | per-attempt staging                                                                                                                                                                                                                                                                                                            |
 
 Files are 0600, directories 0700, single-link, no-follow, owned by the common positive
 UID/GID. Nothing is recursively chowned, repaired or deleted on failure.
@@ -101,12 +101,12 @@ is the volume root, installation in `data`. Pre-volume host data refuses `move_r
 `tools/install/starter/policy.ts` supplies the defaults; CPU is in millicores. A fresh install
 reads Docker `GET /info` and sets the pool to the machine share (decision 036).
 
-| Policy | CPU | Memory | PIDs | Other |
-| --- | --- | --- | --- | --- |
-| Pool | share (2000 unmeasured) | share (1 GiB unmeasured) | 256 | output 128 MiB, staging 128 MiB, concurrency 2, storage 2 GiB, free-space reserve 256 MiB |
-| Per-run ceiling (default) | share (1000) | share (512 MiB) | 128 | timeout 300000 ms, output 64 MiB, staging 64 MiB; engine minimum 250 / 64 MiB when measured, else the default until `--share auto`; the run default is 1000 / 512 MiB, or the share when smaller (small hosts) |
-| Control reserve | 2100 | 576 MiB | 160 | equals the backend, agent and frontend hard caps; installations set up earlier keep 1350 (decision 031) |
-| Headroom | 250 | 128 MiB | 16 | output and staging 0 |
+| Policy                    | CPU                     | Memory                   | PIDs | Other                                                                                                                                                                                                          |
+| ------------------------- | ----------------------- | ------------------------ | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pool                      | share (2000 unmeasured) | share (1 GiB unmeasured) | 256  | output 128 MiB, staging 128 MiB, concurrency 2, storage 2 GiB, free-space reserve 256 MiB                                                                                                                      |
+| Per-run ceiling (default) | share (1000)            | share (512 MiB)          | 128  | timeout 300000 ms, output 64 MiB, staging 64 MiB; engine minimum 250 / 64 MiB when measured, else the default until `--share auto`; the run default is 1000 / 512 MiB, or the share when smaller (small hosts) |
+| Control reserve           | 2100                    | 576 MiB                  | 160  | equals the backend, agent and frontend hard caps; installations set up earlier keep 1350 (decision 031)                                                                                                        |
+| Headroom                  | 250                     | 128 MiB                  | 16   | output and staging 0                                                                                                                                                                                           |
 
 `maxConcurrent` 2, `maxTimeoutMs` 300000, `observationTtlMs` 1000, no required sensors,
 retention `manual`. The k6 profile is `k6-v1`/`k6-local`, catalogue 1, config version 1,
@@ -132,15 +132,15 @@ cause codes, never paths or secrets.
 
 ## Journal authority
 
-| Rule | Owner |
-| --- | --- |
-| A new empty journal persists one random authority UUID; missing or malformed authority in an existing journal is recovery, never initialization | `agent/src/journal/` |
-| Control store: separate SQLite outside backup paths, EXCLUSIVE locking, `synchronous=EXTRA`, 16 pages of 4096 bytes, 64 KiB cache, no mmap | `agent/src/installation-state/storage.ts` |
-| `openServingState` accepts only `ready` and binds the opened journal's UUID before any execution owner starts; the serving facade has no mutators | `agent/src/installation-state/` |
-| UUID equality cannot detect a substituted older same-UUID journal, journal-only rewind or whole-machine rollback; those are outside supported recovery | `agent/src/installation-state/index.ts` |
-| Capabilities publish `journalAuthority`; the backend persists it with the first possible delivery, before PUT; the binding is immutable | `app/src/adapters/outbound/runner/` |
-| Expected authority travels in `x-beetle-journal-authority`, outside the Offer | `agent/src/transport/request-identity.ts` |
-| Mismatch returns 409 `authority_mismatch`; a missing, duplicate or malformed header is 400 `invalid_protocol`; the agent's own capabilities self-check failing is 503 `authority_mismatch`; only an authenticated current-authority 404 `attempt_not_found` permits re-offer of the same original | `agent/src/transport/` |
+| Rule                                                                                                                                                                                                                                                                                              | Owner                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| A new empty journal persists one random authority UUID; missing or malformed authority in an existing journal is recovery, never initialization                                                                                                                                                   | `agent/src/journal/`                      |
+| Control store: separate SQLite outside backup paths, EXCLUSIVE locking, `synchronous=EXTRA`, 16 pages of 4096 bytes, 64 KiB cache, no mmap                                                                                                                                                        | `agent/src/installation-state/storage.ts` |
+| `openServingState` accepts only `ready` and binds the opened journal's UUID before any execution owner starts; the serving facade has no mutators                                                                                                                                                 | `agent/src/installation-state/`           |
+| UUID equality cannot detect a substituted older same-UUID journal, journal-only rewind or whole-machine rollback; those are outside supported recovery                                                                                                                                            | `agent/src/installation-state/index.ts`   |
+| Capabilities publish `journalAuthority`; the backend persists it with the first possible delivery, before PUT; the binding is immutable                                                                                                                                                           | `app/src/adapters/outbound/runner/`       |
+| Expected authority travels in `x-beetle-journal-authority`, outside the Offer                                                                                                                                                                                                                     | `agent/src/transport/request-identity.ts` |
+| Mismatch returns 409 `authority_mismatch`; a missing, duplicate or malformed header is 400 `invalid_protocol`; the agent's own capabilities self-check failing is 503 `authority_mismatch`; only an authenticated current-authority 404 `attempt_not_found` permits re-offer of the same original | `agent/src/transport/`                    |
 
 Unknown or mismatched authority keeps every charge and forbids re-offer or a new attempt.
 Restored history is read-only ([decision 016](../../decisions/016-historical-restore.md)).
@@ -165,13 +165,13 @@ them from its captured snapshots and never trusts supplied labels.
 `agent/src/providers/` supplies input bytes and secrets from installation configuration
 only, never from an HTTP job.
 
-| Limit | Value |
-| --- | --- |
-| Private file read | 1–262144 bytes |
-| Concurrent file leases per process | 2, no queue |
-| Stream buffer | ≤ 64 KiB |
-| Secret bindings / value | 256 / ≤ 64 KiB |
-| Concurrent input streams | 256, then `busy` |
+| Limit                                  | Value                                                                                              |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Private file read                      | 1–262144 bytes                                                                                     |
+| Concurrent file leases per process     | 2, no queue                                                                                        |
+| Stream buffer                          | ≤ 64 KiB                                                                                           |
+| Secret bindings / value                | 256 / ≤ 64 KiB                                                                                     |
+| Concurrent input streams               | 256, then `busy`                                                                                   |
 | Secret references per k6 configuration | ≤ 64, ≤ 128 KiB serialised (`prepareK6SecretReferences`); otherwise `unsupported_secret_reference` |
 
 Input layout is `inputRoot/<organization>/<workspace>/<input>/<sha256>`; the Stager verifies
@@ -188,11 +188,11 @@ request alias never becomes an environment variable name or file path
 
 `agent/src/installation/` composes admission, staging and attempt controllers.
 
-| Limit | Value |
-| --- | --- |
-| Generation entries | 64 |
-| Outstanding public operations | 64 |
-| Concurrent preparations | 2; saturation defers without failing |
+| Limit                         | Value                                |
+| ----------------------------- | ------------------------------------ |
+| Generation entries            | 64                                   |
+| Outstanding public operations | 64                                   |
+| Concurrent preparations       | 2; saturation defers without failing |
 
 - Accepted means durably queued or already accepted, never validated or passed.
 - Admission precedes preparation; an admitted reservation stays charged while any original
@@ -210,11 +210,11 @@ request alias never becomes an environment variable name or file path
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `tools/install/src/` | `df06ca0e9000` |
-| `tools/install/compose/` | `1e4b4bd659d0` |
-| `tools/install/starter/policy.ts` | `87d9acf47bff` |
+| Code                                      | Reviewed       |
+| ----------------------------------------- | -------------- |
+| `tools/install/src/`                      | `df06ca0e9000` |
+| `tools/install/compose/`                  | `1e4b4bd659d0` |
+| `tools/install/starter/policy.ts`         | `87d9acf47bff` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |
-| `agent/src/installation-state/` | `b735fee47ceb` |
-| `contracts/src/installed-identity.ts` | `564605f73a36` |
+| `agent/src/installation-state/`           | `b735fee47ceb` |
+| `contracts/src/installed-identity.ts`     | `564605f73a36` |

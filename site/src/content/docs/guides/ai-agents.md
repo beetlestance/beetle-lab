@@ -33,17 +33,17 @@ fields.
 
 ## What the agent can do
 
-| Ask for | What the agent does |
-| --- | --- |
-| A new test | Writes a suite configuration from a worked example, saves it as a revision and fixes any errors the API reports |
-| Service health during a test | Adds target sampling when your service has a stats endpoint, so the result shows its memory and CPU |
-| A run | Sizes the budget for the test, checks there is room in the pool, starts the run and waits for it |
-| A result | Reports the outcome, which rules failed and why, and keeps partial results marked as partial |
-| A slow result | Checks whether k6 itself ran short of CPU before blaming the service |
-| A waiting run | Tells you what the run is waiting for, such as output space, instead of just "queued" |
-| A comparison | Compares two to four finished runs and says whether they are comparable |
-| The breaking point | Uses a `ramp-until` load plan to find the rate at which latency crosses your limit |
-| A standalone script | Exports a k6 script for a saved revision |
+| Ask for                      | What the agent does                                                                                             |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| A new test                   | Writes a suite configuration from a worked example, saves it as a revision and fixes any errors the API reports |
+| Service health during a test | Adds target sampling when your service has a stats endpoint, so the result shows its memory and CPU             |
+| A run                        | Sizes the budget for the test, checks there is room in the pool, starts the run and waits for it                |
+| A result                     | Reports the outcome, which rules failed and why, and keeps partial results marked as partial                    |
+| A slow result                | Checks whether k6 itself ran short of CPU before blaming the service                                            |
+| A waiting run                | Tells you what the run is waiting for, such as output space, instead of just "queued"                           |
+| A comparison                 | Compares two to four finished runs and says whether they are comparable                                         |
+| The breaking point           | Uses a `ramp-until` load plan to find the rate at which latency crosses your limit                              |
+| A standalone script          | Exports a k6 script for a saved revision                                                                        |
 
 The skill includes a complete example configuration. A test compiles that example
 with the same compiler the engine uses, so it cannot fall out of date.

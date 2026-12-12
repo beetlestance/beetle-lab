@@ -33,13 +33,13 @@ among runs; see [Organisations and workspaces](/concepts/workspaces/).
 In the workspace's **Suites** tab, choose **New suite**, then **k6 load tests**.
 A **suite** describes what to send and how hard:
 
-| Part | What it holds |
-| --- | --- |
-| Target | The base URL, for example `http://host.docker.internal:8080` |
-| Requests | Up to 64 named requests: method, path, headers, body and checks |
-| Load plan | One or more scenarios using a k6 executor, plus pass or fail rules |
-| Request mix | Which requests each scenario sends, with weights and waits |
-| Data and secrets | Optional input files and secret references the requests use |
+| Part             | What it holds                                                      |
+| ---------------- | ------------------------------------------------------------------ |
+| Target           | The base URL, for example `http://host.docker.internal:8080`       |
+| Requests         | Up to 64 named requests: method, path, headers, body and checks    |
+| Load plan        | One or more scenarios using a k6 executor, plus pass or fail rules |
+| Request mix      | Which requests each scenario sends, with weights and waits         |
+| Data and secrets | Optional input files and secret references the requests use        |
 
 The editor's form covers the target, requests, how load arrives and the pass or
 fail rules. **Run setup** holds the scenarios and request mix, and the complete

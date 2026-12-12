@@ -6,14 +6,14 @@ Status: accepted, 17 November 2026.
 
 Organise `docs/` by the question each folder answers, with one owner per fact:
 
-| Folder | Answers | Changes when |
-| --- | --- | --- |
-| `system/` | What is built now | The code changes, in the same commit |
-| `plans/` | What will be built | The plan changes; deleted when it ships |
-| `decisions/` | Why a choice was made | Never; superseded by a new record |
-| `evidence/` | What was measured, at which commit | Never; new evidence is a new file |
-| `guides/` | How to install, operate and automate | User-facing behaviour changes |
-| `engineering/` | How to work on the code | The process changes |
+| Folder         | Answers                              | Changes when                            |
+| -------------- | ------------------------------------ | --------------------------------------- |
+| `system/`      | What is built now                    | The code changes, in the same commit    |
+| `plans/`       | What will be built                   | The plan changes; deleted when it ships |
+| `decisions/`   | Why a choice was made                | Never; superseded by a new record       |
+| `evidence/`    | What was measured, at which commit   | Never; new evidence is a new file       |
+| `guides/`      | How to install, operate and automate | User-facing behaviour changes           |
+| `engineering/` | How to work on the code              | The process changes                     |
 
 Nothing stays loose at the top of `docs/` except its README map.
 

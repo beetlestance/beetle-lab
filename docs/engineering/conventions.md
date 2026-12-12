@@ -21,15 +21,15 @@ No import cycles, deep private imports, parallel implementations or generic
 
 ## Initial mechanical limits
 
-| Scope | Limit | Check |
-| --- | --- | --- |
-| Handwritten production module | 400 physical lines | Source-size inventory; fail new oversized module |
-| Function/method | 80 physical lines; cyclomatic complexity <= 10 | AST lint, excluding declared generated code |
-| Function parameters | <= 5; use named input object when richer | AST lint; no hidden context bag |
-| Test module | 500 lines | Split by behavior/fixture owner |
-| Authored document | 180 lines; system contract <= 220 | Documentation check |
-| Decision record | 80 lines, one decision | Documentation check |
-| Feature context note | 40 lines | Own contracts and pointers only |
+| Scope                         | Limit                                          | Check                                            |
+| ----------------------------- | ---------------------------------------------- | ------------------------------------------------ |
+| Handwritten production module | 400 physical lines                             | Source-size inventory; fail new oversized module |
+| Function/method               | 80 physical lines; cyclomatic complexity <= 10 | AST lint, excluding declared generated code      |
+| Function parameters           | <= 5; use named input object when richer       | AST lint; no hidden context bag                  |
+| Test module                   | 500 lines                                      | Split by behavior/fixture owner                  |
+| Authored document             | 180 lines; system contract <= 220              | Documentation check                              |
+| Decision record               | 80 lines, one decision                         | Documentation check                              |
+| Feature context note          | 40 lines                                       | Own contracts and pointers only                  |
 
 A line limit is a guardrail, not evidence of good design. Splitting a god function
 into forwarding helpers or arbitrary numbered files does not pass review. Check

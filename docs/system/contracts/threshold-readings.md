@@ -40,14 +40,14 @@ The result reading remains a native statistic; the UI never computes its verdict
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `contracts/runner/v1/result-evidence.schema.json` | `379ecd645141` |
-| `contracts/runner/v1/engine-result.schema.json` | `e377fc467e47` |
-| `engines/k6/wrapper/result/` | `6e239652679b` |
-| `web/src/features/runs/run-revision.ts` | `d57756f98b8a` |
-| `web/src/features/runs/result/ThresholdReading.tsx` | `cd060ae04f02` |
+| Code                                                 | Reviewed       |
+| ---------------------------------------------------- | -------------- |
+| `contracts/runner/v1/result-evidence.schema.json`    | `379ecd645141` |
+| `contracts/runner/v1/engine-result.schema.json`      | `e377fc467e47` |
+| `engines/k6/wrapper/result/`                         | `6e239652679b` |
+| `web/src/features/runs/run-revision.ts`              | `d57756f98b8a` |
+| `web/src/features/runs/result/ThresholdReading.tsx`  | `cd060ae04f02` |
 | `web/src/features/runs/result/threshold-sentence.ts` | `1138bb2ab4ba` |
-| `contracts/src/k6-metrics/index.ts` | `ae909fa57f1f` |
-| `engines/k6/runtime/native.ts` | `20d13a6d1d9d` |
-| `engines/k6/runtime/native-api.d.ts` | `53614e437591` |
+| `contracts/src/k6-metrics/index.ts`                  | `ae909fa57f1f` |
+| `engines/k6/runtime/native.ts`                       | `20d13a6d1d9d` |
+| `engines/k6/runtime/native-api.d.ts`                 | `53614e437591` |

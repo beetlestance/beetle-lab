@@ -6,12 +6,12 @@ toward the 250 ms latency limit and still sets the memory baseline. Run 48738564
 (`ci.yml`, beetlestance/beetle-lab), 11 December 2026. The first attempt is in
 [release acceptance at 4dac33c7](release-acceptance-4dac33c7.md).
 
-| Trial | p95 | Live p95 | Backend RSS | Agent RSS |
-| --- | --- | --- | --- | --- |
-| 1 (warm-up) | 145 ms | 163 ms | 156.2 MiB | 139.7 MiB |
-| 2 | 62 ms | 69 ms | 158.8 MiB | 140.7 MiB |
-| 3 | 77 ms | 88 ms | 160.6 MiB | 135.1 MiB |
-| 4 | 85 ms | 124 ms | 161.1 MiB | 132.7 MiB |
+| Trial       | p95    | Live p95 | Backend RSS | Agent RSS |
+| ----------- | ------ | -------- | ----------- | --------- |
+| 1 (warm-up) | 145 ms | 163 ms   | 156.2 MiB   | 139.7 MiB |
+| 2           | 62 ms  | 69 ms    | 158.8 MiB   | 140.7 MiB |
+| 3           | 77 ms  | 88 ms    | 160.6 MiB   | 135.1 MiB |
+| 4           | 85 ms  | 124 ms   | 161.1 MiB   | 132.7 MiB |
 
 Result: missed. Latency met the limit in every trial, including the warm-up. Agent RSS
 fell 7.0 MiB; backend RSS grew 4.8 MiB against a growth limit of zero.

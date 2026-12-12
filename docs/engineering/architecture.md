@@ -56,24 +56,24 @@ The frontend contains static files and reverse-proxy configuration, no Node serv
 
 ## Named owners
 
-| Responsibility | Initial owner | Reads/effects |
-| --- | --- | --- |
-| Namespace/settings validation | app/src/application/settings, namespaces | Scoped repositories; one effective-settings resolver |
-| Enqueue/cancel run | app/src/application/runs | Metadata port; explicit agent request/outbox |
-| Container automation client | app/src/client/cli | Authenticated API only; no second metadata writer |
-| Validate outcome eligibility/close run | app/src/domain/runs | Engine result plus exit/seal evidence; no metric reinterpretation |
-| Metadata transactions and pagination | app/src/adapters/outbound/sqlite | One worker connection owner; no engine launch |
-| Artifact publication and retention | app/src/adapters/outbound/files | Bounded file I/O; no assertion interpretation |
-| Offer reconciliation and event ingest | app/src/adapters/outbound/runner | Agent API, cursor and generation validation |
-| Reserve/release capacity | agent/src/admission | Journal transaction, capability snapshot |
-| Start/stop/recover attempt | agent/src/supervisor | Backend, journal, protocol and resource collector |
-| Docker policy/flags | agent/src/backends/docker | Installed profile only; no browser-supplied options |
-| Scoped engine resource samples | agent/src/telemetry | Runtime stats; no target-service interpretation |
-| Compile suites and standalone scripts | engines/k6/compiler | Immutable validated inputs; pure transformation |
-| Execute HTTP and assertions | engines/k6/runtime | k6 APIs; no application/agent imports |
-| Aggregate raw metrics | engines/k6/aggregation | Bounded windows and histogram state |
-| Render result/report | engines/k6/wrapper | Validated summary, redacted artifacts |
-| Render charts and status | web/features/runs | Generated API data only; bounded view state |
+| Responsibility                         | Initial owner                            | Reads/effects                                                     |
+| -------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------- |
+| Namespace/settings validation          | app/src/application/settings, namespaces | Scoped repositories; one effective-settings resolver              |
+| Enqueue/cancel run                     | app/src/application/runs                 | Metadata port; explicit agent request/outbox                      |
+| Container automation client            | app/src/client/cli                       | Authenticated API only; no second metadata writer                 |
+| Validate outcome eligibility/close run | app/src/domain/runs                      | Engine result plus exit/seal evidence; no metric reinterpretation |
+| Metadata transactions and pagination   | app/src/adapters/outbound/sqlite         | One worker connection owner; no engine launch                     |
+| Artifact publication and retention     | app/src/adapters/outbound/files          | Bounded file I/O; no assertion interpretation                     |
+| Offer reconciliation and event ingest  | app/src/adapters/outbound/runner         | Agent API, cursor and generation validation                       |
+| Reserve/release capacity               | agent/src/admission                      | Journal transaction, capability snapshot                          |
+| Start/stop/recover attempt             | agent/src/supervisor                     | Backend, journal, protocol and resource collector                 |
+| Docker policy/flags                    | agent/src/backends/docker                | Installed profile only; no browser-supplied options               |
+| Scoped engine resource samples         | agent/src/telemetry                      | Runtime stats; no target-service interpretation                   |
+| Compile suites and standalone scripts  | engines/k6/compiler                      | Immutable validated inputs; pure transformation                   |
+| Execute HTTP and assertions            | engines/k6/runtime                       | k6 APIs; no application/agent imports                             |
+| Aggregate raw metrics                  | engines/k6/aggregation                   | Bounded windows and histogram state                               |
+| Render result/report                   | engines/k6/wrapper                       | Validated summary, redacted artifacts                             |
+| Render charts and status               | web/features/runs                        | Generated API data only; bounded view state                       |
 
 The supervisor coordinates several owners but does not implement their parsing,
 SQL or report logic. A phase module returns a typed outcome and resource/progress

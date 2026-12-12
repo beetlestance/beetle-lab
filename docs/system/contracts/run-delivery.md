@@ -13,24 +13,24 @@ observation and cancellation are in [run lifecycle](run-lifecycle.md).
 `readOffer`, `claim`, `observe`. `DispatchKey` is the run ID plus the five-field
 attempt identity with generation 1. Each method is its own worker transaction.
 
-| Rule | Behaviour |
-| --- | --- |
-| Discovery | Lanes `queued` and `reconcile`; cursors bind installation, lane and a captured upper order, so arrivals wait for the next pass and blocked prefixes are revisited. Order is the immutable queue order, never `requestedAt`. Discovery grants no authority. |
-| Offer read | Returns the stored parsed Offer; it must equal its canonical round trip and exact key. Shares the worker's two large-original slots with suite reads. |
-| Claim | `claimed` or `replay` permits a PUT of that same original; `acknowledged` forbids PUT; `blocked` carries a typed `DispatchBlockReason`. |
-| First claim | Atomically inserts the execution record with the journal authority UUID from the current capacity observation, reserves run output, sets `possible_delivery=1` with immutable `first_delivery_at`, and moves the run to `dispatching`. Persisted before any PUT. The capacity lease is rechecked before commit. |
-| Replay | Once delivery is possible, replay keeps the original charge and Offer and bypasses new-work policy. |
+| Rule        | Behaviour                                                                                                                                                                                                                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Discovery   | Lanes `queued` and `reconcile`; cursors bind installation, lane and a captured upper order, so arrivals wait for the next pass and blocked prefixes are revisited. Order is the immutable queue order, never `requestedAt`. Discovery grants no authority.                                                                     |
+| Offer read  | Returns the stored parsed Offer; it must equal its canonical round trip and exact key. Shares the worker's two large-original slots with suite reads.                                                                                                                                                                          |
+| Claim       | `claimed` or `replay` permits a PUT of that same original; `acknowledged` forbids PUT; `blocked` carries a typed `DispatchBlockReason`.                                                                                                                                                                                        |
+| First claim | Atomically inserts the execution record with the journal authority UUID from the current capacity observation, reserves run output, sets `possible_delivery=1` with immutable `first_delivery_at`, and moves the run to `dispatching`. Persisted before any PUT. The capacity lease is rechecked before commit.                |
+| Replay      | Once delivery is possible, replay keeps the original charge and Offer and bypasses new-work policy.                                                                                                                                                                                                                            |
 | Uncertainty | Lost reply, timeout, 404, 429 or profile drift never proves absence and never frees charge. `possible_delivery` never returns to 0; an outbox row with a possible delivery is deleted only after a matched observation stores generation 1, a stored generation never rewinds, and active runs and attempts cannot be deleted. |
-| Legacy | Records without a journal authority or execution intent block all fresh claims with `ownership_unknown`; nothing adopts or recreates them. |
+| Legacy      | Records without a journal authority or execution intent block all fresh claims with `ownership_unknown`; nothing adopts or recreates them.                                                                                                                                                                                     |
 
-| Limit | Value |
-| --- | --- |
-| Scan page | 1 to 32 items, reply at most 64 KiB, cursor at most 1024 bytes |
-| Offer read reply | 2 MiB Offer plus 64 KiB envelope |
-| Claim request and reply | 64 KiB |
-| Observe request / reply | 75776 bytes (snapshot 73728 + 2048) / 1 MiB |
-| Active execution charges | 64 |
-| Pending rows read per claim | 4096 |
+| Limit                       | Value                                                          |
+| --------------------------- | -------------------------------------------------------------- |
+| Scan page                   | 1 to 32 items, reply at most 64 KiB, cursor at most 1024 bytes |
+| Offer read reply            | 2 MiB Offer plus 64 KiB envelope                               |
+| Claim request and reply     | 64 KiB                                                         |
+| Observe request / reply     | 75776 bytes (snapshot 73728 + 2048) / 1 MiB                    |
+| Active execution charges    | 64                                                             |
+| Pending rows read per claim | 4096                                                           |
 
 The run-queue advisory reuses individual-fit and active isolation checks without claiming,
 scanning pending work or predicting fairness. A null reason does not grant admission.
@@ -71,12 +71,12 @@ batch. No per-run timer, Offer backlog or automatic second attempt.
 For a selected key: read Offer, claim, build the client from the stored journal
 authority, then:
 
-| Claim | Action |
-| --- | --- |
-| `claimed`, no cancel | PUT the original Offer |
-| `replay` | GET snapshot first; only a validated scoped `attempt_not_found` 404 permits re-PUT |
-| `acknowledged` | GET snapshot only; a missing receipt never re-PUTs |
-| Any, cancel intent | Never PUT; on scoped absence of an unacknowledged original, send `cancelOriginal` |
+| Claim                | Action                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| `claimed`, no cancel | PUT the original Offer                                                             |
+| `replay`             | GET snapshot first; only a validated scoped `attempt_not_found` 404 permits re-PUT |
+| `acknowledged`       | GET snapshot only; a missing receipt never re-PUTs                                 |
+| Any, cancel intent   | Never PUT; on scoped absence of an unacknowledged original, send `cancelOriginal`  |
 
 The current scoped Run is read before PUT; `finished`, `errored` or an
 active-attempt mismatch stops the action, while `cancelled` or cancel intent selects
@@ -130,9 +130,9 @@ journal authority; acknowledged generation 1 and an output allocation are requir
 
 ## Agent scheduling and capacity polling
 
-| Loop | Rules |
-| --- | --- |
-| Agent scheduler (`agent/src/scheduler/`) | One pass at a time, first lane rotating charged, delivery, queued. At most 64 outstanding `drive` calls, one per scoped generation; aborted calls keep their slot until settled. Charged page 100 rows, at most 64 identities; delivery and queued pages `min(32, free slots)` with independent cursors. Interval 250 ms (50 to 5000); operation budget 30 s (100 ms to 300 s). Grants no launch or release authority; close drains originals only. A charged page with a continuation, or any malformed page, fails that pass before later lanes and does not advance its cursor. Status is running or closed, the outstanding count and a last-error category (`scan`, `drive`, `clock`). |
+| Loop                                                    | Rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent scheduler (`agent/src/scheduler/`)                | One pass at a time, first lane rotating charged, delivery, queued. At most 64 outstanding `drive` calls, one per scoped generation; aborted calls keep their slot until settled. Charged page 100 rows, at most 64 identities; delivery and queued pages `min(32, free slots)` with independent cursors. Interval 250 ms (50 to 5000); operation budget 30 s (100 ms to 300 s). Grants no launch or release authority; close drains originals only. A charged page with a continuation, or any malformed page, fails that pass before later lanes and does not advance its cursor. Status is running or closed, the outstanding count and a last-error category (`scan`, `drive`, `clock`).                                                                                                             |
 | Capacity poller (`app/src/bootstrap/runtime-poller.ts`) | One iteration at a time, interval 250 ms (25 to 60000). Copies at most 64 KiB. After a null or refused observation, publishes null once if the last fact was accepted. Status is published, unknown, failed or closed; published is not permission to dispatch. Unexpected errors fence ticks. Only `invalid_input` or `invalid_value` on a non-null observation is a refusal. A full metadata mailbox (`queue_full`) is `busy`: nothing was published, the tick is skipped and the stored fact expires by itself. Any other error, or a refused null, is a failure (the backend then exits; see [storage](storage.md)), and a failed revocation is never reported as revoked. A reply after close neither publishes nor schedules. Status holds no credential, path, exception text or measured value. |
 
 ## Shutdown and failure ordering
@@ -155,11 +155,11 @@ journal authority; acknowledged generation 1 and an output allocation are requir
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `app/src/ports/dispatch.ts` | `ee1cbb6ad7dd` |
-| `app/src/ports/events.ts` | `6b1e3a6da027` |
+| Code                                                  | Reviewed       |
+| ----------------------------------------------------- | -------------- |
+| `app/src/ports/dispatch.ts`                           | `ee1cbb6ad7dd` |
+| `app/src/ports/events.ts`                             | `6b1e3a6da027` |
 | `app/src/adapters/outbound/sqlite/dispatch-claims.ts` | `2a9b35713fd1` |
-| `app/src/adapters/outbound/runner/delivery/` | `6d138b646e31` |
-| `agent/src/scheduler/` | `a7374423968c` |
-| `app/src/bootstrap/runtime-poller.ts` | `08b4c4205c78` |
+| `app/src/adapters/outbound/runner/delivery/`          | `6d138b646e31` |
+| `agent/src/scheduler/`                                | `a7374423968c` |
+| `app/src/bootstrap/runtime-poller.ts`                 | `08b4c4205c78` |

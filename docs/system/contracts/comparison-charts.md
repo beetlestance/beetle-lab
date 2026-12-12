@@ -51,14 +51,14 @@ values remain null. Hover keeps original observations and does not use the mean.
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `app/src/application/run-metrics/chart-history.ts` | `a39d0284a0c4` |
-| `contracts/api/v2/run-chart-history.schema.json` | `03316213a5dd` |
-| `contracts/src/api/run-chart-history.ts` | `2dd377350a07` |
-| `web/src/features/runs/live/LiveChart.tsx` | `b85beebaf884` |
-| `web/src/features/runs/comparison/resting-values.ts` | `12e46664550f` |
+| Code                                                  | Reviewed       |
+| ----------------------------------------------------- | -------------- |
+| `app/src/application/run-metrics/chart-history.ts`    | `a39d0284a0c4` |
+| `contracts/api/v2/run-chart-history.schema.json`      | `03316213a5dd` |
+| `contracts/src/api/run-chart-history.ts`              | `2dd377350a07` |
+| `web/src/features/runs/live/LiveChart.tsx`            | `b85beebaf884` |
+| `web/src/features/runs/comparison/resting-values.ts`  | `12e46664550f` |
 | `web/src/features/runs/comparison/recorded-source.ts` | `04e94c1c9f79` |
 | `web/src/features/runs/comparison/RecordedCharts.tsx` | `b71b02134b93` |
-| `web/src/features/runs/comparison/target-model.ts` | `69929b3e4eda` |
-| `web/src/features/runs/comparison/TargetRuntime.tsx` | `01f6a2540b52` |
+| `web/src/features/runs/comparison/target-model.ts`    | `69929b3e4eda` |
+| `web/src/features/runs/comparison/TargetRuntime.tsx`  | `01f6a2540b52` |

@@ -23,18 +23,18 @@ metadata worker.
 
 States are the closed enums in `contracts/src/generated/common.ts`.
 
-| Object | States | Transition owner |
-| --- | --- | --- |
-| Run | `queued`, `dispatching`, `active`, `finalizing`, `finished`, `cancelled`, `errored` | application use cases and metadata transactions |
-| Attempt | `offered`, `admitted`, `preparing`, `running`, `stopping`, `collecting`, `exited`, `lost` | agent evidence; application mirrors |
-| Outcome | `pending`, `passed`, `failed`, `inconclusive` | result validation and output finalization |
+| Object  | States                                                                                    | Transition owner                                |
+| ------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Run     | `queued`, `dispatching`, `active`, `finalizing`, `finished`, `cancelled`, `errored`       | application use cases and metadata transactions |
+| Attempt | `offered`, `admitted`, `preparing`, `running`, `stopping`, `collecting`, `exited`, `lost` | agent evidence; application mirrors             |
+| Outcome | `pending`, `passed`, `failed`, `inconclusive`                                             | result validation and output finalization       |
 
-| Invariant | Enforced by |
-| --- | --- |
+| Invariant                                                                                                                                                                                                         | Enforced by                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | Attempt observations only move forward: `stopping` → `stopping`/`lost`/`exited`; `lost` → `lost`/`exited`; `exited` is final; phases never regress; result, export result and exit evidence never change once set | `app/src/domain/attempt-observation/sequence.ts` |
-| `finished` carries `passed`, `failed` or `inconclusive`; `cancelled` and `errored` carry `inconclusive`; non-terminal runs carry `pending` | `contracts/src/api/overview.ts` |
-| Terminal runs never return to active; no automatic second attempt or target-load retry exists | metadata run transitions, runner delivery |
-| A persisted cancel produces `cancelled` unless stronger stop evidence applies; a later cancel returns the existing result | output finalization trigger |
+| `finished` carries `passed`, `failed` or `inconclusive`; `cancelled` and `errored` carry `inconclusive`; non-terminal runs carry `pending`                                                                        | `contracts/src/api/overview.ts`                  |
+| Terminal runs never return to active; no automatic second attempt or target-load retry exists                                                                                                                     | metadata run transitions, runner delivery        |
+| A persisted cancel produces `cancelled` unless stronger stop evidence applies; a later cancel returns the existing result                                                                                         | output finalization trigger                      |
 
 Outcome rules: an ordinary k6 run fails on a failed threshold or required
 assertion. Invalid configuration, startup failure, OOM or timeout is an execution
@@ -45,14 +45,14 @@ Missing data stays unknown, never zero.
 
 ## Metadata worker
 
-| Setting | Value |
-| --- | --- |
-| Connection | one worker, one exclusive WAL SQLite connection (`metadata.sqlite`) |
-| Pragmas | `synchronous=FULL`, `foreign_keys=ON`, cache 2 MiB, busy timeout 100 ms, `locking_mode=EXCLUSIVE` |
-| Queue | default 32, maximum 64 including in-flight work; close keeps one slot |
-| Worker heap | ≤ 128 MiB |
-| Startup / stall | startup fails after 5 s without open or migration progress ([decision 041](../../decisions/041-startup-progress.md)), then 5 s without a completed reply |
-| Schema | `user_version` 47 (045: header may hold an advisory `admissionWait` only while offered; 046: `attempt_targets` keeps each attempt's k6 target for dispatch, decision 036; 047: only the settlement purge of its own Run may delete a run note and its postings); a newer database refuses with `schema_newer` |
+| Setting         | Value                                                                                                                                                                                                                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Connection      | one worker, one exclusive WAL SQLite connection (`metadata.sqlite`)                                                                                                                                                                                                                                           |
+| Pragmas         | `synchronous=FULL`, `foreign_keys=ON`, cache 2 MiB, busy timeout 100 ms, `locking_mode=EXCLUSIVE`                                                                                                                                                                                                             |
+| Queue           | default 32, maximum 64 including in-flight work; close keeps one slot                                                                                                                                                                                                                                         |
+| Worker heap     | ≤ 128 MiB                                                                                                                                                                                                                                                                                                     |
+| Startup / stall | startup fails after 5 s without open or migration progress ([decision 041](../../decisions/041-startup-progress.md)), then 5 s without a completed reply                                                                                                                                                      |
+| Schema          | `user_version` 47 (045: header may hold an advisory `admissionWait` only while offered; 046: `attempt_targets` keeps each attempt's k6 target for dispatch, decision 036; 047: only the settlement purge of its own Run may delete a run note and its postings); a newer database refuses with `schema_newer` |
 
 - No adapter opens a connection outside the worker. Write transactions are short:
   no HTTP, file publication or engine call happens inside one.
@@ -64,8 +64,8 @@ Missing data stays unknown, never zero.
   admitted FIFO work and waits for worker termination.
 - A fatal worker failure fences commands, reports bounded codes and shuts the process down;
   it exits 1 after cleanup or at its 10-second deadline, and journal recovery resolves
-  uncertain work after restart without retrying writes. Backend and agent `GET`/`HEAD
-  /healthz` on the private listeners return 200 only while the storage owner is ready, else
+  uncertain work after restart without retrying writes. Backend and agent
+  `GET`/`HEAD /healthz` on the private listeners return 200 only while the storage owner is ready, else
   503, with no user data; Compose restarts on exit (`unless-stopped`), not on a failed probe.
 - Storage latency is diagnostics only and changes no failure decision. The Journal and
   metadata workers time every operation on the main thread, from dispatch (or the previous
@@ -105,15 +105,15 @@ Missing data stays unknown, never zero.
 
 ## Atomic operations
 
-| Operation | Rule |
-| --- | --- |
-| Public mutation | Receipt-first: scope + request ID + intent digest in `receipts`; same digest replays the stored reply, a different digest is `conflict` (`mutation-receipts.ts`) |
-| Enqueue | `runs`, `attempts`, `attempt_targets` and `dispatch_outbox` rows insert in one transaction, with CPU and memory sized from the organisation cap and suite history (`runs.ts`, decision 036) |
-| State change | Optimistic row versions; a stale version is `conflict`, never an overwrite of a newer cancellation or completion |
-| Event ingest | `run_events` keys on attempt, generation and sequence behind `event_cursors`; one immediate transaction appends only a contiguous suffix (batch ≤ 100 records, 262144 bytes); a gap past retained agent history records `cursor_expired` with partial coverage; no ACK is sent inside the transaction (`event-custody/`, migration 007) |
-| Finalize | One immediate transaction requires settled release, published output slots, contiguous events and full acknowledgement, then inserts one immutable receipt that projects the terminal run (`output-finalization/`) |
-| Namespace deletion | One `BEGIN IMMEDIATE` owns receipt replay, quiescence and transition; organisation and folder delete only when empty; permanent 2048-byte markers fence identity reuse (`namespace-deletion/`) |
-| Run pin | One immediate transaction owns receipt replay, the terminal-state and admitted-removal checks and the 256-per-workspace `run_pins` count; triggers refuse a pin of a nonterminal or admitted run, a pin or unpin inside a retention frame or retired workspace, any pin update, and any removal intent for a pinned run; insert and delete advance the retention epoch (`run-pins/`, migration 033) |
+| Operation          | Rule                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public mutation    | Receipt-first: scope + request ID + intent digest in `receipts`; same digest replays the stored reply, a different digest is `conflict` (`mutation-receipts.ts`)                                                                                                                                                                                                                                    |
+| Enqueue            | `runs`, `attempts`, `attempt_targets` and `dispatch_outbox` rows insert in one transaction, with CPU and memory sized from the organisation cap and suite history (`runs.ts`, decision 036)                                                                                                                                                                                                         |
+| State change       | Optimistic row versions; a stale version is `conflict`, never an overwrite of a newer cancellation or completion                                                                                                                                                                                                                                                                                    |
+| Event ingest       | `run_events` keys on attempt, generation and sequence behind `event_cursors`; one immediate transaction appends only a contiguous suffix (batch ≤ 100 records, 262144 bytes); a gap past retained agent history records `cursor_expired` with partial coverage; no ACK is sent inside the transaction (`event-custody/`, migration 007)                                                             |
+| Finalize           | One immediate transaction requires settled release, published output slots, contiguous events and full acknowledgement, then inserts one immutable receipt that projects the terminal run (`output-finalization/`)                                                                                                                                                                                  |
+| Namespace deletion | One `BEGIN IMMEDIATE` owns receipt replay, quiescence and transition; organisation and folder delete only when empty; permanent 2048-byte markers fence identity reuse (`namespace-deletion/`)                                                                                                                                                                                                      |
+| Run pin            | One immediate transaction owns receipt replay, the terminal-state and admitted-removal checks and the 256-per-workspace `run_pins` count; triggers refuse a pin of a nonterminal or admitted run, a pin or unpin inside a retention frame or retired workspace, any pin update, and any removal intent for a pinned run; insert and delete advance the retention epoch (`run-pins/`, migration 033) |
 
 Raw samples and logs are chunked artifacts, never one metadata row per sample.
 List and history reads use fixed covering indexes and bounded cursors.
@@ -167,14 +167,14 @@ List and history reads use fixed covering indexes and bounded cursors.
 metadata worker persists it (`local-session/`, migration 014). Shapes are in
 `contracts/src/api/`.
 
-| Rule | Value |
-| --- | --- |
-| Cookie | `beetle_session`, HttpOnly, SameSite=Strict, Path=`/api/v2/`, Max-Age 28800, Secure on HTTPS |
-| Secrets | independent 32-byte values, 43-character base64url, constant-time comparison |
-| Lifetimes | bootstrap 15 min single use; session 8 h absolute, monotonic-bounded |
-| Pair admission | 5 attempts per 60 s globally, then `429 rate_limited` |
-| Persisted record | ≤ 1 KiB; requests and replies ≤ 2 KiB; one pending write, no queue |
-| Historical view | `readOnly: true` plus `restoredBackup` from the sealed manifest ([recovery](recovery.md)); an operator can add the optional `liveOrigin` for navigation |
+| Rule             | Value                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cookie           | `beetle_session`, HttpOnly, SameSite=Strict, Path=`/api/v2/`, Max-Age 28800, Secure on HTTPS                                                            |
+| Secrets          | independent 32-byte values, 43-character base64url, constant-time comparison                                                                            |
+| Lifetimes        | bootstrap 15 min single use; session 8 h absolute, monotonic-bounded                                                                                    |
+| Pair admission   | 5 attempts per 60 s globally, then `429 rate_limited`                                                                                                   |
+| Persisted record | ≤ 1 KiB; requests and replies ≤ 2 KiB; one pending write, no queue                                                                                      |
+| Historical view  | `readOnly: true` plus `restoredBackup` from the sealed manifest ([recovery](recovery.md)); an operator can add the optional `liveOrigin` for navigation |
 
 - Request guard order: exact configured Host, then Origin, then session, before
   body parsing. Forwarded headers are ignored; duplicates reject;
@@ -208,13 +208,13 @@ metadata worker persists it (`local-session/`, migration 014). Shapes are in
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `app/src/adapters/outbound/sqlite/schema.ts` | `9fcce627a4b4` |
-| `app/src/adapters/outbound/sqlite/runs.ts` | `50ac037ea7e0` |
-| `app/src/adapters/outbound/sqlite/run-pins/` | `74b3a12c5dc9` |
-| `app/src/adapters/outbound/sqlite/migration033.ts` | `fc87dbbd4a35` |
+| Code                                                    | Reviewed       |
+| ------------------------------------------------------- | -------------- |
+| `app/src/adapters/outbound/sqlite/schema.ts`            | `9fcce627a4b4` |
+| `app/src/adapters/outbound/sqlite/runs.ts`              | `50ac037ea7e0` |
+| `app/src/adapters/outbound/sqlite/run-pins/`            | `74b3a12c5dc9` |
+| `app/src/adapters/outbound/sqlite/migration033.ts`      | `fc87dbbd4a35` |
 | `app/src/adapters/outbound/sqlite/mutation-receipts.ts` | `c08a2700953b` |
-| `app/src/domain/attempt-observation/sequence.ts` | `a8b4b42df321` |
-| `app/src/bootstrap/private-roots.ts` | `f20ea87eecc9` |
-| `app/src/adapters/inbound/http/session/` | `0490a5f3f65c` |
+| `app/src/domain/attempt-observation/sequence.ts`        | `a8b4b42df321` |
+| `app/src/bootstrap/private-roots.ts`                    | `f20ea87eecc9` |
+| `app/src/adapters/inbound/http/session/`                | `0490a5f3f65c` |

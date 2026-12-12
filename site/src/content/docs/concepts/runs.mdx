@@ -13,15 +13,15 @@ status** (whether the engine accepted its configuration).
 
 ## States
 
-| State | Meaning |
-| --- | --- |
-| `queued` | Recorded and waiting for the agent |
-| `dispatching` | Offered to the agent, not yet admitted |
-| `active` | Admitted; preparing, running, stopping or collecting |
-| `finalizing` | The engine has stopped; output is being verified and transferred |
-| `finished` | Ended with a verified result |
-| `cancelled` | Stopped at your request, with its output accounted for |
-| `errored` | Could not produce a trustworthy result |
+| State         | Meaning                                                          |
+| ------------- | ---------------------------------------------------------------- |
+| `queued`      | Recorded and waiting for the agent                               |
+| `dispatching` | Offered to the agent, not yet admitted                           |
+| `active`      | Admitted; preparing, running, stopping or collecting             |
+| `finalizing`  | The engine has stopped; output is being verified and transferred |
+| `finished`    | Ended with a verified result                                     |
+| `cancelled`   | Stopped at your request, with its output accounted for           |
+| `errored`     | Could not produce a trustworthy result                           |
 
 <figure class="bl-states" aria-label="Run states: queued, dispatching, active and finalizing lead to finished, cancelled or errored.">
 <ol class="path"><li><span class="bl-chip">queued</span></li><li><span class="bl-chip">dispatching</span></li><li><span class="bl-chip active">active</span></li><li><span class="bl-chip">finalizing</span></li></ol>
@@ -42,10 +42,10 @@ decides how a run ends.
 
 ## Outcomes
 
-| Outcome | Meaning |
-| --- | --- |
-| `passed` | Every pass or fail rule held, and the result was sealed and verified |
-| `failed` | At least one rule failed, with complete evidence |
+| Outcome        | Meaning                                                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `passed`       | Every pass or fail rule held, and the result was sealed and verified                                                                 |
+| `failed`       | At least one rule failed, with complete evidence                                                                                     |
 | `inconclusive` | The evidence cannot decide, for example a `ramp-until` scenario reached its maximum without its stop rule firing, or data is missing |
 
 An engine reporting success does not make a run pass. The outcome comes from the
@@ -90,12 +90,12 @@ run slot held by other runs, and that nothing has been sent to the target yet.
 Choose **Cancel run** on the live run page. Cancel is a request, recorded immediately and safe to repeat. What happens next
 depends on how far the run got:
 
-| When you cancel | Result |
-| --- | --- |
-| Before it was offered | Cancelled at once; nothing ran |
-| Offered but not admitted | The agent refuses it; cancelled |
-| Running | The engine is asked to stop, then given 5 s before it is forced |
-| Already finishing | The run ends with its real outcome; cancel was too late |
+| When you cancel          | Result                                                          |
+| ------------------------ | --------------------------------------------------------------- |
+| Before it was offered    | Cancelled at once; nothing ran                                  |
+| Offered but not admitted | The agent refuses it; cancelled                                 |
+| Running                  | The engine is asked to stop, then given 5 s before it is forced |
+| Already finishing        | The run ends with its real outcome; cancel was too late         |
 
 "Cancellation requested" is not the same as stopped. The run turns `cancelled`
 only after the engine has exited and its output is safe.

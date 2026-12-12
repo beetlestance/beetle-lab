@@ -12,13 +12,13 @@ server; [Install](/start/install/) covers the basics.
 
 ## Requirements
 
-| Need | Detail |
-| --- | --- |
-| Operating system | Linux on amd64 or arm64 |
-| Docker | Docker Engine with Docker Compose, on a local Unix socket |
-| Source | A Git checkout of the repository; images are built from it |
-| User | A non-root account that can use Docker |
-| Network | SSH access from your computer; the server must reach your test targets |
+| Need             | Detail                                                                 |
+| ---------------- | ---------------------------------------------------------------------- |
+| Operating system | Linux on amd64 or arm64                                                |
+| Docker           | Docker Engine with Docker Compose, on a local Unix socket              |
+| Source           | A Git checkout of the repository; images are built from it             |
+| User             | A non-root account that can use Docker                                 |
+| Network          | SSH access from your computer; the server must reach your test targets |
 
 Remote Docker daemons over TCP or SSH are not supported. Run the commands on the
 server itself.
@@ -40,12 +40,12 @@ Removing the volume deletes the installation; back it up with
 
 Set these variables the same way for every Compose command on this installation.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `BEETLE_HOME` | `.beetle` in the checkout | Path of the installation inside the containers; also checked on the host for data from before the volume, which must be [moved once](/guides/move-data-to-volume/) |
-| `BEETLE_PORT` | `4567` | UI port |
-| `BEETLE_INSTANCE` | `lab` | Compose project name; use another for a second installation |
-| `BEETLE_ACCESS`, `BEETLE_ORIGIN`, `BEETLE_BIND` | loopback | [Private network access](/guides/private-network/) |
+| Variable                                        | Default                   | Purpose                                                                                                                                                            |
+| ----------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `BEETLE_HOME`                                   | `.beetle` in the checkout | Path of the installation inside the containers; also checked on the host for data from before the volume, which must be [moved once](/guides/move-data-to-volume/) |
+| `BEETLE_PORT`                                   | `4567`                    | UI port                                                                                                                                                            |
+| `BEETLE_INSTANCE`                               | `lab`                     | Compose project name; use another for a second installation                                                                                                        |
+| `BEETLE_ACCESS`, `BEETLE_ORIGIN`, `BEETLE_BIND` | loopback                  | [Private network access](/guides/private-network/)                                                                                                                 |
 
 ## Start it
 
@@ -96,13 +96,13 @@ checkout or more than one installation on a server.
 ./deploy/local/beetle stop --directory /srv/beetle-lab
 ```
 
-| Option | Applies to | Purpose |
-| --- | --- | --- |
-| `--directory` | all commands | Installation directory; default `$HOME/.beetle-lab` |
-| `--port` | `up` | UI port; default `8080` for a new installation |
-| `--socket` | `up` | Docker socket path, if not the active context's |
-| `--docker-gid` | `up` | Docker socket group, instead of detecting it |
-| `--build` | `up` | Rebuild the images |
+| Option         | Applies to   | Purpose                                             |
+| -------------- | ------------ | --------------------------------------------------- |
+| `--directory`  | all commands | Installation directory; default `$HOME/.beetle-lab` |
+| `--port`       | `up`         | UI port; default `8080` for a new installation      |
+| `--socket`     | `up`         | Docker socket path, if not the active context's     |
+| `--docker-gid` | `up`         | Docker socket group, instead of detecting it        |
+| `--build`      | `up`         | Rebuild the images                                  |
 
 - The directory's parent must exist. The path must be absolute and canonical,
   with no symbolic links, and must not contain commas, colons, quotes, `$`, `\`

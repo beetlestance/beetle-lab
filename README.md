@@ -19,14 +19,14 @@ SHA-256 digests, and any two runs of a suite can be compared side by side.
 
 ## Why Beetle Lab
 
-| | |
-| --- | --- |
-| **Isolated runs** | Each run gets its own k6 container with CPU, memory, process and output limits. A run that misbehaves cannot starve the others or the host. |
-| **Live, then durable** | Watch request rate, latency and checks while a run executes. When it ends, results are sealed and verified before they are recorded. |
-| **Honest results** | A result says what was measured and what was not. Sampled live data never stands in for whole-run figures; stopped runs keep only what was verified. |
-| **Compare anything** | Recorded charts, endpoint tables and thresholds for any two runs, with exact revisions and inputs pinned. |
-| **Built for teams of one, ready for automation** | A browser workbench for people, plus a public HTTP API, a CLI client and downloadable instructions for AI agents. |
-| **Your data stays yours** | Suites, inputs, credentials and results live in one Docker volume on your host. |
+|                                                  |                                                                                                                                                      |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Isolated runs**                                | Each run gets its own k6 container with CPU, memory, process and output limits. A run that misbehaves cannot starve the others or the host.          |
+| **Live, then durable**                           | Watch request rate, latency and checks while a run executes. When it ends, results are sealed and verified before they are recorded.                 |
+| **Honest results**                               | A result says what was measured and what was not. Sampled live data never stands in for whole-run figures; stopped runs keep only what was verified. |
+| **Compare anything**                             | Recorded charts, endpoint tables and thresholds for any two runs, with exact revisions and inputs pinned.                                            |
+| **Built for teams of one, ready for automation** | A browser workbench for people, plus a public HTTP API, a CLI client and downloadable instructions for AI agents.                                    |
+| **Your data stays yours**                        | Suites, inputs, credentials and results live in one Docker volume on your host.                                                                      |
 
 ## Features
 
@@ -106,4 +106,4 @@ multi-user access are planned.
 ## License
 
 [MIT](LICENSE). Bundled dependencies keep their own licenses. Forks are asked to keep the
-attribution: *Based on Beetle Lab by Beetlestance.*
+attribution: _Based on Beetle Lab by Beetlestance._

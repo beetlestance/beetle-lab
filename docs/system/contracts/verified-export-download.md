@@ -57,12 +57,12 @@ These proofs do not qualify a newly built frontend image or a native publication
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `web/src/features/exports/script-bytes.ts` | `b5f1a8ab6f19` |
-| `web/src/features/exports/scriptText.ts` | `d5e7ac244ac6` |
+| Code                                            | Reviewed       |
+| ----------------------------------------------- | -------------- |
+| `web/src/features/exports/script-bytes.ts`      | `b5f1a8ab6f19` |
+| `web/src/features/exports/scriptText.ts`        | `d5e7ac244ac6` |
 | `web/src/features/exports/VerifiedDownload.tsx` | `86cca0b06d89` |
-| `web/src/lib/response-body.ts` | `253992da68f6` |
-| `web/src/features/exports/ExportDialog.tsx` | `6e7458341a79` |
-| `web/src/features/exports/ExportsTable.tsx` | `0972b946fc57` |
-| `web/src/features/exports/Job.tsx` | `97a3808af9c3` |
+| `web/src/lib/response-body.ts`                  | `253992da68f6` |
+| `web/src/features/exports/ExportDialog.tsx`     | `6e7458341a79` |
+| `web/src/features/exports/ExportsTable.tsx`     | `0972b946fc57` |
+| `web/src/features/exports/Job.tsx`              | `97a3808af9c3` |
