@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { NOW, capture, expect, settle, test, viewports } from '../../harness.js';
+import { NOW, capture, expect, freeze, settle, test, thaw, viewports } from '../../harness.js';
 import { signedIn } from '../../world/index.js';
 import {
   agent,
@@ -29,7 +29,11 @@ test('live-run', async ({ page, api }) => {
     await page.setViewportSize(viewports[viewport]);
     await page.goto(livePath);
     await settle(page, figuresReady);
+    // The live reading is fresh for 6 s; on a slow host that lapsed mid-capture and the page
+    // showed Reconnecting. The clock is frozen once the frame is drawn, so nothing expires.
+    await freeze(page);
     await capture(page, `live-run-${viewport}`);
+    await thaw(page);
   }
 });
 
@@ -79,6 +83,7 @@ test('live-run-cancelling', async ({ page, api }) => {
   await expect(page.getByRole('heading', { name: /^Cancelling/ })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'Cancelling…' })).toBeVisible();
   await page.waitForLoadState('networkidle');
+  await freeze(page);
   await capture(page, 'live-run-cancelling-desktop');
 });
 
@@ -90,5 +95,6 @@ test('live-run-finalizing', async ({ page, api }) => {
   finalizing = true;
   await expect(page.getByRole('heading', { name: /is finalizing/ })).toBeVisible({ timeout: 15_000 });
   await page.waitForLoadState('networkidle');
+  await freeze(page);
   await capture(page, 'live-run-finalizing-desktop');
 });
