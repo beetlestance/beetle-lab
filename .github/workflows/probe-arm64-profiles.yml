@@ -1,0 +1,330 @@
+name: TEMPORARY arm64 profile probe (remove before merge)
+
+# Runs each new arm64 release profile once against a candidate built from this branch,
+# because the real profiles only run from a Release workflow_run on main. Steps after
+# staging are copied from qualify-*.yml; only the source staging differs.
+on:
+  push:
+    branches: [ci/arm64-release-profiles]
+
+permissions:
+  contents: read
+
+jobs:
+  capability:
+    name: probe/device-mapper (arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    steps:
+      - name: Loop, dm linear suspend/resume and dm-delay on the hosted arm64 kernel
+        run: |
+          set -x
+          uname -a
+          image="$RUNNER_TEMP/probe.img"
+          truncate -s 64M "$image"
+          loop=$(sudo losetup --find --show "$image")
+          sectors=$(sudo blockdev --getsz "$loop")
+          sudo dmsetup create probe-linear --table "0 $sectors linear $loop 0"
+          sudo mkfs.ext4 -q -F /dev/mapper/probe-linear
+          sudo dmsetup suspend --noflush --nolockfs probe-linear
+          sudo dmsetup info probe-linear | grep -q SUSPENDED
+          sudo dmsetup resume probe-linear
+          sudo dmsetup remove probe-linear
+          sudo modprobe dm-delay
+          sudo dmsetup targets
+          sudo dmsetup create probe-delay --table "0 $sectors delay $loop 0 10"
+          sudo dmsetup table probe-delay
+          sudo dmsetup remove probe-delay
+          sudo losetup --detach "$loop"
+
+  build:
+    name: probe/build (arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    env:
+      BEETLE_QUALIFICATION_ARCHITECTURE: arm64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: {node-version: '24', cache: npm}
+      - run: npm ci
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: |
+            cpu-period=100000
+            cpu-quota=200000
+            memory=2147483648
+            memory-swap=2147483648
+          buildkitd-config-inline: |
+            [worker.oci]
+              max-parallelism = 1
+      - name: Build candidate frontend
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with: {context: ., file: web/Dockerfile, target: frontend, load: true, push: false, tags: 'beetle-candidate-frontend:${{ github.sha }}', build-args: 'VCS_REF=${{ github.sha }}', cache-from: type=gha,scope=beetle-frontend-arm64}
+      - name: Build candidate backend
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with: {context: ., file: app/Dockerfile, target: backend, load: true, push: false, tags: 'beetle-candidate-backend:${{ github.sha }}', build-args: 'VCS_REF=${{ github.sha }}', cache-from: type=gha,scope=beetle-backend-arm64}
+      - name: Build candidate agent
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with: {context: ., file: agent/Dockerfile, target: agent, load: true, push: false, tags: 'beetle-candidate-agent:${{ github.sha }}', build-args: 'VCS_REF=${{ github.sha }}', cache-from: type=gha,scope=beetle-agent-arm64}
+      - name: Build candidate installer
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with: {context: ., file: tools/install/Dockerfile, target: installer, load: true, push: false, tags: 'beetle-candidate-installer:${{ github.sha }}', build-args: 'VCS_REF=${{ github.sha }}', cache-from: type=gha,scope=beetle-installer-arm64}
+      - name: Build candidate engine
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with: {context: ., file: engines/k6/Dockerfile, target: engine, load: true, push: false, tags: 'beetle-candidate-engine:${{ github.sha }}', build-args: 'VCS_REF=${{ github.sha }}', cache-from: type=gha,scope=beetle-engine-arm64}
+      - name: Build candidate export
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with: {context: ., file: engines/k6/Dockerfile, target: export-engine, load: true, push: false, tags: 'beetle-candidate-export:${{ github.sha }}', build-args: 'VCS_REF=${{ github.sha }}', cache-from: type=gha,scope=beetle-export-arm64}
+      - name: Native smoke (the archive needs its outcome)
+        env:
+          CANDIDATE_REVISION: ${{ github.sha }}
+          BEETLE_QUALIFICATION_REVISION: ${{ github.sha }}
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          node --import tsx tools/qualification/native-application/compose/smoke.ts \
+            "beetle-candidate-frontend:$CANDIDATE_REVISION" "beetle-candidate-backend:$CANDIDATE_REVISION" \
+            "beetle-candidate-agent:$CANDIDATE_REVISION" "beetle-candidate-installer:$CANDIDATE_REVISION" \
+            "beetle-candidate-engine:$CANDIDATE_REVISION" "beetle-candidate-export:$CANDIDATE_REVISION"
+      - name: Archive the candidate as a source bundle (identities only; no scan)
+        env:
+          CANDIDATE_REVISION: ${{ github.sha }}
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/identities"
+          for role in frontend backend agent installer engine export; do
+            docker image inspect "beetle-candidate-$role:$CANDIDATE_REVISION" > "$RUNNER_TEMP/identities/$role.identity.json"
+          done
+          set -- "$RUNNER_TEMP"/beetle-compose-evidence-*/outcome.json
+          test "$#" = 1
+          node --import tsx tools/delivery/archive.ts "$CANDIDATE_REVISION" arm64 \
+            "$RUNNER_TEMP/identities" "$1" "$RUNNER_TEMP/beetle-bundle"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-images-arm64
+          path: |
+            ${{ runner.temp }}/beetle-bundle/bundle.json
+            ${{ runner.temp }}/beetle-bundle/images.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  source-native:
+    name: probe/source-native (arm64, ${{ matrix.kind }})
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [conformance, long-stream, repeated-memory]
+    env:
+      BEETLE_QUALIFICATION_ARCHITECTURE: arm64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: {node-version: '24', cache: npm}
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: probe-images-arm64, path: '${{ runner.temp }}/source-stage/images'}
+      - run: docker load --input "$RUNNER_TEMP/source-stage/images/images.tar.gz"
+      - name: Execute the finite missing native profile
+        id: execution
+        env:
+          TMPDIR: ${{ runner.temp }}
+          PROFILE: ${{ matrix.kind }}
+        run: |
+          node --import tsx tools/qualification/native-application/conformance/plan.ts "$RUNNER_TEMP/source-stage/images/bundle.json" "$RUNNER_TEMP/native-profile" "$PROFILE"
+          node --import tsx tools/check-runner/cli.ts "$RUNNER_TEMP/native-profile/plan.json" "$RUNNER_TEMP/native-checks"
+      - name: Independently remove every owned case
+        id: cleanup
+        if: ${{ always() }}
+        timeout-minutes: 15
+        env:
+          PROFILE: ${{ matrix.kind }}
+        run: |
+          node --input-type=module --import tsx <<'JS'
+          import {existsSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {spawnSync} from 'node:child_process';
+          import {sourceCases} from './tools/qualification/native-application/conformance/cases.ts';
+          let failed = false;
+          for (const row of sourceCases(process.env.PROFILE)) {
+            const output = join(process.env.RUNNER_TEMP, 'native-profile', row.id);
+            if (!existsSync(join(output, 'owner.json'))) continue;
+            const result = spawnSync(process.execPath, ['--import', 'tsx', 'tools/qualification/native-application/cold/cleanup.ts', output], {timeout: 130000, stdio: 'inherit'});
+            if (result.error || result.status !== 0) failed = true;
+          }
+          if (failed) process.exitCode = 1;
+          JS
+      - name: Project only closed counts and outcome facts
+        if: ${{ always() }}
+        env:
+          PROFILE: ${{ matrix.kind }}
+          SOURCE_REVISION: ${{ github.sha }}
+          BEETLE_CONFORMANCE_EXECUTION: ${{ steps.execution.outcome }}
+          BEETLE_CONFORMANCE_CLEANUP: ${{ steps.cleanup.outcome }}
+        run: node --import tsx tools/qualification/native-application/conformance/public.ts "$RUNNER_TEMP/native-profile" "$SOURCE_REVISION" "$PROFILE" "$RUNNER_TEMP/native-public.json"
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-native-arm64-${{ matrix.kind }}
+          path: ${{ runner.temp }}/native-public.json
+          if-no-files-found: error
+          retention-days: 7
+
+  telemetry:
+    name: probe/telemetry (arm64)
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    env:
+      BEETLE_QUALIFICATION_ARCHITECTURE: arm64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: {node-version: '24', cache: npm}
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: probe-images-arm64, path: '${{ runner.temp }}/source-stage/images'}
+      - run: docker load --input "$RUNNER_TEMP/source-stage/images/images.tar.gz"
+      - name: Compare identical bounded telemetry fixtures
+        id: execution
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          node --input-type=module <<'JS'
+          import {writeFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          const root=process.env.RUNNER_TEMP;
+          writeFileSync(join(root,'telemetry-plan.json'),JSON.stringify({cwd:process.cwd(),checks:[{id:'telemetry',timeoutMs:600000,
+            argv:[process.execPath,'--import','tsx','tools/qualification/native-application/telemetry/run.ts',join(root,'source-stage/images/bundle.json'),join(root,'telemetry')]}]}),{flag:'wx',mode:0o600});
+          JS
+          sudo --preserve-env=TMPDIR,BEETLE_QUALIFICATION_ARCHITECTURE -- "$(command -v node)" --import tsx tools/check-runner/cli.ts "$RUNNER_TEMP/telemetry-plan.json" "$RUNNER_TEMP/telemetry-checks"
+      - name: Independently remove only task-owned resources and aliases
+        id: cleanup
+        if: ${{ always() }}
+        timeout-minutes: 4
+        run: |
+          if sudo test -f "$RUNNER_TEMP/telemetry/owner.json"; then
+            sudo -- "$(command -v node)" --import tsx tools/qualification/native-application/telemetry/cleanup.ts "$RUNNER_TEMP/telemetry"
+          fi
+      - name: Project only validated closed measurements
+        if: ${{ always() }}
+        env:
+          SOURCE_REVISION: ${{ github.sha }}
+          BEETLE_TELEMETRY_EXECUTION: ${{ steps.execution.outcome }}
+          BEETLE_TELEMETRY_CLEANUP: ${{ steps.cleanup.outcome }}
+        run: |
+          set +e
+          sudo --preserve-env=GITHUB_SHA,BEETLE_TELEMETRY_EXECUTION,BEETLE_TELEMETRY_CLEANUP -- env \
+            GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$GITHUB_WORKSPACE" \
+            "$(command -v node)" --import tsx tools/qualification/native-application/telemetry/public.ts "$RUNNER_TEMP/telemetry" "$SOURCE_REVISION" "$RUNNER_TEMP/telemetry-public.json"
+          projection_status=$?
+          set -e
+          if sudo test -f "$RUNNER_TEMP/telemetry-public.json"; then
+            sudo chown --no-dereference -- "$(id -u):$(id -g)" "$RUNNER_TEMP/telemetry-public.json"
+          fi
+          exit "$projection_status"
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-telemetry-arm64
+          path: ${{ runner.temp }}/telemetry-public.json
+          if-no-files-found: error
+          retention-days: 7
+
+  storage-stall:
+    name: probe/storage-stall (arm64)
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    env:
+      BEETLE_QUALIFICATION_ARCHITECTURE: arm64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: {node-version: '24', cache: npm}
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: probe-images-arm64, path: '${{ runner.temp }}/source-stage/images'}
+      - run: docker load --input "$RUNNER_TEMP/source-stage/images/images.tar.gz"
+      - name: Stall the backend's device-mapper volume and recover
+        timeout-minutes: 12
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: >-
+          sudo --preserve-env=TMPDIR,BEETLE_QUALIFICATION_ARCHITECTURE -- "$(command -v node)" --import tsx
+          tools/qualification/native-application/disk/stall.ts "$RUNNER_TEMP/source-stage/images/bundle.json" "$RUNNER_TEMP/stall"
+      - name: Keep only the closed outcome
+        if: ${{ always() }}
+        run: |
+          if sudo test -f "$RUNNER_TEMP/stall/stall-public.json"; then
+            sudo cp "$RUNNER_TEMP/stall/stall-public.json" "$RUNNER_TEMP/stall-public.json"
+            sudo chown --no-dereference -- "$(id -u):$(id -g)" "$RUNNER_TEMP/stall-public.json"
+          fi
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-storage-stall-arm64
+          path: ${{ runner.temp }}/stall-public.json
+          if-no-files-found: error
+          retention-days: 7
+
+  storage-delay:
+    name: probe/storage-delay (arm64)
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    env:
+      BEETLE_QUALIFICATION_ARCHITECTURE: arm64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: {node-version: '24', cache: npm}
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: probe-images-arm64, path: '${{ runner.temp }}/source-stage/images'}
+      - run: docker load --input "$RUNNER_TEMP/source-stage/images/images.tar.gz"
+      - name: Fetch the latest published release's Compose file for the upgrade
+        run: |
+          mkdir -p "$RUNNER_TEMP/previous-release"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/previous-release/docker-compose.yml" \
+            https://github.com/beetlestance/beetle-lab/releases/latest/download/docker-compose.yml
+      - name: Install, run and upgrade on a device-mapper delay volume shared by the backend and the agent
+        timeout-minutes: 40
+        env:
+          TMPDIR: ${{ runner.temp }}
+          BEETLE_UPGRADE_FROM_COMPOSE: ${{ runner.temp }}/previous-release/docker-compose.yml
+          BEETLE_STORAGE_DELAY_MS: '10'
+        run: >-
+          sudo --preserve-env=TMPDIR,BEETLE_QUALIFICATION_ARCHITECTURE,BEETLE_UPGRADE_FROM_COMPOSE,BEETLE_STORAGE_DELAY_MS --
+          "$(command -v node)" --import tsx
+          tools/qualification/native-application/disk/delay.ts "$RUNNER_TEMP/source-stage/images/bundle.json" "$RUNNER_TEMP/delay"
+      - name: Keep only the closed outcome
+        if: ${{ always() }}
+        run: |
+          if sudo test -f "$RUNNER_TEMP/delay/delay-public.json"; then
+            sudo cp "$RUNNER_TEMP/delay/delay-public.json" "$RUNNER_TEMP/delay-public.json"
+            sudo chown --no-dereference -- "$(id -u):$(id -g)" "$RUNNER_TEMP/delay-public.json"
+          fi
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-storage-delay-arm64
+          path: ${{ runner.temp }}/delay-public.json
+          if-no-files-found: error
+          retention-days: 7
+
+  cold-recovery:
+    name: probe/cold-recovery
+    permissions:
+      contents: read
+    uses: ./.github/workflows/published-qualification.yml
+    with:
+      release: qualified-fe5c1aab970faff3c23fc9da8f0c2b7de17ba745-48988504379
+      profile: cold-recovery

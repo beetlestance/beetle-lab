@@ -19,6 +19,14 @@ it('rejects failed, incomplete, wrong-platform/source and wrong native exit evid
  expect(() => publicCase(wrong, 'engine-executors', revision)).toThrow();
  expect(() => publicCase({...fixture(), results: []}, 'engine-executors', revision)).toThrow();
 });
+it('binds a case to the matrix architecture it ran on', () => {
+ const arm = {...fixture(), architecture: 'arm64'};
+ expect(publicCase(arm, 'engine-executors', revision, 'arm64').status).toBe('passed');
+ expect(() => publicCase(fixture(), 'engine-executors', revision, 'arm64')).toThrow();
+ const failed = {...base(), architecture: 'arm64', status: 'failed', phase: 'startup', results: {}};
+ expect(publicFailure(failed, 'long-stream', revision, 'arm64').evidenceAvailable).toBe(true);
+ expect(publicFailure(failed, 'long-stream', revision).evidenceAvailable).toBe(false);
+});
 function longFixture() {
  const peers = ['frontend', 'backend', 'agent'].map(role => ({role, samples: 120, elapsedMs: 1830000, peakMemoryBytes: 1000000, cpuOneCorePercent: 2, first: {at: 0, cpuNanos: 0}, last: {at: 1830000, cpuNanos: 36600000000}, id: canary}));
  return {...base(), sourceRevision: revision, phase: 'post-idle', results: {

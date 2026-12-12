@@ -2,7 +2,7 @@ name: Release
 
 # Runs after every successful first-attempt CI push run on main. CI only runs its gates
 # on main for a release commit (a plain X.Y.Z package.json version without a vX.Y.Z
-# release); for those, the seven source profiles qualify that run's preserved images and
+# release); for those, the seven source profiles, each on amd64 and arm64, qualify that run's preserved images and
 # delivery follows, its publish job waiting for one approval in beetle-release.
 on:
   workflow_run:
@@ -79,7 +79,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [short-control, conformance-amd64, long-amd64, repeated-memory-amd64, telemetry-amd64, storage-stall-amd64, storage-delay-amd64]
+        # Each profile runs on amd64 and arm64 in parallel (an inner matrix): 14 jobs at once.
+        profile: [short-control, conformance, long-stream, repeated-memory, telemetry, storage-stall, storage-delay]
     permissions:
       contents: read
       actions: read
