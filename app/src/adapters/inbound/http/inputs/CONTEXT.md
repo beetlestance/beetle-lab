@@ -4,6 +4,9 @@
 rename), lazy octet-stream chunks
 and verified content reads behind the supplied local-session guard.
 The service, ID allocator and authorization are required; no storage is created here.
+Optional `gate` (upgrade): while `draining`, delete discards only a `staging` upload at
+its current version (else `503 upgrade_pending`, stale `409 conflict`, no write); an accepted
+discard replays. Contract: docs/system/contracts/upgrade.md (App drain).
 
 The scoped parser leaves bytes untouched until service admission invokes the source.
 Chunks are one nonempty <=64 KiB body. The transport owns <=64 contexts, each with

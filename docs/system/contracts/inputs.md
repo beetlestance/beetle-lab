@@ -107,8 +107,8 @@ secret or content.
   `protected_dependency` naming the first blockers) and blocks new pins. It removes
   only the two derived names (private, same UID, single link, or the proven alias),
   flushes parents, then commits `deleted` and releases the payload
-  charge. Unknown cleanup keeps the charge. Retention is manual; abandoned
-  uploads need explicit deletion.
+  charge. Unknown cleanup keeps the charge. Retention is manual; abandoned uploads need
+  explicit deletion, the only delete an app drain admits ([Upgrade](upgrade.md)).
 - Layout: a canonical private root, `inputRoot/organisation/workspace/inputId/sha256`
   for published bytes, staging as a sibling on the same filesystem. Files are
   0600 single-link regular files, directories 0700, no symlinked parents. The
@@ -214,7 +214,7 @@ use published inputs rather than inline configuration.
 | --- | --- |
 | `app/src/ports/inputs.ts` | `b9bdee261cbf` |
 | `app/src/application/inputs/` | `e5e3201e543e` |
-| `app/src/adapters/inbound/http/inputs/` | `db54fa177bbe` |
+| `app/src/adapters/inbound/http/inputs/` | `33e8d3a8cc54` |
 | `contracts/src/api/input-content.ts` | `b62f8df109dd` |
 | `contracts/src/api/input-transfer/` | `09d9ef68653c` |
 | `engines/k6/compiler/suite/limits.ts` | `2196d65f1ff5` |

@@ -96,6 +96,10 @@ export async function guardUpgrade(
   options: { readonly upgradeFence?: string; readonly upgradeControl?: string },
 ): Promise<UpgradeGate> {
   const gate = await UpgradeGate.open({ fence: options.upgradeFence, directory: options.upgradeControl });
-  protectUpgrade(server, () => gate.closed());
+  protectUpgrade(
+    server,
+    () => gate.closed(),
+    () => gate.phase() === 'draining',
+  );
   return gate;
 }
