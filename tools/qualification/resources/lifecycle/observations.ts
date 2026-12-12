@@ -148,10 +148,17 @@ export function ledger(f: Fixture, run: Run, installation: string) {
   assert(chargedBytes > 0);
   return { executionReleased: true, originalAllocationChargedBytes: chargedBytes, exit: snapshot.exitEvidence };
 }
+function refusal(result: {
+  ok: false;
+  error: { kind: string; status?: number; protocol?: { code?: unknown } };
+}): string {
+  const code = result.error.protocol?.code;
+  return `${result.error.kind}/${result.error.status ?? 0}/${typeof code === 'string' ? code : 'none'}`;
+}
 type ResourceSummary = Extract<RunEventPage['items'][number], { kind: 'resource.summary' }>['payload'];
 async function summaryPage(api: ApiClient, run: Run) {
   const result = await api.listRunEvents({ params: params(run), query: { limit: 100 } });
-  assert(result.ok);
+  assert(result.ok, result.ok ? undefined : `Run events refused: ${refusal(result)}`);
   const page = result.value;
   assert.equal(page.generation, 1);
   assert.equal(page.blockedReason, null);

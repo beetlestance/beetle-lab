@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createApiClient } from '@beetle/contracts/api';
+import { apiOperations, createApiClient, validateApi } from '@beetle/contracts/api';
 import type {
   ApiClient,
   ApiClientFailure,
@@ -11,6 +11,112 @@ import type {
 } from '@beetle/contracts/api';
 import { pause, value } from '../public-api.js';
 export const hash = (bytes: string | Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+
+/**
+ * One public exchange as failure evidence: when, which route (identifiers replaced), the status
+ * and the closed `ApiError` code. Never a header, cookie, CSRF token or body.
+ */
+export interface PublicExchange {
+  readonly atMs: number;
+  readonly durationMs: number;
+  readonly method: string;
+  readonly route: string;
+  readonly status: number | null;
+  readonly code: string | null;
+  readonly error: 'transport' | 'timeout' | null;
+}
+const EXCHANGES = 64;
+const exchanges: PublicExchange[] = [];
+/** The last public exchanges of this process, oldest first, across every session it opened. */
+export function recentExchanges(): PublicExchange[] {
+  return [...exchanges];
+}
+export function publicRoute(pathname: string): string {
+  return pathname
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/giu, ':id')
+    .replace(/[^A-Za-z0-9/:._-]/gu, '?')
+    .slice(0, 160);
+}
+function remember(exchange: PublicExchange): void {
+  exchanges.push(exchange);
+  if (exchanges.length > EXCHANGES) exchanges.shift();
+}
+/** The closed error code of a refusal, read from a copy so the caller's body is untouched. */
+async function refusalCode(response: Response): Promise<string | null> {
+  if (response.ok || response.headers.get('content-type')?.split(';')[0]?.toLowerCase() !== 'application/json')
+    return null;
+  try {
+    const text = await response.clone().text();
+    if (text.length > 4096) return null;
+    const checked = validateApi('ApiError', JSON.parse(text));
+    return checked.ok ? checked.value.code : null;
+  } catch {
+    return null;
+  }
+}
+/** One request through `send`, remembered as a `PublicExchange` whether it answers or throws. */
+async function journaled(send: typeof fetch, url: URL, init: RequestInit & { method: string }): Promise<Response> {
+  const started = performance.now();
+  const base = { atMs: Math.round(started), method: init.method, route: publicRoute(url.pathname) };
+  const elapsed = () => Math.round(performance.now() - started);
+  let response: Response;
+  try {
+    response = await send(url, init);
+  } catch (error) {
+    const timeout = error instanceof Error && ['TimeoutError', 'AbortError'].includes(error.name);
+    remember({ ...base, durationMs: elapsed(), status: null, code: null, error: timeout ? 'timeout' : 'transport' });
+    throw error;
+  }
+  remember({ ...base, durationMs: elapsed(), status: response.status, code: await refusalCode(response), error: null });
+  return response;
+}
+/**
+ * How long a read waits through busy refusals. The metadata worker's progress watchdog fails
+ * storage after 5 s without a completion, so a large-read slot frees within this window or
+ * storage has failed and the refusal is no longer momentary.
+ */
+export const BUSY_READ_WINDOW_MS = 5000;
+/**
+ * The documented momentary refusal of a read: the backend admits two large metadata reads at
+ * once (run events, results, artifact lists, suites) and refuses a third at once with a
+ * retryable 503 instead of queueing it; a run ingesting events or collecting outputs holds
+ * those slots (web/src/app/queries.ts, `retryBusyRead`, applies the same rule).
+ */
+export function busyRefusal(error: ApiClientFailure): boolean {
+  const code = (error.protocol as { code?: unknown; retryable?: unknown } | undefined)?.code;
+  return (
+    error.kind === 'protocol' &&
+    error.status === 503 &&
+    (error.protocol as { retryable?: unknown } | undefined)?.retryable === true &&
+    (code === 'storage_unavailable' || code === 'capacity_unavailable')
+  );
+}
+type Operation = (input?: { signal?: AbortSignal }) => Promise<ApiClientResult<unknown>>;
+/**
+ * The harness follows the public read contract the app follows: a GET that meets a busy
+ * refusal is read again within `BUSY_READ_WINDOW_MS`; any other result returns unchanged.
+ * Mutations are never repeated. Every refused attempt stays in `recentExchanges`.
+ */
+export function busyReads(api: ApiClient, now: () => number = () => performance.now()): ApiClient {
+  const calls = api as unknown as Record<string, Operation>;
+  return Object.freeze(
+    Object.fromEntries(
+      apiOperations.map((operation) => {
+        const call = calls[operation.name]!;
+        if (operation.method !== 'GET') return [operation.name, call];
+        const read: Operation = async (input) => {
+          const deadline = now() + BUSY_READ_WINDOW_MS;
+          for (;;) {
+            const result = await call(input);
+            if (result.ok || !busyRefusal(result.error) || input?.signal?.aborted || now() >= deadline) return result;
+            await pause();
+          }
+        };
+        return [operation.name, read];
+      }),
+    ),
+  ) as unknown as ApiClient;
+}
 /** Same-origin public TCP; cookie/CSRF are retained in memory, never evidence output. */
 export async function automaticSession(origin: string, transport?: typeof fetch, maximumRequests = 256) {
   assert(Number.isSafeInteger(maximumRequests) && maximumRequests >= 256 && maximumRequests <= 8192);
@@ -22,12 +128,8 @@ export async function automaticSession(origin: string, transport?: typeof fetch,
     const headers = new Headers(init?.headers);
     headers.set('origin', origin);
     if (cookie) headers.set('cookie', cookie);
-    const response = await (transport ?? fetch)(url, {
-      ...init,
-      method: init?.method ?? 'GET',
-      headers,
-      redirect: 'error',
-    });
+    const method = init?.method ?? 'GET';
+    const response = await journaled(transport ?? fetch, url, { ...init, method, headers, redirect: 'error' });
     const received = response.headers.get('set-cookie');
     if (received) {
       assert(received.length <= 4096);
@@ -47,7 +149,7 @@ export async function automaticSession(origin: string, transport?: typeof fetch,
       await createApiClient({ ...options, headers: { 'X-Beetle-Local': '1' } }).openLocalBrowserSession({ body: {} }),
     );
   assert(cookie);
-  const api = createApiClient({ ...options, headers: { 'X-Beetle-CSRF': session.csrfToken } });
+  const api = busyReads(createApiClient({ ...options, headers: { 'X-Beetle-CSRF': session.csrfToken } }));
   return {
     api,
     session,

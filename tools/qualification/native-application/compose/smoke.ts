@@ -11,7 +11,16 @@ import { readyContent } from './content-readiness.js';
 import { nativeOutcome } from './outcome.js';
 import { nativeFailure } from './failure.js';
 import { automaticClient, exportReady, readContent, hash, readReadyPublic } from './public.js';
-import { agentState, backendState, controlBudget, targetCounts, engines, cleanup } from './evidence.js';
+import {
+  agentState,
+  backendState,
+  controlBudget,
+  targetCounts,
+  engines,
+  cleanup,
+  writeFailureEvidence,
+  failureText,
+} from './evidence.js';
 import { saveRevision, value, finished } from '../public-api.js';
 const f = await fixture(process.argv.slice(2));
 let installation: string | undefined;
@@ -237,10 +246,13 @@ try {
 } catch (error) {
   evidence.status = 'failed';
   evidence.diagnosis = nativeFailure(error);
-  evidence.failure =
-    error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 1024) : 'Unknown native qualification failure';
-  evidence.stack = error instanceof Error ? error.stack?.slice(0, 8192) : undefined;
-  if (error instanceof Error && typeof error.cause === 'string') evidence.cause = error.cause.slice(0, 4096);
+  Object.assign(evidence, failureText(error));
+  await writeFailureEvidence(f, {
+    script: 'smoke',
+    phase: evidence.phase,
+    diagnosis: evidence.diagnosis,
+    ...failureText(error),
+  });
   process.exitCode = 1;
 } finally {
   try {
