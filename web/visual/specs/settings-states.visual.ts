@@ -211,7 +211,6 @@ test('upgrade-blocked-scroll', async ({ page, api }) => {
     await settle(page);
     await expect(page.getByRole('region', { name: 'Unfinished uploads', exact: true })).toBeVisible();
     await scrollRegion(page, 'Unfinished uploads', 160);
-    await page.evaluate(() => window.scrollTo(0, 0));
     await capture(page, `upgrade-blocked-scroll-${viewport}`);
     await thaw(page);
   }

@@ -223,14 +223,32 @@ export async function capture(page: Page, name: string, options: Pick<ShotOption
   await page.evaluate(() => document.fonts.ready);
   if (!a11yOnly) {
     if (options.viewportOnly) await expect(page).toHaveScreenshot(`${name}.png`);
-    else if (fullPageModes.get(page) === 'grow') await fullPageShot(page, `${name}.png`);
-    else await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
+    else {
+      await scrollToTop(page);
+      if (fullPageModes.get(page) === 'grow') await fullPageShot(page, `${name}.png`);
+      else await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
+    }
   }
   // After the screenshot settles, so the scan can never change what was captured.
   if (a11yEnabled) {
     const scan = () => scanPage(page, name, viewports);
     await (frozen.has(page) ? withNativeTimeouts(page, scan) : scan());
   }
+}
+
+/**
+ * A full-page screenshot starts from the top of the document. Typing and clicking scroll the
+ * page to the element (`fill` left Suite / Edit at 267 px), and a full-page capture of a
+ * scrolled page is not stable: Chromium captures beyond the viewport by resizing it, and on a
+ * loaded machine the page came back elsewhere (267 px before the capture, 2113 px after it in
+ * ci/visual), so fixed and sticky elements (the skip link, the save panel) landed in a
+ * different place in each of the capture's attempts. At the top there is nothing to move.
+ */
+async function scrollToTop(page: Page): Promise<void> {
+  // Instant (reduced motion sets scroll-behavior: auto), and no timer or animation frame:
+  // a frozen page's clock fakes both.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => page.evaluate(() => window.scrollY), { message: 'page scrolled to the top' }).toBe(0);
 }
 
 /**
