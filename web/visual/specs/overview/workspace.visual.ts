@@ -65,6 +65,21 @@ test('overview-empty: new workspace', async ({ page, api }) => {
   });
 });
 
+// Decision 042: the backend refuses new work while a file operation is stalled. The status
+// names the stall, so the shell shows the banner; the page under it is the empty workspace.
+test('overview-storage-stalled: storage stall banner', async ({ page, api }) => {
+  workspaceWorld(api, { status: { ...measuredStatus(), storageStall: 'storage_stalled' } });
+  api.on('getWorkspaceOverview', workspaceOverview({ recent: [], hidden: [], older: 0, suites: 0 }));
+  await shoot(page, workspaceUrl, 'overview-storage-stalled', {
+    viewports: ['desktop', 'phone'],
+    ready: async (p) => {
+      await expect(p.getByText('Storage is stalled; new runs are paused until it recovers')).toBeVisible();
+      await expect(p.getByRole('heading', { name: 'No runs in Checkout yet' })).toBeVisible();
+      await expect(p.getByText(/The agent is ready/)).toBeVisible();
+    },
+  });
+});
+
 test('overview-loading: overview read pending', async ({ page, api }) => {
   workspaceWorld(api);
   api.on('getWorkspaceOverview', 'pending');

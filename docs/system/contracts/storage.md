@@ -76,28 +76,32 @@ Missing data stays unknown, never zero.
   per worker. `worker_failed` adds `lastCompletedAgoMs` (null before the first completion)
   and `p99Ms`. Both `/healthz` replies add `storageLatency: {p99Ms}` (null with no recent
   operation) without changing 200/503.
-- Installation status adds `storageLatency.metadata` (`samples`,
-  `p50Ms`, `p99Ms`, `maxMs`) for the backend worker; it names no operations and never changes
-  agent state or admission. From a p99 of 500 ms the app shows "Storage is slow (p99 N ms)" on
-  Engines and Settings / Capacity. Journal latency stays in agent logs and the agent's
-  `/healthz`; the runner capabilities frame does not carry it.
+- Installation status adds `storageLatency.metadata` (`samples`, `p50Ms`, `p99Ms`, `maxMs`) for the
+  backend worker; it names no operations and never changes agent state or admission. From a p99 of
+  500 ms the app shows "Storage is slow (p99 N ms)" on Engines and Settings / Capacity. Journal
+  latency stays in the agent's logs and `/healthz`; the capabilities frame does not carry it.
 - The agent's `/healthz` also returns 503 with a fixed `capabilities` reason (for example
-  `timeout_guard_clock`) once it has published no capabilities for 120 s. After 30 s it logs
-  `capabilities_unavailable` with that reason, then `capabilities_restored`; every survived
-  wall-clock rollback logs `clock_rollback` (`bootstrap/capability-health.ts`).
+  `timeout_guard_clock`) after 120 s without published capabilities; after 30 s it logs
+  `capabilities_unavailable`, then `capabilities_restored`, and each survived wall-clock rollback
+  logs `clock_rollback` (`bootstrap/capability-health.ts`).
 - File I/O outside the databases reports a stall through health and never exits for it
-  ([decision 042](../../decisions/042-slow-and-stalling-storage.md)). Each native file operation is timed from issue to return against
-  its owner's no-progress bound: output publication 300 s, deletion 30 s, history indexing 45 s,
-  upload staging 30 s (`custody/stalls.ts`); agent staging 30 s and collection reads their own
-  deadline (`storage-stall/`). Past it, `/healthz` returns 503 with `stall: storage_stalled` and
-  logs `storage_stalled` once (fixed `owner`, `forMs`), then `storage_stall_cleared`. Nothing is
-  cancelled, released or retried. Output file jobs, deletion and history turns measure their bound
-  since the last returned operation, so held work continues; a deletion or history turn that still
-  expires restarts from durable metadata, not as a failure.
-- The backend's agent runtime (capacity poller, run delivery, output publication) has no
-  in-process restart. When it fails the backend logs `agent_runtime_failed` with its fixed
-  reason and takes the same exit, so it never stays healthy with capacity revoked. A full
-  metadata mailbox is not a failure: the poller skips that tick (`bootstrap/agent-failure.ts`).
+  ([decision 042](../../decisions/042-slow-and-stalling-storage.md)). Each native file operation is timed from issue to return against its
+  owner's no-progress bound: output publication 300 s, deletion 30 s, history indexing 45 s, upload
+  staging 30 s (`custody/stalls.ts`); agent staging 30 s and collection reads their own deadline
+  (`storage-stall/`). Past it, `/healthz` returns 503 with `stall: storage_stalled` and logs
+  `storage_stalled` once (fixed `owner`, `forMs`), then `storage_stall_cleared`. Nothing is cancelled,
+  released or retried. Output jobs, deletion and history turns measure their bound since the last
+  returned operation; a turn that still expires restarts from durable metadata, not as a failure.
+- A stall refuses new work until the operation returns (`bootstrap/storage-admission.ts`):
+  `/health/ready` is 503 `not_ready`, reason `storage_stalled` (a fence's `upgrade_pending` wins);
+  status adds `storageStall`; `createRun`, `createExport`, `createRunExport`, `createInput` and
+  `applyWorkspaceRetention` get the retryable 503 `storage_stalled` from the upgrade fence's
+  `onRequest` hook, before the body, writing nothing. Reads, cancellation, staging uploads, upgrade
+  controls, metadata-only changes and admitted work go on. A stalled agent defers new offers with
+  429 `budget_unavailable`, retry `transport`, before preflight; the run stays queued.
+- The backend's agent runtime (capacity poller, run delivery, output publication) has no in-process
+  restart. When it fails the backend logs `agent_runtime_failed` with its fixed reason and takes the
+  same exit, never healthy with capacity revoked; a full mailbox skips a poll (`agent-failure.ts`).
 
 ## Atomic operations
 

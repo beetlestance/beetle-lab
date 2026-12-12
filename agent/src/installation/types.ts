@@ -28,6 +28,8 @@ export interface InstallationOptions {
   stagerFor(engine: Readonly<InstalledEngine>): Pick<Stager, 'prepare'>;
   readonly wallNow?: () => number;
   readonly monotonicNow?: () => number;
+  /** Whether a file operation outside the Journal is past its bound; defaults to the process monitor. */
+  readonly storageStalled?: () => boolean;
 }
 export type OfferAcceptance =
   | { readonly accepted: true; readonly snapshot: AttemptSnapshot }

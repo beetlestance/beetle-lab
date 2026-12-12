@@ -1,9 +1,9 @@
 import { createRunLiveHistoryService } from '../application/run-live-history/index.js';
 import { registerRunLiveHistoryRoutes } from '../adapters/inbound/http/run-live-history/index.js';
-import { registerReadiness, registerStorageHealth } from './storage-health.js';
+import { fileStall, registerReadiness, registerStorageHealth } from './storage-health.js';
 import { applicationMode } from './historical.js';
 import { upgradeFacts } from './upgrade-fence.js';
-import { guardUpgrade } from './upgrade-gate.js';
+import { guardAdmission } from './storage-admission.js';
 import type { UpgradeGate } from './upgrade-gate.js';
 import type { HistoricalOptions } from './historical.js';
 import type { BackendServingLease } from './recovery-control/index.js';
@@ -129,7 +129,7 @@ class ApplicationOwner {
     try {
       this.mode.protect(this.server);
       this.recovery = await servingControl(this.options);
-      const gate = await guardUpgrade(this.server, this.options);
+      const gate = await guardAdmission(this.server, this.options);
       configureSchemaCompilers(this.server, {
         schemas: apiSchemas,
         encodeJson,
@@ -155,7 +155,7 @@ class ApplicationOwner {
         authorize: publicAuthorize,
       });
       registerInstallationStatusRoutes(this.server, {
-        reader: { ...store.installationStatus, storageLatency: () => store.storageLatency() },
+        reader: { ...store.installationStatus, storageLatency: () => store.storageLatency(), storageStall: fileStall },
         agent: () => this.agentRuntime?.agentStatus?.() ?? null,
         authorize: publicAuthorize,
         nowMs: () => Date.now(),
