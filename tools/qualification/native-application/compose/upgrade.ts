@@ -1,8 +1,9 @@
 /**
  * Upgrade qualification: install the previous release from its published Compose file, run a
  * suite, then upgrade to the candidate images with `setup upgrade` (which health-checks the
- * candidate behind the fence before awaiting activation), check the fenced release,
- * activate it in the app and run again. Accepts the six candidate images like smoke.ts and
+ * candidate behind the fence before awaiting activation), roll it back and start the previous
+ * release again with its own file and no edits (the command `restore` names), prepare once more,
+ * check the fenced release, activate it in the app and run again. Accepts the six candidate images like smoke.ts and
  * BEETLE_UPGRADE_FROM_COMPOSE, the absolute path of the previous release's docker-compose.yml.
  */
 import assert from 'node:assert/strict';
@@ -24,6 +25,7 @@ type Saved = Awaited<ReturnType<typeof saveRevision>>;
 interface SetupReply {
   readonly status: string;
   readonly operationId?: string;
+  readonly restore?: string;
 }
 
 const previousCompose = process.env.BEETLE_UPGRADE_FROM_COMPOSE ?? '';
@@ -53,10 +55,15 @@ try {
   assert.equal(first.outcome, 'passed');
   previous.compose('down');
 
+  evidence.phase = 'rollback';
+  const rolledBack = await rollbackToPrevious(f, previous, installation, first);
+  evidence.rollback = rolledBack;
+
   evidence.phase = 'prepare';
   const prepared = setup(f, 'upgrade');
   assert.equal(prepared.status, 'awaiting_activation');
   assert(prepared.operationId);
+  assert.notEqual(prepared.operationId, rolledBack.operationId);
 
   evidence.phase = 'fenced';
   f.compose('up', '-d', '--no-build');
@@ -142,6 +149,31 @@ async function previousStack(f: Fixture, file: string) {
     });
   };
   return { compose, pull };
+}
+
+/**
+ * Prepare, roll back before activation, then start the previous release from its own Compose
+ * file with no build and no edits: the restored pins must select exactly its images, and it
+ * serves the same installation and the run from before.
+ */
+async function rollbackToPrevious(
+  f: Fixture,
+  stack: Awaited<ReturnType<typeof previousStack>>,
+  installationId: string,
+  run: Run,
+) {
+  const first = setup(f, 'upgrade');
+  assert.equal(first.status, 'awaiting_activation');
+  const rolled = setup(f, 'upgrade', 'rollback');
+  assert.equal(rolled.status, 'rolled_back');
+  assert.equal(rolled.operationId, first.operationId);
+  assert.equal(rolled.restore, 'docker compose -f docker-compose.previous.yml up -d --no-build');
+  stack.compose('up', '-d', '--no-build');
+  const restored = await automaticClient(f.origin);
+  assert.equal(restored.installation.id, installationId);
+  assert.equal(value(await restored.api.getRun({ params: runParams(run) })).id, run.id);
+  stack.compose('down');
+  return { operationId: first.operationId, restore: rolled.restore, previousServed: true };
 }
 
 function setup(f: Fixture, ...command: string[]): SetupReply {

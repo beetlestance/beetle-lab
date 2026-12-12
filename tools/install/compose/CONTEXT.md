@@ -5,7 +5,9 @@ skeleton through retained descriptors, drops socket/runtime identity and owns a
 separate bootstrap lock. Fresh initialization delegates to the offline provisioner;
 ready checking reuses shared configuration/image-pin validation without Journal IO.
 Arguments `upgrade [action]` run the explicit offline upgrade (../upgrade/) under the
-same home and gate; the home may then also hold `upgrade/`. Moved images print the command.
+same home and gate; the home may then also hold `upgrade/`. Moved images print the command;
+after a rollback, previous.ts adds `restore` (the previous release's own Compose file) to the
+result and to an `upgrade_required` refusal.
 `origin --from <origin> --operation-id <uuid>` (origin.ts) runs ../origin/ the same way,
 targeting BEETLE_ORIGIN; its records live in the home's `origin/`. The home is the data
 volume's root (decision 037): `move-data --operation-id <uuid>` runs ../move/ from the

@@ -61,3 +61,37 @@ it('refuses unknown fields, free-text causes, other versions and oversized files
   await expect(readUpgradeHostRecord(directory)).rejects.toThrow('Invalid');
   await expect(UpgradeGate.open({ directory })).rejects.toThrow('Invalid');
 });
+
+it('reads records written before the history existed and bounds the history', () => {
+  const text = (value: unknown) => JSON.stringify({ version: 1, record: value });
+  // Version 1 records without `history` stay valid.
+  expect(parseUpgradeHostRecord(text(record))).toEqual(record);
+  const failure = { state: 'recovery_required', cause: 'restore_mismatch', failedStep: 'rollback' } as const;
+  const recovered: UpgradeHostRecord = {
+    ...record,
+    cause: 'administrator',
+    history: [{ state: 'rolling_back', cause: 'capabilities_unavailable', failedStep: null }, failure],
+  };
+  expect(parseUpgradeHostRecord(text(recovered))).toEqual(recovered);
+  expect(() => parseUpgradeHostRecord(text({ ...record, history: Array(5).fill(failure) }))).toThrow('Invalid');
+  for (const entry of [
+    { ...failure, cause: 'administrator' },
+    { ...failure, state: 'rolled_back' },
+    { ...failure, note: 'x' },
+    { state: 'recovery_required', cause: 'restore_mismatch' },
+  ])
+    expect(() => parseUpgradeHostRecord(text({ ...record, history: [entry] }))).toThrow('Invalid');
+});
+
+it('keeps the largest record, with a full history, within 4 KiB', () => {
+  const longest: UpgradeHostRecord = {
+    ...record,
+    from: 'x'.repeat(64),
+    to: 'y'.repeat(64),
+    backupPath: '/' + 'p'.repeat(511),
+    failedStep: 'activation',
+    history: Array(4).fill({ state: 'recovery_required', cause: 'capabilities_unavailable', failedStep: 'activation' }),
+  };
+  expect(parseUpgradeHostRecord(Buffer.from(encodeUpgradeHostRecord(longest)).toString('utf8'))).toEqual(longest);
+  expect(encodeUpgradeHostRecord(longest).byteLength).toBeLessThan(2048);
+});

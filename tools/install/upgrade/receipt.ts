@@ -45,6 +45,8 @@ export interface UpgradeReceipt {
   readonly cause?: UpgradeCause;
   /** The step that failed with no way back, under `recovery_required`. */
   readonly failedStep?: FailedStep;
+  /** Earlier failures of this operation that a later outcome replaced, oldest first; absent in older receipts. */
+  readonly history?: readonly UpgradeFailure[];
   readonly updatedAt: string;
 }
 const RECEIPT_BYTES = 65_536;
@@ -64,6 +66,8 @@ function identity(value: unknown): void {
 }
 export type UpgradeCause = NonNullable<UpgradeHostRecord['cause']>;
 export type FailedStep = NonNullable<UpgradeHostRecord['failedStep']>;
+export type UpgradeFailure = NonNullable<UpgradeHostRecord['history']>[number];
+const HISTORY_ENTRIES = 4;
 const causes: readonly UpgradeCause[] = [
   'administrator',
   'candidate_start_failed',
@@ -86,7 +90,8 @@ function outcome(value: Record<string, unknown>): void {
 }
 export function captureUpgradeReceipt(value: unknown): UpgradeReceipt {
   const names = ['version', 'operationId', 'installationId', 'phase', 'from', 'to', 'backup', 'steps', 'updatedAt'];
-  fields(value, [...names, ...['health', 'cause', 'failedStep'].flatMap((name) => optional(value, name))]);
+  const extra = ['health', 'cause', 'failedStep', 'history'].flatMap((name) => optional(value, name));
+  fields(value, [...names, ...extra]);
   valid(value.version === 1 && phases.includes(value.phase as UpgradePhase));
   valid(validatePrimitive('uuid', value.operationId).ok && validatePrimitive('uuid', value.installationId).ok);
   identity(value.from);
@@ -94,6 +99,12 @@ export function captureUpgradeReceipt(value: unknown): UpgradeReceipt {
   if (value.backup !== null) fields(value.backup, ['manifestDigest', 'entries', 'bytes']);
   valid(Array.isArray(value.steps) && value.steps.every((step) => steps.includes(step as UpgradeStep)));
   if (Object.hasOwn(value, 'health')) valid(validateApi('UpgradeHealth', value.health).ok);
+  if (Object.hasOwn(value, 'history'))
+    valid(
+      Array.isArray(value.history) &&
+        value.history.length <= HISTORY_ENTRIES &&
+        value.history.every((entry) => validateApi('UpgradeHostFailure', entry).ok),
+    );
   outcome(value);
   return value as unknown as UpgradeReceipt;
 }
@@ -113,6 +124,30 @@ export async function writeUpgradeReceipt(
   const value = captureUpgradeReceipt({ ...receipt, updatedAt: new Date().toISOString() });
   await writePrivate(receiptPath(directory), Buffer.from(canonical(value)));
   return value;
+}
+/**
+ * The history once `receipt`'s outcome is replaced by `next`: a failure (a health check that
+ * started a rollback, or `recovery_required`) is appended unless `next` repeats it. The bound
+ * keeps the first failure, which is what went wrong, and the latest ones.
+ */
+export function superseded(
+  receipt: Pick<UpgradeReceipt, 'phase' | 'cause' | 'failedStep' | 'history'>,
+  next?: { readonly cause: UpgradeCause; readonly failedStep?: FailedStep },
+): readonly UpgradeFailure[] {
+  const history = receipt.history ?? [];
+  const entry = failureOf(receipt);
+  const repeated = (other: { cause: UpgradeCause; failedStep?: FailedStep | null } | undefined) =>
+    other !== undefined && other.cause === entry?.cause && (other.failedStep ?? null) === entry.failedStep;
+  if (!entry || repeated(next) || repeated(history.at(-1))) return history;
+  const longer = [...history, entry];
+  return longer.length > HISTORY_ENTRIES ? [longer[0]!, ...longer.slice(1 - HISTORY_ENTRIES)] : longer;
+}
+/** The failure an outcome records: a check that started a rollback, or `recovery_required`. */
+function failureOf(receipt: Pick<UpgradeReceipt, 'phase' | 'cause' | 'failedStep'>): UpgradeFailure | undefined {
+  const { phase, cause } = receipt;
+  if (phase !== 'rolling_back' && phase !== 'recovery_required') return undefined;
+  if (!cause || cause === 'administrator') return undefined;
+  return { state: phase, cause, failedStep: receipt.failedStep ?? null };
 }
 export const terminal = (receipt: UpgradeReceipt | undefined): boolean =>
   receipt === undefined || receipt.phase === 'activated' || receipt.phase === 'rolled_back';

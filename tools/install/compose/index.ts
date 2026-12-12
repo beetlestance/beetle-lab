@@ -9,6 +9,7 @@ import { UnixDockerTransport } from '../../../agent/src/backends/docker/index.js
 import { provisionFreshInstallation, inspectReadyConfiguration, ProvisionError } from '../index.js';
 import { upgradeInstallation } from '../upgrade/index.js';
 import { settleFencedStart } from './fenced-start.js';
+import { explainUpgradeRequired, restoreHint, RolledBackError, rolledBackHint, withRestore } from './previous.js';
 import type { CandidateFactory, UpgradeAction } from '../upgrade/index.js';
 import { composeCandidate } from '../upgrade/candidate.js';
 import { originAccessFor } from '../../../app/src/bootstrap/configuration.js';
@@ -53,8 +54,7 @@ const hints: Partial<Record<string, string>> = {
 };
 const blockedHints: Partial<Record<string, string>> = {
   upgrade_incomplete: 'The upgrade has not finished preparing: run `docker compose run --rm setup upgrade` again.\n',
-  health_check:
-    'The new version failed its check and was rolled back: start the previous images (see the upgrade guide).\n',
+  health_check: `The new version failed its check and was rolled back. ${restoreHint}`,
   recovery_required:
     'A step failed with no way back: `setup upgrade status` names it. Fix the cause, then run that step again.\n',
 };
@@ -70,7 +70,8 @@ function report(error: unknown): void {
     process.stderr.write(`binding_changed ${error.items.join(',')}\n`);
     process.stderr.write(error.items.includes('external_origin') ? originHint : bindingHint);
   } else process.stderr.write((error instanceof ProvisionError ? error.code : 'invalid_input') + '\n');
-  const hint = error instanceof ProvisionError ? hints[error.code] : undefined;
+  const hint =
+    error instanceof RolledBackError ? rolledBackHint : error instanceof ProvisionError ? hints[error.code] : undefined;
   if (hint) process.stderr.write(hint);
 }
 /** Default Compose packaging only; advanced provisioner and serving startup stay separate. */
@@ -196,7 +197,9 @@ async function initialize(input: {
     await gate.ready(installed.installationId);
     return { installationId: installed.installationId, status: 'created' };
   }
-  const installed = await inspectReadyConfiguration(request, context);
+  const installed = await inspectReadyConfiguration(request, context).catch((error: unknown) =>
+    explainUpgradeRequired(input.homePath, error),
+  );
   gate.matchInstallation(installed.installationId);
   if (installed.upgrade !== 'awaiting_activation')
     return { installationId: installed.installationId, status: 'unchanged' };
@@ -242,5 +245,5 @@ async function upgrade(input: UpgradeRun) {
     input.context,
   );
   if (result.installationId !== null) input.gate.matchInstallation(result.installationId);
-  return result;
+  return withRestore(result);
 }

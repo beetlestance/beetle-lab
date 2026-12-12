@@ -154,7 +154,9 @@ it('rolls a candidate that fails its check back to the exact backup, with the ca
     cause: 'capabilities_unavailable',
     failedStep: null,
     health: { result: 'failed' },
+    history: [],
   });
+  expect(await e.run('status')).not.toHaveProperty('history');
   expect(await code(e.run('activate'))).toBe('upgrade_blocked:not_awaiting_activation');
   // A corrected candidate is prepared as a new operation.
   delete e.candidate.round;
@@ -185,8 +187,17 @@ it('records recovery_required when the candidate cannot be stopped, and recovers
   expect(await code(e.run('activate'))).toBe('upgrade_blocked:not_awaiting_activation');
   // Once the operator has stopped the stack, the administrator's rollback restores the backup.
   delete e.candidate.stop;
-  expect(await e.run('rollback')).toMatchObject({ status: 'rolled_back', cause: 'administrator' });
+  // The failure it recovers from stays in the history, in the receipt and the host record.
+  const history = [{ state: 'recovery_required', cause: 'candidate_stop_failed', failedStep: 'health' }];
+  expect(await e.run('rollback')).toMatchObject({ status: 'rolled_back', cause: 'administrator', history });
   expect(await snapshot(e.root)).toEqual(before);
+  expect(await readUpgradeHostRecord(e.installed.paths.backendData)).toMatchObject({
+    state: 'rolled_back',
+    cause: 'administrator',
+    failedStep: null,
+    history,
+  });
+  expect(await e.run('rollback')).toMatchObject({ status: 'rolled_back', history });
 });
 
 it('records the administrator as the cause of a requested rollback', async () => {

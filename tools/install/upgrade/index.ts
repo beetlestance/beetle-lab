@@ -13,14 +13,14 @@ import type { BackupLimits } from './backup.js';
 import { privateDirectory } from './files.js';
 import type { Operation } from './files.js';
 import { acquireLeases } from './quiescence.js';
-import { readUpgradeReceipt, terminal, writeUpgradeReceipt } from './receipt.js';
+import { readUpgradeReceipt, superseded, terminal, writeUpgradeReceipt } from './receipt.js';
 import { publishSelector } from './steps.js';
 import { activatedInApp } from './app-control.js';
 import { readHostRecord, writeHostRecord } from './host-record.js';
 import { healthStep } from './check.js';
 import type { CandidateFactory } from './check.js';
 import type { HealthTiming, UpgradeHealth } from './health.js';
-import { installedReceipt, recordRecovery, rollbackOperation } from './rollback.js';
+import { installedReceipt, recordRecovery, rollbackOperation, withHistory } from './rollback.js';
 import type { RollbackSession } from './rollback.js';
 import { originChangePending } from '../origin/records.js';
 import type { UpgradeReceipt } from './receipt.js';
@@ -57,6 +57,8 @@ export interface UpgradeResult {
   /** Why it was rolled back, or what left it `recovery_required`, with the failed step. */
   readonly cause?: string;
   readonly failedStep?: string;
+  /** Earlier failures of this operation that a later outcome replaced, oldest first. */
+  readonly history?: UpgradeReceipt['history'];
 }
 let active = false;
 function describe(receipt: UpgradeReceipt | undefined): UpgradeResult {
@@ -67,6 +69,7 @@ function describe(receipt: UpgradeReceipt | undefined): UpgradeResult {
     ...(receipt.health ? { health: receipt.health } : {}),
     ...(receipt.cause ? { cause: receipt.cause } : {}),
     ...(receipt.failedStep ? { failedStep: receipt.failedStep } : {}),
+    ...withHistory(receipt.history),
   };
   return Object.freeze({
     installationId,
@@ -133,11 +136,14 @@ async function activate(session: Session, existing: UpgradeReceipt | undefined):
   try {
     await completeOrRecord(session, existing, installed);
     const health = (await readHostRecord(c.request.root, existing.operationId))?.health ?? null;
-    await writeHostRecord(c.request.root, session.directory, existing, { state: 'activated', health });
-    const { failedStep: _step, cause: _cause, ...done } = existing;
+    const { failedStep: _step, cause: _cause, history: _history, ...rest } = existing;
     void _step;
     void _cause;
-    return describe(await writeUpgradeReceipt(session.directory, { ...done, phase: 'activated' }));
+    void _history;
+    // An activation retried after `recovery_required` keeps that failure in the history.
+    const done = { ...rest, ...withHistory(superseded(existing)), phase: 'activated' as const };
+    await writeHostRecord(c.request.root, session.directory, done, { state: 'activated', health });
+    return describe(await writeUpgradeReceipt(session.directory, done));
   } finally {
     leases.close();
   }

@@ -26,11 +26,12 @@ Still open, in the same release (2.1.0):
 
 Built: Blocked and Upgrading ([web UI](../../system/contracts/web-ui.md)). The backend
 reports the host's record of the last operation as `host` in `getUpgradeStatus` (from and
-to release, backup path, health, outcome with cause or failed step,
+to release, backup path, health, outcome with cause or failed step, and `history`, the earlier
+failures a later outcome replaced,
 [upgrade](../../system/contracts/upgrade.md#command)); the remaining three still read it.
 
 | State | Shows |
 | --- | --- |
 | Awaiting activation | From → to, backup path and health result beside Activate and the rollback command |
-| Rolled back | Previous release restored from the backup, cause, fence lifted |
+| Rolled back | Previous release restored from the backup, cause and `history`, fence lifted, the command to start the previous release (`docker compose -f docker-compose.previous.yml up -d --no-build`) |
 | Recovery required | Host tool: failed step, backup path, fix-forward instructions; browser only "Still offline" |

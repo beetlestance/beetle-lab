@@ -1,0 +1,52 @@
+{
+  "scope": {
+    "kind": "installation"
+  },
+  "generatedAt": "2026-01-01T00:10:00.000Z",
+  "release": {
+    "name": "2.0.0",
+    "metadataSchema": 42
+  },
+  "path": "next_release_only",
+  "phase": "open",
+  "operationId": null,
+  "unfinished": {
+    "runs": 0,
+    "exports": 0,
+    "uploads": 0,
+    "removals": 0
+  },
+  "backup": {
+    "atLeastBytes": 1073741824,
+    "freeBytes": {
+      "status": "unknown",
+      "value": null
+    }
+  },
+  "host": {
+    "operationId": "00000000-0000-4000-8000-0000000000a1",
+    "state": "rolled_back",
+    "from": "2.0.0",
+    "to": "2.1.0",
+    "backupPath": "/home/beetle/.beetle/upgrade/00000000-0000-4000-8000-0000000000a1/backup",
+    "health": {
+      "result": "failed",
+      "checkedAt": "2026-01-01T00:02:00.000Z",
+      "elapsedMs": 120000,
+      "backend": "passed",
+      "capabilities": "failed",
+      "protocol": "not_checked",
+      "authority": "not_checked"
+    },
+    "cause": "administrator",
+    "failedStep": null,
+    "recordedAt": "2026-01-01T00:03:00.000Z",
+    "history": [
+      {
+        "state": "recovery_required",
+        "cause": "administrator",
+        "failedStep": "rollback"
+      }
+    ]
+  }
+}
