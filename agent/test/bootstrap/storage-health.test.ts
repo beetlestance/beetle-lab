@@ -29,7 +29,10 @@ it.each([true])('keeps private routes authenticated when journal fails; observer
   try {
     const healthy = await runtime.server.inject({ url: '/healthz' });
     expect(healthy.statusCode).toBe(200);
-    expect(healthy.json()).toEqual({ status: 'ok', storage: 'ready' });
+    expect(healthy.json()).toMatchObject({ status: 'ok', storage: 'ready' });
+    // Latency is diagnostics beside the status, never a Journal command or path.
+    expect(Object.keys(healthy.json())).toEqual(['status', 'storage', 'storageLatency']);
+    expect(Object.keys(healthy.json().storageLatency)).toEqual(['p99Ms']);
     expect((await runtime.server.inject({ url: '/healthz', method: 'HEAD' })).body).toBe('');
     expect((await runtime.server.inject({ url: '/runner/v1/capabilities' })).statusCode).toBe(401);
     expect((await runtime.server.inject({ url: '/healthz', method: 'POST' })).statusCode).toBe(401);
@@ -40,7 +43,7 @@ it.each([true])('keeps private routes authenticated when journal fails; observer
     expect(failure.mock.calls.length).toBeLessThanOrEqual(2);
     const failed = await runtime.server.inject({ url: '/healthz' });
     expect(failed.statusCode).toBe(503);
-    expect(failed.json()).toEqual({ status: 'unavailable', storage: 'unavailable' });
+    expect(failed.json()).toMatchObject({ status: 'unavailable', storage: 'unavailable', storageLatency: {} });
     expect(failed.body).not.toContain(e.journalPath);
   } finally {
     await expect(runtime.close()).rejects.toBeDefined();

@@ -61,6 +61,9 @@ it('projects unknown worker failure codes without logging submitted data',async(
   await expect(openJournal({path:fixture.path(),workerUrl:pathToFileURL(entry)})).rejects.toMatchObject({code:'unavailable',message:'Journal unavailable'});
   expect(sink).toHaveBeenCalledOnce();expect(String(sink.mock.calls[0]?.[0])).not.toContain('CANARY');
   expect(JSON.parse(String(sink.mock.calls[0]?.[0]))).toMatchObject({component:'journal',code:'unavailable',pending:0});
+  // Only fixed fields: no operation ever completed, so the latency fields are null, never invented.
+  expect(JSON.parse(String(sink.mock.calls[0]?.[0]))).toEqual({component:'journal',event:'worker_failed',
+   reason:'storage_failure',code:'unavailable',pending:0,operation:null,lastCompletedAgoMs:null,p99Ms:null});
  } finally {sink.mockRestore();}
 });
 

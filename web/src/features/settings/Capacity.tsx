@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import type { InstallationStatus } from '@beetle/contracts/api';
 import { useInstallationStatus } from '../engines/status.js';
+import { StorageSlowNotice } from '../engines/storage-slow.js';
 import type { RowFacts } from './model.js';
 import { installationRows } from './model.js';
 import type { Installation } from './patch.js';
@@ -46,6 +47,7 @@ export function Capacity({
             ? 'What the host reports could not be read.'
             : 'Reading what the host reports…'}
       </p>
+      <StorageSlowNotice status={status.data} />
     </>
   );
 }

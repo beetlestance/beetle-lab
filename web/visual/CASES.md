@@ -73,6 +73,7 @@ missing the state or renders it wrongly (note says what; this is a finding, not 
 - [x] search-overlay-no-match — — — no match — D
 - [x] engines — Engines — engine catalogue — D P
 - [x] engines-unavailable — Engines / Unavailable — catalogue unavailable — D
+- [x] engines-storage-slow — — — backend storage p99 2300 ms: "Storage is slow" notice — D P
 - [x] not-found-organization — Not found / Organization — unknown org id — D
 - [x] not-found-workspace — — — unknown workspace id — D
 - [x] invalid-route — — — unknown path — D

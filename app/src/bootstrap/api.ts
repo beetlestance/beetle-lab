@@ -155,7 +155,7 @@ class ApplicationOwner {
         authorize: publicAuthorize,
       });
       registerInstallationStatusRoutes(this.server, {
-        reader: store.installationStatus,
+        reader: { ...store.installationStatus, storageLatency: () => store.storageLatency() },
         agent: () => this.agentRuntime?.agentStatus?.() ?? null,
         authorize: publicAuthorize,
         nowMs: () => Date.now(),
@@ -187,7 +187,7 @@ class ApplicationOwner {
   private async finish(store: Metadata, session: LocalSession, gate: UpgradeGate): Promise<Application> {
     const storage = () =>
       store.storageStatus() === 'unavailable' ? 'unavailable' : this.closing ? 'closing' : store.storageStatus();
-    registerStorageHealth(this.server, storage);
+    registerStorageHealth(this.server, storage, () => store.storageLatency());
     registerReadiness(this.server, storage, () => gate.closed());
     await this.server.ready();
     return Object.freeze({

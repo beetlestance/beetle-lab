@@ -1,13 +1,26 @@
 import type { FastifyInstance } from 'fastify';
 export type StorageStatus = 'ready' | 'closing' | 'unavailable';
-/** Private component health, with no database command, authentication or user payload. */
-export function registerStorageHealth(server: FastifyInstance, status: () => StorageStatus): void {
+/** The metadata database's rolling p99 operation time; null before any operation in the window. */
+export type StorageLatency = () => { readonly p99Ms: number | null };
+/**
+ * Private component health, with no database command, authentication or user payload.
+ * Storage latency is diagnostics only: it never changes the status code.
+ */
+export function registerStorageHealth(
+  server: FastifyInstance,
+  status: () => StorageStatus,
+  latency: StorageLatency = () => ({ p99Ms: null }),
+): void {
   server.get('/healthz', async (_request, reply) => {
     const storage = status();
     return reply
       .header('Cache-Control', 'no-store')
       .code(storage === 'ready' ? 200 : 503)
-      .send({ status: storage === 'ready' ? 'ok' : 'unavailable', storage });
+      .send({
+        status: storage === 'ready' ? 'ok' : 'unavailable',
+        storage,
+        storageLatency: { p99Ms: latency().p99Ms },
+      });
   });
 }
 

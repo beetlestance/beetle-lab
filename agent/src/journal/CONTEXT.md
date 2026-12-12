@@ -1,6 +1,6 @@
 # Agent journal boundary
 
-`index.ts` exposes the bounded worker protocol. `AdmissionStore` runs policy and
+`index.ts` exposes the bounded worker protocol. `storage-latency.ts` keeps rolling p50/p99/max (diagnostics only: `storage_slow` over 1 s, latency fields on `worker_failed`, `/healthz`). `AdmissionStore` runs policy and
 ownership changes inside one immediate transaction; no external I/O occurs there.
 Disk hold insertion, immutable original metadata, 512-byte quota charge and compact
 counters commit with the reservation and admitted event. Replay adds no charge.

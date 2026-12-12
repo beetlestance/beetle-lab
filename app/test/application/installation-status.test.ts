@@ -292,3 +292,13 @@ it('lists installed k6 with its pinned profiles and the planned engines, followi
   expect(engineCatalogue(await status(board, 1000 + AGENT_STALE_AFTER_MS + 1)).engines[0]!.state).toBe('unavailable');
   expect(engineCatalogue(await status(null, 1000)).engines[0]).toMatchObject({ state: 'disabled', profiles: [] });
 });
+
+it('reports the metadata storage latency only when the reader measures it, without operation names', async () => {
+  expect((await status(null, 1000)).storageLatency).toBeUndefined();
+  const latency = { samples: 12, p50Ms: 40, p99Ms: 2300, maxMs: 4100, slowestOperation: 'runPin' };
+  const measured = await getInstallationStatus({ reader: { ...reader, storageLatency: () => latency }, agent: null, nowMs: 1000 });
+  expect(measured.storageLatency).toEqual({ metadata: { samples: 12, p50Ms: 40, p99Ms: 2300, maxMs: 4100 } });
+  const empty = { samples: 0, p50Ms: null, p99Ms: null, maxMs: null };
+  const idle = await getInstallationStatus({ reader: { ...reader, storageLatency: () => empty }, agent: null, nowMs: 1000 });
+  expect(idle.storageLatency).toEqual({ metadata: empty });
+});
