@@ -54,14 +54,16 @@ it('holds two original credits and one per token before capture or callbacks', a
   await expect(one.result).rejects.toMatchObject({ code: 'cancelled' }); await expect(two.result).rejects.toMatchObject({ code: 'cancelled' });
   await Promise.all([one.settled, two.settled, close]);
 });
-it.each(['expired', 'backwards', 'invalid'] as const)('fences an %s monotonic clock while retaining an issued write', async kind => {
+it.each(['expired', 'backwards', 'invalid'] as const)('retains an issued write across an %s monotonic clock, fencing only an invalid one', async kind => {
   let now = 100; const gate = deferred(); const entered = deferred(); let enabled = false;
   files = await fixture({ ...nativePort, write: async (...args) => {
     const count = await nativePort.write(...args); if (enabled) { entered.resolve(); await gate.promise; } return count;
   } }, () => now);
   const ctx = { deadline: 200, freeSpaceReserveBytes: 0 }; let value = record(); value = advance(value, await finish(files.store.prepare(value, ctx))); enabled = true;
   const job = files.store.append({ record: value, offset: 0, bytes: Buffer.from('abc') }, ctx);
-  const rejection = expect(job.result).rejects.toMatchObject({ code: 'deadline' }); await entered.promise;
+  // A held write that returns late is progress (slow-storage decision 6): the window renews from its return.
+  const rejection = kind === 'expired' ? expect(job.result).resolves.toMatchObject({ offset: 3 }) : expect(job.result).rejects.toMatchObject({ code: 'deadline' });
+  await entered.promise;
   now = kind === 'expired' ? 201 : kind === 'backwards' ? 99 : NaN; expect(await pending(job.settled)).toBe(true);
   gate.resolve(); await rejection; await job.settled;
 });

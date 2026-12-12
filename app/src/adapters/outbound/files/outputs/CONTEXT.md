@@ -5,7 +5,9 @@ Existing private sibling roots share the permanent namespace lease's parent.
 The factory reserves process ownership before capture and acquires the lease first.
 Jobs reserve global 2/token1 credits synchronously; no callback queue exists.
 Closed records are <=4096 bytes; append snapshots only intrinsic 1..65536-byte views.
-Intrinsic signal checks and fresh monotonic deadlines fence subsequent work.
+Intrinsic signal checks and monotonic deadlines fence subsequent work. A deadline is a
+no-progress window: each returned native operation renews it, and each operation is timed
+for stall health as owner `output_files` (`custody/stalls.ts`).
 The shared custody owner supplies original IO, physical verification and SHA checks;
 shared promotion supplies no-overwrite alias recovery and all publication flushes.
 Domain-separated identities bind immutable metadata, root pair and original inode;

@@ -23,7 +23,7 @@ Settings reductions retain charges; input admission counts payload+64 KiB and on
 configured reserve. Private advances require exact versions and trusted byte service.
 Queue <=64(default32); suites/readOffer SHARE TWO originals; input 64 KiB/reply 1 MiB;
 revision 2 MiB/config 1 MiB, Offer reply 2 MiB+64 KiB with fixed carrier; worker heap<=128 MiB.
-SQLite cache 2 MiB/busy 100 ms; startup 5 s, then 5 s without a completed worker reply.
+SQLite cache 2 MiB/busy 100 ms; startup fails after 5 s without open/migration `progress` (decision 041), then 5 s without a completed worker reply; `storage-latency.ts` keeps rolling p50/p99/max (diagnostics only: `storage_slow` over 1 s, latency fields on `worker_failed`).
 Bounded FIFO bursts can exceed 5 s total while progressing; no mutation retry, except
 capacity-wait.ts: settings/export create, once, after a definite capacity refusal and the next observation (<=2 s).
 Close drains admitted FIFO work; close/abort await worker termination, including failure paths.

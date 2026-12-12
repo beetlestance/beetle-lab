@@ -65,7 +65,12 @@ it('reports a latched timeout guard after the grace, with its reason in the log 
   );
   const reply = await server.inject({ url: '/healthz' });
   expect(reply.statusCode).toBe(503);
-  expect(reply.json()).toEqual({ status: 'unavailable', storage: 'ready', capabilities: 'timeout_guard_clock' });
+  expect(reply.json()).toEqual({
+    status: 'unavailable',
+    storage: 'ready',
+    storageLatency: { p99Ms: null },
+    capabilities: 'timeout_guard_clock',
+  });
 });
 
 it('logs a wall clock set back and recovery, and stays healthy through the recovery', async () => {

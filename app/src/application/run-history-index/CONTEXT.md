@@ -1,9 +1,10 @@
 # History indexing lifetime
 
-startRunHistoryIndexer owns one HistoryTurn, no detached queue. Each turn's fixed
-45 s monotonic budget begins before scan and includes metadata/native/projection/
-commit. Independent expiry immediately fences/aborts, records sticky failure and
-notifies; held originals still occupy admission and close waits for settlement.
+startRunHistoryIndexer owns one HistoryTurn, no detached queue. Each turn's 45 s
+monotonic bound (`stallMs`) counts time since its last progress and covers
+metadata/native/projection/commit. Expiry immediately fences/aborts and reports problem
+`deadline` while held originals still occupy admission; once they settle indexing resumes
+(slow-storage decision 6). Expiry is not a failure; close still waits for settlement.
 All phases check the same owner after awaits and before another effect. Existing
 commits can have unknown outcomes; restart/CAS replay never causes execution.
 One indexed due key per turn; pending publication defers 30 s, busy defers 1 s. Known

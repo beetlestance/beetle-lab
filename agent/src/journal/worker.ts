@@ -16,7 +16,10 @@ function start(): void {
   let store: Store;
   try {
     const data = workerData as { path: string; spoolQuotaBytes: number };
-    store = new Store(initialize(data.path), data.spoolQuotaBytes);
+    // Progress after the open and after each committed migration step renews the parent's
+    // startup deadline, so a slow but progressing disk is not mistaken for a stall.
+    const progress = () => port?.postMessage({ kind: 'progress' } satisfies Reply);
+    store = new Store(initialize(data.path, progress), data.spoolQuotaBytes);
   } catch (error) {
     port?.postMessage({ kind: 'startup_error', code: startupCode(error) } satisfies Reply);
     port?.close();

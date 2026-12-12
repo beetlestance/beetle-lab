@@ -30,7 +30,8 @@ const fs=require('node:fs'); const a=process.argv.slice(2);fs.appendFileSync(pro
 if(a[0]==='context')console.log('unix://'+process.env.FAKE_SOCKET);
 else if(a[0]==='image')process.exit(process.env.FAKE_MISSING==='yes'?1:0);
 else if(a[0]==='build')process.exit(process.env.FAKE_BUILD_FAIL==='yes'?1:0);
-else if(a.includes('/beetle/install/local.js')){if(process.env.FAKE_CONFIG_FAIL==='yes')process.exit(1);if(process.env.FAKE_STATE==='local_created_fresh'){const d=a[a.indexOf('--directory')+1];fs.mkdirSync(d+'/setup',{recursive:true});fs.writeFileSync(d+'/setup/compose.env','synthetic');}console.log(process.env.FAKE_STATE||'local_unchanged_ready');}
+else if(a.includes('/beetle/install/local.js')&&a.includes('check-storage')){if(process.env.FAKE_CHECK_FAIL==='yes'){console.error('unsafe_root');process.exit(1);}console.log('{"status":"storage_checked","commits":30,"p50Ms":2.6,"p99Ms":7.1,"targetMs":100,"slow":false}');}
+else if(a.includes('/beetle/install/local.js')){if(process.env.FAKE_SLOW==='yes')console.error('storage_slow p50=97ms p99=584ms commits=30');if(process.env.FAKE_CONFIG_FAIL==='yes')process.exit(1);if(process.env.FAKE_STATE==='local_created_fresh'){const d=a[a.indexOf('--directory')+1];fs.mkdirSync(d+'/setup',{recursive:true});fs.writeFileSync(d+'/setup/compose.env','synthetic');}console.log(process.env.FAKE_STATE||'local_unchanged_ready');}
 else if(a[0]==='run')console.log('0');
 else if(a[0]==='compose'&&a.includes('exec')){console.error(process.env.FAKE_NEVER_READY==='yes'?'private readiness failure canary':'  HTTP/1.1 401 Unauthorized');process.exit(1);}
 else if(a[0]==='compose'&&a.includes('ps')&&a.includes('-q'))console.log('synthetic-backend');
@@ -162,4 +163,35 @@ it('validates ordinary ASCII deployment paths independently of the inherited loc
   const result = await run(f, 'status');
   expect(result.stderr).not.toContain('unsupported path');
   expect((await calls(f)).at(-1)!.a).toContain('ps');
+});
+
+it('up passes the helper storage warning to the terminal and still starts services', async () => {
+  const f = await fixture(); f.env.FAKE_SLOW = 'yes';
+  const result = await run(f, 'up');
+  expect(result.stderr).toContain('storage_slow p50=97ms p99=584ms commits=30');
+  expect(result.stdout).toContain('http://127.0.0.1:8890');
+  expect((await calls(f)).some(call => call.a[0] === 'compose' && call.a.includes('up'))).toBe(true);
+});
+it('check-storage runs only the isolated pinned helper and prints its JSON', async () => {
+  const f = await fixture(); const result = await run(f, 'check-storage'); const recorded = await calls(f);
+  expect(JSON.parse(result.stdout)).toEqual({ status: 'storage_checked', commits: 30, p50Ms: 2.6, p99Ms: 7.1, targetMs: 100, slow: false });
+  expect(recorded).toHaveLength(1);
+  const helper = recorded[0]!;
+  expect(helper.a.slice(0, 16)).toEqual(['run', '--rm', '--pull', 'never', '--network', 'none', '--read-only', '--user',
+    `${process.getuid!()}:${process.getgid!()}`, '--cpus', '1', '--memory', '256m', '--pids-limit', '64', '--mount']);
+  expect(helper.a).toContain(`type=bind,source=${f.directory},target=${f.directory}`);
+  expect(helper.a.slice(-8)).toEqual(['/beetle/install/local.js', 'check-storage', '--directory', f.directory,
+    '--uid', String(process.getuid!()), '--gid', String(process.getgid!())]);
+  expect(helper.a.join(' ')).not.toContain('docker.sock');
+  expect(helper.host).toBe(`unix://${f.socket}`); expect(helper.context).toBeUndefined();
+  f.env.FAKE_CHECK_FAIL = 'yes';
+  await expect(run(f, 'check-storage')).rejects.toMatchObject({ code: 1, stderr: expect.stringContaining('storage check failed') });
+});
+it('check-storage needs an existing deployment and rejects up-only options', async () => {
+  const f = await fixture();
+  for (const extra of [['--port', '8080'], ['--build'], ['--socket', '/synthetic.sock']])
+    await expect(run(f, 'check-storage', extra)).rejects.toMatchObject({ code: 1, stderr: expect.stringContaining('check-storage') });
+  await fs.rm(join(f.directory, 'setup'), { recursive: true });
+  await expect(run(f, 'check-storage')).rejects.toMatchObject({ stderr: expect.stringContaining('deployment configuration missing') });
+  expect((await fs.readdir(f.root)).includes('calls.jsonl')).toBe(false);
 });

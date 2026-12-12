@@ -61,7 +61,12 @@ function start(): void {
     captureHistoricalIdentity(data.readOnly, data.historicalIdentity);
     const bootstrap = checkedBootstrap(data.bootstrap);
     runtimeTtlMs = bootstrap.runtimeTtlMs ?? 5000;
-    const db = data.readOnly ? initializeHistorical(data.path, data.historicalIdentity) : initialize(data.path);
+    // Progress after the open and after each committed migration step renews the parent's
+    // startup deadline, so a slow but progressing disk is not mistaken for a stall.
+    const progress = () => port?.postMessage({ kind: 'progress' } satisfies Reply);
+    const db = data.readOnly
+      ? initializeHistorical(data.path, data.historicalIdentity)
+      : initialize(data.path, progress);
     try {
       store = new Store(db, bootstrap);
     } catch (error) {

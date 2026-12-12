@@ -71,8 +71,8 @@ intake and a committed collection intent.
 
 - Capacity is reserved before input capture; refusal issues no filesystem call. Readers overlap;
   cleanup excludes any owner bound to an equal, ancestor or descendant directory and any unbound one.
-- Cancellation and deadlines are stop hints: every issued open, read, write, sync and close stays owned
-  until it settles. A failed close holds owner, scope, slot and credit until exit, with no positive result.
+- Cancellation and deadlines are stop hints: each issued open, read, write, sync and close stays owned until it settles, reported as `storage_stalled` past its deadline ([storage](storage.md)).
+  A failed close holds owner, scope, slot and credit until exit, with no positive result.
 
 ## Collection intent and source commit
 
@@ -147,7 +147,7 @@ and an interrupted first initialisation fails startup unless it proves no output
 - `prepare` reconciles the token or creates an empty staging file for fresh state only; it never
   truncates an unexplained tail, replaces a missing known file, turns absence into an empty artifact or
   allocates a file for a lost reply. `append` takes 1–65536 bytes at exactly the durable offset,
-  compares any overlap and writes the suffix. Per-operation deadline ≤ 300000 ms.
+  compares any overlap and writes the suffix. Per-operation deadline ≤ 300000 ms since the last native return.
 - Publication is a no-overwrite hard link, verified two-alias custody, then staging unlink: one inode
   charged once. Receipts need full length, SHA-256, flushes and post-close checks; a changed file is never
   rehashed into one. Reads accept a moved inode once size, owner, 0600, one link and SHA-256 hold ([029](../../decisions/029-durable-staging-identity.md)).
@@ -212,7 +212,7 @@ numbers are per-start checks only ([decision 029](../../decisions/029-durable-st
 
 | Code | Reviewed |
 | --- | --- |
-| `agent/src/collection/` | `20a932208af4` |
+| `agent/src/collection/` | `94e2ba3d8828` |
 | `agent/src/journal/output-source-protocol.ts` | `3633d477b92c` |
 | `agent/src/transport/sources.ts` | `0ca4d454eaf0` |
 | `app/src/ports/output-bytes.ts` | `10c5f59ca356` |

@@ -5,10 +5,11 @@ import { configNames } from '../src/configuration.js';
 import { lstat, realpath } from 'node:fs/promises';
 import { canonical, digest, fields } from '../src/capture.js';
 import { ProvisionError } from '../types.js';
-import type { LocalOptions } from './config.js';
+import type { LocalIdentity, LocalOptions } from './config.js';
 import { deployment } from './config.js';
 import { absent, LocalFiles } from './files.js';
 import type { Operation } from './files.js';
+import { STORAGE_PROBE_FILES, STORAGE_PROBE_PREFIX } from '../src/storage.js';
 
 function recovery(condition: unknown): asserts condition {
   if (!condition) throw new ProvisionError('recovery_required');
@@ -39,7 +40,20 @@ function receiptDigests(raw: string, request: string): Record<string, unknown> {
     captureGeneration(receipt.generation, String(receipt.installationId), String(receipt.requestDigest), digest);
   return receipt.configDigests;
 }
+/** mkdtemp's six-character suffix; nothing else under that prefix is a probe. */
+const probeName = (name: string) =>
+  name.startsWith(STORAGE_PROBE_PREFIX) && /^[A-Za-z0-9]{6}$/u.test(name.slice(STORAGE_PROBE_PREFIX.length));
+/**
+ * The storage probe runs in `data/` after these checks. A probe interrupted before its own
+ * cleanup leaves one directory there; only that exact shape is removed, so the exact-name
+ * checks below stay strict for every other entry.
+ */
+async function removeStaleProbes(files: LocalFiles, root: string): Promise<void> {
+  for (const name of await files.names(root, 8))
+    if (probeName(name)) await files.removeProbe(root, name, STORAGE_PROBE_FILES);
+}
 async function installation(files: LocalFiles, root: string, request: string): Promise<'fresh' | 'ready'> {
+  await removeStaleProbes(files, root);
   const names = await files.names(root, 4);
   if (names.length === 0) return 'fresh';
   recovery(
@@ -105,6 +119,18 @@ export async function prepareLocalDeployment(options: LocalOptions, operation: O
     const status = await configure(files, options);
     const state = await installation(files, join(options.directory, 'data'), deployment(options).get('request.json')!);
     return `local_${status}_${state}`;
+  } finally {
+    await files.close();
+  }
+}
+/** `check-storage`: verifies the private deployment and `data/` directories; returns `data/`. */
+export async function localDataDirectory(identity: LocalIdentity, operation: Operation): Promise<string> {
+  const files = new LocalFiles(identity, operation);
+  try {
+    await files.directory(identity.directory, false);
+    const data = join(identity.directory, 'data');
+    await files.directory(data, false);
+    return data;
   } finally {
     await files.close();
   }

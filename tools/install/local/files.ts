@@ -2,7 +2,7 @@ import { constants } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import type { BigIntStats, Dir } from 'node:fs';
 import type { FileHandle } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { ProvisionError } from '../types.js';
 import type { LocalOptions } from './config.js';
 import { check } from '../src/capture.js';
@@ -11,7 +11,15 @@ export interface Operation {
   signal: AbortSignal;
   deadline: number;
 }
-export const native = { open: fs.open, lstat: fs.lstat, realpath: fs.realpath, mkdir: fs.mkdir, opendir: fs.opendir };
+export const native = {
+  open: fs.open,
+  lstat: fs.lstat,
+  realpath: fs.realpath,
+  mkdir: fs.mkdir,
+  opendir: fs.opendir,
+  unlink: fs.unlink,
+  rmdir: fs.rmdir,
+};
 export function absent(error: unknown): boolean {
   return error instanceof Error && 'code' in error && error.code === 'ENOENT';
 }
@@ -23,7 +31,7 @@ const retained = new Set<object>();
 export class LocalFiles {
   private readonly pins = new Map<string, { handle: FileHandle; info: BigIntStats }>();
   constructor(
-    private readonly options: LocalOptions,
+    private readonly options: Pick<LocalOptions, 'uid' | 'gid'>,
     private readonly operation: Operation,
   ) {}
   private owned(info: BigIntStats, directory: boolean): void {
@@ -161,6 +169,27 @@ export class LocalFiles {
       await this.closeOne(handle);
     }
     await this.sync(dirname(name));
+  }
+  /**
+   * Removes `parent/name`, a directory an interrupted storage probe left: owned 0700 and
+   * holding at most the listed regular files, owned by the current UID/GID. Anything else
+   * is not removed and fails with recovery_required.
+   */
+  async removeProbe(parent: string, name: string, allowed: readonly string[]): Promise<void> {
+    await this.assertPins();
+    const directory = join(parent, name);
+    this.owned(await native.lstat(directory, { bigint: true }), true);
+    const names = await this.names(directory, allowed.length);
+    if (!names.every((entry) => allowed.includes(entry))) throw new ProvisionError('recovery_required');
+    for (const entry of names) {
+      const path = join(directory, entry);
+      const info = await native.lstat(path, { bigint: true });
+      safe(info.isFile() && info.uid === BigInt(this.options.uid) && info.gid === BigInt(this.options.gid));
+      await native.unlink(path);
+    }
+    await native.rmdir(directory);
+    await this.sync(parent);
+    await this.assertPins();
   }
   async close(): Promise<void> {
     const results = await Promise.allSettled([...this.pins.values()].map((pin) => this.closeOne(pin.handle)));

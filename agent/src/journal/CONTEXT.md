@@ -1,6 +1,6 @@
 # Agent journal boundary
 
-`index.ts` exposes the bounded worker protocol. `AdmissionStore` runs policy and
+`index.ts` exposes the bounded worker protocol. `storage-latency.ts` keeps rolling p50/p99/max (diagnostics only: `storage_slow` over 1 s, latency fields on `worker_failed`, `/healthz`). `AdmissionStore` runs policy and
 ownership changes inside one immediate transaction; no external I/O occurs there.
 Disk hold insertion, immutable original metadata, 512-byte quota charge and compact
 counters commit with the reservation and admitted event. Replay adds no charge.
@@ -9,10 +9,10 @@ holds. Admission fits a delivered source's retained output as sealed bytes + lat
 Every live quota includes spool, snapshot, checkpoint, hold, collection, source and delivery
 charges. ACK/prune releases event bytes only. Native free disk is independent.
 
-Migration 011 preserves bounded original scheduling records and active/released
-ownership. Unsafe identity/staging/totals/debt fail upgrade atomically; never enlarge
-quotas or infer absent bytes. Admission reads scalar counters,64 active and100 queue candidates;
-SQL hold guards stay bounded; readiness is process-local; cold inspection: absence-closed = terminal.
+Migrations commit one step each and post `progress`; startup fails after 5 s without it (decision 041).
+Migration 011 preserves bounded original scheduling records and active/released ownership.
+Unsafe identity/staging/totals/debt fail their step atomically; never enlarge quotas or infer absent bytes.
+Admission reads scalar counters,64 active and100 queue candidates; SQL hold guards stay bounded; readiness is process-local; cold inspection: absence-closed = terminal.
 
 Contract: [disk retention](../../../docs/system/contracts/outputs-collection.md#storage-accounting).
 Scoped proof: `vitest run agent/test/disk-retention agent/test/admission --maxWorkers=1`.

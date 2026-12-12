@@ -5,6 +5,7 @@ import { checkedSettingsFields } from '../../../domain/settings/index.js';
 import { STORAGE_ERROR_CODES } from './protocol.js';
 
 export type WorkerReply =
+  | { kind: 'progress' }
   | { kind: 'ready' }
   | { kind: 'startup_error'; code: ErrorCode }
   | { kind: 'result'; messageId: number; ok: true; value: unknown }
@@ -23,6 +24,15 @@ function errorCode(input: unknown): ErrorCode {
   requireRule(typeof input === 'string' && STORAGE_ERROR_CODES.includes(input as ErrorCode));
   return input as ErrorCode;
 }
+function startupReply(input: object, kind: unknown): Exclude<WorkerReply, { kind: 'result' }> {
+  if (kind === 'ready' || kind === 'progress') {
+    fields(input, ['kind']);
+    return { kind };
+  }
+  requireRule(kind === 'startup_error');
+  fields(input, ['kind', 'code']);
+  return { kind: 'startup_error', code: errorCode(data(input, 'code')) };
+}
 /** Capture only fixed control fields. The selected operation owns payload bounds;
  * walking an Offer carrier here would incorrectly reapply original-root limits.
  */
@@ -30,15 +40,7 @@ export function captureWorkerReply(input: unknown): WorkerReply {
   requireRule(input !== null && typeof input === 'object');
   requireRule([Object.prototype, null].includes(Object.getPrototypeOf(input) as object | null));
   const kind = data(input, 'kind');
-  if (kind === 'ready') {
-    fields(input, ['kind']);
-    return { kind };
-  }
-  if (kind === 'startup_error') {
-    fields(input, ['kind', 'code']);
-    return { kind, code: errorCode(data(input, 'code')) };
-  }
-  requireRule(kind === 'result');
+  if (kind !== 'result') return startupReply(input, kind);
   const messageId = data(input, 'messageId');
   const ok = data(input, 'ok');
   requireRule(typeof messageId === 'number' && Number.isSafeInteger(messageId) && messageId > 0);

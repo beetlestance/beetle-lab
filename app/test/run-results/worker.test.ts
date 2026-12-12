@@ -76,6 +76,7 @@ it('validates malformed operation fields at the actual worker ingress', async ()
     const reply = await new Promise<unknown>((resolve, reject) => {
       worker.once('error', reject);
       worker.on('message', (message: { kind: string }) => {
+        if (message.kind === 'progress') return;
         if (message.kind === 'ready') worker.postMessage({ kind: 'getRunResult', messageId: 1, key: keyFor(f.key.runId), extra: true });
         else resolve(message);
       });

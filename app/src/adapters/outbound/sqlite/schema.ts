@@ -111,17 +111,24 @@ PRAGMA user_version=1;
 
 export { transaction } from './transaction.js';
 
-export function initialize(path: string): DatabaseSync {
+export function initialize(path: string, onProgress: () => void = () => undefined): DatabaseSync {
   const db = new DatabaseSync(path, { timeout: 100, enableForeignKeyConstraints: true, defensive: true });
   try {
-    db.exec(
-      'PRAGMA busy_timeout=100; PRAGMA cache_size=-2048; PRAGMA locking_mode=EXCLUSIVE; BEGIN EXCLUSIVE; COMMIT;',
-    );
+    // Worker boot, the lock, the WAL switch and each migration step are reported apart:
+    // on a fresh file the lock and the WAL switch each cost several fsyncs.
+    onProgress();
+    db.exec('PRAGMA busy_timeout=100; PRAGMA cache_size=-2048; PRAGMA locking_mode=EXCLUSIVE;');
+    // A new, empty file switches to WAL before its first write: creating it then costs one
+    // statement of about four fsyncs instead of six, plus three more for a later switch.
+    if (db.prepare('PRAGMA page_count').get()?.page_count === 0) db.exec('PRAGMA journal_mode=WAL;');
+    db.exec('BEGIN EXCLUSIVE; COMMIT;');
     const version = db.prepare('PRAGMA user_version').get()?.user_version;
     if (typeof version !== 'number' || version > METADATA_SCHEMA_VERSION) throw new StorageError('schema_newer');
+    onProgress();
     db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; PRAGMA temp_store=MEMORY;');
     registerConnection(db);
-    applyMigrations(db, version);
+    onProgress();
+    applyMigrations(db, version, onProgress);
     return db;
   } catch (error) {
     db.close();
@@ -129,8 +136,12 @@ export function initialize(path: string): DatabaseSync {
   }
 }
 
-/** Each schema step retains its own atomic boundary and original version ordering. */
-function applyMigrations(db: DatabaseSync, version: number): void {
+/**
+ * Each schema step retains its own atomic boundary and original version ordering.
+ * `onProgress` runs after each commit; the parent renews its no-progress startup
+ * deadline on it (decision 041).
+ */
+function applyMigrations(db: DatabaseSync, version: number, onProgress: () => void): void {
   const steps: readonly (() => void)[] = [
     () => db.exec(migration001),
     () => db.exec(migration002),
@@ -181,7 +192,9 @@ function applyMigrations(db: DatabaseSync, version: number): void {
     () => db.exec(migration047),
   ];
   steps.forEach((step, index) => {
-    if (version <= index) transaction(db, step);
+    if (version > index) return;
+    transaction(db, step);
+    onProgress();
   });
 }
 

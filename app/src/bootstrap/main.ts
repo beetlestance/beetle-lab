@@ -1,6 +1,6 @@
 import { createStorageFailureExit } from './storage-failure.js';
 import { watchAgentRuntime } from './agent-failure.js';
-import { reportFailure } from './failure.js';
+import { reportFailure, startupFailureMessage } from './failure.js';
 import { openApplication } from './api.js';
 import { loadBackendConfiguration } from './configuration.js';
 
@@ -55,6 +55,6 @@ try {
   await stop().catch((cleanup) => {
     reportFailure('shutdown_failed', cleanup);
   });
-  process.stderr.write('Beetle Lab backend startup failed. Check installation configuration and storage.\n');
+  process.stderr.write(startupFailureMessage(error));
   process.exitCode = 1;
 }

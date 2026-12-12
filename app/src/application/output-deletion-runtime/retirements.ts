@@ -3,10 +3,10 @@ import { captureOutputRetirementRequest, captureOutputRetirementReply } from '@b
 import type { ClientResult } from '@beetle/contracts';
 import type { RetirementRequest } from '@beetle/contracts/output-retirement';
 import type { OutputDeletionSummary } from '../../ports/output-deletion-metadata.js';
-import type { OutputFileContext } from '../../ports/output-bytes.js';
 import type { RetirementProgress } from './types.js';
 import { capacityRefusal, retirementPage, sameDeletion } from './values.js';
 import { check } from './step.js';
+import type { DeletionContext } from './step.js';
 /** Advisory bounded discovery only; durable metadata remains recovery authority. */
 export class Retirements {
   private cursor: string | undefined;
@@ -14,7 +14,7 @@ export class Retirements {
   private retryAt = 0;
   private delay = 1000;
   constructor(private readonly options: RetirementProgress) {}
-  async step(context: OutputFileContext): Promise<void> {
+  async step(context: DeletionContext): Promise<void> {
     if (performance.now() < this.retryAt) return;
     check(context);
     const candidate = await this.discover(context);
@@ -43,7 +43,7 @@ export class Retirements {
     await this.options.metadata.recordCleanupAck({ key, reply });
     check(context);
   }
-  private async discover(context: OutputFileContext): Promise<OutputDeletionSummary | undefined> {
+  private async discover(context: DeletionContext): Promise<OutputDeletionSummary | undefined> {
     if (this.candidates.length === 0) {
       const page = retirementPage(
         await this.options.metadata.scanRetirements({ limit: 32, ...(this.cursor ? { cursor: this.cursor } : {}) }),

@@ -6,9 +6,19 @@ export class JournalError extends Error {
   constructor(
     readonly code: ErrorCode,
     readonly recovery?: AttemptSnapshot,
+    options?: ErrorOptions,
   ) {
-    super(`Journal ${code}`);
+    super(`Journal ${code}`, options);
     this.name = 'JournalError';
+  }
+}
+/** Cause of a startup that made no open or migration progress for 5 s: slow or stalled storage. */
+export class StartupTimeout extends Error {
+  readonly code = 'startup_timeout';
+
+  constructor() {
+    super('Journal startup made no progress');
+    this.name = 'StartupTimeout';
   }
 }
 export interface JournalOptions {

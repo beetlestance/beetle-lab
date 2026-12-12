@@ -106,3 +106,14 @@ jobs:
     with:
       source_run_id: ${{ inputs.source_run_id }}
       source_revision: ${{ inputs.source_revision }}
+
+  storage-delay-amd64:
+    name: qualification/storage-delay-amd64
+    if: ${{ inputs.profile == 'storage-delay-amd64' && github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/qualify-delay.yml
+    with:
+      source_run_id: ${{ inputs.source_run_id }}
+      source_revision: ${{ inputs.source_revision }}

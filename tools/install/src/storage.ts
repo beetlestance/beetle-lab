@@ -7,9 +7,8 @@ import { check } from './capture.js';
 
 /**
  * Storage target for the data volume: the slowest durable commit at or under 100 ms.
- * A fresh metadata database needs 58 fsyncs inside its 5 s startup budget (about 86 ms
- * each), and a disk limited to 20 write IOPS measured p50 97 ms / p99 584 ms and failed
- * that start. Setup only warns: laptop and VM disks vary too much for a hard limit.
+ * At about 100 ms per fsync, queued Journal writes take seconds and approach the backend's
+ * 5 s runner calls; a disk limited to 20 write IOPS measured p50 97 ms / p99 584 ms. Setup only warns: laptop and VM disks vary too much for a hard limit.
  */
 export const STORAGE_P99_TARGET_MS = 100;
 export const STORAGE_COMMITS = 30;
@@ -79,6 +78,21 @@ export function storageWarning(report: StorageReport): string {
   );
 }
 
+/** Prefix of the probe's temporary directory; local setup removes one an interrupted probe left. */
+export const STORAGE_PROBE_PREFIX = '.storage-probe-';
+/** The only files the SQLite probe creates in its directory. */
+export const STORAGE_PROBE_FILES: readonly string[] = [
+  'probe.sqlite',
+  'probe.sqlite-wal',
+  'probe.sqlite-shm',
+  'probe.sqlite-journal',
+];
+
+/** The one-line JSON result of every `check-storage` command. */
+export function storageResult(report: StorageReport | undefined) {
+  return report ? { status: 'storage_checked', ...report } : { status: 'storage_unmeasured' };
+}
+
 /**
  * Probes the data volume in a private temporary directory under `parent`, removed afterwards.
  * Never refuses: only cancellation and the deadline end the operation.
@@ -95,7 +109,7 @@ export async function checkStorage(input: {
   let directory: string | undefined;
   try {
     await mkdir(parent, { mode: 0o700, recursive: true });
-    directory = await mkdtemp(join(parent, '.storage-probe-'));
+    directory = await mkdtemp(join(parent, STORAGE_PROBE_PREFIX));
     const report = storageReport(await (input.probe ?? sqliteCommitProbe)(directory, operation));
     const warning = storageWarning(report);
     if (warning) write(warning);

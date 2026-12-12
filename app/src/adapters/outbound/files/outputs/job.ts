@@ -15,6 +15,7 @@ import type { NativePort, Roots, Location } from '../custody/index.js';
 import type { OutputLease } from './lease.js';
 import { JobPolicy } from './policy.js';
 import { guardedPort } from './native.js';
+import { watchedPort } from '../custody/stalls.js';
 import { fail, safeError } from './errors.js';
 
 class JobCustody extends Custody {
@@ -44,6 +45,8 @@ export class FileJob<T> implements OutputFileJob<T> {
   private reject!: (error: unknown) => void;
   private release!: () => void;
   private owner?: JobCustody;
+  /** Every native operation of this job, timed for stall health (`custody/stalls.ts`). */
+  private native?: NativePort;
   private confirmation?:
     { kind: 'file'; path: string; stat: BigIntStats } | { kind: 'absent'; paths: readonly string[] };
   tree!: Directories;
@@ -96,9 +99,9 @@ export class FileJob<T> implements OutputFileJob<T> {
   private async closedNamespace(): Promise<void> {
     this.policy.check();
     await this.options.lease.check();
-    await checkRoots(this.options.port, this.options.roots);
+    await checkRoots(this.native!, this.options.roots);
     for (const [path, stat] of this.owner!.directories) {
-      if (!sameDirectory(stat, await this.options.port.lstat(path, { bigint: true }))) fail('integrity');
+      if (!sameDirectory(stat, await this.native!.lstat(path, { bigint: true }))) fail('integrity');
     }
     this.policy.check();
   }
@@ -106,10 +109,10 @@ export class FileJob<T> implements OutputFileJob<T> {
     await this.closedNamespace();
     const confirmation = this.confirmation;
     if (confirmation?.kind === 'file') {
-      const current = await this.options.port.lstat(confirmation.path, { bigint: true });
+      const current = await this.native!.lstat(confirmation.path, { bigint: true });
       if (!same(confirmation.stat, current)) fail('integrity');
     } else if (confirmation?.kind === 'absent') {
-      for (const path of confirmation.paths) await requireAbsent(this.options.port, path);
+      for (const path of confirmation.paths) await requireAbsent(this.native!, path);
       await this.closedNamespace();
     }
     this.policy.check();
@@ -117,8 +120,13 @@ export class FileJob<T> implements OutputFileJob<T> {
   private async execute(work: () => Promise<T>): Promise<T> {
     let value: T | undefined;
     let failure: unknown;
+    this.native = watchedPort(this.options.port, {
+      owner: 'output_files',
+      boundMs: this.policy.windowMs,
+      progress: () => this.policy.progress(),
+    });
     this.owner = new JobCustody(
-      guardedPort(this.options.port, () => this.policy.check()),
+      guardedPort(this.native, () => this.policy.check()),
       this.policy,
     );
     this.tree = new Directories(this.owner, this.options.roots);

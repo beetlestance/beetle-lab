@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -5,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { build } from 'tsup';
 import { inject } from 'vitest';
 import type { TestProject } from 'vitest/node';
+import type { Worker } from 'node:worker_threads';
 
 const entries = { journal: 'agent/src/journal/worker.ts', metadata: 'app/src/adapters/outbound/sqlite/worker.ts' } as const;
 export type WorkerBundle = keyof typeof entries;
@@ -39,4 +41,12 @@ export async function workerBundle(name: WorkerBundle, outDir: string): Promise<
   const target = join(outDir, 'worker.js');
   await copyFile(source, target);
   return pathToFileURL(target);
+}
+
+/** First worker reply after the open and migration progress messages (decision 041). */
+export async function startupReply(worker: Worker): Promise<unknown> {
+  for (;;) {
+    const [message] = (await once(worker, 'message')) as [unknown];
+    if ((message as { kind?: unknown } | null)?.kind !== 'progress') return message;
+  }
 }

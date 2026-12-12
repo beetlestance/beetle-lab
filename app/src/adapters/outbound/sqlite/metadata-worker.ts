@@ -1,19 +1,11 @@
 import { reportWorkerFailure, notifyWorkerFailure } from './failure-diagnostic.js';
-
 import type { MetadataOptions } from './options.js';
-
 import { captureNamespaceDeletionReply } from './namespace-deletion/index.js';
-
 import type { NamespaceDeletionOperation } from './namespace-deletion/index.js';
-
 import { retentionOperation, captureRetentionReply } from './retention-wire/index.js';
-
 import type { RetentionOperation } from '../../../ports/retention.js';
-
 import { settlementOperation, captureSettlementValue } from './backend-settlement/index.js';
-
 import type { BackendSettlementOperation } from '../../../ports/output-settlement-metadata.js';
-
 import { captureHistoryReply, historyOperation } from './run-history/index.js';
 
 import type { HistoryOperation } from './run-history/index.js';
@@ -77,7 +69,11 @@ import { captureWorkerReply } from './worker-reply.js';
 
 import type { WorkerReply } from './worker-reply.js';
 
-import { StorageError } from './protocol.js';
+import { StartupTimeout, StorageError } from './protocol.js';
+
+import { StorageLatency } from './storage-latency.js';
+
+import type { StorageLatencySnapshot } from './storage-latency.js';
 
 import type { Bootstrap, ErrorCode, Operation, Value } from './protocol.js';
 
@@ -100,6 +96,7 @@ interface Pending {
   runEvents?: RunEventsQuery;
   output?: OutputOperation;
   large: boolean;
+  sentAt: number;
   replyLimit: number;
   event?: EventOperation;
   dispatch?: DispatchOperation;
@@ -118,6 +115,8 @@ export abstract class MetadataWorker {
 
   private progressTimer: NodeJS.Timeout | undefined;
 
+  private startupTimer: NodeJS.Timeout | undefined;
+
   private nextId = 0;
 
   private closing = false;
@@ -128,6 +127,13 @@ export abstract class MetadataWorker {
 
   storageStatus(): 'ready' | 'closing' | 'unavailable' {
     return this.failed ? 'unavailable' : this.closing ? 'closing' : 'ready';
+  }
+
+  private readonly latency = new StorageLatency('metadata');
+
+  /** Rolling operation latency; diagnostics only (storage-latency.ts). */
+  storageLatency(): StorageLatencySnapshot {
+    return this.latency.snapshot();
   }
 
   private closePromise: Promise<void> | undefined;
@@ -205,6 +211,7 @@ export abstract class MetadataWorker {
         reject,
         operation: operation.kind,
         large: largeOperation(operation),
+        sentAt: this.latency.now(),
         replyLimit: operationReplyLimit(operation),
         ...(localSessionOperation(operation) ? { localSession: operation } : {}),
         ...(deletionOperation(operation) ? { deletion: operation } : {}),
@@ -235,12 +242,8 @@ export abstract class MetadataWorker {
       this.fail('unavailable');
       return;
     }
-    if (reply.kind === 'ready') {
-      this.readyResolve();
-      return;
-    }
-    if (reply.kind === 'startup_error') {
-      this.fail(reply.code);
+    if (reply.kind !== 'result') {
+      this.startup(reply);
       return;
     }
     const pending = this.pending.get(reply.messageId);
@@ -315,8 +318,30 @@ export abstract class MetadataWorker {
   }
 
   private release(messageId: number): void {
+    const pending = this.pending.get(messageId);
+    if (pending) this.latency.completed(pending.operation, pending.sentAt);
     this.pending.delete(messageId);
     this.watchProgress();
+  }
+
+  private startup(reply: Exclude<WorkerReply, { kind: 'result' }>): void {
+    if (reply.kind === 'startup_error') this.fail(reply.code);
+    else if (reply.kind === 'ready') {
+      clearTimeout(this.startupTimer);
+      this.startupTimer = undefined;
+      this.readyResolve();
+    } else if (this.startupTimer) this.watchStartup();
+    // Progress belongs to startup only; after ready it is a protocol violation.
+    else this.fail('unavailable');
+  }
+
+  /**
+   * Startup fails after 5 s without progress, not after 5 s in total (decision 041). The
+   * worker reports progress after the open and after each committed migration step.
+   */
+  protected watchStartup(): void {
+    clearTimeout(this.startupTimer);
+    this.startupTimer = setTimeout(() => this.fail('unavailable', 'startup_timeout'), 5000);
   }
 
   /** Serial worker: every completion resets the bounded no-progress deadline. */
@@ -331,14 +356,18 @@ export abstract class MetadataWorker {
   protected fail(code: ErrorCode, reason = 'storage_failure'): void {
     if (this.failed) return;
     clearTimeout(this.progressTimer);
+    clearTimeout(this.startupTimer);
     this.failed = true;
     reportWorkerFailure({
       reason,
       code,
       pending: this.pending.size,
       operation: this.pending.values().next().value?.operation ?? null,
+      ...this.latency.failure(),
     });
-    this.readyReject(new StorageError(code));
+    this.readyReject(
+      new StorageError(code, [], reason === 'startup_timeout' ? { cause: new StartupTimeout() } : undefined),
+    );
     for (const pending of this.pending.values()) {
       pending.reject(new StorageError(code));
     }
