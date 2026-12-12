@@ -55,6 +55,5 @@ concludes success while disconnected; only a receipt read from a serving backend
 
 ## Evidence still owed
 
-A drain test per admission path, including uploads and outstanding originals;
-fault-injected automatic rollback (each part restored, partial-restore refusal, refusal
+Fault-injected automatic rollback (each part restored, partial-restore refusal, refusal
 after activation).
