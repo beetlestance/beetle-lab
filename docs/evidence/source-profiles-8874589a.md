@@ -11,22 +11,22 @@ The intermittent `engine-executors` failures came from scenario ends with
 then counted a request cut off at the end as an attempt with an unknown check
 (inconclusive, fixed in `8874589a`).
 
-| Build | Runs | Result |
-| --- | --- | --- |
-| `04604f95` | 48286274325 | passed |
-| `8874589a` | 48296297980, 48478702846, 48481047308 | passed |
-| `8874589a`, local arm64 | 10 executors runs | 9 passed; the tenth stopped on a 3-second harness read timeout while polling the run, not on the engine |
+| Build                   | Runs                                  | Result                                                                                                  |
+| ----------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `04604f95`              | 48286274325                           | passed                                                                                                  |
+| `8874589a`              | 48296297980, 48478702846, 48481047308 | passed                                                                                                  |
+| `8874589a`, local arm64 | 10 executors runs                     | 9 passed; the tenth stopped on a 3-second harness read timeout while polling the run, not on the engine |
 
 ## Source profiles (hosted AMD64)
 
-| Profile | Run | Result |
-| --- | --- | --- |
-| long-stream | 48301001636 | passed |
-| repeated-memory | 48299040559 | passed |
-| repeated-memory | 48296304455 | missed: warm-up p95 314 ms over 250 ms, agent RSS +2.3 MB over zero |
-| telemetry | 48296317888 | passed |
-| telemetry, harness `1b819566` | 48287986837 | failed on the numeric-final version 4 assertion (`bounded-load/numeric.ts`); `eb802e24` fixed it |
-| native filesystem stall, harness `56892373` | 48491951390 | passed |
+| Profile                                     | Run         | Result                                                                                           |
+| ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------ |
+| long-stream                                 | 48301001636 | passed                                                                                           |
+| repeated-memory                             | 48299040559 | passed                                                                                           |
+| repeated-memory                             | 48296304455 | missed: warm-up p95 314 ms over 250 ms, agent RSS +2.3 MB over zero                              |
+| telemetry                                   | 48296317888 | passed                                                                                           |
+| telemetry, harness `1b819566`               | 48287986837 | failed on the numeric-final version 4 assertion (`bounded-load/numeric.ts`); `eb802e24` fixed it |
+| native filesystem stall, harness `56892373` | 48491951390 | passed                                                                                           |
 
 The harnesses needed fixes for decision 036 (pool from the measured share) and
 numeric-final version 5. Repeated-memory's target is marginal on hosted runners.

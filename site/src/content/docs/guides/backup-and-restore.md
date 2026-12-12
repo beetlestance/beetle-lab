@@ -129,14 +129,14 @@ results, inputs and artefacts are readable; starting runs and every change are
 refused. Live capacity and effective settings are shown as unavailable rather
 than rebuilt from old observations.
 
-| Setting | Default | Purpose |
-| --- | --- | --- |
-| `BEETLE_HISTORY_NAME` | | Restored directory under `maintenance/` |
-| `BEETLE_HISTORY_PORT` | `4568` | Published loopback port |
-| `BEETLE_HISTORY_INSTANCE` | `lab` | Name of another viewer project |
-| `BEETLE_HISTORY_USER` | `1000:1000` | Runtime user |
-| `BEETLE_HISTORY_LIVE_ORIGIN` | | Optional **Back to live** link on restored Results. Use the live installation's canonical loopback or HTTPS origin. |
-| `BEETLE_HISTORY_MAXIMUM_BYTES`, `_MAXIMUM_ENTRIES`, `_TIMEOUT_MS` | `1073741824`, `10000`, `600000` | Startup limits |
+| Setting                                                           | Default                         | Purpose                                                                                                             |
+| ----------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `BEETLE_HISTORY_NAME`                                             |                                 | Restored directory under `maintenance/`                                                                             |
+| `BEETLE_HISTORY_PORT`                                             | `4568`                          | Published loopback port                                                                                             |
+| `BEETLE_HISTORY_INSTANCE`                                         | `lab`                           | Name of another viewer project                                                                                      |
+| `BEETLE_HISTORY_USER`                                             | `1000:1000`                     | Runtime user                                                                                                        |
+| `BEETLE_HISTORY_LIVE_ORIGIN`                                      |                                 | Optional **Back to live** link on restored Results. Use the live installation's canonical loopback or HTTPS origin. |
+| `BEETLE_HISTORY_MAXIMUM_BYTES`, `_MAXIMUM_ENTRIES`, `_TIMEOUT_MS` | `1073741824`, `10000`, `600000` | Startup limits                                                                                                      |
 
 Stop it with the same environment and
 `docker compose -f compose.history.yml down`. Do not move a restored directory;

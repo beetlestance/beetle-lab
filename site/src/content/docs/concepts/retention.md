@@ -13,16 +13,16 @@ nothing is deleted until you review the list and apply it.
 
 A retention policy is either `manual` or `enabled`.
 
-| Mode | Effect |
-| --- | --- |
-| `manual` | Selects nothing. This is the default. |
+| Mode      | Effect                                         |
+| --------- | ---------------------------------------------- |
+| `manual`  | Selects nothing. This is the default.          |
 | `enabled` | Selects runs by one or more of the rules below |
 
-| Rule | Field | Selects |
-| --- | --- | --- |
-| Age | `ageDays`, 1 to 365,000 | Runs requested more than this many days ago |
-| Count | `completedRunCount` | Completed runs beyond this many of the newest |
-| Storage | `storageBytes` | Completed runs beyond the newest ones that fit in this many bytes |
+| Rule    | Field                   | Selects                                                           |
+| ------- | ----------------------- | ----------------------------------------------------------------- |
+| Age     | `ageDays`, 1 to 365,000 | Runs requested more than this many days ago                       |
+| Count   | `completedRunCount`     | Completed runs beyond this many of the newest                     |
+| Storage | `storageBytes`          | Completed runs beyond the newest ones that fit in this many bytes |
 
 An enabled policy needs at least one rule. When it has several, a run that any
 rule selects is a candidate. Retention works per workspace, newest run first.
@@ -57,12 +57,12 @@ one at a time and links to each. Applying always happens in a workspace.
 
 ## What is never selected
 
-| Left out | Why |
-| --- | --- |
-| Active runs | Only completed runs (`finished`, `cancelled` or `errored`) can be deleted |
-| Pinned runs | You asked to keep them; see [Pinning runs](#pinning-runs) |
-| Runs already being cleaned up | Their deletion is already under way |
-| Runs whose size cannot be confirmed | Shown as unknown rather than guessed |
+| Left out                            | Why                                                                       |
+| ----------------------------------- | ------------------------------------------------------------------------- |
+| Active runs                         | Only completed runs (`finished`, `cancelled` or `errored`) can be deleted |
+| Pinned runs                         | You asked to keep them; see [Pinning runs](#pinning-runs)                 |
+| Runs already being cleaned up       | Their deletion is already under way                                       |
+| Runs whose size cannot be confirmed | Shown as unknown rather than guessed                                      |
 
 Completed runs that are left out still count towards the count and storage rules.
 They are kept, but they use part of the allowance. The preview lists them under
@@ -107,14 +107,14 @@ Deleting a run removes its result, its note and the rest of its artefacts from
 disk, then returns their space to the installation. The work happens in steps,
 and the status shows which one each run has reached:
 
-| Phase | Meaning |
-| --- | --- |
-| `admitted` | Accepted for deletion; nothing removed yet |
-| `backend_files` | The backend is removing its copy of the files |
+| Phase           | Meaning                                                      |
+| --------------- | ------------------------------------------------------------ |
+| `admitted`      | Accepted for deletion; nothing removed yet                   |
+| `backend_files` | The backend is removing its copy of the files                |
 | `agent_cleanup` | The agent is removing its own copy and confirming it is gone |
-| `settling` | Both sides have confirmed; the space is being returned |
-| `settled` | Done; the space is available again |
-| `blocked` | Cleanup could not continue; the status gives a reason |
+| `settling`      | Both sides have confirmed; the space is being returned       |
+| `settled`       | Done; the space is available again                           |
+| `blocked`       | Cleanup could not continue; the status gives a reason        |
 
 Space returns only after **both** the backend and the agent have confirmed that
 the files are gone. A failed or interrupted deletion therefore never frees space

@@ -39,16 +39,16 @@ see [Command-line tools](/reference/cli/).
 
 ## Export states
 
-| Status | Meaning |
-| --- | --- |
-| Queued | Waiting for capacity, like a run |
-| Sent | Offered to the agent |
-| Generating | The agent is writing the script |
-| Checking | The script is being verified and published |
-| Ready | The script can be downloaded |
-| Failed | No script was made; the result gives the reason |
-| Cancelled | Stopped at your request |
-| Unknown | Beetle Lab cannot tell whether the export finished |
+| Status     | Meaning                                            |
+| ---------- | -------------------------------------------------- |
+| Queued     | Waiting for capacity, like a run                   |
+| Sent       | Offered to the agent                               |
+| Generating | The agent is writing the script                    |
+| Checking   | The script is being verified and published         |
+| Ready      | The script can be downloaded                       |
+| Failed     | No script was made; the result gives the reason    |
+| Cancelled  | Stopped at your request                            |
+| Unknown    | Beetle Lab cannot tell whether the export finished |
 
 **Unknown** means the agent stopped answering at a point where the outcome could
 not be confirmed. The export stays unknown, and keeps its reserved output space,
@@ -67,13 +67,13 @@ exported.
 
 ## Other reasons an export fails
 
-| Reason | What to do |
-| --- | --- |
-| The configuration could not be turned into a script | Fix the suite and save a new revision |
-| No capacity was free for the reserved budget | Try again when runs have finished |
-| Writing the script took too long | Raise the workspace's run time limit, or export through the API with a longer one |
-| The script was larger than the output budget | Export through the API with a larger maximum script size and output budget |
-| The script did not build | Check the suite against the [limits](/reference/limits/), save a new revision and export again |
+| Reason                                              | What to do                                                                                     |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| The configuration could not be turned into a script | Fix the suite and save a new revision                                                          |
+| No capacity was free for the reserved budget        | Try again when runs have finished                                                              |
+| Writing the script took too long                    | Raise the workspace's run time limit, or export through the API with a longer one              |
+| The script was larger than the output budget        | Export through the API with a larger maximum script size and output budget                     |
+| The script did not build                            | Check the suite against the [limits](/reference/limits/), save a new revision and export again |
 
 The output budget must cover the maximum script size plus 73,728 bytes for the
 export's own result. If the workspace output budget is too small for a 1 MiB

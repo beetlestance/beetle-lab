@@ -20,20 +20,20 @@ not hosted evidence and not a release.
 
 ## Results
 
-| Step | Result |
-| --- | --- |
-| `up` on the new build before the move | setup refused `move_required` with the guide's hint |
-| `setup move-data --operation-id <id>` | `"status":"moved"`, 59 entries, 1,792,556 bytes |
-| Same command, same ID | `moved` again, nothing changed |
-| Same command, another ID | `conflict` |
-| `setup upgrade` | `awaiting_activation`; agent and both engine digests moved; steps configuration, journal, metadata |
-| `up`, then read the old run | same installation ID; run finished and passed; all 8 artifact kinds `ready` |
-| `setup upgrade activate`, `up` | `activated`; old run still readable |
-| New run on the moved installation | finished, passed |
-| `data/backend/move.json` | written by setup with the move's operation ID and settlement time |
+| Step                                   | Result                                                                                                                |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `up` on the new build before the move  | setup refused `move_required` with the guide's hint                                                                   |
+| `setup move-data --operation-id <id>`  | `"status":"moved"`, 59 entries, 1,792,556 bytes                                                                       |
+| Same command, same ID                  | `moved` again, nothing changed                                                                                        |
+| Same command, another ID               | `conflict`                                                                                                            |
+| `setup upgrade`                        | `awaiting_activation`; agent and both engine digests moved; steps configuration, journal, metadata                    |
+| `up`, then read the old run            | same installation ID; run finished and passed; all 8 artifact kinds `ready`                                           |
+| `setup upgrade activate`, `up`         | `activated`; old run still readable                                                                                   |
+| New run on the moved installation      | finished, passed                                                                                                      |
+| `data/backend/move.json`               | written by setup with the move's operation ID and settlement time                                                     |
 | Delete the workspace holding both runs | accepted; all 16 output files (8 copied by the move, 8 written after it) removed within 45 s; no `deletion_set_aside` |
-| Host folder | all 35 files byte-identical before and after |
-| Service logs | no error-level events |
+| Host folder                            | all 35 files byte-identical before and after                                                                          |
+| Service logs                           | no error-level events                                                                                                 |
 
 ## Observation
 

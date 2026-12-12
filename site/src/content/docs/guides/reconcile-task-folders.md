@@ -62,11 +62,11 @@ docker compose run --rm --no-deps --name beetle-lab-agent agent reconcile --appl
 For each listed run, one at a time, the command retires the run's producer again,
 proves its container is absent, reads the folder and records its numbers:
 
-| Outcome | Meaning |
-| --- | --- |
-| `reconciled` | New numbers were recorded. |
-| `current` | The folder already matches what cleanup checks against. |
-| `refused` | Nothing was recorded; `reason` says why. |
+| Outcome      | Meaning                                                 |
+| ------------ | ------------------------------------------------------- |
+| `reconciled` | New numbers were recorded.                              |
+| `current`    | The folder already matches what cleanup checks against. |
+| `refused`    | Nothing was recorded; `reason` says why.                |
 
 A run is refused, and its folder left in place, when a container with its name
 exists again, when the folder's owner, group or permissions changed, when it
@@ -84,11 +84,11 @@ it.
 
 ## Exit codes
 
-| Code | Meaning |
-| --- | --- |
-| `0` | Every listed run was `current` or `reconciled`, or nothing was listed. |
-| `1` | At least one run was refused, the command was stopped, or it could not start. |
-| `2` | Unknown arguments; only `reconcile` and `reconcile --apply` are accepted. |
+| Code | Meaning                                                                       |
+| ---- | ----------------------------------------------------------------------------- |
+| `0`  | Every listed run was `current` or `reconciled`, or nothing was listed.        |
+| `1`  | At least one run was refused, the command was stopped, or it could not start. |
+| `2`  | Unknown arguments; only `reconcile` and `reconcile --apply` are accepted.     |
 
 Pressing Ctrl-C (or sending SIGTERM) cancels the run being reconciled, starts no
 further run and closes cleanly; the summary then shows `"stopped":true`. A stop

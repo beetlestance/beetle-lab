@@ -6,14 +6,14 @@ polling and bounds are in [Web UI](web-ui.md).
 
 ## Layout
 
-| Rule | Detail |
-| --- | --- |
-| Widths | Desktop 1440, tablet 834, phone 390 and ultrawide 2560 are the reference sizes |
-| No sideways scroll | A page never scrolls horizontally at any reference size |
-| Preformatted text | The report, schema and artifact viewers scroll inside their own keyboard-focusable region; long lines never widen the page |
-| Dialogs | Centred on desktop; at 760 px and below they become bottom sheets that respect the safe area |
-| Phone result | Report, What happened, Artifacts and Diagnostics become disclosures ([result frame](result-frame.md)) |
-| Field rows | Four-column editor rows are top-aligned so a field's hint never lifts its input above its neighbours' |
+| Rule               | Detail                                                                                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Widths             | Desktop 1440, tablet 834, phone 390 and ultrawide 2560 are the reference sizes                                             |
+| No sideways scroll | A page never scrolls horizontally at any reference size                                                                    |
+| Preformatted text  | The report, schema and artifact viewers scroll inside their own keyboard-focusable region; long lines never widen the page |
+| Dialogs            | Centred on desktop; at 760 px and below they become bottom sheets that respect the safe area                               |
+| Phone result       | Report, What happened, Artifacts and Diagnostics become disclosures ([result frame](result-frame.md))                      |
+| Field rows         | Four-column editor rows are top-aligned so a field's hint never lifts its input above its neighbours'                      |
 
 ## Keyboard and motion
 
@@ -26,13 +26,13 @@ polling and bounds are in [Web UI](web-ui.md).
 
 ## Screen states
 
-| Surface | States |
-| --- | --- |
-| Run pin (`PinControl`) | Pin; Pending (disabled, spinner, no badge until the receipt: retention depends on it, so nothing is optimistic); Pinned (badge on the result header and the Runs row); Unpin pending (badge stays until the receipt). The 257th pin shows "256 runs are pinned in this workspace. Unpin one to pin this run." with a link to the Pinned filter. Conflict or unavailable shows Retry and re-reads. Hidden while the run is unfinished; disabled with `cleanup_in_progress` once removal is admitted; read-only "Pinned at backup" in restored history |
-| Delete run | A pinned run's dialog offers Unpin first |
-| Suite folder view | Filter chips show All plus each group with a nonzero count; a folder row says "Has N subfolders"; search matches suite names only; rows load 8, then 12 more at a time, up to 100 ([suite listing](suite-listing.md)) |
-| New suite engine picker | Only k6 can be chosen (the API accepts `engineId` k6); other engines are listed but muted and cannot be chosen |
-| Live p95 chart | Empty until samples arrive: the live read has no backfill |
+| Surface                 | States                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Run pin (`PinControl`)  | Pin; Pending (disabled, spinner, no badge until the receipt: retention depends on it, so nothing is optimistic); Pinned (badge on the result header and the Runs row); Unpin pending (badge stays until the receipt). The 257th pin shows "256 runs are pinned in this workspace. Unpin one to pin this run." with a link to the Pinned filter. Conflict or unavailable shows Retry and re-reads. Hidden while the run is unfinished; disabled with `cleanup_in_progress` once removal is admitted; read-only "Pinned at backup" in restored history |
+| Delete run              | A pinned run's dialog offers Unpin first                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Suite folder view       | Filter chips show All plus each group with a nonzero count; a folder row says "Has N subfolders"; search matches suite names only; rows load 8, then 12 more at a time, up to 100 ([suite listing](suite-listing.md))                                                                                                                                                                                                                                                                                                                                |
+| New suite engine picker | Only k6 can be chosen (the API accepts `engineId` k6); other engines are listed but muted and cannot be chosen                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Live p95 chart          | Empty until samples arrive: the live read has no backfill                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 ## Visual acceptance
 
@@ -49,11 +49,11 @@ accepted when its capture matches the Penpot board and the baseline has been rev
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `web/src/components/primitives.css` | `a33f5d734e5e` |
-| `web/src/app/shell/AppShell.tsx` | `9dd709ce5a08` |
+| Code                                          | Reviewed       |
+| --------------------------------------------- | -------------- |
+| `web/src/components/primitives.css`           | `a33f5d734e5e` |
+| `web/src/app/shell/AppShell.tsx`              | `9dd709ce5a08` |
 | `web/src/features/runs/result/PinControl.tsx` | `ed6f156380e4` |
-| `web/src/features/suites/FolderView.tsx` | `1ef7daff2f66` |
-| `web/src/features/suites/NewSuite.tsx` | `61e688c673cc` |
-| `web/src/features/suite-editor/editor.css` | `bad5e3b7005f` |
+| `web/src/features/suites/FolderView.tsx`      | `1ef7daff2f66` |
+| `web/src/features/suites/NewSuite.tsx`        | `61e688c673cc` |
+| `web/src/features/suite-editor/editor.css`    | `bad5e3b7005f` |

@@ -43,16 +43,16 @@ naming each kind of blocker:
 upgrade_blocked engine_containers,runs
 ```
 
-| Blocker | What to do |
-| --- | --- |
-| `runs`, `executions`, `dispatch_outbox` | A run has not ended. Start the services, wait for it or cancel it |
-| `exports` | An export has not ended. Wait for it or cancel it |
-| `output_deletions`, `output_sources`, `output_slots` | Run output is still being collected or deleted. Start the services and let it settle |
-| `attempt_ownership`, names starting `journal_` | The agent still holds work. Start the services and let it settle. An attempt the agent closed without starting does not block |
-| `engine_containers`, `agent_container` | A container is still running. Stop the services and wait for engine containers to exit |
-| `docker_daemon` | This is not the Docker daemon the installation was set up on |
-| `release_not_supported` | The installation's release is below this release's floor, or newer than this release (downgrading is not supported). The next line names both. Upgrade first with a release whose floor it meets, then with this one; `status` shows `releases.floor` |
-| `metadata_schema`, `journal_schema`, `recovery_control_schema` | A database is older than the floor's or newer than this release's. Do not edit it; restore it from a backup of the release the installation records |
+| Blocker                                                        | What to do                                                                                                                                                                                                                                            |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runs`, `executions`, `dispatch_outbox`                        | A run has not ended. Start the services, wait for it or cancel it                                                                                                                                                                                     |
+| `exports`                                                      | An export has not ended. Wait for it or cancel it                                                                                                                                                                                                     |
+| `output_deletions`, `output_sources`, `output_slots`           | Run output is still being collected or deleted. Start the services and let it settle                                                                                                                                                                  |
+| `attempt_ownership`, names starting `journal_`                 | The agent still holds work. Start the services and let it settle. An attempt the agent closed without starting does not block                                                                                                                         |
+| `engine_containers`, `agent_container`                         | A container is still running. Stop the services and wait for engine containers to exit                                                                                                                                                                |
+| `docker_daemon`                                                | This is not the Docker daemon the installation was set up on                                                                                                                                                                                          |
+| `release_not_supported`                                        | The installation's release is below this release's floor, or newer than this release (downgrading is not supported). The next line names both. Upgrade first with a release whose floor it meets, then with this one; `status` shows `releases.floor` |
+| `metadata_schema`, `journal_schema`, `recovery_control_schema` | A database is older than the floor's or newer than this release's. Do not edit it; restore it from a backup of the release the installation records                                                                                                   |
 
 A refusal with `conflict` means a service still holds the installation: stop it and run the command again. `recovery_required` means
 something other than the images differs, or Docker lost the [image names](/reference/troubleshooting/#image-names) it was set up with; the upgrade will not guess.
@@ -110,13 +110,13 @@ Prepare again when awaiting activation changes nothing; with images unmoved it r
 Start the services with `docker compose up -d`. The app serves the new version
 behind the fence: you can look at everything, but it accepts no new work.
 
-| While fenced | Allowed |
-| --- | --- |
-| Reading suites, runs, results, inputs, exports and settings | Yes |
-| Signing in, cancelling runs and exports, comparing runs, retention and deletion previews | Yes |
-| Starting runs or exports, saving suites, uploads, settings, pins, notes, deleting | Refused |
-| Changing capacity with the host command | Refused with `upgrade_blocked` |
-| Changing the address with `setup origin` | Refused with `origin_blocked upgrade` |
+| While fenced                                                                             | Allowed                               |
+| ---------------------------------------------------------------------------------------- | ------------------------------------- |
+| Reading suites, runs, results, inputs, exports and settings                              | Yes                                   |
+| Signing in, cancelling runs and exports, comparing runs, retention and deletion previews | Yes                                   |
+| Starting runs or exports, saving suites, uploads, settings, pins, notes, deleting        | Refused                               |
+| Changing capacity with the host command                                                  | Refused with `upgrade_blocked`        |
+| Changing the address with `setup origin`                                                 | Refused with `origin_blocked upgrade` |
 
 A refused action shows as `503 upgrade_pending`; nothing was changed. The app shows a
 **Beetle is paused for an upgrade** banner, and **Settings › Installation › Upgrade** shows
@@ -155,6 +155,7 @@ a source install's old tags still name them unless you rebuilt the same version.
 ## Interrupted or refused
 
 Run the same command again. Every step is recorded and safe to repeat:
+
 - Interrupted before the fence: nothing changed. After it, or in rollback: it continues.
 - `upgrade_blocked images_moved`: images rebuilt mid-upgrade. Roll back, prepare again.
 - `recovery_required`: status names `failedStep` and `cause`. Fix the cause (stop a leftover

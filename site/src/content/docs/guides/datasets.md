@@ -16,12 +16,12 @@ files a dataset reads, follow [Suites and inputs](/guides/suites-and-inputs/).
 Every dataset has an `id`, a `selection` and a `kind`. The kind decides where the
 rows come from.
 
-| `kind` | Extra fields | Rows come from |
-| --- | --- | --- |
-| `inline` | `rows` | An array of objects written in the configuration |
-| `json` | `input` | A published input holding a JSON array of objects |
-| `csv` | `input` | A published input holding CSV with a header row |
-| `range` | `column`, `start`, `end`, `step` | Integers from `start` to `end`, one column |
+| `kind`   | Extra fields                     | Rows come from                                    |
+| -------- | -------------------------------- | ------------------------------------------------- |
+| `inline` | `rows`                           | An array of objects written in the configuration  |
+| `json`   | `input`                          | A published input holding a JSON array of objects |
+| `csv`    | `input`                          | A published input holding CSV with a header row   |
+| `range`  | `column`, `start`, `end`, `step` | Integers from `start` to `end`, one column        |
 
 ```json
 "datasets": [
@@ -66,10 +66,10 @@ At the start of every iteration the engine picks **one row from every dataset**.
 All requests and placeholders in that iteration use the same rows, so a user's
 name and token from one row stay together.
 
-| `selection` | Row chosen |
-| --- | --- |
-| `random` | A uniformly random row, picked again every iteration |
-| `byVu` | Row `(VU number - 1) mod row count`; a VU keeps the same row for the whole run |
+| `selection` | Row chosen                                                                     |
+| ----------- | ------------------------------------------------------------------------------ |
+| `random`    | A uniformly random row, picked again every iteration                           |
+| `byVu`      | Row `(VU number - 1) mod row count`; a VU keeps the same row for the whole run |
 
 With `byVu`, VU 1 gets the first row, VU 2 the second, and VUs wrap round to the
 start when there are more VUs than rows. VU numbers are counted across the whole
@@ -79,10 +79,10 @@ run, not per scenario. There is no sequential or unique-per-iteration mode.
 
 Any string that contains `{{` or `}}` is a template. A placeholder is one of:
 
-| Placeholder | Value |
-| --- | --- |
-| `{{data.DATASET.COLUMN}}` | That column of the current row of dataset `DATASET` |
-| `{{secret.NAME}}` | The value of the secret declared with that `name` in `secrets` |
+| Placeholder               | Value                                                          |
+| ------------------------- | -------------------------------------------------------------- |
+| `{{data.DATASET.COLUMN}}` | That column of the current row of dataset `DATASET`            |
+| `{{secret.NAME}}`         | The value of the secret declared with that `name` in `secrets` |
 
 Nothing else is allowed inside the braces: no spaces, filters, defaults or
 expressions. Every dataset, column and secret you name must exist in the suite,
@@ -90,14 +90,14 @@ or the run fails validation.
 
 ### Where templates work
 
-| Place | After filling in |
-| --- | --- |
-| `path` | Must still start with `/`, with no spaces, `?`, `#`, `\`, `.` or `..` segments |
-| `query` values | Each character is percent-encoded |
-| `headers` values | Must not contain control characters such as line breaks |
-| JSON body strings | Inserted as a JSON string |
-| Text body from an input | Inserted as is |
-| Readiness `path` | Secrets only; dataset placeholders are refused |
+| Place                   | After filling in                                                               |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| `path`                  | Must still start with `/`, with no spaces, `?`, `#`, `\`, `.` or `..` segments |
+| `query` values          | Each character is percent-encoded                                              |
+| `headers` values        | Must not contain control characters such as line breaks                        |
+| JSON body strings       | Inserted as a JSON string                                                      |
+| Text body from an input | Inserted as is                                                                 |
+| Readiness `path`        | Secrets only; dataset placeholders are refused                                 |
 
 Query and header **names** cannot be templates. Header names must be unique
 ignoring case.
@@ -127,17 +127,17 @@ ignoring case.
 
 ## Limits
 
-| Limit | Value |
-| --- | --- |
-| Datasets per suite | 64 |
-| Rows per dataset | 10,000 |
-| Columns per dataset | 64 |
-| Cells across all datasets | 250,000 |
-| Characters per cell | 4,096 |
-| Template source | 4,096 characters |
-| Placeholders and text pieces per template | 128 |
-| Filled-in template | 65,536 characters |
-| One input | 8 MiB |
-| All content loaded by one run | 32 MiB; an input used twice counts twice |
+| Limit                                     | Value                                    |
+| ----------------------------------------- | ---------------------------------------- |
+| Datasets per suite                        | 64                                       |
+| Rows per dataset                          | 10,000                                   |
+| Columns per dataset                       | 64                                       |
+| Cells across all datasets                 | 250,000                                  |
+| Characters per cell                       | 4,096                                    |
+| Template source                           | 4,096 characters                         |
+| Placeholders and text pieces per template | 128                                      |
+| Filled-in template                        | 65,536 characters                        |
+| One input                                 | 8 MiB                                    |
+| All content loaded by one run             | 32 MiB; an input used twice counts twice |
 
 The full list is on the [Limits](/reference/limits/) page.

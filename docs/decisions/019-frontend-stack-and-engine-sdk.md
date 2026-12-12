@@ -34,12 +34,12 @@ Engine authors may use any language; the application never carries their runtime
 
 ## Alternatives
 
-| Option | Outcome |
-| --- | --- |
-| Vue + Vite | Viable; different conventions with no architectural advantage |
-| Svelte | Viable; familiarity and data, table and editor integrations unproven |
-| Existing vanilla modules | Rejected: routing, caching and composition would be rebuilt by hand |
-| Publish an npm SDK with the first engine | Rejected: one consumer cannot show which helpers generalise |
+| Option                                   | Outcome                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------- |
+| Vue + Vite                               | Viable; different conventions with no architectural advantage        |
+| Svelte                                   | Viable; familiarity and data, table and editor integrations unproven |
+| Existing vanilla modules                 | Rejected: routing, caching and composition would be rebuilt by hand  |
+| Publish an npm SDK with the first engine | Rejected: one consumer cannot show which helpers generalise          |
 
 ## Consequences
 

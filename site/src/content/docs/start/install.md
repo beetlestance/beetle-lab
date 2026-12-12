@@ -13,13 +13,13 @@ on amd64 or arm64. No host Node.js is needed to run it.
 The CPU and memory figures are what Docker itself can use: on Docker Desktop, set
 them under **Settings → Resources**.
 
-| | Minimum | Recommended |
-| --- | --- | --- |
-| CPU | 3 CPUs | 4 or more |
-| Memory | 1 GiB | 2 GiB or more |
-| Disk | About 1.6 GB for the images, plus room for results | Several GB more if you build from source |
-| Storage speed | Local SSD-class storage for the data volume: durable writes (fsync) at p99 of 100 ms or less | A local SSD or NVMe disk |
-| Platform | Linux containers on amd64 or arm64: Docker Engine with Compose, or Docker Desktop | |
+|               | Minimum                                                                                      | Recommended                              |
+| ------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| CPU           | 3 CPUs                                                                                       | 4 or more                                |
+| Memory        | 1 GiB                                                                                        | 2 GiB or more                            |
+| Disk          | About 1.6 GB for the images, plus room for results                                           | Several GB more if you build from source |
+| Storage speed | Local SSD-class storage for the data volume: durable writes (fsync) at p99 of 100 ms or less | A local SSD or NVMe disk                 |
+| Platform      | Linux containers on amd64 or arm64: Docker Engine with Compose, or Docker Desktop            |                                          |
 
 The backend, agent and frontend keep 2.1 CPUs and 576 MiB for themselves, plus a
 headroom of 0.25 CPU and 128 MiB. Runs share everything else, so with 1 GiB they get
@@ -143,12 +143,12 @@ Docker socket, for example `$HOME/.docker/run/docker.sock` on Docker Desktop.
 
 ## What gets installed
 
-| Container | Role | Reachable from |
-| --- | --- | --- |
-| Frontend | Serves the UI and forwards API calls | Your browser, on loopback unless you turn on network access |
-| Backend | API, metadata, results and reports | The frontend only |
-| Agent | Admits runs and controls engine containers | The backend only |
-| k6 engine | One disposable container per run | Your test targets only |
+| Container | Role                                       | Reachable from                                              |
+| --------- | ------------------------------------------ | ----------------------------------------------------------- |
+| Frontend  | Serves the UI and forwards API calls       | Your browser, on loopback unless you turn on network access |
+| Backend   | API, metadata, results and reports         | The frontend only                                           |
+| Agent     | Admits runs and controls engine containers | The backend only                                            |
+| k6 engine | One disposable container per run           | Your test targets only                                      |
 
 A fresh install sizes the execution pool from what Docker has, less the control
 containers' 2.1 CPUs and 576 MiB, and starts with manual retention. Give Docker

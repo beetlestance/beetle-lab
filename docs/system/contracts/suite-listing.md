@@ -19,12 +19,12 @@ every run. Shapes are `SuiteListQuery`, `SuitePage`, `SuiteListSummary`,
   duration, or null until recorded. Missing values never become request age or zero.
 - Each suite is in exactly one group:
 
-| Group | Latest retained run |
-| --- | --- |
-| `in_progress` | `state` queued, dispatching, active or finalizing |
-| `passed`, `failed`, `inconclusive` | `finished` with that outcome |
-| `stopped` | `cancelled` or `errored` |
-| `no_runs` | none, including a suite with no revision |
+| Group                              | Latest retained run                               |
+| ---------------------------------- | ------------------------------------------------- |
+| `in_progress`                      | `state` queued, dispatching, active or finalizing |
+| `passed`, `failed`, `inconclusive` | `finished` with that outcome                      |
+| `stopped`                          | `cancelled` or `errored`                          |
+| `no_runs`                          | none, including a suite with no revision          |
 
 - Storage keeps the latest run on the suite row (`latest_run_id`,
   `latest_requested_at`, `latest_group`). SQL triggers update it in the same
@@ -54,14 +54,14 @@ index seek per run group.
 
 ## Suite list (`listSuites`)
 
-| Field | Rule |
-| --- | --- |
-| `limit` | 1 to 100, required |
+| Field      | Rule                                                                              |
+| ---------- | --------------------------------------------------------------------------------- |
+| `limit`    | 1 to 100, required                                                                |
 | `folderId` | Exact folder only; an unknown folder is `not_found`. Descendants are not included |
-| `group` | One display group |
-| `engineId` | The current revision's engine; a suite without a revision never matches |
-| `order` | `recent_run` (default) or `name` |
-| `name` | Suite-name search; same folding and limits as run-history `name` |
+| `group`    | One display group                                                                 |
+| `engineId` | The current revision's engine; a suite without a revision never matches           |
+| `order`    | `recent_run` (default) or `name`                                                  |
+| `name`     | Suite-name search; same folding and limits as run-history `name`                  |
 
 - `SuitePage.summaries` has one `SuiteListSummary` per item, in item order:
   `engineId` (`null` without a revision), `group` and the inline `latestRun`.
@@ -133,12 +133,12 @@ statements and assert index use with no full scan.
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `app/src/adapters/outbound/sqlite/migration034.ts` | `2384729bf080` |
-| `app/src/adapters/outbound/sqlite/suite-list/index.ts` | `ff7fc6508555` |
-| `app/src/adapters/outbound/sqlite/suite-list/statements.ts` | `2e64b536de82` |
-| `app/src/adapters/outbound/sqlite/suite-list/folders.ts` | `96429cc9bf54` |
+| Code                                                          | Reviewed       |
+| ------------------------------------------------------------- | -------------- |
+| `app/src/adapters/outbound/sqlite/migration034.ts`            | `2384729bf080` |
+| `app/src/adapters/outbound/sqlite/suite-list/index.ts`        | `ff7fc6508555` |
+| `app/src/adapters/outbound/sqlite/suite-list/statements.ts`   | `2e64b536de82` |
+| `app/src/adapters/outbound/sqlite/suite-list/folders.ts`      | `96429cc9bf54` |
 | `app/src/adapters/outbound/sqlite/suite-list/presentation.ts` | `e212702cc2b7` |
-| `app/src/adapters/outbound/sqlite/suite-list/latest-run.ts` | `9f7c47d3e604` |
-| `contracts/src/api/suite-list.ts` | `d5e892bde351` |
+| `app/src/adapters/outbound/sqlite/suite-list/latest-run.ts`   | `9f7c47d3e604` |
+| `contracts/src/api/suite-list.ts`                             | `d5e892bde351` |

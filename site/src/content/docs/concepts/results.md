@@ -17,13 +17,13 @@ never as zero.
 
 ## Artefacts
 
-| Artefact | Contents |
-| --- | --- |
-| Result | Outcome, rule results and the summary k6 produced |
-| Numeric metrics | Per-request and per-assertion series used for history and charts |
-| Warnings | Counts of k6 warnings such as insufficient VUs or high metric cardinality |
-| Diagnostics | Bounded, redacted codes describing problems during the run |
-| Target readings | Optional runtime figures sampled from your service |
+| Artefact        | Contents                                                                  |
+| --------------- | ------------------------------------------------------------------------- |
+| Result          | Outcome, rule results and the summary k6 produced                         |
+| Numeric metrics | Per-request and per-assertion series used for history and charts          |
+| Warnings        | Counts of k6 warnings such as insufficient VUs or high metric cardinality |
+| Diagnostics     | Bounded, redacted codes describing problems during the run                |
+| Target readings | Optional runtime figures sampled from your service                        |
 
 The **Artifacts** tab lists each artefact with its size and SHA-256. Downloads are
 checked against both before the browser receives the end of the file.

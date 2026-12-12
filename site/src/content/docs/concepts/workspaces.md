@@ -42,12 +42,12 @@ all of them.
 A **workspace** is where the work happens. Everything below belongs to exactly
 one workspace:
 
-| What | Notes |
-| --- | --- |
-| Suites | With all their revisions |
-| Inputs | Datasets and request bodies; see [Suites and inputs](/guides/suites-and-inputs/) |
-| Runs | With their results and files |
-| Settings overrides | Run defaults and retention for this workspace |
+| What               | Notes                                                                            |
+| ------------------ | -------------------------------------------------------------------------------- |
+| Suites             | With all their revisions                                                         |
+| Inputs             | Datasets and request bodies; see [Suites and inputs](/guides/suites-and-inputs/) |
+| Runs               | With their results and files                                                     |
+| Settings overrides | Run defaults and retention for this workspace                                    |
 
 A run keeps the workspace of the suite it ran. Moving a suite to another folder
 never changes its existing runs. Runs can only be compared with other runs in the
@@ -85,15 +85,15 @@ The installation holds a complete set of settings. The organisation and the
 workspace store only the values you override; anything you leave unset is
 inherited from the level above.
 
-| Setting | Installation | Organisation | Workspace |
-| --- | --- | --- | --- |
-| Execution pool and output space | Set | No | No |
-| CPU and memory capacity | The pool | Override (lower only) | No |
-| Per-run ceilings: processes, time limit, output | Set | No | No |
-| Supported engine profiles | Set | No | No |
-| Default engine profile | Set | Override | Override |
-| Default run limits: processes, time limit, output | Set | Override | Override |
-| Retention policy | Set | Override | Override |
+| Setting                                           | Installation | Organisation          | Workspace |
+| ------------------------------------------------- | ------------ | --------------------- | --------- |
+| Execution pool and output space                   | Set          | No                    | No        |
+| CPU and memory capacity                           | The pool     | Override (lower only) | No        |
+| Per-run ceilings: processes, time limit, output   | Set          | No                    | No        |
+| Supported engine profiles                         | Set          | No                    | No        |
+| Default engine profile                            | Set          | Override              | Override  |
+| Default run limits: processes, time limit, output | Set          | Override              | Override  |
+| Retention policy                                  | Set          | Override              | Override  |
 
 Nobody sets CPU or memory for a workspace, suite or run. An organisation's runs
 share its capacity, which starts equal to the installation's pool. Beetle sizes
@@ -127,11 +127,11 @@ later never alters a run that is already queued or finished.
 
 ## Deleting
 
-| What | Rule |
-| --- | --- |
-| Organisation | Refused while any workspace is active; retired if all its workspaces are retired |
-| Folder | Only when it is empty; the root folder cannot be deleted. Deleting never removes suites or inputs for you |
-| Workspace | Retired: hidden, with its data kept |
+| What         | Rule                                                                                                      |
+| ------------ | --------------------------------------------------------------------------------------------------------- |
+| Organisation | Refused while any workspace is active; retired if all its workspaces are retired                          |
+| Folder       | Only when it is empty; the root folder cannot be deleted. Deleting never removes suites or inputs for you |
+| Workspace    | Retired: hidden, with its data kept                                                                       |
 
 Deleting a workspace **retires** it: choose **Retire workspace…** at the bottom of
 the workspace's settings and type its name to confirm. A retired workspace disappears from lists and

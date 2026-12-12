@@ -59,10 +59,10 @@ are owned by [authoring metadata](authoring.md).
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `contracts/src/api/revision-list.ts` | `787eea7fb68c` |
-| `app/src/adapters/outbound/sqlite/suite-reads.ts` | `75149ae49455` |
-| `app/src/adapters/outbound/sqlite/suite-row.ts` | `5b5b1cbcc0d6` |
+| Code                                                   | Reviewed       |
+| ------------------------------------------------------ | -------------- |
+| `contracts/src/api/revision-list.ts`                   | `787eea7fb68c` |
+| `app/src/adapters/outbound/sqlite/suite-reads.ts`      | `75149ae49455` |
+| `app/src/adapters/outbound/sqlite/suite-row.ts`        | `5b5b1cbcc0d6` |
 | `app/src/adapters/outbound/sqlite/suite-validation.ts` | `015baa8d3d79` |
-| `app/src/application/suites/query.ts` | `42b402ca1eb8` |
+| `app/src/application/suites/query.ts`                  | `42b402ca1eb8` |

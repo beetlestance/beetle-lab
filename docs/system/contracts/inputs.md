@@ -14,14 +14,14 @@ case and persisted lowercase. An input has an opaque server-allocated ID, a name
 (namespace normalisation; never a file path), a same-workspace folder (omission
 selects the workspace root folder) and an immutable expected SHA-256 and size. Names are not unique; only a published input's name can change (rename; migration 044 lets SQL change it only published→published, version+1). Revision pins bind ID and hash, so a rename never changes what a saved revision reads.
 
-| Route under `/api/v2/organizations/{o}/workspaces/{w}/inputs` | Owner | Success |
-| --- | --- | --- |
-| `POST` (create), `GET` (page) | generated JSON operation | 201 staging record / 200 page |
-| `GET /{id}`, `PATCH /{id}` (`patchInput`: rename) | generated JSON operation | 200 authoritative / renamed record |
-| `GET /{id}/usage`, `GET /{id}/columns` | generated JSON operation | 200 pinning revisions or verified column discovery ([metadata](input-metadata.md)) |
-| `PUT /{id}/chunks?offset=N` | byte route | 200 latest `InputRecord` |
-| `POST /{id}/seal`, `DELETE /{id}` | generated JSON operation | 202 `InputReceipt` |
-| `GET /{id}/content` | byte route, published inputs only | 200 or 206 |
+| Route under `/api/v2/organizations/{o}/workspaces/{w}/inputs` | Owner                             | Success                                                                            |
+| ------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------- |
+| `POST` (create), `GET` (page)                                 | generated JSON operation          | 201 staging record / 200 page                                                      |
+| `GET /{id}`, `PATCH /{id}` (`patchInput`: rename)             | generated JSON operation          | 200 authoritative / renamed record                                                 |
+| `GET /{id}/usage`, `GET /{id}/columns`                        | generated JSON operation          | 200 pinning revisions or verified column discovery ([metadata](input-metadata.md)) |
+| `PUT /{id}/chunks?offset=N`                                   | byte route                        | 200 latest `InputRecord`                                                           |
+| `POST /{id}/seal`, `DELETE /{id}`                             | generated JSON operation          | 202 `InputReceipt`                                                                 |
+| `GET /{id}/content`                                           | byte route, published inputs only | 200 or 206                                                                         |
 
 JSON shapes live in `contracts/src/api/generated/input.ts` and
 `input-requests.ts`. `INPUT_CHUNK_ROUTE`, `INPUT_CONTENT_ROUTE`,
@@ -33,28 +33,28 @@ secret or content.
 
 ## Limits
 
-| Limit | Value | Enforced in |
-| --- | --- | --- |
-| Input size | 0 to 8 MiB (8,388,608 bytes) | `app/src/ports/inputs.ts`, client `preparation.ts` |
-| Chunk | 1 to 64 KiB; none for an empty input | `INPUT_CHUNK_BYTES`, inputs `body.ts` |
-| Metadata charge per input | 64 KiB, retained with the tombstone | `INPUT_METADATA_CHARGE_BYTES` |
-| Page | at most 100 records | generated `PageQuery` |
-| Byte operations | 2 global, 1 per input, no queue | `application/inputs/ownership.ts` |
-| HTTP input contexts | 64, each with one 30 s deadline, no waiters | `request-lifetimes/` |
-| Client operations | 2 per client (prepare and transfers share), no queue | `input-transfer/index.ts` |
-| Client JSON reply | 64 KiB per operation | `input-transfer/response.ts` |
-| JSON control bodies | 64 KiB | inputs `json.ts` |
+| Limit                     | Value                                                | Enforced in                                        |
+| ------------------------- | ---------------------------------------------------- | -------------------------------------------------- |
+| Input size                | 0 to 8 MiB (8,388,608 bytes)                         | `app/src/ports/inputs.ts`, client `preparation.ts` |
+| Chunk                     | 1 to 64 KiB; none for an empty input                 | `INPUT_CHUNK_BYTES`, inputs `body.ts`              |
+| Metadata charge per input | 64 KiB, retained with the tombstone                  | `INPUT_METADATA_CHARGE_BYTES`                      |
+| Page                      | at most 100 records                                  | generated `PageQuery`                              |
+| Byte operations           | 2 global, 1 per input, no queue                      | `application/inputs/ownership.ts`                  |
+| HTTP input contexts       | 64, each with one 30 s deadline, no waiters          | `request-lifetimes/`                               |
+| Client operations         | 2 per client (prepare and transfers share), no queue | `input-transfer/index.ts`                          |
+| Client JSON reply         | 64 KiB per operation                                 | `input-transfer/response.ts`                       |
+| JSON control bodies       | 64 KiB                                               | inputs `json.ts`                                   |
 
 ## Lifecycle
 
-| State | Allowed progress | Byte authority |
-| --- | --- | --- |
-| `staging` | append; begin publishing; begin deletion | committed prefix only |
-| `publishing` | verify and promote; commit published; begin deletion | no revision pin yet |
-| `published` | read, pin, rename; begin deletion when unpinned | verified publication |
-| `deleting` | durable cleanup; commit deleted | fenced from new pins and reads |
-| `deleted` | tombstone only | durable absence established |
-| `failed` | explicit deletion | unknown custody stays charged |
+| State        | Allowed progress                                     | Byte authority                 |
+| ------------ | ---------------------------------------------------- | ------------------------------ |
+| `staging`    | append; begin publishing; begin deletion             | committed prefix only          |
+| `publishing` | verify and promote; commit published; begin deletion | no revision pin yet            |
+| `published`  | read, pin, rename; begin deletion when unpinned      | verified publication           |
+| `deleting`   | durable cleanup; commit deleted                      | fenced from new pins and reads |
+| `deleted`    | tombstone only                                       | durable absence established    |
+| `failed`     | explicit deletion                                    | unknown custody stays charged  |
 
 - Every advance compares the exact version. Committed offsets and lifecycle
   transitions increment `version`; an identical replay does not.
@@ -71,11 +71,11 @@ secret or content.
 
 ## Control idempotency
 
-| Operation | Request binds | Replay rule |
-| --- | --- | --- |
-| Create | `requestId`, scope, name, optional folder, hash, size | metadata only; replay returns the original allocation |
-| Seal, delete | `requestId`, scope, `expectedVersion` | original receipt, even when work is still pending |
-| Rename | `requestId`, scope, `expectedVersion`, name | the renamed record is the receipt; replay returns it. Not `published` or a stale version: bare 409 (no name conflict) |
+| Operation    | Request binds                                         | Replay rule                                                                                                           |
+| ------------ | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Create       | `requestId`, scope, name, optional folder, hash, size | metadata only; replay returns the original allocation                                                                 |
+| Seal, delete | `requestId`, scope, `expectedVersion`                 | original receipt, even when work is still pending                                                                     |
+| Rename       | `requestId`, scope, `expectedVersion`, name           | the renamed record is the receipt; replay returns it. Not `published` or a stale version: bare 409 (no name conflict) |
 
 - Receipt lookup precedes current-state and version checks; a changed intent
   under the same key conflicts across operation kinds.
@@ -139,13 +139,13 @@ boundary. The octet-stream parser is scoped to the input plugin and passes the
 unconsumed stream through; the service acquires capacity before the lazy source
 reads a byte.
 
-| Rule | Chunk upload | Content download |
-| --- | --- | --- |
-| Request | `application/octet-stream`, no `Content-Encoding`; `offset` one canonical decimal ≤ 8,388,608 | no query or body; HTTP/1.1 only, no `Transfer-Encoding` |
-| Size | `Content-Length` (if present) 1 to 65,536, declared excess is 413 before reading; actual excess or empty body rejects | — |
-| Ranges | — | one range (explicit, open end or suffix); invalid, multiple or unsatisfiable is 416 with `bytes */<size>`; empty files only full 200 |
-| Conditional | — | `If-Range` against the strong quoted SHA-256 `ETag`; mismatch sends full 200; no 304, multipart or compression |
-| Headers | — | octet-stream, `nosniff`, `no-store`, `Accept-Ranges: bytes`, attachment `input-<UUID>.bin` |
+| Rule        | Chunk upload                                                                                                          | Content download                                                                                                                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Request     | `application/octet-stream`, no `Content-Encoding`; `offset` one canonical decimal ≤ 8,388,608                         | no query or body; HTTP/1.1 only, no `Transfer-Encoding`                                                                              |
+| Size        | `Content-Length` (if present) 1 to 65,536, declared excess is 413 before reading; actual excess or empty body rejects | —                                                                                                                                    |
+| Ranges      | —                                                                                                                     | one range (explicit, open end or suffix); invalid, multiple or unsatisfiable is 416 with `bytes */<size>`; empty files only full 200 |
+| Conditional | —                                                                                                                     | `If-Range` against the strong quoted SHA-256 `ETag`; mismatch sends full 200; no 304, multipart or compression                       |
+| Headers     | —                                                                                                                     | octet-stream, `nosniff`, `no-store`, `Accept-Ranges: bytes`, attachment `input-<UUID>.bin`                                           |
 
 - Nonempty content uses chunked framing without `Content-Length`. Headers start
   only after full hash verification; the terminal chunk is sent only after the
@@ -188,13 +188,13 @@ offers `prepare`, `append`, full download and `close`; no range client.
 The shared k6 suite compiler and renderer (`engines/k6/compiler/suite/`) own body
 expansion; there is no second compiler.
 
-| Limit | Value |
-| --- | --- |
-| Input or rendered body | 8 MiB |
-| Aggregate loaded content | 32 MiB |
-| Configuration | 1 MiB |
+| Limit                          | Value                    |
+| ------------------------------ | ------------------------ |
+| Input or rendered body         | 8 MiB                    |
+| Aggregate loaded content       | 32 MiB                   |
+| Configuration                  | 1 MiB                    |
 | Template source / substitution | 4096 / 65,536 characters |
-| Plan serialisation admission | 24 MiB |
+| Plan serialisation admission   | 24 MiB                   |
 
 A JSON string or text input without `{{` template delimiters is a literal body,
 appended byte-exactly under the body cap. Content with delimiters uses the
@@ -210,11 +210,11 @@ use published inputs rather than inline configuration.
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `app/src/ports/inputs.ts` | `b9bdee261cbf` |
-| `app/src/application/inputs/` | `e5e3201e543e` |
+| Code                                    | Reviewed       |
+| --------------------------------------- | -------------- |
+| `app/src/ports/inputs.ts`               | `b9bdee261cbf` |
+| `app/src/application/inputs/`           | `e5e3201e543e` |
 | `app/src/adapters/inbound/http/inputs/` | `33e8d3a8cc54` |
-| `contracts/src/api/input-content.ts` | `b62f8df109dd` |
-| `contracts/src/api/input-transfer/` | `09d9ef68653c` |
-| `engines/k6/compiler/suite/limits.ts` | `2196d65f1ff5` |
+| `contracts/src/api/input-content.ts`    | `b62f8df109dd` |
+| `contracts/src/api/input-transfer/`     | `09d9ef68653c` |
+| `engines/k6/compiler/suite/limits.ts`   | `2196d65f1ff5` |

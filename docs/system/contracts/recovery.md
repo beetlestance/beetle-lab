@@ -14,19 +14,19 @@ provisioning. Startup never creates, repairs or adopts a missing, corrupt, forei
 or non-ready control. Loader-configured production applications require it;
 directly injected component fixtures may omit it.
 
-| Property | Value |
-| --- | --- |
-| Size | ≤16 pages of 4096 bytes; 64 KiB cache; no mmap |
-| Journal / sync | `DELETE` journaling, `synchronous=EXTRA`, `locking_mode=EXCLUSIVE` |
-| File custody | No-follow open, canonical private parent, checked native identity, one hard link, fixed installation ID |
-| Writes | Only phase transitions; no per-request, job or sample writes |
+| Property       | Value                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------- |
+| Size           | ≤16 pages of 4096 bytes; 64 KiB cache; no mmap                                                          |
+| Journal / sync | `DELETE` journaling, `synchronous=EXTRA`, `locking_mode=EXCLUSIVE`                                      |
+| File custody   | No-follow open, canonical private parent, checked native identity, one hard link, fixed installation ID |
+| Writes         | Only phase transitions; no per-request, job or sample writes                                            |
 
-| Phase | Purpose | Entered by | Leaves to |
-| --- | --- | --- | --- |
-| `initializing` | `installation` | Offline provisioning | `ready` |
-| `ready` | `installation` | Initialization or matching completion | `restoring` |
-| `restoring` | either | Begin from `ready` with exact operation ID and manifest digest, or creation of a fresh history control | `ready` (installation, matching IDs) or `historical` (history, matching IDs plus attestation digest) |
-| `historical` | `history` | Completion with attestation digest | never |
+| Phase          | Purpose        | Entered by                                                                                             | Leaves to                                                                                            |
+| -------------- | -------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `initializing` | `installation` | Offline provisioning                                                                                   | `ready`                                                                                              |
+| `ready`        | `installation` | Initialization or matching completion                                                                  | `restoring`                                                                                          |
+| `restoring`    | either         | Begin from `ready` with exact operation ID and manifest digest, or creation of a fresh history control | `ready` (installation, matching IDs) or `historical` (history, matching IDs plus attestation digest) |
+| `historical`   | `history`      | Completion with attestation digest                                                                     | never                                                                                                |
 
 SQL CHECKs and triggers make `purpose` permanent and `historical` terminal; ordinary
 completion refuses history purpose. Closing does not clear `restoring`. These
@@ -41,12 +41,12 @@ It complements the agent installation-state lease. Tests:
 
 ## Cold backup
 
-| Precondition | Refusal |
-| --- | --- |
-| Both backend and agent startup leases acquired by the maintenance process | Lease held by a serving owner |
-| Current schema and installation authority | Unknown or foreign schema |
-| All work terminal and settled; no unfinished delivery, charged work, pending publication or deletion | Any unknown or active state |
-| Configured local Docker daemon reachable; original containers stopped | Running or unknown container |
+| Precondition                                                                                         | Refusal                       |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Both backend and agent startup leases acquired by the maintenance process                            | Lease held by a serving owner |
+| Current schema and installation authority                                                            | Unknown or foreign schema     |
+| All work terminal and settled; no unfinished delivery, charged work, pending publication or deletion | Any unknown or active state   |
+| Configured local Docker daemon reachable; original containers stopped                                | Running or unknown container  |
 
 Backup never starts, stops or repairs services and never snapshots an active Run.
 
@@ -87,14 +87,14 @@ parent-before-child order, unique entries, SHA-256 length and digest per file an
 exact terminal count. Limits are in `recoveryCaps` (`contracts/src/recovery/index.ts`)
 and the tool bounds; callers may set smaller limits.
 
-| Limit | Value |
-| --- | --- |
-| Manifest / line | 32 MiB / 8 KiB |
-| Entries | 100 000 |
-| Aggregate path text / depth | 8 MiB / 32 |
-| Control allowance in byte budget | 64 KiB (restore adds 8 KiB for its claim) |
-| File IO buffer | 64 KiB |
-| Native originals per maintenance operation | 16 (`tools/recovery/src/io.ts`) |
+| Limit                                      | Value                                     |
+| ------------------------------------------ | ----------------------------------------- |
+| Manifest / line                            | 32 MiB / 8 KiB                            |
+| Entries                                    | 100 000                                   |
+| Aggregate path text / depth                | 8 MiB / 32                                |
+| Control allowance in byte budget           | 64 KiB (restore adds 8 KiB for its claim) |
+| File IO buffer                             | 64 KiB                                    |
+| Native originals per maintenance operation | 16 (`tools/recovery/src/io.ts`)           |
 
 The byte limit covers logical payload, manifest and control allowance; it is not a
 filesystem quota. SQLite normalisation needs extra temporary disk up to the copied
@@ -156,11 +156,11 @@ mismatches, and never accepts a complete prefix before actual EOF.
 
 ## Failure handling
 
-| Failure | Behaviour |
-| --- | --- |
-| Uncertain original close | Sticky; owner retained, new operations fenced; never retried or treated as cleaned |
-| Deadline or abort | Stops further work only after the issued original settles |
-| Interrupted restore | Destination keeps `restoring`; only the exact operation can resume |
+| Failure                                           | Behaviour                                                                                                                                                   |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Uncertain original close                          | Sticky; owner retained, new operations fenced; never retried or treated as cleaned                                                                          |
+| Deadline or abort                                 | Stops further work only after the issued original settles                                                                                                   |
+| Interrupted restore                               | Destination keeps `restoring`; only the exact operation can resume                                                                                          |
 | Identity substitution on the destination database | The descriptor is held through backup, normalisation, fsync and close; native identity is checked synchronously before both SQLite opens and after the work |
 
 The database custody check relies on Node opening the backup destination before
@@ -197,12 +197,12 @@ Test: `app/test/storage/clock-reason/migration.test.ts`.
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `app/src/bootstrap/recovery-control/` | `84e75311b54e` |
-| `contracts/src/recovery/` | `29c0467d1e7e` |
-| `tools/recovery/src/restore.ts` | `c750dcfc2872` |
-| `tools/recovery/src/backup.ts` | `9162094ddc58` |
-| `tools/recovery/src/viewer/` | `fa58e23ab7e7` |
-| `tools/install/upgrade/backup.ts` | `c53a3ffdd8bf` |
+| Code                                               | Reviewed       |
+| -------------------------------------------------- | -------------- |
+| `app/src/bootstrap/recovery-control/`              | `84e75311b54e` |
+| `contracts/src/recovery/`                          | `29c0467d1e7e` |
+| `tools/recovery/src/restore.ts`                    | `c750dcfc2872` |
+| `tools/recovery/src/backup.ts`                     | `9162094ddc58` |
+| `tools/recovery/src/viewer/`                       | `fa58e23ab7e7` |
+| `tools/install/upgrade/backup.ts`                  | `c53a3ffdd8bf` |
 | `app/src/adapters/outbound/sqlite/migration020.ts` | `904e1235fc9a` |

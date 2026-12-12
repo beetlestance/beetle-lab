@@ -57,17 +57,17 @@ separate byte routes that are not listed here.
 Errors are `{code, message, retryable, requestId, fields}`. The message is fixed
 for each code and never contains internal details.
 
-| Status | Codes |
-| --- | --- |
-| 400 | `malformed_request` |
-| 401, 403 | `unpaired`, `forbidden` |
-| 404 | `not_found`, including anything outside your scope |
-| 409 | `conflict`, `cursor_expired`, `protected_dependency` |
-| 413 | `body_limit` |
-| 422 | `invalid_value`, `search_too_broad` |
-| 429 | `rate_limited` (retry later) |
-| 500 | `internal_error` |
-| 503 | `capacity_unavailable`, `storage_unavailable`, `search_indexing`, `upgrade_pending`, `storage_stalled` (retry later) |
+| Status   | Codes                                                                                                                |
+| -------- | -------------------------------------------------------------------------------------------------------------------- |
+| 400      | `malformed_request`                                                                                                  |
+| 401, 403 | `unpaired`, `forbidden`                                                                                              |
+| 404      | `not_found`, including anything outside your scope                                                                   |
+| 409      | `conflict`, `cursor_expired`, `protected_dependency`                                                                 |
+| 413      | `body_limit`                                                                                                         |
+| 422      | `invalid_value`, `search_too_broad`                                                                                  |
+| 429      | `rate_limited` (retry later)                                                                                         |
+| 500      | `internal_error`                                                                                                     |
+| 503      | `capacity_unavailable`, `storage_unavailable`, `search_indexing`, `upgrade_pending`, `storage_stalled` (retry later) |
 
 ## Operations
 

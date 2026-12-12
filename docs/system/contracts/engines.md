@@ -11,16 +11,16 @@ an engine; the agent stager writes its read-only input; the engine wrapper
 `EngineManifest` (`contracts/runner/v1/engine-manifest.schema.json`) is installed by
 an explicit trusted local action, never uploaded by a job. It owns:
 
-| Field | Rule |
-| --- | --- |
-| Identity | `engineId`, `engineVersion`, `imageDigest`; protocol range exactly 1.0 |
-| Schemas | Config schema URI; result schema is `engine-result` or `export-result` |
-| Controls | All five of `cpu`, `memory`, `pids`, `timeout`, `output` are required at registration |
-| Budgets | `defaultBudget` ≥ `minimumBudget`; both must be runtime-feasible |
-| Phases | Exactly `validate`, `prepare`, `execute`, `collect`, `seal`, each with time, work and output budgets |
-| Backend and network | `docker` only; network profile `none` or `target-egress` |
-| Entrypoint | Executable plus at most 32 fixed arguments |
-| Capabilities | At most 64 tokens, e.g. `standalone-export-v1`, `hard-output-quota` |
+| Field               | Rule                                                                                                 |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| Identity            | `engineId`, `engineVersion`, `imageDigest`; protocol range exactly 1.0                               |
+| Schemas             | Config schema URI; result schema is `engine-result` or `export-result`                               |
+| Controls            | All five of `cpu`, `memory`, `pids`, `timeout`, `output` are required at registration                |
+| Budgets             | `defaultBudget` ≥ `minimumBudget`; both must be runtime-feasible                                     |
+| Phases              | Exactly `validate`, `prepare`, `execute`, `collect`, `seal`, each with time, work and output budgets |
+| Backend and network | `docker` only; network profile `none` or `target-egress`                                             |
+| Entrypoint          | Executable plus at most 32 fixed arguments                                                           |
+| Capabilities        | At most 64 tokens, e.g. `standalone-export-v1`, `hard-output-quota`                                  |
 
 Images are acquired and verified before timed execution; nothing is pulled during
 a measurement. At startup (`agent/src/bootstrap/installed-images.ts`) each installed
@@ -31,14 +31,14 @@ pull, emulation or tag selection.
 
 ## Catalogue registration
 
-| Rule | Limit or owner |
-| --- | --- |
-| Installed engine/profile/config-version pins | 1–32, shared `MAX_ENGINE_PROFILES` with admission (`agent/src/admission/types.ts`) |
-| Selection key | Exact `[engine.id, imageDigest, configVersion]`; ambiguity rejects |
-| Shared policy | One installation ID, staging root and UID across all registrations |
-| Config schema bundle | 1–16 trusted schemas, ≤ 256 KiB, root `$id` ≤ 512 characters |
-| Config instance | ≤ 1 MiB, strict AJV 2020-12; no coercion, defaults or field removal |
-| Validation identity | `manifestId`, `profileId`, `schemaDigest`, `catalogVersion`; `configDigest` added per Offer |
+| Rule                                         | Limit or owner                                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Installed engine/profile/config-version pins | 1–32, shared `MAX_ENGINE_PROFILES` with admission (`agent/src/admission/types.ts`)          |
+| Selection key                                | Exact `[engine.id, imageDigest, configVersion]`; ambiguity rejects                          |
+| Shared policy                                | One installation ID, staging root and UID across all registrations                          |
+| Config schema bundle                         | 1–16 trusted schemas, ≤ 256 KiB, root `$id` ≤ 512 characters                                |
+| Config instance                              | ≤ 1 MiB, strict AJV 2020-12; no coercion, defaults or field removal                         |
+| Validation identity                          | `manifestId`, `profileId`, `schemaDigest`, `catalogVersion`; `configDigest` added per Offer |
 
 The schema digest is SHA-256 of
 `beetle-lab.config-schema.v1\n<root id>\n<bundle JSON in installed order>`
@@ -84,11 +84,11 @@ The stager (`agent/src/staging/`) writes under `<stagingRoot>/<runtimeName>/` on
 after the matching charged reservation exists, within the
 [staging allowances](../../decisions/006-agent-staging.md).
 
-| Mount | Content |
-| --- | --- |
-| `/beetle/input` (read-only) | `offer.json` (≤ 2 MiB), `manifest.json` (≤ 64 KiB), `staging.json` (≤ 64 KiB, `StagedAttempt`), `input-NNN.bin` |
-| `/beetle/secrets` (read-only) | One file per declared secret, ≤ 64 KiB each, ≤ 1 MiB total |
-| `/beetle/output` (writable) | Fresh 0700 directory exclusively owned by the engine UID |
+| Mount                         | Content                                                                                                         |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `/beetle/input` (read-only)   | `offer.json` (≤ 2 MiB), `manifest.json` (≤ 64 KiB), `staging.json` (≤ 64 KiB, `StagedAttempt`), `input-NNN.bin` |
+| `/beetle/secrets` (read-only) | One file per declared secret, ≤ 64 KiB each, ≤ 1 MiB total                                                      |
+| `/beetle/output` (writable)   | Fresh 0700 directory exclusively owned by the engine UID                                                        |
 
 - Files are created 0600 with `O_EXCL|O_NOFOLLOW`, then set and verified 0400 on
   the same descriptor before fsync and close.
@@ -103,13 +103,13 @@ after the matching charged reservation exists, within the
 
 ## Wrapper phases
 
-| Phase | k6 owner | Work |
-| --- | --- | --- |
-| `validate` | `wrapper/input` | Header reads, then one `compile()`: inputs ≤ 8 MiB each / 32 MiB total, hash and UTF-8 checks, suite compilation |
-| `prepare` | `build` | Bundle `suite.js` (≤ 64 MiB, plan data ≤ 24 MiB) with pinned esbuild |
-| `execute` | `wrapper/process`, `wrapper/execution` | One native k6 process; starts only after the readiness marker |
-| `collect` | `wrapper/execution`, `report` | Native summary (≤ 1 MiB), numeric evidence, reports (≤ 512 KiB) |
-| `seal` | `wrapper/result` | Result seal per [decision 009](../../decisions/009-result-seal.md) |
+| Phase      | k6 owner                               | Work                                                                                                             |
+| ---------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `validate` | `wrapper/input`                        | Header reads, then one `compile()`: inputs ≤ 8 MiB each / 32 MiB total, hash and UTF-8 checks, suite compilation |
+| `prepare`  | `build`                                | Bundle `suite.js` (≤ 64 MiB, plan data ≤ 24 MiB) with pinned esbuild                                             |
+| `execute`  | `wrapper/process`, `wrapper/execution` | One native k6 process; starts only after the readiness marker                                                    |
+| `collect`  | `wrapper/execution`, `report`          | Native summary (≤ 1 MiB), numeric evidence, reports (≤ 512 KiB)                                                  |
+| `seal`     | `wrapper/result`                       | Result seal per [decision 009](../../decisions/009-result-seal.md)                                               |
 
 - Each phase runs once. Validation completes before readiness or target load;
   validation OOM or timeout is an execution failure, not invalid configuration.
@@ -129,29 +129,29 @@ after the matching charged reservation exists, within the
 
 ## k6 module boundaries
 
-| Module | Owns | Must not |
-| --- | --- | --- |
-| `engines/k6/plan/` | Pure plan types, deterministic selection, metric admission (≤ 200 tag maps) | Import Node, runtime or compiler values ([decision 004](../../decisions/004-engine-plan-boundary.md)) |
-| `engines/k6/compiler/` | `validateLoadPlan` and pure `compileLoadPlan` | Filesystem, clock, network, process |
-| `engines/k6/runtime/` | Per-VU request runtime, readiness marker `beetle_measure_started` | Raw error text in results |
-| `engines/k6/build/` | The only bundler call; `suite.js` emission | Secret values |
-| `engines/k6/export/` | Standalone script export over the same builder | Secret resolution; rejects declared secrets |
-| `engines/k6/report/` | Text and CSV reports from mapped results | I/O, outcome inference |
-| `engines/k6/wrapper/` | Lifecycle, control journal, staged input, native process, collection | Agent journal, Docker |
+| Module                 | Owns                                                                        | Must not                                                                                              |
+| ---------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `engines/k6/plan/`     | Pure plan types, deterministic selection, metric admission (≤ 200 tag maps) | Import Node, runtime or compiler values ([decision 004](../../decisions/004-engine-plan-boundary.md)) |
+| `engines/k6/compiler/` | `validateLoadPlan` and pure `compileLoadPlan`                               | Filesystem, clock, network, process                                                                   |
+| `engines/k6/runtime/`  | Per-VU request runtime, readiness marker `beetle_measure_started`           | Raw error text in results                                                                             |
+| `engines/k6/build/`    | The only bundler call; `suite.js` emission                                  | Secret values                                                                                         |
+| `engines/k6/export/`   | Standalone script export over the same builder                              | Secret resolution; rejects declared secrets                                                           |
+| `engines/k6/report/`   | Text and CSV reports from mapped results                                    | I/O, outcome inference                                                                                |
+| `engines/k6/wrapper/`  | Lifecycle, control journal, staged input, native process, collection        | Agent journal, Docker                                                                                 |
 
 Config compilation, metric aggregation, report rendering and script export share
 one pure compiler; no module duplicates compiler or selection logic.
 
 ## Compiler and runtime limits
 
-| Subject | Limit |
-| --- | --- |
-| Load plan | 1–64 scenarios, 1–128 stages each, ≤ 128 SLO rules, ≤ 1 MiB JSON |
-| Durations | Workload and offset ≤ 24 h, grace ≤ 1 h, execution ≤ 48 h |
-| Load | VUs ≤ 100 000; rates ≤ 1 000 000; iterations ≤ 1e9 |
+| Subject         | Limit                                                                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Load plan       | 1–64 scenarios, 1–128 stages each, ≤ 128 SLO rules, ≤ 1 MiB JSON                                                                                |
+| Durations       | Workload and offset ≤ 24 h, grace ≤ 1 h, execution ≤ 48 h                                                                                       |
+| Load            | VUs ≤ 100 000; rates ≤ 1 000 000; iterations ≤ 1e9                                                                                              |
 | Body processing | 1 MiB default, 8 MiB maximum, after native buffering (not a download cap; see [decision 005](../../decisions/005-native-k6-response-memory.md)) |
-| Native series | ≤ 4600 per metric |
-| Redirects | Disabled |
+| Native series   | ≤ 4600 per metric                                                                                                                               |
+| Redirects       | Disabled                                                                                                                                        |
 
 Unknown fields, JavaScript entrypoints, shell hooks, host paths and legacy aliases
 fail validation. Secrets are read only from `/beetle/secrets/<declared-name>`.
@@ -189,11 +189,11 @@ Cancellation still produces an inconclusive run.
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
+| Code                                              | Reviewed       |
+| ------------------------------------------------- | -------------- |
 | `contracts/runner/v1/engine-manifest.schema.json` | `a3b34c6e502d` |
-| `contracts/src/engine-config/` | `55cda70ab09e` |
-| `agent/src/catalog/` | `0d4d8008bfad` |
-| `agent/src/staging/prepare.ts` | `37e46c87f774` |
-| `engines/k6/wrapper/attempt/reservation.ts` | `bb58468fcfdd` |
-| `engines/k6/wrapper/lifecycle/` | `a291a5bae161` |
+| `contracts/src/engine-config/`                    | `55cda70ab09e` |
+| `agent/src/catalog/`                              | `0d4d8008bfad` |
+| `agent/src/staging/prepare.ts`                    | `37e46c87f774` |
+| `engines/k6/wrapper/attempt/reservation.ts`       | `bb58468fcfdd` |
+| `engines/k6/wrapper/lifecycle/`                   | `a291a5bae161` |

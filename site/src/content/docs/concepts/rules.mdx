@@ -29,13 +29,13 @@ never recalculates a rule from the numbers afterwards.
 }
 ```
 
-| Field | What it holds |
-| --- | --- |
-| `id` | A name for the rule: letters, digits, `_` and `-`, up to 64 characters, not starting with a digit or `-` |
-| `metric` | A k6 metric name: letters, digits and `_`, up to 64 characters, not starting with a digit |
-| `stat` | The statistic of that metric to compare |
-| `operator` | `>`, `>=`, `<` or `<=` |
-| `value` | A number from 0 to 1,000,000,000,000 |
+| Field      | What it holds                                                                                            |
+| ---------- | -------------------------------------------------------------------------------------------------------- |
+| `id`       | A name for the rule: letters, digits, `_` and `-`, up to 64 characters, not starting with a digit or `-` |
+| `metric`   | A k6 metric name: letters, digits and `_`, up to 64 characters, not starting with a digit                |
+| `stat`     | The statistic of that metric to compare                                                                  |
+| `operator` | `>`, `>=`, `<` or `<=`                                                                                   |
+| `value`    | A number from 0 to 1,000,000,000,000                                                                     |
 
 Rule IDs must be unique across the whole load plan, including stop rules. A load
 plan can have up to 128 pass or fail rules. The metric name cannot carry tags.
@@ -44,13 +44,13 @@ plan can have up to 128 pass or fail rules. The metric name cannot carry tags.
 
 Which statistic makes sense depends on the kind of k6 metric.
 
-| `stat` | Use with | Meaning |
-| --- | --- | --- |
-| `avg`, `min`, `max`, `med` | Trends, such as `http_req_duration` | Average, minimum, maximum, median |
-| `p50`, `p90`, `p95`, `p99` | Trends | Percentile |
-| `count` | Counters, such as `http_reqs` | Total over the run |
-| `rate` | Counters, or rates such as `http_req_failed` | Per second for a counter; share of true values for a rate |
-| `value` | Gauges, such as `vus` | The gauge's value |
+| `stat`                     | Use with                                     | Meaning                                                   |
+| -------------------------- | -------------------------------------------- | --------------------------------------------------------- |
+| `avg`, `min`, `max`, `med` | Trends, such as `http_req_duration`          | Average, minimum, maximum, median                         |
+| `p50`, `p90`, `p95`, `p99` | Trends                                       | Percentile                                                |
+| `count`                    | Counters, such as `http_reqs`                | Total over the run                                        |
+| `rate`                     | Counters, or rates such as `http_req_failed` | Per second for a counter; share of true values for a rate |
+| `value`                    | Gauges, such as `vus`                        | The gauge's value                                         |
 
 Durations in k6 are in milliseconds, so `p95 < 500` on `http_req_duration` means
 the 95th percentile stayed under half a second.
@@ -68,10 +68,10 @@ switch the rule kind to see how a stop rule is turned around.
 Pass or fail rules are checked over the whole run. A failing rule does not stop
 the run early; the run continues to the end of its scenarios.
 
-| Outcome | When |
-| --- | --- |
-| `passed` | Every rule held and the evidence is complete |
-| `failed` | At least one rule failed, or a required assertion failed |
+| Outcome        | When                                                            |
+| -------------- | --------------------------------------------------------------- |
+| `passed`       | Every rule held and the evidence is complete                    |
+| `failed`       | At least one rule failed, or a required assertion failed        |
 | `inconclusive` | A rule could not be decided, or part of the evidence is missing |
 
 A rule cannot be decided when k6 did not record the statistic it needs. For
@@ -106,12 +106,12 @@ Internally the rule becomes the opposite k6 threshold (`p(95)<=500` here) with
 and k6 aborts the **whole run**, including every other scenario in the load plan,
 not only the ramp.
 
-| What happened | Outcome |
-| --- | --- |
-| The stop rule fired, k6 stopped because of it, and nothing else failed | `passed` |
-| The stop rule fired, but a pass or fail rule or a required assertion failed | `failed` |
-| The ramp reached `maxRate` and ended without the stop rule firing | `inconclusive` |
-| The stop rule's statistic was not recorded | `inconclusive` |
+| What happened                                                               | Outcome        |
+| --------------------------------------------------------------------------- | -------------- |
+| The stop rule fired, k6 stopped because of it, and nothing else failed      | `passed`       |
+| The stop rule fired, but a pass or fail rule or a required assertion failed | `failed`       |
+| The ramp reached `maxRate` and ended without the stop rule firing           | `inconclusive` |
+| The stop rule's statistic was not recorded                                  | `inconclusive` |
 
 Reaching `maxRate` is inconclusive because the test never found the point it was
 looking for. Raise `maxRate` or tighten the stop rule and run again.

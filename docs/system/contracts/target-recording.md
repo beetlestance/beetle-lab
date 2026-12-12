@@ -7,15 +7,15 @@ merges them on entry/reconnect. Each live frame still carries at most eight.
 
 ## Limits and authority
 
-| Rule | Value |
-| --- | --- |
-| Enabled | target sampling configured and trusted live-mailbox opt-in enabled |
-| Reservation | 1 MiB carved from the accepted output budget before history/build; execute also reserves that MiB |
-| File | fixed `target-samples.ndjson`, exclusive no-follow create, owned 0600 regular single-link file and pinned 0700 root |
-| Header | version 1, scope, artifact UUID, approved interval |
-| Records | one JSON sample per line, contiguous sequence 1..256; at most 16 KiB per line and 1 MiB overall |
-| Native work | one append original; writes at most 64 KiB with bounded partial-write calls; no queue or per-sample sync |
-| Completed prefix | immutable scope, interval, count, file UUID, byte extent and SHA-256 through the last complete newline |
+| Rule             | Value                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Enabled          | target sampling configured and trusted live-mailbox opt-in enabled                                                  |
+| Reservation      | 1 MiB carved from the accepted output budget before history/build; execute also reserves that MiB                   |
+| File             | fixed `target-samples.ndjson`, exclusive no-follow create, owned 0600 regular single-link file and pinned 0700 root |
+| Header           | version 1, scope, artifact UUID, approved interval                                                                  |
+| Records          | one JSON sample per line, contiguous sequence 1..256; at most 16 KiB per line and 1 MiB overall                     |
+| Native work      | one append original; writes at most 64 KiB with bounded partial-write calls; no queue or per-sample sync            |
+| Completed prefix | immutable scope, interval, count, file UUID, byte extent and SHA-256 through the last complete newline              |
 
 Prefixes describe completed advisory bytes, not crash durability, adopted output
 or sealed evidence. Partial and failed bytes remain charged. An in-flight append
@@ -96,20 +96,20 @@ The numeric archive keeps its existing format. No execution outcome changes.
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `engines/k6/wrapper/attempt/attempt.ts` | `bde15ccfc64a` |
-| `engines/k6/wrapper/attempt/target.ts` | `fd78520678d8` |
-| `engines/k6/wrapper/attempt/reservation.ts` | `bb58468fcfdd` |
-| `engines/k6/wrapper/target-sampling/` | `6afe70750068` |
-| `engines/k6/wrapper/target-archive/` | `f3ed71774788` |
+| Code                                                   | Reviewed       |
+| ------------------------------------------------------ | -------------- |
+| `engines/k6/wrapper/attempt/attempt.ts`                | `bde15ccfc64a` |
+| `engines/k6/wrapper/attempt/target.ts`                 | `fd78520678d8` |
+| `engines/k6/wrapper/attempt/reservation.ts`            | `bb58468fcfdd` |
+| `engines/k6/wrapper/target-sampling/`                  | `6afe70750068` |
+| `engines/k6/wrapper/target-archive/`                   | `f3ed71774788` |
 | `contracts/runner/v1/target-runtime-units.schema.json` | `05a6a5565ff1` |
-| `contracts/src/target-runtime/` | `cc1c391100f1` |
-| `engines/k6/wrapper/artifact-custody/append-files.ts` | `1f2f174f427d` |
-| `contracts/api/v2/live-history-prefix.schema.json` | `995b549a49d8` |
-| `contracts/api/v2/live-metrics.schema.json` | `7595a5a70b98` |
-| `contracts/src/api/live-metrics.ts` | `ccdcac92e02b` |
-| `agent/src/live-metrics/` | `584784e3beab` |
-| `engines/k6/wrapper/live/` | `3a169b475efb` |
-| `web/src/features/runs/live/target-charts.ts` | `788710258b75` |
-| `web/src/features/runs/live/Charts.tsx` | `73a0db730fd4` |
+| `contracts/src/target-runtime/`                        | `cc1c391100f1` |
+| `engines/k6/wrapper/artifact-custody/append-files.ts`  | `1f2f174f427d` |
+| `contracts/api/v2/live-history-prefix.schema.json`     | `995b549a49d8` |
+| `contracts/api/v2/live-metrics.schema.json`            | `7595a5a70b98` |
+| `contracts/src/api/live-metrics.ts`                    | `ccdcac92e02b` |
+| `agent/src/live-metrics/`                              | `584784e3beab` |
+| `engines/k6/wrapper/live/`                             | `3a169b475efb` |
+| `web/src/features/runs/live/target-charts.ts`          | `788710258b75` |
+| `web/src/features/runs/live/Charts.tsx`                | `73a0db730fd4` |

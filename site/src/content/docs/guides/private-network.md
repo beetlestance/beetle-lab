@@ -36,6 +36,7 @@ the steps below.
    The UI port stays on the server's loopback, where a proxy on the same server
    reaches it. If the proxy runs on another machine, also set `BEETLE_BIND` to the
    server's private IPv4 address, never `0.0.0.0` on a machine with a public address.
+
 3. Point the proxy at `127.0.0.1:4567` (or `BEETLE_BIND:BEETLE_PORT`).
 
 The address must start with `https://`. Browsers only allow the cryptography the UI
@@ -84,14 +85,14 @@ server {
 }
 ```
 
-If the browser shows *Forbidden* on every action, the address in the browser
+If the browser shows _Forbidden_ on every action, the address in the browser
 differs from `BEETLE_ORIGIN`, often by the port, or the proxy rewrote `Host`.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `BEETLE_ACCESS` | `local` | `network` allows an address or bind on another host |
-| `BEETLE_ORIGIN` | `http://127.0.0.1:PORT` | The `https://` address your browser opens |
-| `BEETLE_BIND` | `127.0.0.1` | Server IPv4 address the UI port is published on |
+| Variable        | Default                 | Purpose                                             |
+| --------------- | ----------------------- | --------------------------------------------------- |
+| `BEETLE_ACCESS` | `local`                 | `network` allows an address or bind on another host |
+| `BEETLE_ORIGIN` | `http://127.0.0.1:PORT` | The `https://` address your browser opens           |
+| `BEETLE_BIND`   | `127.0.0.1`             | Server IPv4 address the UI port is published on     |
 
 Setup refuses an address or bind on another host without `BEETLE_ACCESS=network`
 (`network_access_required`). The local launcher, the

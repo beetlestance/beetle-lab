@@ -7,14 +7,14 @@ feature's `CONTEXT.md`; the stack choice is [decision 019](../../decisions/019-f
 
 ## Ownership
 
-| Concern                      | Owner                                                                                                                                                                       |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Routes and route builders    | `web/src/app/routes.ts`, the only source of in-app URLs |
-| Server state                 | One TanStack Query client; keys from `web/src/app/queries.ts`, nested organisation → workspace → run → attempt                                                              |
-| API access                   | The generated client from `contracts/`; no hand-written DTOs, no second client factory                                                                                      |
-| Session access               | The session gate's one verified read, passed down as `SessionContext` (`web/src/app/session.tsx`: read-only and restored backup); features never read the session           |
-| Input bytes                  | One byte client per paired session (`InputTransferContext`); see [inputs](inputs.md)                                                                                        |
-| Drafts, chart and form state | The feature that renders them; never in the query cache or browser storage                                                                                                  |
+| Concern                      | Owner                                                                                                                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Routes and route builders    | `web/src/app/routes.ts`, the only source of in-app URLs                                                                                                                                         |
+| Server state                 | One TanStack Query client; keys from `web/src/app/queries.ts`, nested organisation → workspace → run → attempt                                                                                  |
+| API access                   | The generated client from `contracts/`; no hand-written DTOs, no second client factory                                                                                                          |
+| Session access               | The session gate's one verified read, passed down as `SessionContext` (`web/src/app/session.tsx`: read-only and restored backup); features never read the session                               |
+| Input bytes                  | One byte client per paired session (`InputTransferContext`); see [inputs](inputs.md)                                                                                                            |
+| Drafts, chart and form state | The feature that renders them; never in the query cache or browser storage                                                                                                                      |
 | Visual tokens and motion     | `web/src/styles/tokens.css` (Darkroom and Scarab skins, `--status-*` roles, bundled fonts, reduced-motion policy) and the primitives in `web/src/components/`; features add no palette or fonts |
 
 ## Scope and lifetime
@@ -76,18 +76,18 @@ cursor is backlog to drain at the normal cadence, not a tight loop.
 
 ## Bounded views
 
-| Surface                  | Bound                                                                                                                                                           |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lists and folder pickers | Pages of 100; folder history 20 pages; one selected label across pages                                                                                          |
+| Surface                  | Bound                                                                                                                                                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lists and folder pickers | Pages of 100; folder history 20 pages; one selected label across pages                                                                                                                                     |
 | Run timeline             | 100 rows and 64 KiB of projected rows, oldest evicted with a visible notice; bootstrap uses at most 2 requests (limit 1, then a seek to `durableThrough - 100`); execute CPU folds into fixed rate buckets |
-| Artifact inventory       | One current page of 100 descriptors; pages never appended across attempts or manifests                                                                          |
-| Result panel             | At most 128 declared artifacts, shown as declarations, never as download receipts                                                                               |
-| Live chart buffers | At most 900 received windows; run-relative coordinates do not imply historical backfill |
-| Script source            | verified text ≤ 1 MiB; at most 34 rendered rows and four index bytes per line; Copy/Export use complete source                                                  |
-| Script changes           | two verified artifacts; ≤ 4,096 combined lines and 4M LCS cells, checked before allocation; same-suite choices from one page of 100 revisions                   |
-| Command search           | First page of 100 per scope; query up to 128 characters; 40 results with the full match count                                                                   |
-| Input upload             | One file up to 8 MiB; 64 KiB sequential appends; directory import 128 files, 8 MiB each, 128 MiB total, depth 8                                                 |
-| Input download           | One verified result up to 8 MiB per control; one object URL, revoked on replacement or unmount                                                                  |
+| Artifact inventory       | One current page of 100 descriptors; pages never appended across attempts or manifests                                                                                                                     |
+| Result panel             | At most 128 declared artifacts, shown as declarations, never as download receipts                                                                                                                          |
+| Live chart buffers       | At most 900 received windows; run-relative coordinates do not imply historical backfill                                                                                                                    |
+| Script source            | verified text ≤ 1 MiB; at most 34 rendered rows and four index bytes per line; Copy/Export use complete source                                                                                             |
+| Script changes           | two verified artifacts; ≤ 4,096 combined lines and 4M LCS cells, checked before allocation; same-suite choices from one page of 100 revisions                                                              |
+| Command search           | First page of 100 per scope; query up to 128 characters; 40 results with the full match count                                                                                                              |
+| Input upload             | One file up to 8 MiB; 64 KiB sequential appends; directory import 128 files, 8 MiB each, 128 MiB total, depth 8                                                                                            |
+| Input download           | One verified result up to 8 MiB per control; one object URL, revoked on replacement or unmount                                                                                                             |
 
 ## Transfers
 
@@ -203,17 +203,17 @@ document navigation. `/reference` remains the standalone generated API viewer.
 
 | Code                                           | Reviewed       |
 | ---------------------------------------------- | -------------- |
-| `web/src/features/runs/HistoryTable.tsx` | `80be536a97d7` |
-| `web/src/features/runs/result/PinControl.tsx` | `ed6f156380e4` |
-| `web/src/features/runs/result/usePin.ts` | `722f5660f124` |
-| `web/src/app/routes.ts` | `69990b61dab7` |
-| `web/src/app/queries.ts` | `acc724b38549` |
-| `web/src/app/navigation.ts` | `c389f2f34715` |
-| `web/src/app/shell/AppShell.tsx` | `9dd709ce5a08` |
-| `web/src/app/shell/WorkspaceFrame.tsx` | `a3781568ee75` |
-| `web/src/app/scope-retention.ts` | `9bbb1664ef80` |
-| `web/src/features/runs/timeline/read.ts` | `cbd57b66d9b4` |
+| `web/src/features/runs/HistoryTable.tsx`       | `80be536a97d7` |
+| `web/src/features/runs/result/PinControl.tsx`  | `ed6f156380e4` |
+| `web/src/features/runs/result/usePin.ts`       | `722f5660f124` |
+| `web/src/app/routes.ts`                        | `69990b61dab7` |
+| `web/src/app/queries.ts`                       | `acc724b38549` |
+| `web/src/app/navigation.ts`                    | `c389f2f34715` |
+| `web/src/app/shell/AppShell.tsx`               | `9dd709ce5a08` |
+| `web/src/app/shell/WorkspaceFrame.tsx`         | `a3781568ee75` |
+| `web/src/app/scope-retention.ts`               | `9bbb1664ef80` |
+| `web/src/features/runs/timeline/read.ts`       | `cbd57b66d9b4` |
 | `web/src/features/runs/timeline/projection.ts` | `d570ba052071` |
-| `web/src/features/command-search/model.ts` | `88ca924e38b8` |
-| `web/src/features/release-notice/` | `189f7572fc3b` |
-| `web/src/features/input-directory/plan.ts` | `f0ec22cf9b89` |
+| `web/src/features/command-search/model.ts`     | `88ca924e38b8` |
+| `web/src/features/release-notice/`             | `189f7572fc3b` |
+| `web/src/features/input-directory/plan.ts`     | `f0ec22cf9b89` |

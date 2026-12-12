@@ -26,11 +26,11 @@ R0–R4 (primitives, execution, the k6 path, UI and API, supported installation 
 qualification) shipped as [2.0.1](../evidence/release-2.0.1.md); their remaining gaps
 are in the [backlog](backlog.md).
 
-| Phase | Scope |
-| --- | --- |
-| R5 | Additional engines such as Playwright and mutation adapters |
-| R6 | Test-case authoring and generation with reviewable outputs |
-| R7 | Optional shared storage, remote agents and hosted authorisation |
+| Phase | Scope                                                           |
+| ----- | --------------------------------------------------------------- |
+| R5    | Additional engines such as Playwright and mutation adapters     |
+| R6    | Test-case authoring and generation with reviewable outputs      |
+| R7    | Optional shared storage, remote agents and hosted authorisation |
 
 ## Ownership and scope
 

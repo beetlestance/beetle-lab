@@ -23,16 +23,16 @@ advisory read, without publication, result, release or crash-durability authorit
 
 ## Bounds and sampling
 
-| Boundary | Bound |
-| --- | --- |
-| Agent and backend ingress | One history original each; no queue or automatic retry |
-| Lifetime | 30 s per read, without extending a run's execution budget |
-| Native admission | Shared output range credits; overlapping cleanup excluded |
-| Captured archive | Metric data + index ≤ 256 MiB / 65536 windows; target ≤ 1 MiB / 256 samples |
-| IO and records | ≤ 64 KiB reads; data record ≤ 1 MiB, header ≤ 1 KiB, index row ≤ 256 B; target record ≤ 16 KiB |
-| Partial reads | ≤ 4 × ceil(prefix bytes / 64 KiB) + 1024 calls per file |
-| Reply | Existing 2 MiB API ceiling, 65536 JSON nodes, depth 64, 4096 entries per collection |
-| Samples | ≤ 900 actual metric windows, first/final retained; every captured target sample retained |
+| Boundary                  | Bound                                                                                          |
+| ------------------------- | ---------------------------------------------------------------------------------------------- |
+| Agent and backend ingress | One history original each; no queue or automatic retry                                         |
+| Lifetime                  | 30 s per read, without extending a run's execution budget                                      |
+| Native admission          | Shared output range credits; overlapping cleanup excluded                                      |
+| Captured archive          | Metric data + index ≤ 256 MiB / 65536 windows; target ≤ 1 MiB / 256 samples                    |
+| IO and records            | ≤ 64 KiB reads; data record ≤ 1 MiB, header ≤ 1 KiB, index row ≤ 256 B; target record ≤ 16 KiB |
+| Partial reads             | ≤ 4 × ceil(prefix bytes / 64 KiB) + 1024 calls per file                                        |
+| Reply                     | Existing 2 MiB API ceiling, 65536 JSON nodes, depth 64, 4096 entries per collection            |
+| Samples                   | ≤ 900 actual metric windows, first/final retained; every captured target sample retained       |
 
 The scan validates every source record. It selects candidate windows across the
 prefix, then removes selected interior windows when byte/node budgets require it.
@@ -122,17 +122,17 @@ history byte. The installed agent and backend use matching release images.
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `web/src/features/runs/live-history/` | `92d2e3aefd8a` |
-| `web/src/features/runs/live/backfill.ts` | `359fdea05c65` |
-| `web/src/features/runs/live/provisional-download.ts` | `pending` |
-| `web/src/features/runs/live/history.ts` | `4662308fcf90` |
-| `app/src/application/live-attempt/` | `f142d17a3e6c` |
-| `app/src/application/run-live-history/` | `ddb71f298e44` |
-| `app/src/adapters/inbound/http/run-live-history/` | `5f005441d44a` |
-| `app/src/adapters/outbound/runner/live-history.ts` | `3565a7c2df1a` |
-| `agent/src/collection/live-history/` | `e8907b76b6c5` |
-| `contracts/src/api/live-history.ts` | `019e342ddd15` |
-| `web/src/features/runs/live/current.ts` | `3b7b190f7469` |
-| `web/src/features/runs/live/target-history.ts` | `bffc0d996bc2` |
+| Code                                                 | Reviewed       |
+| ---------------------------------------------------- | -------------- |
+| `web/src/features/runs/live-history/`                | `92d2e3aefd8a` |
+| `web/src/features/runs/live/backfill.ts`             | `359fdea05c65` |
+| `web/src/features/runs/live/provisional-download.ts` | `pending`      |
+| `web/src/features/runs/live/history.ts`              | `4662308fcf90` |
+| `app/src/application/live-attempt/`                  | `f142d17a3e6c` |
+| `app/src/application/run-live-history/`              | `ddb71f298e44` |
+| `app/src/adapters/inbound/http/run-live-history/`    | `5f005441d44a` |
+| `app/src/adapters/outbound/runner/live-history.ts`   | `3565a7c2df1a` |
+| `agent/src/collection/live-history/`                 | `e8907b76b6c5` |
+| `contracts/src/api/live-history.ts`                  | `019e342ddd15` |
+| `web/src/features/runs/live/current.ts`              | `3b7b190f7469` |
+| `web/src/features/runs/live/target-history.ts`       | `bffc0d996bc2` |

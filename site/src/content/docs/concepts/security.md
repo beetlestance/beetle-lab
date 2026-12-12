@@ -89,16 +89,16 @@ What reduces it:
 
 Every run gets a new engine container with a fixed specification:
 
-| Protection | Setting |
-| --- | --- |
-| User | Non-root |
-| Linux capabilities | All dropped, none added; not privileged |
-| Privilege escalation | Blocked (`no-new-privileges`) |
-| Root filesystem | Read-only |
-| Mounts | Only the run's staged inputs, its output and scratch space; no host paths |
-| Limits | CPU, memory, processes and time from the run's budget; no swap beyond memory |
-| Ports | None published |
-| Network | Either none, or the test-targets network only |
+| Protection           | Setting                                                                      |
+| -------------------- | ---------------------------------------------------------------------------- |
+| User                 | Non-root                                                                     |
+| Linux capabilities   | All dropped, none added; not privileged                                      |
+| Privilege escalation | Blocked (`no-new-privileges`)                                                |
+| Root filesystem      | Read-only                                                                    |
+| Mounts               | Only the run's staged inputs, its output and scratch space; no host paths    |
+| Limits               | CPU, memory, processes and time from the run's budget; no swap beyond memory |
+| Ports                | None published                                                               |
+| Network              | Either none, or the test-targets network only                                |
 
 The test-targets network is not filtered: a run can reach what the server can reach.
 To keep runs away from the cloud metadata endpoint, the host or private ranges, see

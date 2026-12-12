@@ -10,15 +10,15 @@ membership identity but included in the browser's query-cache identity.
 The existing history transaction captures workspace name, keys, summaries,
 contexts and optional counts together. `counts` contains safe nonnegative integers:
 
-| Field | Meaning |
-| --- | --- |
-| `all` | Runs in the current suite/name/UUID-prefix context, before lifecycle/pin chips |
-| `running` | Those whose stored state is `active`, not all unfinished work |
-| `passed`, `failed` | Those with the corresponding stored outcome |
-| `cancelled` | Those with stored state `cancelled` |
-| `pinned` | Pinned runs within that context |
-| `matched` | Runs matching every requested filter, excluding the cursor |
-| `before` | Matching runs at or before the cursor in the requested sort direction |
+| Field              | Meaning                                                                        |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `all`              | Runs in the current suite/name/UUID-prefix context, before lifecycle/pin chips |
+| `running`          | Those whose stored state is `active`, not all unfinished work                  |
+| `passed`, `failed` | Those with the corresponding stored outcome                                    |
+| `cancelled`        | Those with stored state `cancelled`                                            |
+| `pinned`           | Pinned runs within that context                                                |
+| `matched`          | Runs matching every requested filter, excluding the cursor                     |
+| `before`           | Matching runs at or before the cursor in the requested sort direction          |
 
 A nonempty page displays `before + 1` through `before + items.length`, out of
 `matched`. Pages are current snapshots, not an immutable browsing session:
@@ -60,15 +60,15 @@ refusals hide cached rows.
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `app/src/adapters/outbound/sqlite/run-search/` | `96cf60874fda` |
+| Code                                            | Reviewed       |
+| ----------------------------------------------- | -------------- |
+| `app/src/adapters/outbound/sqlite/run-search/`  | `96cf60874fda` |
 | `app/src/adapters/outbound/sqlite/run-reads.ts` | `b72b1b69b123` |
-| `contracts/src/api/run-list-page.ts` | `dd72ba836665` |
-| `contracts/src/api/client/input.ts` | `c762f1c76820` |
-| `web/src/features/runs/history-range.ts` | `9e5d615fbb81` |
-| `web/src/features/runs/HistoryFilters.tsx` | `fc6db2179033` |
-| `web/src/features/runs/HistoryHeader.tsx` | `4bf24f064d9a` |
-| `web/src/features/runs/RunHistory.tsx` | `238c7ee4c86c` |
-| `web/src/app/queries.ts` | `acc724b38549` |
-| `web/src/components/Pagination.tsx` | `758a871a4909` |
+| `contracts/src/api/run-list-page.ts`            | `dd72ba836665` |
+| `contracts/src/api/client/input.ts`             | `c762f1c76820` |
+| `web/src/features/runs/history-range.ts`        | `9e5d615fbb81` |
+| `web/src/features/runs/HistoryFilters.tsx`      | `fc6db2179033` |
+| `web/src/features/runs/HistoryHeader.tsx`       | `4bf24f064d9a` |
+| `web/src/features/runs/RunHistory.tsx`          | `238c7ee4c86c` |
+| `web/src/app/queries.ts`                        | `acc724b38549` |
+| `web/src/components/Pagination.tsx`             | `758a871a4909` |

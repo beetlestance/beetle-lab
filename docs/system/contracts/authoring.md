@@ -155,17 +155,17 @@ unchanged and that a late failure rolls back to the exact schema 030.
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `app/src/adapters/outbound/sqlite/migration037.ts` | `3c3834e4839f` |
-| `web/src/features/runs/result/useRunNote.ts` | `e594c44a97e6` |
-| `web/src/features/runs/result/useNoteConflict.ts` | `d798ff0bbcd6` |
-| `app/src/adapters/outbound/sqlite/runs.ts` | `50ac037ea7e0` |
-| `web/src/features/runs/RunRequester.tsx` | `355e1373a20b` |
-| `contracts/api/v2/run.schema.json` | `15d4a6199c19` |
-| `app/src/adapters/outbound/sqlite/suites.ts` | `d70508594376` |
-| `app/src/adapters/outbound/sqlite/migration031.ts` | `b0feac9a7325` |
-| `app/src/adapters/outbound/sqlite/run-annotations.ts` | `5f43a315db31` |
-| `app/src/adapters/outbound/sqlite/run-notes.ts` | `071cca795034` |
+| Code                                                   | Reviewed       |
+| ------------------------------------------------------ | -------------- |
+| `app/src/adapters/outbound/sqlite/migration037.ts`     | `3c3834e4839f` |
+| `web/src/features/runs/result/useRunNote.ts`           | `e594c44a97e6` |
+| `web/src/features/runs/result/useNoteConflict.ts`      | `d798ff0bbcd6` |
+| `app/src/adapters/outbound/sqlite/runs.ts`             | `50ac037ea7e0` |
+| `web/src/features/runs/RunRequester.tsx`               | `355e1373a20b` |
+| `contracts/api/v2/run.schema.json`                     | `15d4a6199c19` |
+| `app/src/adapters/outbound/sqlite/suites.ts`           | `d70508594376` |
+| `app/src/adapters/outbound/sqlite/migration031.ts`     | `b0feac9a7325` |
+| `app/src/adapters/outbound/sqlite/run-annotations.ts`  | `5f43a315db31` |
+| `app/src/adapters/outbound/sqlite/run-notes.ts`        | `071cca795034` |
 | `app/src/adapters/outbound/sqlite/run-search/notes.ts` | `417df874f6f1` |
-| `app/src/application/runs/note.ts` | `f121f12fc4d4` |
+| `app/src/application/runs/note.ts`                     | `f121f12fc4d4` |

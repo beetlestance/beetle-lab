@@ -58,16 +58,16 @@ once, and in this profile the session ends when the backend restarts.
 Every command needs `--endpoint`, `--origin` and `--session-file`. The
 [automation client reference](/reference/cli/) lists every flag and request field.
 
-| Command | Additional flags | Prints |
-| --- | --- | --- |
-| `connect` | none | Connected receipt; creates the session file |
-| `pair` | `--token-file` | Paired receipt |
-| `run` | `--request-file`, optional `--wait-ms` | The accepted submission, or the final or pending run |
-| `status` | `--organization`, `--workspace`, `--run`, optional `--wait-ms` | The run and whether it is still waiting |
-| `result` | `--organization`, `--workspace`, `--run` | The result snapshot, or `null` if there is none |
-| `cancel` | the same scope flags and `--request-file` | The cancellation receipt |
-| `compare` | `--request-file` | Two to four finished runs, baseline first |
-| `export`, `export-status`, `export-download` | See the [reference](/reference/cli/) | A standalone k6 script export and its file |
+| Command                                      | Additional flags                                               | Prints                                               |
+| -------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------- |
+| `connect`                                    | none                                                           | Connected receipt; creates the session file          |
+| `pair`                                       | `--token-file`                                                 | Paired receipt                                       |
+| `run`                                        | `--request-file`, optional `--wait-ms`                         | The accepted submission, or the final or pending run |
+| `status`                                     | `--organization`, `--workspace`, `--run`, optional `--wait-ms` | The run and whether it is still waiting              |
+| `result`                                     | `--organization`, `--workspace`, `--run`                       | The result snapshot, or `null` if there is none      |
+| `cancel`                                     | the same scope flags and `--request-file`                      | The cancellation receipt                             |
+| `compare`                                    | `--request-file`                                               | Two to four finished runs, baseline first            |
+| `export`, `export-status`, `export-download` | See the [reference](/reference/cli/)                           | A standalone k6 script export and its file           |
 
 Request files are JSON, at most 4 KiB, shaped by the API schemas. Your
 installation's own copy is in the app: open `/reference` (or press Ctrl+K or ⌘K
@@ -91,14 +91,14 @@ configuration when the run is admitted.
 
 ## Exit codes
 
-| Code | Meaning |
-| --- | --- |
-| `0` | Passed, or the command succeeded (`run` without waiting only means submitted) |
-| `1` | Failed |
-| `2` | Invalid input |
-| `3` | Inconclusive, a transport error, an invalid reply or an unknown mutation outcome |
-| `4` | Cancelled |
-| `5` | Still pending, deadline reached or service unavailable |
+| Code | Meaning                                                                          |
+| ---- | -------------------------------------------------------------------------------- |
+| `0`  | Passed, or the command succeeded (`run` without waiting only means submitted)    |
+| `1`  | Failed                                                                           |
+| `2`  | Invalid input                                                                    |
+| `3`  | Inconclusive, a transport error, an invalid reply or an unknown mutation outcome |
+| `4`  | Cancelled                                                                        |
+| `5`  | Still pending, deadline reached or service unavailable                           |
 
 Exit codes come from the run's declared outcome; the client never recomputes it
 from metrics. All output is JSON (`--json` is accepted too).
