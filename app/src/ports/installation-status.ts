@@ -72,6 +72,8 @@ export interface InstallationStatusReader {
   poolUsage(): Promise<PoolUsageFacts>;
   /** In-memory diagnostics; never a worker round trip. Absent readers report no latency. */
   storageLatency?(): StorageLatencyFacts;
+  /** A file operation outside the metadata database past its bound (decision 042); absent reports none. */
+  storageStall?(): 'storage_stalled' | null;
   runQueue(key: RunKey): Promise<RunQueueFacts>;
   unfinishedWork(): Promise<UnfinishedWorkFacts>;
 }

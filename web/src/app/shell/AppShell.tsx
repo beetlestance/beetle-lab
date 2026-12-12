@@ -14,6 +14,7 @@ import { ScopeSwitcher } from './ScopeSwitcher.js';
 import { ActiveRunBadge } from './ActiveRunBadge.js';
 import { ConnectionBanner } from './ConnectionBanner.js';
 import { UpgradeBanner } from '../../features/upgrade/UpgradeBanner.js';
+import { StorageStallBanner } from '../../features/storage-stall/StorageStallBanner.js';
 import { UpgradeOffline } from '../../features/upgrade/offline.js';
 import { ReleaseNotice } from '../../features/release-notice/index.js';
 import { bundledVersion } from '../../features/release-notice/model.js';
@@ -98,6 +99,7 @@ export function AppShell({ children, onSearch }: AppShellProps) {
         <UpgradeOffline>
           <ConnectionBanner />
           <UpgradeBanner />
+          <StorageStallBanner />
         </UpgradeOffline>
         <ReleaseNotice installed={bundledVersion} />
         <SettingsScopeContext.Provider value={settingsScope}>{children}</SettingsScopeContext.Provider>
