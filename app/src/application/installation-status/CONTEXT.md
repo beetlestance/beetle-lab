@@ -15,4 +15,6 @@ facts and their nested fields are copied/frozen; no caller aliases survive.
 Version is not historical-run evidence. See contracts/engine-metadata.md.
 engineCatalogue maps one status read to installed k6 plus PLANNED_ENGINES. getUpgradeStatus
 (upgrade.ts) reports release, schema, fence, unfinished work and backup size (contracts/upgrade.md).
+Additive `storageLatency.metadata` copies the reader's in-memory metadata worker latency
+(samples, p50/p99/max; no operation names) when the reader has one; diagnostics only.
 `pool.policy` maps the agent's live pool policy (`../runtime-pool/policy.ts`); `requestRuntimePool` changes it (contracts/resources.md#live-pool-policy).

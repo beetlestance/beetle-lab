@@ -61,6 +61,10 @@ it('names the failed operation rather than the next queued operation',async()=>{
   const results=await Promise.allSettled([metadata.updateRuntime(null),metadata.getSettingsIdentity({kind:'installation'})]);
   expect(results.every(result=>result.status==='rejected')).toBe(true);
   expect(JSON.parse(String(sink.mock.calls[0]?.[0]))).toMatchObject({component:'metadata',pending:2,operation:'runtime'});
+  // Only fixed fields: no operation completed before the failure, so the latency fields are null.
+  expect(Object.keys(JSON.parse(String(sink.mock.calls[0]?.[0]))).sort()).toEqual(['code','component','event',
+   'lastCompletedAgoMs','operation','p99Ms','pending','reason']);
+  expect(JSON.parse(String(sink.mock.calls[0]?.[0]))).toMatchObject({lastCompletedAgoMs:null,p99Ms:null});
   await expect(metadata.close()).rejects.toMatchObject({code:'unavailable'});
  }finally{sink.mockRestore();await metadata.abort();}
 });

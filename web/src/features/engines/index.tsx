@@ -12,6 +12,7 @@ import { QueryState } from '../../components/QueryState.js';
 import { LoadingState } from '../../components/States.js';
 import { EngineFacts, PlannedEngines } from './planned.js';
 import { agentUnavailable, unavailableText, useEngineCatalogue, useInstallationStatus } from './status.js';
+import { StorageSlowNotice } from './storage-slow.js';
 import './engines.css';
 
 /**
@@ -101,6 +102,7 @@ function InstalledEngines({
         ))}
       </ul>
       {status && (unavailable || status.agent.state === 'disabled') && <UnavailableNotice status={status} />}
+      <StorageSlowNotice status={status} />
       {statusFailed && <p className="engines-note">Agent and image status could not be read.</p>}
     </>
   );

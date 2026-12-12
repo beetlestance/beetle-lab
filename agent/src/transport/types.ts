@@ -31,7 +31,8 @@ export interface AgentHttpOptions {
     InstallationController,
     'enqueue' | 'enqueueExport' | 'cancel' | 'cancelOriginal' | 'cancelExportOriginal'
   >;
-  readonly journal: Pick<Journal, 'get' | 'readEvents' | 'acknowledge'>;
+  /** `storageLatency` feeds `/healthz` (diagnostics only); without it the p99 reads null. */
+  readonly journal: Pick<Journal, 'get' | 'readEvents' | 'acknowledge'> & Partial<Pick<Journal, 'storageLatency'>>;
   /** Source adapter is explicit; absent service returns a scoped unavailable error. */
   readonly liveHistory?: (key: Scope, operation: Operation) => Promise<HistoryRead>;
   readonly liveMetrics?: (key: Scope, operation: Operation) => Promise<LiveMetricRead>;
