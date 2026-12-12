@@ -54,7 +54,9 @@ const hints: Partial<Record<string, string>> = {
 const blockedHints: Partial<Record<string, string>> = {
   upgrade_incomplete: 'The upgrade has not finished preparing: run `docker compose run --rm setup upgrade` again.\n',
   health_check:
-    'The new version failed its check before activation: run `setup upgrade` again to retry, or `setup upgrade rollback`.\n',
+    'The new version failed its check and was rolled back: start the previous images (see the upgrade guide).\n',
+  recovery_required:
+    'A step failed with no way back: `setup upgrade status` names it. Fix the cause, then run that step again.\n',
 };
 function reportUpgradeBlocked(error: UpgradeBlockedError): void {
   process.stderr.write(`upgrade_blocked ${error.items.join(',')}\n`);

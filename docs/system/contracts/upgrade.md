@@ -56,9 +56,10 @@ host command; normal startup never re-pins. Default action is `prepare`.
   200, runner protocol `1.0`, and the selector's Journal authority and installation. A stopped
   container or a mismatched agent fails at once. The stack is always stopped and removed (a
   stopped Compose agent holding the agent's name first). A pass records the `health` step and
-  result in the receipt and host record, then `awaiting_activation`; a failure records the
-  result and refuses `upgrade_blocked health_check,<cause>` with one diagnostic line, leaving
-  `applying` for a retry or `rollback`.
+  result in the receipt and host record, then `awaiting_activation`; a failure writes one
+  diagnostic line, records the result and cause under `rolling_back`, rolls back as below and
+  refuses `upgrade_blocked health_check,<cause>`, ending `rolled_back`. A candidate that
+  cannot be stopped is `recovery_required` (step `health`, `candidate_stop_failed`).
 - While `upgradeFence` is set the backend refuses every mutation except browser-session
   exchanges, run/export cancellation, comparison and previews with retryable `503
   upgrade_pending`, before body parsing, so nothing is written (the input chunk upload included);
@@ -67,13 +68,22 @@ host command; normal startup never re-pins. Default action is `prepare`.
   refuse the selector outright, because their receipt capture rejects unknown fields.
 - `activate` requires the selected configuration to match freshly inspected images, removes
   the fence and records `activated`; it is idempotent. Images that moved again refuse with
-  `recovery_required`; roll back instead.
-- `rollback` is allowed only before activation. It verifies the seal and installation
+  `recovery_required`; roll back instead. When the app had already activated, the receipt
+  records `recovery_required` (step `activation`, `images_moved`), retried with `activate`.
+- `rollback` is allowed only before activation and records cause `administrator` (an interrupted
+  rollback resumed keeps its cause). It verifies the seal and installation
   identity, requires stopped containers and both leases, rebuilds the root from the backup
   beside it, compares the result with the manifest and swaps it in with two renames recorded
   under `rolling_back`; a rerun completes an interrupted swap. The old pins remain, so normal
   startup reports `upgrade_required` again. The replaced root stays under
-  `upgrade/<operation>/replaced` for the operator to remove.
+  `upgrade/<operation>/replaced` for the operator to remove. A backup that fails its seal
+  (`backup_invalid`) or a copy that differs from it (`restore_mismatch`) leaves the root as it
+  was and records `recovery_required` (step `rollback`).
+- **Recovery.** `recovery_required` keeps the failed step and cause; `prepare` refuses it.
+  Recovery is fix forward: the operator fixes the cause and reruns the step (`rollback` for
+  `health` and `rollback`, `activate` for `activation`). Setup cannot choose which images
+  Compose runs, so after any rollback the operator restores the previous compose file or
+  images.
 - `GET /api/v2/installation/upgrade` (`getUpgradeStatus`, read-only) reports the running
   release (a valid `BEETLE_RELEASE`, else the backend package version bundled at build time) and metadata schema, the phase (`open`, `draining`, `fenced` or
   `activated`, with the operation UUID when not open), the rule `next_release_only`, unfinished runs, exports, uploads and removals,
@@ -143,7 +153,7 @@ with a run before and after, the health check passed and activation in the app
 
 | Code | Reviewed |
 | --- | --- |
-| `tools/install/upgrade/` | `bd6ba63127f2` |
+| `tools/install/upgrade/` | `b1562df66d72` |
 | `tools/install/src/selection.ts` | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts` | `7fedb6bfada3` |
 | `app/src/bootstrap/upgrade-gate.ts` | `81b54018fc49` |

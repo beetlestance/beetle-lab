@@ -22,7 +22,6 @@ deliberate steps: back up, migrate, check, then activate or roll back.
 
 - Only the previous release can be upgraded (N−1); skipping releases is not
   supported. Installations from 2.1.0 on record their release and are checked by it.
-- A new version that fails its check is not rolled back on its own; you decide.
 - There is no free-space check. The backup is a full copy of the installation,
   so make sure the disk holds that much again before you start.
 - Stopping, backing up and swapping images run on the host; the app drains work
@@ -102,7 +101,7 @@ steps, recording each one before moving on:
 7. **Awaiting activation.** The phase becomes `awaiting_activation`.
 
 A failed check prints `upgrade_blocked health_check,<cause>` (such as `capabilities_unavailable`)
-and one `upgrade_health_failed` line; run prepare again to retry, or roll back.
+and one `upgrade_health_failed` line, then rolls back on its own (below; status `rolled_back`).
 
 Running prepare again when it is already awaiting activation changes nothing. If the images did not move, it reports `unchanged`.
 
@@ -159,9 +158,10 @@ image is gone, prepare the upgrade again with the new images.
 ## Interrupted or refused
 
 Run the same command again. Every step is recorded and safe to repeat:
-- Interrupted before the fence was set: nothing changed; prepare backs up afresh.
-- Interrupted after, or during rollback: it continues from the unfinished step.
+- Interrupted before the fence: nothing changed. After it, or in rollback: it continues.
 - `upgrade_blocked images_moved`: images rebuilt mid-upgrade. Roll back, prepare again.
+- `recovery_required`: status names `failedStep` and `cause`. Fix the cause (stop a leftover
+  check container, restore the backup), then rerun that step: `rollback`, or `activate`.
 - `upgrade_blocked origin_change`: an
   [address change](/guides/private-network/#change-the-address-of-an-existing-installation)
   is unfinished. Finish it with the same operation ID, then prepare.

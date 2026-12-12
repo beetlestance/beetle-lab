@@ -139,6 +139,13 @@ export function diagnostic(outcome: HealthOutcome): string {
     },
   });
 }
+/** The candidate could not be stopped and removed: nothing may restore under its feet. */
+export class CandidateStopError extends Error {
+  constructor(cause: unknown) {
+    super('Candidate stack not stopped', { cause });
+    this.name = 'CandidateStopError';
+  }
+}
 /**
  * Starts the candidate behind the fence, probes it and always stops it, so the stack the
  * caller rolls back or leaves awaiting activation is stopped. A candidate that cannot be
@@ -162,6 +169,8 @@ export async function checkCandidate(
   try {
     return await probeCandidate(running, expected, timing, started);
   } finally {
-    await running.stop();
+    await running.stop().catch((cause: unknown) => {
+      throw new CandidateStopError(cause);
+    });
   }
 }

@@ -1,27 +1,27 @@
 import { randomUUID } from 'node:crypto';
-import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
+import { isAbsolute, normalize, relative } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import type { ProvisionContext, ProvisionRequest } from '../types.js';
 import { ProvisionError, UpgradeBlockedError } from '../types.js';
-import { capture, check } from '../src/capture.js';
+import { capture } from '../src/capture.js';
 import type { Captured } from '../src/capture.js';
-import { PrivateFiles } from '../src/files.js';
-import { readReceipt } from '../src/receipt.js';
 import type { ImagePins } from '../src/selection.js';
 import { prepareUpgrade, readInstalled } from './apply.js';
 import type { Installed } from './apply.js';
-import { defaultBackupLimits, readManifest, restoreInto } from './backup.js';
+import { defaultBackupLimits } from './backup.js';
 import type { BackupLimits } from './backup.js';
-import { privateDirectory, stat, syncDirectory, upgradeNative } from './files.js';
+import { privateDirectory } from './files.js';
 import type { Operation } from './files.js';
-import { acquireLeases, dockerBlockers } from './quiescence.js';
-import { operationDirectory, readUpgradeReceipt, terminal, writeUpgradeReceipt } from './receipt.js';
+import { acquireLeases } from './quiescence.js';
+import { readUpgradeReceipt, terminal, writeUpgradeReceipt } from './receipt.js';
 import { publishSelector } from './steps.js';
 import { activatedInApp } from './app-control.js';
 import { readHostRecord, writeHostRecord } from './host-record.js';
 import { healthStep } from './check.js';
 import type { CandidateFactory } from './check.js';
-import type { HealthTiming } from './health.js';
+import type { HealthTiming, UpgradeHealth } from './health.js';
+import { installedReceipt, recordRecovery, rollbackOperation } from './rollback.js';
+import type { RollbackSession } from './rollback.js';
 import { originChangePending } from '../origin/records.js';
 import type { UpgradeReceipt } from './receipt.js';
 export { UpgradeBlockedError } from '../types.js';
@@ -53,13 +53,31 @@ export interface UpgradeResult {
   /** Release names, "2.0.2 → 2.1.0"; null where the installation recorded none. */
   readonly releases?: { readonly from: string | null; readonly to: string | null };
   readonly steps?: readonly string[];
+  readonly health?: UpgradeHealth;
+  /** Why it was rolled back, or what left it `recovery_required`, with the failed step. */
+  readonly cause?: string;
+  readonly failedStep?: string;
 }
 let active = false;
 function describe(receipt: UpgradeReceipt | undefined): UpgradeResult {
   if (!receipt) return Object.freeze({ installationId: null, status: 'none' });
   const { installationId, operationId, phase: status, from, to, steps } = receipt;
   const releases = { from: from.release ?? null, to: to.release ?? null };
-  return Object.freeze({ installationId, operationId, status, from: from.pins, to: to.pins, releases, steps });
+  const outcome = {
+    ...(receipt.health ? { health: receipt.health } : {}),
+    ...(receipt.cause ? { cause: receipt.cause } : {}),
+    ...(receipt.failedStep ? { failedStep: receipt.failedStep } : {}),
+  };
+  return Object.freeze({
+    installationId,
+    operationId,
+    status,
+    from: from.pins,
+    to: to.pins,
+    releases,
+    steps,
+    ...outcome,
+  });
 }
 function directoryFor(input: UpgradeInput): string {
   const directory = input.upgradeDirectory;
@@ -90,95 +108,51 @@ async function completeSelector(session: Session, existing: UpgradeReceipt, inst
   else if (receipt.upgradeFence !== undefined || receipt.generation?.operationId !== existing.operationId)
     throw new ProvisionError('recovery_required');
 }
+/**
+ * An operation activated in the app cannot go back: a selector that no longer matches (images
+ * moved again) records `recovery_required` at step `activation`, retried with the same command.
+ */
+async function completeOrRecord(session: Session, existing: UpgradeReceipt, installed: Installed): Promise<void> {
+  try {
+    await completeSelector(session, existing, installed);
+  } catch (error) {
+    const moved = error instanceof ProvisionError && error.code === 'recovery_required';
+    if (moved && (await activatedInApp(session.input.request.root, existing.operationId)))
+      await recordRecovery(rollbackSession(session), existing, 'activation', 'images_moved');
+    throw error;
+  }
+}
+const activatable = (receipt: UpgradeReceipt | undefined): receipt is UpgradeReceipt =>
+  receipt?.phase === 'awaiting_activation' || receipt?.failedStep === 'activation';
 async function activate(session: Session, existing: UpgradeReceipt | undefined): Promise<UpgradeResult> {
   if (existing?.phase === 'activated') return describe(existing);
-  if (existing?.phase !== 'awaiting_activation') throw new UpgradeBlockedError(['not_awaiting_activation']);
+  if (!activatable(existing)) throw new UpgradeBlockedError(['not_awaiting_activation']);
   const c = session.fresh();
   const installed = await readInstalled(c);
   const leases = acquireLeases(c, installed.receipt);
   try {
-    await completeSelector(session, existing, installed);
+    await completeOrRecord(session, existing, installed);
     const health = (await readHostRecord(c.request.root, existing.operationId))?.health ?? null;
     await writeHostRecord(c.request.root, session.directory, existing, { state: 'activated', health });
-    return describe(await writeUpgradeReceipt(session.directory, { ...existing, phase: 'activated' }));
+    const { failedStep: _step, cause: _cause, ...done } = existing;
+    void _step;
+    void _cause;
+    return describe(await writeUpgradeReceipt(session.directory, { ...done, phase: 'activated' }));
   } finally {
     leases.close();
   }
 }
-async function swap(root: string, replaced: string, staging: string): Promise<void> {
-  if (await stat(root)) {
-    await upgradeNative.rename(root, replaced);
-    await syncDirectory(dirname(root));
-    await syncDirectory(dirname(replaced));
-  }
-  await upgradeNative.rename(staging, root);
-  await syncDirectory(dirname(root));
-  await syncDirectory(dirname(staging));
-}
-async function installedReceipt(c: Captured) {
-  const files = new PrivateFiles(c);
-  try {
-    await files.pin(c.request.root);
-    return await readReceipt(c, files);
-  } finally {
-    await files.close();
-  }
-}
-async function restoreAndSwap(session: Session, existing: UpgradeReceipt, paths: Record<string, string>) {
-  const manifest = await readManifest(paths.directory!, existing.backup!);
-  if (manifest.installationId !== existing.installationId || manifest.operationId !== existing.operationId)
-    throw new ProvisionError('recovery_required');
-  const c = session.fresh();
-  const receipt = await installedReceipt(c);
-  if (receipt.installationId !== existing.installationId) throw new ProvisionError('recovery_required');
-  const leases = acquireLeases(c, receipt);
-  try {
-    // Rollback needs stopped containers, not the daemon pin of either generation.
-    const blockers = (await dockerBlockers(c, receipt.installationId, '')).filter((item) => item !== 'docker_daemon');
-    if (blockers.length) throw new UpgradeBlockedError(blockers);
-    if (existing.phase !== 'rolling_back')
-      await writeUpgradeReceipt(session.directory, { ...existing, phase: 'rolling_back' });
-    await restoreInto(paths.directory!, manifest, paths.staging!, session.copy);
-    check(c.context);
-    await swap(c.request.root, paths.replaced!, paths.staging!);
-  } finally {
-    leases.close();
-  }
-}
-/** Completes an interrupted swap from the on-disk state, or restores and swaps afresh. */
-async function restore(session: Session, existing: UpgradeReceipt): Promise<void> {
-  const root = session.input.request.root;
-  const directory = operationDirectory(session.directory, existing.operationId);
-  const paths = { directory, replaced: join(directory, 'replaced'), staging: join(directory, 'restore.partial') };
-  const [present, replaced, staging] = await Promise.all([stat(root), stat(paths.replaced), stat(paths.staging)]);
-  const swapping = existing.phase === 'rolling_back' && replaced !== undefined;
-  if (swapping && staging && !present) return swap(root, paths.replaced, paths.staging);
-  if (swapping && present && !staging) return;
-  if (!present || replaced) throw new ProvisionError('recovery_required');
-  await restoreAndSwap(session, existing, paths);
-}
-/**
- * Pre-activation rollback restores the sealed backup of the whole root all-or-nothing: a
- * verified copy is built beside it and swapped in with two renames recorded under
- * `rolling_back`; a rerun completes an interrupted swap. Refused after activation, on the
- * host or in the app.
- */
+/** Administrator rollback, before activation only; the cause recorded is `administrator`. */
 async function rollback(session: Session, existing: UpgradeReceipt | undefined): Promise<UpgradeResult> {
-  if (!existing || existing.phase === 'activated')
-    throw new UpgradeBlockedError([existing ? 'activated' : 'no_pending_upgrade']);
-  if (existing.phase === 'rolled_back') return describe(existing);
-  // Activated in the app: the new release has taken new work, so the backup is history.
-  if (existing.phase !== 'rolling_back' && (await activatedInApp(session.input.request.root, existing.operationId)))
-    throw new UpgradeBlockedError(['activated']);
-  // Before the backup is sealed nothing in the installation has changed.
-  if (existing.phase !== 'backing_up') await restore(session, existing);
-  // Written into the restored root, so the backend that serves again can say why.
-  await writeHostRecord(session.input.request.root, session.directory, existing, {
-    state: 'rolled_back',
-    cause: 'administrator',
-  });
-  return describe(await writeUpgradeReceipt(session.directory, { ...existing, phase: 'rolled_back' }));
+  if (!existing) throw new UpgradeBlockedError(['no_pending_upgrade']);
+  return describe(await rollbackOperation(rollbackSession(session), existing, 'administrator'));
 }
+const rollbackSession = (session: Session): RollbackSession => ({
+  request: session.input.request,
+  directory: session.directory,
+  fresh: session.fresh,
+  copy: session.copy,
+});
 async function dispatch(session: Session): Promise<UpgradeResult> {
   await privateDirectory(session.directory, true);
   const existing = await readUpgradeReceipt(session.directory);
@@ -202,9 +176,15 @@ async function refuseOriginChange(session: Session): Promise<void> {
   if (await originChangePending(session.input.originDirectory, installationId))
     throw new UpgradeBlockedError(['origin_change']);
 }
+/** Phases that only `rollback` or `activate` can move on from. */
+const heldPhases: Partial<Record<UpgradeReceipt['phase'], string>> = {
+  rolling_back: 'rollback_pending',
+  recovery_required: 'recovery_required',
+};
 async function prepare(session: Session, existing: UpgradeReceipt | undefined): Promise<UpgradeResult> {
   if (existing?.phase === 'awaiting_activation') return describe(existing);
-  if (existing?.phase === 'rolling_back') throw new UpgradeBlockedError(['rollback_pending']);
+  const held = existing && heldPhases[existing.phase];
+  if (held) throw new UpgradeBlockedError([held]);
   if (terminal(existing)) await refuseOriginChange(session);
   const prepared = await prepareUpgrade(
     {
@@ -219,9 +199,7 @@ async function prepare(session: Session, existing: UpgradeReceipt | undefined): 
   );
   if (prepared !== 'unchanged') {
     const { candidate, healthTiming: timing } = session.input;
-    return describe(
-      await healthStep({ directory: session.directory, fresh: session.fresh, candidate, timing }, prepared),
-    );
+    return describe(await healthStep({ ...rollbackSession(session), candidate, timing }, prepared));
   }
   const receipt = await installedReceipt(session.fresh());
   return Object.freeze({ installationId: receipt.installationId, status: 'unchanged' });

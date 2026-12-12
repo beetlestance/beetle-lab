@@ -213,7 +213,7 @@ request alias never becomes an environment variable name or file path
 | Code | Reviewed |
 | --- | --- |
 | `tools/install/src/` | `79d6b718ad8a` |
-| `tools/install/compose/` | `781f1e6e2bfe` |
+| `tools/install/compose/` | `cbe38605b601` |
 | `tools/install/starter/policy.ts` | `87d9acf47bff` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |
 | `agent/src/installation-state/` | `0beedc07f9a0` |
