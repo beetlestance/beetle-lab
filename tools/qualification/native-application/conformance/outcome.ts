@@ -17,7 +17,7 @@ const phases: Record<string, string> = {
   'control-rss': 'post-idle',
   'repeated-memory': 'custody',
 };
-export function publicCase(input: unknown, id: string, revision: string, architecture: 'amd64' | 'arm64' = 'amd64') {
+export function publicCase(input: unknown, id: string, revision: string, architecture: 'amd64' | 'arm64') {
   assert(/^[a-f0-9]{40}$/.test(revision) && Object.hasOwn(phases, id));
   const row = record(input);
   assert.equal(row.sourceRevision ?? row.revision, revision);

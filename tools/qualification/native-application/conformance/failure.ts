@@ -44,7 +44,7 @@ function sourceBound(row: Record<string, unknown>, revision: string, architectur
   );
 }
 /** Closed failure facts only; no raw exception, path, API body or claimed partial pass. */
-export function publicFailure(input: unknown, id: string, revision: string, architecture: 'amd64' | 'arm64' = 'amd64') {
+export function publicFailure(input: unknown, id: string, revision: string, architecture: 'amd64' | 'arm64') {
   const value = {
     id,
     status: 'failed',

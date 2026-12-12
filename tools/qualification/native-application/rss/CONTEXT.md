@@ -15,8 +15,8 @@ This is short RSS evidence, not a telemetry on/off comparison, retained-growth
 proof or a 30-minute qualification. Preserve misses and private full reports.
 
 public.ts revalidates point bounds/roles/times and recomputes the nine summaries;
-CI projects them alongside the existing strict short-control outcome. rss-amd64
-selects only this missing native case; raw PID/command or private reports are never
+CI projects them alongside the existing strict short-control outcome. `rss`
+selects only this native case; raw PID/command or private reports are never
 uploaded. Source staging and independent cleanup gates remain unchanged.
 
 Failure reports use the private 4 MiB no-follow reader (timings may exceed delivery

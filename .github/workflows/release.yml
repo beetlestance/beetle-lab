@@ -79,8 +79,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Each profile runs on amd64 and arm64 in parallel (an inner matrix): 14 jobs at once.
-        profile: [short-control, conformance, long-stream, repeated-memory, telemetry, storage-stall, storage-delay]
+        # Each profile runs on amd64 and arm64 in parallel (an inner matrix): 14 jobs. Longest
+        # first: if the account's 20 concurrent jobs are busy, long-stream (about 33 min) is
+        # queued first, and the short profiles (10 min or less) can wait within its time.
+        profile: [long-stream, storage-delay, conformance, repeated-memory, telemetry, short-control, storage-stall]
     permissions:
       contents: read
       actions: read

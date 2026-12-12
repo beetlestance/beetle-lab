@@ -9,15 +9,15 @@ function terminal(outcome = 'passed') {return {state: 'finished', outcome, reaso
 function fixture() {return {...base(), results: ['executors', 'discovery-reached'].map((kind, index) => ({kind, run: terminal(),
  result: {outcome: 'passed', execution: {status: 'completed', exitCode: index ? 99 : 0}, private: canary}}))};}
 it('projects closed native outcomes and strips nested arbitrary private fields', () => {
- const result = publicCase(fixture(), 'engine-executors', revision); expect(result.status).toBe('passed');
+ const result = publicCase(fixture(), 'engine-executors', revision, 'amd64'); expect(result.status).toBe('passed');
  expect(JSON.stringify(result)).not.toContain(canary);
 });
 it('rejects failed, incomplete, wrong-platform/source and wrong native exit evidence', () => {
  for (const patch of [{status: 'failed'}, {cleanupVerified: false}, {architecture: 'arm64'}, {revision: 'c'.repeat(40)}, {harnessNode: 'v26.0.0'}, {phase: 'startup'}])
-  expect(() => publicCase({...fixture(), ...patch}, 'engine-executors', revision)).toThrow();
+  expect(() => publicCase({...fixture(), ...patch}, 'engine-executors', revision, 'amd64')).toThrow();
  const wrong = fixture(); wrong.results[1]!.result.execution.exitCode = 0;
- expect(() => publicCase(wrong, 'engine-executors', revision)).toThrow();
- expect(() => publicCase({...fixture(), results: []}, 'engine-executors', revision)).toThrow();
+ expect(() => publicCase(wrong, 'engine-executors', revision, 'amd64')).toThrow();
+ expect(() => publicCase({...fixture(), results: []}, 'engine-executors', revision, 'amd64')).toThrow();
 });
 it('binds a case to the matrix architecture it ran on', () => {
  const arm = {...fixture(), architecture: 'arm64'};
@@ -25,7 +25,7 @@ it('binds a case to the matrix architecture it ran on', () => {
  expect(() => publicCase(fixture(), 'engine-executors', revision, 'arm64')).toThrow();
  const failed = {...base(), architecture: 'arm64', status: 'failed', phase: 'startup', results: {}};
  expect(publicFailure(failed, 'long-stream', revision, 'arm64').evidenceAvailable).toBe(true);
- expect(publicFailure(failed, 'long-stream', revision).evidenceAvailable).toBe(false);
+ expect(publicFailure(failed, 'long-stream', revision, 'amd64').evidenceAvailable).toBe(false);
 });
 function longFixture() {
  const peers = ['frontend', 'backend', 'agent'].map(role => ({role, samples: 120, elapsedMs: 1830000, peakMemoryBytes: 1000000, cpuOneCorePercent: 2, first: {at: 0, cpuNanos: 0}, last: {at: 1830000, cpuNanos: 36600000000}, id: canary}));
@@ -40,14 +40,14 @@ function longFixture() {
  .map(kind => ({kind, bytes: 100, sha256: 'c'.repeat(64), private: canary}))}}};
 }
 it('keeps long active/fresh/artifact and post-idle facts without snapshots', () => {
- const result = publicCase(longFixture(), 'long-stream', revision); expect(JSON.stringify(result)).not.toContain(canary);
+ const result = publicCase(longFixture(), 'long-stream', revision, 'amd64'); expect(JSON.stringify(result)).not.toContain(canary);
 });
 it('cannot accept short fresh coverage, absent artifacts or missing post-idle samples', () => {
  const short = longFixture(); short.results.stream.readers[1]!.lastFrameMs = 50000;
- expect(() => publicCase(short, 'long-stream', revision)).toThrow();
- const missing = longFixture(); missing.results.final.artifacts.pop(); expect(() => publicCase(missing, 'long-stream', revision)).toThrow();
- const duplicate = longFixture(); duplicate.results.final.artifacts[0]!.kind = 'metric-index'; expect(() => publicCase(duplicate, 'long-stream', revision)).toThrow();
- const post = longFixture(); post.results.postIdle.peers = []; expect(() => publicCase(post, 'long-stream', revision)).toThrow();
+ expect(() => publicCase(short, 'long-stream', revision, 'amd64')).toThrow();
+ const missing = longFixture(); missing.results.final.artifacts.pop(); expect(() => publicCase(missing, 'long-stream', revision, 'amd64')).toThrow();
+ const duplicate = longFixture(); duplicate.results.final.artifacts[0]!.kind = 'metric-index'; expect(() => publicCase(duplicate, 'long-stream', revision, 'amd64')).toThrow();
+ const post = longFixture(); post.results.postIdle.peers = []; expect(() => publicCase(post, 'long-stream', revision, 'amd64')).toThrow();
 });
 it('declares exactly six finite cases or one36-minute stream and rejects unknown profiles', () => {
  expect(sourceCases('conformance')).toHaveLength(6); expect(sourceCases('long-stream')[0]!.timeoutMs).toBe(2160000);
@@ -55,19 +55,19 @@ it('declares exactly six finite cases or one36-minute stream and rejects unknown
 });
 it('rejects unobserved placeholders and inconsistent CPU facts', () => {
  const zero = longFixture(); zero.results.stream.peers[0]!.samples = 0;
- expect(() => publicCase(zero, 'long-stream', revision)).toThrow();
+ expect(() => publicCase(zero, 'long-stream', revision, 'amd64')).toThrow();
  const wrong = longFixture(); wrong.results.stream.peers[0]!.cpuOneCorePercent = 3;
- expect(() => publicCase(wrong, 'long-stream', revision)).toThrow();
+ expect(() => publicCase(wrong, 'long-stream', revision, 'amd64')).toThrow();
 });
 it('retains only known failure phases, never arbitrary exception text or partial success', () => {
  const failed = {...base(), status: 'failed', phase: 'advanced-provision', results: {}, error: canary};
- expect(publicFailure(failed, 'long-stream', revision)).toMatchObject({status: 'failed', phase: 'advanced-provision', evidenceAvailable: true});
- expect(JSON.stringify(publicFailure({...failed, phase: canary}, 'long-stream', revision))).not.toContain(canary);
- expect(publicFailure({...failed, architecture: 'arm64'}, 'long-stream', revision).evidenceAvailable).toBe(false);
- expect(publicFailure(undefined, 'long-stream', revision).evidenceAvailable).toBe(false);
+ expect(publicFailure(failed, 'long-stream', revision, 'amd64')).toMatchObject({status: 'failed', phase: 'advanced-provision', evidenceAvailable: true});
+ expect(JSON.stringify(publicFailure({...failed, phase: canary}, 'long-stream', revision, 'amd64'))).not.toContain(canary);
+ expect(publicFailure({...failed, architecture: 'arm64'}, 'long-stream', revision, 'amd64').evidenceAvailable).toBe(false);
+ expect(publicFailure(undefined, 'long-stream', revision, 'amd64').evidenceAvailable).toBe(false);
 });
 it('retains a target miss as failed evidence with bounded latency facts', () => {
  const source = {...base(), status: 'target-missed', phase: 'post-idle', results: {loaded: {apiP95Ms: 300}, private: canary}};
- const value = publicFailure(source, 'control-rss', revision); expect(value).toMatchObject({status: 'failed', evidenceAvailable: true, cleanupVerified: true});
+ const value = publicFailure(source, 'control-rss', revision, 'amd64'); expect(value).toMatchObject({status: 'failed', evidenceAvailable: true, cleanupVerified: true});
  expect(value.controlFailure!.windows[1]!.p95Ms).toBe(300); expect(JSON.stringify(value)).not.toContain(canary);
 });
