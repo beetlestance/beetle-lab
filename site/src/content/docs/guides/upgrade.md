@@ -14,8 +14,7 @@ upgrade_required
 Images moved: stop services, then run `docker compose run --rm setup upgrade`.
 ```
 
-The backend and agent wait for `setup` to succeed, so they do not start. Nothing
-has changed yet. If it stops with `move_required` instead, first
+The backend and agent wait for `setup` to succeed, so they do not start; nothing has changed yet. If it stops with `move_required` instead, first
 [move the data into the Docker volume](/guides/move-data-to-volume/). The offline upgrade moves the installation to the new images in
 deliberate steps: back up, migrate, check, then activate or roll back.
 
@@ -23,7 +22,6 @@ deliberate steps: back up, migrate, check, then activate or roll back.
 
 - Only the previous release can be upgraded (N−1); skipping releases is not
   supported. Installations from 2.1.0 on record their release and are checked by it.
-- Nothing checks the new version or rolls back on its own; you check and decide.
 - There is no free-space check. The backup is a full copy of the installation,
   so make sure the disk holds that much again before you start.
 - Stopping, backing up and swapping images run on the host; the app drains work
@@ -97,7 +95,13 @@ steps, recording each one before moving on:
 4. **Profiles.** Approves the new engine profiles in the agent's journal
    (`journal`).
 5. **Migration.** Migrates the metadata database (`metadata`).
-6. **Awaiting activation.** The phase becomes `awaiting_activation`.
+6. **Health check.** Starts the new agent and backend behind the fence for up to
+   120 s: the backend must serve, the agent offer capabilities, and both agree on the
+   protocol and the journal (`health`). Then it stops them.
+7. **Awaiting activation.** The phase becomes `awaiting_activation`.
+
+A failed check prints `upgrade_blocked health_check,<cause>` (such as `capabilities_unavailable`)
+and one `upgrade_health_failed` line, then rolls back on its own (below; status `rolled_back`).
 
 Running prepare again when it is already awaiting activation changes nothing. If the images did not move, it reports `unchanged`.
 
@@ -116,20 +120,18 @@ behind the fence: you can look at everything, but it accepts no new work.
 
 A refused action shows as `503 upgrade_pending`; nothing was changed. The app shows a
 **Beetle is paused for an upgrade** banner, and **Settings › Installation › Upgrade** shows
-the release, unfinished work and backup size. `/health/ready` reports `not_ready`.
-
-When you are satisfied, activate, either in the app or on the host.
+the release, unfinished work and backup size. `/health/ready` reports `not_ready`. When you
+are satisfied, activate, either in the app or on the host.
 
 ## Activate
 
 In **Settings › Installation › Upgrade**, **Activate…** lifts the fence at once; the next
 `docker compose up` records it on the host, and rollback is no longer offered.
 
-On the host, with the services stopped, `docker compose run --rm setup upgrade activate` checks that the selected
-configuration matches the images on the host, removes the fence and records
-`activated`. Start the services again and new work is accepted. Running it again
-changes nothing. Do not rebuild between prepare and activate: every build gives
-the images new IDs, even with no source change, and activate then refuses with
+On the host, with the services stopped, `docker compose run --rm setup upgrade activate`
+checks that the selected configuration matches the images on the host, removes the fence and
+records `activated`; running it again changes nothing. Do not rebuild between prepare and
+activate: every build gives the images new IDs, and activate then refuses with
 `recovery_required`. Roll back, then prepare again with the images you have.
 
 ## Roll back
@@ -156,25 +158,23 @@ image is gone, prepare the upgrade again with the new images.
 ## Interrupted or refused
 
 Run the same command again. Every step is recorded and safe to repeat:
-- Interrupted before the fence was set: nothing changed; prepare backs up afresh.
-- Interrupted after, or during rollback: it continues from the unfinished step.
+- Interrupted before the fence: nothing changed. After it, or in rollback: it continues.
 - `upgrade_blocked images_moved`: images rebuilt mid-upgrade. Roll back, prepare again.
+- `recovery_required`: status names `failedStep` and `cause`. Fix the cause (stop a leftover
+  check container, restore the backup), then rerun that step: `rollback`, or `activate`.
 - `upgrade_blocked origin_change`: an
   [address change](/guides/private-network/#change-the-address-of-an-existing-installation)
   is unfinished. Finish it with the same operation ID, then prepare.
 
-`upgrade_blocked upgrade_incomplete` at startup: the fence is set but prepare has not
-finished; run `setup upgrade` again. `setup upgrade status` prints the phase and steps
-done; `"status":"none"` means no upgrade is open.
+`upgrade_blocked upgrade_incomplete` at startup: prepare has not finished; run it again.
+`setup upgrade status` prints the phase and steps; `"status":"none"`: no upgrade is open.
 
 ## Where backups live
 
 Everything sits in `upgrade/` in the data volume: `receipt.json` for the open operation,
 and one directory per operation with its backup, finished receipt and, after a rollback,
-the replaced installation under `replaced`.
-
-The backup is private (owner-only) and holds every credential of the installation;
-protect it like the installation. It is never removed for you: delete an operation's
+the replaced installation under `replaced`. The backup is private (owner-only) and holds
+every credential of the installation; protect it like the installation. It is never removed for you: delete an operation's
 directory when you no longer need it, never while it is awaiting activation.
 
 For long-term backups, use [Back up and restore history](/guides/backup-and-restore/).

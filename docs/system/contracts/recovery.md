@@ -71,7 +71,8 @@ never normalised or scrubbed, because rollback must restore the installation byt
   receipt. Limits: 100 000 entries, 64 GiB, manifest ≤ 32 MiB.
 - Rollback runs only before activation, verifies the seal, operation and installation, holds
   both leases, rebuilds the root beside it, compares it entry by entry with the manifest
-  (a mismatch removes the copy and is `recovery_required`) and swaps it in. An interrupted
+  (a mismatch removes the copy and is `recovery_required` with cause `restore_mismatch`; a
+  failed seal is `backup_invalid`) and swaps it in. A failed health check runs the same rollback. An interrupted
   swap is completed from the recorded `rolling_back` state. After the swap the host writes
   its record (`backend/upgrade-host.json`, [upgrade](upgrade.md#command)) into the restored
   root; nothing else differs from the backup.

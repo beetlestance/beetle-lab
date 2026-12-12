@@ -11,18 +11,23 @@ unfinished input uploads are carried across rather than blocking; a pending
 origin change, `origin_change`, read from `originDirectory`),
 receipt `backing_up`, sealed copy (`backup.ts`), then recorded steps in `steps.ts`:
 one atomic selector commit of new pins plus `upgradeFence`, Journal profile
-approval, metadata migration, `awaiting_activation`. Until the selector commit the
-root is untouched, so a resume retakes the backup.
+approval, metadata migration; then, with the leases released, `check.ts` runs the
+health check (`health.ts`: probe rounds, injectable timing; `candidate.ts`: the Compose
+agent and backend from the candidate images in the setup container's network namespace)
+and only a pass writes `awaiting_activation`; a failure rolls back automatically. Until the selector commit the root is
+untouched, so a resume retakes the backup.
 
 `receipt.ts` owns the closed host receipt in the private `upgrade/` directory beside
 the root; terminal receipts are archived under their operation directory.
 `files.ts` owns private no-follow files, fsynced renames and the `upgradeNative`
-fault seam used by tests. Activation clears the fence; rollback (before activation
-only) restores the sealed copy beside the root and swaps it in with two renames.
+fault seam used by tests. Activation clears the fence; `rollback.ts` (before activation
+only, for the administrator or a failed check) restores the sealed copy beside the root and
+swaps it in with two renames, and records `recovery_required` with failed step and cause when
+there is no way back.
 
 `host-record.ts` writes the record the backend reports in `getUpgradeStatus`
 (`<data>/backend/upgrade-host.json`) at `awaiting_activation`, at activation and into the
 restored root after a rollback. The backend reads the fence through `app/src/bootstrap/upgrade-fence.ts`.
 Contract: docs/system/contracts/upgrade.md.
-Focused checks: `tools/install/test/upgrade-operation.test.ts`,
+Focused checks: `tools/install/test/upgrade-*.test.ts`,
 `app/test/bootstrap/upgrade-fence.test.ts`, `app/test/storage/upgrade-schema029.test.ts`, `app/test/storage/upgrade-carried-inputs.test.ts`.

@@ -10,22 +10,6 @@ What is built (host `setup upgrade`, the fence, the sealed backup, app drain and
 activation) is in [upgrade](../../system/contracts/upgrade.md). This plan keeps only
 what is still open.
 
-## Health check before activation
-
-After migration, `prepare` starts the candidate with the fence still set and checks,
-within 120 s: backend ready, agent capabilities, matching runner protocol and journal
-authority. Only a pass writes `awaiting_activation {from, to, backupPath}` with the
-health result. Today nothing checks the candidate; the operator does.
-
-## Automatic rollback
-
-A failed health check, or the administrator choosing Roll back, stops everything and
-restores the exact cold backup in one operation, then starts the previous digests.
-Receipt `rolled_back` with the cause. A failed rollback, or a failure after activation,
-records `recovery_required`; recovery is fix forward with a corrected N bundle.
-Restoring older writable state needs the deferred replay-protection design and stays
-out of scope.
-
 ## Release identity
 
 Built: release names and the predecessor's schema versions (`beetle.upgradesFrom` and
@@ -50,8 +34,3 @@ to release, backup path, health, outcome with cause or failed step,
 | Awaiting activation | From → to, backup path and health result beside Activate and the rollback command |
 | Rolled back | Previous release restored from the backup, cause, fence lifted |
 | Recovery required | Host tool: failed step, backup path, fix-forward instructions; browser only "Still offline" |
-
-## Evidence still owed
-
-Fault-injected automatic rollback (each part restored, partial-restore refusal, refusal
-after activation).

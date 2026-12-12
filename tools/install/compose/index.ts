@@ -9,7 +9,9 @@ import { UnixDockerTransport } from '../../../agent/src/backends/docker/index.js
 import { provisionFreshInstallation, inspectReadyConfiguration, ProvisionError } from '../index.js';
 import { upgradeInstallation } from '../upgrade/index.js';
 import { settleFencedStart } from './fenced-start.js';
-import type { UpgradeAction } from '../upgrade/index.js';
+import type { CandidateFactory, UpgradeAction } from '../upgrade/index.js';
+import { composeCandidate } from '../upgrade/candidate.js';
+import { originAccessFor } from '../../../app/src/bootstrap/configuration.js';
 import { canonical, digest, check } from '../src/capture.js';
 import { ComposeHome } from './home.js';
 import { ComposeGate } from './gate.js';
@@ -51,6 +53,10 @@ const hints: Partial<Record<string, string>> = {
 };
 const blockedHints: Partial<Record<string, string>> = {
   upgrade_incomplete: 'The upgrade has not finished preparing: run `docker compose run --rm setup upgrade` again.\n',
+  health_check:
+    'The new version failed its check and was rolled back: start the previous images (see the upgrade guide).\n',
+  recovery_required:
+    'A step failed with no way back: `setup upgrade status` names it. Fix the cause, then run that step again.\n',
 };
 function reportUpgradeBlocked(error: UpgradeBlockedError): void {
   process.stderr.write(`upgrade_blocked ${error.items.join(',')}\n`);
@@ -144,7 +150,7 @@ async function setupHome(input: {
   return origin
     ? await changeOrigin({ ...owned, home: captured.home, origin, to: captured.options.externalOrigin })
     : action
-      ? await upgrade({ ...owned, home: captured.home, action })
+      ? await upgrade({ ...owned, home: captured.home, action, backendImage: captured.backendImage })
       : await initialize({ ...owned, homePath: captured.home });
 }
 /** `setup move-data`: copies the read-only host folder into the fresh volume (decision 037). */
@@ -197,14 +203,32 @@ async function initialize(input: {
   const status = await settleFencedStart({ home: input.homePath, request, context });
   return { installationId: installed.installationId, status };
 }
-async function upgrade(input: {
+interface UpgradeRun {
   fresh: boolean;
   home: string;
   gate: ComposeGate;
   request: ProvisionRequest;
   context: ProvisionContext;
   action: UpgradeAction;
-}) {
+  backendImage: string | undefined;
+}
+/** The health check's candidate: the Compose agent and backend services, started by this container. */
+function candidateFor(input: UpgradeRun, backendImage: string): CandidateFactory {
+  return (operation) =>
+    composeCandidate({
+      ...operation,
+      docker: input.context.docker,
+      signal: input.context.signal,
+      deadline: input.context.deadline,
+      home: input.home,
+      root: input.request.root,
+      externalOrigin: input.request.externalOrigin,
+      access: originAccessFor(input.request.externalOrigin),
+      backendImage,
+      agentContainer: input.request.agentContainer,
+    });
+}
+async function upgrade(input: UpgradeRun) {
   if (input.fresh) throw new ProvisionError('invalid_input');
   const result = await upgradeInstallation(
     {
@@ -213,6 +237,7 @@ async function upgrade(input: {
       upgradeDirectory: join(input.home, 'upgrade'),
       extras: [{ name: 'bootstrap.sqlite', path: join(input.home, 'bootstrap.sqlite') }],
       originDirectory: join(input.home, 'origin'),
+      ...(input.backendImage ? { candidate: candidateFor(input, input.backendImage) } : {}),
     },
     input.context,
   );
