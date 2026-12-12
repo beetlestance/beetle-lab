@@ -3,6 +3,9 @@
   "version": "2.0.2",
   "description": "Local container-based testing workbench with isolated k6 engines.",
   "private": true,
+  "beetle": {
+    "upgradesFrom": "2.0.1"
+  },
   "type": "module",
   "scripts": {
     "start": "docker compose up --build -d",

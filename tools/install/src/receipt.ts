@@ -11,6 +11,7 @@ import { captureOriginSelector } from './origin-selector.js';
 import type { OriginSelector } from './origin-selector.js';
 import { captureRecordedImages } from './image-names.js';
 import type { RecordedImages } from './image-names.js';
+import { validRelease } from './release.js';
 
 export interface Receipt {
   version: 1;
@@ -27,6 +28,8 @@ export interface Receipt {
   origin?: OriginSelector;
   /** Image references the request digest was recorded with (decision 040); only the selector carries it. */
   imageNames?: RecordedImages;
+  /** Release that installed or last upgraded the installation; only the selector carries it. */
+  release?: string;
 }
 const optional = (value: unknown, name: string): string[] =>
   value !== null && typeof value === 'object' && Object.hasOwn(value, name) ? [name] : [];
@@ -50,6 +53,7 @@ export function captureReceipt(value: unknown, c: Captured): Receipt {
     ...optional(value, 'upgradeFence'),
     ...optional(value, 'origin'),
     ...optional(value, 'imageNames'),
+    ...optional(value, 'release'),
   ]);
   valid(value.version === 1 && value.phase === 'ready');
   if (Object.hasOwn(value, 'upgradeFence'))
@@ -72,6 +76,7 @@ export function captureReceipt(value: unknown, c: Captured): Receipt {
 function selectorFields(value: Record<string, unknown>): void {
   if (Object.hasOwn(value, 'origin')) captureOriginSelector(value.origin);
   if (Object.hasOwn(value, 'imageNames')) captureRecordedImages(value.imageNames);
+  if (Object.hasOwn(value, 'release')) valid(validRelease(value.release));
 }
 export async function readReceipt(c: Captured, files: PrivateFiles): Promise<Receipt> {
   try {
@@ -86,7 +91,7 @@ export async function readReceipt(c: Captured, files: PrivateFiles): Promise<Rec
     for (const key of ['installationId', 'operationId', 'requestDigest', 'authority', 'configDigests'] as const) {
       valid(canonical(baseline[key]) === canonical(selected[key]));
     }
-    valid(baseline.origin === undefined && baseline.imageNames === undefined);
+    valid(baseline.origin === undefined && baseline.imageNames === undefined && baseline.release === undefined);
     return selected;
   } catch (cause) {
     if (cause instanceof ProvisionError && cause.code === 'cleanup') throw cause;

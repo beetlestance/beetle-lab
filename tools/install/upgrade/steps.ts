@@ -15,6 +15,7 @@ import { configurationStatePath, paths } from '../src/configuration.js';
 import { PrivateFiles } from '../src/files.js';
 import { readReceipt } from '../src/receipt.js';
 import { requestImages, sameImages } from '../src/image-names.js';
+import { releaseIdentity } from '../src/release.js';
 import type { Receipt } from '../src/receipt.js';
 
 function valid(condition: unknown): asserts condition {
@@ -52,7 +53,8 @@ export async function publishSelector(
         configurations: change.configurations as ConfigurationGeneration['configurations'],
       };
       const generation = { ...intent, digest: generationDigest(intent, digest) };
-      value = { ...withImageNames(withoutFence(current), c), generation, upgradeFence: change.operationId };
+      const release = releaseIdentity.release;
+      value = { ...withImageNames(withoutFence(current), c), generation, upgradeFence: change.operationId, release };
       tag = `${change.operationId}-upgrade`;
     } else {
       valid(current.upgradeFence !== undefined);

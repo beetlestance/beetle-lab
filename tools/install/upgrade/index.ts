@@ -40,13 +40,16 @@ export interface UpgradeResult {
   readonly operationId?: string;
   readonly from?: ImagePins;
   readonly to?: ImagePins;
+  /** Release names, "2.0.2 → 2.1.0"; null where the installation recorded none. */
+  readonly releases?: { readonly from: string | null; readonly to: string | null };
   readonly steps?: readonly string[];
 }
 let active = false;
 function describe(receipt: UpgradeReceipt | undefined): UpgradeResult {
   if (!receipt) return Object.freeze({ installationId: null, status: 'none' });
   const { installationId, operationId, phase: status, from, to, steps } = receipt;
-  return Object.freeze({ installationId, operationId, status, from: from.pins, to: to.pins, steps });
+  const releases = { from: from.release ?? null, to: to.release ?? null };
+  return Object.freeze({ installationId, operationId, status, from: from.pins, to: to.pins, releases, steps });
 }
 function directoryFor(input: UpgradeInput): string {
   const directory = input.upgradeDirectory;

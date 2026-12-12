@@ -11,6 +11,7 @@ import { authority, validateCommittedGeneration } from './src/authority.js';
 import { jsonBytes, readReceipt, verifyConfigs } from './src/receipt.js';
 import type { Receipt } from './src/receipt.js';
 import { evaluate } from './src/selection.js';
+import { releaseIdentity } from './src/release.js';
 export { ProvisionError } from './types.js';
 export type { ProvisionRequest, ProvisionContext, ProvisionResult, ProvisionErrorCode } from './types.js';
 
@@ -58,7 +59,11 @@ async function create(c: Captured, files: PrivateFiles): Promise<ProvisionResult
   await journalFiles(c, files, false);
   check(c.context);
   receipt.phase = 'ready';
-  await files.write(configurationStatePath(c.request.root), jsonBytes(receipt));
+  // The selector also names the release that created the installation; the baseline never does.
+  await files.write(
+    configurationStatePath(c.request.root),
+    jsonBytes({ ...receipt, release: releaseIdentity.release }),
+  );
   await files.ready(receipt, operationId);
   return Object.freeze({ installationId, status: 'created', paths: paths(c.request.root) });
 }

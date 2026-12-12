@@ -28,24 +28,22 @@ out of scope.
 
 ## Release identity
 
-The release bundle declares its own release, exactly one predecessor and that
-predecessor's schema versions (metadata `user_version`, journal version,
-recovery-control version). `prepare` refuses any other source by identity, not only by
-schema, and checks the recovery-control schema.
+Built: release names (`version` and `beetle.upgradesFrom`, recorded in the selector,
+[upgrade](../../system/contracts/upgrade.md#command)). Still open: the bundle also declares
+the predecessor's schema versions (metadata `user_version`, journal version,
+recovery-control version), and `prepare` checks the recovery-control schema.
 
 ## Retire the `rewrite` names
 
-The local image tag for source builds (`beetle-lab-<role>:rewrite`) and the delivery
-record prefixes (`rewrite-SHA-RUN` prereleases, `rewrite-SHA-RUN-ROLE` image tags) date
-from when the rewrite lived beside the legacy app. Rename them in the release that ships
-this plan's next step, so the one upgrade carries both:
+Built: Compose defaults and source builds tag `beetle-lab-<role>:<version>`. Still open,
+in the same release (2.1.0):
 
-- Compose defaults and source builds tag `beetle-lab-<role>:<version>`. A source
-  installation moves to them through `setup upgrade` once (its stored image names change);
-  release installations pin digests and are unaffected.
-- Delivery writes `qualified-SHA-RUN` records. `promote`, published qualification and
-  the evidence readers accept both prefixes, because published records are immutable.
-- The release notes name the one-time `setup upgrade` for source installations.
+- Delivery writes `qualified-SHA-RUN` records instead of `rewrite-SHA-RUN` prereleases and
+  `rewrite-SHA-RUN-ROLE` image tags. `promote`, published qualification and the evidence
+  readers accept both prefixes, because published records are immutable. The CI job
+  `ci/rewrite-container` and its artifacts rename with it; the trust check accepts both.
+- The release notes name the one-time `setup upgrade` for source installations; release
+  installations pin digests and are unaffected.
 
 ## Interface states not built
 

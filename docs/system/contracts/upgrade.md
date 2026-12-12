@@ -24,7 +24,12 @@ host command; normal startup never re-pins. Default action is `prepare`.
   carries their rows and bytes, and the backend's startup recovery resumes or finishes them
   as after a restart. A migration that changes `input_blobs` converts such rows. Each blocker is named:
   `upgrade_blocked engine_containers,runs`. A pending [origin change](origin-change.md) is
-  `upgrade_blocked origin_change`; the selector's `origin` field is carried unchanged. The request keeps the installation's baseline settings
+  `upgrade_blocked origin_change`; the selector's `origin` field is carried unchanged. Release
+  identity: the installer ships the root `package.json` `version` and `beetle.upgradesFrom`
+  (`tools/install/src/release.ts`); the selector's `release` names the release that installed
+  or last prepared it. Any other recorded release than these two is
+  `upgrade_blocked release_not_supported`; a selector without one (2.0.2 and older) is left to
+  the schema checks. The fence commit records this release, and the receipt's `from`/`to` carry both. The request keeps the installation's baseline settings
   and policy ([decision 031](../../decisions/031-installed-defaults.md)). Nothing else may differ from it except the
   config schema digest of an installed identity with the same manifest, profile and catalog
   version (a compatible revision of the same schema `$id`; the Journal step approves it). Any
@@ -96,7 +101,7 @@ with a run before and after and activation in the app
 
 | Code | Reviewed |
 | --- | --- |
-| `tools/install/upgrade/` | `f75d8a5b7bea` |
+| `tools/install/upgrade/` | `fff7bb3e4bb2` |
 | `tools/install/src/selection.ts` | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts` | `6ade2c3bf82e` |
 | `app/src/bootstrap/upgrade-gate.ts` | `e6cbd952b6bf` |

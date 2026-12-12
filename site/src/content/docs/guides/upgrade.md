@@ -21,10 +21,9 @@ deliberate steps: back up, migrate, check, then activate or roll back.
 
 :::caution[What is not built yet]
 
-- Only the previous release can be upgraded (N−1). An installation older than
-  that refuses with `recovery_required`; skipping releases is not supported.
-- Nothing checks the new version for you or rolls back on its own. You check it
-  and you decide.
+- Only the previous release can be upgraded (N−1); skipping releases is not
+  supported. Installations from 2.1.0 on record their release and are checked by it.
+- Nothing checks the new version or rolls back on its own; you check and decide.
 - There is no free-space check. The backup is a full copy of the installation,
   so make sure the disk holds that much again before you start.
 - Stopping, backing up and swapping images run on the host; the app drains work
@@ -53,6 +52,7 @@ upgrade_blocked engine_containers,runs
 | `attempt_ownership`, names starting `journal_` | The agent still holds work. Start the services and let it settle. An attempt the agent closed without starting does not block |
 | `engine_containers`, `agent_container` | A container is still running. Stop the services and wait for engine containers to exit |
 | `docker_daemon` | This is not the Docker daemon the installation was set up on |
+| `release_not_supported` | The installation is older than the release before this one. Upgrade through each release in turn; `status` shows `releases` |
 
 A refusal with `conflict` means a service still holds the installation: stop it
 and run the command again. `recovery_required` means something other than the
@@ -147,11 +147,11 @@ digests select exactly the old images, pulled again if Docker removed them.
 
 For a source install, note the image IDs under `from` in
 `docker compose run --rm setup upgrade status`, check each with
-`docker image inspect <id>`, point each tag back at its ID
-(`docker tag <agent id> beetle-lab-agent:rewrite`, likewise `beetle-lab-k6` and
-`beetle-lab-k6-export` for the engines), then `docker compose up -d` with no
-`--build`. A rebuild from the old checkout gives new IDs that do not satisfy the
-pins; if an old image is gone, prepare the upgrade again with the new images.
+`docker image inspect <id>`, point each tag of the old checkout back at its ID
+(`docker tag <agent id> beetle-lab-agent:<old version>`, likewise `beetle-lab-k6` and
+`beetle-lab-k6-export`; before 2.1.0 the tag was `rewrite`), then `docker compose up -d`
+with no `--build`. A rebuild gives new IDs that do not satisfy the pins; if an old
+image is gone, prepare the upgrade again with the new images.
 
 ## Interrupted or refused
 
