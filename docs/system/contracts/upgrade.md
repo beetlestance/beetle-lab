@@ -171,7 +171,9 @@ from every schema 29 to current), `agent/test/journal/upgrade-chain.test.ts` (th
 Every CI container run upgrades the latest published release to the candidate images end to end,
 with a run before and after, a prepare rolled back and the previous release started again with
 `restore` (same installation, its run readable), the health check passed and activation in the app
-(`tools/qualification/native-application/compose/upgrade.ts`).
+(`tools/qualification/native-application/compose/upgrade.ts`), then the same pass again from the
+floor release's published file when it differs ([decision 043](../../decisions/043-upgrade-floor.md);
+the storage-delay profile runs only the first).
 
 ## Related
 
