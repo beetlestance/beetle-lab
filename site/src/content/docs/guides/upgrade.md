@@ -53,6 +53,7 @@ upgrade_blocked engine_containers,runs
 | `engine_containers`, `agent_container` | A container is still running. Stop the services and wait for engine containers to exit |
 | `docker_daemon` | This is not the Docker daemon the installation was set up on |
 | `release_not_supported` | The installation is older than the release before this one. Upgrade through each release in turn; `status` shows `releases` |
+| `metadata_schema`, `journal_schema`, `recovery_control_schema` | A database does not match the release the installation records. Do not edit it; restore it from a backup of that release |
 
 A refusal with `conflict` means a service still holds the installation: stop it
 and run the command again. `recovery_required` means something other than the
@@ -98,8 +99,7 @@ steps, recording each one before moving on:
 5. **Migration.** Migrates the metadata database (`metadata`).
 6. **Awaiting activation.** The phase becomes `awaiting_activation`.
 
-Running prepare again when it is already awaiting activation changes nothing.
-If the images did not move, it reports `unchanged`.
+Running prepare again when it is already awaiting activation changes nothing. If the images did not move, it reports `unchanged`.
 
 ## Check the new version
 

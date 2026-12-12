@@ -1,6 +1,7 @@
 import { BackendControl } from './storage.js';
 import { digest, identifier, RecoveryControlError } from './types.js';
 export { RecoveryControlError } from './types.js';
+export { RECOVERY_CONTROL_SCHEMA_VERSION } from './storage.js';
 export type { RecoveryState } from './types.js';
 export interface BackendServingLease {
   close(): void;

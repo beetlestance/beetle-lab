@@ -11,6 +11,8 @@ interface Owner {
   failure?: RecoveryControlError;
 }
 const owners = new Map<string, Owner>();
+/** `PRAGMA user_version` of recovery-control.sqlite; the upgrade tool checks it against the predecessor's. */
+export const RECOVERY_CONTROL_SCHEMA_VERSION = 1;
 const schema = `CREATE TABLE recovery_control(
  id INTEGER PRIMARY KEY CHECK(id=1), installation_id TEXT NOT NULL, purpose TEXT NOT NULL CHECK(purpose IN ('installation','history')),
  phase TEXT NOT NULL CHECK(phase IN ('initializing','ready','restoring','historical')), operation_id TEXT, manifest_digest TEXT, attestation_digest TEXT,
@@ -23,7 +25,7 @@ const schema = `CREATE TABLE recovery_control(
 CREATE TRIGGER purpose_is_permanent BEFORE UPDATE OF purpose ON recovery_control BEGIN SELECT RAISE(ABORT,'purpose retained'); END;
 CREATE TRIGGER historical_is_permanent BEFORE UPDATE ON recovery_control WHEN OLD.phase='historical' BEGIN SELECT RAISE(ABORT,'historical state retained'); END;
 ${localBrowserSessionSchema}
-PRAGMA user_version=1;`;
+PRAGMA user_version=${RECOVERY_CONTROL_SCHEMA_VERSION};`;
 /** One retained offline/startup lease; no per-request or per-job writes. */
 export class BackendControl {
   private closed = false;
@@ -89,7 +91,7 @@ export class BackendControl {
   }
   private static configureReadOnly(db: DatabaseSync): void {
     db.exec('PRAGMA query_only=ON; PRAGMA busy_timeout=100; PRAGMA cache_size=-64; PRAGMA mmap_size=0;');
-    if (db.prepare('PRAGMA user_version').get()?.user_version !== 1)
+    if (db.prepare('PRAGMA user_version').get()?.user_version !== RECOVERY_CONTROL_SCHEMA_VERSION)
       throw new RecoveryControlError('recovery_required');
     const pages = db.prepare('PRAGMA page_count').get()?.page_count;
     if (typeof pages !== 'number' || pages > 16) throw new RecoveryControlError('recovery_required');
@@ -106,7 +108,7 @@ export class BackendControl {
       'PRAGMA busy_timeout=100; PRAGMA cache_size=-64; PRAGMA mmap_size=0; PRAGMA synchronous=EXTRA; PRAGMA locking_mode=EXCLUSIVE; BEGIN EXCLUSIVE; COMMIT;',
     );
     if (create) BackendControl.initialize(db, installationId, restore);
-    if (db.prepare('PRAGMA user_version').get()?.user_version !== 1)
+    if (db.prepare('PRAGMA user_version').get()?.user_version !== RECOVERY_CONTROL_SCHEMA_VERSION)
       throw new RecoveryControlError('recovery_required');
     db.exec('PRAGMA max_page_count=16;');
     for (const [key, expected] of Object.entries({
