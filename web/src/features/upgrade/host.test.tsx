@@ -7,7 +7,7 @@ import { validateApi } from '@beetle/contracts/api';
 import { json, mount, testClient } from '../../app/test-fixtures.js';
 import { routes } from '../../app/routes.js';
 import { settings } from '../settings/test-fixtures.js';
-import { causeText, fixForwardCommand, hostView } from './host.js';
+import { causeText, failureChain, fixForwardCommand, hostView } from './host.js';
 import { upgradeStatus } from './test-fixtures.js';
 
 afterEach(() => {
@@ -39,6 +39,14 @@ function host(overrides: Partial<UpgradeHostRecord> = {}): UpgradeHostRecord {
     ...overrides,
   };
 }
+const adminAfterFailures = host({
+  state: 'rolled_back',
+  cause: 'administrator',
+  history: [
+    { state: 'rolling_back', cause: 'capabilities_unavailable', failedStep: 'health' },
+    { state: 'recovery_required', cause: 'restore_mismatch', failedStep: 'rollback' },
+  ],
+});
 const open = (record: UpgradeHostRecord) => upgradeStatus({ phase: 'open', operationId: null, host: record });
 const rolledBack = host({
   state: 'rolled_back',
@@ -62,7 +70,7 @@ function serve(status: UpgradeStatus) {
 }
 
 it('keeps every host fixture inside the public schema', () => {
-  for (const status of [upgradeStatus({ host: host() }), open(rolledBack)])
+  for (const status of [upgradeStatus({ host: host() }), open(rolledBack), open(adminAfterFailures)])
     expect(validateApi('UpgradeStatus', status).ok).toBe(true);
 });
 
@@ -84,6 +92,24 @@ it('words every cause plainly and names the fix-forward step', () => {
   expect(fixForwardCommand('activation')).toBe('docker compose run --rm setup upgrade activate');
 });
 
+it('chains the earlier failures before the outcome, and only when history has some', () => {
+  expect(failureChain(adminAfterFailures)).toBe(
+    'Health check failed: capabilities unavailable → restore mismatch → rolled back by the administrator',
+  );
+  expect(failureChain(rolledBack)).toBeNull();
+  expect(failureChain(host({ state: 'rolled_back', cause: 'administrator', history: [] }))).toBeNull();
+  expect(
+    failureChain(
+      host({
+        state: 'recovery_required',
+        failedStep: 'rollback',
+        cause: 'restore_mismatch',
+        history: [{ state: 'rolling_back', cause: 'backend_not_ready', failedStep: 'health' }],
+      }),
+    ),
+  ).toBe('Health check failed: backend not ready → rollback failed: restore mismatch');
+});
+
 it('shows awaiting activation with from → to, the checks, the backup, rollback and Activate', async () => {
   const api = serve(upgradeStatus({ host: host() }));
   expect(await screen.findByText('Awaiting activation')).toBeVisible();
@@ -101,17 +127,31 @@ it('shows awaiting activation with from → to, the checks, the backup, rollback
   expect(api.records.find((record) => record.path.endsWith('/activation'))?.body).toMatchObject({ operationId });
 });
 
-it('reports a rollback: restored, why, the failed check, the pause lifted and the images to restore', async () => {
+it('reports a rollback: restored, why, the failed check, the pause lifted and how to start the previous release', async () => {
   serve(open(rolledBack));
   expect(await screen.findByText('Previous release restored from the backup')).toBeVisible();
   expect(screen.getByText(/did not report what it can run\. The pause is lifted/)).toBeVisible();
-  expect(screen.getByText('mv docker-compose.previous.yml docker-compose.yml')).toBeVisible();
+  expect(screen.getByText('docker compose -f docker-compose.previous.yml up -d --no-build')).toBeVisible();
+  expect(screen.queryByText('What went wrong')).not.toBeInTheDocument();
   fireEvent.click(screen.getByText('Failed health check'));
   const checks = screen.getByRole('list', { name: 'Health checks' });
   expect(within(checks).getByText('Failed')).toBeVisible();
   expect(within(checks).getAllByText('Not checked')).toHaveLength(2);
   // The open phase's controls stay below it.
   expect(screen.getByRole('button', { name: 'Prepare upgrade…' })).toBeEnabled();
+});
+
+it('gives the earlier failures as the reason for an administrator’s rollback', async () => {
+  serve(open(adminAfterFailures));
+  expect(await screen.findByText('Previous release restored from the backup')).toBeVisible();
+  expect(
+    screen.getByText(/did not report what it can run\. An administrator then rolled the upgrade back\. The pause/),
+  ).toBeVisible();
+  expect(
+    screen.getByText(
+      'Health check failed: capabilities unavailable → restore mismatch → rolled back by the administrator',
+    ),
+  ).toBeVisible();
 });
 
 it.each([

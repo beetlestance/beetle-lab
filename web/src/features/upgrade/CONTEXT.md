@@ -30,8 +30,9 @@ phase, offline start; strict, 256 chars) so a reload while stopped shows the sam
 session card; open or activated clears it only for a different operation or none.
 Host record (`host.ts`, `host-panels.tsx`, from `status.host`): Awaiting activation (fenced, same
 operation: from → to, the four health checks, backup path, rollback command, Activate), Activated
-with its health, Rolled back (open: cause in plain words, failed check, pause lifted, restore the
-previous compose file or tags; Prepare stays below), Recovery required (step, cause, fix-forward
-`rollback` or `activate`). Codes appear only in a Details row.
+with its health, Rolled back (open: cause in plain words, an administrator's rollback gives the
+first earlier failure, failed check, pause lifted, the static `restore` command; Prepare stays
+below), Recovery required (step, cause, fix-forward `rollback` or `activate`). Optional
+`host.history` adds a "What went wrong" chain. Codes appear only in a Details row.
 Stop, backup and swap stay on the host: `docker compose run --rm setup upgrade prepare|status|activate|rollback`.
 Check: vitest run web/src/features/upgrade.

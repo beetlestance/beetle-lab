@@ -250,7 +250,7 @@ const minutesBefore = (minutes: number) => new Date(Date.parse(NOW) - minutes * 
  * rolled back after a failed health check or by the administrator, or needing recovery.
  */
 export function hostRecordStatus(
-  outcome: 'awaiting' | 'activated' | 'rolled-back' | 'rolled-back-admin' | 'recovery',
+  outcome: 'awaiting' | 'activated' | 'rolled-back' | 'rolled-back-admin' | 'rolled-back-history' | 'recovery',
 ): Json {
   const base = fixture<Dict>('upgrade-status');
   const release = { name: '2.4.0', metadataSchema: 42 };
@@ -278,6 +278,20 @@ export function hostRecordStatus(
       ...open,
       release: { ...release, name: '2.3.0' },
       host: { ...record, state: 'rolled_back', cause: 'administrator' },
+    };
+  if (outcome === 'rolled-back-history')
+    return {
+      ...open,
+      release: { ...release, name: '2.3.0' },
+      host: {
+        ...record,
+        state: 'rolled_back',
+        cause: 'administrator',
+        history: [
+          { state: 'rolling_back', cause: 'capabilities_unavailable', failedStep: 'health' },
+          { state: 'recovery_required', cause: 'restore_mismatch', failedStep: 'rollback' },
+        ],
+      },
     };
   if (outcome === 'rolled-back') {
     const failed = {

@@ -23,6 +23,68 @@ export function causeText(cause: UpgradeHostRecord['cause']): string {
   return cause ? causes[cause] : 'The host did not record a cause.';
 }
 
+/** Each cause as a short phrase for the chain of failures; still words, not codes. */
+const shortCauses: Record<Cause, string> = {
+  administrator: 'rolled back by the administrator',
+  candidate_start_failed: 'new release did not start',
+  backend_not_ready: 'backend not ready',
+  capabilities_unavailable: 'capabilities unavailable',
+  protocol_mismatch: 'protocol mismatch',
+  authority_mismatch: 'authority mismatch',
+  candidate_stop_failed: 'new release did not stop',
+  backup_invalid: 'backup invalid',
+  restore_mismatch: 'restore mismatch',
+  images_moved: 'images moved',
+};
+
+type Failure = NonNullable<UpgradeHostRecord['history']>[number];
+/** The earlier failures a later outcome replaced; records written before history existed have none. */
+export function earlierFailures(host: UpgradeHostRecord): readonly Failure[] {
+  return host.history ?? [];
+}
+
+function outcomeLink(host: UpgradeHostRecord): string {
+  if (host.state === 'recovery_required')
+    return `${stepText(host.failedStep).toLowerCase()} failed: ${shortCause(host.cause)}`;
+  return host.cause === 'administrator' ? shortCauses.administrator : 'rolled back';
+}
+function shortCause(cause: UpgradeHostRecord['cause']): string {
+  return cause ? shortCauses[cause] : 'no cause recorded';
+}
+
+/**
+ * "Health check failed: capabilities unavailable → restore mismatch → rolled back by the
+ * administrator": the earlier failures, oldest first, then this outcome. Null without history.
+ */
+export function failureChain(host: UpgradeHostRecord): string | null {
+  const [first, ...rest] = earlierFailures(host);
+  if (!first) return null;
+  const head = `${stepText(first.failedStep)} failed: ${shortCauses[first.cause]}`;
+  return [head, ...rest.map((failure) => shortCauses[failure.cause]), outcomeLink(host)].join(' → ');
+}
+
+/** " · earlier health/capabilities_unavailable, rollback/restore_mismatch" for a details line. */
+export function historyCodes(host: UpgradeHostRecord): string {
+  const failures = earlierFailures(host);
+  if (failures.length === 0) return '';
+  return ` · earlier ${failures.map((failure) => `${failure.failedStep ?? 'none'}/${failure.cause}`).join(', ')}`;
+}
+
+/**
+ * Why the installation was rolled back. An administrator's rollback after earlier failures
+ * gives the first failure as the real reason.
+ */
+export function rollbackReason(host: UpgradeHostRecord): string {
+  const first = earlierFailures(host)[0];
+  if (host.cause === 'administrator' && first) {
+    return `${causeText(first.cause)} An administrator then rolled the upgrade back.`;
+  }
+  return causeText(host.cause);
+}
+
+/** Starts the previous release from the Compose file the upgrade kept (the host tool's `restore`). */
+export const RESTORE_COMMAND = 'docker compose -f docker-compose.previous.yml up -d --no-build';
+
 const steps: Record<Step, string> = { health: 'Health check', rollback: 'Rollback', activation: 'Activation' };
 export function stepText(step: UpgradeHostRecord['failedStep']): string {
   return step ? steps[step] : 'A step';

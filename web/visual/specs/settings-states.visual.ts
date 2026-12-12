@@ -96,7 +96,14 @@ test('upgrade-settings-fenced', async ({ page, api }) => {
   await shoot(page, paths.upgrade, 'upgrade-settings-fenced');
 });
 
-for (const outcome of ['awaiting', 'activated', 'rolled-back', 'rolled-back-admin', 'recovery'] as const) {
+for (const outcome of [
+  'awaiting',
+  'activated',
+  'rolled-back',
+  'rolled-back-admin',
+  'rolled-back-history',
+  'recovery',
+] as const) {
   test(`upgrade-host-${outcome}`, async ({ page, api }) => {
     settingsApi(api).on('getUpgradeStatus', hostRecordStatus(outcome));
     await shoot(page, paths.upgrade, `upgrade-host-${outcome}`, { viewports: ['desktop', 'phone'] });

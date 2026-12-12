@@ -2,7 +2,19 @@ import type { ReactNode } from 'react';
 import type { UpgradeHealth, UpgradeHostRecord, UpgradeStatus } from '@beetle/contracts/api';
 import { Button } from '../../components/Button.js';
 import { ActivateButton } from './confirm.js';
-import { causeText, fixForwardCommand, healthLines, healthWhen, hostView, releasePath, stepText } from './host.js';
+import {
+  RESTORE_COMMAND,
+  causeText,
+  failureChain,
+  fixForwardCommand,
+  healthLines,
+  healthWhen,
+  historyCodes,
+  hostView,
+  releasePath,
+  rollbackReason,
+  stepText,
+} from './host.js';
 import { command } from './model.js';
 import { UpgradePanel } from './panel.js';
 
@@ -35,6 +47,17 @@ function HealthChecks({ health }: { health: UpgradeHealth }) {
 }
 
 const Command = ({ text }: { text: string }) => <code className="upgrade-command">{text}</code>;
+
+/** The earlier failures of this operation, oldest first, ending in its outcome; nothing without history. */
+function FailureChain({ host }: { host: UpgradeHostRecord }) {
+  const chain = failureChain(host);
+  if (!chain) return null;
+  return (
+    <Row title="What went wrong" open>
+      <p>{chain}</p>
+    </Row>
+  );
+}
 
 /** Awaiting activation: from → to, the health result, the backup, Activate and the rollback command. */
 function AwaitingActivation(props: {
@@ -98,21 +121,21 @@ function RolledBack({ host }: { host: UpgradeHostRecord }) {
     <UpgradePanel
       tone="info"
       title="Previous release restored from the backup"
-      summary={`${causeText(host.cause)} The pause is lifted; ${host.from ?? 'the previous release'}’s data is back as it was before the upgrade.`}
+      summary={`${rollbackReason(host)} The pause is lifted; ${host.from ?? 'the previous release'}’s data is back as it was before the upgrade.`}
     >
       <ul className="upgrade-blockers" aria-label="Rollback details">
-        <Row title="Restore the previous images" open>
+        <Row title="Start the previous release" open>
           <p>
-            Rollback restores the data and the old image pins, not the old images. Until they are back, Beetle refuses
-            to start. For a release install, on the host:
+            Rollback restores the data and the old image pins, but the installation directory still holds the new
+            release’s Compose file, so Beetle refuses to start. Start the previous release from its file, on the host:
           </p>
-          <Command text="mv docker-compose.previous.yml docker-compose.yml" />
-          <Command text="docker compose up -d" />
+          <Command text={RESTORE_COMMAND} />
           <p>
-            For a source install, point each old tag back at the image IDs under <code>from</code> in{' '}
-            <code>{command('status')}</code>, then start without rebuilding.
+            A release file’s digests select exactly the old images, pulled again if Docker removed them. If it is still
+            refused, the old images are gone: prepare the upgrade again.
           </p>
         </Row>
+        <FailureChain host={host} />
         {host.health && host.health.result === 'failed' && (
           <Row title="Failed health check">
             <HealthChecks health={host.health} />
@@ -121,6 +144,7 @@ function RolledBack({ host }: { host: UpgradeHostRecord }) {
         <Row title="Details">
           <p>
             Operation {host.operationId} · {releasePath(host)} · cause {host.cause ?? 'none'}
+            {historyCodes(host)}
           </p>
           <Command text={host.backupPath} />
         </Row>
@@ -143,6 +167,7 @@ function RecoveryRequired({ host, refresh }: { host: UpgradeHostRecord; refresh:
       }
     >
       <ul className="upgrade-blockers" aria-label="Recovery details">
+        <FailureChain host={host} />
         <Row title="Fix forward" open>
           <p>
             Fix the cause, then run the step again on the host. Keep the installation directory and the backup as they
@@ -154,6 +179,7 @@ function RecoveryRequired({ host, refresh }: { host: UpgradeHostRecord; refresh:
           <p>
             Operation {host.operationId} · {releasePath(host)} · step {host.failedStep ?? 'none'} · cause{' '}
             {host.cause ?? 'none'}
+            {historyCodes(host)}
           </p>
           <Command text={host.backupPath} />
         </Row>

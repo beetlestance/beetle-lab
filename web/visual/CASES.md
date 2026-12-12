@@ -32,6 +32,7 @@ missing the state or renders it wrongly (note says what; this is a finding, not 
 - [x] upgrade-host-activated — Upgrade / States — activated in the app, health kept — D P
 - [x] upgrade-host-rolled-back — Upgrade / States — rolled back after a failed health check (capabilities) — D P
 - [x] upgrade-host-rolled-back-admin — Upgrade / States — rolled back by the administrator — D P
+- [x] upgrade-host-rolled-back-history — Upgrade / States — rolled back by the administrator after a failed check and a failed rollback (history chain) — D P
 - [x] upgrade-host-recovery — Upgrade / States — recovery required after a rollback that did not match its backup — D P
 - [!] upgrade-settings-draining — Upgrade / States — contract has no draining phase; open + unfinished work captured; board is "Planned / Not built" — D
 - [x] upgrade-settings-blocked — Upgrade / States — draining with unfinished uploads (listed by workspace, each with Discard) and not enough space: each reason with its link — D
