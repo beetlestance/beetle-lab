@@ -1,8 +1,9 @@
 # Plan: upgrade from an oldest-supported release
 
 Status: active. Approved 12 December 2026; replaces the N−1 rule of 17 November 2026
-([decision 043](../../decisions/043-upgrade-floor.md)). Work items 1 to 6 below ship as
-one pull request each, in order; each removes its section here when it merges.
+([decision 043](../../decisions/043-upgrade-floor.md)). Items 1 to 6 are built. Open: the
+app's `getUpgradeStatus.path` still says `next_release_only` (item 2); when it is replaced,
+retire this plan.
 
 Today a release upgrades only from the one release before it. After this plan, each
 release declares a **floor**, the oldest release it upgrades from, and one `setup upgrade`
@@ -86,7 +87,7 @@ Compose home `<home>`, the root `<root>` = `<home>/data` and `<data>` = `<root>/
 
 ## Work items
 
-1. **Plan and decision** (this pull request): this plan and decision 043.
+1. **Plan and decision.** Built: this plan and decision 043.
 2. **Floor.** Built ([upgrade](../../system/contracts/upgrade.md#command)), except the app status field below.
    - `releaseIdentity` carries `floor` and `floorSchemas`, read from the unchanged
      `beetle.upgradesFrom` and `upgradesFromSchemas`. The names stay because nothing but
@@ -125,9 +126,8 @@ Compose home `<home>`, the root `<root>` = `<home>/data` and `<data>` = `<root>/
    `compose/upgrade.ts` downloads the floor's Compose file and runs the same pass from it
    (install, run, rollback and restore, prepare, fenced check, activation, run) unless the
    file is the latest's. No workflow change; the storage-delay profile skips it.
-6. **Rules in the engineering docs.** Rule 1 and Rule 2 become mandatory review items in
-   `verification.md` and `conventions.md`. They replace "an upgrade test from the previous
-   version".
+6. **Rules in the engineering docs.** Built: `verification.md` (Persisted state, mandatory
+   review) and `conventions.md`.
 
 ## Test strategy
 
