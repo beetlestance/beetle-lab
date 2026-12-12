@@ -17,7 +17,7 @@ export interface RunHistoryIndexOptions {
 /**
  * One original, no queue. A turn without progress for its bound is fenced and reported as
  * problem `deadline` while its original is retained; once that original returns, indexing
- * resumes (slow-storage decision 6). Expiry never releases custody and is not a failure.
+ * resumes (decision 042). Expiry never releases custody and is not a failure.
  */
 export function startRunHistoryIndexer(options: RunHistoryIndexOptions): RunHistoryIndexer {
   const store = {

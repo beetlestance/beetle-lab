@@ -14,7 +14,7 @@ export class JobPolicy {
   private previous = 0;
   private signal?: AbortSignal;
   private deadline = 0;
-  /** The caller's bound, kept as time without a returned native operation (slow-storage decision 6). */
+  /** The caller's bound, kept as time without a returned native operation (decision 042). */
   windowMs = 0;
   reserve = 0;
   constructor(private readonly clock: () => number) {}

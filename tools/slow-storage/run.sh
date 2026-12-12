@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Slow-storage unit lane (slow-storage plan, decision 7). Runs storage-heavy test files on a
+# Slow-storage unit lane (decision 042). Runs storage-heavy test files on a
 # real disk with every fsync and fdatasync under TMPDIR delayed by SLOWFS_MS (default 50)
 # through the LD_PRELOAD shim slowfs.c. Linux only.
 #

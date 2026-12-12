@@ -62,7 +62,7 @@ class Deletions implements OutputDeletionRuntime {
     await this.lane()(context);
   }
   /**
-   * A stalled turn is not a failure (slow-storage decision 6): storage health reports a stalled
+   * A stalled turn is not a failure (decision 042): storage health reports a stalled
    * native operation, and the file lane restarts from durable metadata, as a new start would.
    */
   private restartFiles(): void {

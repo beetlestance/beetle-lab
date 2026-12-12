@@ -196,7 +196,7 @@ jobs:
     if: ${{ needs.scope.outputs.full == 'true' }}
     # ci/tests keeps scratch in memory, so it never sees a slow disk. This lane runs the
     # storage-heavy test files on the runner's own disk with about 50 ms injected into every
-    # fsync and fdatasync (tools/slow-storage, slow-storage plan decision 7).
+    # fsync and fdatasync (tools/slow-storage, decision 042).
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

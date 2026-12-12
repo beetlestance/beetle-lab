@@ -10,7 +10,7 @@ ACK-only pages advance and completed horizons wrap. Pending/transient replies de
 cleaned persists the exact immutable ACK. Item refusals (file integrity/custody,
 settlement conflict) set one deletion aside until restart; other failures fence+notify.
 Each turn's 30 s bound (`stallMs`) counts time since its last progress and includes
-discovery; a turn past it is restarted from metadata, never failed (slow-storage decision 6). Actual native result+settled,
+discovery; a turn past it is restarted from metadata, never failed (decision 042). Actual native result+settled,
 gateway and metadata carrier originals remain owned through close. Failed worker
 termination keeps deletion calls pending and prevents parent namespace release.
 No retention selector, user intent creation, tombstone or public API.

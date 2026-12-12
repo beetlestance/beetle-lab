@@ -7,7 +7,7 @@ interface Issued {
   reported: boolean;
 }
 /**
- * Issued native file operations outside the Journal (slow-storage decision 6). An operation
+ * Issued native file operations outside the Journal (decision 042). An operation
  * still unanswered after its owner's no-progress bound is a stall: `/healthz` reports it until
  * the operation returns. Nothing is cancelled, retried or exited here; the owner keeps the
  * original and its outcome, as before.

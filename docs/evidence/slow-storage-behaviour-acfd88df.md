@@ -1,12 +1,14 @@
-# Slow storage: methods and per-component behaviour
+# Slow storage at acfd88df: methods and per-component behaviour
 
-Status: evidence for the approved plan; measured 12 December 2026.
-Part of the [slow and stalling storage plan](slow-storage.md).
-
+Measured and read on 12 December 2026 at `acfd88df`. This is the behaviour **before** the
+changes it led to ([decisions 041](../decisions/041-startup-progress.md) and
+[042](../decisions/042-slow-and-stalling-storage.md)); current behaviour is in
+[storage](../system/contracts/storage.md). Measurements are in
+[slow storage at acfd88df](slow-storage-acfd88df.md).
 
 ### Methods
 
-- **fsync injector** (`slow-storage-harness/slowfs.c`): a `DYLD_INSERT_LIBRARIES` shim
+- **fsync injector** ([`slow-storage-acfd88df/slowfs.c`](slow-storage-acfd88df/slowfs.c)): a `DYLD_INSERT_LIBRARIES` shim
   that interposes `fsync` and `fcntl(F_FULLFSYNC/F_BARRIERFSYNC)`.
   - It adds a configurable delay, or blocks while a flag file exists (a stall).
   - It delays only paths matching `SLOWFS_MATCH`, so the test tooling is not slowed.
