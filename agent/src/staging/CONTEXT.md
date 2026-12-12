@@ -20,7 +20,7 @@ preserves evidence; no release, deletion, dispatch, retry or event append occurs
 
 Prepare returns result plus quiesced. Cancellation/deadline can resolve failure
 while an issued operation remains unknown; its active slot and close boundary
-remain pending until it settles and every descriptor closes. At most two active
+remain pending until it settles and every descriptor closes. Stall health times each native operation (`Boundary.io`) as `staging` against the 30 s window (`storage-stall/`). At most two active
 preparations exist process-wide and there is no waiting queue. A close error keeps
 quiescence unknown. Each descriptor retains its original close promise/outcome;
 close is attempted once, including abort followed by late close rejection. Cleanup

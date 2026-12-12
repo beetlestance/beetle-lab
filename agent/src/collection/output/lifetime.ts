@@ -1,6 +1,7 @@
 import { OUTPUT_COLLECTION_MAX_MS } from './types.js';
 import type { OutputCollectionReason } from './types.js';
 import { OutputFailure } from './ports.js';
+import { storageStalls } from '../../storage-stall/index.js';
 import type { OutputIO, OutputPorts, NativeClosable } from './ports.js';
 
 interface Timing {
@@ -24,6 +25,8 @@ function failure(error: unknown): Failure {
 }
 export class OutputLifetime<T extends { readonly ok: true }> implements OutputIO {
   readonly public: Lifetime<T>;
+  /** This collection's bound, reported to storage health for each issued file operation. */
+  private windowMs = OUTPUT_COLLECTION_MAX_MS;
   private readonly finish: (result: Outcome<T>) => void;
   private readonly quiet: () => void;
   private readonly closeGood: () => void;
@@ -78,7 +81,7 @@ export class OutputLifetime<T extends { readonly ok: true }> implements OutputIO
   }
   async io<T>(action: () => Promise<T>): Promise<T> {
     this.check();
-    const result = await action();
+    const result = await storageStalls.watch('collection', this.windowMs, action);
     this.check();
     return result;
   }
@@ -88,7 +91,7 @@ export class OutputLifetime<T extends { readonly ok: true }> implements OutputIO
   private closeOne(handle: NativeClosable): Promise<void> {
     let original = this.closes.get(handle);
     if (!original) {
-      original = Promise.resolve().then(() => handle.close());
+      original = Promise.resolve().then(() => storageStalls.watch('collection', this.windowMs, () => handle.close()));
       this.closes.set(handle, original);
     }
     return original;
@@ -119,6 +122,7 @@ export class OutputLifetime<T extends { readonly ok: true }> implements OutputIO
     this.guard();
     if (options.deadline <= now || options.deadline - now > OUTPUT_COLLECTION_MAX_MS)
       throw new OutputFailure('invalid_options');
+    this.windowMs = options.deadline - now;
     const abort = () => this.stop('cancelled');
     const signal = options.signal;
     if (signal) Reflect.apply(listen, signal, ['abort', abort, { once: true }]);

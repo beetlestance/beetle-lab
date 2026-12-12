@@ -2,6 +2,7 @@ import { performance } from 'node:perf_hooks';
 import { encodeJson } from '@beetle/contracts';
 import type { Operation } from '../backends/docker/index.js';
 import { StagingError } from './types.js';
+import { storageStalls } from '../storage-stall/index.js';
 
 export function snapshot<T>(value: T, limit: number): T {
   return freeze(JSON.parse(encodeJson(value, limit)) as T);
@@ -23,12 +24,15 @@ export class Boundary {
   private readonly external: AbortSignal | undefined;
   private readonly abort = () => this.fail(new StagingError('cancelled'));
   private deadline: number;
+  /** The no-progress bound reported to storage health for each issued file operation. */
+  readonly windowMs: number;
   private wallCheck: (() => void) | undefined;
   constructor(operation: Operation) {
     if (operation.signal !== undefined && !(operation.signal instanceof AbortSignal))
       throw new StagingError('invalid_input');
     if (!Number.isFinite(operation.deadline)) throw new StagingError('invalid_input');
     this.deadline = Math.min(operation.deadline, performance.now() + 30_000);
+    this.windowMs = Math.max(0, this.deadline - performance.now());
     this.external = operation.signal;
     this.signal = this.controller.signal;
     this.timer = setTimeout(
@@ -81,6 +85,10 @@ export class Boundary {
     } finally {
       this.signal.removeEventListener('abort', abort);
     }
+  }
+  /** One native file operation, timed for storage health until it settles (slow-storage decision 6). */
+  io<T>(issue: () => Promise<T>): Promise<T> {
+    return this.wait(() => storageStalls.watch('staging', this.windowMs, issue));
   }
   async drain(): Promise<void> {
     try {

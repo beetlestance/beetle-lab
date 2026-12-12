@@ -1,6 +1,7 @@
 import { ControlReadError, CONTROL_READ_MAX_MS } from './types.js';
 import type { ControlReadBudget, ControlReadOperation, ControlReadResult, ControlReadValue } from './types.js';
 import type { ReaderPorts } from './ports.js';
+import { storageStalls } from '../../storage-stall/index.js';
 
 export function failure(error: unknown): ControlReadResult {
   return { ok: false, reason: error instanceof ControlReadError ? error.reason : 'io' };
@@ -21,6 +22,8 @@ export class Operation {
   private currentBudget: ControlReadBudget | undefined;
   bytes = 0;
   calls = 0;
+  /** This read's bound, reported to storage health for each issued file operation. */
+  private windowMs = CONTROL_READ_MAX_MS;
   constructor(private readonly ports: ReaderPorts) {
     let finish!: (value: ControlReadResult) => void;
     let quiet!: () => void;
@@ -56,7 +59,7 @@ export class Operation {
   }
   async io<T>(action: () => Promise<T>): Promise<T> {
     this.check();
-    const value = await action();
+    const value = await storageStalls.watch('collection', this.windowMs, action);
     this.check();
     return value;
   }
@@ -88,6 +91,7 @@ export class Operation {
       const now = this.ports.now();
       this.guard();
       if (!validDeadline(budget.deadline, now)) throw new ControlReadError('invalid_options');
+      this.windowMs = budget.deadline - now;
       this.check();
       signal = budget.signal;
       if (signal) Reflect.apply(listen, signal, ['abort', abort, { once: true }]);

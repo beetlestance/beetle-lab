@@ -45,12 +45,12 @@ it('holds close through an actual gateway carrier and does not ACK a late reply'
  await vi.advanceTimersByTimeAsync(100);expect(closed).not.toHaveBeenCalled();held.resolve({ok:true,value:f.reply});await closing;
  expect(f.retirement.recordCleanupAck).not.toHaveBeenCalled();
 });
-it('holds the exact ACK write through deadline and uncertain rejection before close can reject',async()=>{
+it('holds the exact ACK write through a stall without failing, and still fails on its uncertain rejection',async()=>{
  const f=retirementFixture();let reject!:(error:unknown)=>void;const held={promise:new Promise<Awaited<ReturnType<typeof f.retirement.recordCleanupAck>>>((_resolve,fail)=>{reject=fail;})};f.retirement.recordCleanupAck.mockReturnValue(held.promise);
- const runtime=startOutputDeletionRuntime(f.options);await vi.advanceTimersByTimeAsync(30001);expect(f.onFailure).toHaveBeenCalledTimes(1);
- const closed=vi.fn();const closing=runtime.close();const rejected=expect(closing).rejects.toThrow('Deletion deadline');void closing.then(closed,closed);
- await vi.advanceTimersByTimeAsync(100);expect(closed).not.toHaveBeenCalled();reject(Error('unknown commit'));await rejected;
- expect(f.retirement.recordCleanupAck).toHaveBeenCalledTimes(1);
+ const runtime=startOutputDeletionRuntime(f.options);await vi.advanceTimersByTimeAsync(30001);expect(f.onFailure).not.toHaveBeenCalled();
+ await vi.advanceTimersByTimeAsync(5000);expect(f.retirement.recordCleanupAck).toHaveBeenCalledTimes(1);expect(f.gateway.retireOutput).toHaveBeenCalledTimes(1);
+ reject(Error('unknown commit'));await vi.advanceTimersByTimeAsync(0);expect(f.onFailure).toHaveBeenCalledTimes(1);
+ await expect(runtime.close()).rejects.toThrow('unknown commit');expect(f.retirement.recordCleanupAck).toHaveBeenCalledTimes(1);
 });
 it('requires an explicit isolated file-only mode or retirement capability',()=>{
  const f=retirementFixture();expect(()=>startOutputDeletionRuntime({...f.options,fileOnly:true})).toThrow('mode');

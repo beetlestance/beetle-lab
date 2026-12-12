@@ -44,13 +44,13 @@ it('shares both physical credits with readers and never deletes under a held sin
   expect(await readFile(files.path(one, true), 'utf8')).toBe('abc'); gate.resolve(); await Promise.all([finish(a), finish(b)]);
   expect((await finish(files.store.remove(intent(one), context()))).phase).toBe('absent');
 });
-it('fences a deadline after native unlink without releasing proof before the original settles', async () => {
+it('renews its no-progress window when a held unlink returns late and proves absence once', async () => {
   let now = 100; let enabled = false; const entered = deferred(); const gate = deferred();
   files = await fixture({...nativePort, unlink: async path => {await nativePort.unlink(path); if (enabled) {entered.resolve(); await gate.promise;}}}, () => now);
   const record = await published(); enabled = true;
   const job = files.store.remove(intent(record), {deadline: 200, freeSpaceReserveBytes: 0});
-  const rejected = expect(job.result).rejects.toMatchObject({code: 'deadline'}); await entered.promise; now = 201;
-  expect(await pending(job.settled)).toBe(true); gate.resolve(); await rejected; await job.settled;
+  await entered.promise; now = 201;
+  expect(await pending(job.settled)).toBe(true); gate.resolve(); expect((await finish(job)).phase).toBe('absent');
   enabled = false; expect((await finish(files.store.remove(intent(record), {deadline: 300, freeSpaceReserveBytes: 0}))).phase).toBe('absent');
 });
 it('rejects a new name introduced after the final original file closes', async () => {

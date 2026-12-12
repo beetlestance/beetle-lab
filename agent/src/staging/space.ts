@@ -17,7 +17,7 @@ export async function readRootSpace(root: VerifiedRoot, operation: Operation): P
     const identity = rootIdentity(root);
     boundary = new Boundary(operation);
     await checkRoot(identity, boundary);
-    const space = await boundary.wait(() => statfs(identity.configuration.stagingRoot, { bigint: true }));
+    const space = await boundary.io(() => statfs(identity.configuration.stagingRoot, { bigint: true }));
     // Block counts are in fragment units; FUSE mounts report a far larger preferred block size.
     const unit = space.frsize > 0n ? space.frsize : space.bsize;
     if (space.bavail < 0n || unit <= 0n) throw new StagingError('io');

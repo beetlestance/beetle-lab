@@ -85,6 +85,15 @@ Missing data stays unknown, never zero.
   `timeout_guard_clock`) once it has published no capabilities for 120 s. After 30 s it logs
   `capabilities_unavailable` with that reason, then `capabilities_restored`; every survived
   wall-clock rollback logs `clock_rollback` (`bootstrap/capability-health.ts`).
+- File I/O outside the databases reports a stall through health and never exits for it
+  (slow-storage decision 6). Each native file operation is timed from issue to return against
+  its owner's no-progress bound: output publication 300 s, deletion 30 s, history indexing 45 s,
+  upload staging 30 s (`custody/stalls.ts`); agent staging 30 s and collection reads their own
+  deadline (`storage-stall/`). Past it, `/healthz` returns 503 with `stall: storage_stalled` and
+  logs `storage_stalled` once (fixed `owner`, `forMs`), then `storage_stall_cleared`. Nothing is
+  cancelled, released or retried. Output file jobs, deletion and history turns measure their bound
+  since the last returned operation, so held work continues; a deletion or history turn that still
+  expires restarts from durable metadata, not as a failure.
 - The backend's agent runtime (capacity poller, run delivery, output publication) has no
   in-process restart. When it fails the backend logs `agent_runtime_failed` with its fixed
   reason and takes the same exit, so it never stays healthy with capacity revoked. A full

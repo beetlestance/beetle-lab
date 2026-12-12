@@ -11,5 +11,8 @@ Native failures remain original errors; fixed physical failures use
 Cancellation stops subsequent work; failed close retains the handle in its owner.
 The caller retains that owner and controls job settlement/admission/lifecycle.
 No input metadata, publication policy or output store lives here.
+`stalls.ts` is the process stall monitor (slow-storage decision 6): `watchedPort` times
+each native operation of a job against its owner's bound; `/healthz` reports one past it
+as `storage_stalled`. It logs once per stall and never cancels or retries.
 Focused verification: input native tests in `app/test/files/inputs` and
 `app/test/files/custody-extraction.test.ts`.

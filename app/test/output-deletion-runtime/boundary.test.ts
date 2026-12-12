@@ -13,10 +13,13 @@ it('refuses a discovery that exceeds the admitted one-intent page',async()=>{
  const f=fixture();f.metadata.scan.mockResolvedValue({items:[f.summary,f.summary],nextCursor:null});const runtime=f.start();await vi.advanceTimersByTimeAsync(0);
  expect(f.metadata.getFile).not.toHaveBeenCalled();await expect(runtime.close()).rejects.toThrow();
 });
-it('keeps the original fixed budget through a held discovery and issues no late file operation',async()=>{
- const f=fixture();const held=deferred<Awaited<ReturnType<typeof f.metadata.scan>>>();f.metadata.scan.mockReturnValue(held.promise);
- const runtime=f.start();await vi.advanceTimersByTimeAsync(31000);expect(f.onFailure).toHaveBeenCalledTimes(1);
- const closed=vi.fn();const closing=runtime.close();const observed=expect(closing).rejects.toThrow('Deletion deadline');void closing.then(closed,closed);
- await vi.advanceTimersByTimeAsync(100);expect(closed).not.toHaveBeenCalled();held.resolve({items:[f.summary],nextCursor:null});await observed;
- expect(f.metadata.getFile).not.toHaveBeenCalled();expect(f.onFailure).toHaveBeenCalledTimes(1);
+it('restarts a turn held past its no-progress bound instead of failing, and issues no file operation from its late page',async()=>{
+ const f=fixture();const held=deferred<Awaited<ReturnType<typeof f.metadata.scan>>>();f.metadata.scan.mockReturnValueOnce(held.promise);
+ const runtime=f.start();await vi.advanceTimersByTimeAsync(31000);expect(f.onFailure).not.toHaveBeenCalled();expect(f.metadata.scan).toHaveBeenCalledTimes(1);
+ held.resolve({items:[f.summary],nextCursor:null});await vi.advanceTimersByTimeAsync(0);
+ expect(f.metadata.reserveControl).not.toHaveBeenCalled();expect(f.metadata.getFile).not.toHaveBeenCalled();
+ // The next turn starts from durable metadata again and deletes the file once.
+ await vi.advanceTimersByTimeAsync(200);expect(f.metadata.scan.mock.calls.length).toBeGreaterThan(1);
+ expect(f.files.remove).toHaveBeenCalledTimes(1);expect(f.metadata.recordAbsence).toHaveBeenCalledTimes(1);expect(f.current().phase).toBe('absent');
+ expect(f.onFailure).not.toHaveBeenCalled();await runtime.close();
 });

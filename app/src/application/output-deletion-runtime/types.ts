@@ -40,6 +40,8 @@ export interface OutputDeletionRuntimeOptions {
   readonly files: OutputDeletionStore;
   readonly freeSpaceReserveBytes: number;
   readonly intervalMs?: number;
+  /** No-progress bound of one turn (default 30 s); a stalled turn restarts, it never fails. */
+  readonly stallMs?: number;
   /** Must not await this child's or its parent's close from the callback. */
   readonly onFailure: (error: unknown) => Promise<void>;
 }

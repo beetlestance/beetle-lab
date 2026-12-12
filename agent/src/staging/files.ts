@@ -7,6 +7,7 @@ import type { Boundary } from './bounds.js';
 import { checkRoot } from './root.js';
 import type { RootIdentity } from './root.js';
 import { StagingError } from './types.js';
+import { storageStalls } from '../storage-stall/index.js';
 import { namespaceCaps, captureTaskDirectories } from '../staging-namespace/index.js';
 import type { TaskDirectoryFacts } from '../staging-namespace/index.js';
 import type { NativeDirectoryFact, NativeFileFact } from '../cleanup-control/index.js';
@@ -71,12 +72,15 @@ export class Files {
     readonly check: () => Promise<void>,
     private readonly native: StagingFilesPort = nativeFiles,
   ) {}
+  private io<T>(issue: () => Promise<T>): Promise<T> {
+    return this.boundary.io(issue);
+  }
   async directory(path: string): Promise<void> {
     if (this.directories.size >= 4) throw new StagingError('io');
     await this.check();
     await checkRoot(this.root, this.boundary);
     await this.createDirectory(path);
-    const stat = await this.boundary.wait(() => this.native.stat(path));
+    const stat = await this.io(() => this.native.stat(path));
     if (
       !stat.isDirectory() ||
       stat.isSymbolicLink() ||
@@ -87,11 +91,11 @@ export class Files {
     )
       throw new StagingError('io');
     this.directories.set(path, nativeDirectory(stat));
-    if ((await this.boundary.wait(() => this.native.canonical(path))) !== path) throw new StagingError('io');
+    if ((await this.io(() => this.native.canonical(path))) !== path) throw new StagingError('io');
   }
   private async createDirectory(path: string): Promise<void> {
     try {
-      await this.boundary.wait(() => this.native.mkdir(path, 0o700));
+      await this.io(() => this.native.mkdir(path, 0o700));
     } catch (error) {
       if (error && typeof error === 'object' && Object.getOwnPropertyDescriptor(error, 'code')?.value === 'EEXIST') {
         throw new StagingError('recovery_required', { cause: error });
@@ -103,7 +107,7 @@ export class Files {
     await this.check();
     await checkRoot(this.root, this.boundary);
     for (const [path, identity] of this.directories) {
-      const stat = await this.boundary.wait(() => this.native.stat(path));
+      const stat = await this.io(() => this.native.stat(path));
       if (
         !stat.isDirectory() ||
         stat.ino.toString() !== identity.ino ||
@@ -124,10 +128,10 @@ export class Files {
   }
   private descriptor(path: string, flags: number, mode = 0o400): Promise<FileHandle> {
     this.capacity();
-    return this.boundary.wait(() => this.native.open(path, flags, mode).then((handle) => this.own(handle)));
+    return this.io(() => this.native.open(path, flags, mode).then((handle) => this.own(handle)));
   }
   private async regular(handle: FileHandle, size: number, mode = 0o600): Promise<BigIntStats> {
-    const stat = await this.boundary.wait(() => handle.stat({ bigint: true }));
+    const stat = await this.io(() => handle.stat({ bigint: true }));
     if (
       !stat.isFile() ||
       stat.nlink !== 1n ||
@@ -165,16 +169,16 @@ export class Files {
       const chunk = boundedChunk(next.value, limit - size);
       await this.parents();
       await this.regular(handle, size);
-      const result = await this.boundary.wait(() => handle.write(chunk, 0, chunk.byteLength, size));
+      const result = await this.io(() => handle.write(chunk, 0, chunk.byteLength, size));
       if (result.bytesWritten !== chunk.byteLength) throw new StagingError('io');
       size += chunk.byteLength;
       consume?.(chunk);
     }
     await this.parents();
     await this.regular(handle, size);
-    await this.boundary.wait(() => handle.chmod(0o400));
+    await this.io(() => handle.chmod(0o400));
     await this.regular(handle, size, 0o400);
-    await this.boundary.wait(() => handle.sync());
+    await this.io(() => handle.sync());
     await this.regular(handle, size, 0o400);
     await this.boundary.wait(() => this.closeDescriptor(handle));
     return size;
@@ -183,7 +187,7 @@ export class Files {
     await this.parents();
     for (const path of [...this.directories.keys()].reverse().concat(this.root.configuration.stagingRoot)) {
       const handle = await this.descriptor(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_DIRECTORY);
-      await this.boundary.wait(() => handle.sync());
+      await this.io(() => handle.sync());
       await this.boundary.wait(() => this.closeDescriptor(handle));
     }
   }
@@ -201,12 +205,12 @@ export class Files {
   async namespaceEntries(): Promise<string[]> {
     await this.parents();
     this.capacity();
-    const directory = await this.boundary.wait(() =>
+    const directory = await this.io(() =>
       this.native.directory(this.root.configuration.stagingRoot).then((handle) => this.own(handle)),
     );
     const names: string[] = [];
     for (let count = 0; count < 2; count++) {
-      const entry = await this.boundary.wait(() => directory.read());
+      const entry = await this.io(() => directory.read());
       if (!entry) break;
       names.push(entry.name);
     }
@@ -234,14 +238,14 @@ export class Files {
     await this.boundary.wait(() => this.closeDescriptor(handle));
   }
   private async directoryDescriptor(handle: FileHandle, path: string): Promise<void> {
-    const descriptor = await this.boundary.wait(() => handle.stat({ bigint: true }));
-    const named = await this.boundary.wait(() => this.native.stat(path));
+    const descriptor = await this.io(() => handle.stat({ bigint: true }));
+    const named = await this.io(() => this.native.stat(path));
     if (
       !descriptor.isDirectory() ||
       !named.isDirectory() ||
       named.isSymbolicLink() ||
       !sameDirectory(descriptor, named) ||
-      (await this.boundary.wait(() => this.native.canonical(path))) !== path
+      (await this.io(() => this.native.canonical(path))) !== path
     )
       throw new StagingError('installation');
   }
@@ -271,10 +275,10 @@ export class Files {
   async verifyNamespaceMarker(observation: MarkerObservation): Promise<void> {
     await this.parents();
     const path = join(this.root.configuration.stagingRoot, namespaceCaps.markerName);
-    this.markerMatches(await this.boundary.wait(() => this.native.stat(path)), observation);
-    if ((await this.boundary.wait(() => this.native.canonical(path))) !== path) throw new StagingError('installation');
+    this.markerMatches(await this.io(() => this.native.stat(path)), observation);
+    if ((await this.io(() => this.native.canonical(path))) !== path) throw new StagingError('installation');
     await this.parents();
-    this.markerMatches(await this.boundary.wait(() => this.native.stat(path)), observation);
+    this.markerMatches(await this.io(() => this.native.stat(path)), observation);
   }
   private markerMatches(stat: BigIntStats, observation: MarkerObservation): void {
     const expected = observation.native;
@@ -289,7 +293,7 @@ export class Files {
   private async readMarkerBuffer(handle: FileHandle, buffer: Uint8Array): Promise<number> {
     let offset = 0;
     while (offset < buffer.byteLength) {
-      const read = await this.boundary.wait(() => handle.read(buffer, offset, buffer.byteLength - offset, offset));
+      const read = await this.io(() => handle.read(buffer, offset, buffer.byteLength - offset, offset));
       if (!Number.isSafeInteger(read.bytesRead) || read.bytesRead < 0 || read.bytesRead > buffer.byteLength - offset)
         throw new StagingError('io');
       if (read.bytesRead === 0) break;
@@ -301,7 +305,7 @@ export class Files {
     const owned = this.handles.get(handle);
     if (!owned) throw new StagingError('io');
     owned.closing ??= Promise.resolve()
-      .then(() => handle.close())
+      .then(() => storageStalls.watch('staging', this.boundary.windowMs, () => handle.close()))
       .then(() => {
         this.handles.delete(handle);
       });

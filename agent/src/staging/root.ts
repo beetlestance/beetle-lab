@@ -187,7 +187,7 @@ function requestedSubpath(requested: unknown, root: string, name: string): unkno
 }
 export async function checkRoot(identity: RootIdentity, boundary: Boundary): Promise<void> {
   const root = identity.configuration.stagingRoot;
-  const stat = await boundary.wait(() => lstat(root, { bigint: true }));
+  const stat = await boundary.io(() => lstat(root, { bigint: true }));
   if (
     !stat.isDirectory() ||
     stat.isSymbolicLink() ||
@@ -199,19 +199,19 @@ export async function checkRoot(identity: RootIdentity, boundary: Boundary): Pro
     (stat.mode & 0o022n) !== 0n
   )
     throw new StagingError('installation');
-  if ((await boundary.wait(() => realpath(root))) !== root) throw new StagingError('installation');
+  if ((await boundary.io(() => realpath(root))) !== root) throw new StagingError('installation');
 }
 async function localRoot(config: InstallationConfiguration, boundary: Boundary): Promise<RootIdentity> {
   const [uid, gid] = config.user.split(':').map(Number);
   if (uid !== process.getuid?.() || gid !== process.getgid?.()) throw new StagingError('installation');
   let path = config.stagingRoot;
   while (true) {
-    const stat = await boundary.wait(() => lstat(path));
+    const stat = await boundary.io(() => lstat(path));
     if (stat.isSymbolicLink() || !stat.isDirectory()) throw new StagingError('installation');
     if (path === '/') break;
     path = dirname(path);
   }
-  const stat = await boundary.wait(() => lstat(config.stagingRoot, { bigint: true }));
+  const stat = await boundary.io(() => lstat(config.stagingRoot, { bigint: true }));
   const identity = Object.freeze({
     configuration: config,
     dev: stat.dev,
@@ -221,7 +221,7 @@ async function localRoot(config: InstallationConfiguration, boundary: Boundary):
     gid: gid!,
   });
   await checkRoot(identity, boundary);
-  await boundary.wait(() => access(config.stagingRoot, constants.W_OK | constants.X_OK));
+  await boundary.io(() => access(config.stagingRoot, constants.W_OK | constants.X_OK));
   return identity;
 }
 /** Evidence is read-only installation verification, not cross-container visibility qualification. */
