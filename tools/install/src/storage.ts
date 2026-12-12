@@ -79,6 +79,21 @@ export function storageWarning(report: StorageReport): string {
   );
 }
 
+/** Prefix of the probe's temporary directory; local setup removes one an interrupted probe left. */
+export const STORAGE_PROBE_PREFIX = '.storage-probe-';
+/** The only files the SQLite probe creates in its directory. */
+export const STORAGE_PROBE_FILES: readonly string[] = [
+  'probe.sqlite',
+  'probe.sqlite-wal',
+  'probe.sqlite-shm',
+  'probe.sqlite-journal',
+];
+
+/** The one-line JSON result of every `check-storage` command. */
+export function storageResult(report: StorageReport | undefined) {
+  return report ? { status: 'storage_checked', ...report } : { status: 'storage_unmeasured' };
+}
+
 /**
  * Probes the data volume in a private temporary directory under `parent`, removed afterwards.
  * Never refuses: only cancellation and the deadline end the operation.
@@ -95,7 +110,7 @@ export async function checkStorage(input: {
   let directory: string | undefined;
   try {
     await mkdir(parent, { mode: 0o700, recursive: true });
-    directory = await mkdtemp(join(parent, '.storage-probe-'));
+    directory = await mkdtemp(join(parent, STORAGE_PROBE_PREFIX));
     const report = storageReport(await (input.probe ?? sqliteCommitProbe)(directory, operation));
     const warning = storageWarning(report);
     if (warning) write(warning);

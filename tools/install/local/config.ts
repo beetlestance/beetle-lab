@@ -14,6 +14,8 @@ export interface LocalOptions {
   revision: string;
   instance: string;
 }
+/** What `check-storage` needs: the deployment directory and the current owner. */
+export type LocalIdentity = Pick<LocalOptions, 'directory' | 'uid' | 'gid'>;
 const keys = ['--directory', '--uid', '--gid', '--docker-gid', '--docker-socket', '--port', '--revision', '--instance'];
 function valid(condition: unknown): asserts condition {
   if (!condition) throw new ProvisionError('invalid_input');
@@ -59,6 +61,22 @@ export function parseLocalOptions(argv: readonly string[]): LocalOptions {
     dockerGid: integer(args.get('--docker-gid'), 0, 999999999),
     port: integer(args.get('--port'), 1, 65535),
   };
+}
+/** `check-storage --directory ABS --uid N --gid N`, pairs in any order, nothing else. */
+export function parseCheckStorageOptions(argv: readonly string[]): LocalIdentity {
+  valid(argv.length === 7 && argv[0] === 'check-storage');
+  const args = new Map<string, string>();
+  for (let index = 1; index < argv.length; index += 2) {
+    const key = argv[index]!;
+    valid(['--directory', '--uid', '--gid'].includes(key) && !args.has(key));
+    args.set(key, argv[index + 1]!);
+  }
+  const directory = args.get('--directory')!;
+  localPath(directory);
+  const uid = integer(args.get('--uid'), 1, 999999999);
+  const gid = integer(args.get('--gid'), 1, 999999999);
+  valid(uid === process.getuid?.() && gid === process.getgid?.());
+  return { directory, uid, gid };
 }
 export function image(revision: string, component: string): string {
   return `beetle-lab-${component}:${revision}`;

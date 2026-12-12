@@ -6,9 +6,9 @@ LC_ALL=C
 export LC_ALL
 umask 077
 fail() { printf '%s\n' "beetle: $1" >&2; exit 1; }
-usage() { fail 'usage: beetle up|stop|status|token [--directory ABS] [up: --port N --socket ABS --docker-gid N --build]'; }
+usage() { fail 'usage: beetle up|stop|status|token|check-storage [--directory ABS] [up: --port N --socket ABS --docker-gid N --build]'; }
 command=${1:-}; [ "$#" -gt 0 ] || usage; shift
-case "$command" in up|stop|status|token) ;; *) usage ;; esac
+case "$command" in up|stop|status|token|check-storage) ;; *) usage ;; esac
 directory=${HOME:?}/.beetle-lab
 port=; socket=; docker_gid=; build=no
 seen=' '
@@ -123,11 +123,19 @@ number "$docker_gid"
 if [ "$command" = up ]; then
   if [ ! -e "$directory" ]; then mkdir -m 700 -- "$directory"; fi
   # Configuration helper has no socket or network. Host and container paths agree.
+  # It also runs the warn-only storage probe under data/; its warning reaches standard error.
   state=$(docker run --rm --network none --read-only --user "$(id -u):$(id -g)" --cpus 1 --memory 256m --pids-limit 64 \
     --mount "type=bind,source=$directory,target=$directory" --entrypoint node "$installer" /beetle/install/local.js \
     --directory "$directory" --uid "$(id -u)" --gid "$(id -g)" --docker-gid "$docker_gid" \
     --docker-socket "$socket" --port "$port" --revision "$revision")
   case "$state" in local_created_fresh|local_unchanged_fresh|local_unchanged_ready) ;; *) fail 'configuration failed' ;; esac
+fi
+if [ "$command" = check-storage ]; then
+  # Same isolated helper, pinned image only: times durable commits under data/ and prints one JSON line.
+  docker run --rm --pull never --network none --read-only --user "$(id -u):$(id -g)" --cpus 1 --memory 256m --pids-limit 64 \
+    --mount "type=bind,source=$directory,target=$directory" --entrypoint node "$installer" /beetle/install/local.js \
+    check-storage --directory "$directory" --uid "$(id -u)" --gid "$(id -g)" || fail 'storage check failed'
+  exit 0
 fi
 # Prevent inherited Compose settings or a repository .env from changing this deployment.
 dc() {

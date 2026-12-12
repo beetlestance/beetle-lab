@@ -32,7 +32,7 @@ import {
   projectMoveFact,
 } from '../move/index.js';
 import type { MoveArguments } from '../move/index.js';
-import { checkStorage } from '../src/storage.js';
+import { checkStorage, storageResult } from '../src/storage.js';
 const UPGRADE_DEADLINE_MS = 30 * 60_000;
 /** `[]` is ordinary setup; `['upgrade', action?]` is the offline upgrade; `['origin', …]` see origin.ts. */
 export function setupAction(args: readonly string[]): UpgradeAction | undefined {
@@ -183,7 +183,7 @@ async function checkStorageCommand(home: string, operation: { signal: AbortSigna
   if (!installed && !ownedBy(info, 0n, 0o755n)) throw new ProvisionError('unsafe_root');
   if (installed) enterContainerIdentity();
   const report = await checkStorage({ parent: installed ? join(home, 'maintenance') : home, operation });
-  return report ? { status: 'storage_checked', ...report } : { status: 'storage_unmeasured' };
+  return storageResult(report);
 }
 /** `setup move-data`: copies the read-only host folder into the fresh volume (decision 037). */
 async function moveData(captured: Captured, context: ProvisionContext, move: MoveArguments) {
