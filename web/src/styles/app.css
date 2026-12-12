@@ -360,13 +360,16 @@ tbody tr:nth-child(even) {
     justify-content: space-between;
   }
 }
+/* No animation or transition at all, not a near-zero one: a 0.01 ms animation still starts
+   on the compositor, and an entry fade (`enter` on .content-section) could leave the section
+   on its own layer, painted without subpixel text. Nothing listens for animation or
+   transition events, and every infinite animation already stopped after one 0.01 ms run. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
