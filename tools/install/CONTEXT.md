@@ -28,7 +28,7 @@ Moved images alone make ready replay refuse with upgrade_required; upgrade/ owns
 explicit offline re-pin, its fence, sealed backup and pre-activation rollback.
 src/installed-request.ts rebuilds an existing installation's request with its baseline
 settings and policy, so shipped defaults reach new installations only (decision 031),
-with its recorded origin and recorded image references, inspecting the given ones (decision 040);
+with its recorded origin and recorded image references (selector, else tags of the pinned-now or set-up image IDs), inspecting the given ones (decision 040);
 origin/ owns the offline origin change (decision 033);
 move/ owns the one-time copy of pre-volume host data into the data volume (decision 037).
 
