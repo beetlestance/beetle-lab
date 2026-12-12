@@ -29,11 +29,20 @@ async function still(page: Page) {
  * The browser's release check (release-notice) as one recorded outcome: GitHub is never
  * reached from a test (a request fails), and the record is fresh, so the shell does not ask.
  * By default the last check found the fixture's release 2.4.0 at 23:15.
+ * Without this, the shell would ask GitHub live and the screen would show whatever it said.
  */
 const CHECKED = Date.parse(NOW) - 25 * 60_000;
 type ReleaseRecord = { checkedAt: number; version: string | null; failed: boolean; succeededAt: number | null };
 async function releaseCheck(page: Page, record: ReleaseRecord) {
-  await page.addInitScript((value) => localStorage.setItem('beetle.updates.latest', value), JSON.stringify(record));
+  // The shell's Update available card follows the bundle's own version, which each release
+  // bumps; it is dismissed so these baselines show only the Upgrade screen's check.
+  await page.addInitScript(
+    ([value, version]) => {
+      localStorage.setItem('beetle.updates.latest', value);
+      if (version) localStorage.setItem('beetle.updates.dismissed', version);
+    },
+    [JSON.stringify(record), record.version] as const,
+  );
 }
 test.beforeEach(async ({ page }) => {
   await page.route('https://api.github.com/**', (route) => route.abort('connectionrefused'));
