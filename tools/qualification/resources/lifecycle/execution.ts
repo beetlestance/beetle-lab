@@ -5,7 +5,13 @@ import { randomUUID } from 'node:crypto';
 import type { Run, SuiteRevision } from '@beetle/contracts/api';
 import type { Fixture } from '../../native-application/compose/fixture.js';
 import { automaticClient } from '../../native-application/compose/public.js';
-import { agentState, controlBudget, cleanup } from '../../native-application/compose/evidence.js';
+import {
+  agentState,
+  controlBudget,
+  cleanup,
+  failureText,
+  writeFailureEvidence,
+} from '../../native-application/compose/evidence.js';
 import { saveRevision, value } from '../../native-application/public-api.js';
 import { cleanupLiveVolumes } from '../../native-application/live-volumes.js';
 import { active, crash, exited, terminal } from './active.js';
@@ -142,6 +148,7 @@ export async function executeLifecycle(options: LifecycleExecutionOptions) {
     process.exitCode = 1;
     diagnosis = lifecycleFailure(error);
     await writePrivateFailure(output, error);
+    await writeFailureEvidence(f, { script: 'source-active', mode, phase, diagnosis, ...failureText(error) });
   } finally {
     try {
       await teardown(f, installation);
