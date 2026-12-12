@@ -4,13 +4,16 @@
  * candidate behind the fence before awaiting activation), roll it back and start the previous
  * release again with its own file and no edits (the command `restore` names), prepare once more,
  * check the fenced release, activate it in the app and run again. Accepts the six candidate images like smoke.ts and
- * BEETLE_UPGRADE_FROM_COMPOSE, the absolute path of the previous release's docker-compose.yml.
+ * BEETLE_UPGRADE_FROM_COMPOSE, the absolute path of the previous release's docker-compose.yml. Then the same pass
+ * again from the release floor (decision 043), whose Compose file it downloads, unless that is the same release.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { beetle } from '../../../../package.json';
 import type { Run, SuiteRevision } from '@beetle/contracts/api';
 import { fixture } from './fixture.js';
 import type { Fixture } from './fixture.js';
@@ -30,25 +33,70 @@ interface SetupReply {
 
 const previousCompose = process.env.BEETLE_UPGRADE_FROM_COMPOSE ?? '';
 assert(isAbsolute(previousCompose), 'BEETLE_UPGRADE_FROM_COMPOSE must be an absolute path');
-const f = await fixture(process.argv.slice(2));
-const previous = await previousStack(f, previousCompose);
-let installation: string | undefined;
-const evidence: Record<string, unknown> = {
-  status: 'running',
-  phase: 'startup',
-  revision: f.revision,
-  architecture: f.architecture,
-  candidateImageIds: f.imageIds,
-  limits: ['One run before and after; no export, upload or retention traffic crosses the upgrade.'],
-};
-console.log(JSON.stringify({ state: 'started', root: f.root, project: f.project, origin: f.origin }));
-try {
+await upgradeFrom(previousCompose, 'latest');
+// Decision 043: the candidate also upgrades straight from its floor, when that is another release.
+const floorCompose = await floorFile(previousCompose);
+if (floorCompose) await upgradeFrom(floorCompose, 'floor');
+else console.log(JSON.stringify({ state: 'floor-skipped', floor: beetle.upgradesFrom }));
+
+/**
+ * One whole pass from the release whose Compose file is `from`: install it, run, prepare and
+ * roll back to it, prepare again, check the fenced candidate, activate in the app and run.
+ */
+async function upgradeFrom(from: string, source: 'latest' | 'floor'): Promise<void> {
+  const f = await fixture(process.argv.slice(2));
+  const previous = await previousStack(f, from);
+  const state: PassState = {};
+  const evidence: Record<string, unknown> = {
+    source,
+    status: 'running',
+    phase: 'startup',
+    revision: f.revision,
+    architecture: f.architecture,
+    candidateImageIds: f.imageIds,
+    limits: ['One run before and after; no export, upload or retention traffic crosses the upgrade.'],
+  };
+  console.log(JSON.stringify({ state: 'started', root: f.root, project: f.project, origin: f.origin }));
+  try {
+    await previousThenRollback(f, previous, evidence, state);
+  } catch (error) {
+    evidence.status = 'failed';
+    evidence.diagnosis = nativeFailure(error);
+    evidence.failure = error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 1024) : 'Unknown failure';
+    evidence.stack = error instanceof Error ? error.stack?.slice(0, 8192) : undefined;
+    process.exitCode = 1;
+  } finally {
+    try {
+      previous.compose('down');
+      Object.assign(evidence, await cleanup(f, state.installation), { cleanupVerified: true });
+    } catch (error) {
+      evidence.cleanupVerified = false;
+      evidence.cleanupFailure = error instanceof Error ? error.message : 'Unknown cleanup failure';
+      evidence.status = 'failed';
+      process.exitCode = 1;
+    }
+    await writeFile(
+      join(f.root, source === 'latest' ? 'upgrade-evidence.json' : 'upgrade-floor-evidence.json'),
+      JSON.stringify(evidence, null, 2),
+      { mode: 0o600 },
+    );
+    console.log(JSON.stringify({ status: evidence.status, phase: evidence.phase, root: f.root }));
+  }
+}
+
+interface PassState {
+  installation?: string;
+}
+type Stack = Awaited<ReturnType<typeof previousStack>>;
+/** The source release with one run, then a prepare rolled back to it and started again. */
+async function previousThenRollback(f: Fixture, previous: Stack, evidence: Record<string, unknown>, state: PassState) {
   evidence.phase = 'previous-pull';
   previous.pull();
   evidence.phase = 'previous-up';
   previous.compose('up', '-d', '--no-build');
   const before = await automaticClient(f.origin);
-  installation = before.installation.id;
+  state.installation = before.installation.id;
+  const installation = state.installation;
   evidence.phase = 'previous-run';
   const saved = await saveRevision(before.api, { offer: { config: await config() } });
   const first = await oneRun(before, saved);
@@ -58,7 +106,19 @@ try {
   evidence.phase = 'rollback';
   const rolledBack = await rollbackToPrevious(f, previous, installation, first);
   evidence.rollback = rolledBack;
-
+  await candidateActivated(f, evidence, { installation, first, saved, rolledBack });
+}
+/** Prepare again, check the fenced candidate, activate it in the app, run, and let setup complete it. */
+async function candidateActivated(
+  f: Fixture,
+  evidence: Record<string, unknown>,
+  {
+    installation,
+    first,
+    saved,
+    rolledBack,
+  }: { installation: string; first: Run; saved: Saved; rolledBack: { operationId: string | undefined } },
+) {
   evidence.phase = 'prepare';
   const prepared = setup(f, 'upgrade');
   assert.equal(prepared.status, 'awaiting_activation');
@@ -103,24 +163,31 @@ try {
     operationId: prepared.operationId,
     runs: [first.id, second.id],
   });
-} catch (error) {
-  evidence.status = 'failed';
-  evidence.diagnosis = nativeFailure(error);
-  evidence.failure = error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 1024) : 'Unknown failure';
-  evidence.stack = error instanceof Error ? error.stack?.slice(0, 8192) : undefined;
-  process.exitCode = 1;
-} finally {
-  try {
-    previous.compose('down');
-    Object.assign(evidence, await cleanup(f, installation), { cleanupVerified: true });
-  } catch (error) {
-    evidence.cleanupVerified = false;
-    evidence.cleanupFailure = error instanceof Error ? error.message : 'Unknown cleanup failure';
-    evidence.status = 'failed';
-    process.exitCode = 1;
+}
+
+/**
+ * The floor release's published Compose file (`beetle.upgradesFrom`), or null when the pass
+ * from the latest release already covers it (the same file) or the run opts out with
+ * BEETLE_UPGRADE_FLOOR=skip. BEETLE_UPGRADE_FLOOR_COMPOSE names a local copy instead.
+ */
+async function floorFile(latest: string): Promise<string | null> {
+  if (process.env.BEETLE_UPGRADE_FLOOR === 'skip') return null;
+  const local = process.env.BEETLE_UPGRADE_FLOOR_COMPOSE;
+  let bytes: Buffer;
+  if (local) {
+    assert(isAbsolute(local), 'BEETLE_UPGRADE_FLOOR_COMPOSE must be an absolute path');
+    bytes = await readFile(local);
+  } else {
+    const url = `https://github.com/beetlestance/beetle-lab/releases/download/v${beetle.upgradesFrom}/docker-compose.yml`;
+    const reply = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+    assert(reply.ok, `the floor release ${beetle.upgradesFrom} has no published Compose file (${reply.status})`);
+    bytes = Buffer.from(await reply.arrayBuffer());
   }
-  await writeFile(join(f.root, 'upgrade-evidence.json'), JSON.stringify(evidence, null, 2), { mode: 0o600 });
-  console.log(JSON.stringify({ status: evidence.status, phase: evidence.phase, root: f.root }));
+  if (bytes.equals(await readFile(latest))) return null;
+  const directory = await mkdtemp(join(tmpdir(), 'beetle-floor-release-'));
+  const path = join(directory, 'docker-compose.yml');
+  await writeFile(path, bytes, { mode: 0o600 });
+  return path;
 }
 
 /** The same project, home and port as the candidate, served by the previous release's own file. */
