@@ -1,17 +1,89 @@
 .upgrade {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--s-16);
+}
+/* The release line with Check for upgrade, then the check's result and its hint. */
+.upgrade-release {
+  display: grid;
+  gap: var(--s-8);
 }
 .upgrade-version {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--s-12);
 }
-.upgrade-version p,
-.upgrade-phase {
+.upgrade-version p {
   margin: 0;
+}
+.upgrade-check {
+  display: grid;
+  gap: var(--s-4);
+}
+.upgrade-check p {
+  margin: 0;
+}
+.upgrade-check-result {
+  display: grid;
+  gap: var(--s-4);
+}
+.upgrade-check-lead {
+  font-weight: 500;
+}
+.upgrade-check-status-quiet {
+  color: var(--mute);
+}
+.upgrade-check-status-success .upgrade-check-lead {
+  color: var(--status-success);
+}
+.upgrade-check-status-info .upgrade-check-lead {
+  color: var(--status-info);
+}
+.upgrade-check-status-warning .upgrade-check-lead {
+  color: var(--status-warning);
+}
+.upgrade-check-status-error .upgrade-check-lead {
+  color: var(--status-error);
+}
+.upgrade-check-next,
+.upgrade-check-hint {
+  color: var(--mute);
+  font-size: var(--fs-md);
+}
+.upgrade-check-hint {
+  font-size: var(--fs-sm);
+}
+/* Open: the phase line, then Prepare (primary, or a quiet link) on its own row. */
+.upgrade-phase {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-12);
+  margin: 0;
+}
+.upgrade-phase p {
+  margin: 0;
+}
+.upgrade-prepare-quiet {
+  color: var(--mute);
+  font-size: var(--fs-md);
+}
+.upgrade-prepare-quiet .btn {
+  min-height: 0;
+  padding: 0;
+  color: var(--ink);
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  vertical-align: baseline;
+}
+.upgrade-prepare-quiet .btn:hover {
+  background: transparent;
+  color: var(--amber);
+}
+.upgrade-prepare-quiet .btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 .upgrade-facts {
   display: grid;

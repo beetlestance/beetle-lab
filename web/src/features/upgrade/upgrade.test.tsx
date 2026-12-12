@@ -47,10 +47,8 @@ it('shows release, the pause, unfinished work, backup size and the host commands
   expect(screen.getByText(/at least 3\.0 GB; 50\.0 GB is free/)).toBeVisible();
   const steps = screen.getByRole('list', { name: 'Upgrade commands' });
   expect(within(steps).getByText('docker compose run --rm setup upgrade activate')).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: 'Check for upgrade…' }));
-  expect(await screen.findByRole('dialog', { name: 'Check for upgrade' })).toHaveTextContent(
-    'installation does not contact the internet',
-  );
+  expect(screen.getByRole('button', { name: 'Check for upgrade' })).toBeVisible();
+  expect(screen.getByRole('status')).toHaveTextContent('Not checked yet in this browser.');
   expect(screen.getByRole('checkbox', { name: 'Check for updates' })).toBeChecked();
 });
 

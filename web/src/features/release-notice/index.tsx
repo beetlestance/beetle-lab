@@ -17,6 +17,9 @@ import {
 } from './model.js';
 import './release-notice.css';
 
+export { checkView, upgradeKnown, useReleaseCheck, type CheckView } from './check.js';
+export { checksEnabled, releaseNotesUrl } from './model.js';
+
 const browserFetch: typeof fetch = (input, init) => globalThis.fetch(input, init);
 
 /** One check per mount, off the query cache so a failure never reads as a lost Beetle connection. */
@@ -110,7 +113,7 @@ export function UpdateCheckSetting() {
   return (
     <Checkbox
       label="Check for updates"
-      hint="Once a day this browser asks GitHub (api.github.com) for the latest release. Nothing about this installation is sent. Applies to this browser only."
+      hint="Once a day this browser asks GitHub (api.github.com) for the latest release and shows a notice when a newer one exists. Nothing about this installation is sent. Applies to this browser only."
       checked={enabled}
       onChange={(event) => {
         setChecksEnabled(event.currentTarget.checked);

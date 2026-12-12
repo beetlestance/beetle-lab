@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UpgradeStatus } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { Button } from '../../components/Button.js';
-import { Dialog } from '../../components/Dialog.js';
 import { QueryState } from '../../components/QueryState.js';
 import { LoadingState } from '../../components/States.js';
-import { UpdateCheckSetting } from '../release-notice/index.js';
+import { UpdateCheckSetting, useReleaseCheck } from '../release-notice/index.js';
+import { ReleaseCheck } from './check.js';
 import { backupText, command, hostCommands, releaseText, unfinishedText } from './model.js';
 import { UpgradeControls } from './controls.js';
 import './upgrade.css';
@@ -47,19 +47,22 @@ export function Upgrade() {
 }
 
 function UpgradeView({ status, refresh }: { status: UpgradeStatus; refresh: () => void }) {
-  const [checking, setChecking] = useState(false);
+  const release = useReleaseCheck(status.release.name);
   const unfinished = unfinishedText(status.unfinished);
   return (
     <div className="upgrade">
-      <div className="upgrade-version">
-        <p>
-          <strong>{releaseText(status)}</strong> · metadata schema {status.release.metadataSchema}
-        </p>
-        <Button size="sm" onClick={() => setChecking(true)}>
-          Check for upgrade…
-        </Button>
-      </div>
-      <UpgradeControls status={status} refresh={refresh} />
+      <section className="upgrade-release" aria-label="Release">
+        <div className="upgrade-version">
+          <p>
+            <strong>{releaseText(status)}</strong> · metadata schema {status.release.metadataSchema}
+          </p>
+          <Button size="sm" loading={release.checking} loadingLabel="Checking…" onClick={() => void release.check()}>
+            Check for upgrade
+          </Button>
+        </div>
+        <ReleaseCheck view={release.view} installed={status.release.name} checking={release.checking} />
+      </section>
+      <UpgradeControls status={status} refresh={refresh} upgradeKnown={release.upgrade} />
       <dl className="upgrade-facts">
         <dt>Path</dt>
         <dd>One release at a time. Skipping a release is refused; upgrade through each one in turn.</dd>
@@ -81,31 +84,6 @@ function UpgradeView({ status, refresh }: { status: UpgradeStatus; refresh: () =
           </li>
         ))}
       </ul>
-      {checking && <CheckDialog close={() => setChecking(false)} />}
     </div>
-  );
-}
-
-/** The installation never looks for releases online; the check explains how to get the next one. */
-function CheckDialog({ close }: { close: () => void }) {
-  return (
-    <Dialog
-      title="Check for upgrade"
-      onClose={close}
-      actions={
-        <Button variant="primary" onClick={close}>
-          Close
-        </Button>
-      }
-    >
-      <p>
-        The Beetle Lab installation does not contact the internet. Unless you turn off Check for updates, this browser
-        asks GitHub once a day whether a newer release exists and shows a notice when one does.
-      </p>
-      <p>
-        To upgrade, choose Prepare upgrade on this page, then follow the host commands it shows once work has drained.
-        The host step refuses a release that is not the next one.
-      </p>
-    </Dialog>
   );
 }

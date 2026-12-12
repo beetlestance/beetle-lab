@@ -48,7 +48,22 @@ function Failure({ failure }: { failure: ApiClientFailure | null }) {
   return <p role="alert">{text}</p>;
 }
 
-function OpenControls({ status, start, busy }: { status: UpgradeStatus; start: () => void; busy: boolean }) {
+/**
+ * Open: Prepare is the primary action only when a newer release is known. Otherwise (up to date,
+ * check off, failed or not run) it stays as a quiet link: an offline host may hold a downloaded
+ * release, and the host step refuses one that is not next anyway.
+ */
+function OpenControls({
+  status,
+  start,
+  busy,
+  upgradeKnown,
+}: {
+  status: UpgradeStatus;
+  start: () => void;
+  busy: boolean;
+  upgradeKnown: boolean;
+}) {
   const [asking, setAsking] = useState(false);
   const blockers = upgradeBlockers(status);
   const title = blockedTitle(blockers);
@@ -56,9 +71,20 @@ function OpenControls({ status, start, busy }: { status: UpgradeStatus; start: (
     <>
       <div className="upgrade-phase">
         <p>No upgrade is in progress.</p>
-        <Button size="sm" variant="primary" disabled={busy} onClick={() => setAsking(true)}>
-          Prepare upgrade…
-        </Button>
+        {upgradeKnown ? (
+          <div className="upgrade-phase-actions">
+            <Button size="sm" variant="primary" disabled={busy} onClick={() => setAsking(true)}>
+              Prepare upgrade…
+            </Button>
+          </div>
+        ) : (
+          <p className="upgrade-prepare-quiet">
+            Upgrading from a downloaded release?{' '}
+            <Button size="sm" variant="text" disabled={busy} onClick={() => setAsking(true)}>
+              Prepare upgrade…
+            </Button>
+          </p>
+        )}
         {asking && (
           <Confirm title="Prepare upgrade" confirm="Start draining" close={() => setAsking(false)} act={start}>
             <p>
@@ -148,12 +174,21 @@ function Activated() {
 }
 
 /** The pause and its controls, by phase; a host record of this upgrade takes the phase's place. */
-export function UpgradeControls({ status, refresh }: { status: UpgradeStatus; refresh: () => void }) {
+export function UpgradeControls({
+  status,
+  refresh,
+  upgradeKnown,
+}: {
+  status: UpgradeStatus;
+  refresh: () => void;
+  /** A newer release is known, so Prepare is the primary action. */
+  upgradeKnown: boolean;
+}) {
   const { busy, failure, run } = useUpgradeAction(status);
   const working = busy !== null;
   const activate = () => void run('activate');
   const panel = {
-    open: <OpenControls status={status} start={() => void run('start')} busy={working} />,
+    open: <OpenControls status={status} start={() => void run('start')} busy={working} upgradeKnown={upgradeKnown} />,
     draining: <Draining status={status} cancel={() => void run('cancel')} busy={working} />,
     fenced: <Fenced activate={activate} busy={working} refresh={refresh} />,
     activated: <Activated />,
