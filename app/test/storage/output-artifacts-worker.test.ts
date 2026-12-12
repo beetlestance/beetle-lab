@@ -15,6 +15,7 @@ async function discardReplies(path: string, config: ReturnType<typeof artifactsF
       let sent = 0; worker.once('error', reject);
       const next = () => { const operation = operations[sent++]; if (operation) worker.postMessage({...operation, messageId: sent}); else resolve(); };
       worker.on('message', (message: {kind: string; ok?: boolean; code?: string}) => {
+        if (message.kind === 'progress') return;
         if (message.kind === 'ready') next();
         if (message.kind === 'startup_error' || message.kind === 'result' && !message.ok) reject(new Error(`Worker refused original: ${message.code}`));
         // Each actual COMMIT precedes its discarded transport reply.

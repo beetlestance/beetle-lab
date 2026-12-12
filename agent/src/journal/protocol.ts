@@ -165,6 +165,7 @@ export type Value =
   | string
   | null;
 export type Reply =
+  | { kind: 'progress' }
   | { kind: 'ready' }
   | { kind: 'startup_error'; code: ErrorCode }
   | { kind: 'result'; id: number; ok: true; value: Value }

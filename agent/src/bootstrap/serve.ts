@@ -1,6 +1,6 @@
 import { releaseEarlyStop } from './early-stop.js';
 import { createStorageFailureExit } from './storage-failure.js';
-import { reportFailure } from './failure.js';
+import { reportFailure, startupFailureMessage } from './failure.js';
 import { openAgentRuntime } from './index.js';
 import type { AgentRuntime } from './index.js';
 import { loadAgentConfiguration } from './configuration.js';
@@ -50,8 +50,6 @@ try {
   await stop().catch((cleanup) => {
     reportFailure('shutdown_failed', cleanup);
   });
-  process.stderr.write(
-    'Beetle Lab agent startup failed. Check private installation configuration and runtime access.\n',
-  );
+  process.stderr.write(startupFailureMessage(error));
   process.exitCode = 1;
 }

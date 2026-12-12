@@ -359,15 +359,13 @@ export class Metadata extends MetadataWorker {
     } catch {
       throw new StorageError('unavailable');
     }
-    const timer = setTimeout(() => metadata.fail('unavailable', 'startup_timeout'), 5000);
+    metadata.watchStartup();
     try {
       await metadata.ready;
       return metadata;
     } catch (error) {
       await metadata.terminate();
       throw error;
-    } finally {
-      clearTimeout(timer);
     }
   }
 

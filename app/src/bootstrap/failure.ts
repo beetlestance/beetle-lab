@@ -15,6 +15,7 @@ const knownCodes = new Set<unknown>([
   'cursor_expired',
   'expired_key',
   'recovery_required',
+  'startup_timeout',
   'EACCES',
   'EPERM',
   'ENOENT',
@@ -43,6 +44,15 @@ export function failureCodes(error: unknown): readonly string[] {
     /* Untrusted descriptors must not interrupt shutdown. */
   }
   return codes.length ? codes : ['unknown'];
+}
+/**
+ * Fixed operator text for a failed start. A startup timeout means the database made no
+ * open or migration progress for 5 s (decision 041), so it names storage, not configuration.
+ */
+export function startupFailureMessage(error: unknown): string {
+  return failureCodes(error).includes('startup_timeout')
+    ? 'Beetle Lab backend startup failed. Storage made no progress for 5 seconds while opening the database; the data volume is slow or stalled.\n'
+    : 'Beetle Lab backend startup failed. Check installation configuration and storage.\n';
 }
 export function reportFailure(
   event: 'startup_failed' | 'shutdown_failed' | 'storage_failed' | 'agent_failed' | 'shutdown_deadline',

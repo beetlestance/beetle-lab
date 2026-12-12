@@ -1,3 +1,4 @@
+import { startupReply } from '../../../tools/fixtures/worker-bundles.js';
 import { expect, it } from 'vitest';
 import { Worker } from 'node:worker_threads';
 import type { InputRecord } from '../../src/ports/inputs.js';
@@ -19,7 +20,7 @@ it('revalidates real worker dequeue controls and advances independently of calle
   const path = fixture.path(); const metadata = await fixture.open(path, inputOptions()); await seed(metadata); await fixture.close(metadata);
   const worker = new Worker(fixture.workerUrl(), { workerData: { path, bootstrap: inputOptions() }, resourceLimits: { maxOldGenerationSizeMb: 128 } });
   try {
-    expect(await receive(worker)).toEqual({ kind: 'ready' });
+    expect(await startupReply(worker)).toEqual({ kind: 'ready' });
     let messageId = 0;
     async function send(operation: Operation): Promise<Reply> {
       const result = receive(worker); worker.postMessage({ ...operation, messageId: ++messageId }); return result;
@@ -64,7 +65,7 @@ it('rejects injected recovery scope at caller and dequeue while preserving globa
   await fixture.close(metadata);
   const worker = new Worker(fixture.workerUrl(), { workerData: { path, bootstrap: inputOptions() }, resourceLimits: { maxOldGenerationSizeMb: 128 } });
   try {
-    expect(await receive(worker)).toEqual({ kind: 'ready' });
+    expect(await startupReply(worker)).toEqual({ kind: 'ready' });
     let messageId = 0;
     async function send(operation: Operation): Promise<Reply> {
       const result = receive(worker); worker.postMessage({ ...operation, messageId: ++messageId }); return result;
