@@ -3,6 +3,7 @@ import { ControlStore } from './storage.js';
 import { authority, InstallationStateError } from './types.js';
 import type { State } from './types.js';
 export { InstallationStateError } from './types.js';
+export { INSTALLATION_STATE_SCHEMA_VERSION } from './schema.js';
 export type { InstallationStateCode } from './types.js';
 
 export interface ServingState {
