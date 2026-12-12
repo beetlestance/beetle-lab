@@ -65,6 +65,7 @@ async function upgradeFrom(from: string, source: 'latest' | 'floor'): Promise<vo
   } catch (error) {
     evidence.status = 'failed';
     evidence.diagnosis = nativeFailure(error);
+    evidence.at = upgradeSite(error);
     Object.assign(evidence, failureText(error));
     await writeFailureEvidence(f, {
       script: 'upgrade',
@@ -92,7 +93,8 @@ async function upgradeFrom(from: string, source: 'latest' | 'floor'): Promise<vo
       JSON.stringify(evidence, null, 2),
       { mode: 0o600 },
     );
-    console.log(JSON.stringify({ status: evidence.status, phase: evidence.phase, root: f.root }));
+    const { status, phase, diagnosis, at } = evidence;
+    console.log(JSON.stringify({ status, phase, diagnosis, at, root: f.root }));
   }
 }
 
@@ -113,6 +115,13 @@ async function servingStatus(client: Client | undefined): Promise<Record<string,
     upgradeStatus: await read((signal) => client.api.getUpgradeStatus({ signal })),
     installationStatus: await read((signal) => client.api.getInstallationStatus({ signal })),
   };
+}
+
+/** Only this file's name and the numeric location of the first upgrade.ts frame leave the stack. */
+function upgradeSite(error: unknown) {
+  const match =
+    error instanceof Error ? /compose\/upgrade\.(?:ts|js):(\d{1,4}):(\d{1,4})\b/.exec(error.stack ?? '') : null;
+  return match ? { file: 'upgrade', line: Number(match[1]), column: Number(match[2]) } : null;
 }
 
 interface PassState {
