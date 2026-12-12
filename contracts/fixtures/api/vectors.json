@@ -760,6 +760,16 @@
     "valid": false
   },
   {
+    "path": "valid/upgrade-status-rolled-back.json",
+    "schema": "UpgradeStatus",
+    "valid": true
+  },
+  {
+    "path": "invalid/upgrade-status-free-text-cause.json",
+    "schema": "UpgradeStatus",
+    "valid": false
+  },
+  {
     "path": "valid/upgrade-drain-request.json",
     "schema": "UpgradeDrainRequest",
     "valid": true

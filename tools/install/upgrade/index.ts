@@ -9,6 +9,7 @@ import { PrivateFiles } from '../src/files.js';
 import { readReceipt } from '../src/receipt.js';
 import type { ImagePins } from '../src/selection.js';
 import { prepareUpgrade, readInstalled } from './apply.js';
+import type { Installed } from './apply.js';
 import { defaultBackupLimits, readManifest, restoreInto } from './backup.js';
 import type { BackupLimits } from './backup.js';
 import { privateDirectory, stat, syncDirectory, upgradeNative } from './files.js';
@@ -17,6 +18,7 @@ import { acquireLeases, dockerBlockers } from './quiescence.js';
 import { operationDirectory, readUpgradeReceipt, terminal, writeUpgradeReceipt } from './receipt.js';
 import { publishSelector } from './steps.js';
 import { activatedInApp } from './app-control.js';
+import { readHostRecord, writeHostRecord } from './host-record.js';
 import { originChangePending } from '../origin/records.js';
 import type { UpgradeReceipt } from './receipt.js';
 export { UpgradeBlockedError } from '../types.js';
@@ -71,18 +73,25 @@ interface Session {
   readonly fresh: () => Captured;
   readonly copy: Operation;
 }
+/** Removes this operation's fence from the selector; a selector already without it must name it. */
+async function completeSelector(session: Session, existing: UpgradeReceipt, installed: Installed): Promise<void> {
+  const { receipt, evaluation } = installed;
+  if (!evaluation.current) throw new ProvisionError('recovery_required');
+  if (receipt.upgradeFence === existing.operationId)
+    await publishSelector(session.fresh(), receipt, { kind: 'activate' });
+  else if (receipt.upgradeFence !== undefined || receipt.generation?.operationId !== existing.operationId)
+    throw new ProvisionError('recovery_required');
+}
 async function activate(session: Session, existing: UpgradeReceipt | undefined): Promise<UpgradeResult> {
   if (existing?.phase === 'activated') return describe(existing);
   if (existing?.phase !== 'awaiting_activation') throw new UpgradeBlockedError(['not_awaiting_activation']);
   const c = session.fresh();
-  const { receipt, evaluation } = await readInstalled(c);
-  const leases = acquireLeases(c, receipt);
+  const installed = await readInstalled(c);
+  const leases = acquireLeases(c, installed.receipt);
   try {
-    if (!evaluation.current) throw new ProvisionError('recovery_required');
-    if (receipt.upgradeFence === existing.operationId)
-      await publishSelector(session.fresh(), receipt, { kind: 'activate' });
-    else if (receipt.upgradeFence !== undefined || receipt.generation?.operationId !== existing.operationId)
-      throw new ProvisionError('recovery_required');
+    await completeSelector(session, existing, installed);
+    const health = (await readHostRecord(c.request.root, existing.operationId))?.health ?? null;
+    await writeHostRecord(c.request.root, session.directory, existing, { state: 'activated', health });
     return describe(await writeUpgradeReceipt(session.directory, { ...existing, phase: 'activated' }));
   } finally {
     leases.close();
@@ -155,6 +164,11 @@ async function rollback(session: Session, existing: UpgradeReceipt | undefined):
     throw new UpgradeBlockedError(['activated']);
   // Before the backup is sealed nothing in the installation has changed.
   if (existing.phase !== 'backing_up') await restore(session, existing);
+  // Written into the restored root, so the backend that serves again can say why.
+  await writeHostRecord(session.input.request.root, session.directory, existing, {
+    state: 'rolled_back',
+    cause: 'administrator',
+  });
   return describe(await writeUpgradeReceipt(session.directory, { ...existing, phase: 'rolled_back' }));
 }
 async function dispatch(session: Session): Promise<UpgradeResult> {

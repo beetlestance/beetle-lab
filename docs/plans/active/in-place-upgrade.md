@@ -40,8 +40,10 @@ Still open, in the same release (2.1.0):
 
 ## Interface states not built
 
-Built: Blocked and Upgrading ([web UI](../../system/contracts/web-ui.md)). The
-remaining three need status fields the backend does not report yet.
+Built: Blocked and Upgrading ([web UI](../../system/contracts/web-ui.md)). The backend
+reports the host's record of the last operation as `host` in `getUpgradeStatus` (from and
+to release, backup path, health, outcome with cause or failed step,
+[upgrade](../../system/contracts/upgrade.md#command)); the remaining three still read it.
 
 | State | Shows |
 | --- | --- |

@@ -9,6 +9,8 @@ import {
 } from './upgrade-control.js';
 import type { UpgradeControl } from './upgrade-control.js';
 import { protectUpgrade } from './upgrade-fence.js';
+import { readUpgradeHostRecord } from './upgrade-host-record.js';
+import type { UpgradeHostRecord } from './upgrade-host-record.js';
 
 export type UpgradePhase = 'open' | 'draining' | 'fenced' | 'activated';
 export interface UpgradeGateOptions {
@@ -31,12 +33,15 @@ export class UpgradeGate {
     private readonly directory: string | null,
     private control: UpgradeControl,
     private readonly now: () => Date,
+    private readonly record: UpgradeHostRecord | null,
   ) {}
 
   static async open(options: UpgradeGateOptions): Promise<UpgradeGate> {
     const directory = options.directory ?? null;
     const control = directory ? await readUpgradeControl(directory) : emptyUpgradeControl;
-    const gate = new UpgradeGate(options.fence ?? null, directory, control, options.now ?? (() => new Date()));
+    // The host writes its record only while the services are stopped, so one read suffices.
+    const record = directory ? await readUpgradeHostRecord(directory) : null;
+    const gate = new UpgradeGate(options.fence ?? null, directory, control, options.now ?? (() => new Date()), record);
     // A backend started under the host fence means the host has taken over from the drain.
     if (gate.fence && control.drain) await gate.save({ ...control, drain: null });
     return gate;
@@ -48,6 +53,10 @@ export class UpgradeGate {
   }
   operationId(): string | null {
     return this.fence ?? this.control.drain?.operationId ?? null;
+  }
+  /** The host tool's record of the last operation, as read at startup. */
+  host(): UpgradeHostRecord | null {
+    return this.record;
   }
   closed(): boolean {
     const phase = this.phase();

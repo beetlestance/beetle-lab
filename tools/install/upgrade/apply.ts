@@ -20,6 +20,7 @@ import type { ColdLeases } from './quiescence.js';
 import { archiveUpgradeReceipt, operationDirectory, terminal, writeUpgradeReceipt } from './receipt.js';
 import type { UpgradeReceipt, UpgradeStep } from './receipt.js';
 import { configureJournal, migrateMetadata, publishSelector } from './steps.js';
+import { writeHostRecord } from './host-record.js';
 
 export interface Installed {
   readonly receipt: Receipt;
@@ -128,6 +129,7 @@ async function applySteps(input: PrepareInput, progress: Progress, installed: In
     await migrateMetadata(input.fresh(), selector);
     progress = await record(input.directory, progress, 'metadata');
   }
+  await writeHostRecord(input.fresh().request.root, input.directory, progress, { state: 'awaiting_activation' });
   return writeUpgradeReceipt(input.directory, { ...progress, phase: 'awaiting_activation' });
 }
 /** With no open operation: current pins are `unchanged`; any drift but moved images is recovery. */

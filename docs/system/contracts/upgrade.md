@@ -66,7 +66,8 @@ host command; normal startup never re-pins. Default action is `prepare`.
   release (a valid `BEETLE_RELEASE`, else the backend package version bundled at build time) and metadata schema, the phase (`open`, `draining`, `fenced` or
   `activated`, with the operation UUID when not open), the rule `next_release_only`, unfinished runs, exports, uploads and removals,
   and the backup's lower bound (charged storage) against fresh agent free space, else unknown.
-  The host phase and steps stay with `upgrade status`. Settings › Installation › Upgrade shows it;
+  The host phase and steps stay with `upgrade status`; `host` reports the host's record of the
+  last operation (below), else null. Settings › Installation › Upgrade shows it;
   the web shell explains a refused action once. The backend never checks for releases online;
   the browser's optional daily release check is in [Web UI](web-ui.md#release-notices).
 - **App drain.** `startUpgradeDrain` and `cancelUpgradeDrain` (`POST`/`DELETE
@@ -93,6 +94,13 @@ host command; normal startup never re-pins. Default action is `prepare`.
   activate` (selector and receipt) when it can take both leases, and otherwise leaves it for
   a later start (`compose/fenced-start.ts`). Host `rollback` refuses an operation activated
   in the app with `upgrade_blocked activated`.
+- **Host record.** The host writes `<data>/backend/upgrade-host.json`
+  (`app/src/bootstrap/upgrade-host-record.ts`: version and one `UpgradeHostRecord`, strict
+  parse against the API schema, 4 KiB, atomic replace) with the services stopped: at
+  `awaiting_activation` (from and to release, backup path, health), at `activated`, and after a
+  rollback, written into the restored root (`rolled_back`, `cause` such as `administrator`); a
+  step with no way back writes `recovery_required` with `failedStep` and `cause`. The backend
+  reads it once at startup; an invalid record stops startup, like an invalid upgrade control.
 - Ordinary `setup` starts a fenced stack only when the receipt is `awaiting_activation`;
   otherwise it stops with `upgrade_blocked upgrade_incomplete` and asks for `setup upgrade`
   again. Nothing health-checks the candidate before `awaiting_activation`; the operator
@@ -106,7 +114,8 @@ as when open), `app/test/bootstrap/upgrade-drain-work.test.ts` (the drain cancel
 administrator's cancellations, comparison and previews drain every count to zero; an admitted chunk
 upload and a sealed publication finish under the drain, a staged upload stays counted until the
 administrator discards it, deleting a published input stays refused without writes),
-`web/src/features/upgrade/upgrade.test.tsx`,
+`app/test/bootstrap/upgrade-host-record.test.ts`, `tools/install/test/upgrade-host-record.test.ts`,
+`tools/install/test/upgrade-release.test.ts`, `web/src/features/upgrade/upgrade.test.tsx`,
 `app/test/application/installation-status.test.ts`,
 `app/test/storage/upgrade-schema029.test.ts`, `app/test/storage/upgrade-carried-inputs.test.ts`.
 Every CI container run upgrades the latest published release to the candidate images end to end,
@@ -122,9 +131,9 @@ with a run before and after and activation in the app
 
 | Code | Reviewed |
 | --- | --- |
-| `tools/install/upgrade/` | `227e18e6f2e7` |
+| `tools/install/upgrade/` | `dcde6d0c1319` |
 | `tools/install/src/selection.ts` | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts` | `7fedb6bfada3` |
-| `app/src/bootstrap/upgrade-gate.ts` | `a9c5d44a6501` |
+| `app/src/bootstrap/upgrade-gate.ts` | `81b54018fc49` |
 | `agent/src/journal/cold-inspection/` | `b2d2ead5196b` |
 | `app/src/adapters/outbound/sqlite/cold-inspection/` | `2e2f39e8493b` |
