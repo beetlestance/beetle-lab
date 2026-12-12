@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createApiClient, validateApi } from '@beetle/contracts/api';
+import { apiOperations, createApiClient, validateApi } from '@beetle/contracts/api';
 import type {
   ApiClient,
   ApiClientFailure,
@@ -70,6 +70,53 @@ async function journaled(send: typeof fetch, url: URL, init: RequestInit & { met
   remember({ ...base, durationMs: elapsed(), status: response.status, code: await refusalCode(response), error: null });
   return response;
 }
+/**
+ * How long a read waits through busy refusals. The metadata worker's progress watchdog fails
+ * storage after 5 s without a completion, so a large-read slot frees within this window or
+ * storage has failed and the refusal is no longer momentary.
+ */
+export const BUSY_READ_WINDOW_MS = 5000;
+/**
+ * The documented momentary refusal of a read: the backend admits two large metadata reads at
+ * once (run events, results, artifact lists, suites) and refuses a third at once with a
+ * retryable 503 instead of queueing it; a run ingesting events or collecting outputs holds
+ * those slots (web/src/app/queries.ts, `retryBusyRead`, applies the same rule).
+ */
+export function busyRefusal(error: ApiClientFailure): boolean {
+  const code = (error.protocol as { code?: unknown; retryable?: unknown } | undefined)?.code;
+  return (
+    error.kind === 'protocol' &&
+    error.status === 503 &&
+    (error.protocol as { retryable?: unknown } | undefined)?.retryable === true &&
+    (code === 'storage_unavailable' || code === 'capacity_unavailable')
+  );
+}
+type Operation = (input?: { signal?: AbortSignal }) => Promise<ApiClientResult<unknown>>;
+/**
+ * The harness follows the public read contract the app follows: a GET that meets a busy
+ * refusal is read again within `BUSY_READ_WINDOW_MS`; any other result returns unchanged.
+ * Mutations are never repeated. Every refused attempt stays in `recentExchanges`.
+ */
+export function busyReads(api: ApiClient, now: () => number = () => performance.now()): ApiClient {
+  const calls = api as unknown as Record<string, Operation>;
+  return Object.freeze(
+    Object.fromEntries(
+      apiOperations.map((operation) => {
+        const call = calls[operation.name]!;
+        if (operation.method !== 'GET') return [operation.name, call];
+        const read: Operation = async (input) => {
+          const deadline = now() + BUSY_READ_WINDOW_MS;
+          for (;;) {
+            const result = await call(input);
+            if (result.ok || !busyRefusal(result.error) || input?.signal?.aborted || now() >= deadline) return result;
+            await pause();
+          }
+        };
+        return [operation.name, read];
+      }),
+    ),
+  ) as unknown as ApiClient;
+}
 /** Same-origin public TCP; cookie/CSRF are retained in memory, never evidence output. */
 export async function automaticSession(origin: string, transport?: typeof fetch, maximumRequests = 256) {
   assert(Number.isSafeInteger(maximumRequests) && maximumRequests >= 256 && maximumRequests <= 8192);
@@ -102,7 +149,7 @@ export async function automaticSession(origin: string, transport?: typeof fetch,
       await createApiClient({ ...options, headers: { 'X-Beetle-Local': '1' } }).openLocalBrowserSession({ body: {} }),
     );
   assert(cookie);
-  const api = createApiClient({ ...options, headers: { 'X-Beetle-CSRF': session.csrfToken } });
+  const api = busyReads(createApiClient({ ...options, headers: { 'X-Beetle-CSRF': session.csrfToken } }));
   return {
     api,
     session,

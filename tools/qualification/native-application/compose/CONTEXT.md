@@ -24,6 +24,12 @@ release's docker-compose.yml): it installs that release, runs a suite, prepares 
 the candidate, checks the fenced release (old run readable, new run refused with
 `upgrade_pending`), activates in the app, runs again, then restarts so setup records the
 host activation. CI runs it on both architectures after smoke.ts.
+The automatic session's client follows the public read contract the app follows
+(web/src/app/queries.ts): the backend admits two large metadata reads at once and refuses a
+third at once with a retryable 503 `storage_unavailable` while, for example, a finished run's
+events and outputs are being ingested. A GET meeting that refusal (or a retryable
+`capacity_unavailable`) is read again for up to 5 s, the metadata progress watchdog's bound;
+mutations are never repeated and every other refusal fails at once.
 A failing phase of smoke.ts, upgrade.ts or the source-active lifecycle writes
 failure-evidence.json in its evidence root before any teardown: the phase and error, the last
 64 public exchanges (time, method, route with identifiers replaced, status, closed ApiError
