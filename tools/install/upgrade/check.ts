@@ -2,8 +2,10 @@ import { ProvisionError, UpgradeBlockedError } from '../types.js';
 import type { Captured } from '../src/capture.js';
 import { PrivateFiles } from '../src/files.js';
 import { readReceipt } from '../src/receipt.js';
-import { checkCandidate, defaultHealthTiming, diagnostic } from './health.js';
-import type { CandidateStack, HealthTiming } from './health.js';
+import { CandidateStopError, checkCandidate, defaultHealthTiming, diagnostic } from './health.js';
+import type { CandidateStack, HealthOutcome, HealthTiming } from './health.js';
+import { recordRecovery, rollbackOperation } from './rollback.js';
+import type { RollbackSession } from './rollback.js';
 import { writeHostRecord } from './host-record.js';
 import { writeUpgradeReceipt } from './receipt.js';
 import type { UpgradeReceipt } from './receipt.js';
@@ -18,9 +20,7 @@ export interface CandidateOperation {
   readonly token: string;
 }
 export type CandidateFactory = (operation: CandidateOperation) => CandidateStack;
-export interface HealthStepInput {
-  readonly directory: string;
-  readonly fresh: () => Captured;
+export interface HealthStepInput extends RollbackSession {
   readonly candidate: CandidateFactory | undefined;
   readonly timing?: HealthTiming | undefined;
 }
@@ -33,6 +33,52 @@ async function selector(c: Captured) {
     await files.close();
   }
 }
+async function runCheck(input: HealthStepInput, progress: UpgradeReceipt): Promise<HealthOutcome> {
+  if (!input.candidate) throw new ProvisionError('invalid_input');
+  const c = input.fresh();
+  const current = await selector(c);
+  if (current.upgradeFence !== progress.operationId || !current.authority)
+    throw new ProvisionError('recovery_required');
+  const { port, token } = await agentConnection(c, current);
+  const stack = input.candidate({
+    operationId: progress.operationId,
+    agentImage: progress.to.pins.agent,
+    agentPort: port,
+    token,
+  });
+  const expected = { journalAuthority: current.authority, installationId: progress.installationId };
+  try {
+    return await checkCandidate(stack, expected, input.timing ?? defaultHealthTiming);
+  } catch (error) {
+    // A candidate still running holds the leases and the root: no automatic way back.
+    if (error instanceof CandidateStopError) {
+      await recordRecovery(input, progress, 'health', 'candidate_stop_failed');
+      throw new ProvisionError('recovery_required', { cause: error });
+    }
+    throw error;
+  }
+}
+/**
+ * A failed check stops everything and restores the exact cold backup in one operation,
+ * recorded `rolling_back` first so that an interrupted restore resumes with `rollback`; it
+ * ends `rolled_back` with the check's cause, then refuses `upgrade_blocked health_check,<cause>`.
+ */
+async function rollBackFailedCheck(
+  input: HealthStepInput,
+  progress: UpgradeReceipt,
+  outcome: HealthOutcome,
+): Promise<never> {
+  const cause = outcome.cause!;
+  process.stderr.write(diagnostic(outcome) + '\n');
+  const failed = await writeUpgradeReceipt(input.directory, {
+    ...progress,
+    phase: 'rolling_back',
+    health: outcome.health,
+    cause,
+  });
+  await rollbackOperation(input, failed, cause);
+  throw new UpgradeBlockedError(['health_check', cause]);
+}
 /**
  * After migration, with the leases released: starts the candidate behind the fence and checks
  * it within the window. Only a pass records the `health` step, writes the host record and
@@ -40,33 +86,15 @@ async function selector(c: Captured) {
  */
 export async function healthStep(input: HealthStepInput, progress: UpgradeReceipt): Promise<UpgradeReceipt> {
   if (!progress.steps.includes('health')) {
-    if (!input.candidate) throw new ProvisionError('invalid_input');
-    const c = input.fresh();
-    const current = await selector(c);
-    if (current.upgradeFence !== progress.operationId || !current.authority)
-      throw new ProvisionError('recovery_required');
-    const { port, token } = await agentConnection(c, current);
-    const stack = input.candidate({
-      operationId: progress.operationId,
-      agentImage: progress.to.pins.agent,
-      agentPort: port,
-      token,
-    });
-    const expected = { journalAuthority: current.authority, installationId: progress.installationId };
-    const outcome = await checkCandidate(stack, expected, input.timing ?? defaultHealthTiming);
-    if (outcome.cause !== null) {
-      process.stderr.write(diagnostic(outcome) + '\n');
-      await writeUpgradeReceipt(input.directory, { ...progress, health: outcome.health });
-      throw new UpgradeBlockedError(['health_check', outcome.cause]);
-    }
+    const outcome = await runCheck(input, progress);
+    if (outcome.cause !== null) return rollBackFailedCheck(input, progress, outcome);
     progress = await writeUpgradeReceipt(input.directory, {
       ...progress,
       steps: [...progress.steps, 'health'],
       health: outcome.health,
     });
   }
-  const root = input.fresh().request.root;
-  await writeHostRecord(root, input.directory, progress, {
+  await writeHostRecord(input.request.root, input.directory, progress, {
     state: 'awaiting_activation',
     health: progress.health ?? null,
   });

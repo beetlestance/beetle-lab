@@ -10,15 +10,6 @@ What is built (host `setup upgrade`, the fence, the sealed backup, app drain and
 activation) is in [upgrade](../../system/contracts/upgrade.md). This plan keeps only
 what is still open.
 
-## Automatic rollback
-
-A failed health check, or the administrator choosing Roll back, stops everything and
-restores the exact cold backup in one operation, then starts the previous digests.
-Receipt `rolled_back` with the cause. A failed rollback, or a failure after activation,
-records `recovery_required`; recovery is fix forward with a corrected N bundle.
-Restoring older writable state needs the deferred replay-protection design and stays
-out of scope.
-
 ## Release identity
 
 Built: release names and the predecessor's schema versions (`beetle.upgradesFrom` and

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { checkCandidate, evaluateRound, probeCandidate } from '../upgrade/health.js';
 import type { HealthTiming, ProbeRound, RunningCandidate } from '../upgrade/health.js';
 import { readUpgradeHostRecord } from '../../../app/src/bootstrap/upgrade-host-record.js';
-import { code, setup } from './upgrade-fixture.js';
+import { code, setup, snapshot } from './upgrade-fixture.js';
 
 const expected = {
   journalAuthority: '33333333-3333-4333-8333-333333333333',
@@ -136,15 +136,67 @@ it('records the passed check in the receipt and the host record before awaiting 
   expect(e.candidate.starts).toBe(1);
 });
 
-it('refuses activation of a candidate that fails its check and checks again on the next prepare', async () => {
+it('rolls a candidate that fails its check back to the exact backup, with the cause', async () => {
   const e = await setup();
+  const before = await snapshot(e.root);
   e.movePins();
   e.candidate.round = (base) => ({ ...base, capabilities: { status: 503, body: null } });
   expect(await code(e.run('prepare'))).toBe('upgrade_blocked:health_check,capabilities_unavailable');
   expect(e.candidate.stops).toBe(1);
-  expect(await e.run('status')).toMatchObject({ status: 'applying', steps: ['configuration', 'journal', 'metadata'] });
+  expect(await e.run('status')).toMatchObject({
+    status: 'rolled_back',
+    cause: 'capabilities_unavailable',
+    health: { result: 'failed', backend: 'passed', capabilities: 'failed', protocol: 'not_checked' },
+  });
+  expect(await snapshot(e.root)).toEqual(before);
+  expect(await readUpgradeHostRecord(e.installed.paths.backendData)).toMatchObject({
+    state: 'rolled_back',
+    cause: 'capabilities_unavailable',
+    failedStep: null,
+    health: { result: 'failed' },
+  });
   expect(await code(e.run('activate'))).toBe('upgrade_blocked:not_awaiting_activation');
+  // A corrected candidate is prepared as a new operation.
   delete e.candidate.round;
   expect(await e.run('prepare')).toMatchObject({ status: 'awaiting_activation' });
   expect(e.candidate.starts).toBe(2);
+});
+
+it('records recovery_required when the candidate cannot be stopped, and recovers with rollback', async () => {
+  const e = await setup();
+  const before = await snapshot(e.root);
+  e.movePins();
+  e.candidate.stop = async () => {
+    throw new Error('synthetic stop failure');
+  };
+  expect(await code(e.run('prepare'))).toBe('recovery_required');
+  expect(await e.run('status')).toMatchObject({
+    status: 'recovery_required',
+    failedStep: 'health',
+    cause: 'candidate_stop_failed',
+  });
+  expect(await readUpgradeHostRecord(e.installed.paths.backendData)).toMatchObject({
+    state: 'recovery_required',
+    failedStep: 'health',
+    cause: 'candidate_stop_failed',
+  });
+  // Sticky: prepare refuses until the failed step is fixed forward.
+  expect(await code(e.run('prepare'))).toBe('upgrade_blocked:recovery_required');
+  expect(await code(e.run('activate'))).toBe('upgrade_blocked:not_awaiting_activation');
+  // Once the operator has stopped the stack, the administrator's rollback restores the backup.
+  delete e.candidate.stop;
+  expect(await e.run('rollback')).toMatchObject({ status: 'rolled_back', cause: 'administrator' });
+  expect(await snapshot(e.root)).toEqual(before);
+});
+
+it('records the administrator as the cause of a requested rollback', async () => {
+  const e = await setup();
+  e.movePins();
+  expect(await e.run('prepare')).toMatchObject({ status: 'awaiting_activation' });
+  expect(await e.run('rollback')).toMatchObject({ status: 'rolled_back', cause: 'administrator' });
+  expect(await readUpgradeHostRecord(e.installed.paths.backendData)).toMatchObject({
+    state: 'rolled_back',
+    cause: 'administrator',
+    health: { result: 'passed' },
+  });
 });
