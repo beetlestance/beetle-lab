@@ -59,7 +59,7 @@ async function quiescent(c: Captured, installed: Installed, leases: ColdLeases) 
     ...docker,
     ...schemas.blockers,
   ];
-  if (blockers.length) throw new UpgradeBlockedError(blockers);
+  if (blockers.length) throw new UpgradeBlockedError(blockers, receipt.release);
   return schemas;
 }
 function begin(input: PrepareInput, installed: Installed, schemas: { metadataSchema: number; journalSchema: number }) {
@@ -137,6 +137,16 @@ function settled({ receipt, evaluation }: Installed): boolean {
   return false;
 }
 /**
+ * Named before the lease: a release out of range, and a recovery control of another schema,
+ * which cannot be leased. Once the fence is set the selector names this release.
+ */
+function refuseEarly(c: Captured, installed: Installed): void {
+  const recoveryControl = installed.receipt.upgradeFence ? undefined : recoveryControlSchema(c);
+  const early = schemaBlockers(installed.receipt.release, { recoveryControl });
+  const release = releaseBlockers(installed.receipt.release);
+  if (early.length || release.length) throw new UpgradeBlockedError([...release, ...early], installed.receipt.release);
+}
+/**
  * Offline upgrade preparation. Order: leases and quiescence, durable receipt, sealed cold
  * backup, one atomic selector commit (new pins plus fence), Journal approval, metadata
  * migration; the caller then checks the candidate with the leases released (`check.ts`). Every step is idempotent; a rerun resumes from the receipt.
@@ -150,10 +160,7 @@ export async function prepareUpgrade(
   const c = input.fresh();
   const installed = await readInstalled(c);
   if (terminal(existing) && settled(installed)) return 'unchanged';
-  // Named before the lease: a recovery control of another schema cannot be leased.
-  const recoveryControl = installed.receipt.upgradeFence ? undefined : recoveryControlSchema(c);
-  const early = schemaBlockers(installed.receipt.release, { recoveryControl });
-  if (early.length) throw new UpgradeBlockedError([...releaseBlockers(installed.receipt.release), ...early]);
+  refuseEarly(c, installed);
   const leases = acquireLeases(c, installed.receipt);
   try {
     const schemas = await quiescent(c, installed, leases);

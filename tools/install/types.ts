@@ -87,7 +87,11 @@ export class ProvisionError extends Error {
 }
 /** Upgrade refusal naming each fixed blocking category; names never carry user data. */
 export class UpgradeBlockedError extends ProvisionError {
-  constructor(readonly items: readonly string[]) {
+  /** `installed`: the recorded release, when `release_not_supported` refuses it. */
+  constructor(
+    readonly items: readonly string[],
+    readonly installed?: string,
+  ) {
     super('upgrade_blocked');
     this.name = 'UpgradeBlockedError';
   }
