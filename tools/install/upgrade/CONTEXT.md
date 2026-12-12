@@ -10,7 +10,9 @@ lie outside the floor's to this release's, `src/release.ts`, decision 043; Docke
 unfinished input uploads are carried across rather than blocking; a pending
 origin change, `origin_change`, read from `originDirectory`),
 receipt `backing_up`, sealed copy (`backup.ts`), then recorded steps in `steps.ts`:
-one atomic selector commit of new pins plus `upgradeFence`, Journal profile
+one atomic selector commit of new pins plus `upgradeFence`, the numbered steps of the
+other persisted formats (`state.ts`: each format's stage, floor and steps; Rule 1 of
+decision 043), Journal profile
 approval, metadata migration; then, with the leases released, `check.ts` runs the
 health check (`health.ts`: probe rounds, injectable timing; `candidate.ts`: the Compose
 agent and backend from the candidate images in the setup container's network namespace)

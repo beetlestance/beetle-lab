@@ -9,6 +9,8 @@ import { join } from 'node:path';
  * so a rollback restores the drain and activations as they were.
  */
 export const UPGRADE_CONTROL_FILE = 'upgrade-control.json';
+/** Format version of the file; a change is a numbered upgrade step (decision 043). */
+export const UPGRADE_CONTROL_VERSION = 1;
 const MAXIMUM_BYTES = 4096;
 export const MAXIMUM_ACTIVATIONS = 8;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
@@ -78,7 +80,7 @@ export function parseUpgradeControl(text: string): UpgradeControl {
     invalid();
   }
   const row = record(value, ['version', 'drain', 'activations']);
-  if (row.version !== 1) invalid();
+  if (row.version !== UPGRADE_CONTROL_VERSION) invalid();
   return Object.freeze({ version: 1, drain: drainOf(row.drain), activations: activationsOf(row.activations) });
 }
 /** A missing file is the empty control: no drain and nothing activated in the app. */

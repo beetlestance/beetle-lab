@@ -104,18 +104,15 @@ Compose home `<home>`, the root `<root>` = `<home>/data` and `<data>` = `<root>/
      flight lands, because its shared test fixture must change with it.
    - The site upgrade guide loses its N−1 caution; the CLI reference, troubleshooting,
      `upgrade.md`, `release.md` and `CONTEXT.md` follow.
-3. **Migrations for non-database state.**
-   - A registry, `tools/install/upgrade/state/`, lists every format the audit marked
-     current-only. Each entry has its version probe, its current version (the owning
-     module's exported constant), its floor version and its ordered steps.
-   - The preflight refuses an unknown or newer version (`upgrade_blocked state_schema`).
-   - Step `state` runs after the fence and before the Journal and metadata steps. It is
-     covered by the backup and idempotent per artifact, because each step checks the
-     artifact's own version.
-   - The receipt records `state` only when a step ran, so receipts stay readable by
-     releases at the floor.
-   - A test fails when an exported current version is above its floor version plus its
-     steps. No step exists today.
+3. **Migrations for non-database state.** Built: `tools/install/upgrade/state.ts`
+   ([upgrade](../../system/contracts/upgrade.md#command)). Each format has a stage, a floor
+   version, its current version (the owning module's constant) and numbered steps; the
+   preflight refuses one outside its range (`state_schema`); step `state` runs after the
+   fence, is recorded only when a step ran, and resumes per format. A test holds every
+   format to floor + steps = current. Steps are allowed today only for formats the services
+   read first (the output lease). Formats the installer or a lease reads first (selector,
+   receipts, config, upgrade control, recovery control, installation state) need that reader
+   to decode from the floor before their first step; home files never migrate.
 4. **Chain test.** It runs in the existing vitest lane (`ci/tests` shards) with no workflow
    change.
    - The fixture is an installation populated at the floor's state: selector and receipts as
