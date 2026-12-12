@@ -21,7 +21,7 @@ Check for upgrade (`check.tsx`, `useReleaseCheck`) asks GitHub's latest release 
 Check for updates off; a polite live region shows the last check: up to date, newer (notes link,
 path left to them), Couldn't reach GitHub with the last success, or none. Prepare is primary only
 when a newer release is known, else a quiet "Upgrading from a downloaded release?" link. Update notices hosts the per-browser opt-out from ../release-notice.
-`watch.tsx` wraps the ApiClient in App: the first `upgrade_pending` refusal raises
+`watch.tsx` wraps the ApiClient in App (`app/reply-watch.ts`, shared with ../storage-stall): the first `upgrade_pending` refusal raises
 `UpgradeBanner.tsx`; a backend that stops answering after an announced upgrade (draining or
 fenced read, or a refusal) is offline for it. `offline.tsx` (around the shell's Connection lost
 and paused banners): "Beetle is offline for the upgrade", status reads at 2, 4, 8, 15 then 30 s,
