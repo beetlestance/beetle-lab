@@ -87,10 +87,25 @@ test('upgrade-settings-fenced', async ({ page, api }) => {
   await shoot(page, paths.upgrade, 'upgrade-settings-fenced');
 });
 
-// The contract has only open and fenced; "draining" is shown as open with unfinished work.
+// Open with unfinished work, before any drain was started.
 test('upgrade-settings-draining', async ({ page, api }) => {
   settingsApi(api).on('getUpgradeStatus', upgradeStatus('draining'));
   await shoot(page, paths.upgrade, 'upgrade-settings-draining');
+});
+
+test('upgrade-settings-drain', async ({ page, api }) => {
+  settingsApi(api).on('getUpgradeStatus', upgradeStatus('drain'));
+  await shoot(page, paths.upgrade, 'upgrade-settings-drain');
+});
+
+test('upgrade-settings-drained', async ({ page, api }) => {
+  settingsApi(api).on('getUpgradeStatus', upgradeStatus('drained'));
+  await shoot(page, paths.upgrade, 'upgrade-settings-drained');
+});
+
+test('upgrade-settings-activated', async ({ page, api }) => {
+  settingsApi(api).on('getUpgradeStatus', upgradeStatus('activated'));
+  await shoot(page, paths.upgrade, 'upgrade-settings-activated');
 });
 
 test('upgrade-paused', async ({ page, api }) => {

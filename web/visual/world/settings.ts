@@ -146,10 +146,16 @@ export const paths = {
 } as const;
 
 /** Upgrade status for the three states the Upgrade view can show. */
-export function upgradeStatus(state: 'open' | 'fenced' | 'draining'): Json {
+export function upgradeStatus(
+  state: 'open' | 'fenced' | 'draining' | 'drain' | 'drained' | 'activated',
+): Json {
   const base = fixture<Dict>('upgrade-status');
   const release = { name: '2.4.0', metadataSchema: 42 };
-  if (state === 'fenced') return { ...base, generatedAt: NOW, release, phase: 'fenced' };
+  if (state === 'fenced' || state === 'activated') return { ...base, generatedAt: NOW, release, phase: state };
+  if (state === 'drain' || state === 'drained') {
+    const work = state === 'drain' ? { runs: 2, exports: 1, uploads: 0, removals: 0 } : { runs: 0, exports: 0, uploads: 0, removals: 0 };
+    return { ...base, generatedAt: NOW, release, phase: 'draining', unfinished: work };
+  }
   const unfinished =
     state === 'draining'
       ? { runs: 1, exports: 1, uploads: 1, removals: 0 }
