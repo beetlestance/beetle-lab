@@ -101,7 +101,13 @@ async function profile(script: string, deadlineMs: number) {
     process.execPath,
     ['--import', 'tsx', `tools/qualification/native-application/compose/${script}`, ...images, context],
     {
-      env: { ...process.env, TMPDIR: device.mount, BEETLE_QUALIFICATION_REVISION: bundle.revision },
+      // One upgrade pass measures the slow disk; the floor pass stays in the container lane.
+      env: {
+        ...process.env,
+        TMPDIR: device.mount,
+        BEETLE_QUALIFICATION_REVISION: bundle.revision,
+        BEETLE_UPGRADE_FLOOR: 'skip',
+      },
       stdio: ['ignore', 'pipe', 'inherit'],
       timeout: deadlineMs,
       killSignal: 'SIGKILL',
