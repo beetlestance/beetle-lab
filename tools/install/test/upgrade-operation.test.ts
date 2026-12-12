@@ -38,7 +38,7 @@ it('prepares a fenced, sealed upgrade, then activates and replays as unchanged',
     installationId: e.installed.installationId,
     to: { agent: nextAgent, engines: [{ imageDigest: nextEngine }] },
     from: { agent: agentId, engines: [{ imageDigest: engineId }] },
-    steps: ['configuration', 'journal', 'metadata'],
+    steps: ['configuration', 'journal', 'metadata', 'health'],
   });
   const selector = await e.selector();
   expect(selector.upgradeFence).toBe(result.operationId);
@@ -154,7 +154,9 @@ const faults = [
   ['sealed-backup receipt', 'upgrade', 'receipt.json', 2],
   ['configuration step receipt', 'upgrade', 'receipt.json', 3],
   ['metadata step receipt', 'upgrade', 'receipt.json', 5],
-  ['final receipt', 'upgrade', 'receipt.json', 6],
+  ['health step receipt', 'upgrade', 'receipt.json', 6],
+  ['final receipt', 'upgrade', 'receipt.json', 7],
+  ['host record', 'upgrade', 'upgrade-host.json', 1],
   ['backup publication', 'upgrade', 'backup', 1],
   ['selector publication', 'installer', '-upgrade', 1],
 ] as const;
@@ -198,6 +200,7 @@ it('records the original image references when an upgrade moves to other ones (d
         action,
         upgradeDirectory: join(e.outside, 'upgrade'),
         extras: [{ name: 'bootstrap.sqlite', path: e.extra }],
+        ...e.upgradeInput,
       },
       { ...e.context(), images },
     );

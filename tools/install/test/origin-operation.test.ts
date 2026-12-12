@@ -13,6 +13,7 @@ import { changeInstallationOrigin } from '../origin/index.js';
 import { upgradeInstallation } from '../upgrade/index.js';
 import type { UpgradeAction } from '../upgrade/index.js';
 import { upgradeNative } from '../upgrade/files.js';
+import { fakeCandidate, fastTiming } from './upgrade-candidate-fake.js';
 import { installedRequest } from '../src/installed-request.js';
 import { canonical, digest } from '../src/capture.js';
 import { configurationStatePath } from '../src/configuration.js';
@@ -118,6 +119,11 @@ async function setup() {
         upgradeDirectory: join(home, 'upgrade'),
         originDirectory: join(home, 'origin'),
         extras: [],
+        candidate: fakeCandidate({ operations: [], starts: 0, stops: 0 }, async () => ({
+          authority: (await readFile(configurationStatePath(e.root), 'utf8').then((t) => JSON.parse(t))).authority,
+          installationId: installed.installationId,
+        })),
+        healthTiming: fastTiming,
       },
       context(),
     );

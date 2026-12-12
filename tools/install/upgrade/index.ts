@@ -19,10 +19,15 @@ import { operationDirectory, readUpgradeReceipt, terminal, writeUpgradeReceipt }
 import { publishSelector } from './steps.js';
 import { activatedInApp } from './app-control.js';
 import { readHostRecord, writeHostRecord } from './host-record.js';
+import { healthStep } from './check.js';
+import type { CandidateFactory } from './check.js';
+import type { HealthTiming } from './health.js';
 import { originChangePending } from '../origin/records.js';
 import type { UpgradeReceipt } from './receipt.js';
 export { UpgradeBlockedError } from '../types.js';
 export type { UpgradeReceipt, UpgradePhase } from './receipt.js';
+export type { CandidateFactory, CandidateOperation } from './check.js';
+export type { CandidateStack, HealthTiming, ProbeRound, RunningCandidate } from './health.js';
 
 export type UpgradeAction = 'prepare' | 'status' | 'activate' | 'rollback';
 export interface UpgradeInput {
@@ -34,6 +39,9 @@ export interface UpgradeInput {
   readonly limits?: BackupLimits;
   /** Origin-change records; a pending origin change blocks a new upgrade. */
   readonly originDirectory?: string;
+  /** Starts the candidate stack for the health check; `prepare` refuses without one. */
+  readonly candidate?: CandidateFactory;
+  readonly healthTiming?: HealthTiming;
 }
 /** `context.deadline` bounds the whole operation; each configuration step still gets at most 30 s. */
 export interface UpgradeResult {
@@ -209,7 +217,12 @@ async function prepare(session: Session, existing: UpgradeReceipt | undefined): 
     },
     existing,
   );
-  if (prepared !== 'unchanged') return describe(prepared);
+  if (prepared !== 'unchanged') {
+    const { candidate, healthTiming: timing } = session.input;
+    return describe(
+      await healthStep({ directory: session.directory, fresh: session.fresh, candidate, timing }, prepared),
+    );
+  }
   const receipt = await installedReceipt(session.fresh());
   return Object.freeze({ installationId: receipt.installationId, status: 'unchanged' });
 }

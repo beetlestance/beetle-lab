@@ -10,13 +10,6 @@ What is built (host `setup upgrade`, the fence, the sealed backup, app drain and
 activation) is in [upgrade](../../system/contracts/upgrade.md). This plan keeps only
 what is still open.
 
-## Health check before activation
-
-After migration, `prepare` starts the candidate with the fence still set and checks,
-within 120 s: backend ready, agent capabilities, matching runner protocol and journal
-authority. Only a pass writes `awaiting_activation {from, to, backupPath}` with the
-health result. Today nothing checks the candidate; the operator does.
-
 ## Automatic rollback
 
 A failed health check, or the administrator choosing Roll back, stops everything and

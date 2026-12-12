@@ -20,7 +20,6 @@ import type { ColdLeases } from './quiescence.js';
 import { archiveUpgradeReceipt, operationDirectory, terminal, writeUpgradeReceipt } from './receipt.js';
 import type { UpgradeReceipt, UpgradeStep } from './receipt.js';
 import { configureJournal, migrateMetadata, publishSelector } from './steps.js';
-import { writeHostRecord } from './host-record.js';
 
 export interface Installed {
   readonly receipt: Receipt;
@@ -129,8 +128,7 @@ async function applySteps(input: PrepareInput, progress: Progress, installed: In
     await migrateMetadata(input.fresh(), selector);
     progress = await record(input.directory, progress, 'metadata');
   }
-  await writeHostRecord(input.fresh().request.root, input.directory, progress, { state: 'awaiting_activation' });
-  return writeUpgradeReceipt(input.directory, { ...progress, phase: 'awaiting_activation' });
+  return progress;
 }
 /** With no open operation: current pins are `unchanged`; any drift but moved images is recovery. */
 function settled({ receipt, evaluation }: Installed): boolean {
@@ -141,7 +139,7 @@ function settled({ receipt, evaluation }: Installed): boolean {
 /**
  * Offline upgrade preparation. Order: leases and quiescence, durable receipt, sealed cold
  * backup, one atomic selector commit (new pins plus fence), Journal approval, metadata
- * migration, `awaiting_activation`. Every step is idempotent; a rerun resumes from the receipt.
+ * migration; the caller then checks the candidate with the leases released (`check.ts`). Every step is idempotent; a rerun resumes from the receipt.
  * Until the selector commit nothing in the installation has changed, so a resume before
  * that point retakes the backup instead of trusting an older one.
  */

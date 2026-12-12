@@ -16,14 +16,14 @@ The identity checks below reduce privileges; they do not sandbox socket access.
 | frontend | ingress + control; only `<bind>:<port>` → 8080 published (bind is loopback unless [decision 032](../../decisions/032-private-network-access.md) network access) | UID/GID 101 | 0.1 / 64 MiB / 32 | none |
 | backend | control (internal) | 1000:1000 | 1 / 256 MiB / 64 | config ro, backend data rw |
 | agent | control (internal) | starts root with only `SETUID`/`SETGID`, drops to 1000:1000 + socket group | 1 / 256 MiB / 64 | config ro, journal rw, staging rw, published inputs ro, socket |
-| setup | targets | starts root with `CHOWN`, `FOWNER`, `SETUID`, `SETGID` for empty-skeleton preparation, then drops | 1 / 256 MiB / 64 | home, socket |
+| setup | targets; `agent` → loopback for the upgrade health check | starts root with `CHOWN`, `FOWNER`, `SETUID`, `SETGID` for empty-skeleton preparation, then drops | 1 / 256 MiB / 64 | home, socket |
 | engine attempts | `beetle-<instance>-targets` bridge, never control | non-root, per-attempt spec | admission budget | staged inputs, output, scratch |
 
 All services: read-only root filesystem, `cap_drop: ALL` plus the listed additions,
 `no-new-privileges`, bounded `/tmp` (16 MiB) and logs. Every engine attempt container
 (`agent/src/backends/docker/prepare.ts`) likewise has a read-only root, no privileged mode,
 all capabilities dropped and none added, `no-new-privileges`, the admitted PID limit and a
-bounded tmpfs; it joins only the target network and never gets the socket. Sources:
+bounded tmpfs; it joins only the target network and never gets the socket. The upgrade health check runs agent and backend in setup's network namespace for at most 120 s ([upgrade](upgrade.md#command)). Sources:
 `docker-compose.yml` (ordinary first boot) and `compose.rewrite.yml` (explicit setup
 profile). The frontend proxies only `/api/v2/` to `backend:4311` with buffering and upstream
 retries off and a 2 MiB body limit (`web/container/nginx.conf`). All Compose data lives in the volume `beetle-<instance>-data` ([decision 037](../../decisions/037-installation-data-volume.md)),
@@ -213,7 +213,7 @@ request alias never becomes an environment variable name or file path
 | Code | Reviewed |
 | --- | --- |
 | `tools/install/src/` | `79d6b718ad8a` |
-| `tools/install/compose/` | `121b4742af3b` |
+| `tools/install/compose/` | `781f1e6e2bfe` |
 | `tools/install/starter/policy.ts` | `87d9acf47bff` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |
 | `agent/src/installation-state/` | `0beedc07f9a0` |

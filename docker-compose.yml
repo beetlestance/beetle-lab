@@ -74,6 +74,8 @@ services:
       BEETLE_COMPOSE_INSTANCE: ${BEETLE_INSTANCE:-lab}
       BEETLE_COMPOSE_PORT: ${BEETLE_PORT:-4567}
       BEETLE_COMPOSE_AGENT_IMAGE: ${BEETLE_AGENT_IMAGE:-beetle-lab-agent:2.0.2}
+      # `setup upgrade` health-checks the candidate backend and agent before activation.
+      BEETLE_COMPOSE_BACKEND_IMAGE: ${BEETLE_BACKEND_IMAGE:-beetle-lab-backend:2.0.2}
       BEETLE_COMPOSE_ENGINE_IMAGE: ${BEETLE_ENGINE_IMAGE:-beetle-lab-k6:2.0.2}
       BEETLE_COMPOSE_EXPORT_IMAGE: ${BEETLE_EXPORT_IMAGE:-beetle-lab-k6-export:2.0.2}
       # Decision 032: network access is opt-in; setup refuses another host without it.
@@ -92,6 +94,9 @@ services:
       # Short syntax so a missing host folder is created (empty) rather than failing.
       - ${BEETLE_HOME:-${PWD}/.beetle}:/beetle/host-home:ro
     networks: [targets]
+    # The upgrade health check runs the agent and backend in this container's network
+    # namespace, where the backend reaches the agent as `agent` on loopback.
+    extra_hosts: ["agent:127.0.0.1"]
 
   agent:
     <<: *runtime
