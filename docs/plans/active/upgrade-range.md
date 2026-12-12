@@ -87,7 +87,7 @@ Compose home `<home>`, the root `<root>` = `<home>/data` and `<data>` = `<root>/
 ## Work items
 
 1. **Plan and decision** (this pull request): this plan and decision 043.
-2. **Floor.**
+2. **Floor.** Built ([upgrade](../../system/contracts/upgrade.md#command)), except the app status field below.
    - `releaseIdentity` carries `floor` and `floorSchemas`, read from the unchanged
      `beetle.upgradesFrom` and `upgradesFromSchemas`. The names stay because nothing but
      this release's own bundled installer reads them. Older installers inline their own
@@ -99,7 +99,9 @@ Compose home `<home>`, the root `<root>` = `<home>/data` and `<data>` = `<root>/
      installed release.
    - `schemaBlockers` accepts each schema from the floor's version up to the current one.
      Unnamed installations (2.0.2 and older) keep today's cold-inspection ranges.
-   - Status replaces `path: next_release_only` with `releases: { floor }`.
+   - `setup upgrade status` reports `releases.floor`. The app's `getUpgradeStatus.path`
+     (`next_release_only`) is replaced by `releases: { floor }` once the web upgrade work in
+     flight lands, because its shared test fixture must change with it.
    - The site upgrade guide loses its N−1 caution; the CLI reference, troubleshooting,
      `upgrade.md`, `release.md` and `CONTEXT.md` follow.
 3. **Migrations for non-database state.**

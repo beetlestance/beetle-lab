@@ -316,9 +316,9 @@ it('leaves the selector without image references when an upgrade keeps them', as
   expect(Object.hasOwn(await e.selector(), 'imageNames')).toBe(false);
 });
 
-it('records the release and refuses an installation from any release but this one or its predecessor', async () => {
+it('records the release and refuses an installation from a release below the floor or above this one', async () => {
   const e = await setup();
-  const { release, upgradesFrom } = releaseIdentity;
+  const { release, floor } = releaseIdentity;
   expect((await e.selector()).release).toBe(release);
   const rewrite = async (value: string | undefined) => {
     const { release: _release, ...rest } = await e.selector();
@@ -329,14 +329,28 @@ it('records the release and refuses an installation from any release but this on
   await rewrite('1.9.0');
   const before = await snapshot(e.root);
   expect(await code(e.run('prepare'))).toBe('upgrade_blocked:release_not_supported');
+  await expect(e.run('prepare')).rejects.toMatchObject({ installed: '1.9.0' });
   expect(await snapshot(e.root)).toEqual(before);
+  await rewrite('99.0.0');
+  expect(await code(e.run('prepare'))).toBe('upgrade_blocked:release_not_supported');
   expect(await e.run('status')).toMatchObject({ status: 'none' });
   // An installation from before releases were recorded is left to the schema checks.
   await rewrite(undefined);
   const result = await e.run('prepare');
   expect(result).toMatchObject({ status: 'awaiting_activation', releases: { from: null, to: release } });
   expect((await e.selector()).release).toBe(release);
-  expect(releaseBlockers(upgradesFrom)).toEqual([]);
+  expect(releaseBlockers(floor)).toEqual([]);
+});
+
+it('upgrades an installation recorded at the floor release in one prepare', async () => {
+  const e = await setup();
+  const { release, floor } = releaseIdentity;
+  const selector = await e.selector();
+  await writeFile(configurationStatePath(e.root), JSON.stringify({ ...selector, release: floor }));
+  e.movePins();
+  const result = await e.run('prepare');
+  expect(result).toMatchObject({ status: 'awaiting_activation', releases: { from: floor, to: release } });
+  expect((await e.selector()).release).toBe(release);
 });
 
 it('completes an app activation at the next fenced start and refuses rollback after it', async () => {
