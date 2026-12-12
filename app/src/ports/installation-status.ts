@@ -61,8 +61,17 @@ export interface UnfinishedWorkFacts {
   readonly uploads: number;
   readonly removals: number;
 }
+/** Rolling metadata operation time (storage-latency.ts); null percentiles before any sample. */
+export interface StorageLatencyFacts {
+  readonly samples: number;
+  readonly p50Ms: number | null;
+  readonly p99Ms: number | null;
+  readonly maxMs: number | null;
+}
 export interface InstallationStatusReader {
   poolUsage(): Promise<PoolUsageFacts>;
+  /** In-memory diagnostics; never a worker round trip. Absent readers report no latency. */
+  storageLatency?(): StorageLatencyFacts;
   runQueue(key: RunKey): Promise<RunQueueFacts>;
   unfinishedWork(): Promise<UnfinishedWorkFacts>;
 }

@@ -32,6 +32,11 @@ export function engineCatalogue(): Obj {
   };
 }
 
+/** Engines status whose backend metadata p99 reads as slow storage (2300 ms). */
+export function enginesSlowStorageStatus(): Obj {
+  return { ...enginesStatus(), storageLatency: { metadata: { samples: 240, p50Ms: 38, p99Ms: 2300, maxMs: 4100 } } };
+}
+
 /** Installation status for Engines; `stale` is an agent last heard from four minutes ago. */
 export function enginesStatus(stale = false): Obj {
   const status = measuredStatus();

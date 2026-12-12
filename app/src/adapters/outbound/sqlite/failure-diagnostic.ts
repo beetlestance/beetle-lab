@@ -5,6 +5,9 @@ interface WorkerFailure {
   code: ErrorCode;
   pending: number;
   operation: Operation['kind'] | null;
+  /** Milliseconds since any operation last completed; null before the first. */
+  lastCompletedAgoMs: number | null;
+  p99Ms: number | null;
 }
 /** Fixed operational fields only; never include commands, SQL, paths or causes. */
 export function reportWorkerFailure(failure: WorkerFailure): void {

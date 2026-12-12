@@ -71,6 +71,13 @@ function disk(facts: AgentFacts | null, usage: PoolUsageFacts): InstallationStat
     storageChargedBytes: usage.storage.chargedBytes,
   };
 }
+/** Diagnostics only; the snapshot carries no operation names or payloads. */
+function storageLatency(reader: InstallationStatusReader): Pick<InstallationStatus, 'storageLatency'> {
+  const latency = reader.storageLatency?.();
+  if (!latency) return {};
+  const { samples, p50Ms, p99Ms, maxMs } = latency;
+  return { storageLatency: { metadata: { samples, p50Ms, p99Ms, maxMs } } };
+}
 function checked<T>(name: 'InstallationStatus' | 'RunQueueStatus', value: unknown): T {
   const result = validateApi(name, JSON.parse(encodeJson(value, 65536)) as unknown);
   requireRule(result.ok);
@@ -109,6 +116,7 @@ export async function getInstallationStatus(input: InstallationStatusInput): Pro
       limit: poolLimit(facts),
       ...(facts?.capacityPolicy ? { policy: runtimePoolPolicy(facts.capacityPolicy) } : {}),
     },
+    ...storageLatency(input.reader),
   });
 }
 /** Scoped queue view: names only same-workspace holders; other workspaces are a count. */

@@ -7,11 +7,14 @@ import { DEFAULT_QUOTA_BYTES } from './event-input.js';
 import type { ErrorCode, Operation, Reply, Value } from './protocol.js';
 import { JournalError } from './options.js';
 import type { JournalOptions } from './options.js';
+import { StorageLatency } from './storage-latency.js';
+import type { StorageLatencySnapshot } from './storage-latency.js';
 interface Pending {
   resolve(value: Value): void;
   reject(error: JournalError): void;
   operation: Operation['kind'];
   large: boolean;
+  sentAt: number;
 }
 function largeOperation(operation: Operation): boolean {
   return (
@@ -64,6 +67,13 @@ export abstract class JournalWorker {
 
   storageStatus(): 'ready' | 'closing' | 'unavailable' {
     return this.failed ? 'unavailable' : this.closing ? 'closing' : 'ready';
+  }
+
+  private readonly latency = new StorageLatency('journal');
+
+  /** Rolling operation latency; diagnostics only (storage-latency.ts). */
+  storageLatency(): StorageLatencySnapshot {
+    return this.latency.snapshot();
   }
 
   private closePromise: Promise<void> | undefined;
@@ -160,7 +170,7 @@ export abstract class JournalWorker {
     if (large) this.largePending++;
     const id = ++this.nextId;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject, operation: operation.kind, large });
+      this.pending.set(id, { resolve, reject, operation: operation.kind, large, sentAt: this.latency.now() });
       this.watchProgress(false);
       try {
         this.worker.postMessage({ ...operation, id });
@@ -190,6 +200,7 @@ export abstract class JournalWorker {
       return;
     }
     this.pending.delete(reply.id);
+    this.latency.completed(pending.operation, pending.sentAt);
     this.watchProgress();
     if (pending.large) this.largePending--;
     if (reply.ok) pending.resolve(reply.value);
@@ -217,6 +228,7 @@ export abstract class JournalWorker {
       code,
       pending: this.pending.size,
       operation: this.pending.values().next().value?.operation ?? null,
+      ...this.latency.failure(),
     });
     this.readyReject(new JournalError(code));
     for (const pending of this.pending.values()) {

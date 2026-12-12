@@ -32,7 +32,12 @@ it.each([false, true])('reports real worker failure even if observer throws: %s'
   try {
     const healthy = await app.server.inject({ url: '/healthz' });
     expect(healthy.statusCode).toBe(200);
-    expect(healthy.json()).toEqual({ status: 'ok', storage: 'ready' });
+    expect(healthy.json()).toMatchObject({ status: 'ok', storage: 'ready' });
+    // Latency is diagnostics beside the status: a count of milliseconds (or null before any operation), never a command.
+    expect(Object.keys(healthy.json())).toEqual(['status', 'storage', 'storageLatency']);
+    expect(Object.keys(healthy.json().storageLatency)).toEqual(['p99Ms']);
+    const p99: unknown = healthy.json().storageLatency.p99Ms;
+    expect(p99 === null || typeof p99 === 'number').toBe(true);
     expect(healthy.headers['cache-control']).toBe('no-store');
     expect((await app.server.inject({ url: '/healthz', method: 'HEAD' })).body).toBe('');
     const ready = await app.server.inject({ url: '/health/ready' });
@@ -45,7 +50,7 @@ it.each([false, true])('reports real worker failure even if observer throws: %s'
     await vi.waitFor(() => expect(failure).toHaveBeenCalledTimes(1));
     const failed = await app.server.inject({ url: '/healthz' });
     expect(failed.statusCode).toBe(503);
-    expect(failed.json()).toEqual({ status: 'unavailable', storage: 'unavailable' });
+    expect(failed.json()).toMatchObject({ status: 'unavailable', storage: 'unavailable', storageLatency: {} });
     expect(failed.body).not.toContain(f.root());
     const notReady = await app.server.inject({ url: '/health/ready' });
     expect([notReady.statusCode, notReady.json()]).toEqual([503, { status: 'not_ready', reason: 'unavailable' }]);
