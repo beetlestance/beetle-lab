@@ -65,6 +65,20 @@ Missing data stays unknown, never zero.
   uncertain work after restart without retrying writes. Backend and agent `GET`/`HEAD
   /healthz` on the private listeners return 200 only while the storage owner is ready, else
   503, with no user data; Compose restarts on exit (`unless-stopped`), not on a failed probe.
+- Storage latency is diagnostics only and changes no failure decision. The Journal and
+  metadata workers time every operation on the main thread, from dispatch (or the previous
+  completion while the worker is busy) to its reply, the clock the 5 s watchdog uses, and
+  keep p50, p99, max and the slowest operation kind over the last five minutes (newest 1024;
+  `storage-latency.ts`). An operation over 1 s logs
+  `{"component","event":"storage_slow","operation","ms","p99Ms"}`, at most once a minute
+  per worker. `worker_failed` adds `lastCompletedAgoMs` (null before the first completion)
+  and `p99Ms`. Both `/healthz` replies add `storageLatency: {p99Ms}` (null with no recent
+  operation) without changing 200/503.
+- Installation status adds `storageLatency.metadata` (`samples`,
+  `p50Ms`, `p99Ms`, `maxMs`) for the backend worker; it names no operations and never changes
+  agent state or admission. From a p99 of 500 ms the app shows "Storage is slow (p99 N ms)" on
+  Engines and Settings / Capacity. Journal latency stays in agent logs and the agent's
+  `/healthz`; the runner capabilities frame does not carry it.
 - The agent's `/healthz` also returns 503 with a fixed `capabilities` reason (for example
   `timeout_guard_clock`) once it has published no capabilities for 120 s. After 30 s it logs
   `capabilities_unavailable` with that reason, then `capabilities_restored`; every survived

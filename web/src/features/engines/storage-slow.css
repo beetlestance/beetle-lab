@@ -1,0 +1,15 @@
+.storage-slow {
+  margin-top: var(--s-16);
+  padding: var(--s-12) var(--s-16);
+  border: 1px solid var(--status-warning-line);
+  border-radius: var(--r-md);
+  background: var(--status-warning-bg);
+}
+.storage-slow p {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+.storage-slow strong {
+  color: var(--status-warning);
+}

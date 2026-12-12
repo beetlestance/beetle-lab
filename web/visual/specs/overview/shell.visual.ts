@@ -4,6 +4,7 @@ import { capture, expect, settle, shoot, test, viewports } from '../../harness.j
 import type { Api } from '../../harness.js';
 import { fixture, ids, signedIn } from '../../world/index.js';
 import {
+  enginesSlowStorageStatus,
   enginesStatus,
   engineCatalogue,
   notFound,
@@ -91,10 +92,10 @@ test('search-overlay-no-match: query with no result', async ({ page, api }) => {
   await capture(page, 'search-overlay-no-match-desktop', { viewportOnly: true });
 });
 
-function enginesWorld(api: Api, stale: boolean): void {
+function enginesWorld(api: Api, stale: boolean, status = enginesStatus(stale)): void {
   signedIn(api)
     .on('getInstallationSettings', fixture('installation-settings'))
-    .on('getInstallationStatus', enginesStatus(stale))
+    .on('getInstallationStatus', status)
     .on('listEngines', engineCatalogue());
 }
 
@@ -114,6 +115,17 @@ test('engines-unavailable: runner agent not reporting', async ({ page, api }) =>
   await shoot(page, '/engines', 'engines-unavailable', {
     ready: async (p) => {
       await expect(p.getByText(/hasn't heard from the runner agent for 4 min/)).toBeVisible();
+      await expect(p.getByText('Mutation testing')).toBeVisible();
+    },
+  });
+});
+
+test('engines-storage-slow: metadata storage p99 above the slow threshold', async ({ page, api }) => {
+  enginesWorld(api, false, enginesSlowStorageStatus());
+  await shoot(page, '/engines', 'engines-storage-slow', {
+    viewports: ['desktop', 'phone'],
+    ready: async (p) => {
+      await expect(p.getByText('Storage is slow (p99 2300 ms)')).toBeVisible();
       await expect(p.getByText('Mutation testing')).toBeVisible();
     },
   });
