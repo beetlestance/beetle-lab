@@ -101,7 +101,8 @@ function failure(root: string): { text: string; passed: boolean } {
       ].join('\n'),
     };
   }
-  const evidence = read(root, 'evidence.json') ?? read(root, 'upgrade-evidence.json');
+  const evidence =
+    read(root, 'evidence.json') ?? read(root, 'upgrade-evidence.json') ?? read(root, 'upgrade-floor-evidence.json');
   if (!evidence) return { text: 'evidence unavailable', passed: false };
   return {
     passed: evidence.status === 'passed' && evidence.cleanupVerified === true,
