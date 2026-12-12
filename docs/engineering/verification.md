@@ -37,8 +37,28 @@ are verified. If a required workflow filters irrelevant work, its gate must stil
 report a truthful success/inapplicable result rather than disappear and block PRs.
 No production targets/secrets in PR runs. Synthetic targets have explicit rate and
 time caps. Use temporary directories, ports, network fixtures and fake clocks.
-Every new SQLite or journal migration carries its own version guard and an upgrade
-test from the previous version.
+
+## Persisted state (mandatory review)
+
+A release upgrades from any release at or above its floor in one `setup upgrade`
+([decision 043](../decisions/043-upgrade-floor.md)). Reviewers refuse a change that breaks
+either rule:
+
+- **Rule 1.** Every change to persisted state is a numbered forward migration step in the
+  chain: a metadata or Journal migration, or a step in `tools/install/upgrade/state.ts` for
+  any other format (file and directory layout, config, receipt and selector formats, small
+  SQLite stores), with the Journal engine approvals done by the upgrade's `journal` step.
+  No runtime fix-up that converts old data in one release's readers, and no step that
+  needs an intermediate release's code or images.
+- **Rule 2.** Old migrations are never edited, and are removed only below the floor, when
+  the floor is raised on purpose and the release notes say so.
+
+Each step has its own version guard and a test from the floor's version; the chain tests
+(`app/test/storage/upgrade-chain.test.ts`, `agent/test/journal/upgrade-chain.test.ts`,
+`tools/install/test/upgrade-floor.test.ts`, `tools/install/test/upgrade-state.test.ts`) must
+keep passing from every recorded version without edits to the fixtures' old steps. A format
+first read by the installer, a lease or a home file can change only after its reader decodes
+every version from the floor (`state.ts` explains the stages).
 
 ## Feature acceptance inventory
 
