@@ -63,6 +63,9 @@ environment file; the launcher never sources/evaluates it or reads a repository
 ./deploy/local/beetle up --directory "$HOME/.beetle-lab"
 ```
 
+Every `up` times 30 durable commits under `data/` and prints `storage_slow` above a
+100 ms p99; it only warns. `check-storage` measures again and prints one JSON line.
+
 Stop preserves containers and all data. Up with a ready installation validates the
 original deployment files, skips offline initialization and starts the same three
 services. It does not rotate installation credentials, rewrite settings, reset

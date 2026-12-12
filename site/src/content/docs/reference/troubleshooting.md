@@ -100,18 +100,20 @@ stopped completing writes. The process cannot exit until its pending fsync retur
 Docker restarts a container only when it exits, not when it is unhealthy. It
 recovers by itself once the disk responds; if not, check the disk or VM on the host.
 
-Measure the data volume, even while the services run:
+Measure the data volume, even while the services run. With the
+[launcher](/start/install/#launcher-for-a-separate-directory), use the second command:
 
 ```sh
 docker compose run --rm --no-deps setup check-storage
+./deploy/local/beetle check-storage --directory "$HOME/.beetle-lab"
 ```
 
-It times 30 durable commits in a temporary directory in the volume, removes it and
+Each times 30 durable commits in a temporary directory on the data's storage, removes it and
 prints, for example, `{"status":"storage_checked","commits":30,"p50Ms":2.6,"p99Ms":7.1,"targetMs":100,"slow":false}`.
 With 30 commits, p99 is the slowest one; above 100 ms it also prints `storage_slow`.
 Fewer than 30 commits means it stopped at its 4 s limit. Run it a few times: one
-slow commit can be noise, a high p50 is not. Setup runs the same check on every
-start and only warns. The fix is faster storage: a local SSD, not NFS, SMB or a
+slow commit can be noise, a high p50 is not. Setup and the launcher's `up` run the same
+check on every start and only warn. The fix is faster storage: a local SSD, not NFS, SMB or a
 burst-credit cloud disk. [Back up](/guides/backup-and-restore/) before you move it.
 
 ## Setup stops with a code

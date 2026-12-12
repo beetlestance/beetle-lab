@@ -48,6 +48,8 @@ seconds. A local SSD commits in a few milliseconds, so the requirement is a p99 
 Setup measures the data volume on every start with 30 durable commits. Above the
 target it prints `storage_slow` with the p50 and p99 to `docker compose logs setup`,
 then carries on: it only warns, because laptop disks vary too much for a hard limit.
+The [launcher](#launcher-for-a-separate-directory) runs the same check on every `up` and
+prints the warning in your terminal.
 To measure the volume yourself, see [Storage is slow](/reference/troubleshooting/#storage-is-slow).
 
 ## Start it
