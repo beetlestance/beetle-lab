@@ -2,7 +2,7 @@
 
 Settings › Installation › Upgrade (`index.tsx`, `/settings?view=upgrade`) reads `getUpgradeStatus`
 on each visit and every 5 s while draining: release or "development build", metadata schema,
-phase, next-release-only rule, unfinished work, backup lower bound against the agent's free
+phase, the one-step path from `releases.floor` (decision 043), unfinished work, backup lower bound against the agent's free
 space (unknown never claims it fits). `controls.tsx` drives the phase map: Prepare starts a
 drain after confirmation, Cancel lifts it, drained shows the host swap commands, fenced offers
 Activate. Each control shows the status it returns; a conflict says the upgrade moved on.

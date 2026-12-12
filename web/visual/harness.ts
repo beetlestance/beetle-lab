@@ -85,6 +85,10 @@ export class Api {
   async install(page: Page): Promise<void> {
     pageApis.set(page, this);
     await page.route('**/api/**', (route) => this.answer(route));
+    // The shell's release notice asks GitHub for the latest release. Live, a release newer than
+    // the bundle would put "Update available" on every captured page, so every spec fails it;
+    // a spec that shows a check's result seeds the stored check instead.
+    await page.route('https://api.github.com/**', (route) => route.abort('connectionrefused'));
     const api = (request: Request) => new URL(request.url()).pathname.startsWith('/api/');
     const done = (request: Request) => {
       if (api(request)) this.open.delete(request);

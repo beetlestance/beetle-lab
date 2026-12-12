@@ -15,6 +15,17 @@
       "required": ["name", "metadataSchema"],
       "additionalProperties": false
     },
+    "UpgradeReleases": {
+      "type": "object",
+      "description": "Which installed releases this release upgrades from in one step (decision 043). floor is the oldest, from the bundle's beetle.upgradesFrom, or null when the build carries none; any release from the floor up to this one is accepted, and setup upgrade refuses an older one. A newer release declares its own floor in its release notes.",
+      "properties": {
+        "floor": {
+          "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]*$" }, { "type": "null" }]
+        }
+      },
+      "required": ["floor"],
+      "additionalProperties": false
+    },
     "UnfinishedWork": {
       "type": "object",
       "description": "Work that keeps the installation from draining: nonterminal runs and exports, uploads not yet published and removals still freeing files.",
@@ -143,7 +154,7 @@
         "scope": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/InstallationScope" },
         "generatedAt": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunTimestamp" },
         "release": { "$ref": "https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeRelease" },
-        "path": { "const": "next_release_only" },
+        "releases": { "$ref": "https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeReleases" },
         "phase": { "enum": ["open", "draining", "fenced", "activated"] },
         "operationId": {
           "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" }, { "type": "null" }]
@@ -154,7 +165,7 @@
           "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeHostRecord" }, { "type": "null" }]
         }
       },
-      "required": ["scope", "generatedAt", "release", "path", "phase", "operationId", "unfinished", "backup", "host"],
+      "required": ["scope", "generatedAt", "release", "releases", "phase", "operationId", "unfinished", "backup", "host"],
       "additionalProperties": false
     }
   }

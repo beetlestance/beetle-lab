@@ -71,7 +71,7 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
   cannot be stopped is `recovery_required` (step `health`, `candidate_stop_failed`).
 - While `upgradeFence` is set the backend refuses every mutation except browser-session
   exchanges, run/export cancellation, comparison and previews with retryable `503
-  upgrade_pending`, before body parsing, so nothing is written (the input chunk upload included);
+upgrade_pending`, before body parsing, so nothing is written (the input chunk upload included);
   the exceptions are matched as Fastify registers the route (`:param`); reads continue and
   `/health/ready` reports `not_ready` with reason `upgrade_pending`, ahead of a storage stall, whose
   refusal (`storage_stalled`, [storage](storage.md#metadata-worker)) runs in the same `onRequest` admission pattern. Capacity changes refuse with `upgrade_blocked`. Releases that predate the fence
@@ -103,14 +103,14 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
   select. Ordinary setup refused with `upgrade_required` after a rollback prints that command.
 - `GET /api/v2/installation/upgrade` (`getUpgradeStatus`, read-only) reports the running
   release (a valid `BEETLE_RELEASE`, else the backend package version bundled at build time) and metadata schema, the phase (`open`, `draining`, `fenced` or
-  `activated`, with the operation UUID when not open), the rule `next_release_only` (stale since [decision 043](../../decisions/043-upgrade-floor.md); `setup upgrade status` gives the floor), unfinished runs, exports, uploads and removals,
+  `activated`, with the operation UUID when not open), `releases.floor` (the oldest release it upgrades from in one step, `beetle.upgradesFrom` from the bundled root `package.json`, as `setup upgrade status` reports it; null when the build carries none; [decision 043](../../decisions/043-upgrade-floor.md)), unfinished runs, exports, uploads and removals,
   and the backup's lower bound (charged storage) against fresh agent free space, else unknown.
   The host phase and steps stay with `upgrade status`; `host` reports the host's record of the
   last operation (below), else null. Settings › Installation › Upgrade shows it;
   the web shell explains a refused action once. The backend never checks for releases online;
   the browser's optional daily release check is in [Web UI](web-ui.md#release-notices).
 - **App drain.** `startUpgradeDrain` and `cancelUpgradeDrain` (`POST`/`DELETE
-  /api/v2/installation/upgrade/drain`) open and lift a drain recorded in
+/api/v2/installation/upgrade/drain`) open and lift a drain recorded in
   `<data>/backend/upgrade-control.json` (`upgrade-control.ts`: version, drain operation and
   start, at most eight app activations; strict parse, 4 KiB, atomic replace; only the
   serving backend writes it). While draining, the backend refuses the same mutations as
@@ -127,10 +127,10 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
   started under the selector fence clears the drain: the host fence has taken over. The file
   is part of the cold backup, so a rollback restores the drain as it was.
 - **App activation.** Under the fence, `activateUpgrade` (`POST
-  /api/v2/installation/upgrade/activation`, body operation UUID) records that operation as
+/api/v2/installation/upgrade/activation`, body operation UUID) records that operation as
   activated and lifts the fence in-process (phase `activated`); any other operation is
   `409 conflict`. On the next start, ordinary `setup` completes it exactly as `setup upgrade
-  activate` (selector and receipt) when it can take both leases, and otherwise leaves it for
+activate` (selector and receipt) when it can take both leases, and otherwise leaves it for
   a later start (`compose/fenced-start.ts`). Host `rollback` refuses an operation activated
   in the app with `upgrade_blocked activated`.
 - **Host record.** The host writes `<data>/backend/upgrade-host.json`
@@ -182,11 +182,11 @@ the storage-delay profile runs only the first).
 
 ## Anchors
 
-| Code | Reviewed |
-| --- | --- |
-| `tools/install/upgrade/` | `fea060cc3bf1` |
-| `tools/install/src/selection.ts` | `9567b14e41c3` |
-| `app/src/bootstrap/upgrade-fence.ts` | `e2462e33df79` |
-| `app/src/bootstrap/upgrade-gate.ts` | `81b54018fc49` |
-| `agent/src/journal/cold-inspection/` | `b2d2ead5196b` |
+| Code                                                | Reviewed       |
+| --------------------------------------------------- | -------------- |
+| `tools/install/upgrade/`                            | `fea060cc3bf1` |
+| `tools/install/src/selection.ts`                    | `9567b14e41c3` |
+| `app/src/bootstrap/upgrade-fence.ts`                | `db61736ec29c` |
+| `app/src/bootstrap/upgrade-gate.ts`                 | `81b54018fc49` |
+| `agent/src/journal/cold-inspection/`                | `b2d2ead5196b` |
 | `app/src/adapters/outbound/sqlite/cold-inspection/` | `2e2f39e8493b` |

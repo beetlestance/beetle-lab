@@ -9,7 +9,7 @@ import { ApiContext, errorMessage, unknownOutcome, useApi } from '../../app/api.
 import { json, mount, testClient } from '../../app/test-fixtures.js';
 import { routes } from '../../app/routes.js';
 import { settings } from '../settings/test-fixtures.js';
-import { backupText, unfinishedText } from './model.js';
+import { backupText, pathText, unfinishedText } from './model.js';
 import { UpgradeBanner } from './UpgradeBanner.js';
 import { UpgradeWatch } from './watch.js';
 import { upgradeStatus } from './test-fixtures.js';
@@ -45,6 +45,12 @@ it('shows release, the pause, unfinished work, backup size and the host commands
   expect(screen.getByText('Paused for upgrade')).toBeVisible();
   expect(screen.getByText(/1 run and 2 removals still finishing\. The upgrade waits/)).toBeVisible();
   expect(screen.getByText(/at least 3\.0 GB; 50\.0 GB is free/)).toBeVisible();
+  expect(
+    screen.getByText(
+      'Beetle 2.0.0 upgrades in one step from 1.9.0 or later. For a newer release, see the release notes for the oldest version it upgrades from.',
+    ),
+  ).toBeVisible();
+  expect(document.body).not.toHaveTextContent(/one release at a time|skipping a release/iu);
   const steps = screen.getByRole('list', { name: 'Upgrade commands' });
   expect(within(steps).getByText('docker compose run --rm setup upgrade activate')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Check for upgrade' })).toBeVisible();
@@ -61,8 +67,18 @@ it('names a development build and an open installation without inventing a relea
   });
   mount(api.client, routes.upgradeSettings);
   expect(await screen.findByText('Beetle (development build)')).toBeVisible();
+  expect(screen.getByText(/^This build upgrades in one step from 1\.9\.0 or later\./u)).toBeVisible();
   expect(screen.getByText('No upgrade is in progress.')).toBeVisible();
   expect(screen.queryByText('Paused for upgrade')).not.toBeInTheDocument();
+});
+
+it('names the floor from the status, and no floor when the build carries none (decision 043)', () => {
+  expect(pathText(status({ releases: { floor: '2.0.2' }, release: { name: '2.1.0', metadataSchema: 47 } }))).toBe(
+    'Beetle 2.1.0 upgrades in one step from 2.0.2 or later. For a newer release, see the release notes for the oldest version it upgrades from.',
+  );
+  expect(pathText(status({ releases: { floor: null } }))).toBe(
+    'Upgrading is one step from any supported release; see the release notes for the oldest version it upgrades from.',
+  );
 });
 
 function upgradeServer(initial: UpgradeStatus) {

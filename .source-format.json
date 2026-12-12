@@ -31,9 +31,6 @@
       "CHANGELOG.md",
       "AGENTS.md"
     ],
-    "exclude": [
-      "docs/system/contracts/upgrade.md",
-      "docs/plans/active/upgrade-range.md"
-    ]
+    "exclude": []
   }
 }

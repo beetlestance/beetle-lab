@@ -9,6 +9,8 @@ import { AGENT_STALE_AFTER_MS } from './freshness.js';
 export interface UpgradeFacts {
   /** The bundle's release name, or null when the build carries none. */
   readonly release: string | null;
+  /** The oldest release this bundle upgrades from in one step (decision 043), or null when the build carries none. */
+  readonly floor: string | null;
   readonly metadataSchema: number;
 }
 /** The upgrade gate: the host fence, an app drain and app activation. */
@@ -49,7 +51,7 @@ export async function getUpgradeStatus(input: UpgradeStatusInput): Promise<Upgra
     scope: { kind: 'installation' },
     generatedAt: new Date(input.nowMs).toISOString(),
     release: { name: input.facts.release, metadataSchema: input.facts.metadataSchema },
-    path: 'next_release_only',
+    releases: { floor: input.facts.floor },
     phase: input.gate.phase(),
     operationId: input.gate.operationId(),
     unfinished: work,

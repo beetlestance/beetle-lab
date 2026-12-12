@@ -281,6 +281,7 @@ export const apiMessageSchemas = freezeSchema({
   SuiteDescription: { $ref: 'https://beetle-lab.dev/contracts/api/v2/suite#/$defs/SuiteDescription' },
   RevisionMessage: { $ref: 'https://beetle-lab.dev/contracts/api/v2/suite#/$defs/RevisionMessage' },
   UpgradeRelease: { $ref: 'https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeRelease' },
+  UpgradeReleases: { $ref: 'https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeReleases' },
   UnfinishedWork: { $ref: 'https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UnfinishedWork' },
   UpgradeBackup: { $ref: 'https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeBackup' },
   UpgradeHealth: { $ref: 'https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeHealth' },

@@ -795,7 +795,7 @@
     "valid": true
   },
   {
-    "path": "invalid/upgrade-status-skip-release.json",
+    "path": "invalid/upgrade-status-retired-path.json",
     "schema": "UpgradeStatus",
     "valid": false
   },
