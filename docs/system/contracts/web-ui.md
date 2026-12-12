@@ -188,7 +188,7 @@ Row and checkbox labels expand colliding source UUIDs, never inventing an ordina
 
 `/` and Workspaces open the remembered or first organization; the header switcher is the only organization list, keeps naming the remembered organization on pages outside one (Engines), and ends with Create organization. The header has no Overview; the workspace tab is the one Overview. Header Workspaces leads to the organization's workspace list with its summary (the bare organization address redirects there with replace). A workspace is one persistent frame (`app/shell/WorkspaceFrame.tsx`): its heading and section tabs (Overview, Suites, Runs, Inputs, Exports, Settings) stay mounted while the section below dissolves; every workspace page is Workspaces in the header. Opening a workspace (`routes.workspace`, the bare workspace address, a replace redirect) lands on Suites; its Overview tab keeps `/overview`. Each header item and workspace tab returns to the last location visited inside it (per organisation and workspace, in memory); a current item leads to its root. Back and Forward restore scroll. Settings
 offers Installation (Run limits, Shared capacity, Upgrade at `?view=upgrade`) and Organization in one persistent frame, with no Workspace level; a workspace's settings are its own Settings section,
-under the workspace heading and tabs, editing only that workspace with no level tabs. A selected workspace retention batch uses its own view at `?retentionBatch=<id>`. Page and tab entry fade in at 220 ms and honor reduced motion. The Connection lost banner identifies transport and timeout failures. Runs retains its last verified page on a failed transport refresh and pauses affected actions until recovery. An `upgrade_pending` refusal raises one Paused for upgrade banner. Docs opens the bundled `/docs/` site as a full
+under the workspace heading and tabs, editing only that workspace with no level tabs. A selected workspace retention batch uses its own view at `?retentionBatch=<id>`. Page and tab entry fade in at 220 ms and honor reduced motion. The Connection lost banner identifies transport and timeout failures. Runs retains its last verified page on a failed transport refresh and pauses affected actions until recovery. An `upgrade_pending` refusal raises one Paused for upgrade banner. After this tab read an upgrade phase of draining or fenced (or a refusal), a backend that stops answering (transport, timeout, or a 502–504 without a Beetle error) is offline for the upgrade, not lost: the shell shows "Beetle is offline for the upgrade" in place of Connection lost, reads the upgrade status after 2, 4, 8 and 15 s and then every 30 s, and after 10 minutes says "Still offline" naming `setup upgrade status`; only a reply from a serving backend ends it, and it never concludes success (`features/upgrade/offline.tsx`). Settings › Installation › Upgrade names each reason an upgrade cannot go on (unfinished runs, exports, uploads and removals while draining; not enough or unknown free space for the backup), each with a link to where it is resolved (`features/upgrade/blockers.ts`). Docs opens the bundled `/docs/` site as a full
 document navigation. `/reference` remains the standalone generated API viewer.
 
 ## Related
@@ -204,10 +204,10 @@ document navigation. `/reference` remains the standalone generated API viewer.
 | `web/src/features/runs/HistoryTable.tsx` | `207ab5f796ef` |
 | `web/src/features/runs/result/PinControl.tsx` | `ed6f156380e4` |
 | `web/src/features/runs/result/usePin.ts` | `722f5660f124` |
-| `web/src/app/routes.ts` | `7cce5b2554ef` |
+| `web/src/app/routes.ts` | `69990b61dab7` |
 | `web/src/app/queries.ts` | `acc724b38549` |
 | `web/src/app/navigation.ts` | `c389f2f34715` |
-| `web/src/app/shell/AppShell.tsx` | `1142a5da1953` |
+| `web/src/app/shell/AppShell.tsx` | `b873fb5ca6a2` |
 | `web/src/app/shell/WorkspaceFrame.tsx` | `a3781568ee75` |
 | `web/src/app/scope-retention.ts` | `9bbb1664ef80` |
 | `web/src/features/runs/timeline/read.ts` | `cbd57b66d9b4` |

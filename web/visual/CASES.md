@@ -29,6 +29,10 @@ missing the state or renders it wrongly (note says what; this is a finding, not 
 - [x] upgrade-settings-open — Upgrade / States — `/settings?view=upgrade`, phase open — D
 - [x] upgrade-settings-fenced — Upgrade / States — phase fenced — D
 - [!] upgrade-settings-draining — Upgrade / States — contract has no draining phase; open + unfinished work captured; board is "Planned / Not built" — D
+- [x] upgrade-settings-blocked — Upgrade / States — draining with unfinished uploads and not enough space: each reason with its link — D
+- [x] upgrade-settings-blocked-open — Upgrade / States — open, not enough space for the backup — D
+- [x] upgrade-offline — Upgrade / States — backend stopped after the tab read the drain: offline for the upgrade — D
+- [x] upgrade-still-offline — Upgrade / States — still offline after 10 minutes, naming `setup upgrade status` — D
 
 ## 2. Shell, overview and navigation — `specs/overview/`
 

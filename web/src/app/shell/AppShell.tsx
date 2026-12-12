@@ -14,6 +14,7 @@ import { ScopeSwitcher } from './ScopeSwitcher.js';
 import { ActiveRunBadge } from './ActiveRunBadge.js';
 import { ConnectionBanner } from './ConnectionBanner.js';
 import { UpgradeBanner } from '../../features/upgrade/UpgradeBanner.js';
+import { UpgradeOffline } from '../../features/upgrade/offline.js';
 import { ReleaseNotice } from '../../features/release-notice/index.js';
 import { bundledVersion } from '../../features/release-notice/model.js';
 import './shell.css';
@@ -93,8 +94,11 @@ export function AppShell({ children, onSearch }: AppShellProps) {
         </div>
       </header>
       <main id="main" tabIndex={-1} className="shell-main" inert={menuOpen}>
-        <ConnectionBanner />
-        <UpgradeBanner />
+        {/* During an announced upgrade a stopped backend is expected: offline, not lost. */}
+        <UpgradeOffline>
+          <ConnectionBanner />
+          <UpgradeBanner />
+        </UpgradeOffline>
         <ReleaseNotice installed={bundledVersion} />
         <SettingsScopeContext.Provider value={settingsScope}>{children}</SettingsScopeContext.Provider>
       </main>

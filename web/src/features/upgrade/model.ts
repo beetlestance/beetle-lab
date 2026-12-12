@@ -37,7 +37,7 @@ export function unfinishedText(work: UpgradeStatus['unfinished']): string | null
 }
 
 const GB = 1_000_000_000;
-const size = (bytes: number) =>
+export const size = (bytes: number) =>
   bytes >= GB ? `${(bytes / GB).toFixed(1)} GB` : `${Math.ceil(bytes / 1_000_000).toLocaleString()} MB`;
 /** Backup size against the space the host reports free; never claims it fits when free space is unknown. */
 export function backupText(backup: UpgradeStatus['backup']): string {

@@ -35,7 +35,12 @@ function useUpgradeStatus() {
 export function Upgrade() {
   const query = useUpgradeStatus();
   return (
-    <QueryState query={query} loading={<LoadingState label="Reading upgrade status…" variant="cards" rows={3} />}>
+    // While Beetle is offline for the upgrade, the last status read stays; the shell says it is offline.
+    <QueryState
+      query={query}
+      retainOnDisconnect
+      loading={<LoadingState label="Reading upgrade status…" variant="cards" rows={3} />}
+    >
       {(status) => <UpgradeView status={status} refresh={() => void query.refetch()} />}
     </QueryState>
   );
