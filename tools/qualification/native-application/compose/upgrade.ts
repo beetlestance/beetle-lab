@@ -1,6 +1,7 @@
 /**
  * Upgrade qualification: install the previous release from its published Compose file, run a
- * suite, then upgrade to the candidate images with `setup upgrade`, check the fenced release,
+ * suite, then upgrade to the candidate images with `setup upgrade` (which health-checks the
+ * candidate behind the fence before awaiting activation), check the fenced release,
  * activate it in the app and run again. Accepts the six candidate images like smoke.ts and
  * BEETLE_UPGRADE_FROM_COMPOSE, the absolute path of the previous release's docker-compose.yml.
  */
@@ -64,6 +65,11 @@ try {
   const status = value(await fenced.api.getUpgradeStatus());
   assert.equal(status.phase, 'fenced');
   assert.equal(status.operationId, prepared.operationId);
+  // prepare started the candidate behind the fence and checked it before awaiting activation.
+  assert.equal(status.host?.operationId, prepared.operationId);
+  assert.equal(status.host.state, 'awaiting_activation');
+  assert.equal(status.host.health?.result, 'passed');
+  evidence.health = status.host.health;
   assert.equal(value(await fenced.api.getRun({ params: runParams(first) })).id, first.id);
   await refusedWhileFenced(fenced, saved);
 
@@ -79,7 +85,9 @@ try {
   f.compose('down');
   f.compose('up', '-d', '--no-build');
   const settled = await automaticClient(f.origin);
-  assert.equal(value(await settled.api.getUpgradeStatus()).phase, 'open');
+  const after = value(await settled.api.getUpgradeStatus());
+  assert.equal(after.phase, 'open');
+  assert.equal(after.host?.state, 'activated');
   assert.equal(setup(f, 'upgrade', 'status').status, 'activated');
   Object.assign(evidence, {
     status: 'passed',
@@ -137,7 +145,8 @@ async function previousStack(f: Fixture, file: string) {
 }
 
 function setup(f: Fixture, ...command: string[]): SetupReply {
-  const output = f.compose('run', '--rm', '--no-deps', 'setup', ...command);
+  // Prepare backs up, migrates and health-checks the candidate (up to 120 s) in one step.
+  const output = f.composeWithin(600_000, 'run', '--rm', '--no-deps', 'setup', ...command);
   const line = output
     .split('\n')
     .filter((row) => row.startsWith('{'))

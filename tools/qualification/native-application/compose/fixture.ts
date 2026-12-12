@@ -90,7 +90,7 @@ export async function fixture(argv: string[], maximumTargetRequests = 4) {
     '--file',
     override,
   ];
-  const { compose, logs } = composeProcesses(context, args, root);
+  const { compose, composeWithin, logs } = composeProcesses(context, args, root);
   const ids = () =>
     docker
       .run(['ps', '-aq', '--no-trunc', '--filter', `label=com.docker.compose.project=${project}`])
@@ -105,6 +105,7 @@ export async function fixture(argv: string[], maximumTargetRequests = 4) {
     docker,
     context,
     compose,
+    composeWithin,
     ids,
     logs,
     architecture,

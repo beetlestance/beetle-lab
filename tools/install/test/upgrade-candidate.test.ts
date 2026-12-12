@@ -1,0 +1,149 @@
+import { expect, it } from 'vitest';
+import { performance } from 'node:perf_hooks';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { agentSpec, backendSpec, composeCandidate, probe } from '../upgrade/candidate.js';
+import type { ComposeCandidate } from '../upgrade/candidate.js';
+import type { DockerReply, DockerRequest } from '../../../agent/src/backends/docker/index.js';
+
+const operationId = '00000000-0000-4000-8000-0000000000c1';
+const selfId = 'f'.repeat(64);
+const shared = { volume: 'beetle-lab-data', socket: '/run/user/docker.sock', self: selfId };
+function input(docker: ComposeCandidate['docker']): ComposeCandidate {
+  return {
+    docker,
+    signal: new AbortController().signal,
+    deadline: performance.now() + 30_000,
+    home: '/srv/beetle',
+    root: '/srv/beetle/data',
+    externalOrigin: 'http://127.0.0.1:4567',
+    access: 'local',
+    backendImage: 'beetle-lab-backend:2.1.0',
+    agentImage: 'sha256:' + 'd'.repeat(64),
+    agentContainer: 'beetle-lab-agent',
+    agentPort: 4312,
+    token: 't'.repeat(43),
+    operationId,
+    self: 'f'.repeat(12),
+  };
+}
+
+it('mirrors the Compose agent and backend services inside the setup network namespace', () => {
+  const unused = { request: async (): Promise<DockerReply> => ({ ok: true, status: 500, body: null }) };
+  const agent = agentSpec(input(unused), shared);
+  expect(agent).toMatchObject({
+    Image: 'sha256:' + 'd'.repeat(64),
+    User: '0:0',
+    Entrypoint: ['node', '/beetle/agent/container.js'],
+    Env: ['BEETLE_AGENT_CONFIG_FILE=/srv/beetle/data/config/agent.json'],
+    Labels: { 'dev.beetle.upgrade-check': operationId },
+    HostConfig: {
+      Init: false,
+      CapDrop: ['ALL'],
+      CapAdd: ['CAP_SETGID', 'CAP_SETUID'],
+      SecurityOpt: ['no-new-privileges:true'],
+      ReadonlyRootfs: true,
+      NetworkMode: `container:${selfId}`,
+    },
+  });
+  const mounts = (agent.HostConfig as { Mounts: { Target: string; ReadOnly: boolean; VolumeOptions?: unknown }[] })
+    .Mounts;
+  expect(mounts.map((mount) => [mount.Target, mount.ReadOnly, mount.VolumeOptions])).toEqual([
+    ['/srv/beetle/data/config', true, { NoCopy: true, Subpath: 'data/config' }],
+    ['/var/run/docker.sock', true, undefined],
+    ['/srv/beetle/data/agent/journal', false, { NoCopy: true, Subpath: 'data/agent/journal' }],
+    ['/srv/beetle/data/agent/staging', false, { NoCopy: true, Subpath: 'data/agent/staging' }],
+    ['/srv/beetle/data/backend/inputs/published', true, { NoCopy: true, Subpath: 'data/backend/inputs/published' }],
+  ]);
+  const backend = backendSpec(input(unused), shared);
+  expect(backend).toMatchObject({ Image: 'beetle-lab-backend:2.1.0', User: '1000:1000', HostConfig: { Init: true } });
+  expect(backend.Env).toContain('BEETLE_LISTEN_HOST=127.0.0.1');
+  expect(backend.Env).toContain('BEETLE_DATA_DIR=/srv/beetle/data/backend');
+});
+
+/** A daemon that knows the setup container and records every container change. */
+function daemon(existing: Record<string, { running: boolean; label?: string }> = {}) {
+  const calls: string[] = [];
+  const containers = new Map(Object.entries(existing));
+  const reply = (status: number, body: unknown = null): DockerReply => ({ ok: true, status, body });
+  const docker = {
+    async request(request: DockerRequest): Promise<DockerReply> {
+      const path = request.path.replace('/v1.47/containers/', '');
+      calls.push(`${request.method} ${path}`);
+      if (path === `${'f'.repeat(12)}/json`)
+        return reply(200, {
+          Id: selfId,
+          Mounts: [
+            { Type: 'volume', Name: 'beetle-lab-data', Destination: '/srv/beetle' },
+            { Type: 'bind', Source: '/run/user/docker.sock', Destination: '/var/run/docker.sock' },
+          ],
+        });
+      const [name, action] = path.split(/[/?]/u);
+      if (name === 'create') {
+        containers.set(decodeURIComponent(path.split('name=')[1]!), { running: false, label: operationId });
+        return reply(201, { Id: 'x' });
+      }
+      const container = containers.get(decodeURIComponent(name!));
+      if (!container) return reply(404);
+      if (action === 'json')
+        return reply(200, {
+          State: { Running: container.running },
+          Config: { Labels: container.label ? { 'dev.beetle.upgrade-check': container.label } : {} },
+        });
+      if (action === 'start') container.running = true;
+      if (action === 'stop') container.running = false;
+      if (request.method === 'DELETE') containers.delete(decodeURIComponent(name!));
+      return reply(204);
+    },
+  };
+  return { docker, calls, containers };
+}
+
+it('removes leftovers, starts both services and removes them again on stop', async () => {
+  const d = daemon({
+    'beetle-lab-agent': { running: false },
+    'beetle-lab-upgrade-check': { running: true, label: 'x' },
+  });
+  const running = await composeCandidate(input(d.docker)).start();
+  expect([...d.containers.entries()]).toEqual([
+    ['beetle-lab-agent', { running: true, label: operationId }],
+    ['beetle-lab-upgrade-check', { running: true, label: operationId }],
+  ]);
+  const round = await running.probe();
+  expect(round).toMatchObject({ backendRunning: true, agentRunning: true });
+  await running.stop();
+  expect(d.containers.size).toBe(0);
+  expect(d.calls.filter((call) => call.startsWith('POST create'))).toEqual([
+    'POST create?name=beetle-lab-agent',
+    'POST create?name=beetle-lab-upgrade-check',
+  ]);
+});
+
+it('never takes over a running container it did not start', async () => {
+  const d = daemon({ 'beetle-lab-agent': { running: true } });
+  await expect(composeCandidate(input(d.docker)).start()).rejects.toMatchObject({ code: 'upgrade_blocked' });
+  expect(d.calls.some((call) => call.startsWith('POST create'))).toBe(false);
+});
+
+it('probes with a bound, authenticated loopback request and treats silence as no answer', async () => {
+  const seen: (string | undefined)[] = [];
+  const server = createServer((request, response) => {
+    seen.push(request.headers.authorization);
+    response.writeHead(request.url === '/broken' ? 500 : 200, { 'content-type': 'application/json' });
+    response.end(request.url === '/broken' ? 'not json' : '{"status":"ok"}');
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const port = (server.address() as AddressInfo).port;
+    expect(await probe(port, '/healthz', 'secret')).toEqual({ status: 200, body: { status: 'ok' } });
+    expect(await probe(port, '/broken')).toEqual({ status: 500, body: null });
+    expect(seen).toEqual(['Bearer secret', undefined]);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+  const closed = createServer();
+  await new Promise<void>((resolve) => closed.listen(0, '127.0.0.1', resolve));
+  const port = (closed.address() as AddressInfo).port;
+  await new Promise<void>((resolve) => closed.close(() => resolve()));
+  expect(await probe(port, '/healthz')).toBeNull();
+});

@@ -104,10 +104,10 @@ export async function configureJournal(c: Captured, selector: Receipt, authority
     await loaded.close();
   }
 }
-/** Opens metadata through the backend adapter, which applies its forward migrations transactionally. */
-export async function migrateMetadata(c: Captured, selector: Receipt): Promise<number> {
+/** The backend's configuration as the candidate will load it, offline, from the selector. */
+function backendConfiguration(c: Captured, selector: Receipt) {
   const p = paths(c.request.root);
-  const backend = await loadBackendConfiguration(
+  return loadBackendConfiguration(
     {
       BEETLE_CONFIG_FILE: p.installation,
       BEETLE_AGENT_CONFIG_FILE: p.backendAgent,
@@ -118,6 +118,19 @@ export async function migrateMetadata(c: Captured, selector: Receipt): Promise<n
     c.context.backendWorkerUrl,
     { baseline: true, receipt: selector },
   );
+}
+/** The agent port and credential the backend uses, for the health check's capabilities probe. */
+export async function agentConnection(c: Captured, selector: Receipt): Promise<{ port: number; token: string }> {
+  const backend = await backendConfiguration(c, selector);
+  const connection = backend.application.agent?.connection;
+  valid(connection !== undefined && backend.application.metadata.installation?.id === selector.installationId);
+  const origin = new URL(connection.configuration.origin);
+  return { port: Number(origin.port || 80), token: connection.token };
+}
+/** Opens metadata through the backend adapter, which applies its forward migrations transactionally. */
+export async function migrateMetadata(c: Captured, selector: Receipt): Promise<number> {
+  const p = paths(c.request.root);
+  const backend = await backendConfiguration(c, selector);
   valid(backend.application.metadata.installation?.id === selector.installationId);
   const metadata = await openMetadata(backend.application.metadata);
   await metadata.close();

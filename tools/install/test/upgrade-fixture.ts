@@ -11,6 +11,8 @@ import { provisionFreshInstallation } from '../index.js';
 import { ProvisionError, UpgradeBlockedError } from '../types.js';
 import { upgradeInstallation } from '../upgrade/index.js';
 import type { UpgradeAction } from '../upgrade/index.js';
+import { fakeCandidate, fastTiming } from './upgrade-candidate-fake.js';
+import type { CandidateScript } from './upgrade-candidate-fake.js';
 import { configurationStatePath } from '../src/configuration.js';
 import { openMetadata } from '../../../app/src/adapters/outbound/sqlite/index.js';
 import { loadAgentConfiguration } from '../../../agent/src/bootstrap/index.js';
@@ -81,6 +83,9 @@ export async function setup() {
   const daemon = fakeDaemon(e.context.docker, e.request.agentContainer);
   const docker = daemon.docker;
   const context = () => ({ ...e.context, docker, backendWorkerUrl: worker, deadline: performance.now() + 30000 });
+  const candidate: CandidateScript = { operations: [], starts: 0, stops: 0 };
+  const selector = () => readFile(configurationStatePath(e.root), 'utf8').then((text) => JSON.parse(text));
+  const expected = async () => ({ authority: (await selector()).authority, installationId: installed.installationId });
   const run = (action: UpgradeAction) =>
     upgradeInstallation(
       {
@@ -88,6 +93,8 @@ export async function setup() {
         action,
         upgradeDirectory: join(outside, 'upgrade'),
         extras: [{ name: 'bootstrap.sqlite', path: extra }],
+        candidate: fakeCandidate(candidate, expected),
+        healthTiming: fastTiming,
       },
       context(),
     );
@@ -120,7 +127,9 @@ export async function setup() {
     run,
     loaded,
     userVersion,
-    selector: () => readFile(configurationStatePath(e.root), 'utf8').then((text) => JSON.parse(text)),
+    selector,
+    candidate,
+    upgradeInput: { candidate: fakeCandidate(candidate, expected), healthTiming: fastTiming },
     movePins(engine = nextEngine) {
       daemon.state.agentPin = nextAgent;
       daemon.state.enginePin = engine;

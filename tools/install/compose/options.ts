@@ -9,6 +9,7 @@ const names = [
   'BEETLE_COMPOSE_INSTANCE',
   'BEETLE_COMPOSE_PORT',
   'BEETLE_COMPOSE_AGENT_IMAGE',
+  'BEETLE_COMPOSE_BACKEND_IMAGE',
   'BEETLE_COMPOSE_ENGINE_IMAGE',
   'BEETLE_COMPOSE_EXPORT_IMAGE',
   'BEETLE_COMPOSE_ORIGIN',
@@ -78,7 +79,13 @@ export function composeOptions(environment: Readonly<Record<string, string | und
     exportEngineImage,
     targetNetwork: `beetle-${instance}-targets`,
   };
-  return { home, options, loopbackDefault, instance, hostHome: hostHomeOf(values.BEETLE_COMPOSE_HOST_HOME) };
+  const hostHome = hostHomeOf(values.BEETLE_COMPOSE_HOST_HOME);
+  return { home, options, loopbackDefault, instance, hostHome, ...backendImageOf(values) };
+}
+/** The backend image only starts the upgrade's health check; older Compose files lack it. */
+function backendImageOf(values: Values): { backendImage?: string } {
+  const image = values.BEETLE_COMPOSE_BACKEND_IMAGE;
+  return image ? { backendImage: image } : {};
 }
 /** Optional read-only host view of BEETLE_HOME, checked for pre-volume data (decision 037). */
 function hostHomeOf(value: string | undefined): string | undefined {

@@ -44,9 +44,21 @@ host command; normal startup never re-pins. Default action is `prepare`.
   sealed by the SHA-256 of its manifest (path, kind, mode, size, SHA-256 per entry), then
   `applying`; one atomic selector rename that sets the new pins as a generation together with
   `upgradeFence` (and `imageNames` when the inspected image references differ from the recorded
-  ones, [decision 040](../../decisions/040-image-references-outside-identity.md)); Journal profile approval; metadata migration; `awaiting_activation`. Each
-  step is recorded and idempotent; a rerun resumes. Until the selector rename nothing in the
-  root has changed, so a resume before it retakes the backup.
+  ones, [decision 040](../../decisions/040-image-references-outside-identity.md)); Journal profile approval; metadata migration; health check;
+  `awaiting_activation`. Each step is recorded and idempotent; a rerun resumes. Until the
+  selector rename nothing in the root has changed, so a resume before it retakes the backup.
+- **Health check.** With the leases released and the fence still set, `prepare` starts the
+  candidate (`check.ts`, `health.ts`; Compose: `candidate.ts`) as the Compose agent and backend
+  services from the candidate images, in the setup container's network namespace (its
+  `extra_hosts` resolves `agent` to loopback; the backend listens on loopback only), labelled
+  `dev.beetle.upgrade-check`. Within 120 s it must show, in order: the backend serving behind the
+  fence (`/health/ready` 503 `upgrade_pending`), the agent's `/healthz` ok and `/runner/v1/capabilities`
+  200, runner protocol `1.0`, and the selector's Journal authority and installation. A stopped
+  container or a mismatched agent fails at once. The stack is always stopped and removed (a
+  stopped Compose agent holding the agent's name first). A pass records the `health` step and
+  result in the receipt and host record, then `awaiting_activation`; a failure records the
+  result and refuses `upgrade_blocked health_check,<cause>` with one diagnostic line, leaving
+  `applying` for a retry or `rollback`.
 - While `upgradeFence` is set the backend refuses every mutation except browser-session
   exchanges, run/export cancellation, comparison and previews with retryable `503
   upgrade_pending`, before body parsing, so nothing is written (the input chunk upload included);
@@ -103,8 +115,7 @@ host command; normal startup never re-pins. Default action is `prepare`.
   reads it once at startup; an invalid record stops startup, like an invalid upgrade control.
 - Ordinary `setup` starts a fenced stack only when the receipt is `awaiting_activation`;
   otherwise it stops with `upgrade_blocked upgrade_incomplete` and asks for `setup upgrade`
-  again. Nothing health-checks the candidate before `awaiting_activation`; the operator
-  checks it.
+  again.
 
 Tests: `tools/install/test/upgrade-operation.test.ts`, `app/test/bootstrap/upgrade-fence.test.ts`,
 `app/test/bootstrap/upgrade-gate.test.ts`, `app/test/bootstrap/upgrade-drain-routes.test.ts` (every
@@ -115,11 +126,12 @@ administrator's cancellations, comparison and previews drain every count to zero
 upload and a sealed publication finish under the drain, a staged upload stays counted until the
 administrator discards it, deleting a published input stays refused without writes),
 `app/test/bootstrap/upgrade-host-record.test.ts`, `tools/install/test/upgrade-host-record.test.ts`,
-`tools/install/test/upgrade-release.test.ts`, `web/src/features/upgrade/upgrade.test.tsx`,
+`tools/install/test/upgrade-release.test.ts`, `tools/install/test/upgrade-health.test.ts`,
+`tools/install/test/upgrade-candidate.test.ts`, `web/src/features/upgrade/upgrade.test.tsx`,
 `app/test/application/installation-status.test.ts`,
 `app/test/storage/upgrade-schema029.test.ts`, `app/test/storage/upgrade-carried-inputs.test.ts`.
 Every CI container run upgrades the latest published release to the candidate images end to end,
-with a run before and after and activation in the app
+with a run before and after, the health check passed and activation in the app
 (`tools/qualification/native-application/compose/upgrade.ts`).
 
 ## Related
@@ -131,7 +143,7 @@ with a run before and after and activation in the app
 
 | Code | Reviewed |
 | --- | --- |
-| `tools/install/upgrade/` | `dcde6d0c1319` |
+| `tools/install/upgrade/` | `bd6ba63127f2` |
 | `tools/install/src/selection.ts` | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts` | `7fedb6bfada3` |
 | `app/src/bootstrap/upgrade-gate.ts` | `81b54018fc49` |
