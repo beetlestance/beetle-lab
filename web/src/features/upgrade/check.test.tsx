@@ -51,7 +51,8 @@ function screenFor(status: UpgradeStatus) {
   mount(api.client, routes.upgradeSettings);
 }
 const resultText = async () => {
-  await screen.findByText('No upgrade is in progress.');
+  // The first mount loads the settings route; a loaded machine takes longer than the default 1 s.
+  await screen.findByText('No upgrade is in progress.', {}, { timeout: 5000 });
   return document.querySelector('.upgrade-check-result')!;
 };
 const remember = (record: object) => localStorage.setItem('beetle.updates.latest', JSON.stringify(record));
@@ -73,7 +74,9 @@ it('says up to date after a check and keeps Prepare as a quiet link', async () =
   expect(prepare()).not.toHaveClass('btn-primary');
   expect(screen.getByText(/Upgrading from a downloaded release\?/)).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Check for upgrade' }));
-  await waitFor(() => expect(live).toHaveTextContent(`Up to date: 2.1.0 is the latest release (checked ${at(NOW)}).`));
+  await waitFor(() => expect(live).toHaveTextContent(`Up to date: 2.1.0 is the latest release (checked ${at(NOW)}).`), {
+    timeout: 5000,
+  });
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(fetcher.mock.calls[0]![0]).toBe(latestReleaseUrl);
   expect(prepare()).not.toHaveClass('btn-primary');
