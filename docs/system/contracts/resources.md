@@ -87,7 +87,7 @@ profile.
 ## Installation status read
 
 `getInstallationStatus` and scoped `getRunQueue` are informational session-guarded reads;
-neither contacts the agent nor grants dispatch. [Engine metadata](engine-metadata.md) defines version labels.
+neither contacts the agent nor grants dispatch. [Engine metadata](engine-metadata.md) defines version labels; [storage](storage.md) defines additive `storageLatency`.
 
 - Agent state comes from the last capacity sample held in memory (no migration). Without a runtime
   it is `disabled`; before a sample, `unknown`. No HTTP reply is `unreachable`; a refusal or failed

@@ -2,7 +2,7 @@
 
 `openApplication({externalOrigin,metadata,inputsDirectory?,agent?})` opens the real SQLite worker, strict
 Fastify schema/error adapter, local session routes and guarded namespace/settings
-plugins. It creates no listener and does not launch agents or engines.
+plugins; `/healthz` adds the metadata `storageLatency: {p99Ms}` without changing 200/503. It creates no listener and does not launch agents or engines.
 Caller supplies compiled metadata worker URL, stable installation record and an
 actual runtime observation or null. Unknown capacity remains unknown/503 for
 settings resolution; `updateRuntime` accepts trusted source observations only.

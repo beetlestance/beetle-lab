@@ -79,6 +79,10 @@ import type { WorkerReply } from './worker-reply.js';
 
 import { StorageError } from './protocol.js';
 
+import { StorageLatency } from './storage-latency.js';
+
+import type { StorageLatencySnapshot } from './storage-latency.js';
+
 import type { Bootstrap, ErrorCode, Operation, Value } from './protocol.js';
 
 interface Pending {
@@ -100,6 +104,7 @@ interface Pending {
   runEvents?: RunEventsQuery;
   output?: OutputOperation;
   large: boolean;
+  sentAt: number;
   replyLimit: number;
   event?: EventOperation;
   dispatch?: DispatchOperation;
@@ -128,6 +133,13 @@ export abstract class MetadataWorker {
 
   storageStatus(): 'ready' | 'closing' | 'unavailable' {
     return this.failed ? 'unavailable' : this.closing ? 'closing' : 'ready';
+  }
+
+  private readonly latency = new StorageLatency('metadata');
+
+  /** Rolling operation latency; diagnostics only (storage-latency.ts). */
+  storageLatency(): StorageLatencySnapshot {
+    return this.latency.snapshot();
   }
 
   private closePromise: Promise<void> | undefined;
@@ -205,6 +217,7 @@ export abstract class MetadataWorker {
         reject,
         operation: operation.kind,
         large: largeOperation(operation),
+        sentAt: this.latency.now(),
         replyLimit: operationReplyLimit(operation),
         ...(localSessionOperation(operation) ? { localSession: operation } : {}),
         ...(deletionOperation(operation) ? { deletion: operation } : {}),
@@ -315,6 +328,8 @@ export abstract class MetadataWorker {
   }
 
   private release(messageId: number): void {
+    const pending = this.pending.get(messageId);
+    if (pending) this.latency.completed(pending.operation, pending.sentAt);
     this.pending.delete(messageId);
     this.watchProgress();
   }
@@ -337,6 +352,7 @@ export abstract class MetadataWorker {
       code,
       pending: this.pending.size,
       operation: this.pending.values().next().value?.operation ?? null,
+      ...this.latency.failure(),
     });
     this.readyReject(new StorageError(code));
     for (const pending of this.pending.values()) {

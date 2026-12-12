@@ -8,6 +8,7 @@ import { apiError, json, mount, testClient } from '../../app/test-fixtures.js';
 import { routes } from '../../app/routes.js';
 import { settings } from '../settings/test-fixtures.js';
 import { engineCatalogue, installationStatus } from './test-fixtures.js';
+import { STORAGE_SLOW_P99_MS, storageSlowText } from './storage-slow.js';
 
 afterEach(cleanup);
 
@@ -109,4 +110,25 @@ it('still lists profiles when status cannot be read', async () => {
   expect(await screen.findByText('Agent and image status could not be read.')).toBeVisible();
   expect(screen.getByRole('heading', { name: 'Load test' })).toBeVisible();
   expect(screen.queryByText(/image verified/)).not.toBeInTheDocument();
+});
+
+const latency = (p99Ms: number | null) => ({
+  storageLatency: { metadata: { samples: p99Ms === null ? 0 : 40, p50Ms: p99Ms && 30, p99Ms, maxMs: p99Ms } },
+});
+
+it('says storage is slow above the p99 threshold and keeps the engine installed', async () => {
+  const status = installationStatus('ready', latency(2300));
+  expect(validateApi('InstallationStatus', status).ok).toBe(true);
+  mount(client(json(status)).client, routes.engines);
+  expect(await screen.findByText('Storage is slow (p99 2300 ms)')).toBeVisible();
+  const card = screen.getByRole('heading', { name: 'Load test' }).closest('li')!;
+  expect(within(card).getByText('Installed')).toBeVisible();
+});
+
+it('says nothing about storage below the threshold, when idle or when an older backend omits latency', () => {
+  expect(storageSlowText(installationStatus('ready', latency(STORAGE_SLOW_P99_MS)))).toBe('Storage is slow (p99 500 ms)');
+  expect(storageSlowText(installationStatus('ready', latency(STORAGE_SLOW_P99_MS - 1)))).toBeUndefined();
+  expect(storageSlowText(installationStatus('ready', latency(null)))).toBeUndefined();
+  expect(storageSlowText(installationStatus())).toBeUndefined();
+  expect(storageSlowText(undefined)).toBeUndefined();
 });

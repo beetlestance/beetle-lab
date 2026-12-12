@@ -162,6 +162,32 @@
       ],
       "additionalProperties": false
     },
+    "OptionalMilliseconds": {
+      "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" }, { "type": "null" }]
+    },
+    "ComponentStorageLatency": {
+      "type": "object",
+      "description": "Rolling operation time of one storage worker over the last five minutes (newest 1024 operations). An operation's time runs from its dispatch, or from the previous completion while the worker was busy, to its reply. Percentiles are null when no operation completed in the window.",
+      "properties": {
+        "samples": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
+        "p50Ms": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/OptionalMilliseconds" },
+        "p99Ms": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/OptionalMilliseconds" },
+        "maxMs": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/OptionalMilliseconds" }
+      },
+      "required": ["samples", "p50Ms", "p99Ms", "maxMs"],
+      "additionalProperties": false
+    },
+    "StorageLatency": {
+      "type": "object",
+      "description": "Additive. Diagnostics only: storage latency never changes availability or admission. metadata is the backend's metadata database.",
+      "properties": {
+        "metadata": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/ComponentStorageLatency"
+        }
+      },
+      "required": ["metadata"],
+      "additionalProperties": false
+    },
     "InstallationStatus": {
       "type": "object",
       "properties": {
@@ -175,7 +201,10 @@
           "maxItems": 32,
           "items": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/EngineImageStatus" }
         },
-        "pool": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/PoolUsage" }
+        "pool": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/PoolUsage" },
+        "storageLatency": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/StorageLatency"
+        }
       },
       "required": ["scope", "generatedAt", "agent", "host", "disk", "engines", "pool"],
       "additionalProperties": false
