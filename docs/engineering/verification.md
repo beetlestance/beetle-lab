@@ -1,6 +1,6 @@
 # Rewrite acceptance and evidence
 
-The lanes below map to the `ci.yml` jobs `ci/source`, `ci/tests` (six shards),
+The lanes below map to the `ci.yml` jobs `ci/source`, `ci/tests` (six shards), `ci/slow-storage`,
 `ci/accessibility`, `ci/visual`, `ci/checks`, `ci/native-container`, `ci/container` and the supply-chain steps.
 
 `ci/visual` runs `web/visual/run.sh`: every app screen and state in both skins, in the
@@ -11,6 +11,16 @@ locally, in the same image: `web/visual/run.sh --update-snapshots`, then review 
 ([screenshot tests](../../web/visual/README.md)). `ci/checks` requires `ci/visual`, so the
 release trust model, which requires `ci/checks` and a fully successful source run,
 covers it without its own entry in `tools/delivery/trust.ts`.
+
+`ci/tests` keeps test scratch in a tmpfs, so it never meets a slow disk. `ci/slow-storage`
+runs `tools/slow-storage/run.sh`: a fixed set of Journal, metadata, staging, output-transfer
+and admission test files on the runner's own disk, with an `LD_PRELOAD` shim
+(`tools/slow-storage/slowfs.c`) adding 50 ms to every `fsync` and `fdatasync` under the
+scratch directory. Only vitest's per-test limit is raised there (60 s); the product's 5 s
+watchdogs are unchanged. The lane fails if the shim delayed fewer than 500 calls. `ci/checks`
+requires it, in the same way as `ci/visual`. At release, `storage-delay-amd64` repeats a fresh
+install, a run and an upgrade on a device-mapper `delay` volume
+([disk qualification](../../tools/qualification/native-application/disk/CONTEXT.md)).
 
 ## Required lanes
 
