@@ -13,8 +13,9 @@ Status: active. Open product and release work only. Current behaviour is describ
 | Upgrade range | Upgrade from any release at or above a floor instead of N−1: [plan](active/upgrade-range.md). Also found: after a rollback, an older release's `setup origin` cannot parse a newer upgrade receipt (2.0.2 refuses 2.1.0's `health` step and `release`); the local launcher's selector check omits `release`, which 2.1.0 writes (from reading the code, not run). |
 | Storage delay profile | `storage-delay` has not run end to end on amd64 yet; its first amd64 run is the next release (arm64 passed once against a branch-built candidate in PR #57). It delays each I/O by 10 ms because the upgrade starts from the latest published release, 2.1.0, whose startup still has a fixed 5 s limit; once the latest release has progress-based startup ([decision 041](../decisions/041-startup-progress.md)), raise it to 15 ms (`BEETLE_STORAGE_DELAY_MS` in `qualify-delay.yml`). |
 
-Each new migration needs its own upgrade test; that is a rule in
-[verification](../engineering/verification.md), not a gap.
+Each change to persisted state is a numbered migration step with its own test from the
+floor; that is a rule in [verification](../engineering/verification.md#persisted-state-mandatory-review),
+not a gap.
 
 ## Described but not built
 

@@ -63,6 +63,10 @@ owning use case. No side-effect retry under unknown outcome. Use injected clocks
 and IDs for deterministic tests; do not build a generalized dependency container.
 Secrets never enter default logs, fingerprints, fixtures or public evidence.
 
+Persisted state changes only through numbered forward migration steps, and released steps
+are never edited (Rules 1 and 2 of [decision 043](../decisions/043-upgrade-floor.md); the
+review checklist is in [verification](verification.md#persisted-state-mandatory-review)).
+
 ## Observability at the responsibility boundary
 
 Every admitted job declares resource budget, phase names and progress units. Every
