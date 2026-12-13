@@ -1,6 +1,6 @@
 import {afterEach, expect, it, vi} from 'vitest';
 import type {ApiClient} from '@beetle/contracts/api';
-import {BUSY_READ_WINDOW_MS, busyReads} from './public.js';
+import {BUSY_READ_WINDOW_MS, busyReads, singleAttempt} from './public.js';
 
 afterEach(() => vi.useRealTimers());
 const refusal = (code: string, retryable = true, status = 503) => ({ok: false as const, error: {kind: 'protocol' as const, status,
@@ -32,4 +32,11 @@ it('returns the busy refusal once its bounded window has passed', async () => {
  await vi.advanceTimersByTimeAsync(5000);
  expect(await pending).toMatchObject({ok: false, error: {status: 503}});
  expect(api.getRunResult.mock.calls.length).toBeLessThanOrEqual(BUSY_READ_WINDOW_MS / 1000 + 1);
+});
+it('gives measurement windows the single-attempt client, so a busy refusal is one fast exchange', async () => {
+ const api = client(async () => refusal('capacity_unavailable'));
+ const wrapped = busyReads(api);
+ expect(singleAttempt(wrapped)).toBe(api); expect(singleAttempt(api)).toBe(api);
+ expect(await singleAttempt(wrapped).getRunResult({params: {}} as never)).toMatchObject({ok: false, error: {status: 503}});
+ expect(api.getRunResult).toHaveBeenCalledTimes(1);
 });

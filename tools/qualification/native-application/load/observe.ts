@@ -9,6 +9,7 @@ import { sample, summarize, percentile } from './measure.js';
 import type { Sample } from './measure.js';
 import { measuredCall } from './network.js';
 import { pollLiveReader } from './poll.js';
+import { singleAttempt } from '../compose/public.js';
 export interface Peer {
   readonly role: string;
   readonly id: string;
@@ -147,7 +148,14 @@ export function readFailed<T>(reply: ApiClientResult<T>): boolean {
   );
   return true;
 }
-export async function idle(peers: readonly Peer[], transport: DockerTransport, api: ApiClient, checkpoint: Checkpoint) {
+/** Measured windows time one HTTP exchange per call: a busy refusal is an unavailable read, not a wait. */
+export async function idle(
+  peers: readonly Peer[],
+  transport: DockerTransport,
+  client: ApiClient,
+  checkpoint: Checkpoint,
+) {
+  const api = singleAttempt(client);
   const measurements = window(peers, transport);
   const timings: Call[] = [];
   const start = performance.now();
@@ -172,9 +180,10 @@ interface LoadedOptions {
   readonly checkpoint: Checkpoint;
 }
 export async function loaded(peers: readonly Peer[], transport: DockerTransport, options: LoadedOptions) {
-  const { api, subscribers, queued, checkpoint } = options;
+  const { subscribers, queued, checkpoint } = options;
+  const api = singleAttempt(options.api);
   assert.equal(subscribers.length, 3);
-  const readers: Reader[] = subscribers.map((api) => ({ api, frames: 0, unavailable: 0 }));
+  const readers: Reader[] = subscribers.map((api) => ({ api: singleAttempt(api), frames: 0, unavailable: 0 }));
   const measurements = window(peers, transport);
   const timings: Call[] = [];
   const start = performance.now();
