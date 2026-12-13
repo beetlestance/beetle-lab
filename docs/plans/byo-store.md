@@ -1,7 +1,7 @@
 # Bring your own Postgres and S3
 
 Status: proposed on 13 December 2026, awaiting approval of [decision 044](../decisions/044-bring-your-own-store.md)
-and the [open questions](#open-questions). Only S2's adapter is built, and nothing selects it. Paths come from reading `08db4a5f`.
+and the [open questions](#open-questions). S1–S3 are built: a fresh installation can publish artefacts to S3. Paths come from reading `08db4a5f`.
 
 ## What the code imposes
 
@@ -63,15 +63,10 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 
 ### S3. Wire S3 and its failure modes (L, about 1,500 lines)
 
-- `bootstrap/output-runtime/{index,roots}.ts` choose the adapter from the binding. A new
-  `bootstrap/object-store-health.ts` runs a probe (bucket and marker). `storage-admission.ts` and
-  `storage-health.ts` add `object_store_unreachable`. `adapters/inbound/http/{artifact-content,run-artifacts,exports}`
-  map transport errors to 503 `storage_unavailable`. In `application/output-deletion-runtime/`,
-  intents stay pending on transport errors. Fresh setup writes the binding and the marker.
-- Contract: `contracts/api/v2/installation-status.schema.json` gains `storeStatus`, with regenerated
-  types and fixtures. `web/src/features/storage-stall/` shows the banner.
-- Tests: `app/test/output-runtime/`, `app/test/output-deletion-runtime/` and `app/test/http/` with
-  the fake S3; `app/test/files/output-bytes/` stays unchanged for local.
+- Built: [external stores](../system/contracts/external-stores.md) (fresh setup, marker and
+  failure modes) and the [adapter](../system/contracts/object-store.md). Not covered there:
+  `getInstallationCapacity` does not name an unreachable store (a contract change), so S5 or a
+  later step decides whether its `reason` gains one.
 
 ### S4. `setup store move artefacts` (L, about 1,500 lines)
 

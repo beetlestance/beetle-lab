@@ -4,6 +4,25 @@ previous release.
 
 ## Unreleased
 
+### Run results and exports can live in your own S3-compatible store
+
+A fresh installation set up with `BEETLE_S3_BUCKET` (and optionally `BEETLE_S3_ENDPOINT`,
+`_REGION`, `_PREFIX` and `_FORCE_PATH_STYLE`, through the `compose.stores.yml` overlay)
+publishes run results and exports to that bucket instead of the data volume. Credentials come
+from the standard AWS chain and are never recorded. Setup first writes a small marker object,
+`<prefix>/beetle-installation.json`, and then records the store in the installation; every
+start checks that the bucket still holds this installation's marker and refuses with
+`binding_changed` if it does not. Staging, metadata and uploads stay local. An installation set
+up without these settings is unchanged, and an existing one cannot switch stores yet.
+
+When the store does not answer, Beetle keeps running: `/healthz` reports
+`object_store_unreachable`, the app shows "The artefact store is unreachable; new runs are
+paused until it answers", new runs, exports and retention applies, and downloads and charts
+read from the store, get a retryable 503 `storage_unavailable`, and results already collected
+wait in local staging until the store answers again. The installation status gains
+`storeStatus`. Deleted results are recorded as removed only after the store confirms the
+object is gone.
+
 ### Released images carry signed provenance and SBOMs
 
 Every image published to `ghcr.io/beetlestance/beetle-lab` from this release on has a

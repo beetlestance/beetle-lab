@@ -3,8 +3,9 @@
 An S3-compatible implementation of the backend's two artefact ports, `OutputByteStore` and
 `OutputDeletionStore` ([outputs collection](outputs-collection.md#backend-artifact-files),
 [outputs settlement](outputs-settlement.md)), for [decision 044](../../decisions/044-bring-your-own-store.md).
-The adapter exists as a library only: bootstrap does not select it, so every installation
-publishes to local files. Its callers see the same port, codes and receipts as the local store.
+The output runtime selects it when the selector records an artefact store binding
+([external stores](external-stores.md)); otherwise installations publish to local files. Its
+callers see the same port, codes and receipts as the local store, plus `unavailable`.
 
 ## Ownership
 
@@ -71,6 +72,6 @@ keys only), ECS/EKS container credentials or IMDSv2; web identity, SSO, assume-r
 
 | Code                                                 | Reviewed       |
 | ---------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/object-store/`            | `d3126b2c6427` |
+| `app/src/adapters/outbound/object-store/`            | `4b3b80c8deea` |
 | `app/src/adapters/outbound/files/outputs/staging.ts` | `234e0a2232b8` |
 | `app/src/adapters/outbound/files/outputs/remote.ts`  | `439e074d6033` |

@@ -1,12 +1,13 @@
 # External stores
 
-How an installation is bound to a store the operator runs, and how every start checks that
-binding ([decision 044](../../decisions/044-bring-your-own-store.md), proposed). The parser and
-the comparison are `app/src/bootstrap/store-binding.ts`; the installer and the backend each run
-the comparison on their own environment. This release records no binding and moves no bytes:
-it adds the selector field, the refusals and the Compose overlay. Artefacts and metadata stay
-local, and the S3 adapter, the marker object and `setup store move` come later
-([plan](../../plans/byo-store.md)).
+How an installation is bound to a store the operator runs, how every start checks that
+binding, and what happens when the store does not answer
+([decision 044](../../decisions/044-bring-your-own-store.md), proposed). The parser and the
+comparison are `app/src/bootstrap/store-binding.ts`; the installer and the backend each run
+the comparison on their own environment. A fresh setup with `BEETLE_S3_*` publishes run and
+export artefacts to that S3-compatible store ([adapter](object-store.md)); without them
+everything stays local, unchanged. Metadata always stays local, and an existing installation
+cannot change stores yet (`setup store move` comes later, [plan](../../plans/byo-store.md)).
 
 ## Environment
 
@@ -51,13 +52,47 @@ recorded field only, because setup has already compared its own environment.
 | none          | absent            | local, unchanged                                                                           |
 | set           | absent            | `binding_changed`: setting the environment never turns a store on; that needs a store move |
 | none or other | present           | `binding_changed`, including any single dropped or changed setting                         |
-| equal         | present           | external; this release still refuses with `configuration`, as it serves local stores only  |
+| equal         | present           | external: artefacts are published to and read from the bound store                         |
 
 Setup prints `binding_changed artefact_store`, and the backend exits with
 `binding_changed`, each with fixed text that names the fix and repeats no setting. There is no
-fallback to local files or to an empty database. A fresh setup with `BEETLE_S3_*` set refuses
-with `invalid_input` for now, because a binding is recorded only together with the store's
-marker object, which needs the S3 client.
+fallback to local files or to an empty database.
+
+## Fresh setup and the marker
+
+A fresh setup with `BEETLE_S3_*` writes the store's marker object first
+(`tools/install/src/store-marker.ts`; `<prefix>/beetle-installation.json`, written once with
+`If-None-Match: *`, within 10 s and the operation's deadline), before anything local. Only then
+does it create the installation and record `stores` in the selector. A store that does not
+answer is `io` and leaves the home empty; a prefix holding another installation's marker is
+`conflict`; settings the client refuses (a dotted bucket without path style) are `invalid_input`.
+
+## Failure modes
+
+The backend probes the marker (`bootstrap/object-store-health.ts`, 5 s per probe) before it
+serves, then every 30 s, or every 5 s while the store does not answer; every artefact job's
+outcome also counts (`output-runtime/roots.ts`).
+
+| Condition                                                    | Result                                                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Marker absent or another installation's, at start or later   | exit `binding_changed` (fixed hint); Compose restarts into the refusal |
+| No answer: transport, timeout, 5xx, throttling, 401/403, 4xx | stall `object_store_unreachable`; nothing exits                        |
+| An answer again (probe or job)                               | the stall clears on its own                                            |
+
+While the stall lasts, `/healthz` is 503 with `stall: object_store_unreachable` (a file stall's
+`storage_stalled` wins), `/health/ready` is `not_ready` with that reason, and
+`storage-admission.ts` refuses `createRun`, `createExport`, `createRunExport` and
+`applyWorkspaceRetention` before the body with the retryable 503 `storage_unavailable`. Uploads,
+reads of metadata and cancellation go on. Artefact reads (downloads, export scripts, charts) are
+refused by the output runtime's reader before any request, and a read that meets the outage is
+503 `storage_unavailable` too; nothing is reported missing, and history indexing waits 30 s
+(`store_unavailable`) rather than recording a run unavailable. Publication and deletion wait:
+the byte port's `unavailable` keeps a transfer pending (`store_unavailable`), and a deletion's
+file keeps its phase, with file turns backing off 1 s doubling to 30 s; absence is recorded only
+from a receipt proven by HEAD 404. `getInstallationStatus` carries `storeStatus` (`artefacts`:
+`reachable` or `unreachable`, `checkedAt`) only for an external store, and the app shows "The
+artefact store is unreachable; new runs are paused until it answers" while it says so.
+`getInstallationCapacity` does not name the store yet.
 
 ## Compose overlay
 
@@ -68,8 +103,11 @@ attempts never join `stores`. The release Compose files do not include the overl
 
 Tests: `app/src/bootstrap/store-binding.test.ts`, `app/src/bootstrap/configuration.test.ts`,
 `tools/install/test/installed-request.test.ts`, `tools/install/test/compose-options.test.ts`,
-`tools/install/test/upgrade-state.test.ts` (the selector step) and
-`tools/install/test/upgrade-floor.test.ts` (from the floor, 2.0.2).
+`tools/install/test/store-marker.test.ts`, `tools/install/test/upgrade-state.test.ts` (the
+selector step), `tools/install/test/upgrade-floor.test.ts` (from the floor, 2.0.2), and with the
+in-process fake store `app/test/bootstrap/object-store-{health,admission}.test.ts`,
+`app/test/output-runtime/object-store.test.ts`, `app/test/output-deletion-runtime/object-store.test.ts`
+and `app/test/http/object-store-artifacts.test.ts`.
 
 ## Related
 
@@ -79,10 +117,14 @@ Tests: `app/src/bootstrap/store-binding.test.ts`, `app/src/bootstrap/configurati
 
 | Code                                             | Reviewed       |
 | ------------------------------------------------ | -------------- |
-| `app/src/bootstrap/store-binding.ts`             | `33294187ab25` |
+| `app/src/bootstrap/store-binding.ts`             | `5549c414ee75` |
 | `app/src/bootstrap/installation-receipt.ts`      | `dce1eb8c08a9` |
 | `tools/install/src/receipt.ts`                   | `6ceb6da8885f` |
 | `tools/install/src/installed-request.ts`         | `bcbda2a853fc` |
 | `tools/install/upgrade/state.ts`                 | `3b3067ad8bc7` |
 | `contracts/src/installation-generation/index.ts` | `9ac39ef663cb` |
 | `compose.stores.yml`                             | `1688518ab107` |
+| `app/src/bootstrap/object-store-health.ts`       | `8b9e4850e0fd` |
+| `app/src/bootstrap/storage-admission.ts`         | `5774f0ed796f` |
+| `app/src/bootstrap/output-runtime/roots.ts`      | `5fa4f9ad66ce` |
+| `tools/install/src/store-marker.ts`              | `02dba21d6c4a` |

@@ -23,7 +23,7 @@ measurements live in [evidence](../evidence/README.md).
 - Organisation CPU and memory caps with computed per-run caps (decision 036), explicit
   retention controls; run pinning protects up to 256 runs per workspace.
 - Read-only installation status (agent reachability, measured host facts, verified image/engine-version
-  metadata, pool usage, backend storage latency with a "Storage is slow" notice; a file stall refuses new work with a "Storage is stalled" banner) and run queue position and capacity or isolation reasons. Host CPU use and available memory
+  metadata, pool usage, backend storage latency with a "Storage is slow" notice; a file stall refuses new work with a "Storage is stalled" banner, an unreachable external artefact store with "The artefact store is unreachable") and run queue position and capacity or isolation reasons. Host CPU use and available memory
   are measured from the daemon host's kernel when it matches Docker info, else not measured; the pool the daemon could hold is shown beside the installed pool, and Settings raises the CPU/memory runtime pool live up to it.
   An engine catalogue (installed k6 and the engines still to come), `/health/ready`, an unauthenticated rate-limited `GET /api/v2/capacity` (accepting, reason, free or full slots; decision 047), and the upgrade status with drain and activation controls.
 - Cold backup and fresh read-only historical restoration. Offline forward upgrade in one step from
@@ -48,4 +48,4 @@ The Docker host trust boundary is recorded in
 
 | Code                | Reviewed       |
 | ------------------- | -------------- |
-| `contracts/api/v2/` | `5a81ba1ba525` |
+| `contracts/api/v2/` | `98c1095f7202` |

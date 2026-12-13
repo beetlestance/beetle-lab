@@ -79,7 +79,7 @@ no other route.
 | ------------------------------------------------- | -------------- |
 | `contracts/src/otel-export/`                      | `b7c11bc87d4a` |
 | `app/src/bootstrap/otel-export.ts`                | `2ebc20990ebf` |
-| `app/src/bootstrap/installation-status-source.ts` | `4885dff7d989` |
+| `app/src/bootstrap/installation-status-source.ts` | `43deab5402c4` |
 | `app/src/bootstrap/main.ts`                       | `e6d9620156f4` |
 | `agent/src/bootstrap/otel-export.ts`              | `2eafd0703631` |
 | `agent/src/bootstrap/serve.ts`                    | `3c5802668e12` |
