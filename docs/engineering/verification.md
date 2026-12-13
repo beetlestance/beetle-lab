@@ -32,6 +32,13 @@ device-mapper `delay` volume, and `storage-stall` suspends a dm device under the
 separately, under only the agent's staging during an active run
 ([disk qualification](../../tools/qualification/native-application/disk/CONTEXT.md)).
 
+At release, `stopped-runs` (amd64 and arm64) kills the engine of nine real k6 runs on the
+packaged images, with agent or backend restarts and outside faults at the source tests'
+seams (missing, truncated, corrupt, foreign-scope and torn checkpoints; a failing history
+write). It requires history from exactly the expected checkpoint or none, exactly-once
+custody on both sides, withdrawal on deletion, and history, archive and live-read
+time/CPU within the code bounds ([stopped-run qualification](../../tools/qualification/native-application/stopped/CONTEXT.md)).
+
 ## Required lanes
 
 | Lane          | Checks                                                                                                                                      | Trigger                                        |
