@@ -7,6 +7,7 @@ import { deployment, parseLocalOptions } from '../local/config.js';
 import { prepareLocalDeployment } from '../local/setup.js';
 import { native } from '../local/files.js';
 import { canonical, digest } from '../src/capture.js';
+import { releaseIdentity } from '../src/release.js';
 
 const roots: string[] = [];
 afterEach(async () => { vi.restoreAllMocks(); await Promise.all(roots.splice(0).map(root => fs.rm(root, { recursive: true, force: true }))); });
@@ -53,6 +54,28 @@ it('recognizes ready receipt without opening serving authority or rewriting runt
   await fs.writeFile(join(data, 'config', 'agent.json'), 'synthetic-config');
   receipt.phase = 'initializing'; await fs.writeFile(join(data, 'installation.json'), JSON.stringify(receipt));
   await expect(prepareLocalDeployment(o, operation())).rejects.toMatchObject({ code: 'recovery_required' });
+});
+it('a second up accepts the release the installer records in the selector, and nothing else extra', async () => {
+  const o = await options(); await prepareLocalDeployment(o, operation()); const data = join(o.directory, 'data');
+  for (const name of ['config', 'agent', 'backend']) await fs.mkdir(join(data, name), { mode: 0o700 });
+  const receipt = { version: 1, operationId: '11111111-1111-4111-8111-111111111111', installationId: '22222222-2222-4222-8222-222222222222',
+    phase: 'ready', authority: '33333333-3333-4333-8333-333333333333', configDigests: Object.fromEntries(
+      ['installation.json', 'backend-agent.json', 'agent.json', 'agent-token'].map(name => [name, digest('synthetic-config')])),
+    requestDigest: digest(canonical(JSON.parse(deployment(o).get('request.json')!))) };
+  for (const name of Object.keys(receipt.configDigests)) await fs.writeFile(join(data, 'config', name), 'synthetic-config', { mode: 0o600 });
+  await fs.writeFile(join(data, 'installation.json'), JSON.stringify(receipt), { mode: 0o600 });
+  // The fresh installer writes the selector as the baseline plus the release that created it.
+  const selector = join(data, 'config/configuration-state.json');
+  await fs.writeFile(selector, JSON.stringify({ ...receipt, release: releaseIdentity.release }), { mode: 0o600 });
+  expect(await prepareLocalDeployment(o, operation())).toBe('local_unchanged_ready');
+  await fs.writeFile(selector, JSON.stringify({ ...receipt, release: 'not-a-release' }));
+  await expect(prepareLocalDeployment(o, operation())).rejects.toMatchObject({ code: 'recovery_required' });
+  // Exact field checks are unchanged: any other extra field, or a baseline naming a release, is refused.
+  await fs.writeFile(selector, JSON.stringify({ ...receipt, release: releaseIdentity.release, unknown: true }));
+  await expect(prepareLocalDeployment(o, operation())).rejects.toMatchObject({ code: 'invalid_input' });
+  await fs.writeFile(join(data, 'installation.json'), JSON.stringify({ ...receipt, release: releaseIdentity.release }));
+  await fs.writeFile(selector, JSON.stringify({ ...receipt, release: releaseIdentity.release }));
+  await expect(prepareLocalDeployment(o, operation())).rejects.toMatchObject({ code: 'invalid_input' });
 });
 it.each(['port', 'revision', 'dockerGid', 'dockerSocket'] as const)('rejects changed %s and preserves complete files', async key => {
   const o = await options(); await prepareLocalDeployment(o, operation());

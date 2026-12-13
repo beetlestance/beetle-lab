@@ -10,11 +10,15 @@ import { deployment } from './config.js';
 import { absent, LocalFiles } from './files.js';
 import type { Operation } from './files.js';
 import { STORAGE_PROBE_FILES, STORAGE_PROBE_PREFIX } from '../src/storage.js';
+import { validRelease } from '../src/release.js';
 
 function recovery(condition: unknown): asserts condition {
   if (!condition) throw new ProvisionError('recovery_required');
 }
-function receiptDigests(raw: string, request: string): Record<string, unknown> {
+/** Optional receipt fields: the installer records its release in the selector only, never the baseline. */
+const optionalFields = (receipt: unknown, selector: boolean): string[] =>
+  (selector ? ['generation', 'release'] : ['generation']).filter((name) => Object.hasOwn(receipt as object, name));
+function receiptDigests(raw: string, request: string, selector: boolean): Record<string, unknown> {
   const receipt: unknown = JSON.parse(raw);
   fields(receipt, [
     'version',
@@ -24,8 +28,9 @@ function receiptDigests(raw: string, request: string): Record<string, unknown> {
     'phase',
     'authority',
     'configDigests',
-    ...(Object.hasOwn(receipt as object, 'generation') ? ['generation'] : []),
+    ...optionalFields(receipt, selector),
   ]);
+  if (Object.hasOwn(receipt, 'release')) recovery(validRelease(receipt.release));
   recovery(
     receipt.version === 1 &&
       receipt.phase === 'ready' &&
@@ -61,12 +66,13 @@ async function installation(files: LocalFiles, root: string, request: string): P
   );
   for (const name of ['config', 'backend', 'agent']) await files.directory(join(root, name), false);
   const original = await files.read(join(root, 'installation.json'));
-  const hashes = receiptDigests(original, request);
+  const hashes = receiptDigests(original, request, false);
   const current = await files.read(join(root, 'config/configuration-state.json'));
-  const selectedHashes = receiptDigests(current, request);
+  const selectedHashes = receiptDigests(current, request, true);
   recovery(canonical(hashes) === canonical(selectedHashes));
   const selectedBase = JSON.parse(current) as Record<string, unknown>;
   delete selectedBase.generation;
+  delete selectedBase.release;
   recovery(canonical(selectedBase) === canonical(JSON.parse(original)));
   const config = join(root, 'config');
   const actual = await files.names(config, configNames.length + 1);
