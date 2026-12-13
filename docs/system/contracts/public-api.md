@@ -214,5 +214,5 @@ characters and shows at most 80 matches.
 | `contracts/src/api/client/`                   | `b2d613dbdc93` |
 | `contracts/src/api/run-list.ts`               | `1c4b7b193309` |
 | `app/src/adapters/inbound/http/api-errors.ts` | `84d04a84cd18` |
-| `app/src/adapters/inbound/http/session/`      | `0490a5f3f65c` |
+| `app/src/adapters/inbound/http/session/`      | `0e8784773e57` |
 | `app/src/client/cli/`                         | `6ad28393ff6c` |

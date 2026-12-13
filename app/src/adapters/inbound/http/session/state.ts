@@ -1,6 +1,6 @@
 import type { StoredBrowserSession } from '../../../../ports/local-session.js';
 import { captureStoredSession } from '../../../../domain/local-session/index.js';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { BrowserSession } from '@beetle/contracts/api';
 import { ApiFault } from '../api-errors.js';
 
@@ -16,7 +16,9 @@ interface Instant {
 }
 interface Session {
   readonly issuedAt: string;
-  readonly secret: string;
+  /** The cookie, known once this process issued or verified it; a restored session has only its digest. */
+  secret: string | undefined;
+  readonly digest: string;
   readonly view: BrowserSession;
   readonly deadline: number;
 }
@@ -27,6 +29,28 @@ export interface Grant {
 
 function secret(): string {
   return randomBytes(32).toString('base64url');
+}
+/** SHA-256 of the cookie, base64url: the only form of the cookie that persists. */
+export function cookieDigest(cookie: string): string {
+  return createHash('sha256').update(cookie, 'ascii').digest('base64url');
+}
+/** Constant-time comparison of a presented cookie's digest with the session's digest. */
+function matchesDigest(actual: string | undefined, digest: string): boolean {
+  return (
+    typeof actual === 'string' &&
+    /^[A-Za-z0-9_-]{43}$/.test(actual) &&
+    timingSafeEqual(createHash('sha256').update(actual, 'ascii').digest(), Buffer.from(digest, 'base64url'))
+  );
+}
+function issue(now: Instant): Session {
+  const cookie = secret();
+  return {
+    issuedAt: new Date(now.wall).toISOString(),
+    secret: cookie,
+    digest: cookieDigest(cookie),
+    deadline: now.monotonic + SESSION_MS,
+    view: { scope: 'local-admin', expiresAt: new Date(now.wall + SESSION_MS).toISOString(), csrfToken: secret() },
+  };
 }
 export function equalSecret(actual: string | undefined, expected: string): boolean {
   return (
@@ -109,15 +133,10 @@ export class SessionAuthority {
     if (!this.bootstrap || now.monotonic >= this.bootstrapDeadline || !equalSecret(token, this.bootstrap)) {
       throw new ApiFault('unpaired');
     }
-    const session: Session = {
-      issuedAt: new Date(now.wall).toISOString(),
-      secret: secret(),
-      deadline: now.monotonic + SESSION_MS,
-      view: { scope: 'local-admin', expiresAt: new Date(now.wall + SESSION_MS).toISOString(), csrfToken: secret() },
-    };
+    const session = issue(now);
     this.bootstrap = undefined;
     this.session = session;
-    return { cookie: session.secret, view: { ...session.view } };
+    return { cookie: session.secret!, view: { ...session.view } };
   }
 
   /** Trusted private persistence, restored without extending the absolute lifetime. */
@@ -135,32 +154,32 @@ export class SessionAuthority {
     }
     if (expires <= now.wall) return;
     const restoredDeadline = now.monotonic + expires - now.wall;
-    const deadline =
-      previous?.secret === stored.cookie ? Math.min(previous.deadline, restoredDeadline) : restoredDeadline;
+    const same = previous?.digest === stored.cookieSha256 ? previous : undefined;
     this.session = {
       issuedAt: stored.issuedAt,
-      secret: stored.cookie,
-      deadline,
+      secret: same?.secret,
+      digest: stored.cookieSha256,
+      deadline: same ? Math.min(same.deadline, restoredDeadline) : restoredDeadline,
       view: { scope: 'local-admin', expiresAt: stored.expiresAt, csrfToken: stored.csrfToken },
     };
   }
-  /** Local-profile owner must confirm persistence before returning this grant. */
+  /**
+   * Local-profile owner must confirm persistence before returning this grant. A restored
+   * session whose cookie no request has presented yet cannot be handed out again (only its
+   * digest persists), so it is replaced by a new one.
+   */
   localGrant(): Grant {
     const now = this.now();
-    if (!this.session || now.monotonic >= this.session.deadline)
-      this.session = {
-        issuedAt: new Date(now.wall).toISOString(),
-        secret: secret(),
-        deadline: now.monotonic + SESSION_MS,
-        view: { scope: 'local-admin', expiresAt: new Date(now.wall + SESSION_MS).toISOString(), csrfToken: secret() },
-      };
-    return { cookie: this.session.secret, view: { ...this.session.view } };
+    let session = this.session;
+    if (!session || now.monotonic >= session.deadline || session.secret === undefined)
+      this.session = session = issue(now);
+    return { cookie: session.secret!, view: { ...session.view } };
   }
   snapshot(): StoredBrowserSession | null {
     const session = this.session;
     return session
       ? {
-          cookie: session.secret,
+          cookieSha256: session.digest,
           csrfToken: session.view.csrfToken,
           issuedAt: session.issuedAt,
           expiresAt: session.view.expiresAt,
@@ -170,7 +189,9 @@ export class SessionAuthority {
   authenticate(cookie: string | undefined): BrowserSession {
     const now = this.now();
     if (this.session && now.monotonic >= this.session.deadline) this.session = undefined;
-    if (!this.session || !equalSecret(cookie, this.session.secret)) throw new ApiFault('unpaired');
+    if (!this.session || !matchesDigest(cookie, this.session.digest)) throw new ApiFault('unpaired');
+    // The digest proves the cookie, so a restored session can hand it out again.
+    this.session.secret ??= cookie;
     return { ...this.session.view };
   }
 

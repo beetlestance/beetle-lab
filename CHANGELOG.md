@@ -98,6 +98,18 @@ an agent restarted after k6 exited, still reports live metrics as unavailable
 API: `LiveMetricSnapshot` has a new optional field, `final` (always `true` when present).
 A client that rejects unknown fields must accept it.
 
+### The browser session cookie is no longer stored in plain text
+
+With automatic local access, the backend kept the session cookie itself in
+`metadata.sqlite`. It now keeps only the cookie's SHA-256 digest. The upgrade hashes a
+stored cookie in place (metadata migration 048), so a signed-in browser stays signed in.
+
+After a backend restart, the backend can hand the session to another browser only once
+a browser that already holds it has made a request. If a new browser opens Beetle Lab
+first, it gets a new session, and a browser that was already open shows that its session
+ended: choose **Reconnect** once. The backup an upgrade takes before migrating still holds
+the old cookie; it stops working 8 hours after it was issued.
+
 ## 2.2.1 — 2026-12-13
 
 2.2.0 was not published: its release checks failed on a test-harness change, fixed here. 2.2.1 carries everything below.

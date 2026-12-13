@@ -1,8 +1,9 @@
 import { encodeJson } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
 import { requireRule } from '../namespaces/index.js';
+/** The cookie itself never persists: only its SHA-256 digest, base64url (43 characters). */
 export interface StoredBrowserSession {
-  readonly cookie: string;
+  readonly cookieSha256: string;
   readonly csrfToken: string;
   readonly issuedAt: string;
   readonly expiresAt: string;
@@ -19,12 +20,12 @@ function closed(value: unknown, keys: readonly string[]): asserts value is Recor
 export function captureStoredSession(input: unknown): StoredBrowserSession | null {
   const value: unknown = JSON.parse(encodeJson(input, 1024));
   if (value === null) return null;
-  closed(value, ['cookie', 'csrfToken', 'issuedAt', 'expiresAt']);
-  requireRule(typeof value.cookie === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value.cookie));
+  closed(value, ['cookieSha256', 'csrfToken', 'issuedAt', 'expiresAt']);
+  requireRule(typeof value.cookieSha256 === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value.cookieSha256));
   requireRule(
     typeof value.csrfToken === 'string' &&
       /^[A-Za-z0-9_-]{43}$/.test(value.csrfToken) &&
-      value.csrfToken !== value.cookie,
+      value.csrfToken !== value.cookieSha256,
   );
   requireRule(validateApi('RunTimestamp', value.issuedAt).ok && validateApi('RunTimestamp', value.expiresAt).ok);
   requireRule(Date.parse(value.expiresAt as string) - Date.parse(value.issuedAt as string) === LOCAL_SESSION_MS);

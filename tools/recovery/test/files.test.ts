@@ -35,7 +35,7 @@ it('keeps close originals held after cancellation and never releases on the abor
 it('takes a consistent SQLite backup and removes active browser credentials only in the copy', async () => {
   const path = await root(); const source = join(path, 'source.sqlite'); const destination = join(path, 'copied.sqlite');
   const metadata=await storage.open(source);
-  const session={cookie:'PRIVATE_COOKIE_CANARY'.padEnd(43,'x'),csrfToken:'b'.repeat(43),issuedAt:'2026-11-12T00:00:00.000Z',expiresAt:'2026-11-12T08:00:00.000Z'};
+  const session={cookieSha256:'PRIVATE_COOKIE_CANARY'.padEnd(43,'x'),csrfToken:'b'.repeat(43),issuedAt:'2026-11-12T00:00:00.000Z',expiresAt:'2026-11-12T08:00:00.000Z'};
   await metadata.localSessions.save(0,session);await storage.close(metadata);
   const db = new DatabaseSync(source); db.exec('CREATE TABLE retained(id); INSERT INTO retained VALUES(7);');
   db.close();

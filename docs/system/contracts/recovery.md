@@ -134,8 +134,11 @@ mismatches, and never accepts a complete prefix before actual EOF.
 - Metadata opens read-only, requires the exact supported schema and never migrates;
   the expected native file is checked before and after the open.
 - A default-deny worker allowlist and a pre-body HTTP mutation gate are independent
-  write fences. Only browser sessions write, to a separate session table, with a
-  cookie name per historical identity. The scoped comparison POST reads retained
+  write fences. Only browser sessions write, to a separate session table in the
+  recovery control (the same digest-only record as
+  [storage](storage.md#administrator-session)), with a cookie name per historical
+  identity. A root whose metadata predates schema 48 fails the exact-schema check
+  above, so a pre-048 session row in its control is never served. The scoped comparison POST reads retained
   evidence with the same session and CSRF checks. Other non-session POST routes
   remain fenced before body parsing.
 - No agent, capacity producer, delivery, input maintenance, retention, deletion or
