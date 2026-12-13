@@ -61,8 +61,9 @@ export interface RunMetricServiceOptions {
   readonly createDigest?: () => MetricDigest;
 }
 
+/** `store_unavailable`: the external artefact store did not answer (decision 044); retry later. */
 export type MetricReadErrorCode =
-  'invalid_input' | 'busy' | 'closed' | 'cancelled' | 'deadline' | 'integrity' | 'unavailable';
+  'invalid_input' | 'busy' | 'closed' | 'cancelled' | 'deadline' | 'integrity' | 'unavailable' | 'store_unavailable';
 /** Fixed boundary classification; source values never enter the public message. */
 export class MetricReadError extends Error {
   constructor(readonly code: MetricReadErrorCode) {

@@ -58,6 +58,11 @@ it('defers the same pending/busy subject without an unbounded discovery queue or
   expect(f.scan).toHaveBeenCalledWith({ nowMs: now, limit: 1 }); expect(f.defer).toHaveBeenCalledWith({ job, dueMs: now + 1000 }); expect(f.commit).not.toHaveBeenCalled();
   expect(f.owner.state()).toMatchObject({ status: 'running', active: false, problem: null });
 });
+it('defers a run whose archive sits in an unreachable external store for 30 s, never persisting it unavailable', async () => {
+  const read: RunHistoryMetricReader['readRunHistorySummary'] = vi.fn(async (): Promise<RunHistoryProjection> => { throw new MetricReadError('store_unavailable'); }); const f = setup({}, read);
+  const now = Date.now(); await vi.advanceTimersByTimeAsync(0);
+  expect(f.defer).toHaveBeenCalledWith({ job, dueMs: now + 30000 }); expect(f.commit).not.toHaveBeenCalled(); expect(f.onFailure).not.toHaveBeenCalled();
+});
 it('persists known unavailable evidence while surfacing unexpected metadata failures', async () => {
   const error = new Error('Synthetic durable store failed'); const f = setup({ commit: async () => { throw error; } });
   await vi.advanceTimersByTimeAsync(0); expect(f.owner.state()).toMatchObject({ status: 'failed', active: false, problem: 'operation' });

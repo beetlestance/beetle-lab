@@ -7,7 +7,8 @@ metadata/native/projection/commit. Expiry immediately fences/aborts and reports 
 (decision 042). Expiry is not a failure; close still waits for settlement.
 All phases check the same owner after awaits and before another effect. Existing
 commits can have unknown outcomes; restart/CAS replay never causes execution.
-One indexed due key per turn; pending publication defers 30 s, busy defers 1 s. Known
+One indexed due key per turn; pending publication and an unreachable external store
+(`store_unavailable`, decision 044) defer 30 s, busy defers 1 s. Known
 metric read failures persist unavailable; unexpected storage/lifetime failures
 stop the indexer with observable state. No target/engine/cleanup effects.
 Private metadata originals retain failed worker termination. Shared metadata,
