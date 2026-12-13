@@ -23,13 +23,11 @@ assert(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/.test(context));
 const evidence: string = output;
 const previousCompose = process.env.BEETLE_UPGRADE_FROM_COMPOSE ?? '';
 assert(isAbsolute(previousCompose), 'BEETLE_UPGRADE_FROM_COMPOSE must be an absolute path');
-// On ubuntu-24.04 ext4, 15 ms per I/O measured a 62 ms fsync p50 (about four serial I/Os). The
-// candidate's startup counts no-progress time (decision 041), but upgrade.ts first installs the
-// latest published release, and 2.1.0 still fails a start that takes 5 s in total: about 86 ms
-// per fsync for its 58-fsync fresh metadata database, before worker boot. 10 ms (about 41 ms
-// per fsync, about 2.4 s of those fsyncs) is twice the old default and keeps half that budget
-// free. Raise it to 15 ms once the latest release starts progress-based (backlog).
-const delayMs = Number(process.env.BEETLE_STORAGE_DELAY_MS ?? '10');
+// On ubuntu-24.04 ext4, 15 ms per I/O measured a 62 ms fsync p50 (about four serial I/Os).
+// upgrade.ts first installs the latest published release; since 2.2.1 that release also counts
+// no-progress time at startup (decision 041), so a slow start is no longer a fixed 5 s budget.
+// The floor pass, whose release still has that budget, is skipped under this profile.
+const delayMs = Number(process.env.BEETLE_STORAGE_DELAY_MS ?? '15');
 assert(Number.isSafeInteger(delayMs) && delayMs >= 1 && delayMs <= 100);
 assert(/^v24\./.test(process.version) && process.platform === 'linux' && process.getuid?.() === 0);
 
