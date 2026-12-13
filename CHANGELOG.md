@@ -54,6 +54,14 @@ runs now, and the upgrade records them, so later runs need neither the old tags 
 `BEETLE_*_IMAGE` overrides naming them. See
 [Image names](https://www.beetlestance.com/lab/docs/reference/troubleshooting/#image-names).
 
+### Restarting a local install no longer fails
+
+On an installation that `./deploy/local/beetle up` set up with 2.1.0 or later, every
+later `beetle up` stopped with `invalid_input` before starting anything, because the
+launcher's check did not know the release name the installer now records. It accepts
+that name now, still checks it, and refuses any other unexpected field as before. Your
+data was never changed; run `./deploy/local/beetle up` again.
+
 ## 2.1.0 — 2026-12-12
 
 ### Safer in-place upgrades
