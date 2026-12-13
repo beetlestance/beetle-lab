@@ -2,6 +2,27 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### The previous release works again after a rollback
+
+After `setup upgrade` rolled back, on its own or with `setup upgrade rollback`, the
+upgrade's receipt stayed in `upgrade/receipt.json`. The release you went back to could
+not read a newer receipt, so its `setup origin` (and its `setup upgrade`) stopped with
+`recovery_required`. A rollback now moves the receipt into its operation's directory as
+it finishes, so the previous release finds none. `setup upgrade status` with the newer
+setup, the app's **Rolled back** screen and `docker compose -f docker-compose.previous.yml
+up -d --no-build` work as before.
+
+A rollback made by 2.2.1 or earlier still leaves the receipt in place. If the previous
+release then stops with `recovery_required`, first check that `setup upgrade status` with
+the newer setup reports `rolled_back`, then move the receipt aside:
+
+```sh
+docker compose run --rm --no-deps --entrypoint sh setup \
+  -c 'cd "$BEETLE_COMPOSE_HOME/upgrade" && mv receipt.json receipt.rolled-back.json'
+```
+
 ## 2.2.1 — 2026-12-13
 
 2.2.0 was not published: its release checks failed on a test-harness change, fixed here. 2.2.1 carries everything below.

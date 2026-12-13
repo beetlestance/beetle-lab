@@ -19,13 +19,13 @@ it('explains upgrade_required at startup after a rollback, and only then', async
   const e = await setup();
   const required = new ProvisionError('upgrade_required');
   // No upgrade yet: the ordinary hint (prepare an upgrade) stays.
-  await expect(explainUpgradeRequired(e.outside, required)).rejects.toBe(required);
+  await expect(explainUpgradeRequired(e.outside, e.root, required)).rejects.toBe(required);
   await prepared(e);
-  await expect(explainUpgradeRequired(e.outside, required)).rejects.toBe(required);
+  await expect(explainUpgradeRequired(e.outside, e.root, required)).rejects.toBe(required);
   expect(await e.run('rollback')).toMatchObject({ status: 'rolled_back' });
-  const explained = await explainUpgradeRequired(e.outside, required).catch((error: unknown) => error);
+  const explained = await explainUpgradeRequired(e.outside, e.root, required).catch((error: unknown) => error);
   expect(explained).toBeInstanceOf(RolledBackError);
   expect(explained).toMatchObject({ code: 'upgrade_required', cause: required });
   const other = new ProvisionError('recovery_required');
-  await expect(explainUpgradeRequired(e.outside, other)).rejects.toBe(other);
+  await expect(explainUpgradeRequired(e.outside, e.root, other)).rejects.toBe(other);
 });

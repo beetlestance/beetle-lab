@@ -139,7 +139,7 @@ activate: every build gives the images new IDs, and activate then refuses with
 Before activation only, `docker compose run --rm setup upgrade rollback` puts the installation
 back exactly as it was: with the services stopped, it verifies the backup's seal and the
 installation's identity, rebuilds the installation beside it, compares it entry by entry with
-the manifest and swaps it in. After activation it is refused with `upgrade_blocked activated`.
+the manifest and swaps it in, then moves `upgrade/receipt.json` into the operation's directory, so the previous release finds no receipt it cannot read (`status` still reports the rollback and its cause). After activation it is refused with `upgrade_blocked activated`.
 
 Rollback restores the data and the old image pins, but the directory holds the new release's
 file, so plain startup refuses with `upgrade_required`. Setup cannot start the previous release
@@ -161,6 +161,7 @@ Run the same command again. Every step is recorded and safe to repeat:
 - `recovery_required`: status names `failedStep` and `cause`. Fix the cause (stop a leftover
   check container, restore the backup), then rerun that step: `rollback`, or `activate`.
   `history` keeps each earlier failure, so the rollback that recovers still shows it.
+- `recovery_required` from the previous release's `setup origin` or `setup upgrade` after a rollback by 2.2.1 or earlier, which left its receipt in place: once `status` with the newer setup says `rolled_back`, move it aside with `docker compose run --rm --no-deps --entrypoint sh setup -c 'cd "$BEETLE_COMPOSE_HOME/upgrade" && mv receipt.json receipt.rolled-back.json'`.
 - `upgrade_blocked origin_change`: an
   [address change](/guides/private-network/#change-the-address-of-an-existing-installation)
   is unfinished. Finish it with the same operation ID, then prepare.

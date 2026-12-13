@@ -3,11 +3,13 @@ import {
   encodeUpgradeHostRecord,
   readUpgradeHostRecord,
   UPGRADE_HOST_RECORD_FILE,
+  UpgradeHostRecordError,
 } from '../../../app/src/bootstrap/upgrade-host-record.js';
 import type { UpgradeHostRecord } from '../../../app/src/bootstrap/upgrade-host-record.js';
+import { ProvisionError } from '../types.js';
 import { paths } from '../src/configuration.js';
 import { writePrivate } from './files.js';
-import { operationDirectory } from './receipt.js';
+import { operationDirectory, readUpgradeReceipt } from './receipt.js';
 import type { UpgradeReceipt } from './receipt.js';
 
 type Recorded = Pick<UpgradeReceipt, 'operationId' | 'from' | 'to' | 'history'>;
@@ -48,4 +50,26 @@ export async function writeHostRecord(
 export async function readHostRecord(root: string, operationId: string): Promise<UpgradeHostRecord | null> {
   const record = await readUpgradeHostRecord(paths(root).backendData);
   return record?.operationId === operationId ? record : null;
+}
+/** A record or receipt in a format this release cannot read: a later release wrote it. */
+const unreadable = (error: unknown): boolean =>
+  error instanceof UpgradeHostRecordError || (error instanceof ProvisionError && error.code === 'recovery_required');
+/**
+ * The last operation: the receipt in place, else the archived receipt of the rollback that the
+ * host record in `root` names (a rollback archives its receipt after writing that record into
+ * the restored root). A record or archived copy this release cannot read counts as none: that
+ * operation has finished either way, so nothing waits on it.
+ */
+export async function readLastUpgrade(directory: string, root: string): Promise<UpgradeReceipt | undefined> {
+  const open = await readUpgradeReceipt(directory);
+  if (open) return open;
+  try {
+    const record = await readUpgradeHostRecord(paths(root).backendData);
+    if (record?.state !== 'rolled_back') return undefined;
+    const archived = await readUpgradeReceipt(operationDirectory(directory, record.operationId));
+    return archived?.phase === 'rolled_back' && archived.operationId === record.operationId ? archived : undefined;
+  } catch (error) {
+    if (unreadable(error)) return undefined;
+    throw error;
+  }
 }

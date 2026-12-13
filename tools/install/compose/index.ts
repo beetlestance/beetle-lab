@@ -234,7 +234,7 @@ async function initialize(input: {
     return { installationId: installed.installationId, status: 'created' };
   }
   const installed = await inspectReadyConfiguration(request, context).catch((error: unknown) =>
-    explainUpgradeRequired(input.homePath, error),
+    explainUpgradeRequired(input.homePath, request.root, error),
   );
   gate.matchInstallation(installed.installationId);
   if (installed.upgrade !== 'awaiting_activation')

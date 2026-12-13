@@ -152,13 +152,25 @@ function failureOf(receipt: Pick<UpgradeReceipt, 'phase' | 'cause' | 'failedStep
 export const terminal = (receipt: UpgradeReceipt | undefined): boolean =>
   receipt === undefined || receipt.phase === 'activated' || receipt.phase === 'rolled_back';
 export const operationDirectory = (directory: string, operationId: string) => join(directory, operationId);
-/** Moves a finished receipt beside its operation's backup so a new upgrade starts clean. */
+/**
+ * Moves a finished receipt beside its operation's backup, so a new upgrade starts clean and the
+ * release a rollback restores finds no receipt in a format it may not read. One rename, fsynced
+ * on both sides. Idempotent: once moved, a rerun finds the archived copy and does nothing; the
+ * receipt in place must be this finished operation's.
+ */
 export async function archiveUpgradeReceipt(directory: string, receipt: UpgradeReceipt): Promise<void> {
   valid(terminal(receipt));
   const target = operationDirectory(directory, receipt.operationId);
+  const archived = join(target, 'receipt.json');
+  const current = await readUpgradeReceipt(directory);
+  if (current === undefined) {
+    valid(await stat(archived));
+    return;
+  }
+  valid(current.operationId === receipt.operationId && terminal(current));
   await privateDirectory(target, true);
-  valid(!(await stat(join(target, 'receipt.json'))));
-  await upgradeNative.rename(receiptPath(directory), join(target, 'receipt.json'));
+  valid(!(await stat(archived)));
+  await upgradeNative.rename(receiptPath(directory), archived);
   await syncDirectory(directory);
   await syncDirectory(target);
 }

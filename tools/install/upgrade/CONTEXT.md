@@ -20,7 +20,9 @@ and only a pass writes `awaiting_activation`; a failure rolls back automatically
 untouched, so a resume retakes the backup.
 
 `receipt.ts` owns the closed host receipt in the private `upgrade/` directory beside
-the root; terminal receipts are archived under their operation directory.
+the root; terminal receipts are archived under their operation directory: a rollback's as it
+ends (the restored release must find none), an activated one when the next upgrade starts.
+`readLastUpgrade` (`host-record.ts`) finds an archived rollback through the host record.
 `files.ts` owns private no-follow files, fsynced renames and the `upgradeNative`
 fault seam used by tests. Activation clears the fence; `rollback.ts` (before activation
 only, for the administrator or a failed check) restores the sealed copy beside the root and
