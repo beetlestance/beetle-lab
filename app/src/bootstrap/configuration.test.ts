@@ -270,3 +270,18 @@ it('refuses a binding in a version 1 selector and does not compare the environme
   const offline = await loadBackendConfiguration(value.environment, worker, { baseline: true, receipt });
   expect(offline.application.artefactStore).toMatchObject({ kind: 's3', bucket: s3.BEETLE_S3_BUCKET });
 });
+// Decision 049: an artefact store move that has not switched the binding refuses every start.
+it('refuses to start while an artefact store move is copying, and starts once it switched', async () => {
+  const value = await fixture();
+  const fact = { version: 1, operationId: '00000000-0000-4000-8000-0000000000aa', to: 's3' };
+  const path = join(value.data, 'artefact-move.json');
+  await writeFile(path, JSON.stringify({ ...fact, state: 'copying', movedAt: null }), { mode: 0o600 });
+  const refusal = await loadBackendConfiguration(value.environment, worker).catch((error: unknown) => error);
+  expect(refusal).toMatchObject({ code: 'store_move_required' });
+  const { startupFailureMessage } = await import('./failure.js');
+  expect(startupFailureMessage(refusal)).toContain('same --to and --operation-id');
+  await writeFile(path, JSON.stringify({ ...fact, state: 'switched', movedAt: '2026-12-13T10:00:00.000Z' }));
+  await expect(loadBackendConfiguration(value.environment, worker)).resolves.toHaveProperty('application');
+  await writeFile(path, JSON.stringify({ ...fact, state: 'copying', movedAt: '2026-12-13T10:00:00.000Z' }));
+  await expect(loadBackendConfiguration(value.environment, worker)).rejects.toMatchObject({ code: 'configuration' });
+});

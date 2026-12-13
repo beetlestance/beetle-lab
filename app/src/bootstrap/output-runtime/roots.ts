@@ -7,7 +7,7 @@ import { openLocalOutputBytes } from '../../adapters/outbound/files/outputs/inde
 import { openS3OutputBytes } from '../../adapters/outbound/object-store/index.js';
 import type { S3Seam, S3StoreConfig } from '../../adapters/outbound/object-store/index.js';
 import { initializePrivateRoots } from '../private-roots.js';
-import { readMoveBound } from './move-fact.js';
+import { readMovedOutputs } from './move-fact.js';
 
 export type OutputFiles = OutputByteStore<OutputBinding> & OutputDeletionStore;
 /**
@@ -41,15 +41,18 @@ export async function outputRoots(dataRoot: string) {
 
 /**
  * The installation's output byte store: local files, or S3 publication over the same local
- * staging roots and lease. Staging always stays local, so a move bound applies to both.
+ * staging roots and lease. Staging always stays local, so a move bound applies to both. An
+ * artefact move still copying refuses (`store_move_required`); a switched move into S3 lets the
+ * adapter accept the objects it copied (decision 049).
  */
 export async function openOutputFiles(dataRoot: string, store?: ExternalOutputStore): Promise<OutputFiles> {
-  const movedAtNs = await readMoveBound(dataRoot);
+  const moved = await readMovedOutputs(dataRoot);
   const roots = await outputRoots(dataRoot);
-  const staging = movedAtNs === undefined ? roots : { ...roots, movedAtNs };
+  const staging = moved.movedAtNs === undefined ? roots : { ...roots, movedAtNs: moved.movedAtNs };
   if (!store) return openLocalOutputBytes(staging);
   if (store.kind !== 's3') throw new Error('Invalid artefact store');
-  return observed(await openS3OutputBytes({ staging, store: store.config }, store.seam), store.health);
+  const options = { staging, store: store.config, ...(moved.s3 ? { moved: moved.s3 } : {}) };
+  return observed(await openS3OutputBytes(options, store.seam), store.health);
 }
 
 /**

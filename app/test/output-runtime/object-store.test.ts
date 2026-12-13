@@ -87,3 +87,27 @@ it('ends a read that hangs past its deadline as deadline, not as a missing objec
     await expect(finish(runtime.publishedBytes!.read({ record: value, start: 0, endExclusive: value.artifact.bytes, sink }, { ...context(), deadline: performance.now() + 300 }))).rejects.toMatchObject({ code: 'deadline' });
   } finally { await runtime.close(); f.dispose(); }
 });
+
+// Decision 049: a switched move into S3 lets the runtime read the copies, which keep their local identity.
+it('reads an artefact a store move copied once the fact says the move switched, and refuses one copying', async () => {
+  const { openS3ArtefactMover } = await import('../../src/adapters/outbound/object-store/index.js');
+  const { writeFile } = await import('node:fs/promises');
+  const external = store(); const value = published(); const content = Buffer.from('synthetic'); const operationId = '00000000-0000-4000-8000-0000000000cc';
+  const mover = openS3ArtefactMover(external.config, { seam: { environment } }); const operation = { signal: new AbortController().signal, deadline: performance.now() + 5000 };
+  let placed;
+  try { await mover.claim(operation); placed = await mover.place(value, { bytes: content.length, read: async (at, length) => content.subarray(at, at + length) }, operationId, operation); } finally { mover.close(); }
+  const data = await directory(); const fact = { version: 1, operationId, to: 's3' };
+  await writeFile(join(data, 'artefact-move.json'), JSON.stringify({ ...fact, state: 'copying', movedAt: null }), { mode: 0o600 });
+  const f = fixture(); f.outputs.scan.mockResolvedValue({ items: [], nextCursor: null });
+  try {
+    await expect(openOutputRuntime({ ...f.options, dataRoot: data }, external)).rejects.toMatchObject({ code: 'store_move_required' });
+    const movedAt = new Date(placed.lastModified! + 1000).toISOString();
+    await writeFile(join(data, 'artefact-move.json'), JSON.stringify({ ...fact, state: 'switched', movedAt }), { mode: 0o600 });
+    const runtime = await openOutputRuntime({ ...f.options, dataRoot: data }, external);
+    try {
+      const parts: Buffer[] = [];
+      await finish(runtime.publishedBytes!.read({ record: value, start: 0, endExclusive: value.artifact.bytes, sink: { write: async (bytes) => void parts.push(Buffer.from(bytes)) } }, context()));
+      expect(Buffer.concat(parts).equals(content)).toBe(true);
+    } finally { await runtime.close(); }
+  } finally { f.dispose(); }
+});

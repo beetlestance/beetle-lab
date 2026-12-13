@@ -53,11 +53,11 @@ export const storeBindingHints: Readonly<Record<StoreBindingReason, string>> = O
   invalid:
     'The BEETLE_S3_* settings are incomplete or malformed: BEETLE_S3_BUCKET is required with any of them, and unknown BEETLE_S3_* names are refused.\n',
   not_moved:
-    'BEETLE_S3_* names an external artefact store, but this installation keeps its artefacts locally. Setting the environment does not move them: remove the BEETLE_S3_* settings. Turning a store on for an existing installation needs `setup store move artefacts --to external`, which this release does not have yet.\n',
+    'BEETLE_S3_* names an external artefact store, but this installation keeps its artefacts locally. Setting the environment does not move them: remove the BEETLE_S3_* settings, or move the artefacts first with `setup store move artefacts --to external`.\n',
   changed:
-    'The BEETLE_S3_* settings differ from the artefact store this installation recorded, or one was removed. Restore the recorded settings; changing stores needs `setup store move`, which this release does not have yet.\n',
+    'The BEETLE_S3_* settings differ from the artefact store this installation recorded, or one was removed. Restore the recorded settings; to bring the artefacts back to local disk, run `setup store move artefacts --to local` with them, then remove them.\n',
   marker:
-    "The artefact store answered, but it does not hold this installation's marker object: the bucket or prefix is not the one this installation was set up with, or the marker was removed. Restore the recorded store; changing stores needs `setup store move`, which this release does not have yet.\n",
+    "The artefact store answered, but it does not hold this installation's marker object: the bucket or prefix is not the one this installation was set up with, or the marker was removed. Restore the recorded store; changing stores needs `setup store move artefacts`.\n",
 });
 
 function invalidUnless(condition: unknown): asserts condition {
