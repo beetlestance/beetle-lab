@@ -16,7 +16,8 @@ administrators can still move tags, so installations use immutable digests.
 
 `pull.ts` proves all six anonymous pulls in a fresh private Linux vfs store.
 `native.ts` independently pulls with empty credentials and runs the native Compose
-acceptance against the candidate's identical Compose file. Closed qualification
+acceptance against the candidate's identical Compose file; it parses the maintenance files and
+the stores overlay (`compose.stores.yml`, with the installation file). Closed qualification
 records bind both platforms to configs/indexes and verified fixture cleanup.
 `complete.ts` publishes the separate installation release only after both native
 records and anonymous remote readback. Never add assets to the source release

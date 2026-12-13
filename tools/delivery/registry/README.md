@@ -44,11 +44,13 @@ Docker configuration for actual Compose execution. Only closed public records ar
 uploaded. The finalizer rechecks remote identities and anonymously downloads the
 published environment and Compose assets, comparing their complete byte hashes.
 
-The released `docker-compose.yml`, `compose.recovery.yml` and `compose.history.yml`
-are generated from the source files of the same name by `install-compose.ts`: builds
-are removed and every image defaults to its published digest, so they run without a
-checkout. Native qualification runs the generated installation file and parses the
-two maintenance files; finalization and promotion recheck all three byte for byte.
+The released `docker-compose.yml`, `compose.recovery.yml`, `compose.history.yml` and
+`compose.stores.yml` are generated from the source files of the same name by
+`install-compose.ts`: builds are removed and every image defaults to its published digest,
+so they run without a checkout. The stores overlay names no image; it ships unchanged below
+its own header. Native qualification runs the generated installation file, parses the two
+maintenance files and the overlay together with the installation file; finalization and
+promotion recheck all four byte for byte.
 
 ```sh
 docker compose up -d

@@ -158,7 +158,10 @@ they are, and objects published after the backup stay in the bucket.
 `compose.stores.yml` gives setup and the backend one more network, `stores` (a bridge, not
 internal), for egress to the store, and passes them the `BEETLE_S3_*` names and the AWS chain's
 variables unset unless the shell sets them. `control` stays internal; the agent and engine
-attempts never join `stores`. The release Compose files do not include the overlay yet.
+attempts never join `stores`. Each release publishes the overlay as the asset `compose.stores.yml`
+next to `docker-compose.yml` (`tools/delivery/registry/install-compose.ts`: the source file below
+its own header, no image); every command that needs the store passes both files,
+`docker compose -f docker-compose.yml -f compose.stores.yml`.
 
 Tests: `app/src/bootstrap/store-binding.test.ts`, `app/src/bootstrap/configuration.test.ts`,
 `tools/install/test/installed-request.test.ts`, `tools/install/test/compose-options.test.ts`,

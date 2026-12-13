@@ -158,6 +158,18 @@ async function verifyMaintenanceCompose(plan: RegistryPlan, config: string, outp
     );
   }
 }
+// The released stores overlay must parse as Compose together with the released installation file.
+async function verifyStoresOverlay(plan: RegistryPlan, config: string, output: string, compose: string) {
+  const name = 'compose.stores.yml';
+  const source = execFileSync('git', ['show', `${plan.revision}:${name}`], { timeout: 15000, maxBuffer: 262144 });
+  const file = join(output, name);
+  await writeFile(file, releaseCompose(name, source.toString('utf8'), plan), { flag: 'wx', mode: 0o600 });
+  execFileSync(
+    'docker',
+    ['--context', 'default', '--config', config, 'compose', '--file', compose, '--file', file, 'config', '--quiet'],
+    { timeout: 15000, killSignal: 'SIGKILL', stdio: ['ignore', 'ignore', 'pipe'] },
+  );
+}
 async function main(): Promise<void> {
   const { publication, environment, pull, output } = argumentsFor(process.argv.slice(2));
   const plan = capturePublishedPlan(await readDeliveryJson(publication));
@@ -183,6 +195,7 @@ async function main(): Promise<void> {
   process.env.DOCKER_CONFIG = config;
   phase = 'maintenance-compose';
   await verifyMaintenanceCompose(plan, config, output);
+  await verifyStoresOverlay(plan, config, output, compose);
   phase = 'anonymous-pull';
   const images = await pullDefault(plan, refs, config, output);
   phase = 'native-execution';
