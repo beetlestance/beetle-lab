@@ -17,6 +17,7 @@ import { configurationStatePath } from '../src/configuration.js';
 import { openMetadata } from '../../../app/src/adapters/outbound/sqlite/index.js';
 import { loadAgentConfiguration } from '../../../agent/src/bootstrap/index.js';
 import type { DockerRequest, DockerReply } from '../../../agent/src/backends/docker/index.js';
+import type { ArtefactStoreSettings } from '../../../app/src/bootstrap/store-binding.js';
 
 /** Shared offline-upgrade harness: a real fresh installation, a fake daemon and movable pins. */
 export { agentId, engineId };
@@ -68,9 +69,13 @@ function fakeDaemon(real: { request(input: DockerRequest): Promise<DockerReply> 
   };
   return { docker, state };
 }
-export async function setup() {
+/** `stores`: provision bound to that S3 store (decision 044); its marker is written first. */
+export async function setup(options: { stores?: ArtefactStoreSettings } = {}) {
   const e = await f.setup();
-  const installed = await provisionFreshInstallation(e.request, e.context);
+  const installed = await provisionFreshInstallation(
+    e.request,
+    options.stores ? { ...e.context, stores: options.stores } : e.context,
+  );
   const record = JSON.parse(await readFile(installed.paths.installation, 'utf8'));
   const metadataPath = join(installed.paths.backendData, 'metadata.sqlite');
   const metadata = await openMetadata({ path: metadataPath, workerUrl: worker, installation: record, runtime: null });

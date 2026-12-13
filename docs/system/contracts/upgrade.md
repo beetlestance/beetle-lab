@@ -39,7 +39,10 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
   release's, as the forward chain migrates each from wherever it stands, else
   `upgrade_blocked metadata_schema`, `journal_schema` or `recovery_control_schema`. Recovery
   control is read before its lease, which opens only this release's schema; an unnamed
-  installation's must be in the same range. The fence commit records this release, and the receipt's `from`/`to` carry both. The request keeps the installation's baseline settings
+  installation's must be in the same range. An installation bound to an S3 store
+  ([external stores](external-stores.md#upgrade)) must then reach it and find its own marker, within
+  10 s, still before the lease (`store.ts`): no answer is `upgrade_blocked store_unreachable`, an answer
+  without the marker `binding_changed artefact_store`. The fence commit records this release, and the receipt's `from`/`to` carry both. The request keeps the installation's baseline settings
   and policy ([decision 031](../../decisions/031-installed-defaults.md)). Nothing else may differ from it except the
   config schema digest of an installed identity with the same manifest, profile and catalog
   version (a compatible revision of the same schema `$id`; the Journal step approves it). Any
@@ -59,7 +62,9 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
 - **Health check.** With the leases released and the fence still set, `prepare` starts the
   candidate (`check.ts`, `health.ts`; Compose: `candidate.ts`) as the Compose agent and backend
   services from the candidate images, in the setup container's network namespace (its
-  `extra_hosts` resolves `agent` to loopback; the backend listens on loopback only), labelled
+  `extra_hosts` resolves `agent` to loopback; the backend listens on loopback only; with
+  `compose.stores.yml` that namespace is on `stores`, and the backend gets setup's `BEETLE_S3_*`
+  and AWS variables when `BEETLE_S3_BUCKET` is set), labelled
   `dev.beetle.upgrade-check`. Within 120 s it must show, in order: the backend serving behind the
   fence (`/health/ready` 503 `upgrade_pending`), the agent's `/healthz` ok and `/runner/v1/capabilities`
   200, runner protocol `1.0`, and the selector's Journal authority and installation. A stopped
@@ -165,7 +170,7 @@ upload and a sealed publication finish under the drain, a staged upload stays co
 administrator discards it, deleting a published input stays refused without writes),
 `app/test/bootstrap/upgrade-host-record.test.ts`, `tools/install/test/upgrade-host-record.test.ts`,
 `tools/install/test/upgrade-release.test.ts`, `tools/install/test/upgrade-health.test.ts`,
-`tools/install/test/upgrade-candidate.test.ts`, `tools/install/test/upgrade-rollback-receipt.test.ts` (after a
+`tools/install/test/upgrade-candidate.test.ts`, `tools/install/test/upgrade-store.test.ts` (the store preflight), `tools/install/test/upgrade-rollback-receipt.test.ts` (after a
 rollback, automatic or not, the readers of 2.0.2 and 2.1.0, frozen in `upgrade-receipt-replay.ts`, find no receipt,
 status still reports it; kills around the move), `tools/install/test/upgrade-rollback-evidence.test.ts` (every
 part restored, a mismatched copy or seal refused with the root untouched, refusal after activation, the
@@ -193,7 +198,7 @@ the storage-delay profile runs only the first).
 
 | Code                                                | Reviewed       |
 | --------------------------------------------------- | -------------- |
-| `tools/install/upgrade/`                            | `b494a4baa1fe` |
+| `tools/install/upgrade/`                            | `8d2c16b55fd2` |
 | `tools/install/src/selection.ts`                    | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts`                | `db61736ec29c` |
 | `app/src/bootstrap/upgrade-gate.ts`                 | `81b54018fc49` |

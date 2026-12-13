@@ -25,6 +25,7 @@ import { installedReceipt, recordRecovery, rollbackOperation, withHistory } from
 import type { RollbackSession } from './rollback.js';
 import { originChangePending } from '../origin/records.js';
 import type { UpgradeReceipt } from './receipt.js';
+import type { S3Seam } from '../../../app/src/adapters/outbound/object-store/index.js';
 export { UpgradeBlockedError } from '../types.js';
 export type { UpgradeReceipt, UpgradePhase } from './receipt.js';
 export type { CandidateFactory, CandidateOperation } from './check.js';
@@ -43,6 +44,8 @@ export interface UpgradeInput {
   /** Starts the candidate stack for the health check; `prepare` refuses without one. */
   readonly candidate?: CandidateFactory;
   readonly healthTiming?: HealthTiming;
+  /** Private S3 fault seam for the store preflight in tests; production passes none. */
+  readonly storeSeam?: S3Seam;
 }
 /** `context.deadline` bounds the whole operation; each configuration step still gets at most 30 s. */
 export interface UpgradeResult {
@@ -207,6 +210,7 @@ async function prepare(session: Session, existing: UpgradeReceipt | undefined): 
       extras: session.input.extras ?? [],
       limits: session.input.limits ?? defaultBackupLimits,
       operationId: randomUUID(),
+      storeSeam: session.input.storeSeam,
     },
     existing,
   );

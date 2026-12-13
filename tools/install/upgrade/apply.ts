@@ -21,6 +21,8 @@ import type { ColdLeases } from './quiescence.js';
 import { archiveUpgradeReceipt, operationDirectory, terminal, writeUpgradeReceipt } from './receipt.js';
 import type { UpgradeReceipt, UpgradeStep } from './receipt.js';
 import { configureJournal, migrateMetadata, publishSelector } from './steps.js';
+import { refuseUnreachableStore } from './store.js';
+import type { S3Seam } from '../../../app/src/adapters/outbound/object-store/index.js';
 
 export interface Installed {
   readonly receipt: Receipt;
@@ -45,6 +47,8 @@ export interface PrepareInput {
   readonly extras: readonly { readonly name: string; readonly path: string }[];
   readonly limits: BackupLimits;
   readonly operationId: string;
+  /** Private S3 fault seam for tests; production reads the store with the process credentials. */
+  readonly storeSeam?: S3Seam | undefined;
 }
 type Progress = Omit<UpgradeReceipt, 'updatedAt'>;
 async function quiescent(c: Captured, installed: Installed, leases: ColdLeases) {
@@ -156,7 +160,7 @@ async function refuseEarly(c: Captured, installed: Installed): Promise<void> {
   if (items.length) throw new UpgradeBlockedError(items, installed.receipt.release);
 }
 /**
- * Offline upgrade preparation. Order: leases and quiescence, durable receipt, sealed cold
+ * Offline upgrade preparation. Order: the store preflight (S3-bound only), leases and quiescence, durable receipt, sealed cold
  * backup, one atomic selector commit (new pins plus fence), Journal approval, metadata
  * migration; the caller then checks the candidate with the leases released (`check.ts`). Every step is idempotent; a rerun resumes from the receipt.
  * Until the selector commit nothing in the installation has changed, so a resume before
@@ -170,6 +174,8 @@ export async function prepareUpgrade(
   const installed = await readInstalled(c);
   if (terminal(existing) && settled(installed)) return 'unchanged';
   await refuseEarly(c, installed);
+  // Decision 044: an S3-bound installation's store answers with its marker, before the fence.
+  await refuseUnreachableStore(installed.receipt, c.context.deadline, input.storeSeam);
   const leases = acquireLeases(c, installed.receipt);
   try {
     const schemas = await quiescent(c, installed, leases);

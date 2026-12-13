@@ -59,6 +59,19 @@ it('mirrors the Compose agent and backend services inside the setup network name
   expect(backend).toMatchObject({ Image: 'beetle-lab-backend:2.1.0', User: '1000:1000', HostConfig: { Init: true } });
   expect(backend.Env).toContain('BEETLE_LISTEN_HOST=127.0.0.1');
   expect(backend.Env).toContain('BEETLE_DATA_DIR=/srv/beetle/data/backend');
+  expect((backend.Env as string[]).some((entry) => entry.startsWith('BEETLE_S3_'))).toBe(false);
+});
+
+it('starts the candidate backend with the store environment of an S3-bound installation (decision 044)', () => {
+  const unused = { request: async (): Promise<DockerReply> => ({ ok: true, status: 500, body: null }) };
+  const storeEnvironment = ['BEETLE_S3_BUCKET=beetle', 'AWS_ACCESS_KEY_ID=AKIDTEST'];
+  const backend = backendSpec({ ...input(unused), storeEnvironment }, shared);
+  expect((backend.Env as string[]).slice(-2)).toEqual(storeEnvironment);
+  // It shares the setup container's namespace, and so its `stores` network; the agent gets none of it.
+  expect(backend.HostConfig).toMatchObject({ NetworkMode: `container:${selfId}` });
+  expect(agentSpec({ ...input(unused), storeEnvironment }, shared).Env).toEqual([
+    'BEETLE_AGENT_CONFIG_FILE=/srv/beetle/data/config/agent.json',
+  ]);
 });
 
 /** A daemon that knows the setup container and records every container change. */

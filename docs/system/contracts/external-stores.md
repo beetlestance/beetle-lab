@@ -134,6 +134,17 @@ from a receipt proven by HEAD 404. `getInstallationStatus` carries `storeStatus`
 artefact store is unreachable; new runs are paused until it answers" while it says so.
 `getInstallationCapacity` does not name the store yet.
 
+## Upgrade
+
+`setup upgrade` (prepare) of an installation with `stores` reads the bound store's marker before
+the leases and the fence (`tools/install/upgrade/store.ts`, 10 s): no answer refuses
+`upgrade_blocked store_unreachable`, an answer without this installation's marker refuses
+`binding_changed artefact_store` with the marker hint, and nothing is written either way. The
+health check's candidate backend shares setup's network namespace, so `stores` too, and starts with
+setup's `BEETLE_S3_*` and AWS variables ([upgrade](upgrade.md#command)). The upgrade's sealed copy
+covers the local root only; objects in the store are never rewritten, so a rollback leaves them as
+they are, and objects published after the backup stay in the bucket.
+
 ## Compose overlay
 
 `compose.stores.yml` gives setup and the backend one more network, `stores` (a bridge, not
@@ -144,7 +155,7 @@ attempts never join `stores`. The release Compose files do not include the overl
 Tests: `app/src/bootstrap/store-binding.test.ts`, `app/src/bootstrap/configuration.test.ts`,
 `tools/install/test/installed-request.test.ts`, `tools/install/test/compose-options.test.ts`,
 `tools/install/test/store-marker.test.ts`, `tools/install/test/upgrade-state.test.ts` (the
-selector step), `tools/install/test/upgrade-floor.test.ts` (from the floor, 2.0.2), and with the
+selector step), `tools/install/test/upgrade-store.test.ts` (the upgrade preflight), `tools/install/test/upgrade-floor.test.ts` (from the floor, 2.0.2), and with the
 in-process fake store `app/test/bootstrap/object-store-{health,admission}.test.ts`,
 `app/test/output-runtime/object-store.test.ts`, `app/test/output-deletion-runtime/object-store.test.ts`
 and `app/test/http/object-store-artifacts.test.ts`. The store move:
@@ -173,3 +184,4 @@ and `app/test/http/object-store-artifacts.test.ts`. The store move:
 | `tools/install/src/store-marker.ts`              | `02dba21d6c4a` |
 | `tools/install/store-move/`                      | `191d1cf37a39` |
 | `app/src/bootstrap/output-runtime/move-fact.ts`  | `cbadfac777d9` |
+| `tools/install/upgrade/store.ts`                 | `039e592a9f56` |

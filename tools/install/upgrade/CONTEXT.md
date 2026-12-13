@@ -4,19 +4,20 @@
 One operation per process; services must be stopped. Normal replay never re-pins:
 `src/selection.ts` reports `upgrade_required` when only image identities moved.
 
-`apply.ts` prepares: both startup leases (`quiescence.ts`), named offline blockers
-(a recorded release below the floor `upgradesFrom` or above this one, or stores whose schemas
-lie outside the floor's to this release's, `src/release.ts`, decision 043; Docker containers, metadata and Journal cold inspection, where
-unfinished input uploads are carried across rather than blocking; a pending
-origin change, `origin_change`, read from `originDirectory`),
-receipt `backing_up`, sealed copy (`backup.ts`), then recorded steps in `steps.ts`:
-one atomic selector commit of new pins plus `upgradeFence`, the numbered steps of the
-other persisted formats (`state.ts`: each format's stage, floor and steps; Rule 1 of
-decision 043), Journal profile
-approval, metadata migration; then, with the leases released, `check.ts` runs the
-health check (`health.ts`: probe rounds, injectable timing; `candidate.ts`: the Compose
-agent and backend from the candidate images in the setup container's network namespace)
-and only a pass writes `awaiting_activation`; a failure rolls back automatically. Until the selector commit the root is
+`apply.ts` prepares: for an S3-bound installation, first the store preflight (`store.ts`: the
+marker read, `store_unreachable` or `binding_changed artefact_store`, decision 044); both startup
+leases (`quiescence.ts`), named offline blockers (a recorded release below the floor `upgradesFrom`
+or above this one, or stores whose schemas lie outside the floor's to this release's,
+`src/release.ts`, decision 043; Docker containers, metadata and Journal cold inspection, where
+unfinished input uploads are carried across rather than blocking; a pending origin change,
+`origin_change`, read from `originDirectory`), receipt `backing_up`, sealed copy (`backup.ts`), then
+recorded steps in `steps.ts`: one atomic selector commit of new pins plus `upgradeFence`, the
+numbered steps of the other persisted formats (`state.ts`: each format's stage, floor and steps;
+Rule 1 of decision 043), Journal profile approval, metadata migration; then, with the leases
+released, `check.ts` runs the health check (`health.ts`: probe rounds, injectable timing;
+`candidate.ts`: the Compose agent and backend from the candidate images in the setup container's
+network namespace, the backend with setup's store environment) and only a pass writes
+`awaiting_activation`; a failure rolls back automatically. Until the selector commit the root is
 untouched, so a resume retakes the backup.
 
 `receipt.ts` owns the closed host receipt in the private `upgrade/` directory beside
@@ -35,6 +36,5 @@ the command (`restore`) that does.
 `host-record.ts` writes the record the backend reports in `getUpgradeStatus`
 (`<data>/backend/upgrade-host.json`) at `awaiting_activation`, at activation and into the
 restored root after a rollback. The backend reads the fence through `app/src/bootstrap/upgrade-fence.ts`.
-Contract: docs/system/contracts/upgrade.md.
-Focused checks: `tools/install/test/upgrade-*.test.ts`,
+Contract: docs/system/contracts/upgrade.md. Focused checks: `tools/install/test/upgrade-*.test.ts`,
 `app/test/bootstrap/upgrade-fence.test.ts`, `app/test/storage/upgrade-schema029.test.ts`, `app/test/storage/upgrade-carried-inputs.test.ts`.
