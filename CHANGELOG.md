@@ -2,7 +2,9 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
-## 2.2.0 — 2026-12-13
+## 2.2.1 — 2026-12-13
+
+2.2.0 was not published: its release checks failed on a test-harness change, fixed here. 2.2.1 carries everything below.
 
 ### Upgrade from any supported release in one step
 
