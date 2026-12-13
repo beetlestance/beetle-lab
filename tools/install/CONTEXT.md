@@ -29,9 +29,9 @@ explicit offline re-pin, its fence, sealed backup and pre-activation rollback.
 src/installed-request.ts rebuilds an existing installation's request with its baseline
 settings and policy, so shipped defaults reach new installations only (decision 031),
 with its recorded origin and recorded image references (selector, else tags of the pinned-now or set-up image IDs), inspecting the given ones (decision 040);
-origin/ owns the offline origin change (decision 033);
-move/ owns the one-time copy of pre-volume host data into the data volume (decision 037);
-src/store-marker.ts writes a fresh S3 store's marker before anything local, then the selector records `stores` (decision 044).
+origin/ owns the offline origin change (decision 033); move/ the one-time copy of pre-volume host data into the volume (037);
+src/store-marker.ts writes a fresh S3 store's marker before anything local, then the selector records `stores` (decision 044);
+store-move/ owns `setup store move artefacts` between local disk and S3 (decision 049).
 
 CLI accepts exactly three private packaging arguments, reads no environment,
 and prints only bounded result JSON or fixed private error codes.

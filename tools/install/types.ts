@@ -76,6 +76,7 @@ export type ProvisionErrorCode =
   | 'origin_blocked'
   | 'move_blocked'
   | 'move_required'
+  | 'store_move_required'
   | 'binding_changed'
   | 'network_access_required'
   | 'cancelled'
