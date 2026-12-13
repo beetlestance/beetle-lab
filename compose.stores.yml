@@ -4,8 +4,8 @@
 # store, and passes them the store settings. `control` stays internal; the agent and
 # engines never join `stores`. Unset names stay unset in the containers. Credentials
 # come only from the standard AWS chain and are never recorded by the installation.
-# This release records no binding: setup and the backend refuse BEETLE_S3_* settings
-# with a fixed hint until the S3 adapter is wired (see the external-stores contract).
+# A fresh setup with BEETLE_S3_* records the binding and the bucket's marker; on an
+# existing installation, `setup store move artefacts` switches it (decision 049).
 x-store-environment: &store-environment
   BEETLE_S3_BUCKET:
   BEETLE_S3_ENDPOINT:

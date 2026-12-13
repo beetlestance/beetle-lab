@@ -166,7 +166,7 @@ and `app/test/http/object-store-artifacts.test.ts`. The store move:
 | `tools/install/src/installed-request.ts`         | `00db6aea315f` |
 | `tools/install/upgrade/state.ts`                 | `3b3067ad8bc7` |
 | `contracts/src/installation-generation/index.ts` | `9ac39ef663cb` |
-| `compose.stores.yml`                             | `1688518ab107` |
+| `compose.stores.yml`                             | `0ba278b0eba6` |
 | `app/src/bootstrap/object-store-health.ts`       | `8b9e4850e0fd` |
 | `app/src/bootstrap/storage-admission.ts`         | `5774f0ed796f` |
 | `app/src/bootstrap/output-runtime/roots.ts`      | `766d7503c543` |
