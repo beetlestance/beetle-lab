@@ -26,7 +26,7 @@ export class Directories {
     await checkRoots(this.owner.port, this.roots);
     for (const entry of this.opened.values()) {
       const named = await this.owner.port.lstat(entry.path, { bigint: true });
-      const opened = await entry.handle.stat({ bigint: true });
+      const opened = await this.owner.port.fstat(entry.handle);
       if (!sameDirectory(entry.stat, named) || !sameDirectory(entry.stat, opened)) fail('integrity');
     }
     this.owner.check();
@@ -38,7 +38,7 @@ export class Directories {
     const stat = await this.owner.port.lstat(path, { bigint: true });
     privateStat(stat, true);
     const handle = await this.owner.open(path, directoryFlags);
-    if (!sameDirectory(stat, await handle.stat({ bigint: true }))) fail('integrity');
+    if (!sameDirectory(stat, await this.owner.port.fstat(handle))) fail('integrity');
     const entry = { path, stat, handle };
     this.opened.set(path, entry);
     await this.check();

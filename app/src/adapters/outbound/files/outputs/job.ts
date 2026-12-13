@@ -32,7 +32,7 @@ class JobCustody extends Custody {
   }
   override async open(path: string, flags: number, mode?: number): Promise<FileHandle> {
     const handle = await super.open(path, flags, mode);
-    if (flags & constants.O_DIRECTORY) this.directories.set(path, await handle.stat({ bigint: true }));
+    if (flags & constants.O_DIRECTORY) this.directories.set(path, await this.port.fstat(handle));
     this.check();
     return handle;
   }
@@ -86,7 +86,7 @@ export class FileJob<T> implements OutputFileJob<T> {
   }
   async confirm(file: PhysicalFile): Promise<BigIntStats> {
     await file.verify();
-    const stat = await file.handle.stat({ bigint: true });
+    const stat = await file.stat();
     await file.verify();
     this.confirmation = { kind: 'file', path: file.path, stat };
     return stat;

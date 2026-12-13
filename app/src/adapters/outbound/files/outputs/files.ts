@@ -34,7 +34,7 @@ export async function match(
   movedAtNs?: bigint,
 ): Promise<void> {
   await file.verify();
-  const stat = await file.handle.stat({ bigint: true });
+  const stat = await file.stat();
   if (identity(record, roots, stat, published) !== record.artifact.identity) {
     if (!published || movedAtNs === undefined) fail('integrity');
     await proveMoved(file, roots, record, movedAtNs);

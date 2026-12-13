@@ -24,6 +24,7 @@ export function seal(result: EngineResult): Readonly<EngineResult> {
 interface Hooks {
   readonly chunk?: number; readonly open?: (path: string) => void | Promise<void>;
   readonly read?: (path: string) => void | Promise<void>;
+  readonly stat?: (path: string) => void | Promise<void>;
   readonly readDone?: (path: string) => void | Promise<void>;
   readonly close?: (path: string) => void | Promise<void>;
   readonly closeDone?: (path: string) => void | Promise<void>;
@@ -37,6 +38,9 @@ export function tracking(hooks: Hooks = {}) {
         await hooks.read?.(path); values[2] = Math.min(Number(values[2]), hooks.chunk ?? 65_536);
         const result: { bytesRead: number } = await Reflect.apply(target.read, target, values);
         reads.push({ path, requested: Number(values[2]), bytes: result.bytesRead }); await hooks.readDone?.(path); return result;
+      };
+      if (property === 'stat') return async (...values: unknown[]) => {
+        await hooks.stat?.(path); return Reflect.apply(target.stat, target, values) as unknown;
       };
       if (property === 'close') return async () => {
         closed.push(path); await hooks.close?.(path); await target.close(); await hooks.closeDone?.(path);

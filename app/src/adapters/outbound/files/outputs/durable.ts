@@ -21,11 +21,11 @@ export async function matchPublishedRead(
   record: OutputFileRecord<OutputBinding>,
 ): Promise<void> {
   await file.verify();
-  const live = identity(record, roots, await file.handle.stat({ bigint: true }), true);
+  const live = identity(record, roots, await file.stat(), true);
   const pinned = pins.get(roots)?.get(record.artifact.token);
   if (live !== record.artifact.identity && live !== pinned) {
     await proveDurable(file, roots, record);
-    if (identity(record, roots, await file.handle.stat({ bigint: true }), true) !== live) fail('integrity');
+    if (identity(record, roots, await file.stat(), true) !== live) fail('integrity');
     pin(roots, record.artifact.token, live);
   }
   await file.verify();
@@ -43,10 +43,10 @@ export async function proveMoved(
   record: OutputFileRecord<OutputBinding>,
   movedAtNs: bigint,
 ): Promise<void> {
-  const before = await file.handle.stat({ bigint: true });
+  const before = await file.stat();
   if (before.ctimeNs > movedAtNs) fail('integrity');
   await proveDurable(file, roots, record);
-  const after = await file.handle.stat({ bigint: true });
+  const after = await file.stat();
   if (
     after.ino !== before.ino ||
     after.dev !== before.dev ||
@@ -58,7 +58,7 @@ export async function proveMoved(
 }
 
 async function proveDurable(file: PhysicalFile, roots: Roots, record: OutputFileRecord<OutputBinding>): Promise<void> {
-  const stat = await file.handle.stat({ bigint: true });
+  const stat = await file.stat();
   const root = roots.published.stat;
   if (
     !stat.isFile() ||
