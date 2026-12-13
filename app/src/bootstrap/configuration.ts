@@ -142,6 +142,8 @@ export function originAccess(value: string | undefined, origin: string): 'local'
 }
 /** True for a loopback origin; any other origin needs network access. */
 export { loopbackOrigin };
+/** Decision 049: the installer writes the artefact move fact this backend reads. */
+export { ARTEFACT_MOVE_FACT_NAME, artefactMove, readMovedOutputs } from './output-runtime/move-fact.js';
 /** The access an installer-validated origin implies, for offline validation and migration. */
 export function originAccessFor(origin: string): 'local' | 'network' {
   return loopbackOrigin(origin) ? 'local' : 'network';

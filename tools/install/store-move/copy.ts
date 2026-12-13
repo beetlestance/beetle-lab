@@ -1,5 +1,7 @@
-import type { OutputBinding } from '../../../app/src/domain/output-owner/index.js';
-import type { OutputFileRecord } from '../../../app/src/ports/output-bytes.js';
+import type {
+  OutputBinding,
+  OutputFileRecord,
+} from '../../../app/src/adapters/outbound/sqlite/cold-inspection/index.js';
 import { ArtefactConflictError } from '../../../app/src/adapters/outbound/object-store/index.js';
 import type { S3ArtefactMover } from '../../../app/src/adapters/outbound/object-store/index.js';
 import type { ArtefactCursor, ArtefactPage } from '../../../app/src/adapters/outbound/sqlite/cold-inspection/index.js';

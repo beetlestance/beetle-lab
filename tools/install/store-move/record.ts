@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { validatePrimitive } from '@beetle/contracts';
 import { captureStoreBinding } from '../../../app/src/bootstrap/store-binding.js';
 import type { ArtefactStoreBinding } from '../../../app/src/bootstrap/store-binding.js';
-import { ARTEFACT_MOVE_FACT_NAME, artefactMove } from '../../../app/src/bootstrap/output-runtime/move-fact.js';
+import { ARTEFACT_MOVE_FACT_NAME, artefactMove } from '../../../app/src/bootstrap/configuration.js';
 import type { ArtefactCursor } from '../../../app/src/adapters/outbound/sqlite/cold-inspection/index.js';
 import { ProvisionError } from '../types.js';
 import { privateDirectory, readPrivate, stat, syncDirectory, upgradeNative, writePrivate } from '../upgrade/files.js';

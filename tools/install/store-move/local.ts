@@ -4,9 +4,11 @@ import type { FileHandle } from 'node:fs/promises';
 import { link } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
-import type { OutputBinding } from '../../../app/src/domain/output-owner/index.js';
-import type { OutputFileRecord } from '../../../app/src/ports/output-bytes.js';
-import { outputLocation } from '../../../app/src/adapters/outbound/files/outputs/paths.js';
+import type {
+  OutputBinding,
+  OutputFileRecord,
+} from '../../../app/src/adapters/outbound/sqlite/cold-inspection/index.js';
+import { outputLocation } from '../../../app/src/adapters/outbound/files/outputs/index.js';
 import { ProvisionError } from '../types.js';
 import { checkOperation, stat, syncDirectory, upgradeNative } from '../upgrade/files.js';
 import type { Operation } from '../upgrade/files.js';
