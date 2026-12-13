@@ -3,6 +3,9 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  # The merge queue tests main plus a batch of queued pull requests once; ci/scope runs every
+  # gate for it, as for a pull request, and main then fast-forwards to the tested commits.
+  merge_group:
   push:
     branches: [main]
 
@@ -35,7 +38,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           REPOSITORY: ${{ github.repository }}
         run: |
-          full=true
+          full=true  # pull_request and merge_group always run every gate
           if [ "$EVENT" = push ]; then
             version=$(node -p "require('./package.json').version")
             if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
