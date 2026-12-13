@@ -55,6 +55,18 @@ earlier releases have no raw log. No migration; [decision 046](docs/decisions/04
 - Unchanged: live numbers still stop when the engine exits, for the few seconds until
   the run's output is collected.
 
+### Send Beetle Lab's own metrics to your OpenTelemetry collector
+
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` and the backend and agent export their own metrics
+over OTLP: slots in use, queued runs and exports, reserved CPU and memory, Docker host
+capacity, free disk, storage latency and stalls, and agent readiness. The other standard
+`OTEL_*` variables set headers, protocol (`http/protobuf` or `http/json`), interval and
+service name, and Compose passes them through only when set. With no endpoint nothing
+is loaded or sent. A collector that is down never affects runs: the data is dropped and
+logged at most once a minute. The backend and agent are on an internal network, so the
+collector joins it; [Send metrics to OpenTelemetry](https://www.beetlestance.com/lab/docs/guides/opentelemetry/)
+shows a Compose file for one. Traces and logs are not exported yet.
+
 ## 2.2.1 — 2026-12-13
 
 2.2.0 was not published: its release checks failed on a test-harness change, fixed here. 2.2.1 carries everything below.

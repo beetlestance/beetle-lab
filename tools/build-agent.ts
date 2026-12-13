@@ -11,6 +11,16 @@ const separateRuntime: Plugin = {
   },
 };
 
+/** Decision 045: the OpenTelemetry SDK stays in otel-export.js, loaded only when export is selected. */
+const separateTelemetry: Plugin = {
+  name: 'separate-otel-export',
+  setup(builder) {
+    builder.onResolve({ filter: /^\.\/otel-export\.js$/ }, (args) =>
+      args.importer.endsWith('bootstrap/serve.ts') ? { path: './otel-export.js', external: true } : undefined,
+    );
+  },
+};
+
 await build({
   entry: {
     health: 'agent/src/bootstrap/health-check.ts',
@@ -19,6 +29,7 @@ await build({
     container: 'agent/src/bootstrap/container-entry.ts',
     'container-main': 'agent/src/bootstrap/container-main.ts',
     worker: 'agent/src/journal/worker.ts',
+    'otel-export': 'agent/src/bootstrap/otel-export.ts',
   },
   outDir: 'agent/dist',
   format: ['esm'],
@@ -30,7 +41,7 @@ await build({
   removeNodeProtocol: false,
   splitting: false,
   clean: false,
-  esbuildPlugins: [separateRuntime],
+  esbuildPlugins: [separateRuntime, separateTelemetry],
   banner: {
     js: "import { createRequire as createNodeRequire } from 'node:module'; const require = createNodeRequire(import.meta.url);",
   },

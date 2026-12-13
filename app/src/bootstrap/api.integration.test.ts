@@ -63,6 +63,10 @@ it('reports unknown capacity rather than inventing host resources, and accepts t
   expect(await slots()).toBeNull();
   await application.updateRuntime(observation(settingsFixture().runtime));
   expect(await slots()).toEqual(expect.any(Number));
+  // Telemetry export (decision 045) reads the same snapshot in process, without a session; time and latency move.
+  const route = (await application.server.inject({ url: '/api/v2/installation/status', headers })).json();
+  expect(await application.installationStatus()).toEqual({ ...route, generatedAt: expect.any(String),
+    storageLatency: { metadata: expect.any(Object) } });
 });
 it('uses the shipped typed client through pairing, CSRF mutations and logout against the composed server', async () => {
   const application = await open();

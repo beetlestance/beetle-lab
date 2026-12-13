@@ -1,13 +1,12 @@
 import { createRunLiveHistoryService } from '../application/run-live-history/index.js';
 import { registerRunLiveHistoryRoutes } from '../adapters/inbound/http/run-live-history/index.js';
-import { fileStall, registerReadiness, registerStorageHealth } from './storage-health.js';
-import { applicationMode } from './historical.js';
+import { registerReadiness, registerStorageHealth } from './storage-health.js';
+import { installationStatusSource, statusReader } from './installation-status-source.js';
+import { applicationMode, type HistoricalOptions } from './historical.js';
 import { upgradeFacts } from './upgrade-fence.js';
 import { guardAdmission } from './storage-admission.js';
 import type { UpgradeGate } from './upgrade-gate.js';
-import type { HistoricalOptions } from './historical.js';
-import type { BackendServingLease } from './recovery-control/index.js';
-import { openBackendServing } from './recovery-control/index.js';
+import { openBackendServing, type BackendServingLease } from './recovery-control/index.js';
 import { registerRetentionRoutes } from '../adapters/inbound/http/retention/index.js';
 import { registerInstallationStatusRoutes } from '../adapters/inbound/http/installation-status/index.js';
 import { registerRuntimePoolRoutes } from '../adapters/inbound/http/runtime-pool/index.js';
@@ -42,11 +41,9 @@ import { captureLocalExternalOrigin } from '../adapters/inbound/http/session/ind
 import { openMetadata } from '../adapters/outbound/sqlite/index.js';
 import type { Metadata, MetadataOptions, RuntimeObservation } from '../adapters/outbound/sqlite/index.js';
 import { metadataErrorOptions } from './metadata-errors.js';
-import { openInputRuntime } from './input-runtime.js';
-import type { InputRuntime } from './input-runtime.js';
+import { openInputRuntime, type InputRuntime } from './input-runtime.js';
 import type { InputMaintenanceState } from './input-maintenance.js';
-import { registerInputRoutes } from '../adapters/inbound/http/inputs/index.js';
-import type { InputHttp } from '../adapters/inbound/http/inputs/index.js';
+import { registerInputRoutes, type InputHttp } from '../adapters/inbound/http/inputs/index.js';
 
 export interface ApplicationOptions {
   readonly onStorageFailure?: (error: unknown) => void;
@@ -77,6 +74,8 @@ export interface Application {
   readonly inputRecoveryState: () => InputMaintenanceState | 'disabled';
   readonly runtimeState: () => RuntimePollerState | 'disabled';
   readonly historySummaryState: () => RunHistoryIndexerState | 'disabled';
+  /** The `getInstallationStatus` snapshot, read in process (telemetry export, decision 045). */
+  readonly installationStatus: ReturnType<typeof installationStatusSource>;
   readonly close: () => Promise<void>;
 }
 const digest = (value: string): string => createHash('sha256').update(value, 'utf8').digest('hex');
@@ -161,7 +160,7 @@ class ApplicationOwner {
         authorize: publicAuthorize,
       });
       registerInstallationStatusRoutes(this.server, {
-        reader: { ...store.installationStatus, storageLatency: () => store.storageLatency(), storageStall: fileStall },
+        reader: statusReader(store),
         agent: () => this.agentRuntime?.agentStatus?.() ?? null,
         authorize: publicAuthorize,
         nowMs: () => Date.now(),
@@ -202,6 +201,7 @@ class ApplicationOwner {
       inputRecoveryState: () => this.inputRuntime?.recoveryState() ?? 'disabled',
       runtimeState: () => this.agentRuntime?.state() ?? 'disabled',
       historySummaryState: () => this.metricHttp?.historySummaryState() ?? 'disabled',
+      installationStatus: installationStatusSource(store, () => this.agentRuntime?.agentStatus?.() ?? null),
       updateRuntime: (observation: RuntimeObservation | null) => store.updateRuntime(observation),
       close: () => this.close(),
     });
