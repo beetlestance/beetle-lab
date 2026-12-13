@@ -196,9 +196,10 @@ jobs:
     if: ${{ needs.scope.outputs.full == 'true' }}
     # ci/tests keeps scratch in memory, so it never sees a slow disk. This lane runs the
     # storage-heavy test files on the runner's own disk with about 50 ms injected into every
-    # fsync and fdatasync (tools/slow-storage, decision 042).
+    # fsync and fdatasync (tools/slow-storage, decision 042), then starts fresh and upgraded stores
+    # at 200 ms and 1 s per fsync (tools/slow-storage/startup.sh, decision 041; about 3 minutes).
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       NODE_OPTIONS: --max-old-space-size=1024
     steps:
@@ -214,6 +215,22 @@ jobs:
         env:
           TMPDIR: ${{ runner.temp }}
         run: tools/slow-storage/run.sh
+      # Decision 041 under the #50 latencies: fresh and upgrade starts of the metadata database and
+      # the Journal at 200 ms and 1 s per fsync must succeed; their durations are recorded.
+      - name: Start fresh and upgraded stores at 200 ms and 1 s per fsync on the runner disk
+        if: ${{ !cancelled() }}
+        env:
+          TMPDIR: ${{ runner.temp }}
+          SLOWFS_STARTUP_RECORD: ${{ runner.temp }}/slow-startup.json
+        run: tools/slow-storage/startup.sh
+      - name: Retain the startup durations
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: slow-startup-${{ github.sha }}
+          path: ${{ runner.temp }}/slow-startup.json
+          if-no-files-found: warn
+          retention-days: 14
 
   checks:
     name: ci/checks
