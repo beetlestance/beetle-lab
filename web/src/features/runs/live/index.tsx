@@ -184,7 +184,11 @@ function RunHeader(props: {
       suiteName={suiteName}
       revisionOrdinal={props.revision?.ordinal ?? null}
       {...headerText(props, suiteName)}
-      stream={stream.streaming && stream.latest ? { paused: stream.paused, toggle: stream.togglePause } : null}
+      stream={
+        stream.streaming && !stream.finished && stream.latest
+          ? { paused: stream.paused, toggle: stream.togglePause }
+          : null
+      }
       cancel={props.cancel}
       readOnly={session.readOnly}
       snapshot={provisionalSnapshot(run.id, stream.latest, stream.history)}
@@ -235,10 +239,17 @@ function reconnectHeader(stream: LiveStream, at: Positions) {
 
 /** After the planned length, a quiet feed means k6 finished sending; say what happens next. */
 function collectingHeader(stream: LiveStream, plan: RunPlan) {
-  if (stream.phase !== 'running' || !stream.collecting || plan.totalMs === null) return null;
+  if (stream.phase !== 'running' || !stream.collecting) return null;
   const cooldown = plan.cooldownMs
     ? `The target is sampled for another ${Math.round(plan.cooldownMs / 1000)} s, then the results are sealed.`
     : 'The results are sealed once the agent finishes collecting.';
+  if (stream.finished)
+    return {
+      headline: 'Run finished: collecting results',
+      sentence: `k6 has exited. The figures below are its last live window. ${cooldown}`,
+      status: { label: 'Collecting', tone: 'running' as const },
+    };
+  if (plan.totalMs === null) return null;
   return {
     headline: 'Load plan finished',
     sentence: `The planned ${clock(plan.totalMs)} has elapsed, so k6 has stopped sending live figures. ${cooldown}`,

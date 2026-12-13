@@ -219,3 +219,12 @@ it('retains malformed-header originals until late response-body cancellation set
   );
   expect((await f.reads.read(f.input)).frame).toEqual(f.value());
 });
+it('reads a final frame with the fingerprint of the window it repeats (decision 048)', async () => {
+  const f = fixture();
+  const live = await f.reads.read(f.input);
+  f.set({ ...f.value(), final: true });
+  const final = await f.reads.read(f.input);
+  expect(final.frame.final).toBe(true);
+  expect(final.fingerprint).toBe(live.fingerprint);
+  expect(final.expiresAtMono).toBe(6000);
+});

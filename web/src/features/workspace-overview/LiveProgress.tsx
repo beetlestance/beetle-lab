@@ -67,6 +67,7 @@ function LatestProgress({
   const origin = typeof run.startedAt === 'string' ? Date.parse(run.startedAt) : null;
   const elapsedMs = origin === null ? null : Math.max(0, now - origin);
   const missing = source.status === 'unavailable' || source.status === 'stale';
+  const finished = source.status === 'ready' && source.value.frame.final === true;
   return (
     <>
       <Progress
@@ -78,6 +79,11 @@ function LatestProgress({
         p95Limit={null}
         failedLimit={null}
       />
+      {finished && (
+        <p className="overview-live-unavailable" role="status">
+          Run finished: collecting results. Figures are from the last live window.
+        </p>
+      )}
       {missing && (
         <EngineStopNotice
           run={run}

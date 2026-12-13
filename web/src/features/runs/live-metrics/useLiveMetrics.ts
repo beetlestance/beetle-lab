@@ -50,6 +50,15 @@ function checkReply(signal: AbortSignal, started: number): void {
     throw new Error('Live metric read expired');
 }
 
+/** The settled original frees the owner and wakes the one waiting resume, if any. */
+function release(owner: Owner, work: Promise<LiveFrame>): void {
+  if (owner.pending !== work) return;
+  delete owner.pending;
+  const wake = owner.resume;
+  delete owner.resume;
+  wake?.();
+}
+
 function startPolling(owner: Owner, lease: object, setState: (value: LiveState) => void) {
   let active = true;
   const controller = new AbortController();
@@ -57,6 +66,7 @@ function startPolling(owner: Owner, lease: object, setState: (value: LiveState) 
   let expiry: ReturnType<typeof setTimeout> | undefined;
   let waiting: ReturnType<typeof setTimeout> | undefined;
   let shown: LiveFrame | undefined;
+  let ended = false;
   const current = () => active && !controller.signal.aborted;
   const update = (next: LiveState) => {
     if (current()) setState(next);
@@ -98,21 +108,19 @@ function startPolling(owner: Owner, lease: object, setState: (value: LiveState) 
       clearTimeout(expiry);
       shown = value;
       update({ owner: lease, status: 'ready', value });
-      expiry = setTimeout(
-        () => update({ owner: lease, status: 'stale' }),
-        Math.max(0, value.expiresAtMono - performance.now()),
-      );
+      // A final frame never expires and nothing newer can follow it: stop reading.
+      ended = value.frame.final === true;
+      if (!ended)
+        expiry = setTimeout(
+          () => update({ owner: lease, status: 'stale' }),
+          Math.max(0, value.expiresAtMono - performance.now()),
+        );
     } catch (error) {
       if (current()) fail(error instanceof LiveMetricStale ? 'stale' : 'unavailable');
     } finally {
       clearTimeout(deadline);
-      if (owner.pending === work) {
-        delete owner.pending;
-        const wake = owner.resume;
-        delete owner.resume;
-        wake?.();
-      }
-      if (current())
+      release(owner, work);
+      if (current() && !ended)
         scheduled = setTimeout(() => {
           void poll();
         }, 2000);

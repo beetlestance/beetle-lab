@@ -16,7 +16,9 @@ Poll only after the prior original settles, then wait 2 s. Waiting visibility re
 have a five-second display watchdog and one replaceable wake callback, not a queue.
 A failed, refused or timed-out read never replaces a frame that is still current;
 only its expiry turns it stale, so one 429 or slow hop does not flash Reconnecting.
-Scalar position checks ordering and altered repeats; unchanged frames cannot renew
+A `final` frame (decision 048) never expires and ends polling; its fingerprint omits
+`final`, so a final repeat of the shown window is an unaltered repeat and nothing may
+follow it. Scalar position checks ordering and altered repeats; unchanged frames cannot renew
 monotonic expiry if wall time freezes. Figures come from the latest 20-series
 window; the live view (runs/live) also keeps a bounded client-side history of
 at most 900 received frames for its charts. Missing values, exclusions,

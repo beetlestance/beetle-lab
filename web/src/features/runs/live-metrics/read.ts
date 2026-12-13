@@ -115,7 +115,9 @@ export class LiveMetricReads {
       if (text !== subset) throw new Error('Subset changed');
       return digest;
     });
-    const fingerprint = await this.ports.digest(new TextEncoder().encode(encodeCanonicalJson(frame, 65536)));
+    // The agent's final mark (decision 048) is not part of the measurement: a final repeat of
+    // the last window keeps its fingerprint, so position checks still see an unaltered repeat.
+    const fingerprint = await this.ports.digest(new TextEncoder().encode(encodeCanonicalJson(measured(frame), 65536)));
     this.check(signal, start);
     const now = this.sample();
     if (!liveMetricScopeMatches(frame.scope, { ...params, generation: 1 })) throw new Error('Live metrics mismatched');
@@ -134,6 +136,11 @@ export class LiveMetricReads {
     if (signal.aborted || now.wall < start.wall || now.mono < start.mono || now.mono - start.mono >= 5000)
       throw new Error('Live metric read retired or expired');
   }
+}
+function measured(frame: LiveMetricSnapshot): Omit<LiveMetricSnapshot, 'final'> {
+  const copy = { ...frame };
+  delete copy.final;
+  return copy;
 }
 function path(params: RunAttemptParams): string {
   return `/api/v2/organizations/${params.organizationId}/workspaces/${params.workspaceId}/runs/${params.runId}/attempts/${params.attemptId}/metrics/live`;

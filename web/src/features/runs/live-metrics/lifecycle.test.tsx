@@ -103,3 +103,19 @@ it('bounds visible waiting behind an old original and keeps only the latest resu
   await act(async () => {gate.resolve(value(current));}); await flush();
   expect(read).toHaveBeenCalledTimes(2); expect(screen.getByRole('cell', {name: '99 count'})).toBeInTheDocument();
 });
+it('keeps a final frame as the run collects: no expiry, no unavailable error and no further reads', async () => {
+  const current = activeRun(); const live = value(current, 42, 3);
+  const final = {...value(current, 42, 3), frame: {...live.frame, final: true as const}, fingerprint: live.fingerprint};
+  const read = vi.fn<LiveMetricReads['read']>().mockResolvedValueOnce(live).mockResolvedValueOnce(final)
+    .mockRejectedValue(new Error('Live metric read unavailable'));
+  render(surface(session(), current, {read})); await flush();
+  expect(screen.queryByText(/Run finished/)).not.toBeInTheDocument();
+  await act(async () => {await vi.advanceTimersByTimeAsync(2000);}); await flush();
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(screen.getByText(/Run finished: collecting results/)).toBeInTheDocument();
+  expect(screen.getByRole('cell', {name: '42 count'})).toBeInTheDocument();
+  await act(async () => {await vi.advanceTimersByTimeAsync(30_000);}); await flush();
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole('cell', {name: '42 count'})).toBeInTheDocument();
+  expect(screen.queryByText(/Live metrics (expired|unavailable)/)).not.toBeInTheDocument();
+});

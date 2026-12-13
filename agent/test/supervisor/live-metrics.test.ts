@@ -63,3 +63,45 @@ it('keeps control cancellation independent and fences a late advisory reply', as
   gate.resolve({ok: true, status: 200, image: image(e.value)});
   expect(await read).toEqual({ok: false, reason: 'closed'}); await e.manager.closeTelemetry();
 });
+it('serves the last verified frame as final after the engine exits and before retirement', async () => {
+  const e = await setup(); const actor = e.manager.actor(e.input); await actor.launch(); await actor.tick();
+  expect(await actor.readLiveMetrics(e.operation())).toMatchObject({ok: true, frame: e.value});
+  expect(e.value).not.toHaveProperty('final');
+  e.backend.observation = e.backend.known('exited').value; await actor.tick();
+  const reads = e.readMailbox.mock.calls.length;
+  const before = e.time.monotonic();
+  const reply = await e.manager.readLiveMetrics(e.input.key, e.operation());
+  expect(reply).toEqual({ok: true, frame: {...e.value, final: true}, freshUntilMonotonicMs: before + 10_000});
+  // The engine is gone: the final frame comes from memory, never another mailbox read.
+  expect(e.readMailbox.mock.calls.length).toBe(reads);
+  expect(await actor.readLiveMetrics(e.operation())).toMatchObject({ok: true, frame: {final: true}});
+  await e.manager.closeTelemetry();
+  expect(await actor.readLiveMetrics(e.operation())).toEqual({ok: false, reason: 'closed'});
+});
+it('stays unavailable after exit when no frame was verified while the engine ran', async () => {
+  const e = await setup(); const actor = e.manager.actor(e.input); await actor.launch(); await actor.tick();
+  e.backend.observation = e.backend.known('exited').value; await actor.tick();
+  expect(await actor.readLiveMetrics(e.operation())).toEqual({ok: false, reason: 'unavailable'});
+  expect(e.readMailbox).not.toHaveBeenCalled(); await e.manager.closeTelemetry();
+});
+it('answers a read that straddles the exit with the final frame, and a cancelled engine with no frame', async () => {
+  const e = await setup(); const actor = e.manager.actor(e.input); await actor.launch(); await actor.tick();
+  expect(await actor.readLiveMetrics(e.operation())).toMatchObject({ok: true});
+  const gate = deferred<MailboxArchiveReply>(); e.readMailbox.mockImplementation(() => gate.promise);
+  const read = actor.readLiveMetrics(e.operation()); await expect.poll(() => e.readMailbox.mock.calls.length).toBe(2);
+  // Exit aborts the mailbox original; the reply is the frame verified before it.
+  e.backend.observation = e.backend.known('exited').value; await actor.tick();
+  gate.resolve({ok: true, status: 200, image: image(e.value)});
+  expect(await read).toMatchObject({ok: true, frame: {...e.value, final: true}});
+  await actor.cancel();
+  expect(await actor.readLiveMetrics(e.operation())).toEqual({ok: false, reason: 'unavailable'});
+  await e.manager.closeTelemetry();
+});
+it('refuses a mailbox frame that declares itself final: only the agent marks the end', async () => {
+  const e = await setup(); const actor = e.manager.actor(e.input); await actor.launch(); await actor.tick();
+  e.readMailbox.mockResolvedValue({ok: true, status: 200, image: image({...e.value, final: true})});
+  expect(await actor.readLiveMetrics(e.operation())).toEqual({ok: false, reason: 'unavailable'});
+  e.backend.observation = e.backend.known('exited').value; await actor.tick();
+  expect(await actor.readLiveMetrics(e.operation())).toEqual({ok: false, reason: 'unavailable'});
+  await e.manager.closeTelemetry();
+});

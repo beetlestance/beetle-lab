@@ -28,13 +28,18 @@ type Checkpoint = (input: {
   calls: readonly Call[];
   readFailures: number;
   lastState?: string | null;
-  readers?: readonly { frames: number; unavailable: number }[];
+  readers?: readonly { frames: number; unavailable: number; finals: number }[];
 }) => void;
-interface Reader {
-  readonly api: ApiClient;
+/** One reader's live tally: frames counts new windows; finals counts final-frame reads. */
+export interface LiveTally {
   last?: LiveMetricSnapshot;
   frames: number;
   unavailable: number;
+  finals: number;
+}
+const emptyTally = (): LiveTally => ({ frames: 0, unavailable: 0, finals: 0 });
+interface Reader extends LiveTally {
+  readonly api: ApiClient;
 }
 function callOutcome(reply: ApiClientResult<unknown> | undefined) {
   if (!reply) return { outcome: 'thrown', status: 0, protocolCode: null };
@@ -100,6 +105,14 @@ async function frame(reader: Reader, run: Run, timings: Call[]) {
       },
     }),
   );
+  tallyLiveReply(reader, reply);
+}
+/**
+ * A 200 is a successful read, including the agent's final frame while the run collects its
+ * output (decision 048); only a 429 or 503 is unavailable. After a final frame every later
+ * reply must repeat that same final window.
+ */
+export function tallyLiveReply(reader: LiveTally, reply: ApiClientResult<LiveMetricSnapshot>): void {
   if (!reply.ok) {
     assert(reply.error.status === 503 || reply.error.status === 429);
     reader.unavailable++;
@@ -114,8 +127,11 @@ async function frame(reader: Reader, run: Run, timings: Call[]) {
     assert(
       current.publishedSequence >= previous.publishedSequence && current.sourceSequence >= previous.sourceSequence,
     );
+    if (previous.final)
+      assert(current.final && current.publishedSequence === previous.publishedSequence, 'Live frame after final');
   }
   if (!previous || current.publishedSequence > previous.publishedSequence) reader.frames++;
+  if (current.final) reader.finals++;
   reader.last = current;
 }
 function window(peers: readonly Peer[], transport: DockerTransport) {
@@ -183,7 +199,7 @@ export async function loaded(peers: readonly Peer[], transport: DockerTransport,
   const { subscribers, queued, checkpoint } = options;
   const api = singleAttempt(options.api);
   assert.equal(subscribers.length, 3);
-  const readers: Reader[] = subscribers.map((api) => ({ api: singleAttempt(api), frames: 0, unavailable: 0 }));
+  const readers: Reader[] = subscribers.map((api) => ({ api: singleAttempt(api), ...emptyTally() }));
   const measurements = window(peers, transport);
   const timings: Call[] = [];
   const start = performance.now();
@@ -241,7 +257,7 @@ export async function loaded(peers: readonly Peer[], transport: DockerTransport,
       calls: timings,
       readFailures,
       lastState,
-      readers: readers.map((reader) => ({ frames: reader.frames, unavailable: reader.unavailable })),
+      readers: readers.map(({ frames, unavailable, finals }) => ({ frames, unavailable, finals })),
     });
   }
   if (readerFailure !== undefined) throw readerFailure;
@@ -253,6 +269,6 @@ export async function loaded(peers: readonly Peer[], transport: DockerTransport,
     readFailures,
     elapsedMs: performance.now() - start,
     run: terminal,
-    readers: readers.map((reader) => ({ frames: reader.frames, unavailable: reader.unavailable })),
+    readers: readers.map(({ frames, unavailable, finals }) => ({ frames, unavailable, finals })),
   };
 }

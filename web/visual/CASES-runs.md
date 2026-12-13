@@ -19,6 +19,7 @@ See [sections 1–4](CASES.md) for status and viewport keys.
 - [x] live-run-paused — Live run / Paused — D
 - [x] live-run-reconnecting — Live run / Reconnecting — D
 - [x] live-run-cancelling — Live run / Cancelling — D
+- [x] live-run-final-frame — Live run / Run finished, collecting results — final live frame (decision 048) — D
 - [x] live-run-finalizing — Live run / Finalizing — D
 - [x] live-run-compare-tooltip — Live run / Compare tooltip — hover — D
 - [x] live-run-download-open — Live run / Download open — D

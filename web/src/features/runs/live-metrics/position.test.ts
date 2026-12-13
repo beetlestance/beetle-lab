@@ -26,3 +26,16 @@ it('rejects wall regression between polls', () => {
   const position = new LivePosition(); position.accept(latest(), 0);
   expect(() => position.accept({...latest(), receivedWall: 999, receivedMono: 1000}, 1000)).toThrow();
 });
+it('accepts a final repeat of the last window without expiry and nothing after it', () => {
+  const position = new LivePosition(); const value = latest(); position.accept(value, 0);
+  const final = {...value, frame: {...value.frame, final: true as const}, receivedMono: 2000, expiresAtMono: 12000};
+  expect(position.accept(final, 2000).expiresAtMono).toBe(Infinity);
+  const next = latest(frame({publishedSequence: 2, sourceSequence: 2, startTimeMs: 1000, endTimeMs: 2000,
+    capturedAtMs: 2000, publishedAtMs: 2000}), 3000, 2000);
+  expect(() => position.accept(next, 3000)).toThrow('continuity');
+});
+it('still refuses a final frame that alters the window it repeats', () => {
+  const position = new LivePosition(); const value = latest(); position.accept(value, 0);
+  const altered = {...value, frame: {...value.frame, final: true as const}, fingerprint: 'b'.repeat(64), receivedMono: 1000};
+  expect(() => position.accept(altered, 1000)).toThrow('Repeated live frame changed');
+});

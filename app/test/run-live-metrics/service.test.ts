@@ -173,3 +173,18 @@ it('preserves the original expiry and marks final binding-verification time', as
   });
   await e.service.close();
 });
+it('passes the final frame of an exited engine through as a value while the run still settles (decision 048)', async () => {
+  const e = setup();
+  const final = { ...e.value, final: true as const };
+  e.remote.mockResolvedValueOnce({ ok: true, value: final, freshUntilMonotonicMs: 10_000 });
+  expect(await e.service.reader.getRunLiveMetrics(e.query, e.context())).toMatchObject({
+    frame: final,
+    freshUntilMonotonicMs: 10_000,
+  });
+  expect(e.read).toHaveBeenCalledTimes(2);
+  // Without a verified frame the agent still refuses, and the backend still answers unavailable.
+  e.remote.mockResolvedValueOnce({ ok: false, error: { kind: 'protocol', status: 503 } });
+  await expect(e.service.reader.getRunLiveMetrics(e.query, e.context())).rejects.toMatchObject({
+    code: 'unavailable',
+  });
+});

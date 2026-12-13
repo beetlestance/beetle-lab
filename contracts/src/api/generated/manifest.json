@@ -22,7 +22,7 @@
     "api/v2/installation-status.schema.json": "bc6a5a16b7a23f06cb69b5b52ed92022fb9f5e1eb1612ac819ec63c2e61b2662",
     "api/v2/live-history-prefix.schema.json": "1259a6c0577d108662da27fb6371f689c412f8ee4fdd2b20a04c64ede4b6afeb",
     "api/v2/live-history.schema.json": "203c0ea5e418e7e625fa6e6f3e426c2d808b91f26c27ffaeb1881de0b9cf6114",
-    "api/v2/live-metrics.schema.json": "d5159ea1ed958cd0c02c223dffd682162bc27b654ce87bde1f9c133aebdb3296",
+    "api/v2/live-metrics.schema.json": "23b7630d07f3c8594d22bff683ade727db6038ccec23f521e2b0118f7a2fd658",
     "api/v2/namespace-requests.schema.json": "6a913fb93f867d4c311d60a2613b11d712b1a70a20442ae6a9262fffcd9ece42",
     "api/v2/namespace.schema.json": "f0fd1c684f3a385c2751635847a3f21c26b366b24aebf8765a74f60c29f130fe",
     "api/v2/organization-workspace-summary.schema.json": "675a9431aefb6dc05fbf57d80ed2260282ca7da81294535d505d979353d6f34a",
