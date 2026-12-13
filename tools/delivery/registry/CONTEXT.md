@@ -30,3 +30,7 @@ three required gates and immutable ZIP IDs/digests; normal source gates stay int
 
 Failed pulled execution retains only a reprojected `native-failure.json` and fixed
 phase/producer code; raw errors/logs remain private. A diagnostic is not qualification.
+
+`attestation.ts` (pure) and `attest.ts` sign and check provenance/SBOMs for the eighteen
+read-back digests: the predicate names the CI build and revision, not the Release run.
+`complete` and `promote` refuse attestations naming another build ([release](../../../docs/engineering/release.md#image-provenance-and-sboms)).
