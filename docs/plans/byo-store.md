@@ -56,9 +56,9 @@ numbers and root `package.json` dependencies are reserved through the coordinato
   `OutputDeletionStore` does a DELETE, then requires HEAD 404 as proof of absence. It also covers the
   identity domain `beetle.output.published.s3.v1` and the installation marker object.
 - Tests: an in-process fake S3 for faults (5xx, timeouts, a short body, a checksum mismatch, a
-  missing object) in `app/test/object-store/`, and `minio.integration.test.ts`. The integration test
+  missing object) in `app/test/object-store/`, and `s3-server.integration.test.ts`. The integration test
   must fail, not skip, when `CI_STORES=1` is set and `BEETLE_TEST_S3_ENDPOINT` is not. The unit lane
-  needs a MinIO service container in `ci.yml` (coordinator).
+  needs an S3 test server in `ci.yml` (coordinator): a pinned versitygw binary, no container.
 - Built, with its own [contract page](../system/contracts/object-store.md) (S1 owns `external-stores.md`).
 
 ### S3. Wire S3 and its failure modes (L, about 1,500 lines)

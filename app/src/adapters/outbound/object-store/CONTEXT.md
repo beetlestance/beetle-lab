@@ -33,4 +33,5 @@ identity, SSO, assume-role and `credential_process` profiles are refused, never 
 Versioned buckets keep noncurrent versions after DELETE; failed multipart uploads are aborted best
 effort, so operators should add an `AbortIncompleteMultipartUpload` lifecycle rule.
 Contract: `docs/system/contracts/object-store.md`. Fault seam: `S3Seam` (I/O, environment, part size).
-Focused checks: `npx vitest run app/test/object-store`; MinIO: `minio.integration.test.ts`.
+Focused checks: `npx vitest run app/test/object-store`; a real server (versitygw in CI):
+`s3-server.integration.test.ts`.

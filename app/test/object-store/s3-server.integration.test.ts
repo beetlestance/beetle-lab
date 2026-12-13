@@ -10,7 +10,9 @@ import { INSTALLATION, advance, bytes, context, deletion, finish, publishing, pu
 import type { S3Fixture } from './fixture.js';
 
 /**
- * Against a real S3-compatible store (MinIO in CI). Set BEETLE_TEST_S3_ENDPOINT (path style),
+ * Against a real S3-compatible server: Versity Gateway (versitygw, posix backend) in CI; SeaweedFS
+ * and MinIO also pass. moto 5.2.7 does not: it neither validates `x-amz-checksum-sha256` nor
+ * reports the multipart `-N` suffix. Set BEETLE_TEST_S3_ENDPOINT (path style),
  * optionally BEETLE_TEST_S3_BUCKET, and AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY. With
  * CI_STORES=1 a missing endpoint fails the run instead of skipping it.
  */
@@ -21,10 +23,10 @@ const attempt = (): Attempt => ({ signal: AbortSignal.timeout(10_000), check: ()
 
 if (process.env.CI_STORES === '1' && !endpoint) {
   it('requires BEETLE_TEST_S3_ENDPOINT when CI_STORES=1', () => {
-    throw new Error('CI_STORES=1 but BEETLE_TEST_S3_ENDPOINT is not set: the MinIO service is missing');
+    throw new Error('CI_STORES=1 but BEETLE_TEST_S3_ENDPOINT is not set: no S3 test server was started');
   });
 }
-describe.skipIf(!endpoint)('S3 adapter against MinIO', () => {
+describe.skipIf(!endpoint)('S3 adapter against an S3-compatible server', () => {
   let files: S3Fixture | undefined; let raw: S3Client; const io = nativeIo();
   beforeAll(async () => {
     raw = new S3Client(s3Target({ bucket, endpoint: endpoint!, forcePathStyle: true, installationId: INSTALLATION }), credentialChain(credentials, io, Date.now), io);

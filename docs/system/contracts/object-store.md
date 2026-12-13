@@ -70,6 +70,6 @@ keys only), ECS/EKS container credentials or IMDSv2; web identity, SSO, assume-r
 
 | Code                                                 | Reviewed       |
 | ---------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/object-store/`            | `b36fe6004d8a` |
+| `app/src/adapters/outbound/object-store/`            | `d3126b2c6427` |
 | `app/src/adapters/outbound/files/outputs/staging.ts` | `234e0a2232b8` |
 | `app/src/adapters/outbound/files/outputs/remote.ts`  | `439e074d6033` |
