@@ -7,6 +7,7 @@ import { openOutputRuntime } from '../../src/bootstrap/output-runtime/index.js';
 import { createRunnerGateway } from '../../src/adapters/outbound/runner/index.js';
 import { prepareCancelRunCommand } from '../../src/application/runs/index.js';
 import { EVENT_ROW_ALLOWANCE } from '../../src/ports/events.js';
+import { StorageError } from '../../src/adapters/outbound/sqlite/protocol.js';
 import type { OutputFinalizations } from '../../src/ports/output-finalization.js';
 import { storageFixture, digest, requestId } from '../storage/fixture.js';
 import { ack, request } from '../storage/events/fixtures.js';
@@ -69,7 +70,9 @@ it.each([false, true])('automatically publishes and durably settles with real me
         request: { scope: key.scope, requestId: requestId() } }, digest));
     }
     const batch = request(f.binding, 0, 2);
-    await metadata.events.ingest(batch);
+    // Publication may still hold the metadata worker's large lane; like the delivery caller,
+    // treat `queue_full` as busy and retry for up to 10 s. Any other error fails at once.
+    await ingestWhenFree(() => metadata.events.ingest(batch));
     await metadata.dispatch.observe({ key: f.binding.key, journalAuthority: f.binding.journalAuthority, snapshot: released.value });
     await vi.waitFor(() => expect(observed.pending.events).toBe(true), { timeout: 5000, interval: 25 });
     expect((await metadata.runs.getRun(key)).outcome).toBe('pending');
@@ -102,3 +105,16 @@ it.each([false, true])('automatically publishes and durably settles with real me
     await rm(root, { recursive: true, force: true });
   }
 });
+
+async function ingestWhenFree(ingest: () => Promise<unknown>): Promise<void> {
+  const deadline = Date.now() + 10_000;
+  for (;;) {
+    try {
+      await ingest();
+      return;
+    } catch (error) {
+      if (!(error instanceof StorageError && error.code === 'queue_full') || Date.now() > deadline) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+}
