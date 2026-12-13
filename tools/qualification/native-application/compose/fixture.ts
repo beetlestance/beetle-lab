@@ -47,7 +47,12 @@ export function nativeArchitecture(daemon: string, harness: string, expected?: s
   if (expected !== undefined) assert.equal(architecture, expected);
   return architecture;
 }
-export async function fixture(argv: string[], maximumTargetRequests = 4) {
+/**
+ * `recursiveData` binds the home into the data volume with `rbind`, so a filesystem mounted
+ * beneath it on the host (disk/agent-stall.ts puts agent staging on its own device) is what the
+ * services' subpath mounts see. The default plain `bind` is unchanged for every other profile.
+ */
+export async function fixture(argv: string[], maximumTargetRequests = 4, options: { recursiveData?: boolean } = {}) {
   assert(Number.isSafeInteger(maximumTargetRequests) && maximumTargetRequests >= 4 && maximumTargetRequests <= 2048);
   const { docker, info, context, architecture, revision, imageIds, images } = loadFixtureImages(argv);
   const { frontend, backend, agent, installer, engine, offline } = images;
@@ -78,7 +83,7 @@ export async function fixture(argv: string[], maximumTargetRequests = 4) {
     { mode: 0o600 },
   );
   const override = join(root, 'target.json');
-  await writeSyntheticTarget(override, maximumTargetRequests, agent);
+  await writeSyntheticTarget(override, maximumTargetRequests, agent, options.recursiveData === true);
   const args = [
     'compose',
     '--project-name',
@@ -191,6 +196,9 @@ function createHome(docker: Docker, root: string, image: string): void {
 export const hostDataVolume = {
   data: { driver: 'local', driver_opts: { type: 'none', o: 'bind', device: '${BEETLE_HOME}' } },
 } as const;
+const recursiveDataVolume = {
+  data: { ...hostDataVolume.data, driver_opts: { ...hostDataVolume.data.driver_opts, o: 'rbind' } },
+};
 /** Removes the project's data volume after `down`; its host folder keeps the files. */
 export function removeDataVolume(docker: Docker, project: string): void {
   const name = `${project}-data`;
@@ -201,6 +209,7 @@ async function writeSyntheticTarget(
   override: string,
   maximumTargetRequests: number,
   agent: string | undefined,
+  recursiveData: boolean,
 ): Promise<void> {
   const program =
     "const counts={ready:0,work:0,unexpected:0};require('node:http').createServer((q,r)=>{if(q.url==='/counts'){r.end(JSON.stringify(counts));return;}const key=q.url==='/ready'?'ready':q.url==='/work'?'work':'unexpected';if(++counts[key]>" +
@@ -223,7 +232,7 @@ async function writeSyntheticTarget(
           networks: { targets: { aliases: ['target'] } },
         },
       },
-      volumes: hostDataVolume,
+      volumes: recursiveData ? recursiveDataVolume : hostDataVolume,
     }),
     { mode: 0o600 },
   );

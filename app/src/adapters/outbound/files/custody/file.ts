@@ -29,7 +29,7 @@ export class PhysicalFile {
     }
     privateStat(named, false);
     const handle = await tree.owner.open(location.path, writable ? writeFlags : readFlags);
-    const stat = await handle.stat({ bigint: true });
+    const stat = await tree.owner.port.fstat(handle);
     if (!same(named, stat)) fail('integrity');
     const file = new PhysicalFile(tree, location.path, handle, stat);
     await file.verify();
@@ -43,7 +43,7 @@ export class PhysicalFile {
   static async create(tree: Directories, location: Location): Promise<PhysicalFile> {
     await tree.reserve(0);
     const handle = await tree.owner.open(location.path, createFlags, 0o600);
-    const stat = await handle.stat({ bigint: true });
+    const stat = await tree.owner.port.fstat(handle);
     privateStat(stat, false);
     if (stat.nlink !== 1n || stat.size !== 0n) fail('integrity');
     const file = new PhysicalFile(tree, location.path, handle, stat);
@@ -51,6 +51,10 @@ export class PhysicalFile {
     await file.sync();
     await tree.sync(location.parent);
     return file;
+  }
+  /** The open original's own status, through the job's timed native port. */
+  stat(): Promise<BigIntStats> {
+    return this.tree.owner.port.fstat(this.handle);
   }
   get size(): bigint {
     return this.identity.size;
@@ -67,13 +71,13 @@ export class PhysicalFile {
   async verify(): Promise<void> {
     await this.tree.check();
     const named = await this.tree.owner.port.lstat(this.path, { bigint: true });
-    const opened = await this.handle.stat({ bigint: true });
+    const opened = await this.stat();
     if (!same(this.identity, named) || !same(this.identity, opened)) fail('integrity');
     await this.tree.check();
   }
   private async refresh(linkChange: boolean): Promise<void> {
     await this.tree.check();
-    const stat = await this.handle.stat({ bigint: true });
+    const stat = await this.stat();
     privateStat(stat, false);
     const prior = this.identity;
     if (!sameFileOwner(prior, stat)) fail('integrity');

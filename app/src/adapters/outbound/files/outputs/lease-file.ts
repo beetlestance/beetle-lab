@@ -32,12 +32,12 @@ export class LeaseFile {
     await this.checkParent();
     if (create) {
       const file = await this.custody.open(this.path, createFlags, 0o600);
-      this.original = await file.stat({ bigint: true });
+      this.original = await nativePort.fstat(file);
       this.valid(this.original);
       await nativePort.sync(file);
       await this.checkParent();
       const parent = await this.custody.open(this.root.path, directoryFlags);
-      if (!sameDirectory(this.root.stat, await parent.stat({ bigint: true }))) fail('integrity');
+      if (!sameDirectory(this.root.stat, await nativePort.fstat(parent))) fail('integrity');
       await nativePort.sync(parent);
       if (!(await this.custody.close())) {
         this.cleanupFailed = true;

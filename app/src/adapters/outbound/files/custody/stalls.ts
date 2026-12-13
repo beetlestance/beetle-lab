@@ -85,6 +85,7 @@ export function watchedPort(
   return {
     open: (...args) => issue(() => port.open(...args)),
     lstat: (...args) => issue(() => port.lstat(...args)),
+    fstat: (...args) => issue(() => port.fstat(...args)),
     realpath: (...args) => issue(() => port.realpath(...args)),
     mkdir: (...args) => issue(() => port.mkdir(...args)),
     link: (...args) => issue(() => port.link(...args)),

@@ -31,7 +31,7 @@ async function health() {
   };
 }
 /** A native seam holding the first matching operation until released. */
-function holding(kind: 'link' | 'unlink') {
+function holding(kind: 'link' | 'unlink' | 'fstat') {
   const gate = deferred();
   const entered = deferred();
   const state = { enabled: false, held: 0 };
@@ -49,6 +49,12 @@ function holding(kind: 'link' | 'unlink') {
     unlink: async (path: string) => {
       if (kind === 'unlink') await hold();
       await nativePort.unlink(path);
+    },
+    // Only an open regular file's status: the call the monitor did not time before.
+    fstat: async (handle: Parameters<typeof nativePort.fstat>[0]) => {
+      const status = await nativePort.fstat(handle);
+      if (kind === 'fstat' && status.isFile()) await hold();
+      return status;
     },
   };
   return { port, gate, entered, state };
@@ -81,6 +87,26 @@ it('reports a stalled publication within its bound, then publishes exactly once 
   await expect(lstat(files.path(published))).rejects.toMatchObject({ code: 'ENOENT' });
   // Replaying the publication finds the one published file; nothing is duplicated or lost.
   expect((await finish(files.store.publish(publishing, context()))).identity).toBe(receipt.identity);
+}, 20_000);
+
+it('reports a held stat of an open file within its bound, then clears it when the stat returns', async () => {
+  const seam = holding('fstat');
+  files = await fixture(seam.port);
+  const probe = await health();
+  const value = await populated(files);
+  const publishing = { ...value, artifact: { ...value.artifact, phase: 'publishing' as const } };
+  seam.state.enabled = true;
+  const job = files.store.publish(publishing, { ...context(), deadline: performance.now() + 1500 });
+  await seam.entered.promise;
+  expect(await probe()).toMatchObject({ code: 200, body: { status: 'ok' } });
+  await vi.waitFor(async () => expect(await probe()).toMatchObject(stalled), { timeout: 5000, interval: 50 });
+  expect(await pending(job.settled)).toBe(true);
+  seam.gate.resolve();
+  const receipt = await finish(job);
+  expect(receipt.phase).toBe('published');
+  expect(await probe()).toMatchObject({ code: 200, body: { status: 'ok' } });
+  expect('stall' in (await probe()).body).toBe(false);
+  expect(await readFile(files.path(advance(publishing, receipt, 'published'), true), 'utf8')).toBe('abc');
 }, 20_000);
 
 it('keeps a slow but progressing job alive past its window: the deadline counts time without progress', async () => {

@@ -12,7 +12,8 @@ jobs:
     name: qualification/storage-stall (${{ matrix.arch }})
     if: ${{ github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+    # The backend case takes about 3 minutes, the agent case about 8 (a 210 s run inside it).
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -41,18 +42,32 @@ jobs:
         run: >-
           sudo --preserve-env=TMPDIR,BEETLE_QUALIFICATION_ARCHITECTURE -- "$(command -v node)" --import tsx
           tools/qualification/native-application/disk/stall.ts "$RUNNER_TEMP/source-stage/images/bundle.json" "$RUNNER_TEMP/stall"
-      - name: Keep only the closed outcome
+      # Decision 042 on the agent side: only the agent's staging is on its own device-mapper
+      # device (one shared data volume otherwise, decision 037), suspended while a run is active.
+      - name: Stall only the agent's device-mapper staging during an active run and recover
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: >-
+          sudo --preserve-env=TMPDIR,BEETLE_QUALIFICATION_ARCHITECTURE -- "$(command -v node)" --import tsx
+          tools/qualification/native-application/disk/agent-stall.ts "$RUNNER_TEMP/source-stage/images/bundle.json" "$RUNNER_TEMP/agent-stall"
+      - name: Keep only the closed outcomes
         if: ${{ always() }}
         run: |
-          if sudo test -f "$RUNNER_TEMP/stall/stall-public.json"; then
-            sudo cp "$RUNNER_TEMP/stall/stall-public.json" "$RUNNER_TEMP/stall-public.json"
-            sudo chown --no-dereference -- "$(id -u):$(id -g)" "$RUNNER_TEMP/stall-public.json"
-          fi
+          for record in stall/stall-public.json agent-stall/agent-stall-public.json; do
+            if sudo test -f "$RUNNER_TEMP/$record"; then
+              sudo cp "$RUNNER_TEMP/$record" "$RUNNER_TEMP/$(basename "$record")"
+              sudo chown --no-dereference -- "$(id -u):$(id -g)" "$RUNNER_TEMP/$(basename "$record")"
+            fi
+          done
       - name: Retain the closed outcome
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: storage-stall-${{ matrix.arch }}
-          path: ${{ runner.temp }}/stall-public.json
+          path: |
+            ${{ runner.temp }}/stall-public.json
+            ${{ runner.temp }}/agent-stall-public.json
           if-no-files-found: error
           retention-days: 7

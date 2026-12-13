@@ -16,7 +16,11 @@ is a read-only archive of the rewrite's history. Nothing is dispatched by hand:
    `short-control`, `conformance`, `long-stream`, `repeated-memory`, `telemetry`,
    `storage-stall` and `storage-delay`. Each runs on amd64 (`ubuntu-24.04`) and arm64
    (`ubuntu-24.04-arm`) in parallel, 14 jobs at once, and keeps one artifact per
-   architecture (for example `storage-stall-arm64`, `native-arm64-long-stream`).
+   architecture (for example `storage-stall-arm64`, `native-arm64-long-stream`). `storage-stall`
+   runs two cases in one job: the backend's metadata volume, then only the agent's staging during an
+   active run (about 3 and 8 minutes; [disk qualification](../../tools/qualification/native-application/disk/CONTEXT.md)).
+   The injected-latency starts (200 ms and 1 s per fsync) are not a profile: they run in `ci/slow-storage`,
+   which the release commit's CI run repeats ([verification](verification.md)).
 4. When every profile passes on both architectures, `delivery/qualified-candidates` runs. Its publish job
    waits for one approval in `beetle-release`; the rest of delivery follows from it. Afterwards the published-release
    profiles `kernel-controls`, `active-recovery` and `cold-recovery` check it, each on

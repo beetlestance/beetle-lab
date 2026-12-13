@@ -34,7 +34,7 @@ without that unrelated runtime-settings readiness prerequisite.
 Full-disk metadata reads may return503. Keep that state unknown; do not infer
 deletion/refund. Recovery requires freeing space and restarting the owned backend.
 
-Root-only `stall.ts` (suspends the backend-only volume) and `delay.ts` own a sparse image,
-loop and device-mapper device, recorded before effects and removed in `finally`. `delay.ts`
-puts the home, so the data volume backend and agent share, on a 15 ms `delay` target and
-runs unchanged `compose/smoke.ts` and `compose/upgrade.ts`; an fsync probe proves the delay.
+Root-only `stall.ts` (suspends the backend-only volume), `agent-stall.ts` and `delay.ts` own a sparse image, loop and dm device,
+recorded before effects and removed in `finally`. `delay.ts` puts the home, so the data volume backend and agent share, on a 15 ms
+`delay` target under unchanged `compose/smoke.ts` and `compose/upgrade.ts`; an fsync probe proves the delay. `agent-stall.ts` (agent-volume.ts) rbinds the home and mounts only `data/agent/staging` on a `linear` device, then suspends it during an active run:
+agent `/healthz` `storage_stalled`, a direct original 429 `budget_unavailable`/`transport`, a new run left queued, recovery on resume, no exit.

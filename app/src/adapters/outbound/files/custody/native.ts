@@ -8,6 +8,8 @@ import type { FileHandle } from 'node:fs/promises';
 export interface NativePort {
   open(path: string, flags: number, mode?: number): Promise<FileHandle>;
   lstat(path: string, options: { bigint: true }): Promise<BigIntStats>;
+  /** `fstat` of an already open original; timed like every other native operation (decision 042). */
+  fstat(handle: FileHandle): Promise<BigIntStats>;
   realpath(path: string): Promise<string>;
   mkdir(path: string, options: { mode: number }): Promise<string | undefined>;
   link(source: string, destination: string): Promise<void>;
@@ -22,6 +24,7 @@ export interface NativePort {
 export const nativePort: NativePort = {
   open,
   lstat,
+  fstat: (handle) => handle.stat({ bigint: true }),
   realpath,
   mkdir,
   link,
