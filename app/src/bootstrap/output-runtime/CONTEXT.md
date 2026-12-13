@@ -12,7 +12,9 @@ Focused checks: `npx vitest run app/test/output-runtime`.
 Exact source_absent after both originals enables retained proof custody/finalization.
 Pending execution refreshes one full bound snapshot through existing observe, then
 rereads Run/version and retries once. Required capabilities bind before native awaits.
-`move-fact.ts` reads setup's `move.json` projection once per start (decision 038).
+`move-fact.ts` reads setup's `move.json` and `artefact-move.json` once per start (decisions 038, 049):
+an artefact move still copying refuses (`store_move_required`, also checked by `configuration.ts`); the
+removal bound is the later switch; a switched move into S3 reaches the adapter as `moved`.
 `roots.ts` opens local files, or with the binding's `ExternalOutputStore` (decision 044) the S3
 adapter over the same staging roots and lease, reporting each remote job to the store's health.
 While that health says unreachable, `publishedBytes.read` refuses with `unavailable` before any

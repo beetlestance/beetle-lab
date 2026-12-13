@@ -4,7 +4,7 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 
 /** One stored object, as the fake keeps it. Tests may edit these to simulate tampering. */
-export interface FakeObject { body: Buffer; etag: string; checksum: string; meta: Record<string, string> }
+export interface FakeObject { body: Buffer; etag: string; checksum: string; meta: Record<string, string>; modified?: Date }
 export interface FakeRequest { method: string; key: string; query: URLSearchParams; headers: IncomingMessage['headers'] }
 /**
  * Faults, chosen per request by `FakeS3.fault`:
@@ -19,6 +19,7 @@ const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest();
 const md5 = (bytes: Buffer) => createHash('md5').update(bytes).digest('hex');
 type Reply = (status: number, headers?: Record<string, string>, payload?: Buffer | string) => void;
 const SIGNED = /^AWS4-HMAC-SHA256 Credential=\w+\/\d{8}\/[a-z0-9-]+\/s3\/aws4_request, SignedHeaders=[a-z0-9;-]+, Signature=[0-9a-f]{64}$/;
+function modified(object: FakeObject): Record<string, string> { return object.modified ? { 'last-modified': object.modified.toUTCString() } : {}; }
 function errorXml(code: string): string { return `<?xml version="1.0" encoding="UTF-8"?><Error><Code>${code}</Code><Message>fake</Message></Error>`; }
 
 /** An in-process, path-style S3 subset: object PUT/GET/HEAD/DELETE, conditional writes and reads, SHA-256 checksums and multipart. */
@@ -103,8 +104,10 @@ export class FakeS3 {
     const checksum = sha(body).toString('base64');
     if (request.headers['x-amz-checksum-sha256'] !== undefined && request.headers['x-amz-checksum-sha256'] !== checksum) return reply(400, {}, errorXml('BadDigest'));
     if (request.headers['if-none-match'] === '*' && this.objects.has(request.key)) return reply(412, {}, errorXml('PreconditionFailed'));
+    const ifMatch = request.headers['if-match'];
+    if (ifMatch !== undefined && this.objects.get(request.key)?.etag !== ifMatch) return reply(412, {}, errorXml('PreconditionFailed'));
     const etag = `"${md5(body)}"`;
-    this.objects.set(request.key, { body, etag, checksum, meta: this.meta(request) });
+    this.objects.set(request.key, { body, etag, checksum, meta: this.meta(request), modified: new Date() });
     reply(200, { etag });
   }
   private read(request: FakeRequest, reply: Reply, fault: Fault | undefined): void {
@@ -112,7 +115,7 @@ export class FakeS3 {
     if (!object) return reply(404, {}, errorXml('NoSuchKey'));
     const ifMatch = request.headers['if-match'];
     if (ifMatch !== undefined && ifMatch !== object.etag) return reply(412, {}, errorXml('PreconditionFailed'));
-    const headers: Record<string, string> = { etag: object.etag, ...object.meta };
+    const headers: Record<string, string> = { etag: object.etag, ...object.meta, ...modified(object) };
     if (request.headers['x-amz-checksum-mode'] === 'ENABLED') headers['x-amz-checksum-sha256'] = fault && 'corruptChecksum' in fault ? sha(Buffer.from('other')).toString('base64') : object.checksum;
     if (request.method === 'HEAD') return reply(200, { ...headers, 'content-length': String(object.body.byteLength) });
     this.ranged(request, object, headers, reply, fault && 'short' in fault ? fault.short : 0);
@@ -143,7 +146,7 @@ export class FakeS3 {
     const whole = Buffer.concat(parts.map((part) => part!.body));
     const checksum = `${sha(Buffer.concat(parts.map((part) => part!.digest))).toString('base64')}-${parts.length}`;
     const etag = `"${md5(Buffer.concat(parts.map((part) => Buffer.from(md5(part!.body.subarray(0)), 'hex'))))}-${parts.length}"`;
-    this.objects.set(upload.key, { body: whole, etag, checksum, meta: upload.meta }); this.uploads.delete(id);
+    this.objects.set(upload.key, { body: whole, etag, checksum, meta: upload.meta, modified: new Date() }); this.uploads.delete(id);
     reply(200, {}, `<CompleteMultipartUploadResult><ETag>${etag}</ETag></CompleteMultipartUploadResult>`);
   }
 }

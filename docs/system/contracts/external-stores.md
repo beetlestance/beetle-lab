@@ -6,8 +6,9 @@ binding, and what happens when the store does not answer
 comparison are `app/src/bootstrap/store-binding.ts`; the installer and the backend each run
 the comparison on their own environment. A fresh setup with `BEETLE_S3_*` publishes run and
 export artefacts to that S3-compatible store ([adapter](object-store.md)); without them
-everything stays local, unchanged. Metadata always stays local, and an existing installation
-cannot change stores yet (`setup store move` comes later, [plan](../../plans/byo-store.md)).
+everything stays local, unchanged. Metadata always stays local. An existing installation
+changes its artefact store only with `setup store move artefacts`
+([below](#store-move), [decision 049](../../decisions/049-artefact-store-move.md)).
 
 ## Environment
 
@@ -43,16 +44,16 @@ A `metadata` entry is reserved for PostgreSQL and is refused until a later selec
 ## Start check
 
 Setup (`installedRequest`, for ordinary setup, upgrade, origin change, data move and capacity
-change) and the backend (`loadBackendConfiguration`) compare the parsed environment with
+change; a store move compares itself, [below](#store-move)) and the backend (`loadBackendConfiguration`) compare the parsed environment with
 `stores` on every start. The backend's offline uses by the installer and recovery validate the
 recorded field only, because setup has already compared its own environment.
 
-| Environment   | `stores` recorded | Result                                                                                     |
-| ------------- | ----------------- | ------------------------------------------------------------------------------------------ |
-| none          | absent            | local, unchanged                                                                           |
-| set           | absent            | `binding_changed`: setting the environment never turns a store on; that needs a store move |
-| none or other | present           | `binding_changed`, including any single dropped or changed setting                         |
-| equal         | present           | external: artefacts are published to and read from the bound store                         |
+| Environment   | `stores` recorded | Result                                                                                  |
+| ------------- | ----------------- | --------------------------------------------------------------------------------------- |
+| none          | absent            | local, unchanged                                                                        |
+| set           | absent            | `binding_changed`: setting the environment never turns a store on; `--to external` does |
+| none or other | present           | `binding_changed`, including any single dropped or changed setting                      |
+| equal         | present           | external: artefacts are published to and read from the bound store                      |
 
 Setup prints `binding_changed artefact_store`, and the backend exits with
 `binding_changed`, each with fixed text that names the fix and repeats no setting. There is no
@@ -66,6 +67,45 @@ A fresh setup with `BEETLE_S3_*` writes the store's marker object first
 does it create the installation and record `stores` in the selector. A store that does not
 answer is `io` and leaves the home empty; a prefix holding another installation's marker is
 `conflict`; settings the client refuses (a dotted bucket without path style) are `invalid_input`.
+
+## Store move
+
+`docker compose run --rm --no-deps setup store move artefacts --to external|local --operation-id <uuid>`
+(`tools/install/store-move/`) copies every published artefact, run output slots and export
+artefacts, to the other store, verifies each copy, then switches `stores` with one selector
+rename. `--to external` needs `BEETLE_S3_*` (with the overlay) and no `stores`; `--to local`
+needs the recorded settings. Anything else is `invalid_input` (no settings) or `conflict`.
+
+- **Gate.** Selector `ready` (else `move_blocked capacity_change`), both startup leases for the
+  whole move (`conflict`), then the upgrade's quiescence checks: no unfinished upgrade, no running
+  agent, backend or engine container, no unpublished slot or pending deletion
+  (`move_blocked <items>`), and this release's metadata schema (`upgrade_required`).
+- **Record and fact.** `<home>/store-move/artefacts.json` (states `copying`, `switching`,
+  `switched`, `failed`; a page cursor and totals) is written first, then the backend fact
+  `data/backend/artefact-move.json`: `{version: 1, operationId, state: 'copying'|'switched',
+to: 'local'|'s3', movedAt}` (`movedAt` null while copying). While a move has not switched,
+  the backend refuses to start with `store_move_required`, and setup refuses every other command
+  with it; the fix is to rerun the move with the same `--to` and `--operation-id`.
+- **Copy.** Artefacts are read page by page from cold metadata
+  (`cold-inspection/artefacts.ts`), with a checkpoint per page. To S3: the marker is claimed
+  first (absent, `If-None-Match: *`, or this installation's, else `conflict`); each object is
+  uploaded single-part when it fits 8 MiB, with `x-amz-meta-beetle-move` set to the operation
+  ID, and checked by HEAD. To local: the adapter's verified read, whole SHA-256, an exclusive
+  0600 sibling, a no-overwrite link, then a full re-read. An object or file already at the
+  target is kept only if it is the same artefact, else `conflict`.
+- **Switch.** `movedAt` is the switch time, no earlier than any copy's `Last-Modified`. Then the
+  selector rename, the fact `switched`, the record `switched`. A rerun resumes at the step it
+  stopped; a switched ID replays `unchanged`. Output: one JSON line `{status: 'moved'|'unchanged',
+installationId, operationId, to, artefacts, bytes}`, exit 0.
+- **Failure.** A source or copy that fails verification is `recovery_required`; it and a
+  `conflict` record `failed` and restore the previous fact, so the old binding stays usable and
+  nothing switches. A store that does not answer (`io`), `cancelled` or `deadline` stays resumable.
+- **Sources are kept.** The copies keep their published identities. The bound S3 store accepts
+  an object the move copied by its move metadata, `Last-Modified` at or before `movedAt`, its
+  length, and a single-part checksum or one pinned full SHA-256 read
+  ([adapter](object-store.md#invariants)); local removal takes the later of `move.json` and
+  `artefact-move.json` as its bound ([decision 038](../../decisions/038-moved-output-removal.md)).
+  Retention removes only the copy in the bound store; the source copy stays for the operator.
 
 ## Failure modes
 
@@ -107,7 +147,10 @@ Tests: `app/src/bootstrap/store-binding.test.ts`, `app/src/bootstrap/configurati
 selector step), `tools/install/test/upgrade-floor.test.ts` (from the floor, 2.0.2), and with the
 in-process fake store `app/test/bootstrap/object-store-{health,admission}.test.ts`,
 `app/test/output-runtime/object-store.test.ts`, `app/test/output-deletion-runtime/object-store.test.ts`
-and `app/test/http/object-store-artifacts.test.ts`.
+and `app/test/http/object-store-artifacts.test.ts`. The store move:
+`tools/install/test/store-move-artefacts.test.ts` (a kill at each step in both directions),
+`app/test/object-store/moved.test.ts`, `app/test/output-runtime/move-fact.test.ts` and
+`app/test/storage/cold-published-artefacts.test.ts`.
 
 ## Related
 
@@ -117,14 +160,16 @@ and `app/test/http/object-store-artifacts.test.ts`.
 
 | Code                                             | Reviewed       |
 | ------------------------------------------------ | -------------- |
-| `app/src/bootstrap/store-binding.ts`             | `5549c414ee75` |
+| `app/src/bootstrap/store-binding.ts`             | `9e0cb87f92f9` |
 | `app/src/bootstrap/installation-receipt.ts`      | `dce1eb8c08a9` |
 | `tools/install/src/receipt.ts`                   | `6ceb6da8885f` |
-| `tools/install/src/installed-request.ts`         | `bcbda2a853fc` |
+| `tools/install/src/installed-request.ts`         | `00db6aea315f` |
 | `tools/install/upgrade/state.ts`                 | `3b3067ad8bc7` |
 | `contracts/src/installation-generation/index.ts` | `9ac39ef663cb` |
-| `compose.stores.yml`                             | `1688518ab107` |
+| `compose.stores.yml`                             | `0ba278b0eba6` |
 | `app/src/bootstrap/object-store-health.ts`       | `8b9e4850e0fd` |
 | `app/src/bootstrap/storage-admission.ts`         | `5774f0ed796f` |
-| `app/src/bootstrap/output-runtime/roots.ts`      | `5fa4f9ad66ce` |
+| `app/src/bootstrap/output-runtime/roots.ts`      | `766d7503c543` |
 | `tools/install/src/store-marker.ts`              | `02dba21d6c4a` |
+| `tools/install/store-move/`                      | `191d1cf37a39` |
+| `app/src/bootstrap/output-runtime/move-fact.ts`  | `cbadfac777d9` |

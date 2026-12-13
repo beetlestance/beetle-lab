@@ -70,12 +70,10 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 
 ### S4. `setup store move artefacts` (L, about 1,500 lines)
 
-- New `tools/install/store-move/`, following `tools/install/move/`: both leases, the quiescence checks
-  from `upgrade/quiescence.ts`, a resumable record, copy and verify, then one selector rename. A new
-  fact `backend/artefact-move.json` (version 1) is read by `output-runtime/move-fact.ts`. Its removal
-  side goes in `files/outputs/removal.ts` and `object-store/` (decision 038 pattern).
-- Tests: `tools/install/test/store-move-artefacts.test.ts`, with a kill at each step and in both
-  directions.
+- Built, per [decision 049](../decisions/049-artefact-store-move.md):
+  [external stores](../system/contracts/external-stores.md#store-move) and the
+  [adapter](../system/contracts/object-store.md#invariants). Left to S5: qualifying the move
+  against a real store (the release profile below) and the site guide.
 
 ### S5. Recovery, upgrade and qualification for S3 (M, about 900 lines, plus CI)
 

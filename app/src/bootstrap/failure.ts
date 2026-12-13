@@ -3,6 +3,7 @@ import { StoreBindingError, storeBindingHints } from './store-binding.js';
 const knownCodes = new Set<unknown>([
   'configuration',
   'binding_changed',
+  'store_move_required',
   'data_directory',
   'listener',
   'invalid_input',
@@ -55,10 +56,13 @@ export function failureCodes(error: unknown): readonly string[] {
 export function startupFailureMessage(error: unknown): string {
   if (failureCodes(error).includes('startup_timeout'))
     return 'Beetle Lab backend startup failed. Storage made no progress for 5 seconds while opening the database; the data volume is slow or stalled.\n';
+  if (failureCodes(error).includes('store_move_required')) return storeMoveMessage;
   const store = storeRefusal(error);
   if (store) return `Beetle Lab backend startup failed: ${store.code}. ${storeBindingHints[store.reason]}`;
   return 'Beetle Lab backend startup failed. Check installation configuration and storage.\n';
 }
+const storeMoveMessage =
+  'Beetle Lab backend startup failed: store_move_required. An artefact store move has not finished: rerun `setup store move artefacts` with the same --to and --operation-id.\n';
 /** The store-binding refusal a startup failure wraps (decision 044), whose fixed hint names the fix. */
 function storeRefusal(error: unknown): StoreBindingError | undefined {
   const cause: unknown = error instanceof Error ? Object.getOwnPropertyDescriptor(error, 'cause')?.value : undefined;

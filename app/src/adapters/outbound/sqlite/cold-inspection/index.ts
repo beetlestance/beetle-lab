@@ -64,6 +64,12 @@ export function inspectColdMetadataForUpgrade(db: DatabaseSync, installationId: 
 
 export { scrubHistoricalCredentials } from '../schema.js';
 
+export { readColdPublishedArtefacts, ARTEFACT_PAGE_OWNERS } from './artefacts.js';
+export type { ArtefactCursor, ArtefactPage } from './artefacts.js';
+/** The record and owner an `ArtefactPage` carries, for the installer's store move (decision 049). */
+export type { OutputBinding } from '../../../../domain/output-owner/index.js';
+export type { OutputFileRecord } from '../../../../ports/output-bytes.js';
+
 export {
   readColdSettings,
   applyColdMemoryChange,

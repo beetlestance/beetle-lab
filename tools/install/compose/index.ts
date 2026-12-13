@@ -34,11 +34,15 @@ import {
 } from '../move/index.js';
 import type { MoveArguments } from '../move/index.js';
 import { checkStorage, storageResult } from '../src/storage.js';
+import { storeMoveArguments } from '../store-move/index.js';
+import type { StoreMoveArguments } from '../store-move/index.js';
+import { moveStore, settleStoreMove } from './store-move.js';
 import { releaseIdentity } from '../src/release.js';
 const UPGRADE_DEADLINE_MS = 30 * 60_000;
 /** `[]` is ordinary setup; `['upgrade', action?]` is the offline upgrade; `['origin', …]` see origin.ts. */
 export function setupAction(args: readonly string[]): UpgradeAction | undefined {
-  if (args.length === 0 || args[0] === 'origin' || args[0] === 'move-data' || storageArguments(args)) return undefined;
+  if (args.length === 0 || ['origin', 'move-data', 'store'].includes(args[0]!) || storageArguments(args))
+    return undefined;
   const actions: readonly UpgradeAction[] = ['prepare', 'status', 'activate', 'rollback'];
   const action = (args[1] ?? 'prepare') as UpgradeAction;
   if (args[0] !== 'upgrade' || args.length > 2 || !actions.includes(action)) throw new ProvisionError('invalid_input');
@@ -50,11 +54,14 @@ const originHint =
   'BEETLE_ORIGIN differs from the address this installation serves. Use that address, or change it with `setup origin` (see the private-network guide).\n';
 const moveHint =
   'Installation data now lives in a Docker volume. Stop the services, then copy this installation into it once with `docker compose run --rm setup move-data --operation-id <new uuid>`. See the upgrade guide.\n';
+const storeMoveHint =
+  'An artefact store move has not finished: rerun `docker compose run --rm --no-deps setup store move artefacts` with the same --to and --operation-id.\n';
 const networkHint =
   'An address or bind on another host needs BEETLE_ACCESS=network and an https:// BEETLE_ORIGIN. See the self-hosting guide.\n';
 const hints: Partial<Record<string, string>> = {
   network_access_required: networkHint,
   move_required: moveHint,
+  store_move_required: storeMoveHint,
   upgrade_required: 'Images moved: stop services, then run `docker compose run --rm setup upgrade`.\n',
 };
 const blockedHints: Partial<Record<string, string>> = {
@@ -113,7 +120,9 @@ export async function runComposeSetup(
     const action = setupAction(args);
     const origin = originArguments(args);
     const move = moveArguments(args);
-    if (action || move) operation = { ...operation, deadline: performance.now() + UPGRADE_DEADLINE_MS };
+    const storeMove = storeMoveArguments(args);
+    if ([action, move, storeMove].some(Boolean))
+      operation = { ...operation, deadline: performance.now() + UPGRADE_DEADLINE_MS };
     const captured = composeOptions(environment);
     if (storageArguments(args)) result = await checkStorageCommand(captured.home, operation);
     else {
@@ -131,7 +140,7 @@ export async function runComposeSetup(
       };
       result = move
         ? await moveData(captured, context, move)
-        : await setupHome({ home, captured, context, action, origin, own: (owned) => (gate = owned) });
+        : await setupHome({ home, captured, context, action, origin, storeMove, own: (owned) => (gate = owned) });
       check(operation);
       await gate?.assertPin();
     }
@@ -153,32 +162,46 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   process.exitCode = await runComposeSetup(process.env, process.argv.slice(2));
 
 type Captured = ReturnType<typeof composeOptions>;
-/** Ordinary setup, `upgrade` and `origin`: the home is adopted and the configuration gate held. */
+/** Ordinary setup, `upgrade`, `origin` and `store move`: the home is adopted and the configuration gate held. */
 async function setupHome(input: {
   home: ComposeHome;
   captured: Captured;
   context: ProvisionContext;
   action: UpgradeAction | undefined;
   origin: OriginArguments | undefined;
+  storeMove: StoreMoveArguments | undefined;
   own: (gate: ComposeGate) => void;
 }) {
-  const { home, captured, context, action, origin } = input;
+  const { home, captured, context, action, origin, storeMove } = input;
   const fresh = await home.adopt();
-  // Decision 037: a fresh volume never starts over a pre-volume host folder or a half move.
-  await (fresh ? assertNoHostData(captured.hostHome) : assertMoveSettled(captured.home));
-  if (!fresh) await projectMoveFact(captured.home);
+  await settleHome(fresh, captured, storeMove);
   // Warn-only storage probe on the data volume, once the volume is known to be this installation's.
-  if (!origin && !action) await checkStorage({ parent: join(captured.home, 'maintenance'), operation: context });
-  const request = await composeRequest(fresh, captured, context, origin);
+  if (!origin && !action && !storeMove)
+    await checkStorage({ parent: join(captured.home, 'maintenance'), operation: context });
+  const request = await composeRequest(fresh, captured, context, origin, storeMove);
   const gate = new ComposeGate(home, { uid: 1000, gid: 1000 });
   input.own(gate);
   await gate.open(fresh, digest(canonical(request)));
   const owned = { fresh, home, gate, request, context };
+  if (storeMove) return await moveStore({ ...owned, home: captured.home, move: storeMove });
   return origin
     ? await changeOrigin({ ...owned, home: captured.home, origin, to: captured.options.externalOrigin })
     : action
       ? await upgrade({ ...owned, home: captured.home, action, backendImage: captured.backendImage })
       : await initialize({ ...owned, homePath: captured.home });
+}
+/**
+ * Decision 037: a fresh volume never starts over a pre-volume host folder or a half move.
+ * Decision 049: nothing but the move itself runs over an artefact move that has not switched.
+ */
+async function settleHome(fresh: boolean, captured: Captured, storeMove: StoreMoveArguments | undefined) {
+  if (fresh) {
+    if (storeMove) throw new ProvisionError('invalid_input');
+    return assertNoHostData(captured.hostHome);
+  }
+  await assertMoveSettled(captured.home);
+  await projectMoveFact(captured.home);
+  if (!storeMove) await settleStoreMove(captured.home);
 }
 /** `['check-storage']` measures the data volume only; anything after it is invalid. */
 export function storageArguments(args: readonly string[]): boolean {
@@ -224,6 +247,7 @@ async function composeRequest(
   captured: Captured,
   context: ProvisionContext,
   origin: OriginArguments | undefined,
+  storeMove?: StoreMoveArguments,
 ): Promise<ProvisionRequest> {
   if (origin && fresh) throw new ProvisionError('invalid_input');
   // Decision 044: a fresh install with BEETLE_S3_* writes the store's marker and records the
@@ -231,7 +255,9 @@ async function composeRequest(
   if (fresh) return createStarterRequest(captured.options, await measureDaemon(context));
   const starter = createStarterRequest(captured.options);
   const candidates = origin ? [origin.from, captured.options.externalOrigin] : undefined;
-  return installedRequest(starter, context, captured.loopbackDefault, candidates);
+  return installedRequest(starter, context, captured.loopbackDefault, candidates, {
+    storeMove: storeMove !== undefined,
+  });
 }
 async function initialize(input: {
   fresh: boolean;

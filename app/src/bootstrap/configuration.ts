@@ -4,6 +4,7 @@ import { artefactStoreSettings, compareStoreBinding, StoreBindingError } from '.
 import type { ArtefactStoreBinding } from './store-binding.js';
 import { loadAgentConfiguration } from './agent-configuration.js';
 import { installedRelease, upgradeFenced } from './upgrade-fence.js';
+import { readArtefactMove } from './output-runtime/move-fact.js';
 import { captureLocalExternalOrigin, loopbackOrigin } from '../adapters/inbound/http/session/index.js';
 import { constants } from 'node:fs';
 import { access, open, realpath, stat } from 'node:fs/promises';
@@ -16,7 +17,7 @@ import type { ApplicationOptions } from './api.js';
 
 export class BootstrapError extends Error {
   constructor(
-    readonly code: 'configuration' | 'data_directory' | 'listener' | 'binding_changed',
+    readonly code: 'configuration' | 'data_directory' | 'listener' | 'binding_changed' | 'store_move_required',
     options?: ErrorOptions,
   ) {
     super('Backend startup failed', options);
@@ -141,6 +142,8 @@ export function originAccess(value: string | undefined, origin: string): 'local'
 }
 /** True for a loopback origin; any other origin needs network access. */
 export { loopbackOrigin };
+/** Decision 049: the installer writes the artefact move fact this backend reads. */
+export { ARTEFACT_MOVE_FACT_NAME, artefactMove, readMovedOutputs } from './output-runtime/move-fact.js';
 /** The access an installer-validated origin implies, for offline validation and migration. */
 export function originAccessFor(origin: string): 'local' | 'network' {
   return loopbackOrigin(origin) ? 'local' : 'network';
@@ -186,6 +189,16 @@ function storeSelection(
     throw new BootstrapError(code, { cause: error });
   }
 }
+/** Decision 049: an artefact store move that has not switched the binding refuses every start. */
+async function storeMoveSettled(directory: string): Promise<void> {
+  let fact;
+  try {
+    fact = await readArtefactMove(directory);
+  } catch (error) {
+    throw new BootstrapError('configuration', { cause: error });
+  }
+  if (fact?.state === 'copying') throw new BootstrapError('store_move_required');
+}
 function fenceFor(receipt: unknown): string | null {
   try {
     return upgradeFenced(receipt);
@@ -218,6 +231,7 @@ export async function loadBackendConfiguration(
   const record = await readInstallation(config, receipt.value);
   const stores = storeSelection(environment, receipt.value, record.id, offline?.baseline === true);
   const directory = await dataDirectory(root);
+  await storeMoveSettled(directory);
   const connection = await agentConnection(agentConfig, record.id, receipt.value);
   const fenced = fenceFor(receipt.value);
   const release = installedRelease(environment.BEETLE_RELEASE);

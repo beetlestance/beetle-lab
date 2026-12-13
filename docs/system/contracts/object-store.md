@@ -38,6 +38,17 @@ network. Opening the adapter makes no network call; an unreachable store surface
   identity slots, so no metadata migration is needed.
 - **Reads** recompute the identity from HEAD, then stream ranged GETs under `If-Match` on that ETag;
   a replaced object is 412 and fails. Full-object reads also check SHA-256.
+- **Moved objects** ([decision 049](../../decisions/049-artefact-store-move.md)). An object that
+  `setup store move artefacts` copied from local disk keeps its local published identity, so the
+  identity check alone fails it. When the backend fact records a switched move into this store
+  (`S3OutputOptions.moved`), reads, removal plans and removal accept such an object only if its
+  length matches, its metadata names the token, SHA-256 and installation with `beetle-move` equal
+  to the move's operation ID, its `Last-Modified` is at or before `movedAt`, and either its
+  single-part checksum equals the SHA-256 or one full read proves it (pinned per ETag, at most
+  4,096 per start). The move's own side is `openS3ArtefactMover` (`mover.ts`): claim the marker,
+  a verified read, and `place`, which uploads with `x-amz-meta-beetle-move`, keeps an object that
+  is already the same artefact (replacing an earlier move's copy under `If-Match`), and refuses
+  any other object with `ArtefactConflictError` (`conflict`).
 - **Removal** needs a plan whose namespace identity (`beetle.output.deletion.namespace.s3.v1` over the
   store) and preparation identity match. It refuses an object whose identity differs, sends DELETE
   and proves absence only by HEAD 404. In a versioned bucket noncurrent versions remain.
@@ -72,6 +83,6 @@ keys only), ECS/EKS container credentials or IMDSv2; web identity, SSO, assume-r
 
 | Code                                                 | Reviewed       |
 | ---------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/object-store/`            | `4b3b80c8deea` |
+| `app/src/adapters/outbound/object-store/`            | `963528dcd58e` |
 | `app/src/adapters/outbound/files/outputs/staging.ts` | `234e0a2232b8` |
 | `app/src/adapters/outbound/files/outputs/remote.ts`  | `439e074d6033` |

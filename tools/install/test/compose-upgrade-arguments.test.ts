@@ -4,6 +4,7 @@ import { originArguments } from '../compose/origin.js';
 
 it('parses only ordinary setup or the explicit upgrade command', () => {
   expect(setupAction([])).toBeUndefined();
+  expect(setupAction(['store', 'move', 'artefacts', '--to', 'local', '--operation-id', '00000000-0000-4000-8000-0000000000a1'])).toBeUndefined();
   expect(setupAction(['upgrade'])).toBe('prepare');
   for (const action of ['prepare', 'status', 'activate', 'rollback'] as const)
     expect(setupAction(['upgrade', action])).toBe(action);

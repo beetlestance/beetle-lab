@@ -18,6 +18,9 @@ Published identity: domain `beetle.output.published.s3.v1` over metadata, store,
 and checksum. Reads HEAD and recompute it, then stream ranged GETs (8 MiB each) under `If-Match`;
 a truncated GET resumes from the next byte; whole reads also check SHA-256. Removal checks the
 marker and identity, DELETEs (up to 3 times) and requires HEAD 404 as proof of absence.
+Decision 049: `moved.ts` (`ObjectProof`) also accepts an object a store move copied from disk, whose
+record keeps its local identity: move metadata, `Last-Modified` no later than the switch, length, and
+a single-part checksum or one full SHA-256 read pinned per start. `mover.ts` is setup's copy side.
 Marker: `<prefix>/beetle-installation.json`, canonical `{"format","installationId"}` plus newline.
 
 Errors map to the port's codes: transport, timeout, 5xx, throttling, access refusal, credentials

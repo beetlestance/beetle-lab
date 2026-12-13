@@ -149,12 +149,15 @@ function changedBindings(request: ProvisionRequest, agent: unknown, backendAgent
  * Recorded bindings that differ are refused by name (`binding_changed`), never re-pinned.
  * `formerOrigin` is the origin the installation would have recorded before decision 032 (the
  * loopback port); an installation set up with it refuses a changed origin as `external_origin`.
+ * `storeMove` leaves the store comparison to the artefact move, the one command that may run
+ * with `BEETLE_S3_*` set before `stores` records it (decision 049).
  */
 export async function installedRequest(
   request: ProvisionRequest,
   context: ProvisionContext,
   formerOrigin?: string,
   originCandidates?: readonly string[],
+  options: { readonly storeMove?: boolean } = {},
 ): Promise<ProvisionRequest> {
   // Upgrade actions carry a longer overall deadline; each configuration step gets at most 30 s.
   const step = { ...context, deadline: Math.min(context.deadline, performance.now() + 30_000) };
@@ -167,7 +170,8 @@ export async function installedRequest(
     await files.close();
   }
   if (!baseline) return c.request;
-  storesChecked(baseline, step);
+  // Decision 049: `setup store move artefacts` compares the environment with the binding itself.
+  if (!options.storeMove) storesChecked(baseline, step);
   try {
     const origins = originOptions(c.request, baseline, formerOrigin, originCandidates);
     const request = await recordedImages(pinned(c.request, baseline, step), baseline, step, origins);
