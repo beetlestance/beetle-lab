@@ -81,10 +81,10 @@ class Deletions implements OutputDeletionRuntime {
     if (this.turnNumber === 3 && this.reclaims && !this.reclaims.idle()) return (c) => this.reclaims!.step(c);
     if (this.turnNumber === 2 && this.settlements) return (c) => this.settlements!.step(c);
     if (this.turnNumber === 1 && this.retirements) return (c) => this.retirements!.step(c);
+    if (this.backoff.waiting()) return async () => undefined;
     return (c) => this.fileStep(c);
   }
   private async fileStep(context: DeletionContext): Promise<void> {
-    if (this.backoff.waiting()) return;
     if (!this.current) {
       const query = { limit: 1, ...(this.cursor ? { cursor: this.cursor } : {}) };
       const page = deletionPage(await this.options.metadata.scan(query));
