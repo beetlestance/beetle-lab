@@ -22,7 +22,8 @@ export type OrchestrationFailure =
 export interface K6ResultInput {
   readonly suite: DeepReadonly<CompiledSuite>;
   readonly scope: JournalScope;
-  readonly process: ProcessObservation;
+  /** Raw stderr bytes (decision 046) never enter mapping. */
+  readonly process: Omit<ProcessObservation, 'nativeLog'>;
   /** Whole wrapper work/cleanup, distinct from the native child's observation. */
   readonly orchestrationFailure: OrchestrationFailure | null;
   readonly orchestrationQuiescent: boolean;

@@ -13,6 +13,8 @@ import type { OutputReservation } from './reservation.js';
 import { AttemptError } from './types.js';
 import type { State } from './state.js';
 import type { Artifacts } from '../artifact-custody/index.js';
+import { diagnosticArtifact, nativeLogContent } from '../diagnostics/index.js';
+import { warningArtifact } from '../warnings/index.js';
 export async function finishMetricEvidence(
   archive: MetricArchive | undefined,
   state: State,
@@ -74,10 +76,13 @@ export function resultEvidence(
   if (!receipt.process || !receipt.terminalObservedAt) throw new AttemptError('execution');
   // Native cause already carries cancellation/output-limit identity. Do not mask it as engine_crash.
   const failure = receipt.ok ? null : receipt.code === 'native' && receipt.process.cause !== null ? null : receipt.code;
+  // Raw stderr bytes (decision 046) are an artefact only; they never enter result mapping.
+  const { nativeLog, ...process } = receipt.process;
+  void nativeLog;
   return {
     suite: compiled.suite,
     scope: state.scope!,
-    process: receipt.process,
+    process,
     terminalObservedAt: receipt.terminalObservedAt,
     orchestrationFailure: state.reason === 'output_limit' ? 'output_limit' : failure,
     orchestrationQuiescent: true,
@@ -197,4 +202,21 @@ export function presentArtifacts(
 
 export function sealResult(body: MappedResult['body'], timestamp: string) {
   return sealEngineResult(body, timestamp, (text) => createHash('sha256').update(text).digest('hex'));
+}
+
+interface NativeEvidence {
+  readonly receipt: NonNullable<State['execution']>;
+  readonly compiled: CompiledInput;
+  readonly scope: NonNullable<State['scope']>;
+  readonly reservation: OutputReservation;
+}
+/** Warning counts, enum diagnostics and the raw stderr log (decision 046), written in that order. */
+export async function nativeEvidenceArtifacts(artifacts: Artifacts, input: NativeEvidence) {
+  const warning = warningArtifact(input.compiled, input.receipt, input.scope);
+  const warnings = warning ? await artifacts.warnings(warning, input.reservation.warnings) : undefined;
+  const report = diagnosticArtifact(input.receipt, { ...input.scope, generation: 1 });
+  const diagnostics = report ? await artifacts.diagnostics(report, input.reservation.diagnostics) : undefined;
+  const log = nativeLogContent(input.receipt);
+  const nativeLog = log ? await artifacts.nativeLog(log, input.reservation.nativeLog) : undefined;
+  return { warnings, diagnostics, nativeLog };
 }

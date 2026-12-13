@@ -30,6 +30,20 @@ When the disk stops while the backend checks the status of a file it already has
 banner and holds new work until the disk answers, as it already did for every other file
 operation.
 
+### Raw k6 log, kept for 90 days
+
+Each run now keeps what k6 wrote to its error output, up to 64 KiB, as
+`k6-native-log.txt` in the **Artifacts** tab. A longer log is cut at 64 KiB and
+ends with a line saying how much was kept. Until now only redacted codes and
+warning counts were kept, so the original wording of a k6 error was lost.
+
+The raw log can contain target URLs and error text from your service, so it can be
+downloaded for only 90 days after the run was requested, or for as long as the run
+is pinned. After that the download answers `410 artifact_expired`. Set
+`BEETLE_K6_RAW_LOG_DAYS` (0 to 365,000) to change the window; `0` turns downloads
+off. The file is removed with its run, and stays in backups until then. Runs from
+earlier releases have no raw log. No migration; [decision 046](docs/decisions/046-raw-k6-log-retention.md).
+
 ## 2.2.1 — 2026-12-13
 
 2.2.0 was not published: its release checks failed on a test-harness change, fixed here. 2.2.1 carries everything below.

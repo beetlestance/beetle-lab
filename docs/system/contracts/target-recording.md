@@ -98,9 +98,9 @@ The numeric archive keeps its existing format. No execution outcome changes.
 
 | Code                                                   | Reviewed       |
 | ------------------------------------------------------ | -------------- |
-| `engines/k6/wrapper/attempt/attempt.ts`                | `bde15ccfc64a` |
+| `engines/k6/wrapper/attempt/attempt.ts`                | `5169cbe63842` |
 | `engines/k6/wrapper/attempt/target.ts`                 | `fd78520678d8` |
-| `engines/k6/wrapper/attempt/reservation.ts`            | `bb58468fcfdd` |
+| `engines/k6/wrapper/attempt/reservation.ts`            | `12f541325e84` |
 | `engines/k6/wrapper/target-sampling/`                  | `6afe70750068` |
 | `engines/k6/wrapper/target-archive/`                   | `f3ed71774788` |
 | `contracts/runner/v1/target-runtime-units.schema.json` | `05a6a5565ff1` |

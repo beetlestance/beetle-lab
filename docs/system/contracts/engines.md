@@ -118,7 +118,7 @@ after the matching charged reservation exists, within the
 - No phase may contain an unbounded second scheduler; independent heavy work, such
   as a standalone export, is a separately admitted task.
 - The wrapper reserves the Offer output budget up front: control journal
-  `clamp(total/32, 64 KiB, 64 MiB)`; numeric, warnings and diagnostics 1 MiB;
+  `clamp(total/32, 64 KiB, 64 MiB)`; numeric, warnings, diagnostics and raw log 1 MiB;
   result 64 KiB; summary 1 MiB; reports 512 KiB; optional target observations
   1 MiB; optional live mailbox `min(8 MiB, total/8)`; active target recording
   1 MiB when sampling and live are enabled ([recording](target-recording.md));
@@ -195,5 +195,5 @@ Cancellation still produces an inconclusive run.
 | `contracts/src/engine-config/`                    | `55cda70ab09e` |
 | `agent/src/catalog/`                              | `0d4d8008bfad` |
 | `agent/src/staging/prepare.ts`                    | `37e46c87f774` |
-| `engines/k6/wrapper/attempt/reservation.ts`       | `bb58468fcfdd` |
+| `engines/k6/wrapper/attempt/reservation.ts`       | `12f541325e84` |
 | `engines/k6/wrapper/lifecycle/`                   | `a291a5bae161` |

@@ -1,5 +1,6 @@
 import { captureK6Diagnostics } from '@beetle/contracts/k6-diagnostics';
 import { captureK6Warnings } from '@beetle/contracts/k6-warnings';
+import { K6_NATIVE_LOG_BYTES, K6_NATIVE_LOG_FILE, K6_NATIVE_LOG_KIND } from '@beetle/contracts/k6-native-log';
 import { captureTargetRuntimeReport } from '@beetle/contracts/target-runtime';
 import { constants } from 'node:fs';
 import type { BigIntStats } from 'node:fs';
@@ -218,6 +219,21 @@ export class Artifacts {
   }
   async diagnostics(value: unknown, allowance: number): Promise<Artifact> {
     return this.encoded(captureK6Diagnostics(value), allowance, 'k6-diagnostics.json', 'k6-diagnostics');
+  }
+  /** Raw stderr bytes (decision 046); written as given, never parsed. */
+  async nativeLog(content: Uint8Array, allowance: number): Promise<Artifact> {
+    this.options.fence.check();
+    if (
+      !(content instanceof Uint8Array) ||
+      !Number.isSafeInteger(allowance) ||
+      allowance < 1 ||
+      allowance > K6_NATIVE_LOG_BYTES ||
+      content.length < 1 ||
+      content.length > allowance
+    )
+      throw new AttemptError('output_limit');
+    const bytes = Buffer.from(content);
+    return this.custody(K6_NATIVE_LOG_FILE, bytes.length, hash(bytes), bytes, K6_NATIVE_LOG_KIND);
   }
   async target(value: unknown, allowance: number): Promise<Artifact> {
     return this.encoded(captureTargetRuntimeReport(value), allowance, 'target-runtime.json', 'target-runtime');

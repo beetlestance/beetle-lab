@@ -11,11 +11,10 @@ import {
   presentArtifacts,
   finishMetricEvidence,
   acceptArchiveCapacityStop,
+  nativeEvidenceArtifacts,
 } from './result-evidence.js';
 import { captureOptions } from './options.js';
 import { blank, type Quiet } from './state.js';
-import { diagnosticArtifact } from '../diagnostics/index.js';
-import { warningArtifact } from '../warnings/index.js';
 import type { EngineResult } from '@beetle/contracts';
 import { createControlWriter, type ControlWriter } from '../control/index.js';
 import { openStagedInput, type CompiledInput, type StagedInput } from '../input/index.js';
@@ -289,17 +288,14 @@ class Attempt {
     const historyWork = archiveAccounting(this.archive, this.historyAtCollect, history);
     const targetReport = targetReportWithSpan(this.target.report, evidence.execution!);
     const target = targetReport ? await this.artifacts!.target(targetReport, this.reservation!.target) : undefined;
-    const warning = warningArtifact(compiled, evidence.execution!, this.state.scope!);
-    const warnings = warning ? await this.artifacts!.warnings(warning, this.reservation!.warnings) : undefined;
-    const diagnosticReport = diagnosticArtifact(evidence.execution!, { ...this.state.scope!, generation: 1 });
-    const diagnostics = diagnosticReport
-      ? await this.artifacts!.diagnostics(diagnosticReport, this.reservation!.diagnostics)
-      : undefined;
+    const native = { receipt: evidence.execution!, compiled, scope: this.state.scope!, reservation: this.reservation! };
+    const { warnings, diagnostics, nativeLog } = await nativeEvidenceArtifacts(this.artifacts!, native);
     const reports = performanceReports(mapped, evidence, this.reservation!, this.target.report);
     const numericBytes = numericAllowance(
       this.reservation!,
       collectOutputBytes -
         artifactBytes(diagnostics) -
+        artifactBytes(nativeLog) -
         artifactBytes(warnings) -
         historyWork.produced -
         artifactBytes(target) -
@@ -308,7 +304,7 @@ class Attempt {
       summary?.ok ? summary.evidence.rawBytes : 1_048_576,
     );
     const artifacts: EngineResult['artifacts'] = [...historyWork.artifacts];
-    artifacts.push(...presentArtifacts(warnings, diagnostics, target));
+    artifacts.push(...presentArtifacts(warnings, diagnostics, target, nativeLog));
     if (summary?.ok) artifacts.push(await this.artifacts!.summary(summary.evidence));
     artifacts.push(await writeNumericEvidence(this.artifacts!, evidence, mapped.diagnostics, history, numericBytes));
     const reportAllowance = this.reservation!.reports / 2;

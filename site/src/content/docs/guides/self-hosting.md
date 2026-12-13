@@ -46,6 +46,7 @@ Set these variables the same way for every Compose command on this installation.
 | `BEETLE_PORT`                                   | `4567`                    | UI port                                                                                                                                                            |
 | `BEETLE_INSTANCE`                               | `lab`                     | Compose project name; use another for a second installation                                                                                                        |
 | `BEETLE_ACCESS`, `BEETLE_ORIGIN`, `BEETLE_BIND` | loopback                  | [Private network access](/guides/private-network/)                                                                                                                 |
+| `BEETLE_K6_RAW_LOG_DAYS`                        | `90`                      | Days a run's [raw k6 log](/concepts/results/#raw-k6-log) can be downloaded, counted from when the run was requested; 0 to 365,000, and `0` turns downloads off     |
 
 ## Start it
 

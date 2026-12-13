@@ -14,7 +14,6 @@ import { registerRuntimePoolRoutes } from '../adapters/inbound/http/runtime-pool
 import { openHistoryIndex } from './history-index.js';
 import type { RunHistoryIndexerState } from '../ports/run-history.js';
 import { registerOverviewRoute } from '../adapters/inbound/http/overview/index.js';
-import { registerExportRoutes } from '../adapters/inbound/http/exports/index.js';
 import type { LocalSession } from '../adapters/inbound/http/session/index.js';
 import { captureLocalAccess, captureOriginAccess } from './local-access.js';
 import { createRunComparisonService } from '../application/run-comparison/index.js';
@@ -23,11 +22,11 @@ import { createRunLiveMetricsService } from '../application/run-live-metrics/ind
 import { registerRunLiveMetricRoutes } from '../adapters/inbound/http/run-live-metrics/index.js';
 import { createRunMetricsService } from '../application/run-metrics/index.js';
 import { registerRunMetricRoutes } from '../adapters/inbound/http/run-metrics/index.js';
-import { registerRunArtifactRoutes } from '../adapters/inbound/http/run-artifacts/index.js';
 import { captureAgentRuntime, agentMetadata, openAgentRuntime } from './agent-runtime.js';
 import type { AgentRuntime, AgentRuntimeOptions } from './agent-runtime.js';
 import type { RuntimePollerState } from './runtime-poller.js';
 import { closeApplicationStore, throwCloseFailures } from './application-close.js';
+import { downloadRoutes, type ReadView } from './download-routes.js';
 import { registerSuiteRoutes } from '../adapters/inbound/http/suites/index.js';
 import { registerRunRoutes } from '../adapters/inbound/http/runs/index.js';
 import { createHash, randomUUID } from 'node:crypto';
@@ -68,6 +67,7 @@ export interface ApplicationOptions {
   readonly upgradeFence?: string;
   readonly upgradeControl?: string; // Data directory of the upgrade control; absent, no drain or activation.
   readonly release?: string;
+  readonly nativeLogDays?: number; // Decision 046: raw k6 log read window in days; default 90, 0 off.
 }
 export interface Application {
   readonly server: FastifyInstance;
@@ -145,7 +145,13 @@ class ApplicationOwner {
       this.session.registerRoutes(this.server);
       const publicAuthorize = workspaceVisibility(this.session.authorize, store, this.mode.historical);
       registerAuthoring(this.server, store, publicAuthorize);
-      this.artifactHttp = downloadRoutes(this.server, store, this.readView(), publicAuthorize);
+      this.artifactHttp = downloadRoutes(
+        this.server,
+        store,
+        this.readView(),
+        publicAuthorize,
+        this.options.nativeLogDays,
+      );
       this.metricHttp = metricRoutes(this.server, store, this.readView(), publicAuthorize, this.mode.historical);
       registerRetentionRoutes(this.server, {
         driverState: () => this.agentRuntime?.cleanupState() ?? 'disabled',
@@ -243,7 +249,6 @@ class ApplicationOwner {
   }
 }
 
-type ReadView = Partial<Pick<AgentRuntime, 'publishedBytes' | 'liveMetrics' | 'liveHistory'>>;
 function metricRoutes(
   server: FastifyInstance,
   store: Metadata,
@@ -315,35 +320,6 @@ function metricRoutes(
           comparisons.close(),
         ]),
       );
-    },
-  };
-}
-
-function downloadRoutes(
-  server: FastifyInstance,
-  store: Metadata,
-  agent: ReadView | undefined,
-  authorize: onRequestAsyncHookHandler,
-) {
-  const bytes = agent?.publishedBytes;
-  const runs = registerRunArtifactRoutes(server, {
-    reader: store.runArtifacts,
-    authorize,
-    ...(bytes ? { bytes } : {}),
-  });
-  const exports = registerExportRoutes(server, {
-    store: store.exports,
-    runs: store.runs,
-    outputs: store.exportOutputs,
-    newId: randomUUID,
-    digest,
-    now: () => new Date().toISOString(),
-    authorize,
-    ...(bytes ? { bytes } : {}),
-  });
-  return {
-    close: async () => {
-      throwCloseFailures(await Promise.allSettled([runs.close(), exports.close()]));
     },
   };
 }

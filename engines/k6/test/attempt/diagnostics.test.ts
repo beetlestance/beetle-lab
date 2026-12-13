@@ -9,9 +9,9 @@ const cleanups: (() => Promise<void>)[] = [];
 beforeEach(resetNative); afterEach(async () => {await Promise.all(cleanups.splice(0).map(clean => clean()));});
 it('reserves diagnostics inside the unchanged minimum and leaves useful numeric capacity', () => {
   const minimum = 3044252; expect(() => reserveOutput(minimum - 1)).toThrow('output_limit');
-  const r = reserveOutput(minimum); expect(r.diagnostics).toBe(32768); expect(r.numeric).toBe(1011712);
-  expect(r.numeric + r.warnings + r.diagnostics).toBe(1048576);
-  expect(r.control + r.numeric + r.warnings + r.diagnostics + r.result + r.execution + r.reports).toBe(minimum);
+  const r = reserveOutput(minimum); expect(r.diagnostics).toBe(32768); expect(r.nativeLog).toBe(65536); expect(r.numeric).toBe(946176);
+  expect(r.numeric + r.warnings + r.diagnostics + r.nativeLog).toBe(1048576);
+  expect(r.control + r.numeric + r.warnings + r.diagnostics + r.nativeLog + r.result + r.execution + r.reports).toBe(minimum);
 });
 it('seals safe diagnostic history using exact custody, hash and ordinary descriptor publication', async () => {
   const f = await fixture(); cleanups.push(f.cleanup); native.diagnostics = true; native.warnings = true;

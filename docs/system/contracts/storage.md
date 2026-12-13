@@ -141,7 +141,7 @@ List and history reads use fixed covering indexes and bounded cursors.
 ## Retention and space
 
 - Default retention is `manual`. Age, count or storage retention is opt-in per
-  organisation or workspace, previewed and applied explicitly.
+  organisation or workspace, previewed and applied explicitly. The raw k6 log alone is age-gated at read, never deleted early ([decision 046](../../decisions/046-raw-k6-log-retention.md)).
 - Active outputs reserve bytes. Insufficient storage blocks new admission; it never
   enables deletion. The bounded janitor excludes active and pinned results.
 - Retention selection is owned by [settlement](outputs-settlement.md#retention-selection).
