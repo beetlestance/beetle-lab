@@ -117,3 +117,14 @@ jobs:
     with:
       source_run_id: ${{ inputs.source_run_id }}
       source_revision: ${{ inputs.source_revision }}
+
+  stopped-runs:
+    name: qualification/stopped-runs
+    if: ${{ inputs.profile == 'stopped-runs' && github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/qualify-stopped.yml
+    with:
+      source_run_id: ${{ inputs.source_run_id }}
+      source_revision: ${{ inputs.source_revision }}

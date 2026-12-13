@@ -12,11 +12,11 @@ is a read-only archive of the rewrite's history. Nothing is dispatched by hand:
    restoration proof and supply-chain records for delivery (retained 14 days).
 3. When that run succeeds on its first attempt, `release.yml` (workflow `Release`,
    `workflow_run`) starts on `main`. `release/plan` rechecks the version at the
-   exact revision, then the seven source profiles run against the run's images:
+   exact revision, then the eight source profiles run against the run's images:
    `short-control`, `conformance`, `long-stream`, `repeated-memory`, `telemetry`,
-   `storage-stall` and `storage-delay`. Each runs on amd64 (`ubuntu-24.04`) and arm64
-   (`ubuntu-24.04-arm`) in parallel, 14 jobs at once, and keeps one artifact per
-   architecture (for example `storage-stall-arm64`, `native-arm64-long-stream`). `storage-stall`
+   `storage-stall`, `storage-delay` and `stopped-runs`. Each runs on amd64 (`ubuntu-24.04`)
+   and arm64 (`ubuntu-24.04-arm`) in parallel, 16 jobs at once, and keeps one artifact per
+   architecture (for example `stopped-runs-arm64`, `native-arm64-long-stream`). `storage-stall`
    runs two cases in one job: the backend's metadata volume, then only the agent's staging during an
    active run (about 3 and 8 minutes; [disk qualification](../../tools/qualification/native-application/disk/CONTEXT.md)).
    The injected-latency starts (200 ms and 1 s per fsync) are not a profile: they run in `ci/slow-storage`,
@@ -31,10 +31,11 @@ failed profile job on either architecture fails its `qualify` matrix entry, so d
 does not start. No delivery tool lists the profiles by name; `tools/delivery/trust.ts`
 checks the source CI run's gates and artifacts, and the approval policy checks only the
 `beetle-release` environment. The free plan runs 20 hosted jobs at once across the
-account, so the 14 qualification jobs fit; a pull request CI run (about 15 jobs) started
+account, so the 16 qualification jobs fit; a pull request CI run (about 15 jobs) started
 alongside them makes the rest queue, so do not push pull requests while a release
 qualifies. The slowest profile, `long-stream`, takes about 33 minutes on either
-architecture.
+architecture. `stopped-runs` executed in 5.5 minutes in a local arm64 run (two one-minute
+reaper waits included); its hosted time is not yet measured, and its job allows 35 minutes.
 
 The release build repeats at the `main` revision because a squash merge creates a
 new commit: images and tags must name a revision that exists on `main`. A plain

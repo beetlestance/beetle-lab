@@ -4,16 +4,17 @@ These tools exercise synthetic, task-owned installations. Normal application use
 is documented in the [root README](../../../README.md). Never point destructive
 qualification at a user's installation or data.
 
-| Scope | Maintained entrypoints |
-| --- | --- |
-| Packaged source/pull installation | [Compose fixture](compose/CONTEXT.md) |
-| Native executors, requests and shared/isolated admission | [Conformance cases](conformance/cases.ts) |
-| Long stream/final drain and RSS | [Conformance plan](conformance/plan.ts), [soak](soak/run.ts), [RSS](rss/run.ts) |
-| Active crash/cancel/recovery | [Lifecycle execution](../resources/lifecycle/execution.ts), [active proof](../resources/lifecycle/active.ts) |
-| Cold history/restart/restore | [Cold execution](cold/execute.ts), [history](cold/history.ts) |
-| Resource/flood/cardinality and telemetry | Their focused directories and the workflow-selected profiles |
-| Native insufficient-VU warning oracle | [smoke-warnings.ts](smoke-warnings.ts) |
-| Stalled and slow data volumes (device-mapper) | [stall.ts](disk/stall.ts), [delay.ts](disk/delay.ts) |
+| Scope                                                      | Maintained entrypoints                                                                                       |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Packaged source/pull installation                          | [Compose fixture](compose/CONTEXT.md)                                                                        |
+| Native executors, requests and shared/isolated admission   | [Conformance cases](conformance/cases.ts)                                                                    |
+| Long stream/final drain and RSS                            | [Conformance plan](conformance/plan.ts), [soak](soak/run.ts), [RSS](rss/run.ts)                              |
+| Active crash/cancel/recovery                               | [Lifecycle execution](../resources/lifecycle/execution.ts), [active proof](../resources/lifecycle/active.ts) |
+| Cold history/restart/restore                               | [Cold execution](cold/execute.ts), [history](cold/history.ts)                                                |
+| Resource/flood/cardinality and telemetry                   | Their focused directories and the workflow-selected profiles                                                 |
+| Native insufficient-VU warning oracle                      | [smoke-warnings.ts](smoke-warnings.ts)                                                                       |
+| Stalled and slow data volumes (device-mapper)              | [stall.ts](disk/stall.ts), [delay.ts](disk/delay.ts)                                                         |
+| Stopped runs: engine kills, restarts and checkpoint faults | [Stopped-run profile](stopped/CONTEXT.md)                                                                    |
 
 ## Restored history in the browser
 
