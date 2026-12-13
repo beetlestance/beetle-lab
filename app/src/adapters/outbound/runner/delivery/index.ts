@@ -5,6 +5,16 @@ import { discovery } from './discovery.js';
 import { eventDiscovery } from './event-discovery.js';
 import { collectEvents } from '../events/index.js';
 
+/** A refused large metadata call was never sent: nothing was read, written or acknowledged. */
+class DeliveryBusy extends Error {}
+function busyAware<A extends unknown[], R>(call: (...args: A) => Promise<R>): (...args: A) => Promise<R> {
+  return (...args) =>
+    call(...args).catch((error: unknown) => {
+      const code: unknown = error instanceof Error ? Object.getOwnPropertyDescriptor(error, 'code')?.value : undefined;
+      throw code === 'queue_full' ? new DeliveryBusy() : error;
+    });
+}
+
 function capture(options: DeliveryRuntimeOptions) {
   const interval = options.intervalMs ?? 250;
   if (!Number.isSafeInteger(interval) || interval < 25 || interval > 60_000)
@@ -18,14 +28,14 @@ function capture(options: DeliveryRuntimeOptions) {
     onFailure: options.onFailure.bind(options),
     store: {
       scan: store.scan.bind(store),
-      readOffer: store.readOffer.bind(store),
+      readOffer: busyAware(store.readOffer.bind(store)),
       claim: store.claim.bind(store),
       observe: store.observe.bind(store),
     },
     events: {
       scan: events.scan.bind(events),
       load: events.load.bind(events),
-      ingest: events.ingest.bind(events),
+      ingest: busyAware(events.ingest.bind(events)),
       confirmAck: events.confirmAck.bind(events),
       recordProblem: events.recordProblem.bind(events),
     },
@@ -82,7 +92,8 @@ export function startDeliveryRuntime(options: DeliveryRuntimeOptions): DeliveryR
         if (!stopped && candidate) await deliver(operations, candidate.key);
       }
     } catch (error: unknown) {
-      await fail(error);
+      // The metadata worker refused a large original; the next turn retries it.
+      if (!(error instanceof DeliveryBusy)) await fail(error);
     } finally {
       active = undefined;
       if (!stopped) schedule(captured.interval);

@@ -43,9 +43,10 @@ function transferError(error: OutputTransferError): OutputTransferError {
   ];
   return new OutputTransferError(codes.includes(error.code) ? error.code : 'storage');
 }
+/** A full metadata mailbox refused the call before it was sent: retry on a later turn. */
 function metadataError(error: Error): OutputTransferError {
   const code: unknown = Object.getOwnPropertyDescriptor(error, 'code')?.value;
-  return new OutputTransferError(code === 'conflict' ? 'conflict' : 'storage');
+  return new OutputTransferError(code === 'conflict' ? 'conflict' : code === 'queue_full' ? 'busy' : 'storage');
 }
 
 function byteError(error: OutputByteError): OutputTransferError {

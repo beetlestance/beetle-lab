@@ -85,7 +85,9 @@ positive snapshot of a run with cancel intent, the runtime sends the ordinary
 generation-1 cancel and observes its reply.
 Every positive snapshot goes to `observe`. Remote failures retain charge and advance
 fairness; local validation or storage failures stop scheduling and call `onFailure`
-once (`app/test/delivery/failures.test.ts`, `fairness.test.ts`).
+once (`app/test/delivery/failures.test.ts`, `fairness.test.ts`), except a `queue_full`
+refusal of the Offer read or event ingest: it was never sent, so the turn is skipped
+without ACK and retried (`busy.test.ts`).
 
 ## Event custody
 
@@ -104,7 +106,7 @@ journal authority; acknowledged generation 1 and an output allocation are requir
   GET from `durableThrough`, validate, ingest, then ACK only the committed prefix.
 - Batches hold at most 100 events and 262144 bytes, each event at most 66048
   bytes; state replies at most 4096 bytes; scan pages as for dispatch. Event
-  batches share the worker's two large-original slots.
+  batches share the worker's two large-original slots; post-run producers hold one at most.
 - `prepareEventBatch` (`app/src/domain/events/`) requires strictly consecutive
   sequences from `after + 1`, matching nested identities and
   `retainedStartSeq ≤ after + 1`.
@@ -160,6 +162,6 @@ journal authority; acknowledged generation 1 and an output allocation are requir
 | `app/src/ports/dispatch.ts`                           | `ee1cbb6ad7dd` |
 | `app/src/ports/events.ts`                             | `6b1e3a6da027` |
 | `app/src/adapters/outbound/sqlite/dispatch-claims.ts` | `2a9b35713fd1` |
-| `app/src/adapters/outbound/runner/delivery/`          | `6d138b646e31` |
+| `app/src/adapters/outbound/runner/delivery/`          | `0ad3a6ce9777` |
 | `agent/src/scheduler/`                                | `a7374423968c` |
 | `app/src/bootstrap/runtime-poller.ts`                 | `08b4c4205c78` |

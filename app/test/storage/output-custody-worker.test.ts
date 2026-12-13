@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { Worker } from 'node:worker_threads';
-import { storageFixture, observation, settingsFixture } from './fixture.js';
+import { storageFixture, observation, settingsFixture, scope } from './fixture.js';
 import { fixture, artifact } from './output-custody-fixtures.js';
 const storage = storageFixture();
 it('reopens an actual committed worker adoption after discarded reply with identical one-body state and tokens', async () => {
@@ -33,9 +33,13 @@ it('reopens an actual committed worker adoption after discarded reply with ident
 it('reserves shared large originals before bounded capture and rejects oversized/accessor requests', async () => {
   const f = fixture(); const path = storage.path(); f.db.prepare('VACUUM INTO ?').run(path);
   const metadata = await storage.open(path, {runs: f.config});
-  const first = metadata.outputs.readSource(f.binding); const second = metadata.outputs.readSource(f.binding);
+  // Output custody is post-run producer work: it holds one of the two large originals at most.
+  const first = metadata.outputs.readSource(f.binding);
   await expect(metadata.outputs.readSource(f.binding)).rejects.toMatchObject({code: 'queue_full'});
-  expect(await first).toBeNull(); expect(await second).toBeNull();
+  const second = metadata.results.getRunResult({scope, id: f.key.runId});
+  await expect(metadata.outputs.readSource(f.binding)).rejects.toMatchObject({code: 'queue_full'});
+  await expect(metadata.results.getRunResult({scope, id: f.key.runId})).rejects.toMatchObject({code: 'queue_full'});
+  expect(await first).toBeNull(); await second;
   await expect(metadata.outputs.adopt({binding: f.binding, envelope: {padding: 'a'.repeat(79873)}}))
     .rejects.toMatchObject({code: 'invalid_input'});
   const envelope = Object.defineProperty({}, 'manifest', {enumerable: true, get: () => {throw new Error('Accessor invoked');}});
