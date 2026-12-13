@@ -19,7 +19,7 @@
     "api/v2/input-columns.schema.json": "1c67bd9f3374844f39c7362ab7f82d3bbbc34146d84046cc131eb57cf7ec00ed",
     "api/v2/input-requests.schema.json": "27f890ffbf048244a602dafed7347fbde2bdcd275bc071d9edea459d65a9eee4",
     "api/v2/input.schema.json": "f514537351425f79cb013907cd830c812465d369b7dea14788bbf75fd49578fd",
-    "api/v2/installation-status.schema.json": "bc6a5a16b7a23f06cb69b5b52ed92022fb9f5e1eb1612ac819ec63c2e61b2662",
+    "api/v2/installation-status.schema.json": "3fa1e089a5c6f4f58d77f8e2bf3a87f1312275cf537e3ab543865560f01d3148",
     "api/v2/live-history-prefix.schema.json": "1259a6c0577d108662da27fb6371f689c412f8ee4fdd2b20a04c64ede4b6afeb",
     "api/v2/live-history.schema.json": "203c0ea5e418e7e625fa6e6f3e426c2d808b91f26c27ffaeb1881de0b9cf6114",
     "api/v2/live-metrics.schema.json": "23b7630d07f3c8594d22bff683ade727db6038ccec23f521e2b0118f7a2fd658",

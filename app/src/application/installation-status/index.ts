@@ -82,6 +82,13 @@ function storageLatency(reader: InstallationStatusReader): Pick<InstallationStat
 function storageStall(reader: InstallationStatusReader): Pick<InstallationStatus, 'storageStall'> {
   return reader.storageStall?.() ? { storageStall: 'storage_stalled' } : {};
 }
+/** Present only with an external artefact store; local installations report nothing new. */
+function storeStatus(reader: InstallationStatusReader): Pick<InstallationStatus, 'storeStatus'> {
+  const status = reader.storeStatus?.();
+  return status
+    ? { storeStatus: { artefacts: status.artefacts, checkedAt: iso(status.checkedAtMs ?? undefined) } }
+    : {};
+}
 function checked<T>(name: 'InstallationStatus' | 'RunQueueStatus', value: unknown): T {
   const result = validateApi(name, JSON.parse(encodeJson(value, 65536)) as unknown);
   requireRule(result.ok);
@@ -122,6 +129,7 @@ export async function getInstallationStatus(input: InstallationStatusInput): Pro
     },
     ...storageLatency(input.reader),
     ...storageStall(input.reader),
+    ...storeStatus(input.reader),
   });
 }
 /** Scoped queue view: names only same-workspace holders; other workspaces are a count. */
