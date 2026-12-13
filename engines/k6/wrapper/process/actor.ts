@@ -352,6 +352,7 @@ export class ProcessActor implements NativeProcess {
       diagnosticBytes: this.metrics.diagnosticBytes,
       warnings: this.metrics.warnings.snapshot(),
       diagnostics: this.metrics.warnings.history.snapshot(),
+      nativeLog: this.metrics.nativeLog.snapshot(),
       collection: this.collectionComplete() ? 'complete' : 'partial',
       state: this.isStopped() ? 'stopped' : noChild ? 'not_started' : 'unknown',
       stdioClosed: this.stdioClosed,

@@ -36,6 +36,8 @@ export interface NativeProcessOptions {
 export interface ProcessObservation {
   readonly warnings?: NativeWarnings;
   readonly diagnostics?: NativeDiagnostics;
+  /** Raw stderr prefix (decision 046), at most 64 KiB with its marker; null when none was observed. */
+  readonly nativeLog?: Uint8Array | null;
   readonly spawned: boolean;
   readonly exitCode: number | null;
   readonly signal: NodeJS.Signals | null;

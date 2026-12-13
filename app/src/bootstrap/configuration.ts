@@ -8,6 +8,7 @@ import { access, open, realpath, stat } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 import { validateApi } from '@beetle/contracts/api';
+import { captureNativeLogDays } from '@beetle/contracts/k6-native-log';
 import type { InstallationRecord } from '../domain/settings/index.js';
 import type { ApplicationOptions } from './api.js';
 
@@ -31,6 +32,8 @@ export interface BackendEnvironment {
   readonly BEETLE_EXTERNAL_ORIGIN?: string;
   readonly BEETLE_LISTEN_HOST?: string;
   readonly BEETLE_LISTEN_PORT?: string;
+  /** Decision 046: days raw k6 stderr stays readable; absent 90, 0 off, at most 365000. */
+  readonly BEETLE_K6_RAW_LOG_DAYS?: string;
   /** Optional release name override; else the bundled package version. Reported, never used for decisions. */
   readonly BEETLE_RELEASE?: string;
 }
@@ -141,6 +144,13 @@ async function agentConnection(path: string, installationId: string, receipt: un
     throw new BootstrapError('configuration', { cause: error });
   }
 }
+export function rawLogDays(value: string | undefined): number {
+  try {
+    return captureNativeLogDays(value);
+  } catch (error) {
+    throw new BootstrapError('configuration', { cause: error });
+  }
+}
 function fenceFor(receipt: unknown): string | null {
   try {
     return upgradeFenced(receipt);
@@ -175,12 +185,14 @@ export async function loadBackendConfiguration(
   const connection = await agentConnection(agentConfig, record.id, receipt.value);
   const fenced = fenceFor(receipt.value);
   const release = installedRelease(environment.BEETLE_RELEASE);
+  const nativeLogDays = rawLogDays(environment.BEETLE_K6_RAW_LOG_DAYS);
   return Object.freeze({
     listen,
     application: {
       ...(fenced ? { upgradeFence: fenced } : {}),
       ...(release ? { release } : {}),
       externalOrigin,
+      nativeLogDays,
       access: originMode,
       ingress: listenerIngress(listen.host),
       configurationCheck: receipt.assertCurrent,

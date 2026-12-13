@@ -9,5 +9,7 @@ The installed read capability shares the existing two-job native owner and zero 
 One native range job awaits socket callback/drain, result and original settlement.
 Nonempty framing is chunked; EOF waits for exact selected length and full-read SHA verification.
 Empty files undergo the same native verification before zero-length headers.
+A `k6-native-log` artifact also needs the decision 046 age gate: getRun, then readable while
+pinned or before requestedAt + days; otherwise 410 artifact_expired. No gate or 0 days never serves it.
 Midstream failures destroy the response; disconnect/close fences admission and drains originals.
 Focused checks: app/test/run-artifacts/http.test.ts and lifetime.test.ts.

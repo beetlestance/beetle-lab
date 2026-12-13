@@ -1,4 +1,5 @@
 import { K6_DIAGNOSTIC_BYTES } from '@beetle/contracts/k6-diagnostics';
+import { K6_NATIVE_LOG_BYTES } from '@beetle/contracts/k6-native-log';
 import { AttemptError } from './types.js';
 import type { StagedHeaders } from '../input/index.js';
 import type { ExecutionLimits } from '../execution/index.js';
@@ -11,6 +12,7 @@ export interface OutputReservation {
   readonly numeric: number;
   readonly warnings: number;
   readonly diagnostics: number;
+  readonly nativeLog: number;
   readonly reports: number;
   readonly result: number;
   readonly target: number;
@@ -28,21 +30,36 @@ export function reserveOutput(total: number, targetSampling = false, liveMailbox
   const reports = 524_288;
   const warnings = 4096;
   const diagnostics = K6_DIAGNOSTIC_BYTES;
-  const numeric = MiB - warnings - diagnostics;
+  // Decision 046: the raw log is carved from the numeric MiB, so the minimum budget is unchanged.
+  const nativeLog = K6_NATIVE_LOG_BYTES;
+  const numeric = MiB - warnings - diagnostics - nativeLog;
   const result = 65_536;
   const target = enabledBytes(targetSampling, MiB);
   const targetHistory = enabledBytes(targetSampling, enabledBytes(liveMailbox, MiB));
   const live = enabledBytes(liveMailbox, Math.min(8 * MiB, Math.floor(total / 8)));
   const available =
-    total - control - numeric - warnings - diagnostics - result - MiB - target - targetHistory - live - reports;
+    total -
+    control -
+    numeric -
+    warnings -
+    diagnostics -
+    nativeLog -
+    result -
+    MiB -
+    target -
+    targetHistory -
+    live -
+    reports;
   if (!Number.isSafeInteger(available)) throw new AttemptError('output_limit');
   const history = Math.min(256 * MiB, Math.floor(available / 4));
   const build = Math.min(89 * MiB, available - history);
   if (history < 65_536 || build < 65_536) throw new AttemptError('output_limit');
   const execution = build + MiB + history + targetHistory;
   if (
-    !Number.isSafeInteger(control + numeric + warnings + diagnostics + result + execution + target + live + reports) ||
-    control + numeric + warnings + diagnostics + result + execution + target + live + reports > total
+    !Number.isSafeInteger(
+      control + numeric + warnings + diagnostics + nativeLog + result + execution + target + live + reports,
+    ) ||
+    control + numeric + warnings + diagnostics + nativeLog + result + execution + target + live + reports > total
   )
     throw new AttemptError('output_limit');
   return Object.freeze({
@@ -50,6 +67,7 @@ export function reserveOutput(total: number, targetSampling = false, liveMailbox
     numeric,
     warnings,
     diagnostics,
+    nativeLog,
     reports,
     result,
     target,
@@ -70,7 +88,14 @@ export function phaseReservation(reserved: OutputReservation, manifest: StagedHe
   const live = Math.min(reserved.live, Math.floor(execute / 8));
   const history = Math.min(reserved.history, execute - MiB - live - reserved.targetHistory);
   const historyCollect =
-    collect - MiB - reserved.numeric - reserved.warnings - reserved.diagnostics - reserved.target - reserved.reports;
+    collect -
+    MiB -
+    reserved.numeric -
+    reserved.warnings -
+    reserved.diagnostics -
+    reserved.nativeLog -
+    reserved.target -
+    reserved.reports;
   if (history < 65_536 || historyCollect < 65_536 || prepare < 1) throw new AttemptError('output_limit');
   const build = Math.min(reserved.build, prepare);
   return Object.freeze({

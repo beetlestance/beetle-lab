@@ -1,7 +1,7 @@
 # Engine native artifact custody
 
 Public entry index.ts. Owner docs/system/contracts/exports.md.
-Artifacts owns fixed-name summary/numeric/target/report/diagnostic/native-script descriptors;
+Artifacts owns fixed-name summary/numeric/target/report/diagnostic/raw-log/native-script descriptors;
 Identity helpers, bounded hashing and AppendFiles are shared by metric and target
 archives. AppendFiles uses fixed metrics, target and checkpoint profiles.
 The caller owns serialization and byte reservation. Checkpoint reuse verifies the

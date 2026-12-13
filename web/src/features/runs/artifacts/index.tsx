@@ -51,9 +51,10 @@ function Inventory({ run, terminal, heading: title = 'Published artifacts' }: Pr
         </>
       )}
       <p className="artifacts-foot">
-        Artifacts stay until the run is removed. Pin the run to keep it out of retention. Download progress and
-        cancellation are handled by your browser. Verify and open checks files up to 32 MiB and displays at most 64 KiB
-        of text; larger or binary files are download-only.
+        Artifacts stay until the run is removed. The raw k6 log can be read only for a set number of days after the run
+        was requested (90 unless the installation changes it), or while the run is pinned. Pin the run to keep it out of
+        retention. Download progress and cancellation are handled by your browser. Verify and open checks files up to 32
+        MiB and displays at most 64 KiB of text; larger or binary files are download-only.
       </p>
     </section>
   );
@@ -68,6 +69,7 @@ const holds: Record<string, string> = {
   'native-summary': 'Verified native k6 summary',
   'k6-diagnostics': 'Sanitized k6 diagnostics',
   'k6-warnings': 'k6 warnings, if any',
+  'k6-native-log': 'Raw k6 log (stderr), kept for a limited time',
   'target-runtime': 'Target runtime samples',
   'metric-windows': 'Recorded metric windows, one JSON object per line',
   'metric-index': 'Metric window lookup index',
@@ -81,6 +83,7 @@ const textKinds = new Set([
   'native-summary',
   'k6-diagnostics',
   'k6-warnings',
+  'k6-native-log',
   'target-runtime',
   'metric-windows',
   'metric-index',

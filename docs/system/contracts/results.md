@@ -13,13 +13,13 @@ metrics are unsealed. Numeric semantics and API shapes live in `contracts/`.
 | `metric-windows` + `metric-index`   | `metric-windows.ndjson`, `metric-index.ndjson` | combined ≤ min(256 MiB, quarter of the remaining output) | history retained                      |
 | `k6-warnings`                       | `k6-warnings.json`                             | 4096 B                                                   | native stderr was observed            |
 | `k6-diagnostics`                    | `k6-diagnostics.json`                          | 32 KiB                                                   | native diagnostics were observed      |
+| `k6-native-log`                     | `k6-native-log.txt`                            | 64 KiB, marker included                                  | native stderr was observed            |
 | `performance-report`, `metrics-csv` | `performance-report.txt`, `metrics.csv`        | 256 KiB each, 512 KiB together                           | collect succeeded                     |
 | `target-runtime`                    | `target-runtime.json`                          | 1 MiB, 256 samples                                       | `targetSampling` is configured        |
 
 Every ceiling is carved from the accepted Offer output budget by
 `engines/k6/wrapper/attempt/reservation.ts`; none raises a user budget or installed
-ceiling. Order of carving: control clamp(total/32, 64 KiB, 64 MiB), numeric 1 MiB
-(including 4096 B warnings and 32 KiB diagnostics), result 64 KiB, summary 1 MiB,
+ceiling. Order of carving: control clamp(total/32, 64 KiB, 64 MiB), numeric 1 MiB (including 4096 B warnings, 32 KiB diagnostics and the 64 KiB raw log), result 64 KiB, summary 1 MiB,
 reports 512 KiB, target 1 MiB if enabled, live min(8 MiB, total/8) if enabled; of the remainder, active target recording reserves 1 MiB when sampling and live are enabled
 ([recording contract](target-recording.md)); history then takes ≤ min(256 MiB, quarter) and build ≤ 89 MiB. History is
 further capped at the execute-phase allowance less the 1 MiB summary reserve and the
@@ -29,9 +29,9 @@ silently disabled or thinned. A paired-window preflight stop may publish verifie
 
 All artefacts share one custody rule (`engines/k6/wrapper/artifact-custody`):
 exclusive no-follow create, mode 0600, expected UID, one link, streaming SHA-256
-through EOF in ≤ 64 KiB reads, fsync, original close, then a named identity recheck.
-Partial or unverified files stay retained and charged; no sealed manifest names them
+through EOF in ≤ 64 KiB reads, fsync, original close, then a named identity recheck. Partial or unverified files stay retained and charged; no sealed manifest names them
 and no speculative unlink runs. Only the atomic published manifest authorises reads.
+`k6-native-log` is raw stderr, never parsed: overflow keeps a UTF-8-safe prefix ≤ 65280 B and one marker, missing EOF an early-end marker. Its content route answers 410 `artifact_expired` from `Run.requestedAt` + `BEETLE_K6_RAW_LOG_DAYS` (default 90; 0 never) unless pinned; bytes leave with the Run ([decision 046](../../decisions/046-raw-k6-log-retention.md)).
 
 ## Metric history archive
 
@@ -212,7 +212,7 @@ a failed revocation keeps ownership and rejects close.
 
 | Code                                        | Reviewed       |
 | ------------------------------------------- | -------------- |
-| `engines/k6/wrapper/attempt/reservation.ts` | `bb58468fcfdd` |
+| `engines/k6/wrapper/attempt/reservation.ts` | `12f541325e84` |
 | `engines/k6/wrapper/attempt/archive/`       | `99c7e6430715` |
 | `app/src/application/run-metrics/`          | `996093121adc` |
 | `app/src/application/run-comparison/`       | `7e89cc89c778` |

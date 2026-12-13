@@ -95,6 +95,9 @@ function VerifiedText({
     return (
       <div role="alert" className="artifact-viewer-error">
         <p>The bytes could not be read or did not match the sealed manifest, or its preview is not UTF-8 text.</p>
+        {artifact.kind === 'k6-native-log' && (
+          <p>A raw k6 log is no longer served once its retention has passed, unless the run is pinned.</p>
+        )}
         <Button size="sm" onClick={retry}>
           Verify again
         </Button>

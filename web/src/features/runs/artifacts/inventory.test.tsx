@@ -98,3 +98,12 @@ it('offers fixed text/CSV/JSON extensions while retaining UUID-only content path
     expect(link.getAttribute('href')).not.toContain(items[index]!.relativePath);
   }
 });
+
+it('labels the raw k6 log as time-limited text and states its retention in the footer', async () => {
+  const log = { ...artifact(0), kind: 'k6-native-log', relativePath: 'k6-native-log.txt', bytes: 120 };
+  const fixture = testClient(() => json({ ...page(), items: [log] })); mountArtifacts(fixture.client);
+  expect(await screen.findByText('Raw k6 log (stderr), kept for a limited time')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Verify and open k6-native-log.txt' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Download artifact k6-native-log.txt' })).toHaveAttribute('download', `artifact-${log.artifactId}.txt`);
+  expect(screen.getByText(/raw k6 log can be read only for a set number of days/)).toBeVisible();
+});

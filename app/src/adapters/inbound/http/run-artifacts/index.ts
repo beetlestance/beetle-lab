@@ -1,7 +1,9 @@
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import { validateApi, RUN_ARTIFACT_CONTENT_ROUTE } from '@beetle/contracts/api';
 import type { RunArtifactParams } from '@beetle/contracts/api';
+import { K6_NATIVE_LOG_KIND, nativeLogReadable } from '@beetle/contracts/k6-native-log';
 import type { RunArtifactsReader } from '../../../../ports/run-artifacts.js';
+import type { RunReader } from '../../../../ports/runs.js';
 import type { OutputByteStore } from '../../../../ports/output-bytes.js';
 import { registerApiOperation } from '../api-route.js';
 import { ApiFault, apiErrorResponse } from '../api-errors.js';
@@ -13,6 +15,8 @@ interface Options {
   reader: RunArtifactsReader;
   bytes?: Pick<OutputByteStore, 'read'>;
   authorize: onRequestAsyncHookHandler;
+  /** Age gate for raw k6 stderr (decision 046); without it that kind is never served. */
+  nativeLog?: { runs: Pick<RunReader, 'getRun'>; days: number; now: () => number };
 }
 const scope = (p: { organizationId: string; workspaceId: string }) => ({
   kind: 'workspace' as const,
@@ -57,6 +61,7 @@ export function registerRunArtifactRoutes(server: FastifyInstance, options: Opti
             scope: scope(params),
           }),
         );
+        await owner.run(() => requireReadableLog(options, params, published.kind));
         const record = published.record;
         const ifRange = header(request, 'if-range');
         const rangeHeader = header(request, 'range');
@@ -74,4 +79,15 @@ export function registerRunArtifactRoutes(server: FastifyInstance, options: Opti
     });
   });
   return Object.freeze({ close: () => owners.close() });
+}
+/** Expiry is decided at read time from the Run's own request time and pin, so restored history obeys it too. */
+async function requireReadableLog(options: Options, params: RunArtifactParams, kind: string): Promise<void> {
+  if (kind !== K6_NATIVE_LOG_KIND) return;
+  const gate = options.nativeLog;
+  if (!gate || gate.days === 0) throw new ApiFault('artifact_expired');
+  const run = await gate.runs.getRun({ id: params.runId.toLowerCase(), scope: scope(params) });
+  if (
+    !nativeLogReadable({ requestedAt: run.requestedAt, pinned: run.pinned === true, days: gate.days, now: gate.now() })
+  )
+    throw new ApiFault('artifact_expired');
 }

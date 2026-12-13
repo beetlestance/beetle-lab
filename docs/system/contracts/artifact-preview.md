@@ -1,8 +1,8 @@
 # Published artifact preview
 
 The result artifact inventory offers Verify and open for declared native UTF-8
-kinds: standalone script, report, numeric final, warnings, diagnostics, metrics CSV,
-metric windows/index and target runtime. Relative paths remain escaped text.
+kinds: standalone script, report, numeric final, warnings, diagnostics, raw k6 log, metrics CSV,
+metric windows/index and target runtime. When a raw log read fails, the viewer adds that the log may have expired. Relative paths remain escaped text.
 Publication metadata, never run state, grants the scoped UUID content path.
 Other kinds and files above 32 MiB remain download-only, with the limit explained.
 Attachment filenames/media policy are unchanged; unknown formats stay binary.
@@ -49,6 +49,6 @@ does not claim that a later download or OS save has been verified.
 | ---------------------------------------------------- | -------------- |
 | `web/src/lib/verified-artifact.ts`                   | `f67c4aa25dbe` |
 | `web/src/lib/response-body.ts`                       | `253992da68f6` |
-| `web/src/features/runs/artifacts/ArtifactViewer.tsx` | `c5f9acee5aac` |
+| `web/src/features/runs/artifacts/ArtifactViewer.tsx` | `f3e6848649d2` |
 | `web/src/features/runs/artifacts/preview.ts`         | `ed499f014a55` |
-| `web/src/features/runs/artifacts/index.tsx`          | `e84419dbf44d` |
+| `web/src/features/runs/artifacts/index.tsx`          | `f648bb3cb0c3` |

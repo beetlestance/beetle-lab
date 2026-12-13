@@ -56,7 +56,7 @@ intake and a committed collection intent.
   (0–67108864) and root identity (directory ≤ 4096 bytes, uid; device, inode, `modifiedNs`,
   `changedNs` as decimal strings), only after every read and close succeeds and the final
   cancellation and deadline fences pass. It is an observation, not authentication.
-- `k6-diagnostics.json` is an ordinary declared artifact: ≤ 256 enum records in 32768 bytes, no native text.
+- `k6-diagnostics.json` is an ordinary declared artifact: ≤ 256 enum records in 32768 bytes, no native text. `k6-native-log.txt` is too: raw stderr ≤ 65536 bytes, age-gated at read ([decision 046](../../decisions/046-raw-k6-log-retention.md)).
 
 ## Native output custody
 

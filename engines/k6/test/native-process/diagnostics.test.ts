@@ -32,5 +32,15 @@ it('exports safe diagnostics from the actual process observer only after stderr 
   await new Promise<void>(resolve => setImmediate(resolve)); h.absent(); h.child.end(); h.child.finish();
   const observed = await running; await h.actor.close();
   expect(observed.diagnostics).toMatchObject({coverage: 'complete', observedBytes: bytes.length, redactedRecords: 1});
-  expect(JSON.stringify(observed)).not.toContain('SECRET'); expect(observed.stdioClosed).toBe(true);
+  const {nativeLog, ...safe} = observed;
+  expect(JSON.stringify(safe)).not.toContain('SECRET'); expect(observed.stdioClosed).toBe(true);
+  // Decision 046: the raw bytes travel only in the separate bounded native log, unchanged.
+  expect(Buffer.from(nativeLog!).equals(bytes)).toBe(true);
+});
+it('marks a raw log whose stderr never reached EOF as ended early', async () => {
+  const h = harness(); const running = h.actor.run(); await flush(); h.child.start();
+  h.child.stderr.write(line('PARTIAL')); await flush(); h.child.stderr.destroy(); h.child.stdout.end();
+  await new Promise<void>(resolve => setImmediate(resolve)); h.absent(); h.child.end(); h.child.finish();
+  const observed = await running; await h.actor.close();
+  expect(Buffer.from(observed.nativeLog!).toString('utf8')).toMatch(/PARTIAL[\s\S]*capture ended early/);
 });

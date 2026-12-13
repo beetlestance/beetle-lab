@@ -1,3 +1,4 @@
+import { NativeLogCapture } from '@beetle/contracts/k6-native-log';
 import { WarningClassifier } from './warnings.js';
 import type { Readable } from 'node:stream';
 import type { NativeProcessOptions, ProcessCause } from './types.js';
@@ -7,6 +8,8 @@ const RETAINED_LIMIT = 8_388_608;
 /** One read and one awaited delivery; no queue and no final materialization. */
 export class MetricStream {
   readonly warnings = new WarningClassifier();
+  /** Bounded raw stderr kept for the age-gated `k6-native-log` artefact (decision 046). */
+  readonly nativeLog = new NativeLogCapture();
   bytes = 0;
   diagnosticBytes = 0;
   ended = false;
@@ -26,7 +29,10 @@ export class MetricStream {
       this.warnings.interrupt();
       this.fail('stream');
     });
-    stderr.on('end', () => this.warnings.finish());
+    stderr.on('end', () => {
+      this.nativeLog.end();
+      this.warnings.finish();
+    });
     stderr.on('close', () => this.warnings.interrupt());
     stdout.on('end', () => {
       this.ended = true;
@@ -42,6 +48,7 @@ export class MetricStream {
   private diagnostic(bytes: Buffer): void {
     if (this.stopped) return;
     this.diagnosticBytes += bytes.length;
+    this.nativeLog.push(bytes);
     this.warnings.push(bytes);
     if (this.diagnosticBytes > this.input.maxDiagnosticBytes) {
       this.warnings.interrupt();

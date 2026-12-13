@@ -10,7 +10,8 @@ import { registerRunArtifactRoutes } from '../../src/adapters/inbound/http/run-a
 import type { RunArtifactsReader } from '../../src/ports/run-artifacts.js';
 import type { OutputByteStore } from '../../src/ports/output-bytes.js';
 import { classifyMetadataError } from '../../src/bootstrap/metadata-errors.js';
-export async function httpFixture(reader: RunArtifactsReader, bytes?: Pick<OutputByteStore, 'read'>) {
+type NativeLogGate = Parameters<typeof registerRunArtifactRoutes>[1]['nativeLog'];
+export async function httpFixture(reader: RunArtifactsReader, bytes?: Pick<OutputByteStore, 'read'>, nativeLog?: NativeLogGate) {
   const probe = createServer(); probe.listen(0, '127.0.0.1'); await once(probe, 'listening');
   const address = probe.address(); if (!address || typeof address === 'string') throw new Error('Missing listener');
   await new Promise<void>((resolve, reject) => probe.close(error => error ? reject(error) : resolve()));
@@ -18,7 +19,7 @@ export async function httpFixture(reader: RunArtifactsReader, bytes?: Pick<Outpu
   const server = createApiServer({classify: classifyMetadataError});
   configureSchemaCompilers(server, {schemas: apiSchemas, encodeJson, maximumResponseBytes: API_MAXIMUM_JSON_BYTES});
   const session = createLocalSession({externalOrigin: origin}); session.registerRoutes(server);
-  const routes = registerRunArtifactRoutes(server, {reader, ...(bytes ? {bytes} : {}), authorize: session.authorize});
+  const routes = registerRunArtifactRoutes(server, {reader, ...(bytes ? {bytes} : {}), ...(nativeLog ? {nativeLog} : {}), authorize: session.authorize});
   await server.listen({host: '127.0.0.1', port: address.port});
   const paired = await fetch(origin + '/api/v2/auth/pair', {method: 'POST', headers: {origin, 'content-type': 'application/json',
     'x-beetle-pair': '1'}, body: JSON.stringify({bootstrapToken: session.bootstrapToken})});

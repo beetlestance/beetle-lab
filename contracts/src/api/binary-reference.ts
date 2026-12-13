@@ -49,7 +49,7 @@ export const apiBinaryOperations = freezeSchema([
     mediaType: 'published artifact kind',
     integrity: { metadata: 'RunArtifactPage.items[]', bytes: 'bytes', sha256: 'sha256', etag: 'quoted sha256' },
     notes:
-      'List scoped Run artifacts first. For full verification omit Range and require status200; stream at most declared bytes and verify full SHA256/EOF. Transfer may be chunked; Content-Length is not required.',
+      'List scoped Run artifacts first. For full verification omit Range and require status200; stream at most declared bytes and verify full SHA256/EOF. Transfer may be chunked; Content-Length is not required. A k6-native-log artifact (raw k6 stderr) answers 410 artifact_expired once BEETLE_K6_RAW_LOG_DAYS (default 90) have passed since the Run was requested, unless the Run is pinned; 0 days never serves it.',
   },
   {
     name: 'downloadExportContent',

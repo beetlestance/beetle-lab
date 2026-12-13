@@ -25,8 +25,8 @@ The pipe retains its Node high-water buffer; excessive injected buffering fails 
 8 MiB. The required trusted sink must project/schema-check raw metric bytes, retain
 bounded data and honor its AbortSignal/deadline. Node pipe backpressure does not
 bound k6's Go SampleBuffer: native hard RAM containment/OOM qualification is needed.
-`metricBytes` counts admitted reads; stderr has one bounded transient parser; only fixed diagnostic enums/counters are
-retained; raw messages are discarded. EOF/loss/redaction stay distinct.
+`metricBytes` counts admitted reads; stderr has one bounded transient parser keeping fixed enums/counters, and
+one bounded raw tee (`nativeLog`, <=64 KiB, decision 046) kept out of every other field. EOF/loss/redaction stay distinct.
 Transport quota is distinct from persisted output quota; limits make evidence partial.
 
 A trusted caller may send TERM with at most 1.5 s to drain a spawned child.

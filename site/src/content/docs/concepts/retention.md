@@ -142,5 +142,7 @@ add space; see [Change capacity](/guides/change-capacity/).
 - **Inputs in use.** An input that a suite revision uses is pinned and cannot be
   deleted until no revision needs it.
 - **Suite revisions.** Revisions are immutable and are not removed by retention.
+- **Raw k6 logs.** They stop being served after 90 days unless the run is pinned,
+  but their bytes leave only with the run; see [Raw k6 log](/concepts/results/#raw-k6-log).
 
 See [Runs](/concepts/runs/) for how deleting relates to a run's lifecycle.

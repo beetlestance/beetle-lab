@@ -23,10 +23,27 @@ never as zero.
 | Numeric metrics | Per-request and per-assertion series used for history and charts          |
 | Warnings        | Counts of k6 warnings such as insufficient VUs or high metric cardinality |
 | Diagnostics     | Bounded, redacted codes describing problems during the run                |
+| Raw k6 log      | What k6 wrote to its error output, up to 64 KiB; see [below](#raw-k6-log) |
 | Target readings | Optional runtime figures sampled from your service                        |
 
 The **Artifacts** tab lists each artefact with its size and SHA-256. Downloads are
 checked against both before the browser receives the end of the file.
+
+### Raw k6 log
+
+`k6-native-log.txt` holds k6's own log lines exactly as k6 wrote them, so it can
+contain target URLs, error text from your service and anything else k6 printed. It
+keeps the first 64 KiB; a longer log ends with a line saying how many bytes were
+kept and how many k6 wrote. A run that printed nothing has no raw log.
+
+It can be read for **90 days** after the run was requested, or as long as the run is
+[pinned](/concepts/retention/#pinning-runs). After that, opening or downloading it
+answers `410 artifact_expired`. The file itself is removed with its run, by deleting
+the run or applying retention. Until then it stays on disk and in backups, so treat
+backups as confidential. The administrator sets the number of days with
+`BEETLE_K6_RAW_LOG_DAYS` ([self-hosting](/guides/self-hosting/#where-the-data-lives)).
+`0` turns downloads off, even for pinned runs. A change applies at once, to old runs
+too. Exported scripts never include the raw log.
 
 ## Performance report
 

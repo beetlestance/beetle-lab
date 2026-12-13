@@ -47,7 +47,7 @@ it('carves the active archive from both the accepted output and the execute allo
   const disabled = reserveOutput(total, true, false); const sampled = reserveOutput(total, true, true);
   const reserved = phaseReservation(sampled, f.manifest);
   expect(disabled.targetHistory).toBe(0); expect(sampled.targetHistory).toBe(1048576);
-  expect(reserved.control + reserved.numeric + reserved.warnings + reserved.diagnostics + reserved.result + reserved.execution + reserved.target + reserved.live + reserved.reports).toBeLessThanOrEqual(total);
+  expect(reserved.control + reserved.numeric + reserved.warnings + reserved.diagnostics + reserved.nativeLog + reserved.result + reserved.execution + reserved.target + reserved.live + reserved.reports).toBeLessThanOrEqual(total);
   expect(reserved.history + 1048576 + reserved.live + reserved.targetHistory).toBeLessThanOrEqual(f.manifest.phases.find(phase => phase.phase === 'execute')!.outputBytes);
   f.manifest.phases.find(phase => phase.phase === 'execute')!.outputBytes = 2 * 1048576;
   expect(() => phaseReservation(sampled, f.manifest)).toThrow('output_limit');
