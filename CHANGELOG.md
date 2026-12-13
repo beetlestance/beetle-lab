@@ -13,7 +13,7 @@ from the standard AWS chain and are never recorded. Setup first writes a small m
 `<prefix>/beetle-installation.json`, and then records the store in the installation; every
 start checks that the bucket still holds this installation's marker and refuses with
 `binding_changed` if it does not. Staging, metadata and uploads stay local. An installation set
-up without these settings is unchanged, and an existing one cannot switch stores yet.
+up without these settings is unchanged.
 
 When the store does not answer, Beetle keeps running: `/healthz` reports
 `object_store_unreachable`, the app shows "The artefact store is unreachable; new runs are
@@ -22,6 +22,17 @@ read from the store, get a retryable 503 `storage_unavailable`, and results alre
 wait in local staging until the store answers again. The installation status gains
 `storeStatus`. Deleted results are recorded as removed only after the store confirms the
 object is gone.
+
+### Move an installation's results to or from your S3 store
+
+With the services stopped, `docker compose run --rm --no-deps setup store move artefacts
+--to external --operation-id <uuid>` copies every published run result and export of an
+existing installation into the bucket named by `BEETLE_S3_*`, checks each copy, and only then
+switches the installation to the bucket. `--to local`, run with the recorded settings, brings
+them back to the data volume. The move refuses while runs, exports or deletions are unfinished,
+resumes where it stopped when you run it again with the same operation ID, and keeps the source
+copies; a copy that fails its check stops the move without switching. Until an interrupted move
+finishes, setup and the backend refuse to start with `store_move_required`.
 
 ### Released images carry signed provenance and SBOMs
 

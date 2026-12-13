@@ -198,4 +198,4 @@ the storage-delay profile runs only the first).
 | `app/src/bootstrap/upgrade-fence.ts`                | `db61736ec29c` |
 | `app/src/bootstrap/upgrade-gate.ts`                 | `81b54018fc49` |
 | `agent/src/journal/cold-inspection/`                | `b2d2ead5196b` |
-| `app/src/adapters/outbound/sqlite/cold-inspection/` | `2e2f39e8493b` |
+| `app/src/adapters/outbound/sqlite/cold-inspection/` | `f7186b4f9946` |

@@ -72,7 +72,7 @@ installation ID, `created`/`unchanged` and paths; never a credential.
 - `inspectReadyConfiguration` checks receipt, configuration and pins without the Journal.
 - Failure codes: `invalid_input`, `inspection`, `unsafe_root`, `conflict`, `recovery_required`,
   `upgrade_required`, `upgrade_blocked`, `origin_blocked`, `binding_changed`, `network_access_required`, `move_required`, `move_blocked`,
-  `cancelled`, `deadline`, `io`, `cleanup`. CLI exit 2 for argument errors, else 1, with fixed text; partial roots are kept.
+  `store_move_required`, `cancelled`, `deadline`, `io`, `cleanup`. CLI exit 2 for argument errors, else 1, with fixed text; partial roots are kept.
 - The installer may import only public entrypoints of agent bootstrap, installation-state,
   journal, catalog, admission, Docker backend and backend configuration; runtime services
   never import the installer (`npm run check:architecture`).
@@ -80,7 +80,7 @@ installation ID, `created`/`unchanged` and paths; never a credential.
 ## Compose first boot
 
 `tools/install/compose/` is the setup entrypoint for `docker compose up`; the home (default path `$PWD/.beetle`)
-is the volume root, installation in `data`. Pre-volume host data refuses `move_required` until `setup move-data`; a settled move is projected to `data/backend/move.json` ([decision 038](../../decisions/038-moved-output-removal.md)). Ordinary setup and `setup check-storage` time 30 `synchronous=FULL` commits in a temporary directory under `maintenance/` (an untouched volume: its root) and only warn, `storage_slow`, above a 100 ms p99; they never refuse. The local launcher's `up` and `check-storage` run it under the deployment's `data/`; local setup removes a `.storage-probe-XXXXXX` directory left there, if it holds only probe files, before its exact-name checks.
+is the volume root, installation in `data`. Pre-volume host data refuses `move_required` until `setup move-data`; a settled move is projected to `data/backend/move.json` ([decision 038](../../decisions/038-moved-output-removal.md)); an artefact store move that has not switched refuses other commands and the backend with `store_move_required` ([external stores](external-stores.md#store-move)). Ordinary setup and `setup check-storage` time 30 `synchronous=FULL` commits in a temporary directory under `maintenance/` (an untouched volume: its root) and only warn, `storage_slow`, above a 100 ms p99; they never refuse. The local launcher's `up` and `check-storage` run it under the deployment's `data/`; local setup removes a `.storage-probe-XXXXXX` directory left there, if it holds only probe files, before its exact-name checks.
 
 - A fresh root and every skeleton directory must be Docker-created `root:root` 0755; foreign
   ownership refuses before any mutation. Only proven empty skeleton directories are touched
@@ -212,8 +212,8 @@ request alias never becomes an environment variable name or file path
 
 | Code                                      | Reviewed       |
 | ----------------------------------------- | -------------- |
-| `tools/install/src/`                      | `c5c9ff5ca3ac` |
-| `tools/install/compose/`                  | `93840956663d` |
+| `tools/install/src/`                      | `7b56fcccda46` |
+| `tools/install/compose/`                  | `cf9e8793dc5b` |
 | `tools/install/starter/policy.ts`         | `87d9acf47bff` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |
 | `agent/src/installation-state/`           | `b735fee47ceb` |
