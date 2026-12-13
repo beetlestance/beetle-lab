@@ -6,7 +6,7 @@ import type { ApiClient, ApiClientFailure } from '@beetle/contracts/api';
 import { ApiContext, errorMessage, unknownOutcome, useApi } from '../../app/api.js';
 import { installationStatus } from '../engines/test-fixtures.js';
 import { StorageStallBanner } from './StorageStallBanner.js';
-import { STALL_POLL_MS, StorageStallWatch, stallAfter } from './watch.js';
+import { STALL_POLL_MS, StorageStallWatch, stallAfter, storeAfter } from './watch.js';
 
 const TITLE = 'Storage is stalled; new runs are paused until it recovers';
 const refusal: ApiClientFailure = {
@@ -83,4 +83,75 @@ it('shows the banner after a refusal, polls the status while stalled, and leaves
   // No polling once it cleared.
   await act(() => vi.advanceTimersByTimeAsync(STALL_POLL_MS * 3));
   expect(getInstallationStatus).toHaveBeenCalledTimes(2);
+});
+
+const STORE_TITLE = 'The artefact store is unreachable; new runs are paused until it answers';
+const unavailable: ApiClientFailure = {
+  kind: 'protocol',
+  status: 503,
+  protocol: { ...refusal.protocol!, code: 'storage_unavailable', message: 'Storage unavailable' },
+};
+const unreachableStatus = installationStatus('ready', {
+  storeStatus: { artefacts: 'unreachable', checkedAt: '2026-01-01T00:00:04.000Z' },
+});
+const reachableStatus = installationStatus('ready', {
+  storeStatus: { artefacts: 'reachable', checkedAt: '2026-01-01T00:00:14.000Z' },
+});
+
+it('knows the artefact store is unreachable only from the status; a refusal makes it a suspicion', () => {
+  expect(storeAfter('clear', 'createRun', { ok: false, error: unavailable })).toBe('suspect');
+  expect(storeAfter('clear', 'listRuns', { ok: false, error: unavailable })).toBe('clear');
+  expect(storeAfter('suspect', 'getInstallationStatus', { ok: true, value: unreachableStatus })).toBe('unreachable');
+  expect(storeAfter('suspect', 'getInstallationStatus', { ok: true, value: installationStatus() })).toBe('clear');
+  expect(storeAfter('unreachable', 'createRun', { ok: false, error: unavailable })).toBe('unreachable');
+  expect(storeAfter('unreachable', 'getInstallationStatus', { ok: true, value: reachableStatus })).toBe('clear');
+  expect(storeAfter('unreachable', 'createExport', { ok: true, value: {} })).toBe('clear');
+  expect(storeAfter('unreachable', 'listRuns', { ok: true, value: {} })).toBe('unreachable');
+});
+
+it('checks the status at once after a store refusal, shows the store banner, and leaves once the store answers', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const statuses = [unreachableStatus, reachableStatus];
+  const getInstallationStatus = vi.fn(() => Promise.resolve({ ok: true, value: statuses.shift() }));
+  const fake = {
+    createRun: () => Promise.resolve({ ok: false, error: unavailable }),
+    getInstallationStatus,
+  } as unknown as ApiClient;
+  render(
+    <ApiContext.Provider value={fake}>
+      <StorageStallWatch>
+        <Caller />
+        <StorageStallBanner />
+      </StorageStallWatch>
+    </ApiContext.Provider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  expect(await screen.findByText(STORE_TITLE)).toBeVisible();
+  expect(getInstallationStatus).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveClass('banner-warning');
+  await act(() => vi.advanceTimersByTimeAsync(STALL_POLL_MS));
+  expect(getInstallationStatus).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText(STORE_TITLE)).not.toBeInTheDocument();
+  await act(() => vi.advanceTimersByTimeAsync(STALL_POLL_MS * 3));
+  expect(getInstallationStatus).toHaveBeenCalledTimes(2);
+});
+
+it('shows no store banner when a refusal had another cause', async () => {
+  const getInstallationStatus = vi.fn(() => Promise.resolve({ ok: true, value: installationStatus() }));
+  const fake = {
+    createRun: () => Promise.resolve({ ok: false, error: unavailable }),
+    getInstallationStatus,
+  } as unknown as ApiClient;
+  render(
+    <ApiContext.Provider value={fake}>
+      <StorageStallWatch>
+        <Caller />
+        <StorageStallBanner />
+      </StorageStallWatch>
+    </ApiContext.Provider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  await vi.waitFor(() => expect(getInstallationStatus).toHaveBeenCalledTimes(1));
+  expect(screen.queryByText(STORE_TITLE)).not.toBeInTheDocument();
 });
