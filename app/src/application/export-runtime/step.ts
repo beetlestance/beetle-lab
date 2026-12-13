@@ -63,7 +63,7 @@ async function publish(
     if (proof.ok && !signal.aborted) await options.outputs.settleAbsence({ binding, proof: proof.value });
     return;
   }
-  if (['busy', 'source_unavailable', 'transport'].includes(error.code)) return;
+  if (['busy', 'source_unavailable', 'transport', 'store_unavailable'].includes(error.code)) return;
   throw error;
 }
 

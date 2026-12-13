@@ -46,7 +46,12 @@ export type OutputByteErrorCode =
   | 'integrity'
   | 'io'
   | 'cleanup'
-  | 'capacity_unavailable';
+  | 'capacity_unavailable'
+  /**
+   * An external object store did not answer or refused service (decision 044): nothing was
+   * decided, so the caller keeps the work pending and retries. Local files never raise it.
+   */
+  | 'unavailable';
 export class OutputByteError extends Error {
   constructor(readonly code: OutputByteErrorCode) {
     super('Output byte operation failed');

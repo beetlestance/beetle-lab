@@ -29,7 +29,7 @@ it('native pre-I/O busy defers transfer and reuses the retained logical writer o
   } finally {release.resolve(); await Promise.all(held.map(finish)); await files.dispose();}
 });
 it('preserves cleanup, integrity and storage failures instead of laundering them as busy', () => {
-  for (const [code, expected] of [['cleanup', 'cleanup'], ['integrity', 'integrity'], ['io', 'storage'], ['capacity_unavailable', 'storage']] as const) {
+  for (const [code, expected] of [['cleanup', 'cleanup'], ['integrity', 'integrity'], ['io', 'storage'], ['capacity_unavailable', 'storage'], ['unavailable', 'store_unavailable']] as const) {
     expect(safeError(new OutputByteError(code)).code).toBe(expected);
   }
 });

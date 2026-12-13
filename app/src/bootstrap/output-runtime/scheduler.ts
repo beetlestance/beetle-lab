@@ -108,7 +108,7 @@ export class OutputScheduler implements OutputRuntime {
   private transferFailure(error: unknown): void {
     if (error instanceof OutputTransferError) {
       if (error.code === 'busy' || (this.stopped && ['cancelled', 'closed'].includes(error.code))) return;
-      if (error.code === 'transport' || error.code === 'source_unavailable') {
+      if (error.code === 'transport' || error.code === 'source_unavailable' || error.code === 'store_unavailable') {
         this.problem = error.code;
         return;
       }

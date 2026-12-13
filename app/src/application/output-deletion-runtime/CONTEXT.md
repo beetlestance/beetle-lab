@@ -10,12 +10,15 @@ ACK-only pages advance and completed horizons wrap. Pending/transient replies de
 cleaned persists the exact immutable ACK. Item refusals (file integrity/custody,
 settlement conflict) set one deletion aside until restart; other failures fence+notify.
 Each turn's 30 s bound (`stallMs`) counts time since its last progress and includes
-discovery; a turn past it is restarted from metadata, never failed (decision 042). Actual native result+settled,
+discovery; a turn past it is restarted from metadata, never failed (decision 042). An external store's
+`unavailable` (decision 044) is not a failure either: the file keeps its phase, file turns back off
+1 s doubling to 30 s, and absence is recorded only from a receipt proven by HEAD 404. Actual native result+settled,
 gateway and metadata carrier originals remain owned through close. Failed worker
 termination keeps deletion calls pending and prevents parent namespace release.
 No retention selector, user intent creation, tombstone or public API.
 Contract:docs/system/contracts/outputs-settlement.md.
-Checks:vitest run app/test/output-deletion-runtime app/test/output-deletion/retirement-scan.
+Checks:vitest run app/test/output-deletion-runtime app/test/output-deletion/retirement-scan
+(`object-store.test.ts` drives the S3 adapter against the in-process fake store).
 
 C5 settlement adds a third serial turn, explicit Root capabilities and separate bounded
 physical discovery. Agent delivery uncertainty keeps backend debt; unsent never calls

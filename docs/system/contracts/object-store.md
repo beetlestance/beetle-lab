@@ -55,14 +55,15 @@ network. Opening the adapter makes no network call; an unreachable store surface
 
 | Condition                                                                               | Port code                |
 | --------------------------------------------------------------------------------------- | ------------------------ |
-| Transport error, timeout, 5xx, 429, `SlowDown`, `BadDigest` after retries               | `io`                     |
-| 401/403, unresolvable credentials, other 4xx, a store without SHA-256 checksums         | `io`                     |
+| Transport error, timeout, 5xx, 429, `SlowDown`, `BadDigest` after retries               | `unavailable`            |
+| 401/403, unresolvable credentials, other 4xx, a store without SHA-256 checksums         | `unavailable`            |
 | Checksum, length, metadata or identity mismatch; 412; a complete but short ranged reply | `integrity`              |
 | Object missing while the marker is present / marker missing or unreadable               | `integrity` / `io`       |
 | Store close / caller signal / no-progress window passed                                 | `cancelled` / `deadline` |
 
-`io` is the retryable class that becomes 503 `storage_unavailable` once wired; `integrity` fences the
-runtime as today. Credentials come from environment keys, the shared files for `AWS_PROFILE` (static
+`unavailable` is the retryable class: nothing was decided, publication and removal stay pending, and
+HTTP reads answer 503 `storage_unavailable` ([external stores](external-stores.md#failure-modes)).
+`io` (a missing marker, anything unrecognised) and `integrity` stay fatal to the runtime as today. Credentials come from environment keys, the shared files for `AWS_PROFILE` (static
 keys only), ECS/EKS container credentials or IMDSv2; web identity, SSO, assume-role and
 `credential_process` profiles are refused. No credential reaches a log, error, receipt or the binding.
 

@@ -13,6 +13,8 @@ Each job retains its actual promises and native settlement independently of its
 result. Cancellation/close fences producers synchronously; failed cleanup retains
 credits and parent ownership. Close is cached and drains only this owner's work.
 A metadata `queue_full` refusal (never sent) is `busy`: the scheduler retries next turn.
+An external store's `unavailable` byte error is `store_unavailable`: publication waits, as for
+`transport`; local files never raise it, so local `io` stays the fatal `storage`.
 Recovery reuses the durable writer/token; publishing goes directly to native
 publish and published state uses read-only prepare with exact identity matching.
 

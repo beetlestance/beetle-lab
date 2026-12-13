@@ -67,3 +67,26 @@ function jobContext(context: DeletionContext): OutputFileContext {
 export function stalledTurn(error: unknown): boolean {
   return error instanceof DeletionStalled || (error instanceof OutputByteError && error.code === 'deadline');
 }
+/**
+ * An external store that did not answer (decision 044) decided nothing either: the file keeps its
+ * phase, and absence is recorded only from a removal receipt, which needs proof of absence.
+ */
+export function storeUnavailable(error: unknown): boolean {
+  return error instanceof OutputByteError && error.code === 'unavailable';
+}
+/** File turns after an unreachable store wait 1 s, doubling to 30 s; any removal progress resets it. */
+export class FileBackoff {
+  private delay = 0;
+  private until = 0;
+  waiting(): boolean {
+    return performance.now() < this.until;
+  }
+  failed(): void {
+    this.delay = Math.min(30_000, this.delay === 0 ? 1000 : this.delay * 2);
+    this.until = performance.now() + this.delay;
+  }
+  reset(): void {
+    this.delay = 0;
+    this.until = 0;
+  }
+}

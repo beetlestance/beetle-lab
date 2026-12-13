@@ -63,7 +63,7 @@ it.each(['conflict', 'queue_full'])('defers finalization until transfer settleme
     expect(f.scheduler.state().status).toBe('running'); expect(f.options.onFailure).not.toHaveBeenCalled();
   } finally {await f.scheduler.close(); f.dispose();}
 });
-it.each(['transport', 'source_unavailable'] as const)('retains visible %s retry state and retries only after originals settle', async code => {
+it.each(['transport', 'source_unavailable', 'store_unavailable'] as const)('retains visible %s retry state and retries only after originals settle', async code => {
   const f = fixture(); const original = held();
   f.transfers.transfer.mockImplementationOnce(() => ({result: original.result.promise, settled: original.settled.promise}));
   f.scheduler.start();

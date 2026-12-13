@@ -37,7 +37,9 @@ export type OutputTransferCode =
   | 'conflict'
   | 'integrity'
   | 'storage'
-  | 'cleanup';
+  | 'cleanup'
+  /** The external artefact store could not be reached; publication waits for a later turn. */
+  | 'store_unavailable';
 export class OutputTransferError extends Error {
   constructor(readonly code: OutputTransferCode) {
     super('Output transfer failed');

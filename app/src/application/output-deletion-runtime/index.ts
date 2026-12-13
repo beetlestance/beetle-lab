@@ -6,7 +6,7 @@ import type { OutputDeletionRuntime, OutputDeletionRuntimeOptions } from './type
 import { deletionPage, capacityRefusal, sameDeletion } from './values.js';
 import { Retirements } from './retirements.js';
 import { Reclaims } from './reclaims.js';
-import { deletionStep, deletionContext, check, stalledTurn } from './step.js';
+import { deletionStep, deletionContext, check, stalledTurn, storeUnavailable, FileBackoff } from './step.js';
 import type { DeletionContext } from './step.js';
 import { Quarantine, fileRefusal } from './quarantine.js';
 export type { OutputDeletionRuntime, OutputDeletionRuntimeOptions, DeletionProgress } from './types.js';
@@ -27,6 +27,7 @@ class Deletions implements OutputDeletionRuntime {
   private readonly settlements: Settlements | undefined;
   private readonly reclaims: Reclaims | undefined;
   private readonly quarantine = new Quarantine();
+  private readonly backoff = new FileBackoff();
   constructor(private readonly options: OutputDeletionRuntimeOptions) {
     this.settlements = options.settlement ? new Settlements(options.settlement, this.quarantine) : undefined;
     this.reclaims = options.reclaim ? new Reclaims(options.reclaim) : undefined;
@@ -44,6 +45,7 @@ class Deletions implements OutputDeletionRuntime {
         if (error instanceof OutputByteError && error.code === 'busy') return;
         if (this.abort.signal.aborted && !this.failure) return;
         if (stalledTurn(error)) return this.restartFiles();
+        if (storeUnavailable(error)) return this.storeUnavailable();
         this.fail(error);
       })
       .finally(() => {
@@ -69,6 +71,11 @@ class Deletions implements OutputDeletionRuntime {
     this.current = undefined;
     this.cursor = undefined;
   }
+  /** The file stays pending in metadata; file turns back off and then resume from metadata. */
+  private storeUnavailable(): void {
+    this.restartFiles();
+    this.backoff.failed();
+  }
   /** One lane per turn; an idle reclaim turn goes to file removal, so other lanes keep their share. */
   private lane(): (context: DeletionContext) => Promise<void> {
     if (this.turnNumber === 3 && this.reclaims && !this.reclaims.idle()) return (c) => this.reclaims!.step(c);
@@ -77,6 +84,7 @@ class Deletions implements OutputDeletionRuntime {
     return (c) => this.fileStep(c);
   }
   private async fileStep(context: DeletionContext): Promise<void> {
+    if (this.backoff.waiting()) return;
     if (!this.current) {
       const query = { limit: 1, ...(this.cursor ? { cursor: this.cursor } : {}) };
       const page = deletionPage(await this.options.metadata.scan(query));
@@ -115,6 +123,7 @@ class Deletions implements OutputDeletionRuntime {
         context,
         (job) => this.own(job),
       );
+      this.backoff.reset();
     } catch (error) {
       if (!this.quarantine.admit('files', summary, error)) throw error;
       this.current = undefined;
@@ -136,7 +145,8 @@ class Deletions implements OutputDeletionRuntime {
       !this.abort.signal.aborted &&
       !(value.error instanceof OutputByteError && value.error.code === 'busy') &&
       !fileRefusal(value.error) &&
-      !stalledTurn(value.error)
+      !stalledTurn(value.error) &&
+      !storeUnavailable(value.error)
     )
       this.fail(value.error);
     await settled;
