@@ -64,6 +64,9 @@ export function inspectColdMetadataForUpgrade(db: DatabaseSync, installationId: 
 
 export { scrubHistoricalCredentials } from '../schema.js';
 
+export { readColdPublishedArtefacts, ARTEFACT_PAGE_OWNERS } from './artefacts.js';
+export type { ArtefactCursor, ArtefactPage } from './artefacts.js';
+
 export {
   readColdSettings,
   applyColdMemoryChange,
