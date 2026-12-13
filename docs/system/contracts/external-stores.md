@@ -134,6 +134,14 @@ from a receipt proven by HEAD 404. `getInstallationStatus` carries `storeStatus`
 artefact store is unreachable; new runs are paused until it answers" while it says so.
 `getInstallationCapacity` does not name the store yet.
 
+## Backup and restore
+
+Cold backup refuses an installation whose selector has `stores` with `external_store`, before any
+lease or destination (`tools/recovery/src/stores.ts`): setup cannot snapshot someone else's
+bucket, and an archive of local metadata alone would name objects it does not hold. The way back
+is `setup store move artefacts --to local`, then a backup; the moved files are ordinary local
+artefacts to it. Restore reads only archives, and no archive of an external installation exists.
+
 ## Upgrade
 
 `setup upgrade` (prepare) of an installation with `stores` reads the bound store's marker before
@@ -155,7 +163,8 @@ attempts never join `stores`. The release Compose files do not include the overl
 Tests: `app/src/bootstrap/store-binding.test.ts`, `app/src/bootstrap/configuration.test.ts`,
 `tools/install/test/installed-request.test.ts`, `tools/install/test/compose-options.test.ts`,
 `tools/install/test/store-marker.test.ts`, `tools/install/test/upgrade-state.test.ts` (the
-selector step), `tools/install/test/upgrade-store.test.ts` (the upgrade preflight), `tools/install/test/upgrade-floor.test.ts` (from the floor, 2.0.2), and with the
+selector step), `tools/install/test/upgrade-store.test.ts` (the upgrade preflight),
+`tools/recovery/test/backup-store.test.ts` (the backup refusal), `tools/install/test/upgrade-floor.test.ts` (from the floor, 2.0.2), and with the
 in-process fake store `app/test/bootstrap/object-store-{health,admission}.test.ts`,
 `app/test/output-runtime/object-store.test.ts`, `app/test/output-deletion-runtime/object-store.test.ts`
 and `app/test/http/object-store-artifacts.test.ts`. The store move:
