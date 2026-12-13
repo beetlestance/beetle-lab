@@ -12,9 +12,10 @@ locally, in the same image: `web/visual/run.sh --update-snapshots`, then review 
 release trust model, which requires `ci/checks` and a fully successful source run,
 covers it without its own entry in `tools/delivery/trust.ts`.
 
-`ci/tests` keeps test scratch in a tmpfs, so it never meets a slow disk. `ci/slow-storage`
+`ci/tests` runs three test files at once per shard and keeps test scratch in a tmpfs, so it
+never meets a slow disk. `ci/slow-storage`
 runs `tools/slow-storage/run.sh`: a fixed set of Journal, metadata, staging, output-transfer
-and admission test files on the runner's own disk, with an `LD_PRELOAD` shim
+and admission test files, one at a time, on the runner's own disk, with an `LD_PRELOAD` shim
 (`tools/slow-storage/slowfs.c`) adding 50 ms to every `fsync` and `fdatasync` under the
 scratch directory. Only vitest's per-test limit is raised there (60 s); the product's 5 s
 watchdogs are unchanged. The lane fails if the shim delayed fewer than 500 calls. `ci/checks`

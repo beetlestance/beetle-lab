@@ -28,7 +28,7 @@ for ms in $delays; do
   # is raised, because at 1 s per fsync a fresh start takes tens of seconds without anything wrong.
   LD_PRELOAD="$work/slowfs.so" SLOWFS_MS="$ms" SLOWFS_MATCH="$scratch/" SLOWFS_LOG="$work/sync-$ms.log" \
     SLOWFS_STARTUP_OUT="$rows" \
-    npx --no-install vitest run --testTimeout=600000 --hookTimeout=60000 "${files[@]}" || status=$?
+    npx --no-install vitest run --maxWorkers=1 --testTimeout=600000 --hookTimeout=60000 "${files[@]}" || status=$?
 done
 touch "$rows"
 node --import tsx tools/slow-storage/startup-summary.ts "$rows" "$record" "$delays" || status=1
