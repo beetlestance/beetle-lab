@@ -27,19 +27,20 @@ export function s3Fail(kind: S3Failure): never {
   throw new S3Error(kind);
 }
 const CODES: Record<S3Failure, OutputByteErrorCode> = {
-  unavailable: 'io',
-  denied: 'io',
-  expired: 'io',
-  rejected: 'io',
-  credentials: 'io',
+  unavailable: 'unavailable',
+  denied: 'unavailable',
+  expired: 'unavailable',
+  rejected: 'unavailable',
+  credentials: 'unavailable',
   missing: 'custody_missing',
   changed: 'integrity',
   integrity: 'integrity',
 };
 /**
- * Decision 044: an unreachable or refusing store is `io` (the retryable 503
- * `storage_unavailable` once wired); a checksum, size or identity mismatch, or an object
- * replaced under a read, is `integrity`. An abort reports why the job stopped.
+ * Decision 044: an unreachable or refusing store is `unavailable`: nothing was decided, the
+ * caller keeps the work pending, and HTTP answers the retryable 503 `storage_unavailable`. A
+ * checksum, size or identity mismatch, or an object replaced under a read, is `integrity`. An
+ * abort reports why the job stopped; anything unrecognised stays `io`.
  */
 export function byteError(error: unknown, attempt?: Attempt): OutputByteError {
   if (error instanceof OutputByteError) return error;
@@ -53,5 +54,6 @@ export function byteError(error: unknown, attempt?: Attempt): OutputByteError {
     }
     return new OutputByteError('cancelled');
   }
+  if (error instanceof TransportError) return new OutputByteError('unavailable');
   return new OutputByteError('io');
 }

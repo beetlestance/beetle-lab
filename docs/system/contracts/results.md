@@ -214,7 +214,7 @@ a failed revocation keeps ownership and rejects close.
 | ------------------------------------------- | -------------- |
 | `engines/k6/wrapper/attempt/reservation.ts` | `12f541325e84` |
 | `engines/k6/wrapper/attempt/archive/`       | `99c7e6430715` |
-| `app/src/application/run-metrics/`          | `996093121adc` |
+| `app/src/application/run-metrics/`          | `339dfdeb5b1b` |
 | `app/src/application/run-comparison/`       | `7e89cc89c778` |
 | `contracts/src/k6-live/`                    | `05ac69d907d6` |
 | `agent/src/live-metrics/`                   | `7fb297c9699c` |

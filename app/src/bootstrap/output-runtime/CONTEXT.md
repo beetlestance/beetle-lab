@@ -13,3 +13,8 @@ Exact source_absent after both originals enables retained proof custody/finaliza
 Pending execution refreshes one full bound snapshot through existing observe, then
 rereads Run/version and retries once. Required capabilities bind before native awaits.
 `move-fact.ts` reads setup's `move.json` projection once per start (decision 038).
+`roots.ts` opens local files, or with the binding's `ExternalOutputStore` (decision 044) the S3
+adapter over the same staging roots and lease, reporting each remote job to the store's health.
+While that health says unreachable, `publishedBytes.read` refuses with `unavailable` before any
+request. The scheduler defers a `store_unavailable` transfer like `transport`.
+Focused S3 checks: `npx vitest run app/test/output-runtime/object-store.test.ts` (fake store).

@@ -40,6 +40,7 @@ function transferError(error: OutputTransferError): OutputTransferError {
     'integrity',
     'storage',
     'cleanup',
+    'store_unavailable',
   ];
   return new OutputTransferError(codes.includes(error.code) ? error.code : 'storage');
 }
@@ -61,6 +62,8 @@ function byteError(error: OutputByteError): OutputTransferError {
     case 'integrity':
     case 'custody_missing':
       return new OutputTransferError('integrity');
+    case 'unavailable':
+      return new OutputTransferError('store_unavailable');
     default:
       return new OutputTransferError('storage');
   }

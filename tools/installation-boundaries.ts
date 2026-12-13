@@ -19,10 +19,12 @@ const entrypoints = new Set([
   'app/src/bootstrap/upgrade-control.js', // Cold read of the app activation record.
   'app/src/bootstrap/upgrade-host-record.js', // The host's record the backend reports.
   'app/src/bootstrap/store-binding.js', // Decision 044: setup checks its environment against the store binding.
+  'app/src/adapters/outbound/object-store/index.js', // Decision 044: fresh setup writes the store's marker object.
 ]);
 /** Privileged offline composition only; runtime services cannot import installers. */
 export function installationBoundary(file: string, resolved: string): boolean | undefined {
   if (file.startsWith('tools/recovery/test/') && resolved === 'app/test/storage/fixture.js') return true;
+  if (file.startsWith('tools/install/test/') && resolved === 'app/test/object-store/fake-s3.js') return true;
   if (owners.some((owner) => resolved.startsWith(owner)) && /^(?:app|agent|web|engines)\//.test(file)) return false;
   if (!owners.some((owner) => file.startsWith(owner)) || !/^(?:app|agent|web|engines)\//.test(resolved))
     return undefined;

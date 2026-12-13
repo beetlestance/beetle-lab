@@ -101,6 +101,8 @@ export class HistoryTurn {
     } catch (error) {
       this.check();
       if (error instanceof MetricReadError && error.code === 'busy') return null;
+      // An unreachable external store decided nothing: wait as for pending publication.
+      if (error instanceof MetricReadError && error.code === 'store_unavailable') return base;
       const retired = await store.retirement(job);
       this.check();
       if (retired) return retired;

@@ -68,8 +68,8 @@ user configs are data, never compiler source. Domain and transport models differ
 
 SQLite is owned by the application through one storage worker/connection owner;
 the agent has a separate private journal, never a shared SQLite file. Database
-work must not block the HTTP event loop. Large artifacts stay on installation volumes.
-Optional PostgreSQL/S3 adapters belong to a later distributed profile.
+work must not block the HTTP event loop. Large artifacts stay on installation volumes, unless a fresh setup bound
+an operator's own S3 store ([external stores](contracts/external-stores.md)); PostgreSQL belongs to a later profile.
 
 No Redis, broker, time-series server, Kubernetes, object-store service or external
 observability server is required for an installation; an operator may add their own

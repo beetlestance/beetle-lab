@@ -790,6 +790,16 @@
     "valid": false
   },
   {
+    "path": "valid/installation-status-store-status.json",
+    "schema": "InstallationStatus",
+    "valid": true
+  },
+  {
+    "path": "invalid/installation-status-store-status-unknown.json",
+    "schema": "InstallationStatus",
+    "valid": false
+  },
+  {
     "path": "valid/upgrade-status.json",
     "schema": "UpgradeStatus",
     "valid": true

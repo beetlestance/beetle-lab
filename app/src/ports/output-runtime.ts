@@ -16,7 +16,8 @@ import type { OutputDeletionMetadata } from './output-deletion-metadata.js';
 export interface OutputRuntimeState {
   readonly status: 'running' | 'failed' | 'closed';
   readonly active: number;
-  readonly problem: 'transport' | 'source_unavailable' | 'operation_failure' | 'failure_notification' | null;
+  readonly problem:
+    'transport' | 'source_unavailable' | 'store_unavailable' | 'operation_failure' | 'failure_notification' | null;
 }
 export interface OutputRuntime {
   /** Present on the concrete installed runtime; read-only and shares its native owner. */

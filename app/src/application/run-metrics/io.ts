@@ -1,8 +1,14 @@
+import { OutputByteError } from '../../ports/output-bytes.js';
 import type { OutputFileRecord, OutputByteStore } from '../../ports/output-bytes.js';
+import { MetricReadError } from '../../ports/run-metrics.js';
 import type { MetricDigest, MetricReadContext } from '../../ports/run-metrics.js';
 import { fail } from './values.js';
 export interface ReadOwner extends MetricReadContext {
   check(): void;
+}
+/** Decision 044: an external store that did not answer decided nothing about the archive. */
+function storeUnavailable(reason: unknown): boolean {
+  return reason instanceof OutputByteError && reason.code === 'unavailable';
 }
 export class ArchiveIO {
   constructor(
@@ -39,6 +45,8 @@ export class ArchiveIO {
       { signal: this.owner.signal, deadline: this.owner.deadline, freeSpaceReserveBytes: 0 },
     );
     const result = await Promise.allSettled([job.result, job.settled]);
+    if (result.some((r) => r.status === 'rejected' && storeUnavailable(r.reason)))
+      throw new MetricReadError('store_unavailable');
     if (result.some((r) => r.status === 'rejected')) return fail();
     this.owner.check();
     if (seen !== endExclusive - start || (hash && hash.hex() !== record.artifact.sha256)) return fail();

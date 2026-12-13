@@ -1,3 +1,4 @@
+import { captureStores } from './store-marker.js';
 import { createHash } from 'node:crypto';
 import { isAbsolute, normalize } from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -101,10 +102,20 @@ export function capture(request: ProvisionRequest, context: ProvisionContext): C
     // Decision 040: references to inspect, outside the digest; same roles as the request.
     const images = context.images === undefined ? undefined : captureNames(context.images);
     if (images) requireInput((images.export !== undefined) === Boolean(r.exportEngine));
+    // Decision 044: the redacted artefact store settings, outside the digest; checked when bound.
+    const stores = captureStores(context.stores);
     return {
       request: r,
       requestDigest: digest(json),
-      context: { docker, signal, deadline, agentWorkerUrl, backendWorkerUrl, ...(images ? { images } : {}) },
+      context: {
+        docker,
+        signal,
+        deadline,
+        agentWorkerUrl,
+        backendWorkerUrl,
+        ...(images ? { images } : {}),
+        ...(stores ? { stores } : {}),
+      },
     };
   } catch (cause) {
     throw new ProvisionError('invalid_input', { cause });

@@ -188,6 +188,16 @@
       "required": ["metadata"],
       "additionalProperties": false
     },
+    "StoreStatus": {
+      "type": "object",
+      "description": "Additive. Present only when published artefacts live in an external S3-compatible store (decision 044). artefacts is reachable when the store's last marker probe or artefact operation got an answer, and unreachable otherwise; while unreachable, new runs, exports and retention applies, and artefact reads, are refused with 503 storage_unavailable, and publication and deletion wait. checkedAt is when that was last learned.",
+      "properties": {
+        "artefacts": { "enum": ["reachable", "unreachable"] },
+        "checkedAt": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/OptionalTimestamp" }
+      },
+      "required": ["artefacts", "checkedAt"],
+      "additionalProperties": false
+    },
     "InstallationStatus": {
       "type": "object",
       "properties": {
@@ -208,7 +218,8 @@
         "storageStall": {
           "const": "storage_stalled",
           "description": "Additive. Present only while a file operation outside the backend's metadata database is past its no-progress bound. Until it returns, new runs, exports, uploads and retention applies are refused with 503 storage_stalled; running work, reads and cancellation continue."
-        }
+        },
+        "storeStatus": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/StoreStatus" }
       },
       "required": ["scope", "generatedAt", "agent", "host", "disk", "engines", "pool"],
       "additionalProperties": false

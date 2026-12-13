@@ -79,7 +79,7 @@ it('completes a lost multipart completion by HEAD and verifies a pre-existing mu
     if (request.method === 'POST' && request.query.has('uploadId')) completed = true;
     return completed && request.method === 'HEAD' && request.key === files!.key(other) ? { status: 500 } : undefined;
   };
-  await expect(finish(files.store.publish(other, context()))).rejects.toMatchObject({ code: 'io' });
+  await expect(finish(files.store.publish(other, context()))).rejects.toMatchObject({ code: 'unavailable' });
   expect(await exists(files.stagedPath(other))).toBe(true);
   fake.fault = () => undefined;
   const second = await finish(files.store.publish(other, context()));
@@ -134,11 +134,11 @@ it('reports a missing object as integrity under the marker and as io without it'
   fake.objects.delete('beetle/beetle-installation.json');
   await expect(readAll(files.store, value)).rejects.toMatchObject({ code: 'io' });
 });
-it('opens without the network and reports an unreachable store as io', async () => {
+it('opens without the network and reports an unreachable store as unavailable', async () => {
   const endpoint = fake.endpoint; await fake.stop(); fake = await new FakeS3().start();
   files = await s3Fixture({ endpoint, marker: false });
   const value = publishing(await staged(files, bytes(10)));
-  await expect(finish(files.store.publish(value, { ...context(), deadline: performance.now() + 3000 }))).rejects.toMatchObject({ code: 'io' });
+  await expect(finish(files.store.publish(value, { ...context(), deadline: performance.now() + 3000 }))).rejects.toMatchObject({ code: 'unavailable' });
 });
 it('holds the single process namespace with the local store', async () => {
   files = await s3Fixture({ endpoint: fake.endpoint });

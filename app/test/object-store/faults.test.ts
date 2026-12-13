@@ -22,11 +22,11 @@ it('retries 5xx and throttling within three attempts, then publishes', async () 
   expect(await finish(files.store.publish(value, context()))).toMatchObject({ phase: 'published' });
   expect(fake.log.filter((entry) => entry.method === 'PUT' && isObject(files!)(entry.key)).map((entry) => entry.status)).toEqual([503, 503, 200]);
 });
-it('gives up after three 5xx as io, keeps the staged bytes and publishes on a later attempt', async () => {
+it('gives up after three 5xx as unavailable, keeps the staged bytes and publishes on a later attempt', async () => {
   files = await s3Fixture({ endpoint: fake.endpoint });
   const value = publishing(await staged(files, bytes(1000)));
   fake.fault = (request) => (request.method === 'PUT' ? { status: 500 } : undefined);
-  await expect(finish(files.store.publish(value, context()))).rejects.toMatchObject({ code: 'io' });
+  await expect(finish(files.store.publish(value, context()))).rejects.toMatchObject({ code: 'unavailable' });
   expect(fake.count('PUT', isObject(files))).toBe(3); expect(await exists(files.stagedPath(value))).toBe(true);
   fake.fault = () => undefined;
   expect(await finish(files.store.publish(value, context()))).toMatchObject({ phase: 'published' });
@@ -35,14 +35,14 @@ it('never retries an access refusal', async () => {
   files = await s3Fixture({ endpoint: fake.endpoint });
   const value = publishing(await staged(files, bytes(10)));
   fake.fault = (request) => (request.method === 'PUT' ? { status: 403, code: 'AccessDenied' } : undefined);
-  await expect(finish(files.store.publish(value, context()))).rejects.toMatchObject({ code: 'io' });
+  await expect(finish(files.store.publish(value, context()))).rejects.toMatchObject({ code: 'unavailable' });
   expect(fake.count('PUT', isObject(files))).toBe(1);
 });
 it('re-resolves credentials once after ExpiredToken', async () => {
   files = await s3Fixture({ endpoint: fake.endpoint });
   const value = publishing(await staged(files, bytes(10)));
   fake.fault = times(1, (request) => (request.method === 'PUT' ? { status: 400, code: 'ExpiredToken' } : undefined));
-  await expect(finish(files.store.publish(value, context()))).rejects.toMatchObject({ code: 'io' });
+  await expect(finish(files.store.publish(value, context()))).rejects.toMatchObject({ code: 'unavailable' });
   fake.fault = times(1, (request) => (request.method === 'PUT' ? { status: 403, code: 'ExpiredToken' } : undefined));
   expect(await finish(files.store.publish(value, context()))).toMatchObject({ phase: 'published' });
 });
@@ -73,11 +73,11 @@ it('resumes a truncated GET from the next undelivered byte', async () => {
   const ranges = fake.log.filter((entry) => entry.method === 'GET' && isObject(files!)(entry.key));
   expect(ranges).toHaveLength(3);
 });
-it('ends a read that keeps truncating without progress as io', async () => {
+it('ends a read that keeps truncating without progress as unavailable', async () => {
   files = await s3Fixture({ endpoint: fake.endpoint });
   const value = await published(files, bytes(1000));
   fake.fault = (request) => (request.method === 'GET' && isObject(files!)(request.key) ? { truncate: 0 } : undefined);
-  await expect(readAll(files.store, value)).rejects.toMatchObject({ code: 'io' });
+  await expect(readAll(files.store, value)).rejects.toMatchObject({ code: 'unavailable' });
   expect(fake.count('GET', isObject(files))).toBe(3);
 });
 it('treats a complete but short ranged reply as integrity', async () => {
@@ -97,7 +97,7 @@ it('retries a BadDigest upload as transport corruption, bounded', async () => {
   files = await s3Fixture({ endpoint: fake.endpoint });
   const value = publishing(await staged(files, bytes(500)));
   fake.fault = (request) => (request.method === 'PUT' && isObject(files!)(request.key) ? { status: 400, code: 'BadDigest' } : undefined);
-  await expect(finish(files.store.publish(value, context()))).rejects.toMatchObject({ code: 'io' });
+  await expect(finish(files.store.publish(value, context()))).rejects.toMatchObject({ code: 'unavailable' });
   expect(fake.count('PUT', isObject(files))).toBe(3);
 });
 it('detects altered stored bytes on a whole read and a replaced object on any read', async () => {
@@ -126,7 +126,7 @@ it('aborts a multipart upload whose part keeps failing', async () => {
   files = await s3Fixture({ endpoint: fake.endpoint, seam: { partBytes: 65_536 } });
   const value = publishing(await staged(files, bytes(200_000)));
   fake.fault = (request) => (request.method === 'PUT' && request.query.get('partNumber') === '2' ? { status: 500 } : undefined);
-  await expect(finish(files.store.publish(value, context()))).rejects.toMatchObject({ code: 'io' });
+  await expect(finish(files.store.publish(value, context()))).rejects.toMatchObject({ code: 'unavailable' });
   expect(fake.uploads.size).toBe(0); expect(fake.count('DELETE')).toBe(1);
   expect(fake.objects.has(files.key(value))).toBe(false);
 });
@@ -134,7 +134,7 @@ it('treats a 200 completion carrying an error body as unavailable and aborts', a
   files = await s3Fixture({ endpoint: fake.endpoint, seam: { partBytes: 65_536 } });
   const value = publishing(await staged(files, bytes(100_000)));
   fake.fault = (request) => (request.method === 'POST' && request.query.has('uploadId') ? { status: 200, body: '<Error><Code>InternalError</Code></Error>' } : undefined);
-  await expect(finish(files.store.publish(value, context()))).rejects.toMatchObject({ code: 'io' });
+  await expect(finish(files.store.publish(value, context()))).rejects.toMatchObject({ code: 'unavailable' });
   expect(fake.uploads.size).toBe(0);
 });
 it('requires a second DELETE when the first leaves the object, then proves absence', async () => {
@@ -147,6 +147,6 @@ it('requires a second DELETE when the first leaves the object, then proves absen
   const other = await published(files, bytes(10), 8);
   const second = await finish(files.store.prepareRemoval({ record: other, deletionId: '00000000-0000-4000-8000-000000000071', deletionVersion: 1 }, context()));
   fake.fault = (request) => (request.method === 'DELETE' ? { status: 204, body: '' } : undefined);
-  await expect(finish(files.store.remove(second, context()))).rejects.toMatchObject({ code: 'io' });
+  await expect(finish(files.store.remove(second, context()))).rejects.toMatchObject({ code: 'unavailable' });
   expect(fake.objects.has(files.key(other))).toBe(true);
 });

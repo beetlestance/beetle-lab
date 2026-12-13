@@ -2,7 +2,7 @@
 
 Public entrypoint: `index.ts`. `openS3OutputBytes({ staging, store })` returns an `OutputByteStore`
 and `OutputDeletionStore`; `readS3InstallationMarker` and `writeS3InstallationMarker` serve the
-startup probe and fresh setup. Nothing in bootstrap selects this adapter yet (decision 044, plan S3).
+startup probe and fresh setup. `bootstrap/output-runtime/roots.ts` selects it from the binding (decision 044).
 `store` is the binding's plain `S3StoreConfig`: bucket, endpoint (`https` unless written `http://`),
 region (default `us-east-1`), prefix, path style and installation ID. No secret is ever in it.
 
@@ -21,9 +21,9 @@ marker and identity, DELETEs (up to 3 times) and requires HEAD 404 as proof of a
 Marker: `<prefix>/beetle-installation.json`, canonical `{"format","installationId"}` plus newline.
 
 Errors map to the port's codes: transport, timeout, 5xx, throttling, access refusal, credentials
-and unsupported stores are `io` (503 `storage_unavailable` once wired); checksum, size, metadata or
-identity mismatch, 412 and a missing object under a present marker are `integrity`; a missing
-object without the marker is `io`. Aborts report `cancelled` or `deadline`.
+and unsupported stores are `unavailable` (work stays pending; 503 `storage_unavailable`); checksum,
+size, metadata or identity mismatch, 412 and a missing object under a present marker are `integrity`;
+a missing object without the marker, or a missing marker, is `io`. Aborts report `cancelled` or `deadline`.
 Bounds: headers 16 KiB; control and error bodies 64 KiB; marker 1 KiB; one part buffer per job;
 consumer slices 64 KiB; 15 s silence per request, capped by the job window; 3 attempts with 100 and
 400 ms backoff; 4 sockets per store. No redirects, proxies, decompression or SDK.

@@ -68,12 +68,18 @@ export interface StorageLatencyFacts {
   readonly p99Ms: number | null;
   readonly maxMs: number | null;
 }
+export interface StoreStatusFacts {
+  readonly artefacts: 'reachable' | 'unreachable';
+  readonly checkedAtMs: number | null;
+}
 export interface InstallationStatusReader {
   poolUsage(): Promise<PoolUsageFacts>;
   /** In-memory diagnostics; never a worker round trip. Absent readers report no latency. */
   storageLatency?(): StorageLatencyFacts;
   /** A file operation outside the metadata database past its bound (decision 042); absent reports none. */
   storageStall?(): 'storage_stalled' | null;
+  /** The bound external artefact store's last probe or job outcome (decision 044); absent while local. */
+  storeStatus?(): StoreStatusFacts;
   runQueue(key: RunKey): Promise<RunQueueFacts>;
   unfinishedWork(): Promise<UnfinishedWorkFacts>;
 }

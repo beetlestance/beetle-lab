@@ -108,6 +108,7 @@ export const apiMessageSchemas = freezeSchema({
   OptionalMilliseconds: { $ref: 'https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/OptionalMilliseconds' },
   ComponentStorageLatency: { $ref: 'https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/ComponentStorageLatency' },
   StorageLatency: { $ref: 'https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/StorageLatency' },
+  StoreStatus: { $ref: 'https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/StoreStatus' },
   InstallationStatus: { $ref: 'https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/InstallationStatus' },
   RunSlotHolder: { $ref: 'https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/RunSlotHolder' },
   RunQueueStatus: { $ref: 'https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/RunQueueStatus' },

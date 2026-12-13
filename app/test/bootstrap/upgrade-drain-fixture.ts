@@ -6,6 +6,7 @@ import { createApiClient } from '@beetle/contracts/api';
 import type { UpgradeStatus } from '@beetle/contracts/api';
 import { openApplication } from '../../src/bootstrap/api.js';
 import type { Application } from '../../src/bootstrap/api.js';
+import type { ArtefactStoreBinding } from '../../src/bootstrap/store-binding.js';
 import { storageFixture } from '../storage/fixture.js';
 import { options as exportOptions } from '../exports/fixture.js';
 
@@ -34,7 +35,9 @@ export function drainFixture() {
     await Promise.all([...applications].map((app) => app.close()));
     applications.clear();
   });
-  async function open(options: { readonly fence?: string; readonly from?: Opened } = {}): Promise<Opened> {
+  async function open(
+    options: { readonly fence?: string; readonly from?: Opened; readonly artefactStore?: ArtefactStoreBinding } = {},
+  ): Promise<Opened> {
     const root = await realpath(storage.root());
     const name = `drain-${++sequence}`;
     const path = options.from?.path ?? storage.path();
@@ -47,6 +50,7 @@ export function drainFixture() {
       inputsDirectory: inputs,
       upgradeControl: control,
       ...(options.fence ? { upgradeFence: options.fence } : {}),
+      ...(options.artefactStore ? { artefactStore: options.artefactStore } : {}),
       metadata: {
         path,
         workerUrl: storage.workerUrl(),
