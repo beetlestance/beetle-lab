@@ -1,7 +1,7 @@
 # Bring your own Postgres and S3
 
 Status: proposed on 13 December 2026, awaiting approval of [decision 044](../decisions/044-bring-your-own-store.md)
-and the [open questions](#open-questions). S1–S3 are built: a fresh installation can publish artefacts to S3. Paths come from reading `08db4a5f`.
+and the [open questions](#open-questions). The S3 track (S1–S5) is built: a fresh installation can publish artefacts to S3, an existing one can move there and back, and the release profile `external-s3` qualifies it. Paths come from reading `08db4a5f`.
 
 ## What the code imposes
 
@@ -77,6 +77,11 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 
 ### S5. Recovery, upgrade and qualification for S3 (M, about 900 lines, plus CI)
 
+- Built: backup refusal and upgrade preflight in [external stores](../system/contracts/external-stores.md#backup-and-restore),
+  `compose.stores.yml` as a release asset, the profile ([qualification](../../tools/qualification/native-application/external-stores/CONTEXT.md))
+  and the [site guide](../../site/src/content/docs/guides/bring-your-own-stores.md). Restore refuses by construction:
+  no archive of an external installation exists. Not qualified end to end: upgrading an installation that is
+  already bound to S3 (the floor cannot create one) and `getInstallationCapacity` naming the store.
 - `tools/recovery/src/{backup,types}.ts`: add the refusal `external_store`. `tools/install/upgrade/{apply,candidate,check}.ts`:
   a reachability and marker preflight, and the candidate on the stores network with the environment.
 - New release profile `external-s3` (`tools/qualification/native-application/external-stores/s3.ts`,
@@ -160,14 +165,13 @@ that, every future metadata migration has to be written and tested twice, perman
 2. **Postgres at all:** go or no-go after P1, or ship S3 only.
 3. **Dependencies:** for S3, AWS SDK v3 (the real credential chain, but large inside a 256 MiB
    backend) or a hand-written SigV4 client with a small chain. For Postgres, `pg`, `postgres` or `pg-native`.
-4. **Support matrix:** PostgreSQL 15 or later; versitygw is the only store CI qualifies (MinIO no longer publishes images or binaries; moto lacks checksums). AWS S3 would be
+4. **Support matrix:** PostgreSQL 15 or later; versitygw v1.12.0 is the only store CI qualifies (decided in S5; MinIO no longer publishes images or binaries; moto lacks checksums). AWS S3 is
    "compatible, not qualified", since the release pipeline makes no paid calls.
 5. **Inputs:** keep them local for good, or plan a transfer path to the agent later.
 6. **Upgrade:** is the schema copy, which needs `CREATE` and double the space for a while, acceptable?
    Is a user-backup confirmation flag an acceptable fallback?
-7. **Backup with S3 only:** refuse, or archive local metadata that references objects in the bucket.
-8. **CI budget:** nine profiles on two architectures is 18 of the account's 20 concurrent jobs.
-   Run the external profiles on both architectures, or on amd64 only?
+7. **Backup with S3 only:** decided in S5: refuse with `external_store`; move back to local first.
+8. **CI budget:** decided in S5: `external-s3` runs on amd64 only (17 release jobs).
 9. **Chart reads** download up to 32 MiB per read from S3. Accept that, or plan a bounded local cache.
 10. **Plan location:** this file sits at `docs/plans/byo-store.md` as briefed. The plans README
     suggests `proposed/`.

@@ -15,6 +15,14 @@ an installation provisioned by the current setup. Older development data is not
 adopted automatically.
 :::
 
+:::caution[Artefacts in your own S3 store]
+An installation that publishes its artefacts to an S3-compatible store you run
+cannot be backed up: the backup stops with `external_store` before it touches
+anything. Beetle Lab cannot snapshot your bucket. Move the artefacts back to
+local disk first ([bring your own stores](/guides/bring-your-own-stores/#move-artefacts)),
+then back up as below. Protect the bucket itself with your store's own tools.
+:::
+
 Run every command from the installation directory. Backup, restore and the history
 viewer use two maintenance Compose files that ship with each release. Download them
 from the release you installed, next to its `docker-compose.yml`, replacing `2.0.2`

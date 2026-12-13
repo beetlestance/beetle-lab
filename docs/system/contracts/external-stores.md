@@ -173,7 +173,9 @@ in-process fake store `app/test/bootstrap/object-store-{health,admission}.test.t
 and `app/test/http/object-store-artifacts.test.ts`. The store move:
 `tools/install/test/store-move-artefacts.test.ts` (a kill at each step in both directions),
 `app/test/object-store/moved.test.ts`, `app/test/output-runtime/move-fact.test.ts` and
-`app/test/storage/cold-published-artefacts.test.ts`.
+`app/test/storage/cold-published-artefacts.test.ts`. At release, the profile `external-s3`
+(`tools/qualification/native-application/external-stores/`, amd64, versitygw v1.12.0) runs
+setup, outages, an upgrade from the floor and the move both ways on the packaged images.
 
 ## Related
 

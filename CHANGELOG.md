@@ -34,6 +34,20 @@ resumes where it stopped when you run it again with the same operation ID, and k
 copies; a copy that fails its check stops the move without switching. Until an interrupted move
 finishes, setup and the backend refuse to start with `store_move_required`.
 
+### Backups, upgrades and releases with your own S3 store
+
+A cold backup of an installation whose results are in your S3 store now stops with
+`external_store` before it touches anything: Beetle Lab cannot snapshot your bucket. Move the
+results back with `setup store move artefacts --to local` first, then back up. `setup upgrade`
+reads the bucket's marker before it changes anything and stops with `upgrade_blocked
+store_unreachable` when the store does not answer, or `binding_changed artefact_store` when the
+marker is gone; the new version's health check reaches the store with the same settings. Each
+release now publishes `compose.stores.yml` next to `docker-compose.yml`; pass both files with
+`-f` on every command. A new release profile, `external-s3` (amd64 only), qualifies setup,
+outages, upgrade and the move in both directions against versitygw v1.12.0; other
+S3-compatible stores, AWS S3 included, are compatible but not qualified. See
+[bring your own stores](https://www.beetlestance.com/lab/docs/guides/bring-your-own-stores/).
+
 ### Released images carry signed provenance and SBOMs
 
 Every image published to `ghcr.io/beetlestance/beetle-lab` from this release on has a
