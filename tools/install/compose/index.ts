@@ -226,10 +226,8 @@ async function composeRequest(
   origin: OriginArguments | undefined,
 ): Promise<ProvisionRequest> {
   if (origin && fresh) throw new ProvisionError('invalid_input');
-  // Decision 044: a fresh install records a binding only together with the store's marker,
-  // which needs the S3 client; until then it refuses rather than serve artefacts locally.
-  if (fresh && context.stores)
-    throw new ProvisionError('invalid_input', { cause: new StoreBindingError('unsupported') });
+  // Decision 044: a fresh install with BEETLE_S3_* writes the store's marker and records the
+  // binding (`provisionFreshInstallation`); an existing one compares them (`installedRequest`).
   if (fresh) return createStarterRequest(captured.options, await measureDaemon(context));
   const starter = createStarterRequest(captured.options);
   const candidates = origin ? [origin.from, captured.options.externalOrigin] : undefined;

@@ -12,6 +12,7 @@ import { jsonBytes, readReceipt, SELECTOR_VERSION, verifyConfigs } from './src/r
 import type { Receipt } from './src/receipt.js';
 import { evaluate } from './src/selection.js';
 import { releaseIdentity } from './src/release.js';
+import { bindArtefactStore } from './src/store-marker.js';
 export { ProvisionError } from './types.js';
 export type { ProvisionRequest, ProvisionContext, ProvisionResult, ProvisionErrorCode } from './types.js';
 
@@ -31,6 +32,10 @@ async function journalFiles(c: Captured, files: PrivateFiles, fresh: boolean): P
 async function create(c: Captured, files: PrivateFiles): Promise<ProvisionResult> {
   const installationId = randomUUID();
   const operationId = randomUUID();
+  // Decision 044: the store's marker first, so an unreachable store leaves nothing behind.
+  const settings = c.context.stores;
+  const stores = settings ? await bindArtefactStore(settings, installationId, c.context) : undefined;
+  check(c.context);
   const receipt: Receipt = {
     version: 1,
     operationId,
@@ -63,7 +68,12 @@ async function create(c: Captured, files: PrivateFiles): Promise<ProvisionResult
   // It is written at its current format version; the baseline receipt stays version 1.
   await files.write(
     configurationStatePath(c.request.root),
-    jsonBytes({ ...receipt, version: SELECTOR_VERSION, release: releaseIdentity.release }),
+    jsonBytes({
+      ...receipt,
+      version: SELECTOR_VERSION,
+      release: releaseIdentity.release,
+      ...(stores ? { stores } : {}),
+    }),
   );
   await files.ready(receipt, operationId);
   return Object.freeze({ installationId, status: 'created', paths: paths(c.request.root) });
