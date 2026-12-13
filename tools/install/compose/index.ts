@@ -55,7 +55,7 @@ const originHint =
 const moveHint =
   'Installation data now lives in a Docker volume. Stop the services, then copy this installation into it once with `docker compose run --rm setup move-data --operation-id <new uuid>`. See the upgrade guide.\n';
 const storeMoveHint =
-  'An artefact store move has not finished: rerun `docker compose run --rm setup store move artefacts` with the same --to and --operation-id. See the external stores guide.\n';
+  'An artefact store move has not finished: rerun `docker compose run --rm --no-deps setup store move artefacts` with the same --to and --operation-id.\n';
 const networkHint =
   'An address or bind on another host needs BEETLE_ACCESS=network and an https:// BEETLE_ORIGIN. See the self-hosting guide.\n';
 const hints: Partial<Record<string, string>> = {
