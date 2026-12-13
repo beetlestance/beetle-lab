@@ -1,7 +1,8 @@
 # Release approval
 
 Releases are published from `main`, the only long-lived branch. Work lands on it by
-squash pull request with `ci/checks` and `ci/container` passing. `rewrite/integration`
+squash pull request through the merge queue, with `ci/checks` and `ci/container` passing on the
+queued batch. `rewrite/integration`
 is a read-only archive of the rewrite's history. Nothing is dispatched by hand:
 
 1. Pull requests to `main` run every `ci.yml` gate. A push to `main` starts with

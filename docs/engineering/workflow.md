@@ -6,7 +6,9 @@ Original rewrite schedules, model assignments and task-hour estimates are
 [historical](../evidence/README.md), not instructions for current sessions.
 
 Integrate through squash pull requests to `main`, the only long-lived branch; each
-requires `ci/checks` and `ci/container`. `rewrite/integration` is an archive; never push to it.
+requires `ci/checks` and `ci/container`. Approved pull requests join the merge queue, which
+runs `ci.yml` once on `main` plus a batch of them (`merge_group`) and lands each as its own
+squash commit; a failing batch is split to find the pull request that broke it. `rewrite/integration` is an archive; never push to it.
 Pull requests run every gate; `main` reruns them, qualifies and starts
 [release delivery](release.md) only for an unreleased version, behind `beetle-release` approval.
 Every pull request runs the [screenshot suite](../../web/visual/README.md) as `ci/visual`.
