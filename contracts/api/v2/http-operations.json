@@ -820,6 +820,15 @@
     "implementation": "implemented"
   },
   {
+    "name": "getInstallationCapacity",
+    "method": "GET",
+    "path": "/api/v2/capacity",
+    "response": "InstallationCapacity",
+    "successStatus": 200,
+    "error": "ApiError",
+    "implementation": "implemented"
+  },
+  {
     "name": "getUpgradeStatus",
     "method": "GET",
     "path": "/api/v2/installation/upgrade",

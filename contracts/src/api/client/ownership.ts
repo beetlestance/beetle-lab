@@ -168,7 +168,8 @@ type PagedInput = Omit<PreparedInput, 'query'> & {
   query?: Exclude<NonNullable<PreparedInput['query']>, InputColumnsQuery>;
 };
 export function responseOwnership(operation: ApiOperation, input: PreparedInput, value: unknown): boolean {
-  if (session(operation)) return true;
+  // Capacity is three closed enums with no scope or identity to bind (decision 047).
+  if (session(operation) || operation.name === 'getInstallationCapacity') return true;
   const query = input.query;
   if (query && 'kind' in query) return columnOwnership(operation, input, value);
   const paged: PagedInput = {

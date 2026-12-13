@@ -11,6 +11,7 @@ import { schema as WrapperEvents } from '../../generated/wrapper-events.js';
 import { schema as SupervisorEvents } from '../../generated/supervisor-events.js';
 import { schema as TargetRuntimeReport } from '../../generated/target-runtime-report.js';
 import { schema as TargetRuntimeUnits } from '../../generated/target-runtime-units.js';
+import { schema as ApiCapacity } from './capacity.js';
 import { schema as ApiCommon } from './common.js';
 import { schema as ApiEngineCatalogue } from './engine-catalogue.js';
 import { schema as ApiExportJobs } from './export-jobs.js';
@@ -33,6 +34,7 @@ import { schema as ApiRevisionScript } from './revision-script.js';
 import { schema as ApiRunArtifacts } from './run-artifacts.js';
 import { schema as ApiRunChartHistory } from './run-chart-history.js';
 import { schema as ApiRunComparison } from './run-comparison.js';
+import { schema as ApiRunEventStream } from './run-event-stream.js';
 import { schema as ApiRunEvents } from './run-events.js';
 import { schema as ApiRunHistoryCounts } from './run-history-counts.js';
 import { schema as ApiRunHistory } from './run-history.js';
@@ -50,8 +52,9 @@ import { schema as ApiSuiteRequests } from './suite-requests.js';
 import { schema as ApiSuite } from './suite.js';
 import { schema as ApiUpgrade } from './upgrade.js';
 /** Complete reference closure; runner result schemas are shared, never copied. */
-export const apiSchemas = freezeSchema([Common, EngineResult, StandaloneExportResult, ResultEvidence, ResultExecution, AgentEvent, EventEnvelope, WrapperEvents, SupervisorEvents, TargetRuntimeReport, TargetRuntimeUnits, ApiCommon, ApiEngineCatalogue, ApiExportJobs, ApiInputColumns, ApiInputRequests, ApiInput, ApiInstallationStatus, LiveHistoryPrefix, LiveHistory, LiveMetrics, ApiNamespaceRequests, ApiNamespace, ApiOrganizationWorkspaceSummary, ApiOverview, ApiParameters, ApiRetentionStatus, ApiRetentionTraversal, ApiRetention, ApiRevisionScript, ApiRunArtifacts, ApiRunChartHistory, ApiRunComparison, ApiRunEvents, ApiRunHistoryCounts, ApiRunHistory, ApiRunMetricOverview, ApiRunMetrics, ApiRunRequests, ApiRunResult, ApiRun, ApiSession, ApiSettingsOverrides, ApiSettingsValues, ApiSettings, ApiSuiteListing, ApiSuiteRequests, ApiSuite, ApiUpgrade] as const);
+export const apiSchemas = freezeSchema([Common, EngineResult, StandaloneExportResult, ResultEvidence, ResultExecution, AgentEvent, EventEnvelope, WrapperEvents, SupervisorEvents, TargetRuntimeReport, TargetRuntimeUnits, ApiCapacity, ApiCommon, ApiEngineCatalogue, ApiExportJobs, ApiInputColumns, ApiInputRequests, ApiInput, ApiInstallationStatus, LiveHistoryPrefix, LiveHistory, LiveMetrics, ApiNamespaceRequests, ApiNamespace, ApiOrganizationWorkspaceSummary, ApiOverview, ApiParameters, ApiRetentionStatus, ApiRetentionTraversal, ApiRetention, ApiRevisionScript, ApiRunArtifacts, ApiRunChartHistory, ApiRunComparison, ApiRunEventStream, ApiRunEvents, ApiRunHistoryCounts, ApiRunHistory, ApiRunMetricOverview, ApiRunMetrics, ApiRunRequests, ApiRunResult, ApiRun, ApiSession, ApiSettingsOverrides, ApiSettingsValues, ApiSettings, ApiSuiteListing, ApiSuiteRequests, ApiSuite, ApiUpgrade] as const);
 export const apiMessageSchemas = freezeSchema({
+  InstallationCapacity: { $ref: 'https://beetle-lab.dev/contracts/api/v2/capacity#/$defs/InstallationCapacity' },
   Uuid: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid' },
   Budget: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Budget' },
   Version: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Version' },
@@ -195,6 +198,9 @@ export const apiMessageSchemas = freezeSchema({
   RunComparisonScenarioIntent: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonScenarioIntent' },
   RunComparisonItem: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonItem' },
   RunComparisonSnapshot: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonSnapshot' },
+  RunEventStreamQuery: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-event-stream#/$defs/RunEventStreamQuery' },
+  RunEventStreamEnd: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-event-stream#/$defs/RunEventStreamEnd' },
+  RunEventStreamError: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-event-stream#/$defs/RunEventStreamError' },
   RunEventPage: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-events#/$defs/RunEventPage' },
   RunHistoryCounts: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-history-counts#/$defs/RunHistoryCounts' },
   RunHistorySource: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-history#/$defs/RunHistorySource' },

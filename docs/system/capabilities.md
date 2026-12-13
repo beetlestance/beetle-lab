@@ -19,13 +19,13 @@ measurements live in [evidence](../evidence/README.md).
 - A source-bound recorded-chart read supplies sampled actual windows, observed peak traffic and recorded native-window VU means; the result UI plots it with shared hover.
 - Scoped overviews include exact hourly submission counts and current outcomes; the organisation overview also summarises its first 100 workspaces (suites, 24-hour runs, running suite).
 - Public HTTP API, generated schemas and downloadable AI-agent instructions under
-  `/reference`. An MCP server is not shipped.
+  `/reference`; a run's events also stream as server-sent events with `Last-Event-ID` resume (decision 047). An MCP server is not shipped.
 - Organisation CPU and memory caps with computed per-run caps (decision 036), explicit
   retention controls; run pinning protects up to 256 runs per workspace.
 - Read-only installation status (agent reachability, measured host facts, verified image/engine-version
   metadata, pool usage, backend storage latency with a "Storage is slow" notice; a file stall refuses new work with a "Storage is stalled" banner) and run queue position and capacity or isolation reasons. Host CPU use and available memory
   are measured from the daemon host's kernel when it matches Docker info, else not measured; the pool the daemon could hold is shown beside the installed pool, and Settings raises the CPU/memory runtime pool live up to it.
-  An engine catalogue (installed k6 and the engines still to come), `/health/ready`, and the upgrade status with drain and activation controls.
+  An engine catalogue (installed k6 and the engines still to come), `/health/ready`, an unauthenticated rate-limited `GET /api/v2/capacity` (accepting, reason, free or full slots; decision 047), and the upgrade status with drain and activation controls.
 - Cold backup and fresh read-only historical restoration. Offline forward upgrade in one step from
   any release at or above the floor (043), with a sealed backup and rollback until activation; the app drains work before it and activates after it,
   explains the pause (`upgrade_pending`) and shows release, its floor, schema, unfinished work and backup size. Downgrade and mutable restore are not claimed.
@@ -48,4 +48,4 @@ The Docker host trust boundary is recorded in
 
 | Code                | Reviewed       |
 | ------------------- | -------------- |
-| `contracts/api/v2/` | `e2630db7db3b` |
+| `contracts/api/v2/` | `b58625f819d7` |

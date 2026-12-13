@@ -15,7 +15,8 @@ outside the intent. pinned=true is the only accepted literal for the list filter
 
 Finite event reads use the optional RunEventReader (required in bootstrap), existing
 durable storage and a <=100-event/262144-byte page, with scoped canonical resume
-cursors and semantic validation. No SSE/ACK effects. Contract: public-api.md#run-event-reads;
+cursors and semantic validation. No ACK effects. With composition's classify, the SSE view
+(run-event-stream/) is registered here too. Contract: public-api.md#run-event-reads;
 checks: app/test/run-events and contracts/test/api/client/run-events.test.ts.
 setRunNote (PATCH runs/{runId}/note, body<=64 KiB) checks route/body scope, then calls
 RunNoteStore once with expectedNoteVersion; Run.version and lifecycle never change.

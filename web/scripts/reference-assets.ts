@@ -1,6 +1,12 @@
 import { open } from 'node:fs/promises';
 import { encodeJson } from '../../contracts/src/index.js';
-import { apiSchemas, apiMessageSchemas, apiOperations, apiBinaryOperations } from '../../contracts/src/api/index.js';
+import {
+  apiSchemas,
+  apiMessageSchemas,
+  apiOperations,
+  apiBinaryOperations,
+  apiStreamOperations,
+} from '../../contracts/src/api/index.js';
 import { k6ConfigReference } from '../../contracts/src/engine-config/k6.js';
 import type { Plugin } from 'vite';
 import { referenceDownloads as referencePaths } from '../src/app/reference-downloads.js';
@@ -38,6 +44,7 @@ export async function referenceResources(): Promise<ReadonlyMap<string, Asset>> 
       version: 2,
       operations: apiOperations,
       binaryOperations: apiBinaryOperations,
+      streamOperations: apiStreamOperations,
       messages: apiMessageSchemas,
       schemas: apiSchemas,
       license: { name: 'MIT', notice: license },
@@ -47,6 +54,10 @@ export async function referenceResources(): Promise<ReadonlyMap<string, Asset>> 
   const transfers =
     '\n\n## Binary transfers\n\nAll use the local session. Mutations also require exact Origin and CSRF headers.\n' +
     apiBinaryOperations
+      .map((operation) => `\n### ${operation.name}\n\n\`\`\`json\n${encodeJson(operation, 8192)}\n\`\`\`\n`)
+      .join('') +
+    '\n\n## Streams\n\nServer-sent events under the local session; GET only, no CSRF header.\n' +
+    apiStreamOperations
       .map((operation) => `\n### ${operation.name}\n\n\`\`\`json\n${encodeJson(operation, 8192)}\n\`\`\`\n`)
       .join('');
   const config = encodeJson(

@@ -352,6 +352,7 @@ function registerAuthoring(server: FastifyInstance, store: Metadata, authorize: 
     reader: store.runs,
     resultReader: store.results,
     eventReader: store.runEvents,
+    classify: metadataErrorOptions.classify,
     newId: randomUUID,
     digest,
     now: () => new Date().toISOString(),
@@ -359,7 +360,6 @@ function registerAuthoring(server: FastifyInstance, store: Metadata, authorize: 
   });
   registerSettingsRoutes(server, { store: store.settings, reader: store, digest, authorize });
 }
-
 async function servingControl(options: ApplicationOptions): Promise<BackendServingLease | undefined> {
   const control = options.recoveryControl;
   const lease = control ? openBackendServing(control.path, control.installationId) : undefined;

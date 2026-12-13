@@ -20,3 +20,6 @@ Additive `storageLatency.metadata` copies the reader's in-memory metadata worker
 Additive `storageStall: "storage_stalled"` appears only while the reader's `storageStall()` reports
 a file stall, when new work is refused (decision 042).
 `pool.policy` maps the agent's live pool policy (`../runtime-pool/policy.ts`); `requestRuntimePool` changes it (contracts/resources.md#live-pool-policy).
+installationCapacity (capacity.ts) projects one status read and the upgrade phase into the
+unauthenticated InstallationCapacity: accepting, the first refusal (upgrade, stall, agent) and
+free/full/unknown slots. No identifier, count, timestamp or measurement (decision 047).

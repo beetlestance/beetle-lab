@@ -31,6 +31,23 @@ The API accepts only a browser-style session from the installation's own address
 
 The [automation client](/guides/automation/) handles all of this for you.
 
+## Check capacity without signing in
+
+`GET /api/v2/capacity` is the one route that needs no session. It says whether the
+installation accepts new work right now, and nothing else:
+
+```json
+{ "accepting": true, "reason": null, "slots": "free" }
+```
+
+- `accepting` is false while an upgrade is pending (`upgrade_pending`), storage is
+  stalled (`storage_stalled`) or the agent is not ready (`agent_unavailable`); `reason`
+  names the first that applies.
+- `slots` is `free` when a new run would start straight away, `full` when it would
+  wait in the queue, and `unknown` while the agent is not ready.
+- It carries no IDs, counts or measurements. It allows 60 reads a minute for the whole
+  installation; beyond that it answers 429 `rate_limited`.
+
 ## Conventions
 
 - **Scope.** Installation-level routes cover organisations, settings and sign-in.
@@ -46,11 +63,30 @@ The [automation client](/guides/automation/) handles all of this for you.
   engine rejects later ends the run as errored instead of failing the request.
 - **Strict input.** Unknown fields, type coercion and defaults are rejected. JSON
   bodies are limited to 1 MiB, or 2 MiB for a suite revision.
-- **Updates** are read by polling: run events and live metrics have read routes;
-  there is no streaming endpoint.
+- **Updates** are read by polling, except a run's events, which can also be
+  followed as a stream (below).
 
 File content (input upload and download, artifact and export content) uses
 separate byte routes that are not listed here.
+
+## Follow a run's events
+
+`GET /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/events/stream`
+sends the run's events as [server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html),
+so a browser `EventSource` or any SSE client can follow a run as it happens.
+
+- It uses the same session as the rest of the API and needs no CSRF header.
+- Each `run_event` carries one event. Its `id` is a position: reconnect with
+  `Last-Event-ID` (an `EventSource` does this for you) or `?cursor=` and the stream
+  carries on from the next event, without gaps or repeats.
+- When the run has ended and no new events arrive, an `end` event says so and the
+  stream closes; close your client then. Reconnecting after that answers 204.
+- A comment line every 15 seconds keeps quiet connections open. A stream lasts at
+  most 5 minutes, then closes so the client reconnects.
+- At most 8 streams can be open at once (429 `rate_limited` beyond that). If storage
+  is busy for about 20 seconds, an `error` event closes the stream; reconnect to
+  carry on. The events are the same ones `listRunEvents` returns, which stays the
+  complete record.
 
 ## Errors
 

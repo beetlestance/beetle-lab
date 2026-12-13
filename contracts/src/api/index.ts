@@ -3,6 +3,12 @@ export { apiSchemas, apiMessageSchemas } from './generated/schemas.js';
 export { apiOperations } from './generated/operations.js';
 export { apiBinaryOperations } from './binary-reference.js';
 export {
+  apiStreamOperations,
+  RUN_EVENT_STREAM_LIMITS,
+  RUN_EVENT_STREAM_ROUTE,
+  runEventStreamPath,
+} from './event-stream.js';
+export {
   INPUT_CHUNK_ROUTE,
   INPUT_CONTENT_ROUTE,
   INPUT_CHUNK_BYTES,

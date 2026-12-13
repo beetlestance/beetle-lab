@@ -67,6 +67,26 @@ logged at most once a minute. The backend and agent are on an internal network, 
 collector joins it; [Send metrics to OpenTelemetry](https://www.beetlestance.com/lab/docs/guides/opentelemetry/)
 shows a Compose file for one. Traces and logs are not exported yet.
 
+### Check capacity without signing in
+
+`GET /api/v2/capacity` answers whether the installation accepts new work right now,
+without a session: `accepting`, the reason when it does not (`upgrade_pending`,
+`storage_stalled` or `agent_unavailable`) and whether a new run would start at once or
+queue (`slots`: `free`, `full` or `unknown`). It carries no IDs, counts or measurements,
+is never cached and allows 60 reads a minute for the whole installation (decision 047).
+
+### Follow a run's events as a stream
+
+`GET …/runs/{runId}/events/stream` sends a run's events as server-sent events, so an
+`EventSource` or any SSE client can follow a run live instead of paging
+`listRunEvents`. Each event's id is a position: reconnecting with `Last-Event-ID`
+carries on from the next event, without gaps or repeats. A comment every 15 seconds
+keeps the connection open through the bundled proxy, an `end` event closes the stream
+once the run has ended, and a reconnect after that answers 204. At most 8 streams are
+open at once, they share one storage read at a time so they never crowd out event
+collection, and a stream rides out busy storage for about 20 seconds before it asks the
+client to reconnect. The web app still polls; moving it to the stream is follow-up work.
+
 ## 2.2.1 — 2026-12-13
 
 2.2.0 was not published: its release checks failed on a test-harness change, fixed here. 2.2.1 carries everything below.

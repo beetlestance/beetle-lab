@@ -6,6 +6,8 @@ import { requireRule, sameScope } from '../../../../domain/namespaces/index.js';
 import type { RunCancellationStore, RunNoteStore, RunPinStore, RunReader, RunStore } from '../../../../ports/runs.js';
 import type { RunResultReader } from '../../../../ports/run-results.js';
 import type { RunEventReader } from '../../../../ports/run-events.js';
+import type { ApiError } from '@beetle/contracts/api';
+import { registerRunEventStreamRoute } from '../run-event-stream/index.js';
 import { getEvents } from './events.js';
 import { getResult } from './result.js';
 import { registerApiOperation } from '../api-route.js';
@@ -19,6 +21,8 @@ interface Options {
   authorize: onRequestAsyncHookHandler;
   resultReader?: RunResultReader;
   eventReader?: RunEventReader;
+  /** Storage error bridge; with it, the run event stream is served beside listRunEvents (decision 047). */
+  classify?: (error: unknown) => ApiError['code'] | undefined;
 }
 const scope = (params: { organizationId: string; workspaceId: string }): WorkspaceScope => ({
   kind: 'workspace',
@@ -26,9 +30,16 @@ const scope = (params: { organizationId: string; workspaceId: string }): Workspa
   workspaceId: params.workspaceId,
 });
 
+function registerStream(server: FastifyInstance, options: Options): void {
+  if (!options.classify) return;
+  const { eventReader: reader, reader: runs, authorize, classify } = options;
+  registerRunEventStreamRoute(server, { reader, runs, authorize, classify });
+}
+
 /** Metadata enqueue/cancellation/pin/read only; no direct dispatch or engine effects. */
 export function registerRunRoutes(server: FastifyInstance, options: Options): void {
   if (typeof options.authorize !== 'function') throw new Error('Run authorization guard required');
+  registerStream(server, options);
   server.register(async (scoped) => {
     scoped.addHook('onRequest', options.authorize);
     registerApiOperation(scoped, 'listRuns', ({ params, query }) =>
