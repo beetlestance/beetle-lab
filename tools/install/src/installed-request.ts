@@ -14,6 +14,8 @@ import { parse } from './receipt.js';
 import { captureRecordedImages, combinations, requestImages, validReference, withImages } from './image-names.js';
 import type { RecordedImages } from './image-names.js';
 import type { ImageNames } from '../types.js';
+import { captureStoreBinding, compareStoreBinding } from '../../../app/src/bootstrap/store-binding.js';
+import type { StoreBinding } from '../../../app/src/bootstrap/store-binding.js';
 
 const absent = (error: unknown) => error instanceof Error && 'code' in error && error.code === 'ENOENT';
 const decode = (value: Uint8Array) => new TextDecoder('utf-8', { fatal: true }).decode(value);
@@ -27,6 +29,8 @@ type Baseline = {
   backendAgent: string;
   origin?: OriginSelector;
   images?: RecordedImages;
+  /** The selector's external store binding (decision 044); absent while the stores are local. */
+  stores?: StoreBinding;
   /** The selector (`configuration-state.json`), whose generation pins the images in use now. */
   selector?: Record<string, unknown>;
 };
@@ -55,7 +59,7 @@ async function readBaseline(files: PrivateFiles, root: string): Promise<Baseline
   const [agent, installation, backendAgent] = await Promise.all(
     [p.agent, p.installation, p.backendAgent].map(async (path) => decode(await files.read(path))),
   );
-  const { origin, images, selector } = await selected(files, root);
+  const { origin, images, stores, selector } = await selected(files, root);
   return {
     receipt,
     agent: agent!,
@@ -63,17 +67,23 @@ async function readBaseline(files: PrivateFiles, root: string): Promise<Baseline
     backendAgent: backendAgent!,
     ...(origin ? { origin } : {}),
     ...(images ? { images } : {}),
+    ...(stores ? { stores } : {}),
     ...(selector ? { selector } : {}),
   };
 }
 /**
- * The selector, with its changed origin and recorded image references, if any; an absent
- * selector (older installation) has neither.
+ * The selector, with its changed origin, recorded image references and store binding, if any;
+ * an absent selector (older installation) has none.
  */
 async function selected(
   files: PrivateFiles,
   root: string,
-): Promise<{ origin?: OriginSelector; images?: RecordedImages; selector?: Record<string, unknown> }> {
+): Promise<{
+  origin?: OriginSelector;
+  images?: RecordedImages;
+  stores?: StoreBinding;
+  selector?: Record<string, unknown>;
+}> {
   let bytes: Uint8Array;
   try {
     bytes = await files.read(configurationStatePath(root), INSTALLATION_RECEIPT_BYTES);
@@ -86,7 +96,29 @@ async function selected(
     selector,
     ...(Object.hasOwn(selector, 'origin') ? { origin: captureOriginSelector(selector.origin) } : {}),
     ...(Object.hasOwn(selector, 'imageNames') ? { images: captureRecordedImages(selector.imageNames) } : {}),
+    ...(Object.hasOwn(selector, 'stores') ? { stores: recordedStores(selector) } : {}),
   };
+}
+/** Only a version 2 selector records a binding, for its own installation (decision 044). */
+function recordedStores(selector: Record<string, unknown>): StoreBinding {
+  valid(selector.version === 2);
+  try {
+    return captureStoreBinding(selector.stores, String(selector.installationId));
+  } catch (cause) {
+    throw new ProvisionError('recovery_required', { cause });
+  }
+}
+/**
+ * Decision 044: the BEETLE_S3_* environment must name the recorded artefact store exactly. A
+ * store named for an installation that keeps its artefacts locally, a changed setting or a
+ * dropped one refuses as `binding_changed artefact_store`; nothing is re-pinned.
+ */
+function storesChecked(baseline: Baseline, context: ProvisionContext): void {
+  try {
+    compareStoreBinding(context.stores ?? null, baseline.stores);
+  } catch (cause) {
+    throw new BindingChangedError(['artefact_store'], { cause });
+  }
 }
 function record(value: unknown): Record<string, unknown> {
   valid(value !== null && typeof value === 'object' && !Array.isArray(value));
@@ -135,6 +167,7 @@ export async function installedRequest(
     await files.close();
   }
   if (!baseline) return c.request;
+  storesChecked(baseline, step);
   try {
     const origins = originOptions(c.request, baseline, formerOrigin, originCandidates);
     const request = await recordedImages(pinned(c.request, baseline, step), baseline, step, origins);

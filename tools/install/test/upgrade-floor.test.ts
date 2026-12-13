@@ -9,7 +9,7 @@ import { setup } from './upgrade-fixture.js';
 /**
  * Decision 043: an installation in the floor release's state upgrades to this release with
  * one prepare and one activation. The floor (2.0.2) wrote no `release`, `imageNames`,
- * upgrade control or host record; its stores carry the floor's schemas. The store chains
+ * upgrade control or host record, and a version 1 selector; its stores carry the floor's schemas. The store chains
  * from every older recorded schema are `app/test/storage/upgrade-chain.test.ts` and
  * `agent/test/journal/upgrade-chain.test.ts`.
  */
@@ -25,7 +25,8 @@ async function floorInstallation() {
   const e = await setup();
   const { release: _release, ...selector } = await e.selector();
   void _release;
-  await writeFile(configurationStatePath(e.root), JSON.stringify(selector));
+  // The floor's selector is version 1, without `stores` (decision 044 added version 2).
+  await writeFile(configurationStatePath(e.root), JSON.stringify({ ...selector, version: 1 }));
   const p = e.installed.paths;
   const files = ['config/installation.json', 'config/agent.json', 'config/backend-agent.json', 'installation.json'];
   const kept = async () => ({
@@ -46,7 +47,7 @@ it('upgrades an installation in the floor release’s state in one prepare, keep
   expect(prepared).toMatchObject({
     status: 'awaiting_activation',
     releases: { from: null, to: releaseIdentity.release, floor: releaseIdentity.floor },
-    steps: ['configuration', 'journal', 'metadata', 'health'],
+    steps: ['configuration', 'state', 'journal', 'metadata', 'health'],
   });
   const receipt = JSON.parse(await readFile(join(e.outside, 'upgrade', 'receipt.json'), 'utf8'));
   for (const [key, store] of [
@@ -62,5 +63,8 @@ it('upgrades an installation in the floor release’s state in one prepare, keep
   const selector = await e.selector();
   expect(selector).toMatchObject({ release: releaseIdentity.release, installationId: before.installation });
   expect(Object.hasOwn(selector, 'upgradeFence')).toBe(false);
+  // The `state` step moved the selector to version 2; the stores stay local, so it has no binding.
+  expect(selector.version).toBe(2);
+  expect(Object.hasOwn(selector, 'stores')).toBe(false);
   expect(e.userVersion()).toBe(releaseIdentity.schemas.metadata);
 });

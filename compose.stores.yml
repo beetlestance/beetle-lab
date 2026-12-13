@@ -1,0 +1,30 @@
+# Decision 044: opt-in overlay for a store you run yourself. Beetle Lab never hosts one.
+#   docker compose -f docker-compose.yml -f compose.stores.yml up -d
+# It gives setup and the backend one non-internal network, `stores`, for egress to the
+# store, and passes them the store settings. `control` stays internal; the agent and
+# engines never join `stores`. Unset names stay unset in the containers. Credentials
+# come only from the standard AWS chain and are never recorded by the installation.
+# This release records no binding: setup and the backend refuse BEETLE_S3_* settings
+# with a fixed hint until the S3 adapter is wired (see the external-stores contract).
+x-store-environment: &store-environment
+  BEETLE_S3_BUCKET:
+  BEETLE_S3_ENDPOINT:
+  BEETLE_S3_REGION:
+  BEETLE_S3_PREFIX:
+  BEETLE_S3_FORCE_PATH_STYLE:
+  AWS_ACCESS_KEY_ID:
+  AWS_SECRET_ACCESS_KEY:
+  AWS_SESSION_TOKEN:
+  AWS_REGION:
+
+services:
+  setup:
+    environment: *store-environment
+    networks: [targets, stores]
+
+  backend:
+    environment: *store-environment
+    networks: [control, stores]
+
+networks:
+  stores: {driver: bridge}

@@ -28,6 +28,7 @@ rereads the contract, corrects it and runs `npm run docs:stamp -- <file>`.
 | Offline image upgrade, upgrade fence, pre-activation rollback        | [Upgrade](upgrade.md)                                   |
 | Changing an installation's browser origin offline                    | [Origin change](origin-change.md)                       |
 | Metadata, journal and file stores; administrator session             | [Storage](storage.md)                                   |
+| Binding an operator's own S3 or PostgreSQL store; its start check    | [External stores](external-stores.md)                   |
 | Results, metrics, reports, comparison and live snapshots             | [Results](results.md)                                   |
 | Result summary, endpoint projection and metric tiles                 | [Result presentation](result-presentation.md)           |
 | Result title, status wording and traffic headline                    | [Result frame](result-frame.md)                         |

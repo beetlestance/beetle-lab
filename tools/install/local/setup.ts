@@ -31,8 +31,9 @@ function receiptDigests(raw: string, request: string, selector: boolean): Record
     ...optionalFields(receipt, selector),
   ]);
   if (Object.hasOwn(receipt, 'release')) recovery(validRelease(receipt.release));
+  // The selector is version 1 up to 2.2.1, then 2 (`upgrade/state.ts`); the baseline stays 1.
   recovery(
-    receipt.version === 1 &&
+    (receipt.version === 1 || (selector && receipt.version === 2)) &&
       receipt.phase === 'ready' &&
       receipt.requestDigest === digest(canonical(JSON.parse(request))),
   );
@@ -73,7 +74,7 @@ async function installation(files: LocalFiles, root: string, request: string): P
   const selectedBase = JSON.parse(current) as Record<string, unknown>;
   delete selectedBase.generation;
   delete selectedBase.release;
-  recovery(canonical(selectedBase) === canonical(JSON.parse(original)));
+  recovery(canonical({ ...selectedBase, version: 1 }) === canonical(JSON.parse(original)));
   const config = join(root, 'config');
   const actual = await files.names(config, configNames.length + 1);
   recovery(

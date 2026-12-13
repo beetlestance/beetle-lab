@@ -119,3 +119,39 @@ it('requires explicit private agent configuration and redacts invalid agent file
   const error = await loadBackendConfiguration(value.environment, worker).catch((failure: unknown) => failure);
   expect(error).toMatchObject({ code: 'configuration' }); expect(String(error)).not.toContain('SYNTHETIC_PRIVATE_MARKER');
 });
+
+// Decision 044: the environment says where a store is; the selector records what it was bound to.
+const s3 = { BEETLE_S3_BUCKET: 'beetle-artefacts', BEETLE_S3_ENDPOINT: 'https://minio.example.internal:9000', BEETLE_S3_PREFIX: 'lab' };
+async function bindArtefacts(value: Awaited<ReturnType<typeof fixture>>, version = 2) {
+  const path = join(value.root, 'configuration-state.json');
+  const selector = JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>;
+  const artefacts = { kind: 's3', bucket: s3.BEETLE_S3_BUCKET, endpoint: s3.BEETLE_S3_ENDPOINT, region: null,
+    prefix: s3.BEETLE_S3_PREFIX, forcePathStyle: null, installationId: value.installation.id };
+  await writeFile(path, JSON.stringify({ ...selector, version, stores: { artefacts } }));
+}
+it('keeps a local installation local and refuses S3 settings it was never moved to', async () => {
+  const value = await fixture();
+  await expect(loadBackendConfiguration({ ...value.environment, BEETLE_S3_BUCKET: '' }, worker)).resolves.toBeDefined();
+  const refusal = await loadBackendConfiguration({ ...value.environment, ...s3 }, worker).catch((error: unknown) => error);
+  expect(refusal).toMatchObject({ code: 'binding_changed', cause: { reason: 'not_moved' } });
+  await expect(loadBackendConfiguration({ ...value.environment, BEETLE_S3_REGION: 'eu-west-1' }, worker))
+    .rejects.toMatchObject({ code: 'configuration' });
+});
+it('refuses a recorded binding whose settings were dropped or changed, and serves none yet', async () => {
+  const value = await fixture(); await bindArtefacts(value);
+  const { BEETLE_S3_PREFIX: _dropped, ...withoutPrefix } = s3; void _dropped;
+  for (const environment of [value.environment, { ...value.environment, ...withoutPrefix },
+    { ...value.environment, ...s3, BEETLE_S3_ENDPOINT: '' }, { ...value.environment, ...s3, BEETLE_S3_REGION: 'eu-west-1' }]) {
+    await expect(loadBackendConfiguration(environment, worker)).rejects.toMatchObject({ code: 'binding_changed', cause: { reason: 'changed' } });
+  }
+  // A matching binding is refused until the S3 adapter is wired; there is no fallback to local files.
+  await expect(loadBackendConfiguration({ ...value.environment, ...s3 }, worker))
+    .rejects.toMatchObject({ code: 'configuration', cause: { reason: 'unsupported' } });
+});
+it('refuses a binding in a version 1 selector and does not compare the environment offline', async () => {
+  const value = await fixture(); await bindArtefacts(value, 1);
+  await expect(loadBackendConfiguration({ ...value.environment, ...s3 }, worker)).rejects.toMatchObject({ code: 'configuration' });
+  await bindArtefacts(value);
+  const receipt = JSON.parse(await readFile(join(value.root, 'configuration-state.json'), 'utf8')) as unknown;
+  await expect(loadBackendConfiguration(value.environment, worker, { baseline: true, receipt })).resolves.toBeDefined();
+});

@@ -1,5 +1,5 @@
 import {expect,it,vi} from 'vitest';
-import {composeOptions} from '../compose/options.js';
+import {composeOptions, composeStores} from '../compose/options.js';
 import {createStarterRequest} from '../starter.js';
 const environment={BEETLE_COMPOSE_HOME:'/synthetic/home',BEETLE_COMPOSE_INSTANCE:'synthetic',BEETLE_COMPOSE_PORT:'4567',BEETLE_COMPOSE_AGENT_IMAGE:'synthetic-agent:v1',BEETLE_COMPOSE_ENGINE_IMAGE:'synthetic-engine:v1',BEETLE_COMPOSE_EXPORT_IMAGE:'synthetic-export:v1'};
 it('captures only deployment options before identity drop and validates the request only afterward',()=>{
@@ -37,4 +37,18 @@ it('admits an HTTPS origin or a bind on another host only with network access (d
     { BEETLE_COMPOSE_BIND: '0.0.0.0', BEETLE_COMPOSE_ACCESS: 'network' },
     { BEETLE_COMPOSE_ACCESS: 'public' },
   ]) expect(refused(values)).toBe('invalid_input');
+});
+
+it('passes the BEETLE_S3_* store settings to setup redacted, never in the request (decision 044)', () => {
+  expect(composeStores(environment)).toBeNull();
+  const stores = { BEETLE_S3_BUCKET: 'beetle-artefacts', BEETLE_S3_ENDPOINT: 'http://minio:9000/' };
+  expect(composeStores({ ...environment, ...stores, AWS_SECRET_ACCESS_KEY: 'PRIVATE' })).toEqual({
+    kind: 's3', bucket: 'beetle-artefacts', endpoint: 'http://minio:9000', region: null, prefix: null, forcePathStyle: null,
+  });
+  expect(composeOptions({ ...environment, ...stores }).options).toEqual(composeOptions(environment).options);
+  for (const invalid of [{ BEETLE_S3_REGION: 'eu-west-1' }, { ...stores, BEETLE_S3_ENDPOINT: 'https://key:PRIVATE@minio' }]) {
+    const error = (() => { try { composeStores({ ...environment, ...invalid }); } catch (failure) { return failure; } })();
+    expect(error).toMatchObject({ code: 'invalid_input', cause: { reason: 'invalid' } });
+    expect(String(error)).not.toContain('PRIVATE');
+  }
 });

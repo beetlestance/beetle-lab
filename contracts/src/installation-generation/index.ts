@@ -48,6 +48,11 @@ export function captureGeneration(
   valid(generationDigest(intent, digest) === captured.digest);
   return JSON.parse(encodeCanonicalJson(captured, INSTALLATION_RECEIPT_BYTES)) as ConfigurationGeneration;
 }
+/**
+ * Receipt versions a reader accepts: the baseline receipt is version 1; the selector is 1 up to
+ * 2.2.1 and 2 since its upgrade step, which may add a store binding (decision 044).
+ */
+export const installationReceiptVersions: readonly number[] = Object.freeze([1, 2]);
 /** The ready receipt is the sole selector. An unfinished operation always fences startup. */
 export function selectInstalledConfiguration(
   receipt: unknown,
@@ -56,7 +61,11 @@ export function selectInstalledConfiguration(
   digest: Digest,
 ): unknown {
   record(receipt);
-  valid(receipt.version === 1 && receipt.phase === 'ready' && validatePrimitive('uuid', receipt.installationId).ok);
+  valid(
+    installationReceiptVersions.includes(receipt.version as number) &&
+      receipt.phase === 'ready' &&
+      validatePrimitive('uuid', receipt.installationId).ok,
+  );
   record(receipt.configDigests);
   valid(hash(receipt.configDigests[name]) && digest(baseline) === receipt.configDigests[name]);
   let selected: unknown = JSON.parse(baseline) as unknown;

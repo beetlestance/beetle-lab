@@ -3,6 +3,8 @@ import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { INSTALLATION_RECEIPT_BYTES } from '@beetle/contracts/installation-generation';
 import { PrivateFileReader, nativeFiles } from './agent-config/private-file.js';
+import { captureStoreBinding } from './store-binding.js';
+import type { StoreBinding } from './store-binding.js';
 const reader = new PrivateFileReader(nativeFiles);
 export const receiptDigest = (value: string) => createHash('sha256').update(value).digest('hex');
 async function read(path: string): Promise<string | undefined> {
@@ -32,4 +34,15 @@ export async function captureInstallationReceipt(configPath: string, receiptPath
       if ((await read(path)) !== original) throw new Error('Installation configuration changed during startup');
     },
   };
+}
+/**
+ * The selector's recorded store binding (decision 044), or undefined for a local installation.
+ * Only selector version 2 may carry one; anything malformed is refused, never ignored.
+ */
+export function recordedStores(receipt: unknown, installationId: string): StoreBinding | undefined {
+  if (receipt === null || typeof receipt !== 'object' || Array.isArray(receipt)) return undefined;
+  if (!Object.hasOwn(receipt, 'stores')) return undefined;
+  const value = receipt as Record<string, unknown>;
+  if (value.version !== 2) throw new Error('Store binding requires selector version 2');
+  return captureStoreBinding(value.stores, installationId);
 }

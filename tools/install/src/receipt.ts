@@ -12,9 +12,17 @@ import type { OriginSelector } from './origin-selector.js';
 import { captureRecordedImages } from './image-names.js';
 import type { RecordedImages } from './image-names.js';
 import { validRelease } from './release.js';
+import { captureStoreBinding } from '../../../app/src/bootstrap/store-binding.js';
+import type { StoreBinding } from '../../../app/src/bootstrap/store-binding.js';
+
+/**
+ * The selector's format version (decision 043, Rule 1): 2 may carry `stores` (decision 044);
+ * the upgrade's `state` step moves a version 1 selector to it. The baseline receipt stays 1.
+ */
+export const SELECTOR_VERSION = 2;
 
 export interface Receipt {
-  version: 1;
+  version: 1 | 2;
   operationId: string;
   installationId: string;
   requestDigest: string;
@@ -30,6 +38,8 @@ export interface Receipt {
   imageNames?: RecordedImages;
   /** Release that installed or last upgraded the installation; only the selector carries it. */
   release?: string;
+  /** External store binding (decision 044); only a version 2 selector carries it, never for local stores. */
+  stores?: StoreBinding;
 }
 const optional = (value: unknown, name: string): string[] =>
   value !== null && typeof value === 'object' && Object.hasOwn(value, name) ? [name] : [];
@@ -40,7 +50,10 @@ export function parse(bytes: Uint8Array): unknown {
 function valid(condition: unknown): asserts condition {
   if (!condition) throw new ProvisionError('recovery_required');
 }
-export function captureReceipt(value: unknown, c: Captured): Receipt {
+const receiptVersion = (version: unknown, role: 'baseline' | 'selector') =>
+  version === 1 || (role === 'selector' && version === SELECTOR_VERSION);
+/** `baseline`: `installation.json`, always version 1; `selector`: `configuration-state.json`, 1 or 2. */
+export function captureReceipt(value: unknown, c: Captured, role: 'baseline' | 'selector'): Receipt {
   fields(value, [
     'version',
     'operationId',
@@ -54,8 +67,9 @@ export function captureReceipt(value: unknown, c: Captured): Receipt {
     ...optional(value, 'origin'),
     ...optional(value, 'imageNames'),
     ...optional(value, 'release'),
+    ...optional(value, 'stores'),
   ]);
-  valid(value.version === 1 && value.phase === 'ready');
+  valid(receiptVersion(value.version, role) && value.phase === 'ready');
   if (Object.hasOwn(value, 'upgradeFence'))
     valid(validatePrimitive('uuid', value.upgradeFence).ok && Object.hasOwn(value, 'generation'));
   valid(
@@ -77,21 +91,36 @@ function selectorFields(value: Record<string, unknown>): void {
   if (Object.hasOwn(value, 'origin')) captureOriginSelector(value.origin);
   if (Object.hasOwn(value, 'imageNames')) captureRecordedImages(value.imageNames);
   if (Object.hasOwn(value, 'release')) valid(validRelease(value.release));
+  if (Object.hasOwn(value, 'stores')) {
+    valid(value.version === SELECTOR_VERSION);
+    try {
+      captureStoreBinding(value.stores, String(value.installationId));
+    } catch (cause) {
+      throw new ProvisionError('recovery_required', { cause });
+    }
+  }
 }
 export async function readReceipt(c: Captured, files: PrivateFiles): Promise<Receipt> {
   try {
     const baseline = captureReceipt(
       parse(await files.read(join(c.request.root, 'installation.json'), INSTALLATION_RECEIPT_BYTES)),
       c,
+      'baseline',
     );
     const selected = captureReceipt(
       parse(await files.read(configurationStatePath(c.request.root), INSTALLATION_RECEIPT_BYTES)),
       c,
+      'selector',
     );
     for (const key of ['installationId', 'operationId', 'requestDigest', 'authority', 'configDigests'] as const) {
       valid(canonical(baseline[key]) === canonical(selected[key]));
     }
-    valid(baseline.origin === undefined && baseline.imageNames === undefined && baseline.release === undefined);
+    valid(
+      baseline.origin === undefined &&
+        baseline.imageNames === undefined &&
+        baseline.release === undefined &&
+        baseline.stores === undefined,
+    );
     return selected;
   } catch (cause) {
     if (cause instanceof ProvisionError && cause.code === 'cleanup') throw cause;
