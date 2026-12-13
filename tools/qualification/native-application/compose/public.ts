@@ -92,6 +92,16 @@ export function busyRefusal(error: ApiClientFailure): boolean {
   );
 }
 type Operation = (input?: { signal?: AbortSignal }) => Promise<ApiClientResult<unknown>>;
+const attempts = new WeakMap<ApiClient, ApiClient>();
+/**
+ * The single-attempt client behind a `busyReads` client (any other client unchanged). Latency
+ * measurement windows time one HTTP exchange per call and record a busy refusal as an
+ * unavailable read; waiting through refusals would charge up to `BUSY_READ_WINDOW_MS` of
+ * harness retries to one measured call.
+ */
+export function singleAttempt(api: ApiClient): ApiClient {
+  return attempts.get(api) ?? api;
+}
 /**
  * The harness follows the public read contract the app follows: a GET that meets a busy
  * refusal is read again within `BUSY_READ_WINDOW_MS`; any other result returns unchanged.
@@ -99,7 +109,7 @@ type Operation = (input?: { signal?: AbortSignal }) => Promise<ApiClientResult<u
  */
 export function busyReads(api: ApiClient, now: () => number = () => performance.now()): ApiClient {
   const calls = api as unknown as Record<string, Operation>;
-  return Object.freeze(
+  const wrapped = Object.freeze(
     Object.fromEntries(
       apiOperations.map((operation) => {
         const call = calls[operation.name]!;
@@ -116,6 +126,8 @@ export function busyReads(api: ApiClient, now: () => number = () => performance.
       }),
     ),
   ) as unknown as ApiClient;
+  attempts.set(wrapped, singleAttempt(api));
+  return wrapped;
 }
 /** Same-origin public TCP; cookie/CSRF are retained in memory, never evidence output. */
 export async function automaticSession(origin: string, transport?: typeof fetch, maximumRequests = 256) {
