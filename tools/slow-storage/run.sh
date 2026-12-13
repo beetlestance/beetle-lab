@@ -49,7 +49,7 @@ status=0
 # per-test harness limit is raised: a test that makes 100 serial durable commits needs more
 # than 10 s at 50 ms per commit without anything being wrong.
 LD_PRELOAD="$work/slowfs.so" SLOWFS_MS="${SLOWFS_MS:-50}" SLOWFS_MATCH="$scratch/" SLOWFS_LOG="$log" \
-  npx --no-install vitest run --testTimeout=60000 --hookTimeout=60000 "${files[@]}" "$@" || status=$?
+  npx --no-install vitest run --maxWorkers=1 --testTimeout=60000 --hookTimeout=60000 "${files[@]}" "$@" || status=$?
 
 # Prove the shim was in the test processes: a lane that delayed nothing tested nothing.
 touch "$log"
