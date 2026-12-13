@@ -277,8 +277,8 @@ jobs:
       max-parallel: 2
       matrix:
         include:
-          - {runner: ubuntu-24.04, arch: amd64}
-          - {runner: ubuntu-24.04-arm, arch: arm64}
+          - { runner: ubuntu-24.04, arch: amd64 }
+          - { runner: ubuntu-24.04-arm, arch: arm64 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -329,7 +329,6 @@ jobs:
     permissions:
       contents: write
       actions: read
-      attestations: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -353,10 +352,6 @@ jobs:
         with:
           name: qualified-anonymous-arm64-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
           path: ${{ runner.temp }}/anonymous-arm64
-      - name: Verify the published images' provenance and SBOM attestations
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node --import tsx tools/delivery/registry/attest.ts verify "$RUNNER_TEMP/published/publication.json"
       - name: Publish installer only after both native architectures qualify
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -386,7 +381,6 @@ jobs:
       contents: write
       packages: write
       actions: read
-      attestations: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -403,10 +397,6 @@ jobs:
         with:
           name: qualified-published-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
           path: ${{ runner.temp }}/published
-      - name: Verify the published images' provenance and SBOM attestations
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node --import tsx tools/delivery/registry/attest.ts verify "$RUNNER_TEMP/published/publication.json"
       - name: Promote a plain X.Y.Z package version to vX.Y.Z and version image tags
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
