@@ -128,3 +128,14 @@ jobs:
     with:
       source_run_id: ${{ inputs.source_run_id }}
       source_revision: ${{ inputs.source_revision }}
+
+  external-s3:
+    name: qualification/external-s3
+    if: ${{ inputs.profile == 'external-s3' && github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/qualify-external-s3.yml
+    with:
+      source_run_id: ${{ inputs.source_run_id }}
+      source_revision: ${{ inputs.source_revision }}

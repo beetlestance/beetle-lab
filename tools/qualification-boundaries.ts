@@ -94,6 +94,17 @@ const exactEntrypoints = new Map([
       'app/src/adapters/outbound/files/outputs/paths.js',
     ]),
   ],
+  // external-s3 creates its versitygw bucket with the adapter's signed client, as the adapter's
+  // integration test does; the profile itself only drives the public API and Compose.
+  [
+    owner + 'external-stores/server.ts',
+    new Set([
+      'app/src/adapters/outbound/object-store/client.js',
+      'app/src/adapters/outbound/object-store/config.js',
+      'app/src/adapters/outbound/object-store/credentials.js',
+      'app/src/adapters/outbound/object-store/transport.js',
+    ]),
+  ],
   [owner + 'accounting/agent.ts', new Set(['agent/src/staging-namespace/index.js'])],
   [owner + 'accounting/reconcile.ts', new Set(['agent/src/staging-namespace/index.js'])],
 ]);
