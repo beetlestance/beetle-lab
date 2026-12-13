@@ -1,0 +1,179 @@
+# Bring your own Postgres and S3
+
+Status: proposed on 13 December 2026, awaiting approval of [decision 044](../decisions/044-bring-your-own-store.md)
+and the [open questions](#open-questions). Nothing here is built. Paths come from reading `08db4a5f`.
+
+## What the code imposes
+
+- **Metadata is synchronous SQLite in one worker.** `app/src/adapters/outbound/sqlite/` is 297 files
+  and about 23,000 lines. 144 of those files import `DatabaseSync` from `node:sqlite`. There are 389
+  `prepare` sites, 271 triggers raising 300 `RAISE(ABORT)`s, about 400 `json_*` calls, 25 `GLOB`s and
+  47 migrations (`migration0NN.ts`). `transaction.ts` wraps synchronous closures in `BEGIN IMMEDIATE`.
+  `safe-code.ts` maps SQLite `errcode` values (5, 6, 19).
+- **Triggers call JavaScript.** About 20 functions are registered with `db.function`, and some read
+  in-process state: `retention-accounting-guard/`, `backend-settlement-guard/`, `cleanup-ack-guard/`,
+  `output-absence/values.ts`, `run-history/values.ts`, `run-search-fold.ts`, `*/stopped-history.ts`.
+  Postgres triggers cannot call back into Node.
+- **123 test files open SQLite directly** under `app/test`, so they cannot be reused against Postgres.
+  Parity has to be proven at the port level (`app/src/ports/*`) through `openMetadata`.
+- **Artefacts sit behind two narrow ports.** `OutputByteStore` (`prepare`, `append`, `publish`, `read`,
+  `close`) and `OutputDeletionStore` are implemented in `app/src/adapters/outbound/files/outputs/`
+  (about 1,300 lines). Runs and exports share one byte store. Readers: `adapters/inbound/http/artifact-content/`,
+  `run-artifacts/`, `exports/{content,script}.ts` and `application/run-metrics/io.ts`. A chart read
+  streams up to 32 MiB with a full SHA-256 check. Wiring: `bootstrap/output-runtime/{index,roots,move-fact}.ts`.
+- **Published identities are opaque 64-hex digests** (`files/outputs/identity.ts`). An S3 identity
+  fits the existing slot guards, so the S3 track needs no metadata migration.
+- **The backend cannot reach the network.** It is on `control: {internal: true}` with a 256 MiB limit
+  (`docker-compose.yml`), and its only runtime dependencies are `fastify` and `ajv`.
+- **Five contracts are already at their 220-line limit:** storage, installation, outputs-collection,
+  outputs-settlement and exports. New behaviour goes in a new `docs/system/contracts/external-stores.md`,
+  linked from them. Each PR documents what it ships, and stamps anchors with `npm run docs:stamp`.
+
+## Order
+
+The S3 track comes first: it is small and has value on its own. The Postgres track starts only after
+the spike (P1) says go. Every PR leaves an installation that sets neither store byte-for-byte as it
+is now. External settings are refused with `configuration` until the PR that supports them. Migration
+numbers and root `package.json` dependencies are reserved through the coordinator, and so are the
+`.github/workflows/` changes.
+
+### S1. Store binding (M, about 700 lines)
+
+- Add an optional selector field `stores`, absent for local. It gets a numbered state step in
+  `tools/install/upgrade/state.ts` (decision 043, Rule 1). Parsing goes in `tools/install/src/{receipt,installed-request}.ts`
+  and `app/src/bootstrap/{installation-receipt,configuration}.ts`. A new `bootstrap/store-binding.ts`
+  parses the environment, redacts it and compares it with the binding (`binding_changed`).
+- New `compose.stores.yml` overlay: a `stores` network for the backend and setup.
+- Tests: `app/src/bootstrap/configuration.test.ts`, `tools/install/test/upgrade-state.test.ts` (the
+  step from the floor), and a new `store-binding.test.ts` covering redaction and a dropped variable.
+- Docs: new `external-stores.md` (binding and refusal), plus a row in installation's layout.
+
+### S2. S3 adapter, not wired (L, about 2,000 lines)
+
+- New `app/src/adapters/outbound/object-store/`: a client and the credential chain; `openS3OutputBytes`
+  (staging is delegated to the local half split out of `files/outputs/store.ts`; publish is a PUT or
+  multipart upload with `x-amz-checksum-sha256`, then a HEAD check); reads are ranged GETs with `If-Match`.
+  `OutputDeletionStore` does a DELETE, then requires HEAD 404 as proof of absence. It also covers the
+  identity domain `beetle.output.published.s3.v1` and the installation marker object.
+- Tests: an in-process fake S3 for faults (5xx, timeouts, a short body, a checksum mismatch, a
+  missing object) in `app/test/object-store/`, and `minio.integration.test.ts`. The integration test
+  must fail, not skip, when `CI_STORES=1` is set and `BEETLE_TEST_S3_ENDPOINT` is not. The unit lane
+  needs a MinIO service container in `ci.yml` (coordinator).
+
+### S3. Wire S3 and its failure modes (L, about 1,500 lines)
+
+- `bootstrap/output-runtime/{index,roots}.ts` choose the adapter from the binding. A new
+  `bootstrap/object-store-health.ts` runs a probe (bucket and marker). `storage-admission.ts` and
+  `storage-health.ts` add `object_store_unreachable`. `adapters/inbound/http/{artifact-content,run-artifacts,exports}`
+  map transport errors to 503 `storage_unavailable`. In `application/output-deletion-runtime/`,
+  intents stay pending on transport errors. Fresh setup writes the binding and the marker.
+- Contract: `contracts/api/v2/installation-status.schema.json` gains `storeStatus`, with regenerated
+  types and fixtures. `web/src/features/storage-stall/` shows the banner.
+- Tests: `app/test/output-runtime/`, `app/test/output-deletion-runtime/` and `app/test/http/` with
+  the fake S3; `app/test/files/output-bytes/` stays unchanged for local.
+
+### S4. `setup store move artefacts` (L, about 1,500 lines)
+
+- New `tools/install/store-move/`, following `tools/install/move/`: both leases, the quiescence checks
+  from `upgrade/quiescence.ts`, a resumable record, copy and verify, then one selector rename. A new
+  fact `backend/artefact-move.json` (version 1) is read by `output-runtime/move-fact.ts`. Its removal
+  side goes in `files/outputs/removal.ts` and `object-store/` (decision 038 pattern).
+- Tests: `tools/install/test/store-move-artefacts.test.ts`, with a kill at each step and in both
+  directions.
+
+### S5. Recovery, upgrade and qualification for S3 (M, about 900 lines, plus CI)
+
+- `tools/recovery/src/{backup,types}.ts`: add the refusal `external_store`. `tools/install/upgrade/{apply,candidate,check}.ts`:
+  a reachability and marker preflight, and the candidate on the stores network with the environment.
+- New release profile `external-s3` (`tools/qualification/native-application/external-stores/s3.ts`,
+  a MinIO container). It covers a fresh install, runs, downloads and a retention delete; MinIO killed
+  during publication, then recovery; a start with MinIO down (`storage_unavailable`); an upgrade from
+  the floor's Compose file; and a move local → S3 → local.
+- Docs: recovery, upgrade, a new site guide `guides/bring-your-own-stores.md`, and `backup-and-restore.md`.
+
+### P1. Postgres spike, go or no-go (M, time-boxed to about one week)
+
+- Count the statements per worker operation with a counting `prepare` wrapper. Then time a
+  synchronous bridge (the `pg` client in a helper thread, the worker blocked on `Atomics.wait`)
+  against a Postgres container at 0.2, 1 and 3 ms of injected round-trip time. Worst cases: the
+  subtree walk (up to 10,000 child queries), retention previews, history search and a 100-record
+  event ingest. Measure them against the 5 s watchdog and the 256 MiB limit.
+- Output: evidence in `docs/evidence/postgres-spike-<commit>/` and an amendment to decision 044
+  that settles the driver, the minimum version and the go/no-go.
+
+### P2. Connection seam, SQLite only (L by file count, mechanical)
+
+- Add `sqlite/connection.ts`, a `SqlConnection` interface (`prepare`, `exec`, transaction, error
+  class). The `DatabaseSync` type is replaced across the 144 adapter files, along with `transaction.ts`
+  and `safe-code.ts`. `files/outputs/lease*.ts` and `bootstrap/recovery-control/storage.ts` stay
+  SQLite. No behaviour changes; the existing `app/test/storage` suite is the gate.
+
+### P3. Guards without in-process state (M–L)
+
+- Split each `db.function` guard into a frame flag (a `GuardState` interface; JavaScript for SQLite,
+  `SET LOCAL beetle.*` for Postgres) and value checks that run in the application before the insert.
+  The SQLite triggers stay. Tests: extend `app/test/storage/corrupt-row-fixture.ts` so that every
+  pre-insert check refuses on its own.
+
+### P4a–c. Postgres dialect and baseline schema (XL in total, each L)
+
+- New `app/src/adapters/outbound/postgres/`: a baseline at the current schema number (44 tables,
+  indexes and about 270 plpgsql triggers), and `dialect.ts` (placeholders, typed JSON accessors,
+  `GLOB` checks, `ON CONFLICT`, `bytea`). Split by domain: (a) namespaces, settings, suites, inputs,
+  session and receipts; (b) runs, dispatch, execution and events; (c) outputs, settlement, retention,
+  history and search.
+- Tests: `app/test/storage/dialect-equivalence.test.ts` compares the normalised schema of SQLite
+  after the full chain with the Postgres baseline, and the trigger parity tests run on both.
+
+### P5. Postgres worker (L, about 2,000 lines)
+
+- `postgres/worker.ts` covers TLS, the CA and password files, `statement_timeout`, the advisory lock,
+  `application_name` and the `beetle_meta` schema number (`schema_newer`). SQLSTATE codes map to
+  `StorageError`: 23xxx to conflict; 08xxx and 57P0x to unavailable. It also owns the idle reconnect
+  rule and reuses `storage-latency.ts`. `bootstrap/api.ts` and `configuration.ts` choose the worker
+  from the binding.
+- Tests: a port-level conformance suite in `app/test/metadata-conformance/` runs on both dialects. It
+  needs a Postgres service container in `ci.yml`, with the same fail-not-skip rule.
+
+### P6. Setup and `setup store move metadata` (L)
+
+- Fresh install with Postgres (binding, marker row, baseline). Moves in both directions, verified by
+  row counts and per-table digests (`tools/install/store-move/metadata.ts`). `sqlite/cold-inspection/`
+  and `upgrade/quiescence.ts` read through `SqlConnection`. Tests: `tools/install/test/store-move-metadata.test.ts`.
+
+### P7. Upgrade by schema copy, and qualification (L, plus CI)
+
+- `tools/install/upgrade/{apply,steps,rollback,receipt,state}.ts`: a privilege preflight; copy into
+  `beetle_<operation>`, migrate and health-check; rollback switches the binding back; activation keeps
+  one previous schema. Fault tests cover every step.
+- New release profile `external-postgres`: a fresh install; runs with Postgres killed mid-run (exit,
+  restart, reconcile); a forced health failure that rolls back; and a move SQLite → Postgres → SQLite.
+  The first Postgres release is fresh-install only; the next one adds an upgrade from it.
+
+### D. Close-out (S)
+
+Update `overview.md` and `capabilities.md`, the site guides and `CHANGELOG.md`. Remove the backlog
+row and delete this plan.
+
+**Honest total:** the S3 track is 5 PRs, about 7,000 lines with tests, roughly 4–6 engineer-weeks. The
+Postgres track is 8 PRs after the spike, 15,000–25,000 lines, roughly 3–5 engineer-months. On top of
+that, every future metadata migration has to be written and tested twice, permanently.
+
+## Open questions
+
+1. **Binding:** confirm that setting `BEETLE_DATABASE_URL` or `BEETLE_S3_BUCKET` on an existing
+   installation is refused until `setup store move` runs, rather than switching silently.
+2. **Postgres at all:** go or no-go after P1, or ship S3 only.
+3. **Dependencies:** for S3, AWS SDK v3 (the real credential chain, but large inside a 256 MiB
+   backend) or a hand-written SigV4 client with a small chain. For Postgres, `pg`, `postgres` or `pg-native`.
+4. **Support matrix:** PostgreSQL 15 or later; MinIO is the only store CI qualifies. AWS S3 would be
+   "compatible, not qualified", since the release pipeline makes no paid calls.
+5. **Inputs:** keep them local for good, or plan a transfer path to the agent later.
+6. **Upgrade:** is the schema copy, which needs `CREATE` and double the space for a while, acceptable?
+   Is a user-backup confirmation flag an acceptable fallback?
+7. **Backup with S3 only:** refuse, or archive local metadata that references objects in the bucket.
+8. **CI budget:** nine profiles on two architectures is 18 of the account's 20 concurrent jobs.
+   Run the external profiles on both architectures, or on amd64 only?
+9. **Chart reads** download up to 32 MiB per read from S3. Accept that, or plan a bounded local cache.
+10. **Plan location:** this file sits at `docs/plans/byo-store.md` as briefed. The plans README
+    suggests `proposed/`.
