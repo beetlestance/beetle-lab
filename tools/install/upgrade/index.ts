@@ -14,10 +14,10 @@ import type { BackupLimits } from './backup.js';
 import { privateDirectory } from './files.js';
 import type { Operation } from './files.js';
 import { acquireLeases } from './quiescence.js';
-import { readUpgradeReceipt, superseded, terminal, writeUpgradeReceipt } from './receipt.js';
+import { superseded, terminal, writeUpgradeReceipt } from './receipt.js';
 import { publishSelector } from './steps.js';
 import { activatedInApp } from './app-control.js';
-import { readHostRecord, writeHostRecord } from './host-record.js';
+import { readHostRecord, readLastUpgrade, writeHostRecord } from './host-record.js';
 import { healthStep } from './check.js';
 import type { CandidateFactory } from './check.js';
 import type { HealthTiming, UpgradeHealth } from './health.js';
@@ -167,7 +167,8 @@ const rollbackSession = (session: Session): RollbackSession => ({
 });
 async function dispatch(session: Session): Promise<UpgradeResult> {
   await privateDirectory(session.directory, true);
-  const existing = await readUpgradeReceipt(session.directory);
+  // After a rollback the receipt is archived; status, a rerun and prepare still find it.
+  const existing = await readLastUpgrade(session.directory, session.input.request.root);
   switch (session.input.action) {
     case 'status':
       return describe(existing);

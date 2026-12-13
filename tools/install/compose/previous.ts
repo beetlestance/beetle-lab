@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { ProvisionError } from '../types.js';
-import { readUpgradeReceipt } from '../upgrade/receipt.js';
+import { readLastUpgrade } from '../upgrade/host-record.js';
 
 /**
  * After a rollback the installation is pinned to the previous release's images again, but the
@@ -24,8 +24,8 @@ export function withRestore<T extends { readonly status: string }>(result: T): T
   return result.status === 'rolled_back' ? { ...result, restore: RESTORE_PREVIOUS } : result;
 }
 /** Ordinary setup refused with `upgrade_required`: names the way back when the last upgrade was rolled back. */
-export async function explainUpgradeRequired(home: string, error: unknown): Promise<never> {
+export async function explainUpgradeRequired(home: string, root: string, error: unknown): Promise<never> {
   if (!(error instanceof ProvisionError) || error.code !== 'upgrade_required') throw error;
-  const receipt = await readUpgradeReceipt(join(home, 'upgrade')).catch(() => undefined);
+  const receipt = await readLastUpgrade(join(home, 'upgrade'), root).catch(() => undefined);
   throw receipt?.phase === 'rolled_back' ? new RolledBackError(error) : error;
 }

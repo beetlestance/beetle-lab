@@ -24,9 +24,10 @@ import { paths } from '../src/configuration.js';
  * - `lease`: opened to take a startup lease before the backup. A step needs the lease to
  *   open every version from the floor first.
  * - `rewritten`: written whole in the current format by every setup or upgrade step.
- * Files outside the root (`bootstrap.sqlite`, the upgrade receipt, origin and move records)
- * are not restored by a rollback, so they never migrate: every release from the floor up
- * must keep reading them.
+ * Files outside the root (`bootstrap.sqlite`, origin and move records) are not restored by
+ * a rollback, so they never migrate: every release from the floor up must keep reading them.
+ * The upgrade receipt leaves `receipt.json` as a rollback ends (`rollback.ts`), so the
+ * restored release reads none.
  */
 export type StateStage = 'services' | 'installer' | 'lease' | 'rewritten';
 /** One forward step of one format, from `from` to `from + 1`; never edited once released (Rule 2). */

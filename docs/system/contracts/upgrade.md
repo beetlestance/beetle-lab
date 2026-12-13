@@ -86,7 +86,14 @@ upgrade_pending`, before body parsing, so nothing is written (the input chunk up
   beside it, compares the result with the manifest and swaps it in with two renames recorded
   under `rolling_back`; a rerun completes an interrupted swap. The old pins remain, so normal
   startup reports `upgrade_required` again. The replaced root stays under
-  `upgrade/<operation>/replaced` for the operator to remove. A backup that fails its seal
+  `upgrade/<operation>/replaced` for the operator to remove. Last, after the host record, the
+  finished receipt moves to `upgrade/<operation>/receipt.json` (one rename, both directories
+  fsynced), so the restored release, whose readers accept only their own receipt fields, finds
+  no `receipt.json`. `status`, a rerun of `rollback`, `prepare` and the startup hint find the
+  archived copy through the host record in the restored root (`readLastUpgrade`); a record or
+  copy this release cannot read (a later release's) counts as none. A kill before the move
+  leaves `rolled_back` in place, as releases up to 2.2.1 always did; a rerun of `rollback` or
+  the next `prepare` moves it. A backup that fails its seal
   (`backup_invalid`) or a copy that differs from it (`restore_mismatch`) leaves the root as it
   was and records `recovery_required` (step `rollback`).
 - **Recovery.** `recovery_required` keeps the failed step and cause; `prepare` refuses it.
@@ -158,7 +165,9 @@ upload and a sealed publication finish under the drain, a staged upload stays co
 administrator discards it, deleting a published input stays refused without writes),
 `app/test/bootstrap/upgrade-host-record.test.ts`, `tools/install/test/upgrade-host-record.test.ts`,
 `tools/install/test/upgrade-release.test.ts`, `tools/install/test/upgrade-health.test.ts`,
-`tools/install/test/upgrade-candidate.test.ts`, `tools/install/test/upgrade-rollback-evidence.test.ts` (every
+`tools/install/test/upgrade-candidate.test.ts`, `tools/install/test/upgrade-rollback-receipt.test.ts` (after a
+rollback, automatic or not, the readers of 2.0.2 and 2.1.0, frozen in `upgrade-receipt-replay.ts`, find no receipt,
+status still reports it; kills around the move), `tools/install/test/upgrade-rollback-evidence.test.ts` (every
 part restored, a mismatched copy or seal refused with the root untouched, refusal after activation, the
 history kept), `tools/install/test/upgrade-bootstrap-gate.test.ts` (`bootstrap.sqlite` unchanged byte for
 byte under the real gate across prepare, the check and rollback), `tools/install/test/compose-upgrade-previous.test.ts`,
@@ -184,7 +193,7 @@ the storage-delay profile runs only the first).
 
 | Code                                                | Reviewed       |
 | --------------------------------------------------- | -------------- |
-| `tools/install/upgrade/`                            | `fea060cc3bf1` |
+| `tools/install/upgrade/`                            | `329419a60230` |
 | `tools/install/src/selection.ts`                    | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts`                | `db61736ec29c` |
 | `app/src/bootstrap/upgrade-gate.ts`                 | `81b54018fc49` |

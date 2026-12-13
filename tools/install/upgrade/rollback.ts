@@ -9,7 +9,7 @@ import { readManifest, restoreInto } from './backup.js';
 import { stat, syncDirectory, upgradeNative } from './files.js';
 import type { Operation } from './files.js';
 import { acquireLeases, dockerBlockers } from './quiescence.js';
-import { operationDirectory, superseded, writeUpgradeReceipt } from './receipt.js';
+import { archiveUpgradeReceipt, operationDirectory, superseded, writeUpgradeReceipt } from './receipt.js';
 import type { FailedStep, UpgradeCause, UpgradeReceipt } from './receipt.js';
 import { activatedInApp } from './app-control.js';
 import { writeHostRecord } from './host-record.js';
@@ -151,14 +151,19 @@ function causeOf(existing: UpgradeReceipt, requested: UpgradeCause): UpgradeCaus
  * `rolling_back`; a rerun completes an interrupted swap and keeps the recorded cause. Refused
  * after activation, on the host or in the app. A backup that fails its seal or a copy that
  * differs from the manifest records `recovery_required` with failed step `rollback`; any other
- * failure leaves the operation to be rolled back again.
+ * failure leaves the operation to be rolled back again. The finished receipt is then archived
+ * under its operation, after the host record that names it, so the restored release finds no
+ * receipt it cannot read; a rerun after a crash before the move completes it.
  */
 export async function rollbackOperation(
   session: RollbackSession,
   existing: UpgradeReceipt,
   requested: UpgradeCause,
 ): Promise<UpgradeReceipt> {
-  if (existing.phase === 'rolled_back') return existing;
+  if (existing.phase === 'rolled_back') {
+    await archiveUpgradeReceipt(session.directory, existing);
+    return existing;
+  }
   await refuseActivated(session, existing);
   const cause = causeOf(existing, requested);
   const { history: _history, ...rest } = existing;
@@ -178,5 +183,7 @@ export async function rollbackOperation(
     health: marked.health ?? null,
     cause,
   });
-  return writeUpgradeReceipt(session.directory, settled(marked, 'rolled_back'));
+  const done = await writeUpgradeReceipt(session.directory, settled(marked, 'rolled_back'));
+  await archiveUpgradeReceipt(session.directory, done);
+  return done;
 }
