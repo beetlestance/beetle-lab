@@ -299,29 +299,33 @@ function authoringMessageLimit(operation: Operation): number {
   return dataProperty(command, 'kind') === 'createSuiteRevision' ? 2097152 : MAX_MESSAGE_BYTES;
 }
 
-/** One two-original allowance is shared by suites, Offers and event batches. */
-export function largeOperation(operation: Operation): boolean {
-  if (hasStoppedHistoryPayload(operation)) return true;
-  if (retentionOperation(operation)) return true;
-  if (dataProperty(operation, 'kind') === 'exportOutput') {
+/** Post-run producers: delivery, event ingest, output and export custody, stopped-history finalization. */
+const backgroundKinds = ['dispatchReadOffer', 'eventIngest', 'outputAdopt', 'outputReadSource'];
+const interactiveKinds = [
+  'getExportOriginal',
+  'listExports',
+  'getRunResult',
+  'getRunStoppedHistory',
+  'getRunEvents',
+  'listRunArtifacts',
+];
+/**
+ * One two-original allowance is shared by suites, Offers, event batches and large reads.
+ * Background producer work may hold only one of the two, so it never refuses a read alone.
+ */
+export function largeLane(operation: Operation): 'background' | 'interactive' | undefined {
+  const kind = dataProperty(operation, 'kind') as string;
+  if (hasStoppedHistoryPayload(operation) || backgroundKinds.includes(kind)) return 'background';
+  if (kind === 'exportOutput') {
     const method = dataProperty(dataProperty(operation, 'operation'), 'method');
-    return method === 'adopt' || method === 'source';
+    return method === 'adopt' || method === 'source' ? 'background' : undefined;
   }
-  return (
-    suiteOperation(operation) ||
-    [
-      'getExportOriginal',
-      'listExports',
-      'dispatchReadOffer',
-      'eventIngest',
-      'outputAdopt',
-      'outputReadSource',
-      'getRunResult',
-      'getRunStoppedHistory',
-      'getRunEvents',
-      'listRunArtifacts',
-    ].includes(dataProperty(operation, 'kind') as string)
-  );
+  if (retentionOperation(operation) || suiteOperation(operation) || interactiveKinds.includes(kind))
+    return 'interactive';
+  return undefined;
+}
+export function largeOperation(operation: Operation): boolean {
+  return largeLane(operation) !== undefined;
 }
 const fixedReplyLimits: Partial<Record<Operation['kind'], number>> = {
   getOrganizationOverview: ORGANIZATION_OVERVIEW_BYTES,

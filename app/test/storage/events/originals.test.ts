@@ -50,10 +50,14 @@ async function open(mode = 'valid') {
 }
 it.each(['event', 'suite'] as const)('shares exactly TWO original credits across %s and event calls before traversing an unknown body', async kind => {
   const { metadata, binding, release } = await open();
-  const issue = () => kind === 'event' ? metadata.events.ingest(request(binding, 0, 0)) : metadata.suites.getSuite({ scope, id: uuid(50) });
-  const first = issue(); const second = issue(); const getter = vi.fn();
-  const body = Object.defineProperty(request(binding), 'batch', { enumerable: true, get: getter });
+  // An event batch is post-run producer work: it holds one of the two originals at most.
+  const suite = () => metadata.suites.getSuite({ scope, id: uuid(50) });
+  const getter = vi.fn(); const body = Object.defineProperty(request(binding), 'batch', { enumerable: true, get: getter });
+  const first = kind === 'event' ? metadata.events.ingest(request(binding, 0, 0)) : suite();
+  if (kind === 'event') await expect(metadata.events.ingest(body)).rejects.toMatchObject({ code: 'queue_full' });
+  const second = suite();
   await expect(metadata.events.ingest(body)).rejects.toMatchObject({ code: 'queue_full' });
+  await expect(suite()).rejects.toMatchObject({ code: 'queue_full' });
   expect(getter).not.toHaveBeenCalled();
   await expect(metadata.dispatch.readOffer(binding.key)).rejects.toMatchObject({ code: 'queue_full' });
   let closed = false; const closing = metadata.close().then(() => { closed = true; });

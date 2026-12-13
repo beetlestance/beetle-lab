@@ -56,24 +56,24 @@ async function open(mode = 'valid') {
 
 it.each(['offer', 'suite'] as const)('shares TWO original credits when %s calls hold the worker', async kind => {
   const { metadata, original, release } = await open();
-  const issue = () => kind === 'offer' ? metadata.dispatch.readOffer(original.key)
-    : metadata.suites.getSuite({ scope, id: uuid(50) });
-  const first = issue(); const second = issue();
-  const third = kind === 'offer' ? metadata.suites.getSuite({ scope, id: uuid(50) })
-    : metadata.dispatch.readOffer(original.key);
+  // A background Offer read holds one of the two originals at most (storage.md#metadata-worker).
+  const suite = () => metadata.suites.getSuite({ scope, id: uuid(50) });
+  const first = kind === 'offer' ? metadata.dispatch.readOffer(original.key) : suite(); const second = suite();
+  if (kind === 'offer') await expect(metadata.dispatch.readOffer(original.key)).rejects.toMatchObject({ code: 'queue_full' });
+  const third = kind === 'offer' ? suite() : metadata.dispatch.readOffer(original.key);
   await expect(third).rejects.toMatchObject({ code: 'queue_full' });
   let closed = false; const closing = metadata.close().then(() => { closed = true; });
   await expect(metadata.dispatch.readOffer(original.key)).rejects.toMatchObject({ code: 'closed' });
   await new Promise<void>(resolve => setImmediate(resolve)); expect(closed).toBe(false);
   await release();
   const values = await Promise.all([first, second]);
-  if (kind === 'offer') expect(values).toEqual([{ key: original.key, offer: original.offer }, { key: original.key, offer: original.offer }]);
+  if (kind === 'offer') expect(values[0]).toEqual({ key: original.key, offer: original.offer });
   await closing; expect(closed).toBe(true);
 });
 
 it('rejects before original capture when the shared allowance is full', async () => {
   const { metadata, original, release } = await open();
-  const first = metadata.dispatch.readOffer(original.key); const second = metadata.dispatch.readOffer(original.key);
+  const first = metadata.dispatch.readOffer(original.key); const second = metadata.suites.getSuite({ scope, id: uuid(50) });
   const getter = vi.fn(() => original.key.runId);
   const key = Object.defineProperty({ ...original.key }, 'runId', { enumerable: true, get: getter });
   await expect(metadata.dispatch.readOffer(key)).rejects.toMatchObject({ code: 'queue_full' });
@@ -108,7 +108,7 @@ it('retains the same original termination through abort and close while replies 
   const termination = new Promise<number>(resolve => { finish = resolve; });
   const terminate = vi.spyOn(worker, 'terminate').mockReturnValue(termination);
   const first = metadata.dispatch.readOffer(original.key);
-  const second = metadata.dispatch.readOffer(original.key);
+  const second = metadata.suites.getSuite({ scope, id: uuid(50) });
   const rejected = Promise.all([expect(first).rejects.toMatchObject({ code: 'unavailable' }),
     expect(second).rejects.toMatchObject({ code: 'unavailable' })]);
   let aborted = false; const aborting = metadata.abort().then(() => { aborted = true; });

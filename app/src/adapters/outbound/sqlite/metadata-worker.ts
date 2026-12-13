@@ -7,74 +7,40 @@ import type { RetentionOperation } from '../../../ports/retention.js';
 import { settlementOperation, captureSettlementValue } from './backend-settlement/index.js';
 import type { BackendSettlementOperation } from '../../../ports/output-settlement-metadata.js';
 import { captureHistoryReply, historyOperation } from './run-history/index.js';
-
 import type { HistoryOperation } from './run-history/index.js';
-
 import { exportOperation, captureExportReply } from './export-wire.js';
-
 import type { ExportOperation } from './export-wire.js';
-
 import { localSessionOperation, captureLocalSessionReply } from './local-session/index.js';
-
 import type { LocalSessionOperation } from '../../../ports/local-session.js';
-
 import { deletionOperation, captureDeletionReply } from './output-deletion/index.js';
-
 import type { OutputDeletionOperation } from '../../../ports/output-deletion-metadata.js';
-
 import { captureExecutionReply } from './execution-binding/index.js';
-
 import { artifactReadOperation, captureArtifactReadReply } from './run-artifacts/index.js';
-
 import type { ArtifactReadOperation } from './run-artifacts/index.js';
-
 import { captureRunEventsReply } from './run-events/index.js';
-
 import type { RunEventsQuery } from '../../../ports/run-events.js';
-
 import { absenceOperation, captureAbsenceReply } from './output-absence/index.js';
-
 import type { AbsenceOperation } from './output-absence/index.js';
-
 import { finalizationOperation, captureFinalizationReply } from './output-finalization/index.js';
-
 import type { FinalizationOperation } from './output-finalization/index.js';
-
 import { captureResultReply } from './run-results/index.js';
-
 import type { RunKey } from '../../../ports/runs.js';
-
 import { outputOperation, captureOutputReply } from './output-custody/index.js';
-
 import type { OutputOperation } from './output-custody/index.js';
-
 import { eventOperation, captureEventReply } from './event-custody/index.js';
-
 import type { EventOperation } from './event-custody/index.js';
-
 import type { CancelRunCommand, RunPinCommand } from '../../../ports/runs.js';
 import { checkedRunPinReceipt } from '../../../application/runs/index.js';
-
 import { captureCancelRunReply } from './run-cancellation-reply.js';
-
 import { Worker } from 'node:worker_threads';
-
-import { checkedOperation, largeOperation, operationReplyLimit, boundedCopy } from './input.js';
-
+import { checkedOperation, largeLane, operationReplyLimit, boundedCopy } from './input.js';
 import { dispatchOperation, captureDispatchReply } from './dispatch-wire.js';
-
 import type { DispatchOperation } from './dispatch-wire.js';
-
 import { captureWorkerReply } from './worker-reply.js';
-
 import type { WorkerReply } from './worker-reply.js';
-
 import { StartupTimeout, StorageError } from './protocol.js';
-
 import { StorageLatency } from './storage-latency.js';
-
 import type { StorageLatencySnapshot } from './storage-latency.js';
-
 import type { Bootstrap, ErrorCode, Operation, Value } from './protocol.js';
 
 interface Pending {
@@ -95,7 +61,7 @@ interface Pending {
   execution?: RunKey;
   runEvents?: RunEventsQuery;
   output?: OutputOperation;
-  large: boolean;
+  lane: ReturnType<typeof largeLane>;
   sentAt: number;
   replyLimit: number;
   event?: EventOperation;
@@ -189,13 +155,19 @@ export abstract class MetadataWorker {
     if (this.closing) return Promise.reject(new StorageError('closed'));
     if (this.failed) return Promise.reject(new StorageError('unavailable'));
     if (this.pending.size >= this.limit) return Promise.reject(new StorageError('queue_full'));
-    if (largeOperation(operation) && [...this.pending.values()].filter((value) => value.large).length >= 2)
-      return Promise.reject(new StorageError('queue_full'));
+    if (this.largeRefused(largeLane(operation))) return Promise.reject(new StorageError('queue_full'));
     try {
       return this.send(checkedOperation(operation, this.runtimeTtlMs));
     } catch {
       return Promise.reject(new StorageError('invalid_input'));
     }
+  }
+
+  /** Two large originals in flight at most; background producers hold one of them at most. */
+  private largeRefused(lane: Pending['lane']): boolean {
+    if (!lane) return false;
+    const held = [...this.pending.values()].filter((value) => value.lane);
+    return held.length >= 2 || (lane === 'background' && held.some((value) => value.lane === 'background'));
   }
 
   private send(operation: Operation): Promise<Value> {
@@ -210,7 +182,7 @@ export abstract class MetadataWorker {
         resolve,
         reject,
         operation: operation.kind,
-        large: largeOperation(operation),
+        lane: largeLane(operation),
         sentAt: this.latency.now(),
         replyLimit: operationReplyLimit(operation),
         ...(localSessionOperation(operation) ? { localSession: operation } : {}),

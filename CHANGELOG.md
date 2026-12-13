@@ -44,6 +44,17 @@ is pinned. After that the download answers `410 artifact_expired`. Set
 off. The file is removed with its run, and stays in backups until then. Runs from
 earlier releases have no raw log. No migration; [decision 046](docs/decisions/046-raw-k6-log-retention.md).
 
+### Reads while a run finishes
+
+- Opening a run's result or events while the run is finishing no longer stops the
+  backend's delivery or output collection. Before, two large reads arriving just as
+  collection read its next item could make the backend exit and restart.
+- Collecting a finished run's output and events no longer refuses result and event
+  reads on its own: that work now takes at most one of the backend's two slots for
+  large reads.
+- Unchanged: live numbers still stop when the engine exits, for the few seconds until
+  the run's output is collected.
+
 ## 2.2.1 — 2026-12-13
 
 2.2.0 was not published: its release checks failed on a test-harness change, fixed here. 2.2.1 carries everything below.
