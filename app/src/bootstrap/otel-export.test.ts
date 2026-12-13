@@ -46,7 +46,12 @@ it('maps the installation status snapshot to declared gauges, measured values on
   expect(value('beetle.host.cpu.cores')).toEqual([8]);
   expect(value('beetle.storage.stalled')).toEqual([0]);
   // Unknown, not-measured and null quantities report nothing rather than zero.
-  for (const name of ['beetle.host.cpu.used', 'beetle.disk.staging.free', 'beetle.pool.memory.limit', 'beetle.pool.slots.effective'])
+  for (const name of [
+    'beetle.host.cpu.used',
+    'beetle.disk.staging.free',
+    'beetle.pool.memory.limit',
+    'beetle.pool.slots.effective',
+  ])
     expect(value(name)).toEqual([]);
   expect(readings.filter((reading) => reading.name === 'beetle.storage.metadata.latency')).toEqual([
     { name: 'beetle.storage.metadata.latency', value: 2, attributes: { quantile: 'p50' } },

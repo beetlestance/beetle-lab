@@ -34,7 +34,12 @@ describe('parsing and redaction', () => {
   });
 
   it('records the non-secret settings only, with absent optional settings as null', () => {
-    const environment = { ...full, AWS_ACCESS_KEY_ID: secret, AWS_SECRET_ACCESS_KEY: secret, AWS_SESSION_TOKEN: secret };
+    const environment = {
+      ...full,
+      AWS_ACCESS_KEY_ID: secret,
+      AWS_SECRET_ACCESS_KEY: secret,
+      AWS_SESSION_TOKEN: secret,
+    };
     const settings = artefactStoreSettings(environment);
     expect(settings).toEqual({
       kind: 's3',
@@ -56,7 +61,8 @@ describe('parsing and redaction', () => {
   });
 
   it('reduces the endpoint to its origin and refuses credentials, paths, queries and other schemes', () => {
-    const endpoint = (value: string) => artefactStoreSettings({ BEETLE_S3_BUCKET: 'bucket', BEETLE_S3_ENDPOINT: value });
+    const endpoint = (value: string) =>
+      artefactStoreSettings({ BEETLE_S3_BUCKET: 'bucket', BEETLE_S3_ENDPOINT: value });
     expect(endpoint('HTTPS://MinIO.Example:443/')?.endpoint).toBe('https://minio.example');
     expect(endpoint('http://127.0.0.1:9000')?.endpoint).toBe('http://127.0.0.1:9000');
     for (const value of [
