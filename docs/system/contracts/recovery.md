@@ -41,14 +41,17 @@ It complements the agent installation-state lease. Tests:
 
 ## Cold backup
 
-| Precondition                                                                                         | Refusal                       |
-| ---------------------------------------------------------------------------------------------------- | ----------------------------- |
-| Both backend and agent startup leases acquired by the maintenance process                            | Lease held by a serving owner |
-| Current schema and installation authority                                                            | Unknown or foreign schema     |
-| All work terminal and settled; no unfinished delivery, charged work, pending publication or deletion | Any unknown or active state   |
-| Configured local Docker daemon reachable; original containers stopped                                | Running or unknown container  |
+| Precondition                                                                                               | Refusal                         |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Both backend and agent startup leases acquired by the maintenance process                                  | Lease held by a serving owner   |
+| Current schema and installation authority                                                                  | Unknown or foreign schema       |
+| All work terminal and settled; no unfinished delivery, charged work, pending publication or deletion       | Any unknown or active state     |
+| Configured local Docker daemon reachable; original containers stopped                                      | Running or unknown container    |
+| No external store: the selector has no `stores` ([external stores](external-stores.md#backup-and-restore)) | `external_store`, checked first |
 
-Backup never starts, stops or repairs services and never snapshots an active Run.
+Backup never starts, stops or repairs services and never snapshots an active Run. The tool prints
+one fixed code on refusal (`tools/recovery/src/types.ts`); a restore never meets an external
+store, because no archive of one is made and the archive does not carry the selector.
 
 The archive contains normalised metadata and Journal copies, installation
 configuration and published input and output trees. It excludes serving gates
@@ -205,7 +208,8 @@ Test: `app/test/storage/clock-reason/migration.test.ts`.
 | `app/src/bootstrap/recovery-control/`              | `84e75311b54e` |
 | `contracts/src/recovery/`                          | `29c0467d1e7e` |
 | `tools/recovery/src/restore.ts`                    | `c750dcfc2872` |
-| `tools/recovery/src/backup.ts`                     | `9162094ddc58` |
+| `tools/recovery/src/backup.ts`                     | `6ba0c3288ee0` |
+| `tools/recovery/src/stores.ts`                     | `4f175aa97ea5` |
 | `tools/recovery/src/viewer/`                       | `fa58e23ab7e7` |
 | `tools/install/upgrade/backup.ts`                  | `c53a3ffdd8bf` |
 | `app/src/adapters/outbound/sqlite/migration020.ts` | `904e1235fc9a` |

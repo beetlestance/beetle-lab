@@ -1,5 +1,5 @@
 import {expect,it,vi} from 'vitest';
-import {composeOptions, composeStores} from '../compose/options.js';
+import {composeOptions, composeStoreEnvironment, composeStores} from '../compose/options.js';
 import {createStarterRequest} from '../starter.js';
 const environment={BEETLE_COMPOSE_HOME:'/synthetic/home',BEETLE_COMPOSE_INSTANCE:'synthetic',BEETLE_COMPOSE_PORT:'4567',BEETLE_COMPOSE_AGENT_IMAGE:'synthetic-agent:v1',BEETLE_COMPOSE_ENGINE_IMAGE:'synthetic-engine:v1',BEETLE_COMPOSE_EXPORT_IMAGE:'synthetic-export:v1'};
 it('captures only deployment options before identity drop and validates the request only afterward',()=>{
@@ -51,4 +51,18 @@ it('passes the BEETLE_S3_* store settings to setup redacted, never in the reques
     expect(error).toMatchObject({ code: 'invalid_input', cause: { reason: 'invalid' } });
     expect(String(error)).not.toContain('PRIVATE');
   }
+});
+
+it('hands the upgrade candidate the store environment only for an S3 store, in memory (decision 044)', () => {
+  expect(composeOptions(environment).storeEnvironment).toEqual([]);
+  expect(composeStoreEnvironment({ AWS_ACCESS_KEY_ID: 'AKIDTEST' })).toEqual([]);
+  const stores = { BEETLE_S3_BUCKET: 'beetle-artefacts', BEETLE_S3_ENDPOINT: 'http://store:7070', BEETLE_S3_PREFIX: '' };
+  const credentials = { AWS_ACCESS_KEY_ID: 'AKIDTEST', AWS_SECRET_ACCESS_KEY: 'PRIVATE', AWS_PROFILE: 'other', BEETLE_HOME: '/srv' };
+  expect(composeOptions({ ...environment, ...stores, ...credentials }).storeEnvironment).toEqual([
+    'BEETLE_S3_BUCKET=beetle-artefacts',
+    'BEETLE_S3_ENDPOINT=http://store:7070',
+    'AWS_ACCESS_KEY_ID=AKIDTEST',
+    'AWS_SECRET_ACCESS_KEY=PRIVATE',
+  ]);
+  expect(() => composeStoreEnvironment({ ...stores, AWS_SESSION_TOKEN: 'a\0b' })).toThrow(expect.objectContaining({ code: 'invalid_input' }));
 });

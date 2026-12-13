@@ -134,23 +134,48 @@ from a receipt proven by HEAD 404. `getInstallationStatus` carries `storeStatus`
 artefact store is unreachable; new runs are paused until it answers" while it says so.
 `getInstallationCapacity` does not name the store yet.
 
+## Backup and restore
+
+Cold backup refuses an installation whose selector has `stores` with `external_store`, before any
+lease or destination (`tools/recovery/src/stores.ts`): setup cannot snapshot someone else's
+bucket, and an archive of local metadata alone would name objects it does not hold. The way back
+is `setup store move artefacts --to local`, then a backup; the moved files are ordinary local
+artefacts to it. Restore reads only archives, and no archive of an external installation exists.
+
+## Upgrade
+
+`setup upgrade` (prepare) of an installation with `stores` reads the bound store's marker before
+the leases and the fence (`tools/install/upgrade/store.ts`, 10 s): no answer refuses
+`upgrade_blocked store_unreachable`, an answer without this installation's marker refuses
+`binding_changed artefact_store` with the marker hint, and nothing is written either way. The
+health check's candidate backend shares setup's network namespace, so `stores` too, and starts with
+setup's `BEETLE_S3_*` and AWS variables ([upgrade](upgrade.md#command)). The upgrade's sealed copy
+covers the local root only; objects in the store are never rewritten, so a rollback leaves them as
+they are, and objects published after the backup stay in the bucket.
+
 ## Compose overlay
 
 `compose.stores.yml` gives setup and the backend one more network, `stores` (a bridge, not
 internal), for egress to the store, and passes them the `BEETLE_S3_*` names and the AWS chain's
 variables unset unless the shell sets them. `control` stays internal; the agent and engine
-attempts never join `stores`. The release Compose files do not include the overlay yet.
+attempts never join `stores`. Each release publishes the overlay as the asset `compose.stores.yml`
+next to `docker-compose.yml` (`tools/delivery/registry/install-compose.ts`: the source file below
+its own header, no image); every command that needs the store passes both files,
+`docker compose -f docker-compose.yml -f compose.stores.yml`.
 
 Tests: `app/src/bootstrap/store-binding.test.ts`, `app/src/bootstrap/configuration.test.ts`,
 `tools/install/test/installed-request.test.ts`, `tools/install/test/compose-options.test.ts`,
 `tools/install/test/store-marker.test.ts`, `tools/install/test/upgrade-state.test.ts` (the
-selector step), `tools/install/test/upgrade-floor.test.ts` (from the floor, 2.0.2), and with the
+selector step), `tools/install/test/upgrade-store.test.ts` (the upgrade preflight),
+`tools/recovery/test/backup-store.test.ts` (the backup refusal), `tools/install/test/upgrade-floor.test.ts` (from the floor, 2.0.2), and with the
 in-process fake store `app/test/bootstrap/object-store-{health,admission}.test.ts`,
 `app/test/output-runtime/object-store.test.ts`, `app/test/output-deletion-runtime/object-store.test.ts`
 and `app/test/http/object-store-artifacts.test.ts`. The store move:
 `tools/install/test/store-move-artefacts.test.ts` (a kill at each step in both directions),
 `app/test/object-store/moved.test.ts`, `app/test/output-runtime/move-fact.test.ts` and
-`app/test/storage/cold-published-artefacts.test.ts`.
+`app/test/storage/cold-published-artefacts.test.ts`. At release, the profile `external-s3`
+(`tools/qualification/native-application/external-stores/`, amd64, versitygw v1.12.0) runs
+setup, outages, an upgrade from the floor and the move both ways on the packaged images.
 
 ## Related
 
@@ -173,3 +198,4 @@ and `app/test/http/object-store-artifacts.test.ts`. The store move:
 | `tools/install/src/store-marker.ts`              | `02dba21d6c4a` |
 | `tools/install/store-move/`                      | `191d1cf37a39` |
 | `app/src/bootstrap/output-runtime/move-fact.ts`  | `cbadfac777d9` |
+| `tools/install/upgrade/store.ts`                 | `039e592a9f56` |

@@ -26,6 +26,12 @@ export interface ComposeCandidate {
   readonly operationId: string;
   /** This setup container, whose network namespace the check shares; defaults to the hostname. */
   readonly self?: string;
+  /**
+   * Decision 044: `NAME=value` entries of the store environment (BEETLE_S3_* and the AWS chain)
+   * for the candidate backend; empty or absent for a local installation. The candidate shares
+   * this container's networks, `stores` included when `compose.stores.yml` gives it one.
+   */
+  readonly storeEnvironment?: readonly string[];
 }
 const BACKEND_PORT = 4311;
 const LABEL = 'dev.beetle.upgrade-check';
@@ -88,6 +94,7 @@ export function backendSpec(input: ComposeCandidate, shared: Shared): Record<str
       `BEETLE_EXTERNAL_ORIGIN=${input.externalOrigin}`,
       `BEETLE_ACCESS=${input.access}`,
       'BEETLE_LISTEN_HOST=127.0.0.1',
+      ...(input.storeEnvironment ?? []),
     ],
     Labels: { [LABEL]: input.operationId },
     HostConfig: {

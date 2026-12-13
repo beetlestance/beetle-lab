@@ -7,6 +7,7 @@ import {
   openBackendRecovery,
 } from '../../../app/src/bootstrap/recovery-control/index.js';
 import { openColdSource } from './source.js';
+import { refuseExternalStore } from './stores.js';
 import type { SourceContext } from './source.js';
 import { outside, sourcePaths } from './layout.js';
 import type { SourceLayout } from './layout.js';
@@ -19,7 +20,10 @@ import type { RecoveryLimits, RecoveryOperation } from './types.js';
 import { check, limits, RecoveryError } from './types.js';
 const stranded = new Set<unknown>();
 const CONTROL_ALLOWANCE = 65536;
-/** Explicit cold operation: never stops services or adopts an existing destination. */
+/**
+ * Explicit cold operation: never stops services or adopts an existing destination. An installation
+ * bound to an external store (decision 044) refuses `external_store` before anything else.
+ */
 export async function coldBackup(
   request: { layout: SourceLayout; destination: string; limits: RecoveryLimits; operation: RecoveryOperation },
   context: SourceContext,
@@ -32,6 +36,8 @@ export async function coldBackup(
   try {
     if (bounds.maximumBytes <= CONTROL_ALLOWANCE) throw new RecoveryError('limit');
     await directory(io, dirname(request.destination));
+    // Decision 044: before any lease or destination, an external store refuses `external_store`.
+    await refuseExternalStore(io, request.layout);
     source = await openColdSource(io, request.layout, context);
     await createDirectory(io, request.destination);
     const result = await snapshot(io, request, bounds, source.captured);

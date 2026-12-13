@@ -31,5 +31,14 @@ it('pins the recovery and history files without builds', () => {
     expect(text).toMatch(/\$\{BEETLE_INSTALLER_IMAGE:-ghcr\.io\/beetlestance\/beetle-lab@sha256:d{64}\}/);
   }
   expect(releaseCompose('compose.history.yml', readFileSync('compose.history.yml', 'utf8'), plan)).toContain('BEETLE_FRONTEND_IMAGE:-ghcr.io/beetlestance/beetle-lab@sha256:' + 'a'.repeat(64));
-  expect(releaseComposeFiles).toEqual(['docker-compose.yml', 'compose.recovery.yml', 'compose.history.yml']);
+  expect(releaseComposeFiles).toEqual(['docker-compose.yml', 'compose.recovery.yml', 'compose.history.yml', 'compose.stores.yml']);
+});
+it('ships the stores overlay unchanged below its own header (decision 044)', () => {
+  const overlay = readFileSync('compose.stores.yml', 'utf8');
+  const text = releaseCompose('compose.stores.yml', overlay, plan);
+  expect(text.startsWith('# Beetle Lab overlay for this release')).toBe(true);
+  expect(text).toContain('-f docker-compose.yml -f compose.stores.yml');
+  expect(text.endsWith(overlay)).toBe(true);
+  expect(() => releaseCompose('compose.stores.yml', overlay + '  extra:\n    build: {context: .}\n', plan)).toThrow();
+  expect(() => releaseCompose('compose.stores.yml', overlay.replace('services:\n', 'services:\n  other:\n    image: busybox\n'), plan)).toThrow();
 });

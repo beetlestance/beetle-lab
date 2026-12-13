@@ -165,9 +165,9 @@ Run the same command again. Every step is recorded and safe to repeat:
 - `upgrade_blocked origin_change`: an
   [address change](/guides/private-network/#change-the-address-of-an-existing-installation)
   is unfinished. Finish it with the same operation ID, then prepare.
+- `upgrade_blocked store_unreachable`: artefacts are in [your own store](/guides/bring-your-own-stores/#upgrades), which did not answer. Bring it up, then prepare with both Compose files.
 
-`upgrade_blocked upgrade_incomplete` at startup: run prepare again. `setup upgrade status`
-prints the phase and steps; `"status":"none"`: no upgrade is open.
+`upgrade_blocked upgrade_incomplete` at startup: run prepare again. `setup upgrade status` prints the phase and steps; `"status":"none"`: no upgrade is open.
 
 ## Where backups live
 

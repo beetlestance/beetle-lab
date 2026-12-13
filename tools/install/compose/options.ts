@@ -82,7 +82,8 @@ export function composeOptions(environment: Readonly<Record<string, string | und
     targetNetwork: `beetle-${instance}-targets`,
   };
   const hostHome = hostHomeOf(values.BEETLE_COMPOSE_HOST_HOME);
-  return { home, options, loopbackDefault, instance, hostHome, ...backendImageOf(values) };
+  const storeEnvironment = composeStoreEnvironment(environment);
+  return { home, options, loopbackDefault, instance, hostHome, storeEnvironment, ...backendImageOf(values) };
 }
 /** The backend image only starts the upgrade's health check; older Compose files lack it. */
 function backendImageOf(values: Values): { backendImage?: string } {
@@ -113,4 +114,33 @@ export function composeStores(environment: object): ArtefactStoreSettings | null
   } catch (cause) {
     throw new ProvisionError('invalid_input', { cause });
   }
+}
+/** The names `compose.stores.yml` passes to setup and the backend, in its order. */
+const storeNames = [
+  'BEETLE_S3_BUCKET',
+  'BEETLE_S3_ENDPOINT',
+  'BEETLE_S3_REGION',
+  'BEETLE_S3_PREFIX',
+  'BEETLE_S3_FORCE_PATH_STYLE',
+  'AWS_ACCESS_KEY_ID',
+  'AWS_SECRET_ACCESS_KEY',
+  'AWS_SESSION_TOKEN',
+  'AWS_REGION',
+] as const;
+/**
+ * Decision 044: the store environment the upgrade's candidate backend starts with, as
+ * `NAME=value` entries, so it compares and reaches the bound store as the Compose backend does.
+ * Empty without `BEETLE_S3_BUCKET`; a set name passes on unchanged, an empty one counts as unset.
+ * Held in memory only: never printed, recorded or part of the request.
+ */
+export function composeStoreEnvironment(environment: Readonly<Record<string, string | undefined>>): readonly string[] {
+  if (!environment.BEETLE_S3_BUCKET) return Object.freeze([]);
+  const entries: string[] = [];
+  for (const name of storeNames) {
+    const value = environment[name];
+    if (!value) continue;
+    if (value.length > 4096 || value.includes('\0')) throw new ProvisionError('invalid_input');
+    entries.push(`${name}=${value}`);
+  }
+  return Object.freeze(entries);
 }

@@ -69,6 +69,8 @@ const blockedHints: Partial<Record<string, string>> = {
   health_check: `The new version failed its check and was rolled back. ${restoreHint}`,
   recovery_required:
     'A step failed with no way back: `setup upgrade status` names it. Fix the cause, then run that step again.\n',
+  store_unreachable:
+    'The artefact store did not answer, and the new version cannot serve without it. Run setup with `-f compose.stores.yml` and the recorded BEETLE_S3_* settings and credentials, make sure the store is up, then run `setup upgrade` again. Nothing was changed.\n',
 };
 function reportUpgradeBlocked(error: UpgradeBlockedError): void {
   process.stderr.write(`upgrade_blocked ${error.items.join(',')}\n`);
@@ -187,7 +189,13 @@ async function setupHome(input: {
   return origin
     ? await changeOrigin({ ...owned, home: captured.home, origin, to: captured.options.externalOrigin })
     : action
-      ? await upgrade({ ...owned, home: captured.home, action, backendImage: captured.backendImage })
+      ? await upgrade({
+          ...owned,
+          home: captured.home,
+          action,
+          backendImage: captured.backendImage,
+          storeEnvironment: captured.storeEnvironment,
+        })
       : await initialize({ ...owned, homePath: captured.home });
 }
 /**
@@ -291,6 +299,8 @@ interface UpgradeRun {
   context: ProvisionContext;
   action: UpgradeAction;
   backendImage: string | undefined;
+  /** Decision 044: the candidate backend's BEETLE_S3_* and AWS_* entries; empty when local. */
+  storeEnvironment: readonly string[];
 }
 /** The health check's candidate: the Compose agent and backend services, started by this container. */
 function candidateFor(input: UpgradeRun, backendImage: string): CandidateFactory {
@@ -306,6 +316,7 @@ function candidateFor(input: UpgradeRun, backendImage: string): CandidateFactory
       access: originAccessFor(input.request.externalOrigin),
       backendImage,
       agentContainer: input.request.agentContainer,
+      storeEnvironment: input.storeEnvironment,
     });
 }
 async function upgrade(input: UpgradeRun) {

@@ -40,6 +40,12 @@ write). It requires history from exactly the expected checkpoint or none, exactl
 custody on both sides, withdrawal on deletion, and history, archive and live-read
 time/CPU within the code bounds ([stopped-run qualification](../../tools/qualification/native-application/stopped/CONTEXT.md)).
 
+At release, `external-s3` (amd64 only) binds the packaged images to a pinned versitygw
+v1.12.0 server: a fresh S3 install with runs, downloads and retention deletion, the server
+killed during publication, a backend started while the server is down, an upgrade from the
+floor's Compose, and a move from local disk to S3 and back
+([external-store qualification](../../tools/qualification/native-application/external-stores/CONTEXT.md)).
+
 ## Required lanes
 
 | Lane          | Checks                                                                                                                                      | Trigger                                        |

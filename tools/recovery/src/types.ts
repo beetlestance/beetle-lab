@@ -9,7 +9,9 @@ export type RecoveryCode =
   | 'not_cold'
   | 'conflict'
   | 'integrity'
-  | 'incomplete';
+  | 'incomplete'
+  /** Decision 044: the installation is bound to an external store; nothing is archived. */
+  | 'external_store';
 export class RecoveryError extends Error {
   constructor(readonly code: RecoveryCode) {
     super(`Recovery ${code}`);
