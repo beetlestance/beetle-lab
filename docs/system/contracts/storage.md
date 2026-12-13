@@ -52,7 +52,7 @@ Missing data stays unknown, never zero.
 | Queue           | default 32, maximum 64 including in-flight work; close keeps one slot. At most two large originals (suites, run result/events/artifact reads, Offers, event batches, output sources); post-run producers (delivery, event ingest, output and export custody, stopped-history finalization) hold one of them at most, so they never refuse a read alone. A refusal is an immediate retryable `queue_full`; producers skip that turn and retry on the next (`input.ts` `largeLane`) |
 | Worker heap     | ≤ 128 MiB                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Startup / stall | startup fails after 5 s without open or migration progress ([decision 041](../../decisions/041-startup-progress.md)), then 5 s without a completed reply                                                                                                                                                                                                                                                                                                                          |
-| Schema          | `user_version` 47 (045: header may hold an advisory `admissionWait` only while offered; 046: `attempt_targets` keeps each attempt's k6 target for dispatch, decision 036; 047: only the settlement purge of its own Run may delete a run note and its postings); a newer database refuses with `schema_newer`                                                                                                                                                                     |
+| Schema          | `user_version` 48 (045: header may hold an advisory `admissionWait` only while offered; 046: `attempt_targets` keeps each attempt's k6 target for dispatch, decision 036; 047: only the settlement purge of its own Run may delete a run note and its postings; 048: the stored browser session keeps only its cookie's SHA-256 digest); a newer database refuses with `schema_newer`                                                                                             |
 
 - No adapter opens a connection outside the worker. Write transactions are short:
   no HTTP, file publication or engine call happens inside one.
@@ -163,18 +163,18 @@ List and history reads use fixed covering indexes and bounded cursors.
 
 ## Administrator session
 
-`app/src/adapters/inbound/http/session/` owns one administrator session; the
-metadata worker persists it (`local-session/`, migration 014). Shapes are in
-`contracts/src/api/`.
+`app/src/adapters/inbound/http/session/` owns one administrator session; the metadata worker
+persists it (`local-session/`, migrations 014 and 048). Shapes are in `contracts/src/api/`.
 
-| Rule             | Value                                                                                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cookie           | `beetle_session`, HttpOnly, SameSite=Strict, Path=`/api/v2/`, Max-Age 28800, Secure on HTTPS                                                            |
-| Secrets          | independent 32-byte values, 43-character base64url, constant-time comparison                                                                            |
-| Lifetimes        | bootstrap 15 min single use; session 8 h absolute, monotonic-bounded                                                                                    |
-| Pair admission   | 5 attempts per 60 s globally, then `429 rate_limited`                                                                                                   |
-| Persisted record | ≤ 1 KiB; requests and replies ≤ 2 KiB; one pending write, no queue                                                                                      |
-| Historical view  | `readOnly: true` plus `restoredBackup` from the sealed manifest ([recovery](recovery.md)); an operator can add the optional `liveOrigin` for navigation |
+| Rule             | Value                                                                                                                                                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cookie           | `beetle_session`, HttpOnly, SameSite=Strict, Path=`/api/v2/`, Max-Age 28800, Secure on HTTPS                                                                                                                      |
+| Secrets          | independent 32-byte values, 43-character base64url, constant-time comparison; the cookie persists only as its SHA-256 digest (migration 048 hashed a stored one in place, so signed-in browsers stayed signed in) |
+| Lifetimes        | bootstrap 15 min single use; session 8 h absolute, monotonic-bounded                                                                                                                                              |
+| Pair admission   | 5 attempts per 60 s globally, then `429 rate_limited`                                                                                                                                                             |
+| Persisted record | `cookieSha256`, the CSRF token (returned to the cookie holder; it authorizes nothing alone), issue and expiry times; ≤ 1 KiB; requests and replies ≤ 2 KiB; one pending write, no queue                           |
+| Restart          | a restored cookie is handed out again only after a request presents it; an automatic exchange before that replaces the session, and other open browsers reconnect once                                            |
+| Historical view  | `readOnly: true` plus `restoredBackup` from the sealed manifest ([recovery](recovery.md)); an operator can add the optional `liveOrigin` for navigation                                                           |
 
 - Request guard order: exact configured Host, then Origin, then session, before
   body parsing. Forwarded headers are ignored; duplicates reject;
@@ -210,11 +210,11 @@ metadata worker persists it (`local-session/`, migration 014). Shapes are in
 
 | Code                                                    | Reviewed       |
 | ------------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/schema.ts`            | `9fcce627a4b4` |
+| `app/src/adapters/outbound/sqlite/schema.ts`            | `672063c756c5` |
 | `app/src/adapters/outbound/sqlite/runs.ts`              | `50ac037ea7e0` |
 | `app/src/adapters/outbound/sqlite/run-pins/`            | `74b3a12c5dc9` |
 | `app/src/adapters/outbound/sqlite/migration033.ts`      | `fc87dbbd4a35` |
 | `app/src/adapters/outbound/sqlite/mutation-receipts.ts` | `c08a2700953b` |
 | `app/src/domain/attempt-observation/sequence.ts`        | `a8b4b42df321` |
 | `app/src/bootstrap/private-roots.ts`                    | `f20ea87eecc9` |
-| `app/src/adapters/inbound/http/session/`                | `0490a5f3f65c` |
+| `app/src/adapters/inbound/http/session/`                | `0e8784773e57` |

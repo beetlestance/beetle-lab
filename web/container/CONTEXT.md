@@ -13,6 +13,8 @@ static server is reachable, not installation/agent readiness.
 SPA routes fall back to index.html. Assets are bundled locally. CSP permits the
 existing React inline style attributes; scripts stay same-origin and connections add only
 https://api.github.com, for the browser's optional daily release check (release-notice).
+/docs/ adds the docs pages' inline scripts by sha256 hash only (docs-csp.conf, generated
+by the docs build), never 'unsafe-inline'.
 No credential/config/token enters the image. Pin changes require source/platform
 verification and image scanning. Current recipes are rewrite components; published
 legacy defaults stay unchanged until R0-R4 qualification.

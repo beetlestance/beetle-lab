@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,6 +29,7 @@ import { migration044 } from '../../src/adapters/outbound/sqlite/migration044.js
 import { migration045 } from '../../src/adapters/outbound/sqlite/migration045.js';
 import { migration046 } from '../../src/adapters/outbound/sqlite/migration046.js';
 import { migration047 } from '../../src/adapters/outbound/sqlite/migration047.js';
+import { migrate048 } from '../../src/adapters/outbound/sqlite/migration048.js';
 import { registerBackendSettlement } from '../../src/adapters/outbound/sqlite/backend-settlement-guard/index.js';
 import { registerRetentionAccounting } from '../../src/adapters/outbound/sqlite/retention-accounting-guard/index.js';
 import { transaction } from '../../src/adapters/outbound/sqlite/transaction.js';
@@ -44,7 +46,7 @@ import { seedFoundation, enqueue } from './execution-foundation-fixtures.js';
  * one before current, is built from the shipped migration text with the same populated data,
  * then migrated to current in one go.
  */
-const later: readonly string[] = [
+const later: readonly (string | ((db: DatabaseSync) => void))[] = [
   migration030,
   migration031,
   migration032,
@@ -63,8 +65,17 @@ const later: readonly string[] = [
   migration045,
   migration046,
   migration047,
+  migrate048,
 ];
 const roots: string[] = [];
+// A signed-in automatic-profile browser before schema 48 kept its cookie in plain text.
+const cookie = 'PLAINTEXT_COOKIE_CANARY'.padEnd(43, 'c');
+const legacySession = JSON.stringify({
+  cookie,
+  csrfToken: 'b'.repeat(43),
+  expiresAt: '2026-11-12T08:00:00.000Z',
+  issuedAt: '2026-11-12T00:00:00.000Z',
+});
 afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
@@ -82,7 +93,9 @@ async function populatedAt(version: number): Promise<string> {
     for (const sql of [migration026, migration027, migration028, migration029]) transaction(db, () => db.exec(sql));
     const store = seedFoundation(db, 4_000_000);
     for (const id of [70, 71, 72, 73]) enqueue(db, store, id);
-    for (const sql of later.slice(0, version - 29)) transaction(db, () => db.exec(sql));
+    for (const step of later.slice(0, version - 29))
+      transaction(db, () => (typeof step === 'string' ? db.exec(step) : step(db)));
+    db.prepare('INSERT INTO local_browser_session(id,version,session_json) VALUES(1,1,?)').run(legacySession);
   } finally {
     db.close();
   }
@@ -129,6 +142,15 @@ it.each(versions)('migrates a populated store at schema %i to current in one go 
   read(path, (db) => {
     expect(db.prepare('PRAGMA user_version').get()!.user_version).toBe(METADATA_SCHEMA_VERSION);
     expect(data(db)).toEqual(before);
+    expect(db.prepare('SELECT version,session_json FROM local_browser_session').all()).toEqual([
+      {
+        version: 2,
+        session_json: legacySession.replace(
+          `"cookie":"${cookie}"`,
+          `"cookieSha256":"${createHash('sha256').update(cookie).digest('base64url')}"`,
+        ),
+      },
+    ]);
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
     expect(db.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });
   });

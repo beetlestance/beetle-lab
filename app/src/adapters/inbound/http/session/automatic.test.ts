@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { LocalSessionRecord, LocalSessionStore } from '../../../../ports/local-session.js';
 import { fixture, authPath, host, origin } from './test-fixture.js';
@@ -13,6 +14,7 @@ function memory(initial: LocalSessionRecord = {version: 0, session: null}) {
   });
   const store: LocalSessionStore = {load: async () => record, save}; return {store, save, value: () => record};
 }
+const digest = (cookie: string) => createHash('sha256').update(cookie.slice('beetle_session='.length)).digest('base64url');
 function setup(m = memory()) {const f = fixture({automatic: {initial: m.value(), store: m.store}}); servers.push(f.server); return {...f, m};}
 async function grant(f: ReturnType<typeof setup>) {
   const response = await f.server.inject({method: 'POST', url: authPath + 'local', headers, payload: {}});
@@ -24,6 +26,7 @@ it('opens directly, reuses a persisted cookie across restart without extending i
   const g = await grant(f); expect(g.response.statusCode).toBe(200); expect(g.view.accessMode).toBe('automatic'); expect(f.m.save).toHaveBeenCalledTimes(1);
   expect(g.response.headers['cache-control']).toBe('no-store'); expect(g.response.headers['set-cookie']).toContain('HttpOnly; SameSite=Strict');
   expect((await grant(f)).cookie).toBe(g.cookie); expect(f.m.save).toHaveBeenCalledTimes(1);
+  expect(f.m.value().session!.cookieSha256).toBe(digest(g.cookie)); expect(JSON.stringify(f.m.value())).not.toContain(g.cookie.split('=')[1]);
   const next = setup(f.m); const read = await next.server.inject({url: authPath + 'session', headers: {host, cookie: g.cookie}});
   expect(read.statusCode).toBe(200); expect(read.json()).toEqual(g.view);
   const forbidden = await next.server.inject({method: 'POST', url: '/api/v2/organizations', headers: {host, origin, cookie: g.cookie}, payload: '{'});
@@ -32,6 +35,17 @@ it('opens directly, reuses a persisted cookie across restart without extending i
   expect(logout.statusCode).toBe(200); expect(f.m.value()).toEqual({version: 2, session: null});
   const revoked = setup(f.m); expect((await revoked.server.inject({url: authPath + 'session', headers: {host, cookie: g.cookie}})).statusCode).toBe(401);
   expect((await grant(revoked)).cookie).not.toBe(g.cookie);
+});
+it('hands a restored cookie out again only after a request proves it, else replaces the session', async () => {
+  const f = setup(); const g = await grant(f); expect(f.m.value().version).toBe(1);
+  const proven = setup(f.m);
+  expect((await proven.server.inject({url: authPath + 'session', headers: {host, cookie: g.cookie}})).statusCode).toBe(200);
+  expect((await grant(proven)).cookie).toBe(g.cookie); expect(f.m.value().version).toBe(1);
+  const unproven = setup(f.m); const fresh = await grant(unproven);
+  expect(fresh.response.statusCode).toBe(200); expect(fresh.cookie).not.toBe(g.cookie);
+  expect(f.m.value().version).toBe(2); expect(f.m.value().session!.cookieSha256).toBe(digest(fresh.cookie));
+  expect((await unproven.server.inject({url: authPath + 'session', headers: {host, cookie: g.cookie}})).statusCode).toBe(401);
+  expect((await unproven.server.inject({url: authPath + 'session', headers: {host, cookie: fresh.cookie}})).statusCode).toBe(200);
 });
 it('rejects foreign, missing and duplicate protocol headers before malformed bodies or persistent effects', async () => {
   const f = setup();
@@ -50,9 +64,11 @@ it('retains and reconciles the same grant after a lost persistence reply, fencin
   const f = setup(); const save = f.m.save.getMockImplementation()!;
   f.m.save.mockImplementationOnce(async (...args) => {await save(...args); throw new Error('lost reply');});
   const lost = await grant(f); expect(lost.response.statusCode).toBe(500); expect(lost.response.headers['set-cookie']).toBeUndefined();
-  const saved = f.m.value(); const blocked = await f.server.inject({url: authPath + 'session', headers: {host, cookie: `beetle_session=${saved.session!.cookie}`}});
+  // Only the digest persisted, so any presented cookie stands in for the unknown grant's.
+  const saved = f.m.value(); const blocked = await f.server.inject({url: authPath + 'session', headers: {host, cookie: `beetle_session=${'x'.repeat(43)}`}});
   expect(blocked.statusCode).toBe(503);
   const recovered = await grant(f); expect(recovered.response.statusCode).toBe(200); expect(f.m.value()).toEqual(saved);
+  expect(digest(recovered.cookie)).toBe(saved.session!.cookieSha256);
   expect(f.m.save.mock.calls[1]).toEqual(f.m.save.mock.calls[0]);
 });
 it('reconciles unknown logout before acknowledging it and fences new reads until then', async () => {
