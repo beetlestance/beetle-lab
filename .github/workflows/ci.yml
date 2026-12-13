@@ -175,6 +175,13 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6]
     env:
       NODE_OPTIONS: --max-old-space-size=1024
+      # The S3 adapter's integration test fails (never skips) with CI_STORES set and no
+      # server, so every shard starts the pinned S3-compatible server below.
+      CI_STORES: '1'
+      BEETLE_TEST_S3_ENDPOINT: http://127.0.0.1:7070
+      BEETLE_TEST_S3_BUCKET: beetle-test
+      AWS_ACCESS_KEY_ID: beetle-test
+      AWS_SECRET_ACCESS_KEY: beetle-test-secret
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -182,6 +189,24 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      # versitygw (posix backend), not moto: moto neither stores nor verifies
+      # x-amz-checksum-sha256, which the adapter's publish check depends on.
+      - name: Start the S3-compatible test server (versitygw, pinned)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/versitygw" "$RUNNER_TEMP/s3-data"
+          curl -fsSLo "$RUNNER_TEMP/versitygw.tgz" \
+            https://github.com/versity/versitygw/releases/download/v1.12.0/versitygw_v1.12.0_Linux_x86_64.tar.gz
+          echo "15b44981a0e50e3c96eaa44c416b396a12122fe3f625e71f2db1c26cf36d508e  $RUNNER_TEMP/versitygw.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/versitygw.tgz" --strip-components=1 -C "$RUNNER_TEMP/versitygw"
+          ROOT_ACCESS_KEY="$AWS_ACCESS_KEY_ID" ROOT_SECRET_KEY="$AWS_SECRET_ACCESS_KEY" \
+            nohup "$RUNNER_TEMP/versitygw/versitygw" --port 127.0.0.1:7070 posix "$RUNNER_TEMP/s3-data" \
+            > "$RUNNER_TEMP/versitygw.log" 2>&1 &
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7070/ || true)
+            [ "$code" != "000" ] && exit 0; sleep 1
+          done
+          cat "$RUNNER_TEMP/versitygw.log"; exit 1
       # Test journals and metadata databases sync every commit. On the runner's disk a
       # single fsync has stalled past the 5 s storage watchdog (decision 037 keeps it), so
       # the whole Journal failed `unavailable` mid-test. Test scratch lives in memory instead.

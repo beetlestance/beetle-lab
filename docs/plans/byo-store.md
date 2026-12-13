@@ -87,8 +87,8 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 - `tools/recovery/src/{backup,types}.ts`: add the refusal `external_store`. `tools/install/upgrade/{apply,candidate,check}.ts`:
   a reachability and marker preflight, and the candidate on the stores network with the environment.
 - New release profile `external-s3` (`tools/qualification/native-application/external-stores/s3.ts`,
-  a MinIO container). It covers a fresh install, runs, downloads and a retention delete; MinIO killed
-  during publication, then recovery; a start with MinIO down (`storage_unavailable`); an upgrade from
+  a pinned versitygw server). It covers a fresh install, runs, downloads and a retention delete; the server killed
+  during publication, then recovery; a start with the server down (`storage_unavailable`); an upgrade from
   the floor's Compose file; and a move local → S3 → local.
 - Docs: recovery, upgrade, a new site guide `guides/bring-your-own-stores.md`, and `backup-and-restore.md`.
 
@@ -167,7 +167,7 @@ that, every future metadata migration has to be written and tested twice, perman
 2. **Postgres at all:** go or no-go after P1, or ship S3 only.
 3. **Dependencies:** for S3, AWS SDK v3 (the real credential chain, but large inside a 256 MiB
    backend) or a hand-written SigV4 client with a small chain. For Postgres, `pg`, `postgres` or `pg-native`.
-4. **Support matrix:** PostgreSQL 15 or later; MinIO is the only store CI qualifies. AWS S3 would be
+4. **Support matrix:** PostgreSQL 15 or later; versitygw is the only store CI qualifies (MinIO no longer publishes images or binaries; moto lacks checksums). AWS S3 would be
    "compatible, not qualified", since the release pipeline makes no paid calls.
 5. **Inputs:** keep them local for good, or plan a transfer path to the agent later.
 6. **Upgrade:** is the schema copy, which needs `CREATE` and double the space for a while, acceptable?
