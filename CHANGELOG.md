@@ -23,6 +23,13 @@ docker compose run --rm --no-deps --entrypoint sh setup \
   -c 'cd "$BEETLE_COMPOSE_HOME/upgrade" && mv receipt.json receipt.rolled-back.json'
 ```
 
+### A stalled file status check counts as a storage stall
+
+When the disk stops while the backend checks the status of a file it already has open
+(output publication, deletion, history or an upload), Beetle now shows its stalled-storage
+banner and holds new work until the disk answers, as it already did for every other file
+operation.
+
 ## 2.2.1 — 2026-12-13
 
 2.2.0 was not published: its release checks failed on a test-harness change, fixed here. 2.2.1 carries everything below.
