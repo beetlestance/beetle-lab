@@ -65,7 +65,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Check generated contracts, API and compiler
         run: |
           npm run check:contracts
@@ -144,10 +144,10 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             web/visual/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Install the screenshot harness
         working-directory: web/visual
-        run: npm ci --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Pull the pinned Playwright image
         run: docker pull mcr.microsoft.com/playwright:v1.65.1-noble
       - name: Compare every app screenshot in both skins with its baseline
@@ -194,7 +194,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       # versitygw (posix backend), not moto: moto neither stores nor verifies
       # x-amz-checksum-sha256, which the adapter's publish check depends on.
       - name: Start the S3-compatible test server (versitygw, pinned)
@@ -244,7 +244,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Run the storage-heavy test files at 50 ms per fsync on the runner disk
         env:
           TMPDIR: ${{ runner.temp }}
@@ -311,7 +311,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           driver-opts: |
