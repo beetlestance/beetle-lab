@@ -96,10 +96,13 @@ jobs:
     name: delivery/qualified-candidates
     needs: [plan, qualify]
     if: ${{ needs.plan.outputs.release == 'true' }}
+    # id-token/attestations reach only delivery/publish, which signs image attestations.
     permissions:
       contents: write
       packages: write
       actions: read
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/delivery.yml
     secrets:
       release_token: ${{ secrets.BEETLE_RELEASE_TOKEN }}

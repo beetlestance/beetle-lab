@@ -99,7 +99,9 @@ container limits. You can also write your own: use the published images
 `backend`, `agent`, `installer`, `engine` or `export`, for example `2.0.2-backend`.
 To swap one image without editing the file, set its variable, such as
 `BEETLE_BACKEND_IMAGE`. Each release also carries `beetle-lab.env`, the same image
-pins as variables, for `docker compose --env-file beetle-lab.env up -d`.
+pins as variables, for `docker compose --env-file beetle-lab.env up -d`. To check that
+an image was built by the project's CI, see
+[verify the images](/concepts/security/#verify-the-images).
 
 ### Build from source
 
