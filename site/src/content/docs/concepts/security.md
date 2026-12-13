@@ -123,6 +123,24 @@ own configuration, never from a request or the browser.
 - Diagnostics are redacted and never include secret values or file paths.
 - Backups leave out mounted secret files and the agent's credential.
 
+## Verify the images
+
+Each release's images in `ghcr.io/beetlestance/beetle-lab` carry signed attestations:
+SLSA build provenance that names the CI run and the exact source revision that built
+them, and a CycloneDX SBOM for each platform image. They are signed without keys
+through GitHub Actions and Sigstore. Check an image with the
+[GitHub CLI](https://cli.github.com/), signed in to github.com, using the digest from
+the release's `docker-compose.yml` or `beetle-lab.env`:
+
+```sh
+gh attestation verify oci://ghcr.io/beetlestance/beetle-lab@sha256:<digest> --owner beetlestance
+```
+
+Add `--signer-workflow beetlestance/beetle-lab/.github/workflows/delivery.yml` to require
+the release workflow as the signer. To see an SBOM, pass a platform image's digest with
+`--predicate-type https://cyclonedx.org/bom --format json`. Releases published before
+attestations were added have none.
+
 ## What is not provided
 
 - **Multi-user access control.** There are no accounts, roles, invitations or

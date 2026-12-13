@@ -98,11 +98,53 @@ retained `promotion.json` records the release and every promoted tag/digest.
 If a release run fails after approval, rerun its failed jobs: publication steps
 verify their existing records instead of replacing them.
 
+## Image provenance and SBOMs
+
+After `tools/delivery/registry/publish.ts` has pushed and read back every image by digest,
+`delivery/publish` signs attestations for exactly those digests: the six role indexes and
+their twelve platform manifests (`tools/delivery/registry/attest.ts prepare`). Signing is
+keyless through GitHub OIDC and the public Sigstore instance; only `delivery/publish` has
+`id-token: write` and `attestations: write`.
+
+- **Provenance** (`https://slsa.dev/provenance/v1`, from `actions/attest-build-provenance`)
+  names the build that made the images: `.github/workflows/ci.yml` on `refs/heads/main`, the
+  CI run (`runDetails.metadata.invocationId`, attempt 1) and the exact revision
+  (`resolvedDependencies[0].digest.gitCommit`). It is written from the staged trust proof
+  and the closed `publication.json`, not from the Release run's own context, because the
+  Release run's `GITHUB_SHA` is the tip of `main` when it started and it assembled only the
+  indexes. That run is recorded under `internalParameters.beetlestance.publication`. One
+  attestation covers all eighteen digests in GitHub's attestation store; each index also
+  gets its own attestation pushed to `ghcr.io` as an OCI referrer.
+- **SBOM** (`https://cyclonedx.org/bom`) for each platform manifest: the CycloneDX inventory
+  `scripts/supply-chain.sh` made in CI for that exact image. The publish job refuses one whose
+  Trivy image ID or revision label differs from the staged candidate.
+
+The signing certificate names the signer workflow
+`beetlestance/beetle-lab/.github/workflows/delivery.yml` (called by `release.yml`) and
+`refs/heads/main`. `delivery/complete` and `delivery/promote-version` first run
+`attest.ts verify`: `gh attestation verify` for all eighteen digests with that signer, ref
+and repository, provenance from the API and, for the indexes, from the registry, and each
+platform's SBOM. Every verified predicate must name this CI run and revision. A missing or
+different attestation stops the installer release and version promotion.
+
+Verify an image yourself with the GitHub CLI (signed in to github.com):
+
+```sh
+gh attestation verify oci://ghcr.io/beetlestance/beetle-lab@sha256:<index digest> --owner beetlestance
+```
+
+Take the digest from the release's `docker-compose.yml` or `beetle-lab.env`. Add
+`--signer-workflow beetlestance/beetle-lab/.github/workflows/delivery.yml` to pin the signer,
+`--bundle-from-oci` to read the attestation from the registry instead of GitHub, and
+`--predicate-type https://cyclonedx.org/bom` with a platform manifest digest for its SBOM.
+Releases published before this change carry no attestations.
+
 ## Repository settings
 
 Repository workflow defaults should be read-only, with Actions unable to approve
-pull requests. Only the publishing jobs request content/package writes as needed;
-qualification jobs remain read-only. These repository settings need a separate
+pull requests. Only the publishing jobs request content/package writes as needed, and
+only `delivery/publish` requests OIDC tokens and attestation writes; qualification jobs
+remain read-only. These repository settings need a separate
 authorised change and are not created by pushing workflow files.
 
 Environment approval does not replace exact-source qualification, vulnerability

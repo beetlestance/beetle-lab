@@ -4,6 +4,21 @@ previous release.
 
 ## Unreleased
 
+### Released images carry signed provenance and SBOMs
+
+Every image published to `ghcr.io/beetlestance/beetle-lab` from this release on has a
+signed SLSA build provenance attestation that names the CI run and the exact source
+revision that built it, and each platform image has a signed CycloneDX SBOM. Signing is
+keyless, through GitHub Actions and Sigstore. Verify an image with the GitHub CLI, using a
+digest from the release's `docker-compose.yml`:
+
+```sh
+gh attestation verify oci://ghcr.io/beetlestance/beetle-lab@sha256:<digest> --owner beetlestance
+```
+
+The release itself checks these attestations before it publishes the installer and the
+version. See [verify the images](https://www.beetlestance.com/lab/docs/concepts/security/#verify-the-images).
+
 ### The previous release works again after a rollback
 
 After `setup upgrade` rolled back, on its own or with `setup upgrade rollback`, the

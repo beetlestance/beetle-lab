@@ -55,10 +55,14 @@ jobs:
     concurrency:
       group: beetle-qualified-publication
       cancel-in-progress: false
+    # id-token and attestations are for keyless Sigstore signing of the published images'
+    # provenance and SBOMs (GitHub OIDC); no other delivery job requests them.
     permissions:
       contents: write
       packages: write
       actions: read
+      id-token: write
+      attestations: write
     env:
       DELIVERY_SOURCE_RUN: ${{ inputs.source_run_id }}
       DELIVERY_SOURCE_REVISION: ${{ inputs.source_revision }}
@@ -102,6 +106,154 @@ jobs:
         run: >-
           node --import tsx tools/delivery/registry/publish.ts "$RUNNER_TEMP/beetle-plan"
           "$RUNNER_TEMP/beetle-sources" "$RUNNER_TEMP/beetle-published" "$RUNNER_TEMP/beetle-regctl/regctl"
+      # Provenance and SBOMs cover exactly the digests publish.ts read back. The predicate names the
+      # CI run that built the images at the exact revision; the signing certificate names this
+      # workflow (delivery.yml, called by release.yml), which assembled and pushed the indexes.
+      - name: Prepare image provenance and SBOM attestations
+        id: attest
+        run: >-
+          node --import tsx tools/delivery/registry/attest.ts prepare "$RUNNER_TEMP/beetle-stage"
+          "$RUNNER_TEMP/beetle-published" "$RUNNER_TEMP/beetle-attest"
+      - name: Attest build provenance for all eighteen published digests
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/beetle-attest/subjects.txt
+          predicate-type: https://slsa.dev/provenance/v1
+          predicate-path: ${{ runner.temp }}/beetle-attest/provenance.json
+      # push-to-registry signs one subject per call and authenticates with the Docker configuration.
+      - name: Sign in to ghcr.io for registry attestations
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Push provenance for the frontend index
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.frontend-index }}
+          predicate-type: https://slsa.dev/provenance/v1
+          predicate-path: ${{ runner.temp }}/beetle-attest/provenance.json
+          push-to-registry: true
+          create-storage-record: false
+      - name: Push provenance for the backend index
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.backend-index }}
+          predicate-type: https://slsa.dev/provenance/v1
+          predicate-path: ${{ runner.temp }}/beetle-attest/provenance.json
+          push-to-registry: true
+          create-storage-record: false
+      - name: Push provenance for the agent index
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.agent-index }}
+          predicate-type: https://slsa.dev/provenance/v1
+          predicate-path: ${{ runner.temp }}/beetle-attest/provenance.json
+          push-to-registry: true
+          create-storage-record: false
+      - name: Push provenance for the installer index
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.installer-index }}
+          predicate-type: https://slsa.dev/provenance/v1
+          predicate-path: ${{ runner.temp }}/beetle-attest/provenance.json
+          push-to-registry: true
+          create-storage-record: false
+      - name: Push provenance for the engine index
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.engine-index }}
+          predicate-type: https://slsa.dev/provenance/v1
+          predicate-path: ${{ runner.temp }}/beetle-attest/provenance.json
+          push-to-registry: true
+          create-storage-record: false
+      - name: Push provenance for the export index
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.export-index }}
+          predicate-type: https://slsa.dev/provenance/v1
+          predicate-path: ${{ runner.temp }}/beetle-attest/provenance.json
+          push-to-registry: true
+          create-storage-record: false
+      - name: Sign out of ghcr.io
+        if: always()
+        run: docker logout ghcr.io
+      - name: Attest the frontend amd64 SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.frontend-amd64 }}
+          sbom-path: ${{ runner.temp }}/beetle-attest/sbom/frontend-amd64.cdx.json
+      - name: Attest the backend amd64 SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.backend-amd64 }}
+          sbom-path: ${{ runner.temp }}/beetle-attest/sbom/backend-amd64.cdx.json
+      - name: Attest the agent amd64 SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.agent-amd64 }}
+          sbom-path: ${{ runner.temp }}/beetle-attest/sbom/agent-amd64.cdx.json
+      - name: Attest the installer amd64 SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.installer-amd64 }}
+          sbom-path: ${{ runner.temp }}/beetle-attest/sbom/installer-amd64.cdx.json
+      - name: Attest the engine amd64 SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.engine-amd64 }}
+          sbom-path: ${{ runner.temp }}/beetle-attest/sbom/engine-amd64.cdx.json
+      - name: Attest the export amd64 SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.export-amd64 }}
+          sbom-path: ${{ runner.temp }}/beetle-attest/sbom/export-amd64.cdx.json
+      - name: Attest the frontend arm64 SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.frontend-arm64 }}
+          sbom-path: ${{ runner.temp }}/beetle-attest/sbom/frontend-arm64.cdx.json
+      - name: Attest the backend arm64 SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.backend-arm64 }}
+          sbom-path: ${{ runner.temp }}/beetle-attest/sbom/backend-arm64.cdx.json
+      - name: Attest the agent arm64 SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.agent-arm64 }}
+          sbom-path: ${{ runner.temp }}/beetle-attest/sbom/agent-arm64.cdx.json
+      - name: Attest the installer arm64 SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.installer-arm64 }}
+          sbom-path: ${{ runner.temp }}/beetle-attest/sbom/installer-arm64.cdx.json
+      - name: Attest the engine arm64 SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.engine-arm64 }}
+          sbom-path: ${{ runner.temp }}/beetle-attest/sbom/engine-arm64.cdx.json
+      - name: Attest the export arm64 SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/beetlestance/beetle-lab
+          subject-digest: ${{ steps.attest.outputs.export-arm64 }}
+          sbom-path: ${{ runner.temp }}/beetle-attest/sbom/export-arm64.cdx.json
       - name: Retain only the closed publication and installer records
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -177,6 +329,7 @@ jobs:
     permissions:
       contents: write
       actions: read
+      attestations: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -200,6 +353,10 @@ jobs:
         with:
           name: qualified-anonymous-arm64-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
           path: ${{ runner.temp }}/anonymous-arm64
+      - name: Verify the published images' provenance and SBOM attestations
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node --import tsx tools/delivery/registry/attest.ts verify "$RUNNER_TEMP/published/publication.json"
       - name: Publish installer only after both native architectures qualify
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -229,6 +386,7 @@ jobs:
       contents: write
       packages: write
       actions: read
+      attestations: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -245,6 +403,10 @@ jobs:
         with:
           name: qualified-published-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
           path: ${{ runner.temp }}/published
+      - name: Verify the published images' provenance and SBOM attestations
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node --import tsx tools/delivery/registry/attest.ts verify "$RUNNER_TEMP/published/publication.json"
       - name: Promote a plain X.Y.Z package version to vX.Y.Z and version image tags
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
