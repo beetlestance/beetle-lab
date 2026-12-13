@@ -1,7 +1,7 @@
 # Bring your own Postgres and S3
 
 Status: proposed on 13 December 2026, awaiting approval of [decision 044](../decisions/044-bring-your-own-store.md)
-and the [open questions](#open-questions). Nothing here is built. Paths come from reading `08db4a5f`.
+and the [open questions](#open-questions). Only S2's adapter is built, and nothing selects it. Paths come from reading `08db4a5f`.
 
 ## What the code imposes
 
@@ -59,6 +59,7 @@ numbers and root `package.json` dependencies are reserved through the coordinato
   missing object) in `app/test/object-store/`, and `minio.integration.test.ts`. The integration test
   must fail, not skip, when `CI_STORES=1` is set and `BEETLE_TEST_S3_ENDPOINT` is not. The unit lane
   needs a MinIO service container in `ci.yml` (coordinator).
+- Built, with its own [contract page](../system/contracts/object-store.md) (S1 owns `external-stores.md`).
 
 ### S3. Wire S3 and its failure modes (L, about 1,500 lines)
 

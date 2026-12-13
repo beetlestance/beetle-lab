@@ -1,0 +1,75 @@
+# S3 object store adapter
+
+An S3-compatible implementation of the backend's two artefact ports, `OutputByteStore` and
+`OutputDeletionStore` ([outputs collection](outputs-collection.md#backend-artifact-files),
+[outputs settlement](outputs-settlement.md)), for [decision 044](../../decisions/044-bring-your-own-store.md).
+The adapter exists as a library only: bootstrap does not select it, so every installation
+publishes to local files. Its callers see the same port, codes and receipts as the local store.
+
+## Ownership
+
+| Side                                         | Owns                                                                                     |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Caller (store binding, output runtime)       | the `S3StoreConfig` values, the local staging roots and lease, when to open and close    |
+| Local staging half (`files/outputs/staging`) | the namespace lease, root pins, two jobs and one per token, staging `prepare` and append |
+| Adapter (`adapters/outbound/object-store`)   | publication, published reads, removal, the marker object, credentials and HTTP           |
+| Operator                                     | the bucket, credentials, versioning and lifecycle rules                                  |
+
+Staging stays local (decision 044): resumable appends need a file, and only publication crosses the
+network. Opening the adapter makes no network call; an unreachable store surfaces in jobs.
+
+## Invariants
+
+- **Marker.** `<prefix>/beetle-installation.json` holds `{"format":"beetle.installation.marker.v1","installationId":…}`
+  in canonical JSON plus a newline. It is written once with `If-None-Match: *`. Publication and removal
+  require it to be this installation's: absent is `io`, another installation's is `integrity`.
+- **Keys.** `<prefix>/published/[exports/]<organisation>/<workspace>/<run or export>/<attempt>/<token>`,
+  from validated UUIDs only, the same components as the local published path.
+- **Publication** uploads the staged file only after its staging identity and whole-file SHA-256 match
+  the record. Every PUT and part carries `x-amz-checksum-sha256`, so the store refuses altered bytes.
+  The object counts as published only after HEAD shows the expected length, the `x-amz-meta-beetle-*`
+  values (SHA-256, token, installation, staging identity) and the expected stored checksum; then the
+  staged file is unlinked and its absence rechecked after the job's closes. An object found before
+  upload is accepted only on the same metadata and a single-part checksum match or a full SHA-256 read.
+- **Identity.** The published identity is a 64-hex SHA-256 in domain `beetle.output.published.s3.v1`
+  (`beetle.export.output.published.s3.v1` for exports) over the record, the store (endpoint, bucket,
+  prefix, installation ID), the key and the object's ETag, length and checksum. It fits the existing
+  identity slots, so no metadata migration is needed.
+- **Reads** recompute the identity from HEAD, then stream ranged GETs under `If-Match` on that ETag;
+  a replaced object is 412 and fails. Full-object reads also check SHA-256.
+- **Removal** needs a plan whose namespace identity (`beetle.output.deletion.namespace.s3.v1` over the
+  store) and preparation identity match. It refuses an object whose identity differs, sends DELETE
+  and proves absence only by HEAD 404. In a versioned bucket noncurrent versions remain.
+
+## Limits and failures
+
+| Bound                                        | Value                                               |
+| -------------------------------------------- | --------------------------------------------------- |
+| Single PUT / multipart part / parts          | ≤ 8 MiB / 8 MiB / ≤ 10,000                          |
+| Ranged GET segment / consumer slice          | ≤ 8 MiB / ≤ 64 KiB                                  |
+| Response headers / control body / marker     | 16 KiB / 64 KiB / 1 KiB                             |
+| Silence per request                          | 15 s, never beyond the job's no-progress window     |
+| Attempts per request; DELETE before HEAD 404 | 3 (backoff 100, 400 ms); 3                          |
+| Sockets per store; buffers                   | 4 (2 idle); one part buffer per job, at most 2 jobs |
+| Credential files / metadata replies          | 64 KiB each / 16 KiB, 1 s per metadata request      |
+
+| Condition                                                                               | Port code                |
+| --------------------------------------------------------------------------------------- | ------------------------ |
+| Transport error, timeout, 5xx, 429, `SlowDown`, `BadDigest` after retries               | `io`                     |
+| 401/403, unresolvable credentials, other 4xx, a store without SHA-256 checksums         | `io`                     |
+| Checksum, length, metadata or identity mismatch; 412; a complete but short ranged reply | `integrity`              |
+| Object missing while the marker is present / marker missing or unreadable               | `integrity` / `io`       |
+| Store close / caller signal / no-progress window passed                                 | `cancelled` / `deadline` |
+
+`io` is the retryable class that becomes 503 `storage_unavailable` once wired; `integrity` fences the
+runtime as today. Credentials come from environment keys, the shared files for `AWS_PROFILE` (static
+keys only), ECS/EKS container credentials or IMDSv2; web identity, SSO, assume-role and
+`credential_process` profiles are refused. No credential reaches a log, error, receipt or the binding.
+
+## Anchors
+
+| Code                                                 | Reviewed       |
+| ---------------------------------------------------- | -------------- |
+| `app/src/adapters/outbound/object-store/`            | `b36fe6004d8a` |
+| `app/src/adapters/outbound/files/outputs/staging.ts` | `234e0a2232b8` |
+| `app/src/adapters/outbound/files/outputs/remote.ts`  | `439e074d6033` |

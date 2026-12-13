@@ -29,6 +29,7 @@ rereads the contract, corrects it and runs `npm run docs:stamp -- <file>`.
 | Changing an installation's browser origin offline                    | [Origin change](origin-change.md)                       |
 | Metadata, journal and file stores; administrator session             | [Storage](storage.md)                                   |
 | Binding an operator's own S3 or PostgreSQL store; its start check    | [External stores](external-stores.md)                   |
+| S3 artefact publication, marker object and credentials               | [S3 object store](object-store.md)                      |
 | Results, metrics, reports, comparison and live snapshots             | [Results](results.md)                                   |
 | Result summary, endpoint projection and metric tiles                 | [Result presentation](result-presentation.md)           |
 | Result title, status wording and traffic headline                    | [Result frame](result-frame.md)                         |

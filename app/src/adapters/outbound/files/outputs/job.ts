@@ -91,7 +91,7 @@ export class FileJob<T> implements OutputFileJob<T> {
     this.confirmation = { kind: 'file', path: file.path, stat };
     return stat;
   }
-  async confirmAbsent(locations: readonly [Location, Location]): Promise<void> {
+  async confirmAbsent(locations: readonly Location[]): Promise<void> {
     const paths = locations.map((location) => location.absentAncestor ?? location.path);
     for (const path of paths) await PhysicalFile.requireAbsent(this.tree, path);
     this.confirmation = { kind: 'absent', paths };
