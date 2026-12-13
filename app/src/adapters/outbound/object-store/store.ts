@@ -24,7 +24,9 @@ import { S3Error, byteError } from './errors.js';
 import { readMarker } from './marker.js';
 import { deletionNamespace, publishedIdentity } from './identity.js';
 import { metadata, upload } from './publish.js';
-import { objectMissing, readObject, verifiedHead, verifyContent } from './read.js';
+import { objectMissing, readObject, verifyContent } from './read.js';
+import { singlePartMatches } from './moved.js';
+import type { ObjectProof } from './moved.js';
 import { captureRange, captureRemoval } from './capture.js';
 
 /** DELETE is repeated at most this often before absence must be proven by HEAD 404. */
@@ -44,17 +46,12 @@ function requireOwnObject(client: S3Client, record: OutputFileRecord<OutputBindi
   // A store that cannot report the stored SHA-256 checksum is not supported for publication.
   if (!head.checksum) throw new S3Error('rejected');
 }
-/** A single-part checksum is the whole-object SHA-256; a composite one needs a full read. */
-function singlePartMatches(record: OutputFileRecord<OutputBinding>, head: ObjectHead): boolean {
-  return (
-    !head.checksum.includes('-') && head.checksum === Buffer.from(record.artifact.sha256, 'hex').toString('base64')
-  );
-}
 /**
  * S3 publication on top of the local staging half. Staging (`prepare` of a transferring record,
  * `append`) is the local store's code; `publish` uploads the verified staged file, checks the
  * object by HEAD and only then removes the staged file. Reads are ranged GETs under `If-Match`;
- * removal is DELETE, proven by HEAD 404.
+ * removal is DELETE, proven by HEAD 404. Published objects are accepted by `proof`: their identity,
+ * or the settled store move's proof (decision 049).
  */
 export class S3OutputStore extends RemoteStaging implements OutputByteStore<OutputBinding>, OutputDeletionStore {
   private marker = false;
@@ -62,6 +59,7 @@ export class S3OutputStore extends RemoteStaging implements OutputByteStore<Outp
     private readonly client: S3Client,
     private readonly closeClient: () => void,
     private readonly partBytes: number,
+    private readonly proof: ObjectProof,
   ) {
     super();
   }
@@ -118,8 +116,7 @@ export class S3OutputStore extends RemoteStaging implements OutputByteStore<Outp
   private async published(job: RemoteJob, value: OutputFileRecord<OutputBinding>): Promise<OutputFileReceipt> {
     if (value.artifact.writer !== null || value.artifact.identity === null) invalid();
     await job.requireUnstaged(value);
-    const key = objectKey(this.target, value);
-    await verifiedHead(this.client, value, key, job);
+    await this.proof.verified(this.client, value, objectKey(this.target, value), job);
     return receipt(value, value.artifact.identity);
   }
   publish(input: OutputFileRecord<OutputBinding>, context: OutputFileContext): OutputFileJob<OutputFileReceipt> {
@@ -162,7 +159,7 @@ export class S3OutputStore extends RemoteStaging implements OutputByteStore<Outp
       return async (job) => {
         await job.requireUnstaged(range.record);
         const key = objectKey(this.target, range.record);
-        await readObject(this.client, range.record, { ...range, key }, job);
+        await readObject(this.client, range.record, { ...range, key }, job, this.proof);
       };
     });
   }
@@ -171,7 +168,7 @@ export class S3OutputStore extends RemoteStaging implements OutputByteStore<Outp
       const intent = captureDeletionIntent(input, (raw) => runRecord(claim(raw)));
       return async (job) => {
         await job.requireUnstaged(intent.record);
-        await verifiedHead(this.client, intent.record, objectKey(this.target, intent.record), job);
+        await this.proof.verified(this.client, intent.record, objectKey(this.target, intent.record), job);
         const namespaceIdentity = deletionNamespace(this.target);
         const result = Object.freeze({
           ...intent,
@@ -201,8 +198,7 @@ export class S3OutputStore extends RemoteStaging implements OutputByteStore<Outp
     const key = objectKey(this.target, record);
     let head = await this.client.head(key, job);
     if (!head) return;
-    if (publishedIdentity(record, this.target, key, head) !== record.artifact.identity)
-      throw new OutputByteError('integrity');
+    await this.proof.accept(this.client, record, { key, head }, job);
     for (let attempt = 0; head && attempt < DELETE_ATTEMPTS; attempt++) {
       await this.client.delete(key, job);
       head = await this.client.head(key, job);

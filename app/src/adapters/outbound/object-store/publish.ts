@@ -22,16 +22,25 @@ export interface Upload {
   readonly attempt: Attempt;
   /** `PART_BYTES` in production; tests use a smaller part against the fake store. */
   readonly partBytes: number;
+  /** A store move's operation ID (decision 049), recorded as `x-amz-meta-beetle-move`. */
+  readonly move?: string;
+  /** The ETag of this installation's own copy to replace; otherwise nothing may exist under the key. */
+  readonly replace?: string;
 }
 /** Object metadata that ties the bytes to their record, staging identity and installation. */
-export function metadata(upload: Pick<Upload, 'client' | 'record'>): Record<string, string> {
+export function metadata(upload: Pick<Upload, 'client' | 'record' | 'move'>): Record<string, string> {
   const artifact = upload.record.artifact;
   return {
     'x-amz-meta-beetle-sha256': artifact.sha256,
     'x-amz-meta-beetle-token': artifact.token,
     'x-amz-meta-beetle-installation': upload.client.target.installationId,
     'x-amz-meta-beetle-staging': artifact.identity ?? '',
+    ...(upload.move === undefined ? {} : { 'x-amz-meta-beetle-move': upload.move }),
   };
+}
+/** Never over another object; a move replaces only the copy whose ETag it verified. */
+function condition(upload: Upload): Record<string, string> {
+  return upload.replace === undefined ? { 'if-none-match': '*' } : { 'if-match': upload.replace };
 }
 async function fill(upload: Upload, view: Buffer, position: number): Promise<void> {
   let filled = 0;
@@ -57,7 +66,7 @@ async function single(upload: Upload): Promise<string> {
       {
         method: 'PUT',
         key: upload.key,
-        headers: { ...metadata(upload), 'if-none-match': '*', 'x-amz-checksum-sha256': checksum },
+        headers: { ...metadata(upload), ...condition(upload), 'x-amz-checksum-sha256': checksum },
         body,
         payloadHash: digest.toString('hex'),
         accept: [200],

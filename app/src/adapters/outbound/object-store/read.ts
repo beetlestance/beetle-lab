@@ -79,6 +79,15 @@ export async function streamObject(
     }
   }
 }
+/** How a published object is accepted for a record: by identity, or by a move's proof (`moved.ts`). */
+export interface HeadProof {
+  verified(
+    client: S3Client,
+    record: OutputFileRecord<OutputBinding>,
+    key: string,
+    attempt: Attempt,
+  ): Promise<ObjectHead>;
+}
 /** HEAD, then the object's live identity must equal the recorded one. */
 export async function verifiedHead(
   client: S3Client,
@@ -105,14 +114,15 @@ export async function verifyContent(
   await streamObject(client, range, async (chunk) => void hash.update(chunk), attempt);
   if (hash.digest('hex') !== record.artifact.sha256) throw new OutputByteError('integrity');
 }
-/** A published read: identity first, then ranged GETs; a whole-object read also checks SHA-256. */
+/** A published read: identity (or a move's proof) first, then ranged GETs; a whole-object read also checks SHA-256. */
 export async function readObject(
   client: S3Client,
   record: OutputFileRecord<OutputBinding>,
   input: { key: string; start: number; endExclusive: number; write(bytes: Uint8Array): Promise<void> },
   attempt: Attempt,
+  proof: HeadProof,
 ): Promise<void> {
-  const head = await verifiedHead(client, record, input.key, attempt);
+  const head = await proof.verified(client, record, input.key, attempt);
   const whole = input.start === 0 && input.endExclusive === head.bytes;
   const hash = whole ? createHash('sha256') : undefined;
   const range = {

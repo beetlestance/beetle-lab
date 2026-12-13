@@ -39,6 +39,8 @@ export interface ObjectHead {
   readonly checksum: string;
   /** `x-amz-meta-*` values, keyed without the prefix. */
   readonly meta: Readonly<Record<string, string>>;
+  /** `Last-Modified` in epoch milliseconds (whole seconds); null when absent or unreadable. */
+  readonly lastModified: number | null;
 }
 function header(headers: IncomingHttpHeaders, name: string): string {
   const value = headers[name];
@@ -82,7 +84,14 @@ export function parseHead(headers: IncomingHttpHeaders): ObjectHead {
   for (const [name, value] of Object.entries(headers)) {
     if (name.startsWith(META) && typeof value === 'string') meta[name.slice(META.length)] = value;
   }
-  return { bytes: Number(length), etag, checksum: header(headers, 'x-amz-checksum-sha256'), meta };
+  const modified = Date.parse(header(headers, 'last-modified'));
+  return {
+    bytes: Number(length),
+    etag,
+    checksum: header(headers, 'x-amz-checksum-sha256'),
+    meta,
+    lastModified: Number.isSafeInteger(modified) ? modified : null,
+  };
 }
 /**
  * A minimal S3 client: signed single requests with bounded bodies, timeouts and retries.
