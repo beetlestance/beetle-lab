@@ -9,7 +9,8 @@ let saturatedPath: string;
 beforeAll(async () => {
   saturatedPath = f.path();
   await seedHeldOriginals(saturatedPath, 4095);
-}, 60_000); // Bounded fixture preparation; the durable race retains its 20s bound.
+}, 120_000); // Fixture preparation: 4,095 admissions in memory took 34 s alone on a CI runner, over 60 s
+// beside two other test files. The durable race keeps its own 20 s bound.
 it('serializes two competing last-byte admissions and preserves the winner across abort/lost reply/reopen', async () => {
   const path = f.path(); let journal = await f.configured(path); const old = f.job();
   await f.enqueue(journal, old); const original = reserved(await f.admit(journal, old));
