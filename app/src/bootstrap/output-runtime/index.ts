@@ -6,13 +6,13 @@ import { startExportRuntime } from '../../application/export-runtime/index.js';
 import { transferMetadata } from './metadata.js';
 import { OutputByteError } from '../../ports/output-bytes.js';
 import { randomUUID } from 'node:crypto';
-import { openLocalOutputBytes } from '../../adapters/outbound/files/outputs/index.js';
+import type { OutputFileJob } from '../../ports/output-bytes.js';
 import { createOutputTransfers } from '../../application/output-transfer/index.js';
 import type { RunnerAttemptIdentity } from '../../ports/runner.js';
 import type { OutputRuntime, OutputRuntimeOptions } from '../../ports/output-runtime.js';
 import { OutputScheduler } from './scheduler.js';
-import { outputRoots } from './roots.js';
-import { readMoveBound } from './move-fact.js';
+import { openOutputFiles } from './roots.js';
+import type { ExternalOutputStore, OutputFiles } from './roots.js';
 import { requireValue } from './validation.js';
 
 function capabilities({ absences, observations, gateway }: OutputRuntimeOptions): void {
@@ -70,13 +70,16 @@ function capture(options: OutputRuntimeOptions): OutputRuntimeOptions {
     }),
   });
 }
+export type { ExternalOutputStore } from './roots.js';
 /** Installation-owned output namespace and bounded automatic publication loop.
- * Metadata, Run readers and the shared runner gateway remain externally owned. */
-export async function openOutputRuntime(options: OutputRuntimeOptions): Promise<OutputRuntime> {
+ * Metadata, Run readers and the shared runner gateway remain externally owned.
+ * `store` is the binding's external artefact store; absent, outputs stay in local files. */
+export async function openOutputRuntime(
+  options: OutputRuntimeOptions,
+  store?: ExternalOutputStore,
+): Promise<OutputRuntime> {
   const captured = capture(options);
-  const movedAtNs = await readMoveBound(captured.dataRoot);
-  const roots = await outputRoots(captured.dataRoot);
-  const files = await openLocalOutputBytes(movedAtNs === undefined ? roots : { ...roots, movedAtNs });
+  const files = await openOutputFiles(captured.dataRoot, store);
   let scheduler: OutputScheduler | undefined;
   try {
     const transfers = createOutputTransfers({
@@ -101,13 +104,7 @@ export async function openOutputRuntime(options: OutputRuntimeOptions): Promise<
         }),
       );
     ownDeletions(captured, owner, files);
-    const read = files.read.bind(files);
-    const publishedBytes = Object.freeze({
-      read: (...args: Parameters<typeof read>) => {
-        if (owner.state().status !== 'running') throw new OutputByteError('closed');
-        return read(...args);
-      },
-    });
+    const publishedBytes = readGuard(files, owner, store);
     owner.start();
     return Object.freeze({ publishedBytes, state: () => owner.state(), close: () => owner.close() });
   } catch (error) {
@@ -121,11 +118,23 @@ export async function openOutputRuntime(options: OutputRuntimeOptions): Promise<
   }
 }
 
-function ownDeletions(
-  captured: OutputRuntimeOptions,
-  owner: OutputScheduler,
-  files: Awaited<ReturnType<typeof openLocalOutputBytes>>,
-): void {
+/**
+ * Published reads for HTTP and metrics. While the external store is known unreachable a read is
+ * refused before any request with `unavailable` (503 `storage_unavailable`), as decision 044 asks.
+ */
+function readGuard(files: OutputFiles, owner: OutputScheduler, store: ExternalOutputStore | undefined) {
+  const read = files.read.bind(files);
+  return Object.freeze({
+    read: (...args: Parameters<typeof read>): OutputFileJob<void> => {
+      if (owner.state().status !== 'running') throw new OutputByteError('closed');
+      if (store?.health.state() === 'unreachable')
+        return { result: Promise.reject(new OutputByteError('unavailable')), settled: Promise.resolve() };
+      return read(...args);
+    },
+  });
+}
+
+function ownDeletions(captured: OutputRuntimeOptions, owner: OutputScheduler, files: OutputFiles): void {
   if (captured.deletions)
     owner.own(
       startOutputDeletionRuntime({

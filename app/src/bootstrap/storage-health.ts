@@ -3,14 +3,23 @@ import { storageStalls } from '../adapters/outbound/files/custody/stalls.js';
 export type StorageStatus = 'ready' | 'closing' | 'unavailable';
 /** The metadata database's rolling p99 operation time; null before any operation in the window. */
 export type StorageLatency = () => { readonly p99Ms: number | null };
-/** A fixed reason while a native file operation outside the database is past its bound. */
-export type StorageStall = () => 'storage_stalled' | null;
+/**
+ * A fixed reason while a native file operation outside the database is past its bound
+ * (`storage_stalled`), or while the bound external artefact store does not answer
+ * (`object_store_unreachable`, decision 044).
+ */
+export type StorageStall = () => 'storage_stalled' | 'object_store_unreachable' | null;
 /** Output publication, deletion, history reads and upload staging share this process monitor. */
 export const fileStall: StorageStall = () => (storageStalls.stalled() ? 'storage_stalled' : null);
+/** The file stall first, then the external store's; either keeps `/healthz` at 503. */
+export function combinedStall(store?: { stall(): 'object_store_unreachable' | null }): StorageStall {
+  return store ? () => fileStall() ?? store.stall() : fileStall;
+}
 /**
  * Private component health, with no database command, authentication or user payload.
  * Storage latency is diagnostics only: it never changes the status code. A stalled file
- * operation (`storage_stalled`) does, until the operation returns; nothing exits for it.
+ * operation (`storage_stalled`) or an unreachable external store (`object_store_unreachable`)
+ * does, until it recovers; nothing exits for either.
  */
 export function registerStorageHealth(
   server: FastifyInstance,
@@ -38,7 +47,8 @@ export function registerStorageHealth(
  * Public readiness for load balancers and the host upgrade tool: no authentication and no
  * installation facts beyond whether this backend takes new work. A fenced backend serves
  * reads but is not ready for new work until the upgrade is activated, nor is one draining,
- * nor one whose file storage is stalled (`storage_stalled`, until the operation returns).
+ * nor one whose file storage is stalled (`storage_stalled`, until the operation returns), nor one
+ * whose external artefact store does not answer (`object_store_unreachable`).
  * The fence reason wins over a stall: the host tool's candidate check expects `upgrade_pending`.
  */
 export function registerReadiness(

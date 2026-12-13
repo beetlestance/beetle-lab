@@ -1,6 +1,8 @@
 import { createRunLiveHistoryService } from '../application/run-live-history/index.js';
 import { registerRunLiveHistoryRoutes } from '../adapters/inbound/http/run-live-history/index.js';
-import { registerReadiness, registerStorageHealth } from './storage-health.js';
+import { combinedStall, registerReadiness, registerStorageHealth } from './storage-health.js';
+import { openObjectStoreHealth, type OpenedObjectStore } from './object-store-health.js';
+import type { ArtefactStoreBinding } from './store-binding.js';
 import { installationStatusSource, statusReader } from './installation-status-source.js';
 import { applicationMode, type HistoricalOptions } from './historical.js';
 import { upgradeFacts } from './upgrade-fence.js';
@@ -65,6 +67,8 @@ export interface ApplicationOptions {
   readonly upgradeControl?: string; // Data directory of the upgrade control; absent, no drain or activation.
   readonly release?: string;
   readonly nativeLogDays?: number; // Decision 046: raw k6 log read window in days; default 90, 0 off.
+  /** Decision 044: the selector's external artefact store, already compared with the environment. */
+  readonly artefactStore?: ArtefactStoreBinding;
 }
 export interface Application {
   readonly server: FastifyInstance;
@@ -100,6 +104,7 @@ class ApplicationOwner {
   private historicalInputs: ReturnType<HistoricalOptions['openInputs']>;
   private inputRuntime: InputRuntime | undefined;
   private inputHttp: InputHttp | undefined;
+  private objectStore: OpenedObjectStore | undefined;
   private closing: Promise<void> | undefined;
   constructor(private readonly options: ApplicationOptions) {
     this.mode = applicationMode(options);
@@ -128,7 +133,9 @@ class ApplicationOwner {
     try {
       this.mode.protect(this.server);
       this.recovery = await servingControl(this.options);
-      const gate = await guardAdmission(this.server, this.options);
+      const binding = this.options.artefactStore;
+      if (binding) this.objectStore = await openObjectStoreHealth(binding, (e) => this.options.onStorageFailure?.(e));
+      const gate = await guardAdmission(this.server, this.options, this.objectStore?.health);
       configureSchemaCompilers(this.server, {
         schemas: apiSchemas,
         encodeJson,
@@ -140,7 +147,7 @@ class ApplicationOwner {
       this.historicalInputs = this.mode.inputs(store.inputs);
       if (this.inputsDirectory !== undefined)
         this.inputRuntime = await openInputRuntime(this.inputsDirectory, store.inputs);
-      if (this.agent) this.agentRuntime = await openAgentRuntime(this.agent, store);
+      if (this.agent) this.agentRuntime = await openAgentRuntime(this.agent, store, this.objectStore?.output);
       this.session.registerRoutes(this.server);
       const publicAuthorize = workspaceVisibility(this.session.authorize, store, this.mode.historical);
       registerAuthoring(this.server, store, publicAuthorize);
@@ -160,7 +167,7 @@ class ApplicationOwner {
         authorize: publicAuthorize,
       });
       registerInstallationStatusRoutes(this.server, {
-        reader: statusReader(store),
+        reader: statusReader(store, this.objectStore?.health),
         agent: () => this.agentRuntime?.agentStatus?.() ?? null,
         authorize: publicAuthorize,
         nowMs: () => Date.now(),
@@ -182,6 +189,7 @@ class ApplicationOwner {
         throwCloseFailures([...readers, ...storage]);
         await this.historicalInputs?.close();
         await this.mode.close();
+        await this.objectStore?.health.close();
         this.recovery?.close();
       });
       return await this.finish(store, this.session!, gate);
@@ -192,8 +200,9 @@ class ApplicationOwner {
   private async finish(store: Metadata, session: LocalSession, gate: UpgradeGate): Promise<Application> {
     const storage = () =>
       store.storageStatus() === 'unavailable' ? 'unavailable' : this.closing ? 'closing' : store.storageStatus();
-    registerStorageHealth(this.server, storage, () => store.storageLatency());
-    registerReadiness(this.server, storage, () => gate.closed());
+    const stall = combinedStall(this.objectStore?.health);
+    registerStorageHealth(this.server, storage, () => store.storageLatency(), stall);
+    registerReadiness(this.server, storage, () => gate.closed(), stall);
     await this.server.ready();
     return Object.freeze({
       server: this.server,
@@ -201,7 +210,11 @@ class ApplicationOwner {
       inputRecoveryState: () => this.inputRuntime?.recoveryState() ?? 'disabled',
       runtimeState: () => this.agentRuntime?.state() ?? 'disabled',
       historySummaryState: () => this.metricHttp?.historySummaryState() ?? 'disabled',
-      installationStatus: installationStatusSource(store, () => this.agentRuntime?.agentStatus?.() ?? null),
+      installationStatus: installationStatusSource(
+        store,
+        () => this.agentRuntime?.agentStatus?.() ?? null,
+        this.objectStore?.health,
+      ),
       updateRuntime: (observation: RuntimeObservation | null) => store.updateRuntime(observation),
       close: () => this.close(),
     });
@@ -238,6 +251,7 @@ class ApplicationOwner {
       throwCloseFailures([...readers, ...resources, ...store]);
       await this.historicalInputs?.close();
       await this.mode.close();
+      await this.objectStore?.health.close();
       this.recovery?.close();
     } catch (cleanup) {
       throwCloseFailures([

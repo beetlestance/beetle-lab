@@ -29,14 +29,38 @@ export function protectStorageStall(server: FastifyInstance, stall: StorageStall
 }
 
 /**
- * Both refusals of new work, in order: the upgrade fence first, so a fenced backend keeps
- * answering `upgrade_pending` whatever its storage does, then a storage stall.
+ * Work whose outputs go to the external artefact store (decision 044): a run, an export and a
+ * retention apply. Uploads stay local, so they are not refused for the store.
+ */
+const storeAdmissions = new Set(['createRun', 'createExport', 'createRunExport', 'applyWorkspaceRetention']);
+export const objectStoreRefusals: ReadonlySet<string> = operationRoutes(storeAdmissions);
+/**
+ * While the bound external artefact store does not answer, refuses new work with the retryable
+ * 503 `storage_unavailable` before body parsing, so a refused request writes nothing. Read per
+ * request; artefact reads are refused by the output runtime's reader with the same code.
+ */
+export function protectObjectStore(
+  server: FastifyInstance,
+  store: { stall(): 'object_store_unreachable' | null },
+): void {
+  server.addHook('onRequest', async (request) => {
+    if (!objectStoreRefusals.has(`${request.method} ${request.routeOptions.url}`)) return;
+    if (store.stall() !== null) throw new ApiFault('storage_unavailable');
+  });
+}
+
+/**
+ * The refusals of new work, in order: the upgrade fence first, so a fenced backend keeps
+ * answering `upgrade_pending` whatever its storage does, then a storage stall, then an
+ * unreachable external store.
  */
 export async function guardAdmission(
   server: FastifyInstance,
   options: { readonly upgradeFence?: string; readonly upgradeControl?: string },
+  store?: { stall(): 'object_store_unreachable' | null },
 ): Promise<UpgradeGate> {
   const gate = await guardUpgrade(server, options);
   protectStorageStall(server);
+  if (store) protectObjectStore(server, store);
   return gate;
 }

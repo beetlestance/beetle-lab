@@ -1,3 +1,5 @@
+import type { S3StoreConfig } from '../adapters/outbound/object-store/index.js';
+
 /**
  * Decision 044: the environment says where an external store is; the selector records what
  * the installation was bound to. Only non-secret settings are parsed and recorded here.
@@ -31,18 +33,19 @@ export interface ArtefactStoreBinding extends ArtefactStoreSettings {
 export interface StoreBinding {
   readonly artefacts: ArtefactStoreBinding;
 }
-export type StoreBindingReason = 'invalid' | 'not_moved' | 'changed' | 'unsupported';
+export type StoreBindingReason = 'invalid' | 'not_moved' | 'changed' | 'marker';
 /**
- * `configuration`: unreadable settings or a binding this release cannot serve yet.
+ * `configuration`: unreadable settings.
  * `binding_changed`: the environment no longer matches the recorded binding, including a
- * dropped variable, or it names a store that a local installation was never moved to.
+ * dropped variable, or it names a store that a local installation was never moved to, or the
+ * bound store does not hold this installation's marker object.
  */
 export class StoreBindingError extends Error {
   readonly code: 'configuration' | 'binding_changed';
   constructor(readonly reason: StoreBindingReason) {
     super('Store binding refused');
     this.name = 'StoreBindingError';
-    this.code = reason === 'invalid' || reason === 'unsupported' ? 'configuration' : 'binding_changed';
+    this.code = reason === 'invalid' ? 'configuration' : 'binding_changed';
   }
 }
 /** Fixed operator text per refusal; it never repeats a configured value. */
@@ -53,8 +56,8 @@ export const storeBindingHints: Readonly<Record<StoreBindingReason, string>> = O
     'BEETLE_S3_* names an external artefact store, but this installation keeps its artefacts locally. Setting the environment does not move them: remove the BEETLE_S3_* settings. Turning a store on for an existing installation needs `setup store move artefacts --to external`, which this release does not have yet.\n',
   changed:
     'The BEETLE_S3_* settings differ from the artefact store this installation recorded, or one was removed. Restore the recorded settings; changing stores needs `setup store move`, which this release does not have yet.\n',
-  unsupported:
-    'This release cannot use an external artefact store yet. Remove the BEETLE_S3_* settings to keep artefacts locally.\n',
+  marker:
+    "The artefact store answered, but it does not hold this installation's marker object: the bucket or prefix is not the one this installation was set up with, or the marker was removed. Restore the recorded store; changing stores needs `setup store move`, which this release does not have yet.\n",
 });
 
 function invalidUnless(condition: unknown): asserts condition {
@@ -178,4 +181,15 @@ export function compareStoreBinding(
   }
   if (!settings || comparable(settings) !== comparable(recorded.artefacts)) throw new StoreBindingError('changed');
   return Object.freeze({ kind: 'external', artefacts: recorded.artefacts });
+}
+/** The recorded binding as the adapter's plain config: unset settings are omitted, never defaulted here. */
+export function s3StoreConfig(binding: ArtefactStoreBinding): S3StoreConfig {
+  return Object.freeze({
+    bucket: binding.bucket,
+    installationId: binding.installationId,
+    ...(binding.endpoint === null ? {} : { endpoint: binding.endpoint }),
+    ...(binding.region === null ? {} : { region: binding.region }),
+    ...(binding.prefix === null ? {} : { prefix: binding.prefix }),
+    ...(binding.forcePathStyle === null ? {} : { forcePathStyle: binding.forcePathStyle }),
+  });
 }

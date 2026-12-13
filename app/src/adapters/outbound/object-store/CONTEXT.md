@@ -2,7 +2,7 @@
 
 Public entrypoint: `index.ts`. `openS3OutputBytes({ staging, store })` returns an `OutputByteStore`
 and `OutputDeletionStore`; `readS3InstallationMarker` and `writeS3InstallationMarker` serve the
-startup probe and fresh setup. Nothing in bootstrap selects this adapter yet (decision 044, plan S3).
+startup probe and fresh setup. `bootstrap/output-runtime/roots.ts` selects it from the binding (decision 044).
 `store` is the binding's plain `S3StoreConfig`: bucket, endpoint (`https` unless written `http://`),
 region (default `us-east-1`), prefix, path style and installation ID. No secret is ever in it.
 

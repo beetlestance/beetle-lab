@@ -220,7 +220,9 @@ async function bindArtefacts(value: Awaited<ReturnType<typeof fixture>>, version
 }
 it('keeps a local installation local and refuses S3 settings it was never moved to', async () => {
   const value = await fixture();
-  await expect(loadBackendConfiguration({ ...value.environment, BEETLE_S3_BUCKET: '' }, worker)).resolves.toBeDefined();
+  await expect(
+    loadBackendConfiguration({ ...value.environment, BEETLE_S3_BUCKET: '' }, worker),
+  ).resolves.not.toHaveProperty('application.artefactStore');
   const refusal = await loadBackendConfiguration({ ...value.environment, ...s3 }, worker).catch(
     (error: unknown) => error,
   );
@@ -229,7 +231,7 @@ it('keeps a local installation local and refuses S3 settings it was never moved 
     loadBackendConfiguration({ ...value.environment, BEETLE_S3_REGION: 'eu-west-1' }, worker),
   ).rejects.toMatchObject({ code: 'configuration' });
 });
-it('refuses a recorded binding whose settings were dropped or changed, and serves none yet', async () => {
+it('refuses a recorded binding whose settings were dropped or changed, and selects a matching one', async () => {
   const value = await fixture();
   await bindArtefacts(value);
   const { BEETLE_S3_PREFIX: _dropped, ...withoutPrefix } = s3;
@@ -245,10 +247,16 @@ it('refuses a recorded binding whose settings were dropped or changed, and serve
       cause: { reason: 'changed' },
     });
   }
-  // A matching binding is refused until the S3 adapter is wired; there is no fallback to local files.
-  await expect(loadBackendConfiguration({ ...value.environment, ...s3 }, worker)).rejects.toMatchObject({
-    code: 'configuration',
-    cause: { reason: 'unsupported' },
+  // A matching binding selects the external store; its marker is checked when the store opens.
+  const selected = await loadBackendConfiguration({ ...value.environment, ...s3 }, worker);
+  expect(selected.application.artefactStore).toEqual({
+    kind: 's3',
+    bucket: s3.BEETLE_S3_BUCKET,
+    endpoint: s3.BEETLE_S3_ENDPOINT,
+    region: null,
+    prefix: s3.BEETLE_S3_PREFIX,
+    forcePathStyle: null,
+    installationId: value.installation.id,
   });
 });
 it('refuses a binding in a version 1 selector and does not compare the environment offline', async () => {
@@ -259,5 +267,6 @@ it('refuses a binding in a version 1 selector and does not compare the environme
   });
   await bindArtefacts(value);
   const receipt = JSON.parse(await readFile(join(value.root, 'configuration-state.json'), 'utf8')) as unknown;
-  await expect(loadBackendConfiguration(value.environment, worker, { baseline: true, receipt })).resolves.toBeDefined();
+  const offline = await loadBackendConfiguration(value.environment, worker, { baseline: true, receipt });
+  expect(offline.application.artefactStore).toMatchObject({ kind: 's3', bucket: s3.BEETLE_S3_BUCKET });
 });

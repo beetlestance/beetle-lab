@@ -176,7 +176,7 @@ it('names the fix in fixed startup text that repeats no setting', () => {
   expect(startupFailureMessage(notMoved)).toContain('setup store move artefacts --to external');
   const changed = new BootstrapError('binding_changed', { cause: new StoreBindingError('changed') });
   expect(startupFailureMessage(changed)).toContain('Restore the recorded settings');
-  const unsupported = new BootstrapError('configuration', { cause: new StoreBindingError('unsupported') });
-  expect(startupFailureMessage(unsupported)).toContain('cannot use an external artefact store yet');
+  const marker = new BootstrapError('binding_changed', { cause: new StoreBindingError('marker') });
+  expect(startupFailureMessage(marker)).toContain("does not hold this installation's marker object");
   expect(startupFailureMessage(new BootstrapError('configuration'))).toContain('Check installation configuration');
 });

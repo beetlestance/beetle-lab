@@ -9,6 +9,7 @@ import type { Metadata, MetadataOptions } from '../adapters/outbound/sqlite/inde
 import { openAgentOwners } from './agent-owners.js';
 import type { OutputRuntimeOptions } from '../ports/output-runtime.js';
 import { openOutputRuntime } from './output-runtime/index.js';
+import type { ExternalOutputStore } from './output-runtime/index.js';
 import { captureDeliveryMetadata, captureOutputMetadata, captureGateway } from './output-parent/capture.js';
 import type { AgentRuntime } from './agent-owners.js';
 import { AgentStatusBoard } from '../application/installation-status/index.js';
@@ -57,8 +58,13 @@ export function agentMetadata(metadata: MetadataOptions, agent: AgentRuntimeOpti
     },
   };
 }
-/** Capacity and delivery share one installation-owned gateway and its credits. */
-export async function openAgentRuntime(options: AgentRuntimeOptions, metadata: Metadata): Promise<AgentRuntime> {
+/** Capacity and delivery share one installation-owned gateway and its credits. `outputStore` is
+ * the bound external artefact store (decision 044); absent, outputs stay in local files. */
+export async function openAgentRuntime(
+  options: AgentRuntimeOptions,
+  metadata: Metadata,
+  outputStore?: ExternalOutputStore,
+): Promise<AgentRuntime> {
   const dataRoot = options.dataRoot;
   const configuration = options.connection.configuration;
   const outputMetadata = captureOutputMetadata(metadata);
@@ -103,18 +109,21 @@ export async function openAgentRuntime(options: AgentRuntimeOptions, metadata: M
     gateway: capturedGateway,
     metadata: deliveryMetadata,
     openOutputs: async (onFailure) => {
-      const outputs = await openOutputRuntime({
-        dataRoot,
-        ...outputMetadata,
-        gateway: outputGateway,
-        freeSpaceReserveBytes,
-        onFailure,
-        exports: { executions: metadata.exportExecutions, outputs: metadata.exportOutputs, gateway },
-        deletions: metadata.outputDeletions,
-        settlement: { metadata: metadata.outputDeletions, store: metadata.outputSettlements, gateway },
-        retirement: { metadata: metadata.outputDeletions, gateway },
-        reclaim: { metadata: metadata.outputDeletions },
-      });
+      const outputs = await openOutputRuntime(
+        {
+          dataRoot,
+          ...outputMetadata,
+          gateway: outputGateway,
+          freeSpaceReserveBytes,
+          onFailure,
+          exports: { executions: metadata.exportExecutions, outputs: metadata.exportOutputs, gateway },
+          deletions: metadata.outputDeletions,
+          settlement: { metadata: metadata.outputDeletions, store: metadata.outputSettlements, gateway },
+          retirement: { metadata: metadata.outputDeletions, gateway },
+          reclaim: { metadata: metadata.outputDeletions },
+        },
+        outputStore,
+      );
       if (typeof outputs.publishedBytes?.read !== 'function') {
         await outputs.close();
         throw new Error('Missing published output read capability');

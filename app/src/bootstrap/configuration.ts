@@ -1,6 +1,7 @@
 import { selectInstalledConfiguration } from '@beetle/contracts/installation-generation';
 import { captureInstallationReceipt, receiptDigest, recordedStores } from './installation-receipt.js';
 import { artefactStoreSettings, compareStoreBinding, StoreBindingError } from './store-binding.js';
+import type { ArtefactStoreBinding } from './store-binding.js';
 import { loadAgentConfiguration } from './agent-configuration.js';
 import { installedRelease, upgradeFenced } from './upgrade-fence.js';
 import { captureLocalExternalOrigin, loopbackOrigin } from '../adapters/inbound/http/session/index.js';
@@ -159,12 +160,17 @@ export function rawLogDays(value: string | undefined): number {
   }
 }
 /**
- * Decision 044: the environment must match the selector's store binding. Offline callers (the
+ * Decision 044: the environment must match the selector's store binding; the result names the
+ * external artefact store, and is empty while artefacts are local. Offline callers (the
  * installer and recovery, `baseline`) only validate the recorded binding: setup compares its
- * own environment (`installedRequest`). A matching external binding is still refused with
- * `configuration` until the S3 adapter is wired; this release serves local artefacts only.
+ * own environment (`installedRequest`). The marker object is checked when the store opens.
  */
-function storeSelection(environment: BackendEnvironment, receipt: unknown, installationId: string, offline: boolean) {
+function storeSelection(
+  environment: BackendEnvironment,
+  receipt: unknown,
+  installationId: string,
+  offline: boolean,
+): { readonly artefactStore?: ArtefactStoreBinding } {
   let recorded;
   try {
     recorded = recordedStores(receipt, installationId);
@@ -172,9 +178,9 @@ function storeSelection(environment: BackendEnvironment, receipt: unknown, insta
     throw new BootstrapError('configuration', { cause: error });
   }
   try {
-    if (offline) return;
+    if (offline) return recorded ? { artefactStore: recorded.artefacts } : {};
     const selection = compareStoreBinding(artefactStoreSettings(environment), recorded);
-    if (selection.kind === 'external') throw new StoreBindingError('unsupported');
+    return selection.kind === 'external' ? { artefactStore: selection.artefacts } : {};
   } catch (error) {
     const code = error instanceof StoreBindingError ? error.code : 'configuration';
     throw new BootstrapError(code, { cause: error });
@@ -210,7 +216,7 @@ export async function loadBackendConfiguration(
         throw new BootstrapError('configuration', { cause: error });
       });
   const record = await readInstallation(config, receipt.value);
-  storeSelection(environment, receipt.value, record.id, offline?.baseline === true);
+  const stores = storeSelection(environment, receipt.value, record.id, offline?.baseline === true);
   const directory = await dataDirectory(root);
   const connection = await agentConnection(agentConfig, record.id, receipt.value);
   const fenced = fenceFor(receipt.value);
@@ -221,6 +227,7 @@ export async function loadBackendConfiguration(
     application: {
       ...(fenced ? { upgradeFence: fenced } : {}),
       ...(release ? { release } : {}),
+      ...stores,
       externalOrigin,
       nativeLogDays,
       access: originMode,
