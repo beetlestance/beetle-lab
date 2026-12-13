@@ -161,4 +161,5 @@ function engineVersion(
 }
 export { getUpgradeStatus } from './upgrade.js';
 export { engineCatalogue, PLANNED_ENGINES } from './engines.js';
+export { installationCapacity } from './capacity.js';
 export type { UpgradeControls, UpgradeFacts } from './upgrade.js';

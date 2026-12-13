@@ -83,6 +83,7 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/retention-batches/{snapshotId}/preview | implemented | RetentionBatchParams | none | none | 200 | RetentionPreview |
 | GET | /api/v2/organizations/{organizationId}/overview | implemented | OrganizationParams | none | none | 200 | OrganizationOverview |
 | GET | /api/v2/installation/status | implemented | none | none | none | 200 | InstallationStatus |
+| GET | /api/v2/capacity | implemented | none | none | none | 200 | InstallationCapacity |
 | GET | /api/v2/installation/upgrade | implemented | none | none | none | 200 | UpgradeStatus |
 | POST | /api/v2/installation/upgrade/drain | implemented | none | none | UpgradeDrainRequest | 200 | UpgradeStatus |
 | DELETE | /api/v2/installation/upgrade/drain | implemented | none | none | UpgradeDrainRequest | 200 | UpgradeStatus |

@@ -1,5 +1,6 @@
 import { selectInstalledConfiguration } from '@beetle/contracts/installation-generation';
-import { captureInstallationReceipt, receiptDigest } from './installation-receipt.js';
+import { captureInstallationReceipt, receiptDigest, recordedStores } from './installation-receipt.js';
+import { artefactStoreSettings, compareStoreBinding, StoreBindingError } from './store-binding.js';
 import { loadAgentConfiguration } from './agent-configuration.js';
 import { installedRelease, upgradeFenced } from './upgrade-fence.js';
 import { captureLocalExternalOrigin, loopbackOrigin } from '../adapters/inbound/http/session/index.js';
@@ -14,7 +15,7 @@ import type { ApplicationOptions } from './api.js';
 
 export class BootstrapError extends Error {
   constructor(
-    readonly code: 'configuration' | 'data_directory' | 'listener',
+    readonly code: 'configuration' | 'data_directory' | 'listener' | 'binding_changed',
     options?: ErrorOptions,
   ) {
     super('Backend startup failed', options);
@@ -36,6 +37,12 @@ export interface BackendEnvironment {
   readonly BEETLE_K6_RAW_LOG_DAYS?: string;
   /** Optional release name override; else the bundled package version. Reported, never used for decisions. */
   readonly BEETLE_RELEASE?: string;
+  /** Decision 044: an S3-compatible artefact store; checked against the selector's binding. */
+  readonly BEETLE_S3_BUCKET?: string;
+  readonly BEETLE_S3_ENDPOINT?: string;
+  readonly BEETLE_S3_REGION?: string;
+  readonly BEETLE_S3_PREFIX?: string;
+  readonly BEETLE_S3_FORCE_PATH_STYLE?: string;
 }
 export interface BackendConfiguration {
   readonly application: ApplicationOptions;
@@ -151,6 +158,28 @@ export function rawLogDays(value: string | undefined): number {
     throw new BootstrapError('configuration', { cause: error });
   }
 }
+/**
+ * Decision 044: the environment must match the selector's store binding. Offline callers (the
+ * installer and recovery, `baseline`) only validate the recorded binding: setup compares its
+ * own environment (`installedRequest`). A matching external binding is still refused with
+ * `configuration` until the S3 adapter is wired; this release serves local artefacts only.
+ */
+function storeSelection(environment: BackendEnvironment, receipt: unknown, installationId: string, offline: boolean) {
+  let recorded;
+  try {
+    recorded = recordedStores(receipt, installationId);
+  } catch (error) {
+    throw new BootstrapError('configuration', { cause: error });
+  }
+  try {
+    if (offline) return;
+    const selection = compareStoreBinding(artefactStoreSettings(environment), recorded);
+    if (selection.kind === 'external') throw new StoreBindingError('unsupported');
+  } catch (error) {
+    const code = error instanceof StoreBindingError ? error.code : 'configuration';
+    throw new BootstrapError(code, { cause: error });
+  }
+}
 function fenceFor(receipt: unknown): string | null {
   try {
     return upgradeFenced(receipt);
@@ -181,6 +210,7 @@ export async function loadBackendConfiguration(
         throw new BootstrapError('configuration', { cause: error });
       });
   const record = await readInstallation(config, receipt.value);
+  storeSelection(environment, receipt.value, record.id, offline?.baseline === true);
   const directory = await dataDirectory(root);
   const connection = await agentConnection(agentConfig, record.id, receipt.value);
   const fenced = fenceFor(receipt.value);

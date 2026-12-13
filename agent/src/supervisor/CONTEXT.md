@@ -27,9 +27,9 @@ Composition ticks every 100 ms, including after failures. Backend calls cap 30 s
 launch consumes remaining execution time. Resource/live telemetry share two
 original slots. Resource cadence is 1 s reads/5 s publication; live reads cap 5 s.
 Installed bootstrap requires resource capability and drains before Journal close.
-readLiveMetrics uses an existing running actor only, never creates or launches.
-Installed policy approves once after Offer/reservation validation; rejection is
-advisory. Close/retire retain mailbox originals; cancellation/exit fence replies.
+readLiveMetrics uses an existing actor only, never creates or launches. Policy approves once
+after Offer/reservation validation; rejection is advisory. Close/retire keep mailbox originals;
+cancel fences replies; own exit ends mailbox IO, serving the last verified frame as `final` until close (decision 048).
 
 Tests: vitest run agent/test/supervisor; live reader: agent/test/live-metrics.
 

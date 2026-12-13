@@ -10,6 +10,7 @@ interface Position {
   published: number;
   coalesced: number;
   fingerprint: string;
+  final: boolean;
   expires: number;
   wall: number;
   mono: number;
@@ -22,16 +23,12 @@ export class LivePosition {
     const old = this.previous;
     let expires = value.expiresAtMono;
     if (old) {
-      if (
-        old.epoch !== f.producerEpoch ||
-        old.subset !== f.subsetDigest ||
-        value.receivedWall < old.wall ||
-        value.receivedMono < old.mono ||
-        f.publishedSequence < old.revision
-      )
-        throw new Error('Live metric continuity changed');
+      if (discontinuous(value, old)) throw new Error('Live metric continuity changed');
       expires = this.sequence(value, old);
     }
+    // A final frame (decision 048) is the engine's last window, not a current reading: it does
+    // not expire while the run collects its output, and no newer frame can follow it.
+    if (f.final) expires = Infinity;
     if (!Number.isFinite(now) || now < value.receivedMono) throw new Error('Live metric clock invalid');
     if (now >= expires) throw new LiveMetricStale();
     this.previous = {
@@ -44,6 +41,7 @@ export class LivePosition {
       published: f.publishedAtMs,
       coalesced: f.coalescedWindows,
       fingerprint: value.fingerprint,
+      final: f.final === true,
       expires,
       wall: value.receivedWall,
       mono: value.receivedMono,
@@ -66,4 +64,17 @@ export class LivePosition {
       throw new Error('Live metrics regressed');
     return value.expiresAtMono;
   }
+}
+
+/** Another producer or subset, a clock regression, an older revision, or anything after a final frame. */
+function discontinuous(value: LiveFrame, old: Position): boolean {
+  const f = value.frame;
+  return (
+    old.epoch !== f.producerEpoch ||
+    old.subset !== f.subsetDigest ||
+    value.receivedWall < old.wall ||
+    value.receivedMono < old.mono ||
+    f.publishedSequence < old.revision ||
+    old.final
+  );
 }

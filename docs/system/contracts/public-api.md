@@ -1,9 +1,7 @@
 # Public API
 
-The public JSON API under `/api/v2` is the only backend boundary for the web app,
-automation client and agents following the embedded reference.
-`contracts/src/api/` owns schemas, operation descriptors and the shared client;
-`app/src/adapters/inbound/http/` registers routes; SQLite metadata enforces scope and versions.
+The public JSON API under `/api/v2` is the only backend boundary for the web app, automation client and agents following the embedded reference.
+`contracts/src/api/` owns schemas, operation descriptors and the shared client; `app/src/adapters/inbound/http/` registers routes; SQLite metadata enforces scope and versions.
 
 ## Operation catalogue
 
@@ -15,15 +13,12 @@ automation client and agents following the embedded reference.
   `implemented`; `app/test/bootstrap/route-catalogue.test.ts` checks every descriptor
   against the composed routes. All current descriptors are implemented.
 - Byte routes for input chunks and input/artifact/export content use `apiBinaryOperations` outside the JSON catalogue.
-- `/healthz` is private; `/health/ready` (no session, `no-store`) is 200 `ready` or 503 `not_ready` (`storage`, `upgrade_pending`, `storage_stalled`). No SSE; clients poll.
+- `/healthz` is private; `/health/ready` (no session, `no-store`) is 200 `ready` or 503 `not_ready` (`storage`, `upgrade_pending`, `storage_stalled`). A run's events also stream as server-sent events ([run event stream](run-event-stream.md)); other reads are polled.
 
 ## Conventions
 
-- Validators reject unknown fields, coercion and defaults; only canonical decimal `limit`
-  strings convert (`page-query.ts`). JSON bodies: 1 MiB default, input controls 64 KiB,
-  suite revisions 2 MiB.
-- Lists take an opaque `cursor` and a required `limit` of 1 to 100. A cursor is a position
-  bound to scope and query, never a capability.
+- Validators reject unknown fields, coercion and defaults; only canonical decimal `limit` strings convert (`page-query.ts`). JSON bodies: 1 MiB default, input controls 64 KiB, suite revisions 2 MiB.
+- Lists take an opaque `cursor` and a required `limit` of 1 to 100. A cursor is a position bound to scope and query, never a capability.
 - Mutations carry a caller-owned `requestId` and, where they change existing state, an
   `expectedVersion`. Receipt lookup precedes version and state checks: the same intent
   returns the original result; a changed intent conflicts across operation kinds. 202 means
@@ -64,12 +59,16 @@ One administrator per installation; no accounts, roles, invitations or SSO. Orga
   grants access. Credentials never enter URLs, `localStorage` or public metadata. Bootstrap supplies the guard to every
   protected route; byte routes run it before reading a body.
 
+## Capacity
+
+`GET /capacity` (`getInstallationCapacity`, [decision 047](../../decisions/047-capacity-event-stream-and-run-retry.md)) is the one JSON route without a session or Host/Origin check; replies are `no-store`. It projects one `getInstallationStatus` read and the upgrade gate (`application/installation-status/capacity.ts`) into `accepting`, `reason` (the first of `upgrade_pending` while draining or fenced, `storage_stalled`, `agent_unavailable` unless the agent is `ready`; else null) and `slots`: `free` with a ready agent, a known effective slot count above use and no queued run; `unknown` without a ready agent or effective count; else `full`. No identifier, count, timestamp or measurement. A backend-wide fixed window admits 60 reads a minute; the rest get 429 `rate_limited` before any storage read. The bundled frontend proxy serves it with the rest of `/api/v2`.
+
 ## Hierarchy and scoping
 
 Installation → organisation → workspace → optional nested folders → suites and
 inputs. Folders group; they never grant permissions or create agents.
 
-- Installation routes: organisations, settings, auth, status, upgrade, runtime pool, `listEngines`; the rest sit under `/organizations/{organizationId}`.
+- Installation routes: organisations, settings, auth, status, [capacity](#capacity), upgrade, runtime pool, `listEngines`; the rest sit under `/organizations/{organizationId}`.
 - Repository methods require scope; an object UUID alone is insufficient. The
   route resolves scope, never ambient state. Wrong organisation, workspace or
   parent returns scoped 404. Composite foreign keys enforce parent consistency;
@@ -211,8 +210,8 @@ characters and shows at most 80 matches.
 
 | Code                                          | Reviewed       |
 | --------------------------------------------- | -------------- |
-| `contracts/api/v2/`                           | `e2630db7db3b` |
-| `contracts/src/api/client/`                   | `59a2b14b8be1` |
+| `contracts/api/v2/`                           | `5a81ba1ba525` |
+| `contracts/src/api/client/`                   | `b2d613dbdc93` |
 | `contracts/src/api/run-list.ts`               | `1c4b7b193309` |
 | `app/src/adapters/inbound/http/api-errors.ts` | `84d04a84cd18` |
 | `app/src/adapters/inbound/http/session/`      | `0490a5f3f65c` |

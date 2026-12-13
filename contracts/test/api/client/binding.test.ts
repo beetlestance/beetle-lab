@@ -13,6 +13,7 @@ const files: Partial<Record<keyof ApiTypes, string>> = {
   OrganizationOverview: 'organization-overview',
   WorkspaceOverview: 'workspace-overview',
   InstallationStatus: 'installation-status',
+  InstallationCapacity: 'installation-capacity',
   UpgradeStatus: 'upgrade-status',
   UpgradeDrainRequest: 'upgrade-drain-request',
   UpgradeActivationRequest: 'upgrade-activation-request',

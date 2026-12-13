@@ -50,6 +50,11 @@ export interface LiveStream {
    * publishing and the agent is collecting (and sampling any target cooldown). Expected, not lost.
    */
   readonly collecting: boolean;
+  /**
+   * The agent sent the engine's final frame (decision 048): k6 has exited and the run is
+   * collecting its output. Implies `collecting`; the figures are the last live window.
+   */
+  readonly finished: boolean;
   readonly now: number;
 }
 
@@ -71,6 +76,7 @@ export function useLiveStream(run: Run, cancelAccepted: boolean, plan: RunPlan, 
   const [paused, setPaused] = useState(false);
   const [feedKey, setFeedKey] = useState(0);
   const [feed, setFeed] = useState<FeedState['status']>('loading');
+  const [final, setFinal] = useState(false);
   const [latest, setLatest] = useState<Latest | null>(null);
   const [history, setHistory] = useState<LiveHistory>(() => emptyHistory(run.startedAt));
   const phase = phaseOf(run, cancelAccepted, latest !== null);
@@ -81,6 +87,7 @@ export function useLiveStream(run: Run, cancelAccepted: boolean, plan: RunPlan, 
     const previous = previousFeed.current;
     previousFeed.current = { status: state.status, owner: state.owner };
     setFeed(state.status);
+    setFinal(state.status === 'ready' && state.value.frame.final === true);
     if (state.status !== 'ready') return;
     const { frame, receivedWall } = state.value;
     const prior = latestRef.current;
@@ -108,7 +115,7 @@ export function useLiveStream(run: Run, cancelAccepted: boolean, plan: RunPlan, 
 
   const figures = useMemo(() => (latest ? liveFigures(latest.frame, plan) : null), [latest, plan]);
   const readings = figures ? plan.rules.map((rule) => readRule(rule, figures)) : [];
-  const { stalled, collecting } = silence(streaming && !paused && latest !== null && quiet(feed), run, plan, now);
+  const flags = feedFlags({ streaming, paused, hasFrame: latest !== null, feed, final }, run, plan, now);
   const feedEnabled = streaming && !paused && planReady;
   return {
     historyEnabled: feedEnabled && feed !== 'paused',
@@ -126,10 +133,26 @@ export function useLiveStream(run: Run, cancelAccepted: boolean, plan: RunPlan, 
     history,
     figures,
     readings,
-    stalled,
-    collecting,
+    ...flags,
     now,
   };
+}
+
+/** Quiet-feed flags, plus `finished` once the agent has sent the engine's final frame. */
+function feedFlags(
+  input: { streaming: boolean; paused: boolean; hasFrame: boolean; feed: FeedState['status']; final: boolean },
+  run: Run,
+  plan: RunPlan,
+  now: number,
+) {
+  const { stalled, collecting } = silence(
+    input.streaming && !input.paused && input.hasFrame && quiet(input.feed),
+    run,
+    plan,
+    now,
+  );
+  const finished = input.streaming && input.final;
+  return { stalled, collecting: collecting || finished, finished };
 }
 
 /** A quiet feed is collecting once the wall clock since the start passes the plan's fixed length, else stalled. */

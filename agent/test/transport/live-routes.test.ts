@@ -72,3 +72,11 @@ it('advertises only the reduced remaining source lifetime',async()=>{
  const response=await e.server.inject({url:e.live,headers:e.headers});expect(response.statusCode).toBe(200);
  const budget=Number(response.headers['x-beetle-live-fresh-for-ms']);expect(budget).toBeGreaterThan(0);expect(budget).toBeLessThanOrEqual(1000);
 });
+it('serves the final frame of an exited engine as a 200 with its freshness budget (decision 048)', async () => {
+  const e = await setup(); const final = {...e.value, final: true as const};
+  e.read.mockResolvedValueOnce({ok: true, freshUntilMonotonicMs: performance.now() + 10_000, frame: final});
+  const response = await e.server.inject({url: e.live, headers: e.headers});
+  expect(response.statusCode).toBe(200); expect(response.json()).toEqual(final);
+  expect(Number(response.headers['x-beetle-live-fresh-for-ms'])).toBeGreaterThan(0);
+  expect(Number(response.headers['x-beetle-live-fresh-for-ms'])).toBeLessThanOrEqual(10_000);
+});

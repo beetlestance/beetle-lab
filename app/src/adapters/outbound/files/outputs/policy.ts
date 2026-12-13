@@ -51,6 +51,14 @@ export class JobPolicy {
     const now = this.clock();
     if (Number.isFinite(now) && now >= this.previous && this.windowMs > 0) this.deadline = now + this.windowMs;
   }
+  /** Store close and the caller's signal together, for work outside the native port. */
+  signals(): AbortSignal {
+    return this.signal ? AbortSignal.any([this.controller.signal, this.signal]) : this.controller.signal;
+  }
+  /** Time left in the current no-progress window; zero once it has passed. */
+  remainingMs(): number {
+    return Math.max(0, this.deadline - this.time());
+  }
   check(): void {
     if (this.controller.signal.aborted) fail('cancelled');
     if (this.signal && Reflect.apply(aborted, this.signal, [])) fail('cancelled');

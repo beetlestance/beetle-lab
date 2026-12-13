@@ -10,8 +10,11 @@ import {
   UPGRADE_HOST_RECORD_FILE,
   UPGRADE_HOST_RECORD_VERSION,
 } from '../../../app/src/bootstrap/upgrade-host-record.js';
+import { INSTALLATION_RECEIPT_BYTES } from '@beetle/contracts/installation-generation';
 import { ProvisionError } from '../types.js';
 import { paths } from '../src/configuration.js';
+import { jsonBytes, parse, SELECTOR_VERSION } from '../src/receipt.js';
+import { readPrivate, writePrivate } from './files.js';
 
 /**
  * Who reads a persisted format first after the new release is in place, which decides how
@@ -20,7 +23,8 @@ import { paths } from '../src/configuration.js';
  *   which `setup upgrade` runs after the fence, inside the backup.
  * - `installer`: this installer, before its `state` step (the selector, receipts and
  *   config, read to evaluate the installation). A step needs the installer's reader to
- *   decode every version from the floor first, so none may exist until it does.
+ *   decode every version from the floor first, so none may exist until it does. The
+ *   selector's reader (`captureReceipt`) decodes versions 1 and 2, so it has a step.
  * - `lease`: opened to take a startup lease before the backup. A step needs the lease to
  *   open every version from the floor first.
  * - `rewritten`: written whole in the current format by every setup or upgrade step.
@@ -50,6 +54,26 @@ export interface StateFormat {
   readonly steps: readonly StateStep[];
 }
 const json = (value: string) => (root: string) => join(root, value);
+function recovery(condition: unknown): asserts condition {
+  if (!condition) throw new ProvisionError('recovery_required');
+}
+/**
+ * Selector 1 → 2 (decision 044): version 2 may record an external store binding (`stores`).
+ * Every installation before it keeps its stores locally, so only the version changes. The
+ * selector is replaced atomically, private, in the canonical form setup writes.
+ */
+const selectorStoreBinding: StateStep = {
+  from: 1,
+  async apply(path) {
+    const bytes = await readPrivate(path, INSTALLATION_RECEIPT_BYTES);
+    recovery(bytes !== undefined);
+    const value = parse(bytes);
+    recovery(value !== null && typeof value === 'object' && !Array.isArray(value));
+    const selector = value as Record<string, unknown>;
+    recovery(selector.version === 1 && !Object.hasOwn(selector, 'stores'));
+    await writePrivate(path, jsonBytes({ ...selector, version: 2 }));
+  },
+};
 const backend = (name: string) => (root: string) => join(paths(root).backendData, name);
 /** Every persisted format outside the two databases that accepts only its current version. */
 export const stateFormats: readonly StateFormat[] = Object.freeze([
@@ -59,8 +83,8 @@ export const stateFormats: readonly StateFormat[] = Object.freeze([
     kind: 'json',
     stage: 'installer',
     floor: 1,
-    current: 1,
-    steps: [],
+    current: SELECTOR_VERSION,
+    steps: [selectorStoreBinding],
   },
   {
     id: 'baseline-receipt',

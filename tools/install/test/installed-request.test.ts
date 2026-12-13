@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { provisionFreshInstallation } from '../index.js';
@@ -9,6 +9,8 @@ import { readInstalled } from '../upgrade/apply.js';
 import { BindingChangedError, ProvisionError } from '../types.js';
 import type { ProvisionRequest } from '../types.js';
 import { agentId, engineId, fixture } from './fixtures.js';
+import { configurationStatePath } from '../src/configuration.js';
+import { artefactStoreBinding, artefactStoreSettings } from '../../../app/src/bootstrap/store-binding.js';
 
 const f = fixture();
 const requestDigest = async (root: string) =>
@@ -77,7 +79,6 @@ it('refuses changed recorded bindings by fixed name and still proves the rest by
 it('fails closed when a baseline configuration no longer matches its receipt digest', async () => {
   const e = await f.setup();
   const result = await provisionFreshInstallation(e.request, e.context);
-  const { writeFile } = await import('node:fs/promises');
   const agent = JSON.parse(await readFile(result.paths.agent, 'utf8')) as { configuration: { maxConcurrent: number } };
   agent.configuration.maxConcurrent += 1;
   await writeFile(result.paths.agent, JSON.stringify(agent), { mode: 0o600 });
@@ -179,4 +180,32 @@ it('refuses inspection references for other roles than the request has', async (
     capture(e.request, { ...e.context, images: { ...published, export: 'ghcr.io/example/export:1.1.0' } }),
   ).toThrow(expect.objectContaining({ code: 'invalid_input' }) as Error);
   expect(capture(e.request, { ...e.context, images: published }).context.images).toEqual(published);
+});
+
+// Decision 044: the BEETLE_S3_* settings must name the artefact store the selector recorded.
+it('refuses S3 settings for a local installation, and a dropped or changed binding, as `artefact_store`', async () => {
+  const e = await f.setup();
+  const result = await provisionFreshInstallation(e.request, e.context);
+  const settings = artefactStoreSettings({ BEETLE_S3_BUCKET: 'beetle-artefacts', BEETLE_S3_REGION: 'eu-west-1' })!;
+  const refusal = async (stores: typeof settings | null) =>
+    installedRequest(e.request, { ...e.context, stores }).catch((error: unknown) => error);
+  expect(await refusal(settings)).toMatchObject({ items: ['artefact_store'], cause: { reason: 'not_moved' } });
+  expect(canonical(await installedRequest(e.request, { ...e.context, stores: null }))).toBe(canonical(e.request));
+
+  const path = configurationStatePath(e.root);
+  const selector = JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>;
+  const bound = { ...selector, stores: artefactStoreBinding(settings, result.installationId) };
+  await writeFile(path, JSON.stringify(bound));
+  expect(canonical(await installedRequest(e.request, { ...e.context, stores: settings }))).toBe(canonical(e.request));
+  for (const stores of [null, { ...settings, region: null }, { ...settings, bucket: 'other-bucket' }]) {
+    const error = await refusal(stores);
+    expect(error).toBeInstanceOf(BindingChangedError);
+    expect(error).toMatchObject({ items: ['artefact_store'], cause: { reason: 'changed' } });
+  }
+  // Only a version 2 selector may carry a binding, and only for its own installation.
+  await writeFile(path, JSON.stringify({ ...bound, version: 1 }));
+  expect(await refusal(settings)).toMatchObject({ code: 'recovery_required' });
+  const foreign = artefactStoreBinding(settings, '00000000-0000-4000-8000-000000000000');
+  await writeFile(path, JSON.stringify({ ...selector, stores: foreign }));
+  expect(await refusal(settings)).toMatchObject({ code: 'recovery_required' });
 });

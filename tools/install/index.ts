@@ -8,7 +8,7 @@ import { PrivateFiles } from './src/files.js';
 import { inspect } from './src/inspection.js';
 import { configurations, configNames, directories, paths, configurationStatePath } from './src/configuration.js';
 import { authority, validateCommittedGeneration } from './src/authority.js';
-import { jsonBytes, readReceipt, verifyConfigs } from './src/receipt.js';
+import { jsonBytes, readReceipt, SELECTOR_VERSION, verifyConfigs } from './src/receipt.js';
 import type { Receipt } from './src/receipt.js';
 import { evaluate } from './src/selection.js';
 import { releaseIdentity } from './src/release.js';
@@ -60,9 +60,10 @@ async function create(c: Captured, files: PrivateFiles): Promise<ProvisionResult
   check(c.context);
   receipt.phase = 'ready';
   // The selector also names the release that created the installation; the baseline never does.
+  // It is written at its current format version; the baseline receipt stays version 1.
   await files.write(
     configurationStatePath(c.request.root),
-    jsonBytes({ ...receipt, release: releaseIdentity.release }),
+    jsonBytes({ ...receipt, version: SELECTOR_VERSION, release: releaseIdentity.release }),
   );
   await files.ready(receipt, operationId);
   return Object.freeze({ installationId, status: 'created', paths: paths(c.request.root) });

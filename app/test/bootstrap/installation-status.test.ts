@@ -43,3 +43,20 @@ it('refuses the installation read without a paired session', async () => {
   const response = await opened.app.server.inject({ method: 'GET', url: '/api/v2/installation/status' });
   expect(response.statusCode).toBe(403);
 });
+
+it('answers capacity without a session from the same status read, no-store, within a fixed window', async () => {
+  const opened = await fixture.open(undefined, funded());
+  const read = () => opened.app.server.inject({ method: 'GET', url: '/api/v2/capacity' });
+  const first = await read();
+  expect(first.statusCode).toBe(200);
+  expect(first.headers['cache-control']).toBe('no-store');
+  // No agent runtime is configured here, so new work cannot start and slot use is unknown.
+  expect(first.json()).toEqual({ accepting: false, reason: 'agent_unavailable', slots: 'unknown' });
+  for (let index = 1; index < 60; index++) expect((await read()).statusCode).toBe(200);
+  const limited = await read();
+  expect(limited.statusCode).toBe(429);
+  expect(limited.json()).toMatchObject({ code: 'rate_limited', retryable: true });
+  expect(limited.headers['cache-control']).toBe('no-store');
+  const status = await opened.app.server.inject({ method: 'GET', url: '/api/v2/installation/status' });
+  expect(status.statusCode).toBe(403);
+});

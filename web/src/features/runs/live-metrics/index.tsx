@@ -36,6 +36,9 @@ export function RunLiveMetrics({
       {state.status === 'paused' && <p role="status">Live metrics paused.</p>}
       {state.status === 'unavailable' && <p role="status">Live metrics unavailable. Waiting for the next update.</p>}
       {state.status === 'stale' && <p role="status">Live metrics expired. Waiting for a fresh source window.</p>}
+      {state.status === 'ready' && state.value.frame.final && (
+        <p role="status">Run finished: collecting results. These are the engine&rsquo;s last live figures.</p>
+      )}
       {state.status === 'ready' && <Latest frame={state.value.frame} k6={run.engine.id === 'k6'} />}
     </section>
   );

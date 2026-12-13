@@ -1068,5 +1068,55 @@
     "path": "valid/runtime-pool-reply.json",
     "schema": "RuntimePoolReply",
     "valid": true
+  },
+  {
+    "path": "valid/installation-capacity.json",
+    "schema": "InstallationCapacity",
+    "valid": true
+  },
+  {
+    "path": "valid/installation-capacity-refused.json",
+    "schema": "InstallationCapacity",
+    "valid": true
+  },
+  {
+    "path": "invalid/installation-capacity-count.json",
+    "schema": "InstallationCapacity",
+    "valid": false
+  },
+  {
+    "path": "invalid/installation-capacity-reason.json",
+    "schema": "InstallationCapacity",
+    "valid": false
+  },
+  {
+    "path": "valid/run-event-stream-end.json",
+    "schema": "RunEventStreamEnd",
+    "valid": true
+  },
+  {
+    "path": "invalid/run-event-stream-end-active.json",
+    "schema": "RunEventStreamEnd",
+    "valid": false
+  },
+  {
+    "path": "valid/run-event-stream-error.json",
+    "schema": "RunEventStreamError",
+    "valid": true
+  },
+  {
+    "path": "invalid/run-event-stream-error-detail.json",
+    "schema": "RunEventStreamError",
+    "valid": false
+  },
+  {
+    "path": "valid/run-event-stream-query.json",
+    "schema": "RunEventStreamQuery",
+    "valid": true
+  },
+  {
+    "path": "invalid/run-event-stream-query-limit.json",
+    "schema": "RunEventStreamQuery",
+    "valid": false
   }
 ]

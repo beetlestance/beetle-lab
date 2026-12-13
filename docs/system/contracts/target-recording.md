@@ -107,9 +107,9 @@ The numeric archive keeps its existing format. No execution outcome changes.
 | `contracts/src/target-runtime/`                        | `cc1c391100f1` |
 | `engines/k6/wrapper/artifact-custody/append-files.ts`  | `1f2f174f427d` |
 | `contracts/api/v2/live-history-prefix.schema.json`     | `995b549a49d8` |
-| `contracts/api/v2/live-metrics.schema.json`            | `7595a5a70b98` |
+| `contracts/api/v2/live-metrics.schema.json`            | `4a5bca53993c` |
 | `contracts/src/api/live-metrics.ts`                    | `ccdcac92e02b` |
-| `agent/src/live-metrics/`                              | `584784e3beab` |
+| `agent/src/live-metrics/`                              | `7fb297c9699c` |
 | `engines/k6/wrapper/live/`                             | `3a169b475efb` |
 | `web/src/features/runs/live/target-charts.ts`          | `788710258b75` |
 | `web/src/features/runs/live/Charts.tsx`                | `73a0db730fd4` |

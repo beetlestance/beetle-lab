@@ -1,5 +1,8 @@
+import { StoreBindingError, storeBindingHints } from './store-binding.js';
+
 const knownCodes = new Set<unknown>([
   'configuration',
+  'binding_changed',
   'data_directory',
   'listener',
   'invalid_input',
@@ -50,9 +53,16 @@ export function failureCodes(error: unknown): readonly string[] {
  * open or migration progress for 5 s (decision 041), so it names storage, not configuration.
  */
 export function startupFailureMessage(error: unknown): string {
-  return failureCodes(error).includes('startup_timeout')
-    ? 'Beetle Lab backend startup failed. Storage made no progress for 5 seconds while opening the database; the data volume is slow or stalled.\n'
-    : 'Beetle Lab backend startup failed. Check installation configuration and storage.\n';
+  if (failureCodes(error).includes('startup_timeout'))
+    return 'Beetle Lab backend startup failed. Storage made no progress for 5 seconds while opening the database; the data volume is slow or stalled.\n';
+  const store = storeRefusal(error);
+  if (store) return `Beetle Lab backend startup failed: ${store.code}. ${storeBindingHints[store.reason]}`;
+  return 'Beetle Lab backend startup failed. Check installation configuration and storage.\n';
+}
+/** The store-binding refusal a startup failure wraps (decision 044), whose fixed hint names the fix. */
+function storeRefusal(error: unknown): StoreBindingError | undefined {
+  const cause: unknown = error instanceof Error ? Object.getOwnPropertyDescriptor(error, 'cause')?.value : undefined;
+  return error instanceof StoreBindingError ? error : cause instanceof StoreBindingError ? cause : undefined;
 }
 export function reportFailure(
   event: 'startup_failed' | 'shutdown_failed' | 'storage_failed' | 'agent_failed' | 'shutdown_deadline',

@@ -134,13 +134,19 @@ export const queue = {
 export interface LiveOptions {
   /** The run replies by call; a plain value is returned every time. */
   run?: Json | ((call: Call) => Json);
-  /** Live metrics: frames from the agent clock, failed polls, or never answered. */
-  metrics?: 'frames' | 'fail' | 'pending' | ((call: Call) => Reply);
+  /** Live metrics: frames from the agent clock, the engine's final frame, failed polls, or never answered. */
+  metrics?: 'frames' | 'final' | 'fail' | 'pending' | ((call: Call) => Reply);
   history?: 'ok' | 'fail';
 }
 
 const fresh = { 'x-beetle-live-fresh-for-ms': '6000' };
 const frameReply = (): Reply => ({ status: 200, body: liveFrame(startedAtMs, agent.elapsed), headers: fresh });
+/** After k6 exits, before its output is collected: the last window, marked final (decision 048). */
+const finalReply = (): Reply => ({
+  status: 200,
+  body: { ...(liveFrame(startedAtMs, agent.elapsed) as Record<string, Json>), final: true },
+  headers: fresh,
+});
 
 /** Answers every read the live page makes. Later `api.on` calls may still override one. */
 export function installLive(api: Api, options: LiveOptions = {}): void {
@@ -157,6 +163,7 @@ export function installLive(api: Api, options: LiveOptions = {}): void {
     .on('getRunLiveMetrics', (call) => {
       if (typeof metrics === 'function') return metrics(call);
       if (metrics === 'pending') return 'pending';
+      if (metrics === 'final') return finalReply();
       return metrics === 'fail' ? { status: 503, body: unavailable() } : frameReply();
     })
     .on('getRunLiveHistory', () =>

@@ -1,5 +1,6 @@
 import type { AttemptResources } from '../telemetry/index.js';
 import type { AttemptLiveMetrics } from './live.js';
+import type { LiveMetricRead } from '../live-metrics/index.js';
 import type { Observation, Operation } from '../backends/docker/index.js';
 import type { RuntimeEvidence } from './evidence.js';
 import type { AttemptTime } from './time.js';
@@ -23,17 +24,23 @@ export class ActorTelemetry {
   get live() {
     return this.options.live;
   }
-  readLiveMetrics(operation: Operation) {
-    if (this.options.fenced()) return Promise.resolve({ ok: false as const, reason: 'closed' as const });
-    if (this.options.cancelled() || this.options.observation()?.state !== 'running')
-      return Promise.resolve({ ok: false as const, reason: 'unavailable' as const });
-    return this.options.live
-      .read(operation)
-      .then((result) =>
-        this.options.fenced() || this.options.cancelled() || this.options.observation()?.state !== 'running'
-          ? { ok: false as const, reason: 'closed' as const }
-          : result,
-      );
+  /**
+   * Running: the mailbox. Exited on its own and not yet retired (its output is still being
+   * collected): the last verified frame, marked final (decision 048). A cancelled, fenced or
+   * otherwise stopped engine stays unavailable.
+   */
+  readLiveMetrics(operation: Operation): Promise<LiveMetricRead> {
+    if (this.options.fenced()) return Promise.resolve({ ok: false, reason: 'closed' });
+    if (this.options.cancelled()) return Promise.resolve({ ok: false, reason: 'unavailable' });
+    const state = this.options.observation()?.state;
+    if (state === 'exited') return Promise.resolve(this.options.live.readFinal());
+    if (state !== 'running') return Promise.resolve({ ok: false, reason: 'unavailable' });
+    return this.options.live.read(operation).then((result): LiveMetricRead => {
+      if (this.options.fenced() || this.options.cancelled()) return { ok: false, reason: 'closed' };
+      const after = this.options.observation()?.state;
+      if (after === 'exited') return this.options.live.readFinal();
+      return after === 'running' ? result : { ok: false, reason: 'closed' };
+    });
   }
   readLiveHistory(operation: Operation) {
     if (this.options.fenced()) return Promise.resolve({ ok: false as const, reason: 'closed' as const });
@@ -92,7 +99,10 @@ export class ActorTelemetry {
     }
   }
   recordTelemetry(view: Observation, recovered: boolean): void {
-    if (view.state === 'exited' || view.state === 'missing') void this.options.live.close().catch(() => undefined);
+    // Exit ends mailbox IO but keeps the final frame until retirement (decision 048); a missing
+    // container leaves nothing to vouch for.
+    if (view.state === 'exited') void this.options.live.end().catch(() => undefined);
+    if (view.state === 'missing') void this.options.live.close().catch(() => undefined);
     if (view.state === 'running') {
       this.options.resources?.running(recovered);
       this.options.resources?.tick();

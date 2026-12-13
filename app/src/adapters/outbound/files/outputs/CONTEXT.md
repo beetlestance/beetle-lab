@@ -1,6 +1,8 @@
 # Native output bytes
 
 Public entrypoint: `openLocalOutputBytes` in `index.ts`; implements `OutputByteStore` and separate `OutputDeletionStore` capabilities.
+`staging.ts` is the shared local half (lease, roots, credits, staging `prepare`/`append`); `store.ts`
+adds local publication. `remote.ts` lends the half to `object-store/` as `RemoteStaging`.
 Existing private sibling roots share the permanent namespace lease's parent.
 The factory reserves process ownership before capture and acquires the lease first.
 Jobs reserve global 2/token1 credits synchronously; no callback queue exists.
@@ -24,7 +26,7 @@ Receipts wait for original closes and post-close named/ancestor checks.
 Close cancels intake, drains jobs, then closes the private namespace lease last.
 Failed original close keeps job settlement pending and retains job/token/lease fences.
 No SQL lifecycle, dispatch, intent creation, finalization or quota refund lives here.
-Private fault seam: `store.ts` accepts native operations and a monotonic clock.
+Private fault seam: `openStore` (`store.ts`) accepts native operations and a monotonic clock.
 Contract: `app/src/ports/output-bytes.ts`, `docs/system/contracts/outputs-collection.md`.
 Focused native tests: `app/test/files/output-bytes/*.test.ts`.
 

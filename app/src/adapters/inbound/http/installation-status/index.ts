@@ -4,10 +4,13 @@ import {
   getInstallationStatus,
   getRunQueue,
   getUpgradeStatus,
+  installationCapacity,
 } from '../../../../application/installation-status/index.js';
 import type { UpgradeControls, UpgradeFacts } from '../../../../application/installation-status/index.js';
 import type { AgentStatusView, InstallationStatusReader } from '../../../../ports/installation-status.js';
 import { registerApiOperation } from '../api-route.js';
+import { registerCapacityRoute } from './capacity.js';
+import type { FixedWindow } from './capacity.js';
 
 export interface InstallationStatusRouteOptions {
   readonly reader: InstallationStatusReader;
@@ -17,11 +20,14 @@ export interface InstallationStatusRouteOptions {
   readonly nowMs: () => number;
   readonly upgrade: UpgradeFacts;
   readonly gate: UpgradeControls;
+  /** Tests may supply a window; production uses the decision 047 default. */
+  readonly capacityWindow?: FixedWindow;
 }
 
 /**
  * Installation status, run queue reads and the upgrade controls behind the composition-owned
- * session guard. Each upgrade control replies with the status it leaves behind.
+ * session guard. Each upgrade control replies with the status it leaves behind. The capacity
+ * projection of the same status read is the one route here without the guard.
  */
 export function registerInstallationStatusRoutes(
   server: FastifyInstance,
@@ -29,20 +35,20 @@ export function registerInstallationStatusRoutes(
 ): void {
   if (typeof options.authorize !== 'function') throw Error('Installation status authorization required');
   const dependencies = Object.freeze({ ...options });
+  const status = () =>
+    getInstallationStatus({ reader: dependencies.reader, agent: dependencies.agent(), nowMs: dependencies.nowMs() });
+  registerCapacityRoute(
+    server,
+    async () => {
+      const phase = dependencies.gate.phase();
+      return installationCapacity(await status(), phase === 'fenced' || phase === 'draining');
+    },
+    dependencies.capacityWindow,
+  );
   server.register(async (scoped) => {
     scoped.addHook('onRequest', dependencies.authorize);
-    registerApiOperation(scoped, 'getInstallationStatus', () =>
-      getInstallationStatus({ reader: dependencies.reader, agent: dependencies.agent(), nowMs: dependencies.nowMs() }),
-    );
-    registerApiOperation(scoped, 'listEngines', async () =>
-      engineCatalogue(
-        await getInstallationStatus({
-          reader: dependencies.reader,
-          agent: dependencies.agent(),
-          nowMs: dependencies.nowMs(),
-        }),
-      ),
-    );
+    registerApiOperation(scoped, 'getInstallationStatus', status);
+    registerApiOperation(scoped, 'listEngines', async () => engineCatalogue(await status()));
     const upgradeStatus = () =>
       getUpgradeStatus({
         reader: dependencies.reader,

@@ -72,8 +72,9 @@ work must not block the HTTP event loop. Large artifacts stay on installation vo
 Optional PostgreSQL/S3 adapters belong to a later distributed profile.
 
 No Redis, broker, time-series server, Kubernetes, object-store service or external
-observability server is required for an installation. A database outbox plus a
-reconciling dispatcher is sufficient for the single application/agent profile.
+observability server is required for an installation; an operator may add their own
+OpenTelemetry collector ([telemetry export](contracts/telemetry-export.md)). A database
+outbox plus a reconciling dispatcher is sufficient for the single application/agent profile.
 
 ## Dependency boundaries
 
@@ -175,5 +176,5 @@ its execution and result contract is clear.
 
 | Code                  | Reviewed       |
 | --------------------- | -------------- |
-| `compose.rewrite.yml` | `2485661d902a` |
+| `compose.rewrite.yml` | `c6e37c492d00` |
 | `package.json`        | `79516415c117` |

@@ -18,6 +18,7 @@ const entrypoints = new Set([
   'app/src/bootstrap/recovery-control/index.js',
   'app/src/bootstrap/upgrade-control.js', // Cold read of the app activation record.
   'app/src/bootstrap/upgrade-host-record.js', // The host's record the backend reports.
+  'app/src/bootstrap/store-binding.js', // Decision 044: setup checks its environment against the store binding.
 ]);
 /** Privileged offline composition only; runtime services cannot import installers. */
 export function installationBoundary(file: string, resolved: string): boolean | undefined {

@@ -33,6 +33,25 @@ x-config: &config
   read_only: true
   volume: {nocopy: true, subpath: data/config}
 
+# Decision 045: opt-in OTLP metrics export from the backend and agent. Each variable is
+# passed through from your shell only when it is set; nothing is exported by default. The
+# control network is internal, so the endpoint must be a collector attached to it.
+x-otel: &otel
+  OTEL_EXPORTER_OTLP_ENDPOINT:
+  OTEL_EXPORTER_OTLP_METRICS_ENDPOINT:
+  OTEL_EXPORTER_OTLP_HEADERS:
+  OTEL_EXPORTER_OTLP_METRICS_HEADERS:
+  OTEL_EXPORTER_OTLP_PROTOCOL:
+  OTEL_EXPORTER_OTLP_METRICS_PROTOCOL:
+  OTEL_EXPORTER_OTLP_COMPRESSION:
+  OTEL_EXPORTER_OTLP_TIMEOUT:
+  OTEL_METRIC_EXPORT_INTERVAL:
+  OTEL_METRIC_EXPORT_TIMEOUT:
+  OTEL_METRICS_EXPORTER:
+  OTEL_SDK_DISABLED:
+  OTEL_SERVICE_NAME:
+  OTEL_RESOURCE_ATTRIBUTES:
+
 services:
   engine-image:
     <<: *runtime
@@ -121,6 +140,7 @@ services:
     depends_on: {setup: {condition: service_completed_successfully}}
     environment:
       BEETLE_AGENT_CONFIG_FILE: ${BEETLE_HOME:-${PWD}/.beetle}/data/config/agent.json
+      <<: *otel
     volumes:
       - *config
       - *socket
@@ -164,6 +184,7 @@ services:
       BEETLE_ACCESS: ${BEETLE_ACCESS:-local}
       BEETLE_K6_RAW_LOG_DAYS: ${BEETLE_K6_RAW_LOG_DAYS:-90}
       BEETLE_LISTEN_HOST: 0.0.0.0
+      <<: *otel
     volumes:
       - *config
       - type: volume

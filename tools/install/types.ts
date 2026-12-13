@@ -2,6 +2,7 @@ import type { EngineManifest } from '@beetle/contracts';
 import type { InstallationValues } from '@beetle/contracts/api';
 import type { PoolConfiguration } from '../../agent/src/admission/index.js';
 import type { DockerTransport } from '../../agent/src/backends/docker/index.js';
+import type { ArtefactStoreSettings } from '../../app/src/bootstrap/store-binding.js';
 
 export interface ProvisionEngine {
   readonly manifest: EngineManifest;
@@ -41,6 +42,11 @@ export interface ProvisionContext {
    * request (and so the request digest) was recorded with. Never part of the digest.
    */
   readonly images?: ImageNames;
+  /**
+   * Decision 044: the artefact store this run's environment names (BEETLE_S3_*), redacted;
+   * absent or null for none. Compared with the selector's binding, never part of the digest.
+   */
+  readonly stores?: ArtefactStoreSettings | null;
   readonly agentWorkerUrl: URL;
   readonly backendWorkerUrl: URL;
   readonly signal: AbortSignal;
@@ -98,8 +104,11 @@ export class UpgradeBlockedError extends ProvisionError {
 }
 /** Setup whose deployment bindings differ from those the installation recorded; fixed names only. */
 export class BindingChangedError extends ProvisionError {
-  constructor(readonly items: readonly string[]) {
-    super('binding_changed');
+  constructor(
+    readonly items: readonly string[],
+    options?: ErrorOptions,
+  ) {
+    super('binding_changed', options);
     this.name = 'BindingChangedError';
   }
 }

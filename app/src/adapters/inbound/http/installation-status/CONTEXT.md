@@ -5,4 +5,7 @@ the upgrade controls (startUpgradeDrain, cancelUpgradeDrain, activateUpgrade, ea
 with the resulting status; the gate is `bootstrap/upgrade-gate.ts`) and getRunQueue behind the
 composition-owned workspace visibility guard. The agent view is a synchronous in-memory
 snapshot (null without an agent runtime); routes never issue agent I/O.
+getInstallationCapacity (capacity.ts) is the one route here without the guard (decision 047):
+its own scope sets no-store and admits 60 reads a minute backend-wide (FixedWindow, monotonic)
+before projecting the same status read with the gate's phase; the rest get 429 rate_limited.
 Focused checks: npx vitest run app/test/bootstrap/installation-status.test.ts

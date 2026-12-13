@@ -40,6 +40,7 @@ export async function readState(c: Captured, files: PrivateFiles): Promise<State
   const baseline = captureReceipt(
     parse(await files.read(join(c.request.root, 'installation.json'), INSTALLATION_RECEIPT_BYTES)),
     c,
+    'baseline',
   );
   requireInput(baseline.origin === undefined);
   let input: unknown;
@@ -53,7 +54,7 @@ export async function readState(c: Captured, files: PrivateFiles): Promise<State
   requireInput(input !== null && typeof input === 'object' && !Array.isArray(input));
   const raw = input as Record<string, unknown>;
   const { pending, ...envelope } = raw;
-  const receipt = captureReceipt(pending === undefined ? envelope : { ...envelope, phase: 'ready' }, c);
+  const receipt = captureReceipt(pending === undefined ? envelope : { ...envelope, phase: 'ready' }, c, 'selector');
   for (const key of ['installationId', 'operationId', 'requestDigest', 'authority', 'configDigests'] as const) {
     requireInput(canonical(receipt[key]) === canonical(baseline[key]));
   }

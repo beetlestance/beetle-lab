@@ -4,16 +4,21 @@ import { reportFailure, startupFailureMessage } from './failure.js';
 import { openAgentRuntime } from './index.js';
 import type { AgentRuntime } from './index.js';
 import { loadAgentConfiguration } from './configuration.js';
+import { startOtelExport } from '@beetle/contracts/otel-export';
+import type { OtelExportHandle } from '@beetle/contracts/otel-export';
 
 process.umask(0o077);
 const abort = new AbortController();
 let providerClose: (() => Promise<void>) | undefined;
 let runtime: AgentRuntime | undefined;
 let closing: Promise<void> | undefined;
+let telemetry: OtelExportHandle | undefined;
 function stop(): Promise<void> {
   if (closing) return closing;
   closing = Promise.resolve().then(async () => {
     await loading.catch(() => undefined);
+    // Bounded and never rejects, so export cannot hold or fail cleanup.
+    await telemetry?.close();
     const outcomes = await Promise.allSettled([runtime?.close(), providerClose?.()]);
     if (outcomes.some((value) => value.status === 'rejected')) throw new Error('Agent cleanup incomplete');
   });
@@ -41,6 +46,11 @@ const loading = Promise.resolve().then(async () => {
   runtime = await openAgentRuntime({ ...loaded.runtime, onStorageFailure: storageFailure });
   if (abort.signal.aborted) return;
   await runtime.server.listen({ ...loaded.listen });
+  const opened = runtime;
+  // Decision 045: with no OTLP endpoint set, the export bundle is never loaded.
+  telemetry = await startOtelExport(process.env, async (config) =>
+    (await import('./otel-export.js')).startAgentExport(config, opened),
+  );
 });
 try {
   await loading;

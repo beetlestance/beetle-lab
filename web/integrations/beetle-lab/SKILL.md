@@ -109,7 +109,7 @@ What to change, and the rules the schema and compiler enforce:
    `isolated` takes the whole organisation capacity).
 4. Poll `getRun` at least 250 ms apart, up to the user's deadline or 100 reads.
    While `state` is `queued`, read `getRunQueue` and report its `waiting` and
-   `capacityBlockReason` rather than just "queued".
+   `capacityBlockReason` rather than just "queued". Live events: `GET …/runs/{runId}/events/stream` (SSE; resume with `Last-Event-ID`, close on `end`).
 5. At `finished`, `cancelled` or `errored`, report `outcome` and `reason`, read `getRunResult`
    for SLOs and checks, and link `/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}`.
 
@@ -143,7 +143,7 @@ organisation capacity) and never runs two runs against one target at once. Set
 costs memory, and spare VUs on a slow run end in `memory_limit`. If k6 needs more CPU
 or memory than the organisation capacity, ask the user to raise it in Settings rather
 than run a starved test. Before `createRun`, read `getInstallationStatus` (pool limits
-and use) and `getWorkspaceRetentionStatus`. Kept results stay charged to the output
+and use; `getInstallationCapacity` alone says whether new work is accepted now) and `getWorkspaceRetentionStatus`. Kept results stay charged to the output
 pool, so it can be full with nothing running. Never shrink `outputBytes` to fit: the
 run then stops at `output_limit`, incomplete. Report the shortfall; ask the user to
 delete runs or raise the pool. Never delete results unless asked. Run `isolated` or

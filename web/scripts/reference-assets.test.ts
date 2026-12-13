@@ -20,10 +20,13 @@ it('serves exact public contracts/skill over HTTP with no runtime environment le
    const head=await fetch(origin+path,{method:'HEAD',signal:AbortSignal.timeout(3000)});expect(head.status).toBe(200);expect(await head.text()).toBe('');
    expect(Number(head.headers.get('content-length'))).toBe(Buffer.byteLength(text));
   }
-  const document=JSON.parse(received.get(referenceDownloads.catalogue)!) as {operations:unknown[];binaryOperations:{params:string;response:string}[];schemas:{$id:string}[];messages:Record<string,{$ref:string}>};
+  const document=JSON.parse(received.get(referenceDownloads.catalogue)!) as {operations:unknown[];binaryOperations:{params:string;response:string}[];streamOperations:{params:string;query:string;mediaType:string}[];schemas:{$id:string}[];messages:Record<string,{$ref:string}>};
   const ids=new Set(document.schemas.map(row=>row.$id));expect(ids.size).toBe(document.schemas.length);
   for(const value of Object.values(document.messages))expect(ids.has(value.$ref.split('#',1)[0]!)).toBe(true);
   for(const operation of document.binaryOperations){expect(Object.hasOwn(document.messages,operation.params)).toBe(true);if(operation.response!=='binary')expect(Object.hasOwn(document.messages,operation.response)).toBe(true);}
+  expect(document.streamOperations.map(operation=>operation.mediaType)).toEqual(['text/event-stream']);
+  for(const operation of document.streamOperations){expect(Object.hasOwn(document.messages,operation.params)).toBe(true);expect(Object.hasOwn(document.messages,operation.query)).toBe(true);}
+  expect(received.get(referenceDownloads.markdown)).toContain('### streamRunEvents');
   const engine=JSON.parse(received.get(referenceDownloads.k6)!) as {schemaId:string;schemas:unknown[]};
   const compiled=createConfigSchema({...engine,digest:value=>createHash('sha256').update(value).digest('hex')});
   const valid=JSON.parse(await readFile(new URL('../../contracts/fixtures/api/valid/suite-revision.json',import.meta.url),'utf8')) as {config:unknown};

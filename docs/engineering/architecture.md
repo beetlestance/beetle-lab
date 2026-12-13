@@ -17,6 +17,7 @@ app/src/
   client/cli/                # Optional HTTP automation client; no DB access
   adapters/outbound/sqlite/  # Storage worker, transactions and query owners
   adapters/outbound/files/   # Artifact staging/publication/reads
+  adapters/outbound/object-store/ # S3 publication over local staging (not wired)
   adapters/outbound/runner/  # Private agent client and replay ingestion
   bootstrap/                 # API/client entrypoints and dependency wiring
 agent/src/
@@ -64,6 +65,7 @@ The frontend contains static files and reverse-proxy configuration, no Node serv
 | Validate outcome eligibility/close run | app/src/domain/runs                      | Engine result plus exit/seal evidence; no metric reinterpretation |
 | Metadata transactions and pagination   | app/src/adapters/outbound/sqlite         | One worker connection owner; no engine launch                     |
 | Artifact publication and retention     | app/src/adapters/outbound/files          | Bounded file I/O; no assertion interpretation                     |
+| S3 artifact publication (not wired)    | app/src/adapters/outbound/object-store   | Local staging half; bounded signed HTTP; no SDK                   |
 | Offer reconciliation and event ingest  | app/src/adapters/outbound/runner         | Agent API, cursor and generation validation                       |
 | Reserve/release capacity               | agent/src/admission                      | Journal transaction, capability snapshot                          |
 | Start/stop/recover attempt             | agent/src/supervisor                     | Backend, journal, protocol and resource collector                 |

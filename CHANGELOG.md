@@ -52,8 +52,51 @@ earlier releases have no raw log. No migration; [decision 046](docs/decisions/04
 - Collecting a finished run's output and events no longer refuses result and event
   reads on its own: that work now takes at most one of the backend's two slots for
   large reads.
-- Unchanged: live numbers still stop when the engine exits, for the few seconds until
-  the run's output is collected.
+
+### Send Beetle Lab's own metrics to your OpenTelemetry collector
+
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` and the backend and agent export their own metrics
+over OTLP: slots in use, queued runs and exports, reserved CPU and memory, Docker host
+capacity, free disk, storage latency and stalls, and agent readiness. The other standard
+`OTEL_*` variables set headers, protocol (`http/protobuf` or `http/json`), interval and
+service name, and Compose passes them through only when set. With no endpoint nothing
+is loaded or sent. A collector that is down never affects runs: the data is dropped and
+logged at most once a minute. The backend and agent are on an internal network, so the
+collector joins it; [Send metrics to OpenTelemetry](https://www.beetlestance.com/lab/docs/guides/opentelemetry/)
+shows a Compose file for one. Traces and logs are not exported yet.
+
+### Check capacity without signing in
+
+`GET /api/v2/capacity` answers whether the installation accepts new work right now,
+without a session: `accepting`, the reason when it does not (`upgrade_pending`,
+`storage_stalled` or `agent_unavailable`) and whether a new run would start at once or
+queue (`slots`: `free`, `full` or `unknown`). It carries no IDs, counts or measurements,
+is never cached and allows 60 reads a minute for the whole installation (decision 047).
+
+### Follow a run's events as a stream
+
+`GET …/runs/{runId}/events/stream` sends a run's events as server-sent events, so an
+`EventSource` or any SSE client can follow a run live instead of paging
+`listRunEvents`. Each event's id is a position: reconnecting with `Last-Event-ID`
+carries on from the next event, without gaps or repeats. A comment every 15 seconds
+keeps the connection open through the bundled proxy, an `end` event closes the stream
+once the run has ended, and a reconnect after that answers 204. At most 8 streams are
+open at once, they share one storage read at a time so they never crowd out event
+collection, and a stream rides out busy storage for about 20 seconds before it asks the
+client to reconnect. The web app still polls; moving it to the stream is follow-up work.
+
+### Live numbers stay on screen while a run collects its results
+
+When k6 finished, the live screen lost its numbers for the 6–8 s it took to collect the
+run's output: live reads failed with 503 `storage_unavailable`. The agent now keeps the
+last live window it checked and returns it, marked `final: true`, until the results
+arrive. The live screen, the run's live metrics section and the overview card show those
+figures under **Run finished: collecting results** and stop polling. A cancelled run, or
+an agent restarted after k6 exited, still reports live metrics as unavailable
+([decision 048](docs/decisions/048-final-live-frame.md)).
+
+API: `LiveMetricSnapshot` has a new optional field, `final` (always `true` when present).
+A client that rejects unknown fields must accept it.
 
 ## 2.2.1 — 2026-12-13
 

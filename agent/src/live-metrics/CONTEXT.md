@@ -9,7 +9,8 @@ codecs enforce extent/hash/shape/size/identity; revision equals publishedSequenc
 Expected scope/epoch/subset are mandatory. Capture/source/published age<=LIVE_METRIC_FRESH_MS (10 s); no future timestamp.
 Scalar revision/source/end/time/coalescing/digest state fences regressions and
 altered repeats/overlapping windows. Unchanged polling keeps the original producer timestamp; no age
-refresh; a monotonic expiry also protects against a frozen wall clock. No metric corpus or subscriber registry. One reader per retained owner.
+refresh; a monotonic expiry also protects against a frozen wall clock. No metric corpus or subscriber registry. A mailbox frame carrying `final` is refused:
+only the supervisor marks the end (decision 048). One reader per retained owner.
 Supervisor derives approval once from the validated immutable Offer via trusted
 installed policy; transport/live-metrics.ts exposes authenticated reads. An approved
 image/digest alone does not authorize a self-declared subset or epoch.

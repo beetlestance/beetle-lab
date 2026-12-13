@@ -1,7 +1,7 @@
 # Bring your own Postgres and S3
 
 Status: proposed on 13 December 2026, awaiting approval of [decision 044](../decisions/044-bring-your-own-store.md)
-and the [open questions](#open-questions). Nothing here is built. Paths come from reading `08db4a5f`.
+and the [open questions](#open-questions). Only S2's adapter is built, and nothing selects it. Paths come from reading `08db4a5f`.
 
 ## What the code imposes
 
@@ -56,9 +56,10 @@ numbers and root `package.json` dependencies are reserved through the coordinato
   `OutputDeletionStore` does a DELETE, then requires HEAD 404 as proof of absence. It also covers the
   identity domain `beetle.output.published.s3.v1` and the installation marker object.
 - Tests: an in-process fake S3 for faults (5xx, timeouts, a short body, a checksum mismatch, a
-  missing object) in `app/test/object-store/`, and `minio.integration.test.ts`. The integration test
+  missing object) in `app/test/object-store/`, and `s3-server.integration.test.ts`. The integration test
   must fail, not skip, when `CI_STORES=1` is set and `BEETLE_TEST_S3_ENDPOINT` is not. The unit lane
-  needs a MinIO service container in `ci.yml` (coordinator).
+  needs an S3 test server in `ci.yml` (coordinator): a pinned versitygw binary, no container.
+- Built, with its own [contract page](../system/contracts/object-store.md) (S1 owns `external-stores.md`).
 
 ### S3. Wire S3 and its failure modes (L, about 1,500 lines)
 
@@ -86,8 +87,8 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 - `tools/recovery/src/{backup,types}.ts`: add the refusal `external_store`. `tools/install/upgrade/{apply,candidate,check}.ts`:
   a reachability and marker preflight, and the candidate on the stores network with the environment.
 - New release profile `external-s3` (`tools/qualification/native-application/external-stores/s3.ts`,
-  a MinIO container). It covers a fresh install, runs, downloads and a retention delete; MinIO killed
-  during publication, then recovery; a start with MinIO down (`storage_unavailable`); an upgrade from
+  a pinned versitygw server). It covers a fresh install, runs, downloads and a retention delete; the server killed
+  during publication, then recovery; a start with the server down (`storage_unavailable`); an upgrade from
   the floor's Compose file; and a move local → S3 → local.
 - Docs: recovery, upgrade, a new site guide `guides/bring-your-own-stores.md`, and `backup-and-restore.md`.
 
@@ -166,7 +167,7 @@ that, every future metadata migration has to be written and tested twice, perman
 2. **Postgres at all:** go or no-go after P1, or ship S3 only.
 3. **Dependencies:** for S3, AWS SDK v3 (the real credential chain, but large inside a 256 MiB
    backend) or a hand-written SigV4 client with a small chain. For Postgres, `pg`, `postgres` or `pg-native`.
-4. **Support matrix:** PostgreSQL 15 or later; MinIO is the only store CI qualifies. AWS S3 would be
+4. **Support matrix:** PostgreSQL 15 or later; versitygw is the only store CI qualifies (MinIO no longer publishes images or binaries; moto lacks checksums). AWS S3 would be
    "compatible, not qualified", since the release pipeline makes no paid calls.
 5. **Inputs:** keep them local for good, or plan a transfer path to the agent later.
 6. **Upgrade:** is the schema copy, which needs `CREATE` and double the space for a while, acceptable?

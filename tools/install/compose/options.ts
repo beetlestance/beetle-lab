@@ -4,6 +4,8 @@ import { loopbackOrigin, originAccess } from '../../../app/src/bootstrap/configu
 import type { StarterOptions } from '../starter.js';
 import { ProvisionError } from '../types.js';
 import type { ImageNames } from '../types.js';
+import { artefactStoreSettings } from '../../../app/src/bootstrap/store-binding.js';
+import type { ArtefactStoreSettings } from '../../../app/src/bootstrap/store-binding.js';
 const names = [
   'BEETLE_COMPOSE_HOME',
   'BEETLE_COMPOSE_INSTANCE',
@@ -100,4 +102,15 @@ export function composeImages(options: StarterOptions): ImageNames {
     engine: options.engineImage,
     ...(options.exportEngineImage !== undefined ? { export: options.exportEngineImage } : {}),
   };
+}
+/**
+ * Decision 044: the artefact store that `compose.stores.yml` passes to setup (BEETLE_S3_*),
+ * redacted, or null. Malformed settings are `invalid_input` with a fixed hint.
+ */
+export function composeStores(environment: object): ArtefactStoreSettings | null {
+  try {
+    return artefactStoreSettings(environment);
+  } catch (cause) {
+    throw new ProvisionError('invalid_input', { cause });
+  }
 }

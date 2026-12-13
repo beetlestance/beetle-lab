@@ -87,6 +87,14 @@ test('live-run-cancelling', async ({ page, api }) => {
   await capture(page, 'live-run-cancelling-desktop');
 });
 
+test('live-run-final-frame', async ({ page, api }) => {
+  installLive(api, { metrics: 'final' });
+  await open(page, figuresReady);
+  await expect(page.getByRole('heading', { name: 'Run finished: collecting results' })).toBeVisible();
+  await freeze(page);
+  await capture(page, 'live-run-final-frame-desktop');
+});
+
 test('live-run-finalizing', async ({ page, api }) => {
   let finalizing = false;
   installLive(api, { run: () => liveRun(finalizing ? { state: 'finalizing', version: 2 } : {}) });

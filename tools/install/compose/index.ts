@@ -18,7 +18,8 @@ import { originAccessFor } from '../../../app/src/bootstrap/configuration.js';
 import { canonical, digest, check } from '../src/capture.js';
 import { ComposeHome } from './home.js';
 import { ComposeGate } from './gate.js';
-import { composeImages, composeOptions } from './options.js';
+import { composeImages, composeOptions, composeStores } from './options.js';
+import { StoreBindingError, storeBindingHints } from '../../../app/src/bootstrap/store-binding.js';
 import { createStarterRequest } from '../starter.js';
 import { measureDaemon } from '../capacity/share.js';
 import { installedRequest } from '../src/installed-request.js';
@@ -70,16 +71,27 @@ function reportUpgradeBlocked(error: UpgradeBlockedError): void {
       `Installed ${error.installed ?? 'an unrecorded release'}; this release (${releaseIdentity.release}) upgrades from ${releaseIdentity.floor} or later. Upgrade to ${releaseIdentity.floor} or later first.\n`,
     );
 }
+/** Decision 044: the fixed hint of a store-binding refusal, which never repeats a setting. */
+function storeHint(error: ProvisionError): string | undefined {
+  return error.cause instanceof StoreBindingError ? storeBindingHints[error.cause.reason] : undefined;
+}
+function reportBindingChanged(error: BindingChangedError): void {
+  process.stderr.write(`binding_changed ${error.items.join(',')}\n`);
+  process.stderr.write(storeHint(error) ?? (error.items.includes('external_origin') ? originHint : bindingHint));
+}
+/** The hint after the code line; a `binding_changed` refusal has already printed its own. */
+function trailingHint(error: unknown): string | undefined {
+  if (error instanceof RolledBackError) return rolledBackHint;
+  if (!(error instanceof ProvisionError) || error instanceof BindingChangedError) return undefined;
+  return storeHint(error) ?? hints[error.code];
+}
 function report(error: unknown): void {
   if (error instanceof UpgradeBlockedError) reportUpgradeBlocked(error);
   else if (error instanceof OriginBlockedError) process.stderr.write(`origin_blocked ${error.items.join(',')}\n`);
   else if (error instanceof MoveBlockedError) process.stderr.write(`move_blocked ${error.items.join(',')}\n`);
-  else if (error instanceof BindingChangedError) {
-    process.stderr.write(`binding_changed ${error.items.join(',')}\n`);
-    process.stderr.write(error.items.includes('external_origin') ? originHint : bindingHint);
-  } else process.stderr.write((error instanceof ProvisionError ? error.code : 'invalid_input') + '\n');
-  const hint =
-    error instanceof RolledBackError ? rolledBackHint : error instanceof ProvisionError ? hints[error.code] : undefined;
+  else if (error instanceof BindingChangedError) reportBindingChanged(error);
+  else process.stderr.write((error instanceof ProvisionError ? error.code : 'invalid_input') + '\n');
+  const hint = trailingHint(error);
   if (hint) process.stderr.write(hint);
 }
 /** Default Compose packaging only; advanced provisioner and serving startup stay separate. */
@@ -115,6 +127,7 @@ export async function runComposeSetup(
         backendWorkerUrl: new URL('./backend-worker.js', import.meta.url),
         // Decision 040: inspect the references in .env; the request keeps the recorded ones.
         images: composeImages(captured.options),
+        stores: composeStores(environment),
       };
       result = move
         ? await moveData(captured, context, move)
@@ -213,6 +226,10 @@ async function composeRequest(
   origin: OriginArguments | undefined,
 ): Promise<ProvisionRequest> {
   if (origin && fresh) throw new ProvisionError('invalid_input');
+  // Decision 044: a fresh install records a binding only together with the store's marker,
+  // which needs the S3 client; until then it refuses rather than serve artefacts locally.
+  if (fresh && context.stores)
+    throw new ProvisionError('invalid_input', { cause: new StoreBindingError('unsupported') });
   if (fresh) return createStarterRequest(captured.options, await measureDaemon(context));
   const starter = createStarterRequest(captured.options);
   const candidates = origin ? [origin.from, captured.options.externalOrigin] : undefined;

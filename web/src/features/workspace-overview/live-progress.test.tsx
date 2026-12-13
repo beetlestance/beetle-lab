@@ -56,3 +56,14 @@ it('names the engine stop instead of an expired window when the run events show 
   expect(screen.queryByText(/Live metrics unavailable/)).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Retry live metrics' })).not.toBeInTheDocument();
 });
+it('keeps the final frame figures with a collecting note instead of an unavailable error', async () => {
+  const run = liveRun();
+  vi.spyOn(LiveMetricReads.prototype, 'read').mockImplementation(async () => {
+    const last = liveFrame(run);
+    return { ...last, frame: { ...last.frame, final: true as const } };
+  });
+  mount();
+  expect(await screen.findByText('Run finished: collecting results. Figures are from the last live window.')).toBeVisible();
+  expect(screen.getByText('1,200')).toBeVisible();
+  expect(screen.queryByText(/Live metrics unavailable/)).not.toBeInTheDocument();
+});

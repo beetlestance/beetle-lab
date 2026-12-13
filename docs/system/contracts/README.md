@@ -23,10 +23,13 @@ rereads the contract, corrects it and runs `npm run docs:stamp -- <file>`.
 | Deleting organisations and folders, retiring workspaces              | [Namespaces](namespaces.md)                             |
 | Cold backup, historical restore and recovery control                 | [Recovery](recovery.md)                                 |
 | Capacity, reservations, resource observations, timeouts              | [Resources](resources.md)                               |
+| Opt-in OpenTelemetry export of the services' own metrics             | [Telemetry export](telemetry-export.md)                 |
 | Installing, packaging, starting and identity binding                 | [Installation](installation.md)                         |
 | Offline image upgrade, upgrade fence, pre-activation rollback        | [Upgrade](upgrade.md)                                   |
 | Changing an installation's browser origin offline                    | [Origin change](origin-change.md)                       |
 | Metadata, journal and file stores; administrator session             | [Storage](storage.md)                                   |
+| Binding an operator's own S3 or PostgreSQL store; its start check    | [External stores](external-stores.md)                   |
+| S3 artefact publication, marker object and credentials               | [S3 object store](object-store.md)                      |
 | Results, metrics, reports, comparison and live snapshots             | [Results](results.md)                                   |
 | Result summary, endpoint projection and metric tiles                 | [Result presentation](result-presentation.md)           |
 | Result title, status wording and traffic headline                    | [Result frame](result-frame.md)                         |
@@ -43,6 +46,7 @@ rereads the contract, corrects it and runs `npm run docs:stamp -- <file>`.
 | Uploaded inputs and request bodies                                   | [Inputs](inputs.md)                                     |
 | Input times, row/column counts, usage and delete blockers            | [Input metadata](input-metadata.md)                     |
 | Public `/api/v2` rules, authorisation, history and suites            | [Public API](public-api.md)                             |
+| Server-sent run events, resume, heartbeats and stream bounds         | [Run event stream](run-event-stream.md)                 |
 | Suite descriptions, revision stamps, run notes and run times         | [Authoring metadata](authoring.md)                      |
 | Folder summaries, suite filters, latest runs and revision run counts | [Suite listing](suite-listing.md)                       |
 | Immutable revision order, predecessor links and cursor bounds        | [Revision history](revision-listing.md)                 |
