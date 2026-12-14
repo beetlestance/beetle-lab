@@ -2,6 +2,7 @@ import { checkedOrganizationOverviewQuery } from '../../../application/organizat
 import { checkedOverviewQuery } from '../../../application/overview/index.js';
 import { runListPosition, validateApi } from '@beetle/contracts/api';
 import {
+  prepareRetryRunCommand,
   prepareRunCommand,
   prepareCancelRunCommand,
   prepareRunNoteCommand,
@@ -19,7 +20,10 @@ function runCommandOperation(operation: Operation): operation is RunCommandOpera
   return RUN_COMMAND_KINDS.includes(operation.kind);
 }
 function commandDigest(operation: RunCommandOperation): string {
-  if (operation.kind === 'run') return prepareRunCommand(operation.command, sha256).intentDigest;
+  if (operation.kind === 'run')
+    return operation.command.kind === 'retryRun'
+      ? prepareRetryRunCommand(operation.command, sha256).intentDigest
+      : prepareRunCommand(operation.command, sha256).intentDigest;
   if (operation.kind === 'cancelRun') return prepareCancelRunCommand(operation.command, sha256).intentDigest;
   if (operation.kind === 'runNote') return prepareRunNoteCommand(operation.command, sha256).intentDigest;
   return prepareRunPinCommand(operation.command, sha256).intentDigest;

@@ -27,7 +27,8 @@ function initialRun(input: unknown): Run {
   }
   const parsed = validateApi('Run', value);
   if (!parsed.ok) throw new StorageError('unavailable');
-  return parsed.value;
+  // Decision 050: a Run created by createRun has no source; reads state it as null.
+  return { ...parsed.value, retryOf: parsed.value.retryOf ?? null };
 }
 /** Annotations (note, runtime times) come from separate durable rows, never the snapshot. */
 export function captureRunRow(input: unknown, key: RunKey, annotations?: RunAnnotations): Run {

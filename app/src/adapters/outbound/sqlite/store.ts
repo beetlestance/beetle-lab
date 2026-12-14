@@ -29,7 +29,7 @@ import { RunEvents } from './run-events/index.js';
 import { RunResults } from './run-results/index.js';
 import { OutputCustody, outputOperation } from './output-custody/index.js';
 import { EventCustody, eventOperation } from './event-custody/index.js';
-import { Runs } from './runs.js';
+import { Runs, admitRun } from './runs.js';
 import { RunPins, runPinOperation } from './run-pins/index.js';
 import { RunCancellations } from './run-cancellations.js';
 import { RunNotes } from './run-notes.js';
@@ -162,7 +162,7 @@ export class Store {
           ? this.exports.create(operation.command)
           : this.exports.cancel(operation.command);
       case 'run':
-        return this.runs.create(operation.command);
+        return admitRun(this.runs, operation.command);
       case 'cancelRun':
         return this.runCancellations.cancel(operation.command);
       case 'runNote':
