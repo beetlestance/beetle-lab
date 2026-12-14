@@ -15,6 +15,13 @@ it('preserves an already-private home without changing ownership, mode or data',
  try{await e.home.prepare();expect(await e.home.adopt()).toBe(false);const after=await stat(e.path);expect([after.uid,after.gid,after.mode]).toEqual([before.uid,before.gid,before.mode]);}
  finally{await e.home.close();}
 });
+it('adopts a home holding every installation entry, including the store move record, and refuses an unknown one',async()=>{
+ const e=await fixture();await mkdir(join(e.path,'data'));await writeFile(join(e.path,'bootstrap.sqlite'),'synthetic');
+ for(const name of ['upgrade','origin','move','maintenance','store-move'])await mkdir(join(e.path,name),{mode:0o700});
+ try{await e.home.prepare();expect(await e.home.adopt()).toBe(false);}finally{await e.home.close();}
+ await mkdir(join(e.path,'unknown'),{mode:0o700});const again=new ComposeHome(e.path,e.identity,e.context);
+ try{await again.prepare();await expect(again.adopt()).rejects.toMatchObject({code:'unsafe_root'});}finally{await again.close();}
+});
 it('refuses an unrelated non-Docker-created empty skeleton without permission repair',async()=>{
  const e=await fixture();await chmod(e.path,0o755);await mkdir(join(e.path,'data'));const before=await stat(e.path);
  // Normal test runners are non-root; actual root-created positive preparation is a native container check.

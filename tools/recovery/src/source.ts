@@ -130,7 +130,7 @@ async function loadColdConfigurations(io: RecoveryIO, p: ReturnType<typeof sourc
         BEETLE_EXTERNAL_ORIGIN: 'http://127.0.0.1:4311',
       },
       context.metadataWorkerUrl,
-      context.baseline ? { baseline: true, receipt: context.receipt } : undefined,
+      context.baseline ? { baseline: true, receipt: context.receipt } : {},
     ),
   );
   const installationId = backend.application.metadata.installation.id;

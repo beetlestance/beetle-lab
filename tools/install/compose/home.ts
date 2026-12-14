@@ -147,12 +147,15 @@ export class ComposeHome {
     await this.assertPins(true);
     if (!this.fresh) {
       // `upgrade` holds offline upgrade receipts and sealed backups beside the installation;
-      // `origin` holds the origin-change records; `move` the data-move record and
-      // `maintenance` backups and restored history (decision 037).
-      const names = await entries(this.path, 6);
+      // `origin` holds the origin-change records; `move` the data-move record;
+      // `maintenance` backups and restored history (decision 037); `store-move` the artefact
+      // store move's record (decision 049).
+      const names = await entries(this.path, 7);
       safe(names.includes('data') && names.includes('bootstrap.sqlite'));
       safe(
-        names.every((name) => ['data', 'bootstrap.sqlite', 'upgrade', 'origin', 'move', 'maintenance'].includes(name)),
+        names.every((name) =>
+          ['data', 'bootstrap.sqlite', 'upgrade', 'origin', 'move', 'maintenance', 'store-move'].includes(name),
+        ),
       );
     }
     return this.fresh;

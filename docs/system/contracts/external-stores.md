@@ -45,8 +45,9 @@ A `metadata` entry is reserved for PostgreSQL and is refused until a later selec
 
 Setup (`installedRequest`, for ordinary setup, upgrade, origin change, data move and capacity
 change; a store move compares itself, [below](#store-move)) and the backend (`loadBackendConfiguration`) compare the parsed environment with
-`stores` on every start. The backend's offline uses by the installer and recovery validate the
-recorded field only, because setup has already compared its own environment.
+`stores` on every start. The backend's offline uses by the installer and recovery (readiness,
+replay, the committed generation, with or without a supplied receipt) validate the recorded
+field only, because setup has already compared its own environment.
 
 | Environment   | `stores` recorded | Result                                                                                  |
 | ------------- | ----------------- | --------------------------------------------------------------------------------------- |

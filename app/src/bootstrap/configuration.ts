@@ -165,7 +165,7 @@ export function rawLogDays(value: string | undefined): number {
 /**
  * Decision 044: the environment must match the selector's store binding; the result names the
  * external artefact store, and is empty while artefacts are local. Offline callers (the
- * installer and recovery, `baseline`) only validate the recorded binding: setup compares its
+ * installer and recovery) only validate the recorded binding: setup compares its
  * own environment (`installedRequest`). The marker object is checked when the store opens.
  */
 function storeSelection(
@@ -208,11 +208,15 @@ function fenceFor(receipt: unknown): string | null {
 }
 /** Installation-owned config and private existing data root only. No guessed
  * machine capacity: actual source observations are published after startup.
+ *
+ * `offline` is given by the installer and recovery, which validate the recorded store binding
+ * instead of comparing it with their own environment (decision 044). `baseline` also supplies
+ * the receipt to validate in place of the current one.
  */
 export async function loadBackendConfiguration(
   environment: BackendEnvironment,
   workerUrl: URL,
-  offline?: { readonly baseline: true; readonly receipt?: unknown },
+  offline?: { readonly baseline?: true; readonly receipt?: unknown },
 ): Promise<BackendConfiguration> {
   const listen = listener(environment);
   const localAccess = environment.BEETLE_LOCAL_ACCESS ?? 'automatic';
@@ -229,7 +233,7 @@ export async function loadBackendConfiguration(
         throw new BootstrapError('configuration', { cause: error });
       });
   const record = await readInstallation(config, receipt.value);
-  const stores = storeSelection(environment, receipt.value, record.id, offline?.baseline === true);
+  const stores = storeSelection(environment, receipt.value, record.id, offline !== undefined);
   const directory = await dataDirectory(root);
   await storeMoveSettled(directory);
   const connection = await agentConnection(agentConfig, record.id, receipt.value);

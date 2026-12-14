@@ -56,7 +56,8 @@ async function validateBackend(c: Captured, installationId: string, baseline: bo
       BEETLE_ACCESS: originAccessFor(c.request.externalOrigin),
     },
     c.context.backendWorkerUrl,
-    baseline ? { baseline: true, receipt } : undefined,
+    // Offline either way: setup compares its own store environment (`installedRequest`).
+    baseline ? { baseline: true, receipt } : {},
   );
   if (backend.application.metadata.installation?.id !== installationId) throw new ProvisionError('recovery_required');
   return backend;

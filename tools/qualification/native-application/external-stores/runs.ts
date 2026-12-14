@@ -116,12 +116,27 @@ const contentPath = (run: Run, item: Artefact) =>
 export async function download(client: Client, run: Run, items: readonly Artefact[]): Promise<number> {
   let total = 0;
   for (const item of items) {
-    const bytes = await readContent(await client.content(contentPath(run, item)), item.bytes, 4096);
+    const bytes = await readContent(await contentWhenFree(client, contentPath(run, item)), item.bytes, 4096);
     assert.equal(bytes.length, item.bytes, `${item.kind} length`);
     assert.equal(hash(bytes), item.sha256, `${item.kind} SHA-256`);
     total += bytes.length;
   }
   return total;
+}
+/**
+ * A content read refused with 503 `capacity_unavailable` (transfer slots busy, for example just
+ * after a run settles) is retryable by contract; retry it for up to 30 s, as a client would.
+ * Any other answer, including `storage_unavailable`, is returned unchanged.
+ */
+async function contentWhenFree(client: Client, path: string): Promise<Response> {
+  const deadline = Date.now() + 30_000;
+  for (;;) {
+    const response = await client.content(path);
+    if (response.status !== 503 || Date.now() > deadline) return response;
+    const text = await smallBody(response);
+    if (!text.includes('"capacity_unavailable"')) return new Response(text, { status: 503 });
+    await delay(500);
+  }
 }
 /** An artefact read while the store does not answer: 503 `storage_unavailable`, never "missing". */
 export async function refusedRead(client: Client, run: Run, item: Artefact): Promise<void> {

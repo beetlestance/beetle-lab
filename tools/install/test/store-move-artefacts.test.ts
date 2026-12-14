@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fixture } from './fixtures.js';
-import { provisionFreshInstallation } from '../index.js';
+import { inspectReadyConfiguration, provisionFreshInstallation } from '../index.js';
 import { BindingChangedError, MoveBlockedError, ProvisionError } from '../types.js';
 import type { ProvisionContext } from '../types.js';
 import { configurationStatePath } from '../src/configuration.js';
@@ -244,6 +244,21 @@ it('moves local → S3 → local, keeps the sources, and lets the binding follow
   // Back again: the bucket still holds the first move's copies, which this move replaces as its own.
   expect(await e.move('external', ops.third)).toMatchObject({ status: 'moved' });
   await expectExternal(e, ops.third);
+});
+// The installer validates the recorded binding offline; its own environment has no BEETLE_S3_*.
+it('reads the ready configuration and replays setup after each switch', async () => {
+  const e = await setup();
+  const ready = (stores: ArtefactStoreSettings | null) =>
+    inspectReadyConfiguration(e.request, { ...e.context(), stores });
+  const replay = (stores: ArtefactStoreSettings | null) =>
+    provisionFreshInstallation(e.request, { ...e.context(), stores });
+  await e.move('external', ops.first);
+  await expect(ready(settings())).resolves.toMatchObject({ readiness: 'configuration_only' });
+  await expect(replay(settings())).resolves.toMatchObject({ status: 'unchanged' });
+  for (const record of e.records) await unlink(e.file(record));
+  await e.move('local', ops.second);
+  await expect(ready(null)).resolves.toMatchObject({ readiness: 'configuration_only' });
+  await expect(replay(null)).resolves.toMatchObject({ status: 'unchanged' });
 });
 const externalSteps = ['recorded', 'fact', 'marker', 'artefact', 'page', 'switching', 'renamed', 'switched_fact'];
 it.each(externalSteps)('local → S3: a crash after %s resumes with the same operation ID', async (name) => {
