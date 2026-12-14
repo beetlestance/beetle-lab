@@ -103,13 +103,24 @@ export function stallEvents(logs: string): { stalled: string[]; cleared: string[
   return { stalled, cleared };
 }
 
-/** Run states during the deferral window: the offered run never starts, the active one never ends. */
+/**
+ * Run states during the deferral window: the offered run never starts and the stall holds. The
+ * active run is still `active` or already `finalizing`: a stale output scan stops it with
+ * `artifact_incomplete` ([outputs collection](../../../../docs/system/contracts/outputs-collection.md)),
+ * and its collection cannot settle on the suspended device, so it never ends while stalled.
+ */
 export function deferralHeld(samples: readonly { active: string; offered: string; health: string }[]): boolean {
   return (
     samples.length >= 10 &&
     samples.every(
       (sample) =>
-        sample.active === 'active' && ['queued', 'dispatching'].includes(sample.offered) && sample.health === 'stalled',
+        ['active', 'finalizing'].includes(sample.active) &&
+        ['queued', 'dispatching'].includes(sample.offered) &&
+        sample.health === 'stalled',
     )
   );
+}
+/** How a run the agent stopped for a stale output scan ends once the device resumes. */
+export function stoppedIncomplete(run: { state: string; reason?: string | null }): boolean {
+  return run.state === 'errored' && run.reason === 'artifact_incomplete';
 }
