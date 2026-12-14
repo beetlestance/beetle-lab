@@ -1,6 +1,7 @@
 # Decision 047: Public capacity, a resumable run event stream, and run retry
 
 Status: accepted on 13 December 2026. Covers three Public API rows of the backlog.
+The capacity `reason` list is amended by [decision 051](051-capacity-names-the-store.md).
 Capacity and the event stream are built; run retry is decided as plan only
 ([proposed plan](../plans/proposed/run-retry.md)).
 Behaviour: [public API](../system/contracts/public-api.md#capacity) and

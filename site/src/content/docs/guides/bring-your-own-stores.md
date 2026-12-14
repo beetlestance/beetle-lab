@@ -87,7 +87,7 @@ without the overlay.
 
 Beetle Lab keeps running. The app shows "The artefact store is unreachable; new
 runs are paused until it answers", `/healthz` reports `object_store_unreachable`,
-and:
+`GET /api/v2/capacity` answers `accepting: false` with that reason, and:
 
 - New runs, exports and retention applies get a retryable 503 `storage_unavailable`.
 - Downloads, export scripts and charts that read from the store get the same 503.

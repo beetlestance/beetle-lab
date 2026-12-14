@@ -41,8 +41,9 @@ installation accepts new work right now, and nothing else:
 ```
 
 - `accepting` is false while an upgrade is pending (`upgrade_pending`), storage is
-  stalled (`storage_stalled`) or the agent is not ready (`agent_unavailable`); `reason`
-  names the first that applies.
+  stalled (`storage_stalled`), your own artefact store does not answer
+  (`object_store_unreachable`) or the agent is not ready (`agent_unavailable`); `reason`
+  names the first that applies, in that order.
 - `slots` is `free` when a new run would start straight away, `full` when it would
   wait in the queue, and `unknown` while the agent is not ready.
 - It carries no IDs, counts or measurements. It allows 60 reads a minute for the whole
