@@ -132,7 +132,9 @@ file keeps its phase, with file turns backing off 1 s doubling to 30 s; absence 
 from a receipt proven by HEAD 404. `getInstallationStatus` carries `storeStatus` (`artefacts`:
 `reachable` or `unreachable`, `checkedAt`) only for an external store, and the app shows "The
 artefact store is unreachable; new runs are paused until it answers" while it says so.
-`getInstallationCapacity` does not name the store yet.
+`getInstallationCapacity` answers `accepting: false` with `reason` `object_store_unreachable`
+from that same `storeStatus`, after the upgrade fence and a file stall
+([decision 051](../../decisions/051-capacity-names-the-store.md)).
 
 ## Backup and restore
 

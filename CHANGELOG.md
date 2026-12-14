@@ -20,7 +20,8 @@ When the store does not answer, Beetle keeps running: `/healthz` reports
 paused until it answers", new runs, exports and retention applies, and downloads and charts
 read from the store, get a retryable 503 `storage_unavailable`, and results already collected
 wait in local staging until the store answers again. The installation status gains
-`storeStatus`. Deleted results are recorded as removed only after the store confirms the
+`storeStatus`, and `GET /api/v2/capacity` answers `accepting: false` with the reason
+`object_store_unreachable`, so a client sees why new runs are refused (decision 051). Deleted results are recorded as removed only after the store confirms the
 object is gone.
 
 ### Move an installation's results to or from your S3 store
@@ -128,9 +129,9 @@ shows a Compose file for one. Traces and logs are not exported yet.
 
 `GET /api/v2/capacity` answers whether the installation accepts new work right now,
 without a session: `accepting`, the reason when it does not (`upgrade_pending`,
-`storage_stalled` or `agent_unavailable`) and whether a new run would start at once or
+`storage_stalled`, `object_store_unreachable` or `agent_unavailable`, the first that applies) and whether a new run would start at once or
 queue (`slots`: `free`, `full` or `unknown`). It carries no IDs, counts or measurements,
-is never cached and allows 60 reads a minute for the whole installation (decision 047).
+is never cached and allows 60 reads a minute for the whole installation (decisions 047 and 051).
 
 ### Follow a run's events as a stream
 

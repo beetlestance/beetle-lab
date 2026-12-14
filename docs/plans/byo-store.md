@@ -64,9 +64,8 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 ### S3. Wire S3 and its failure modes (L, about 1,500 lines)
 
 - Built: [external stores](../system/contracts/external-stores.md) (fresh setup, marker and
-  failure modes) and the [adapter](../system/contracts/object-store.md). Not covered there:
-  `getInstallationCapacity` does not name an unreachable store (a contract change), so S5 or a
-  later step decides whether its `reason` gains one.
+  failure modes) and the [adapter](../system/contracts/object-store.md). Capacity naming an
+  unreachable store came later, as [decision 051](../decisions/051-capacity-names-the-store.md).
 
 ### S4. `setup store move artefacts` (L, about 1,500 lines)
 
@@ -81,7 +80,8 @@ numbers and root `package.json` dependencies are reserved through the coordinato
   `compose.stores.yml` as a release asset, the profile ([qualification](../../tools/qualification/native-application/external-stores/CONTEXT.md))
   and the [site guide](../../site/src/content/docs/guides/bring-your-own-stores.md). Restore refuses by construction:
   no archive of an external installation exists. Not qualified end to end: upgrading an installation that is
-  already bound to S3 (the floor cannot create one) and `getInstallationCapacity` naming the store.
+  already bound to S3 (the floor cannot create one) and `getInstallationCapacity` naming the store
+  (built and unit-tested under decision 051, not in the release profile).
 - `tools/recovery/src/{backup,types}.ts`: add the refusal `external_store`. `tools/install/upgrade/{apply,candidate,check}.ts`:
   a reachability and marker preflight, and the candidate on the stores network with the environment.
 - New release profile `external-s3` (`tools/qualification/native-application/external-stores/s3.ts`,

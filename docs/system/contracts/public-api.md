@@ -61,7 +61,7 @@ One administrator per installation; no accounts, roles, invitations or SSO. Orga
 
 ## Capacity
 
-`GET /capacity` (`getInstallationCapacity`, [decision 047](../../decisions/047-capacity-event-stream-and-run-retry.md)) is the one JSON route without a session or Host/Origin check; replies are `no-store`. It projects one `getInstallationStatus` read and the upgrade gate (`application/installation-status/capacity.ts`) into `accepting`, `reason` (the first of `upgrade_pending` while draining or fenced, `storage_stalled`, `agent_unavailable` unless the agent is `ready`; else null) and `slots`: `free` with a ready agent, a known effective slot count above use and no queued run; `unknown` without a ready agent or effective count; else `full`. No identifier, count, timestamp or measurement. A backend-wide fixed window admits 60 reads a minute; the rest get 429 `rate_limited` before any storage read. The bundled frontend proxy serves it with the rest of `/api/v2`.
+`GET /capacity` (`getInstallationCapacity`, [decision 047](../../decisions/047-capacity-event-stream-and-run-retry.md)) is the one JSON route without a session or Host/Origin check; replies are `no-store`. It projects one `getInstallationStatus` read and the upgrade gate (`application/installation-status/capacity.ts`) into `accepting`, `reason` (the first of `upgrade_pending` while draining or fenced, `storage_stalled`, `object_store_unreachable` while `storeStatus.artefacts` is `unreachable` ([decision 051](../../decisions/051-capacity-names-the-store.md)), `agent_unavailable` unless the agent is `ready`; else null; `accepting` is true exactly when it is null) and `slots`: `free` with a ready agent, a known effective slot count above use and no queued run; `unknown` without a ready agent or effective count; else `full`. No identifier, count, timestamp or measurement. A backend-wide fixed window admits 60 reads a minute; the rest get 429 `rate_limited` before any storage read. The bundled frontend proxy serves it with the rest of `/api/v2`.
 
 ## Hierarchy and scoping
 
@@ -210,7 +210,7 @@ characters and shows at most 80 matches.
 
 | Code                                          | Reviewed       |
 | --------------------------------------------- | -------------- |
-| `contracts/api/v2/`                           | `98c1095f7202` |
+| `contracts/api/v2/`                           | `c49fed5cbaf8` |
 | `contracts/src/api/client/`                   | `b2d613dbdc93` |
 | `contracts/src/api/run-list.ts`               | `1c4b7b193309` |
 | `app/src/adapters/inbound/http/api-errors.ts` | `84d04a84cd18` |
