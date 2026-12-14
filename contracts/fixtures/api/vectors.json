@@ -1090,12 +1090,22 @@
     "valid": true
   },
   {
+    "path": "valid/installation-capacity-store.json",
+    "schema": "InstallationCapacity",
+    "valid": true
+  },
+  {
     "path": "invalid/installation-capacity-count.json",
     "schema": "InstallationCapacity",
     "valid": false
   },
   {
     "path": "invalid/installation-capacity-reason.json",
+    "schema": "InstallationCapacity",
+    "valid": false
+  },
+  {
+    "path": "invalid/installation-capacity-store-code.json",
     "schema": "InstallationCapacity",
     "valid": false
   },

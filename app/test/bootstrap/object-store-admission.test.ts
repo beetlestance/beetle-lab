@@ -16,6 +16,7 @@ import { drainFixture, session } from './upgrade-drain-fixture.js';
 // Decision 044: an external artefact store that does not answer keeps /healthz at 503 with the stall
 // `object_store_unreachable` and refuses new runs, exports and retention applies with the
 // retryable 503 `storage_unavailable`; reads, uploads and cancellation go on. Nothing exits for it.
+// Decision 051: the unauthenticated capacity read names it from the same status read.
 const fixture = drainFixture();
 let fake: FakeS3;
 beforeEach(async () => {
@@ -52,6 +53,8 @@ it('serves with the stall while the store is down, refuses new runs with nothing
   expect([ready.statusCode, ready.json()]).toEqual([503, { status: 'not_ready', reason: 'object_store_unreachable' }]);
   expect(value(await api.getInstallationStatus({})).storeStatus).toMatchObject({ artefacts: 'unreachable' });
   expect(value(await api.getInstallationStatus({})).storageStall).toBeUndefined();
+  const capacity = async () => (await opened.app.server.inject({ url: '/api/v2/capacity' })).json<{ accepting: boolean; reason: string | null }>();
+  expect(await capacity()).toMatchObject({ accepting: false, reason: 'object_store_unreachable' });
 
   const saved = await savedSuite(api);
   const runBody = () => ({ scope: saved.scope, requestId: randomUUID(), revisionId: saved.pinned.id, engineProfile: 'standard', budget: budget(), executionPolicy: { mode: 'parallel' as const, preferIdle: false } });
@@ -64,6 +67,7 @@ it('serves with the stall while the store is down, refuses new runs with nothing
     expect((await opened.app.server.inject({ url: '/healthz' })).statusCode).toBe(200);
   }, { timeout: 10_000, interval: 200 });
   expect(value(await api.getInstallationStatus({})).storeStatus).toMatchObject({ artefacts: 'reachable' });
+  expect((await capacity()).reason).not.toBe('object_store_unreachable');
   expect(value(await api.createRun({ params: saved.params, body: runBody() })).state).toBe('queued');
 }, 20_000);
 
@@ -76,5 +80,6 @@ it('leaves a local installation unchanged: no storeStatus and no store probe', a
   const api = (await session(opened.app)).api;
   expect(value(await api.getInstallationStatus({}))).not.toHaveProperty('storeStatus');
   expect((await opened.app.server.inject({ url: '/healthz' })).json()).not.toHaveProperty('stall');
+  expect((await opened.app.server.inject({ url: '/api/v2/capacity' })).json()).not.toMatchObject({ reason: 'object_store_unreachable' });
   expect(fake.log).toEqual([]);
 });

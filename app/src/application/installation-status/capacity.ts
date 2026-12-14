@@ -4,9 +4,15 @@ import { requireRule } from '../../domain/namespaces/index.js';
 
 type Reason = InstallationCapacity['reason'];
 
+/**
+ * Decision 051: the admission order (`guardAdmission`, `/health/ready`), so the reason is the
+ * refusal a new run meets first. A file stall is named before an unreachable store, as `/healthz`
+ * does; the store comes from the same `storeStatus` the status read reports.
+ */
 function refusal(status: InstallationStatus, upgradePending: boolean): Reason {
   if (upgradePending) return 'upgrade_pending';
   if (status.storageStall === 'storage_stalled') return 'storage_stalled';
+  if (status.storeStatus?.artefacts === 'unreachable') return 'object_store_unreachable';
   return status.agent.state === 'ready' ? null : 'agent_unavailable';
 }
 /** Free only with a ready agent, a known effective slot count above use and nothing queued. */
@@ -17,8 +23,8 @@ function slots(status: InstallationStatus): InstallationCapacity['slots'] {
 }
 
 /**
- * The unauthenticated projection of one installation status read (decision 047): three closed
- * enums, never an identifier, count, timestamp or measured value.
+ * The unauthenticated projection of one installation status read (decisions 047 and 051): three
+ * closed enums, never an identifier, count, timestamp or measured value.
  */
 export function installationCapacity(status: InstallationStatus, upgradePending: boolean): InstallationCapacity {
   const reason = refusal(status, upgradePending);
