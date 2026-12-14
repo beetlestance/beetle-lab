@@ -12,15 +12,25 @@ import { automaticSession, readReadyPublic } from '../compose/public.js';
 import { agentState, captureContainers, cleanup, failureText, writeFailureEvidence } from '../compose/evidence.js';
 import { saveRevision, value } from '../public-api.js';
 import { AgentVolume } from './agent-volume.js';
-import { agentHealth, containerFacts, deferralHeld, stallEvents, stallSuite, unchanged } from './agent-stall-values.js';
+import {
+  agentHealth,
+  containerFacts,
+  deferralHeld,
+  stallEvents,
+  stallSuite,
+  stoppedIncomplete,
+  unchanged,
+} from './agent-stall-values.js';
 import type { ContainerFacts } from './agent-stall-values.js';
 
 /**
  * Agent-side native stall (decision 042). Only the agent's staging, on its own device-mapper
  * device (agent-volume.ts), is suspended while a run is active. The agent must report
  * `storage_stalled` on `/healthz`, answer a new original with its 429 `budget_unavailable`
- * (retry `transport`) and leave a newly queued run waiting, while the active run continues;
- * after resume the stall clears, both runs finish and no container has exited or restarted.
+ * (retry `transport`) and leave a newly queued run waiting. Its output scans go stale, so it
+ * stops the active run with `artifact_incomplete` (outputs collection); after resume the stall
+ * clears, that run ends errored with that reason, the queued run passes and no container has
+ * exited or restarted.
  * Linux and root only; no user installation or filesystem is touched.
  */
 const [bundlePath, output, context = 'default', extra] = process.argv.slice(2);
@@ -39,6 +49,7 @@ let status = 'failed';
 let phase = 'setup';
 let cleanupVerified = false;
 let installation: string | undefined;
+let holder: string | undefined;
 const MiB = 1_048_576;
 const now = () => performance.now();
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -86,7 +97,10 @@ async function placement(f: Fixture) {
   const [staging, journal] = read('agent', [join(f.home, 'data/agent/staging'), join(f.home, 'data/agent/journal')]);
   const [backend] = read('backend', [join(f.home, 'data/backend')]);
   const device = await volume.dev();
-  assert(staging === device && journal !== device && backend !== device, 'only agent staging may be on the device');
+  assert(
+    staging === device && journal !== device && backend !== device,
+    `only agent staging may be on the device: ${JSON.stringify({ staging, journal, backend, device })}`,
+  );
   return { agentStagingOnDevice: true, journalOnDevice: false, backendOnDevice: false };
 }
 /** A fresh structurally valid original, sent to the agent directly as the backend would. */
@@ -147,6 +161,11 @@ try {
   // Provision only, so the agent first starts with its staging already on the device.
   const provisioned = f.composeWithin(300_000, 'run', '--rm', 'setup').split('\n').at(-1) ?? '';
   results.setup = (JSON.parse(provisioned) as { status?: unknown }).status;
+  // Docker unmounts the data volume whenever no container holds it, and with it the device under
+  // staging (the setup container exits before the agent starts). An idle holder keeps it mounted.
+  holder = f
+    .compose('run', '-d', '--no-deps', '--entrypoint', 'node', 'setup', '-e', 'setTimeout(()=>{},3600000)')
+    .trim();
   phase = 'agent-volume';
   await volume.create();
   await volume.adopt(join(f.home, 'data/agent/staging'));
@@ -233,7 +252,7 @@ try {
     await pause(500);
   }
   results.deferral = { samples: samples.length, offered: [...new Set(samples.map((s) => s.offered))] };
-  assert(deferralHeld(samples), 'the offered run must wait and the active run continue while stalled');
+  assert(deferralHeld(samples), 'the offered run must wait and the active run not end while stalled');
   const during = containers();
   assert(unchanged(before.agent, during.agent) && unchanged(before.backend, during.backend), 'a container exited');
 
@@ -247,7 +266,12 @@ try {
   assert(events.stalled.length > 0 && events.cleared.length >= events.stalled.length, 'stall log events');
 
   phase = 'recovery';
-  results.activeRun = await finishedPassed(client.api, running, 300_000, 'active run');
+  const stopped = await until(300_000, 'active run ended', async () => {
+    const current = await runState(client.api, running);
+    return ['finished', 'cancelled', 'errored'].includes(current.state) ? current : undefined;
+  });
+  results.activeRun = { state: stopped.state, reason: stopped.reason };
+  assert(stoppedIncomplete(stopped), `the active run ended ${stopped.state} (${String(stopped.reason)})`);
   results.offeredRun = await finishedPassed(client.api, offered, 180_000, 'offered run');
   const after = containers();
   assert(unchanged(before.agent, after.agent) && unchanged(before.backend, after.backend), 'a container exited');
@@ -269,6 +293,9 @@ try {
     if (status !== 'passed')
       for (const id of f.ids())
         for (const line of f.logs(id).trimEnd().split('\n').slice(-60)) process.stderr.write(line.slice(0, 400) + '\n');
+    // The host's mount first, then the holder: once Docker unmounts the volume, the device is free.
+    await volume.unmount();
+    if (holder) f.docker.run(['rm', '--force', holder]);
     await cleanup(f, installation, captured);
     await volume.remove();
     cleanupVerified = true;

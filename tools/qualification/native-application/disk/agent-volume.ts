@@ -103,6 +103,14 @@ export class AgentVolume {
     host('dmsetup', ['resume', this.name]);
     this.suspended = false;
   }
+  /** Unmounts the host's view of staging; containers keep their own copies until they stop. */
+  async unmount(): Promise<void> {
+    if (this.suspended) this.resume();
+    if (!this.mountedAt) return;
+    host('umount', [this.mountedAt]);
+    this.mountedAt = undefined;
+    await this.record();
+  }
   /** Resumes, unmounts and removes only what this run created. Call after Compose is down. */
   async remove(): Promise<void> {
     if (this.suspended) this.resume();

@@ -3,7 +3,15 @@ import { expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { createK6ConfigSchema } from '@beetle/contracts/engine-config/k6';
 import type { SuiteRevision } from '@beetle/contracts/api';
-import { agentHealth, containerFacts, deferralHeld, stallEvents, stallSuite, unchanged } from './agent-stall-values.js';
+import {
+  agentHealth,
+  containerFacts,
+  deferralHeld,
+  stallEvents,
+  stallSuite,
+  stoppedIncomplete,
+  unchanged,
+} from './agent-stall-values.js';
 
 const plan = (config: Record<string, unknown>) => config.loadPlan as { scenarios: unknown[] };
 const source = (JSON.parse(readFileSync('contracts/fixtures/api/valid/suite-revision.json', 'utf8')) as SuiteRevision)
@@ -71,11 +79,19 @@ it('collects only the agent stall events with their fixed owners', () => {
   ].join('\n');
   expect(stallEvents(logs)).toEqual({ stalled: ['collection'], cleared: ['collection'] });
 });
-it('holds the deferral only if the offered run waits and the active run keeps running throughout', () => {
+it('holds the deferral only if the offered run waits and the active run has not ended', () => {
   const good = Array.from({ length: 15 }, () => ({ active: 'active', offered: 'queued', health: 'stalled' }));
   expect(deferralHeld(good)).toBe(true);
+  expect(deferralHeld([...good, { active: 'finalizing', offered: 'queued', health: 'stalled' }])).toBe(true);
+  expect(deferralHeld([...good, { active: 'errored', offered: 'queued', health: 'stalled' }])).toBe(false);
   expect(deferralHeld(good.slice(0, 9))).toBe(false);
   expect(deferralHeld([...good, { active: 'active', offered: 'active', health: 'stalled' }])).toBe(false);
   expect(deferralHeld([...good, { active: 'finished', offered: 'queued', health: 'stalled' }])).toBe(false);
   expect(deferralHeld([...good, { active: 'active', offered: 'queued', health: 'ok' }])).toBe(false);
+});
+it('accepts only an errored run stopped for an incomplete artefact scan', () => {
+  expect(stoppedIncomplete({ state: 'errored', reason: 'artifact_incomplete' })).toBe(true);
+  expect(stoppedIncomplete({ state: 'finished', reason: null })).toBe(false);
+  expect(stoppedIncomplete({ state: 'errored', reason: 'timeout' })).toBe(false);
+  expect(stoppedIncomplete({ state: 'cancelled', reason: 'artifact_incomplete' })).toBe(false);
 });
