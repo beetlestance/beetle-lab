@@ -5,7 +5,7 @@
   "$defs": {
     "InstallationCapacity": {
       "type": "object",
-      "description": "Unauthenticated, non-sensitive answer to whether this installation accepts new work now. Projected from InstallationStatus and the upgrade gate; carries no identifier, path, count, timestamp or measured value.",
+      "description": "Unauthenticated, non-sensitive answer to whether this installation accepts new work now. Projected from InstallationStatus (storageStall, storeStatus, agent, pool) and the upgrade gate; carries no identifier, path, count, timestamp or measured value.",
       "properties": {
         "accepting": {
           "type": "boolean",
@@ -17,6 +17,7 @@
               "enum": [
                 "upgrade_pending",
                 "storage_stalled",
+                "object_store_unreachable",
                 "agent_unavailable"
               ]
             },
@@ -24,7 +25,7 @@
               "type": "null"
             }
           ],
-          "description": "The first refusal that applies, in this order; null while new work is accepted."
+          "description": "The first refusal that applies, in this order (decision 051): upgrade_pending, storage_stalled, object_store_unreachable (storeStatus.artefacts is unreachable), agent_unavailable; null while new work is accepted."
         },
         "slots": {
           "enum": [

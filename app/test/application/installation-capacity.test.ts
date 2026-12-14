@@ -22,12 +22,14 @@ function usage(used: number, effective: number | null, queuedRuns: number): Pool
     storage: { chargedBytes: 10, allocationBytes: 1000, reserveBytes: 100 },
   };
 }
-function reader(facts: PoolUsageFacts, stalled = false): InstallationStatusReader {
+type Store = 'reachable' | 'unreachable';
+function reader(facts: PoolUsageFacts, stalled = false, store?: Store): InstallationStatusReader {
   return {
     poolUsage: () => Promise.resolve(facts),
     unfinishedWork: () => Promise.resolve({ runs: 0, exports: 0, uploads: 0, removals: 0 }),
     runQueue: () => Promise.reject(new Error('unused')),
     storageStall: () => (stalled ? 'storage_stalled' : null),
+    ...(store ? { storeStatus: () => ({ artefacts: store, checkedAtMs: 9_000 }) } : {}),
   };
 }
 function readyBoard(nowMs: number): AgentStatusBoard {
@@ -45,11 +47,20 @@ function readyBoard(nowMs: number): AgentStatusBoard {
   });
   return board;
 }
-async function capacity(facts: PoolUsageFacts, options: { ready?: boolean; stalled?: boolean; upgrade?: boolean }) {
+interface Options {
+  ready?: boolean;
+  stalled?: boolean;
+  store?: Store;
+  upgrade?: boolean;
+}
+async function statusAndCapacity(facts: PoolUsageFacts, options: Options) {
   const nowMs = 10_000;
   const agent = options.ready === false ? null : readyBoard(nowMs).snapshot();
-  const status = await getInstallationStatus({ reader: reader(facts, options.stalled), agent, nowMs });
-  return installationCapacity(status, options.upgrade ?? false);
+  const status = await getInstallationStatus({ reader: reader(facts, options.stalled, options.store), agent, nowMs });
+  return { status, capacity: installationCapacity(status, options.upgrade ?? false) };
+}
+async function capacity(facts: PoolUsageFacts, options: Options) {
+  return (await statusAndCapacity(facts, options)).capacity;
 }
 
 it('accepts with free slots only beside a ready agent, a known effective count and an empty queue', async () => {
@@ -59,12 +70,25 @@ it('accepts with free slots only beside a ready agent, a known effective count a
   expect(await capacity(usage(0, null, 0), {})).toEqual({ accepting: true, reason: null, slots: 'unknown' });
 });
 
-it('names the first refusal in order: upgrade, then storage stall, then the agent', async () => {
+it('names the first refusal in order: upgrade, storage stall, unreachable store, then the agent', async () => {
   const free = usage(0, 2, 0);
-  expect(await capacity(free, { upgrade: true, stalled: true, ready: false })).toEqual({
+  expect(await capacity(free, { upgrade: true, stalled: true, store: 'unreachable', ready: false })).toEqual({
     accepting: false,
     reason: 'upgrade_pending',
     slots: 'unknown',
+  });
+  expect(await capacity(free, { stalled: true, store: 'unreachable', ready: false })).toMatchObject({
+    reason: 'storage_stalled',
+  });
+  expect(await capacity(free, { store: 'unreachable', ready: false })).toEqual({
+    accepting: false,
+    reason: 'object_store_unreachable',
+    slots: 'unknown',
+  });
+  expect(await capacity(free, { store: 'unreachable' })).toEqual({
+    accepting: false,
+    reason: 'object_store_unreachable',
+    slots: 'free',
   });
   expect(await capacity(free, { stalled: true, ready: false })).toMatchObject({ reason: 'storage_stalled' });
   expect(await capacity(free, { stalled: true })).toEqual({ accepting: false, reason: 'storage_stalled', slots: 'free' });
@@ -73,6 +97,16 @@ it('names the first refusal in order: upgrade, then storage stall, then the agen
     reason: 'agent_unavailable',
     slots: 'unknown',
   });
+});
+
+it('names the store exactly while the same status read reports it unreachable', async () => {
+  const free = usage(0, 2, 0);
+  for (const store of [undefined, 'reachable', 'unreachable'] as const) {
+    const { status, capacity: value } = await statusAndCapacity(free, store ? { store } : {});
+    const unreachable = status.storeStatus?.artefacts === 'unreachable';
+    expect(value.reason === 'object_store_unreachable').toBe(unreachable);
+    expect(value.accepting).toBe(!unreachable);
+  }
 });
 
 it('carries only the three closed fields, whatever the status holds', async () => {
