@@ -7,12 +7,19 @@ import { guardUpgrade } from './upgrade-gate.js';
 import type { UpgradeGate } from './upgrade-gate.js';
 
 /**
- * Operations that admit new work onto installation storage (decision 042): a run, an export,
+ * Operations that admit new work onto installation storage (decision 042): a run or its retry, an export,
  * a new upload and a retention apply, which starts output removals. Everything else passes:
  * reads, cancellation, an upload already staging (its chunks and seal), the drain and upgrade
  * controls, and changes that only touch the metadata database, which has its own watchdog.
  */
-const admissions = new Set(['createRun', 'createExport', 'createRunExport', 'createInput', 'applyWorkspaceRetention']);
+const admissions = new Set([
+  'createRun',
+  'retryRun',
+  'createExport',
+  'createRunExport',
+  'createInput',
+  'applyWorkspaceRetention',
+]);
 export const storageStallRefusals: ReadonlySet<string> = operationRoutes(admissions);
 
 /**
@@ -29,10 +36,16 @@ export function protectStorageStall(server: FastifyInstance, stall: StorageStall
 }
 
 /**
- * Work whose outputs go to the external artefact store (decision 044): a run, an export and a
+ * Work whose outputs go to the external artefact store (decision 044): a run or its retry, an export and a
  * retention apply. Uploads stay local, so they are not refused for the store.
  */
-const storeAdmissions = new Set(['createRun', 'createExport', 'createRunExport', 'applyWorkspaceRetention']);
+const storeAdmissions = new Set([
+  'createRun',
+  'retryRun',
+  'createExport',
+  'createRunExport',
+  'applyWorkspaceRetention',
+]);
 export const objectStoreRefusals: ReadonlySet<string> = operationRoutes(storeAdmissions);
 /**
  * While the bound external artefact store does not answer, refuses new work with the retryable

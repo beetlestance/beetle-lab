@@ -20,3 +20,6 @@ cursors and semantic validation. No ACK effects. With composition's classify, th
 checks: app/test/run-events and contracts/test/api/client/run-events.test.ts.
 setRunNote (PATCH runs/{runId}/note, body<=64 KiB) checks route/body scope, then calls
 RunNoteStore once with expectedNoteVersion; Run.version and lifecycle never change.
+retryRun (POST runs/{runId}/retry, body<=64 KiB, scope and requestId only) checks route/body
+scope, allocates two IDs and one timestamp, then calls RunRetryStore once (registerIntake beside
+createRun). Upgrade fence, stall and store refusals apply. Contract: run-retry.md.

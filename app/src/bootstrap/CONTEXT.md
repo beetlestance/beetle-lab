@@ -2,7 +2,7 @@
 
 `openApplication({externalOrigin,metadata,inputsDirectory?,agent?})` opens the real SQLite worker, strict
 Fastify schema/error adapter, local session routes and guarded namespace/settings
-plugins; `/healthz` adds the metadata `storageLatency: {p99Ms}` without changing 200/503, and answers 503 with `stall: storage_stalled` while a file operation is stalled (`fileStall`); then `/health/ready` is `not_ready` (`storage_stalled`) and `storage-admission.ts` refuses new runs, exports, uploads and retention applies with 503 `storage_stalled` in the upgrade fence's hook. It creates no listener and does not launch agents or engines.
+plugins; `/healthz` adds the metadata `storageLatency: {p99Ms}` without changing 200/503, and answers 503 with `stall: storage_stalled` while a file operation is stalled (`fileStall`); then `/health/ready` is `not_ready` (`storage_stalled`) and `storage-admission.ts` refuses new runs and retries, exports, uploads and retention applies with 503 `storage_stalled` in the upgrade fence's hook. It creates no listener and does not launch agents or engines.
 Caller supplies compiled metadata worker URL, stable installation record and an
 actual runtime observation or null. Unknown capacity remains unknown/503 for
 settings resolution; `updateRuntime` accepts trusted source observations only.
@@ -18,7 +18,7 @@ Startup failure retires authority and awaits cleanup; no successful partial hand
 `api.ts` lends its public metrics parser to history indexing; the indexer owns no
 second parser and closes only its scheduler. No generic service container is introduced.
 `configuration.ts` reads settings plus required BEETLE_AGENT_CONFIG_FILE and its private token;
-it requires a canonical owned mode 0700 data root and validated installed-profile pins; BEETLE_S3_* must match the selector's `stores` (`store-binding.ts`, [external stores](../../../docs/system/contracts/external-stores.md)); a matching binding becomes `artefactStore`: `object-store-health.ts` probes its marker before serving (absent or foreign: exit `binding_changed`), reports the stall `object_store_unreachable` and `storeStatus` while it does not answer (capacity names it, dec. 051), `storage-admission.ts` then refuses new runs, exports and retention applies with 503 `storage_unavailable`, and the output runtime publishes to S3.
+it requires a canonical owned mode 0700 data root and validated installed-profile pins; BEETLE_S3_* must match the selector's `stores` (`store-binding.ts`, [external stores](../../../docs/system/contracts/external-stores.md)); a matching binding becomes `artefactStore`: `object-store-health.ts` probes its marker before serving (absent or foreign: exit `binding_changed`), reports the stall `object_store_unreachable` and `storeStatus` while it does not answer (capacity names it, dec. 051), `storage-admission.ts` then refuses new runs and retries, exports and retention applies with 503 `storage_unavailable`, and the output runtime publishes to S3.
 BEETLE_EXTERNAL_ORIGIN required; non-loopback needs BEETLE_ACCESS=network+HTTPS (dec. 032). Release: valid BEETLE_RELEASE, else app/package.json version inlined at build. BEETLE_K6_RAW_LOG_DAYS (absent 90, 0..365000) sets the raw k6 log read window (dec. 046).
 `main.ts` prints the one-time token only after binding, handles INT/TERM, and
 uses private umask. Listener defaults 127.0.0.1:4311; explicit 0.0.0.0 is for the private backend network.

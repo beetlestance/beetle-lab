@@ -38,7 +38,7 @@ function binding(): ArtefactStoreBinding {
 const budget = () => settingsFixture().chain.installation.values.runDefaults.budget;
 
 it('refuses exactly the operations whose outputs go to the store; uploads stay local', () => {
-  const names = ['createRun', 'createExport', 'createRunExport', 'applyWorkspaceRetention'];
+  const names = ['createRun', 'retryRun', 'createExport', 'createRunExport', 'applyWorkspaceRetention'];
   expect(objectStoreRefusals).toEqual(new Set(names.map(route)));
 });
 

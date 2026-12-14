@@ -101,7 +101,8 @@ When the run ends, its page becomes the result:
 - **Report**, **What happened**, **Artifacts** and **Diagnostics**: the
   performance report, the timeline, the sealed files with their sizes and
   SHA-256, and any problems recorded.
-- **Run again** with the same revision, budget and policy, **Export script** to
+- **Run again** with the same revision, profile, budget, policy and settings
+  (a new run that links back to this one), **Export script** to
   get exactly what the run executed, **Pin this run** to keep it, and
   **Delete run…**.
 

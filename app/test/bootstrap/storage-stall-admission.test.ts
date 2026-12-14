@@ -26,7 +26,7 @@ const operation = (name: string) => apiOperations.find((item) => item.name === n
 const route = (name: string) => `${operation(name).method} ${apiRoutePath(operation(name).path)}`;
 
 it('refuses exactly the operations that admit new work onto storage', () => {
-  const names = ['createRun', 'createExport', 'createRunExport', 'createInput', 'applyWorkspaceRetention'];
+  const names = ['createRun', 'retryRun', 'createExport', 'createRunExport', 'createInput', 'applyWorkspaceRetention'];
   expect(storageStallRefusals).toEqual(new Set(names.map(route)));
 });
 

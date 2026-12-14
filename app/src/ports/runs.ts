@@ -1,6 +1,7 @@
 import type {
   CancelRunRequest,
   CreateRunRequest,
+  RetryRunRequest,
   SetRunNoteRequest,
   Run,
   RunPage,
@@ -20,6 +21,23 @@ export interface CreateRunOperation {
   request: CreateRunRequest;
 }
 export type RunCommand = CreateRunOperation & { intentDigest: string };
+/**
+ * A new Run from the source Run's recorded inputs (decision 050). `retryOf` is the route's Run;
+ * `id`, `attemptId` and `requestedAt` are fresh allocations outside the replayed intent.
+ */
+export interface RetryRunOperation {
+  kind: 'retryRun';
+  id: string;
+  attemptId: string;
+  requestedAt: string;
+  retryOf: string;
+  request: RetryRunRequest;
+}
+export type RetryRunCommand = RetryRunOperation & { intentDigest: string };
+/** The same receipt-first transaction as RunStore; the source Run is read, never written. */
+export interface RunRetryStore {
+  retry(command: RetryRunCommand): Promise<Run>;
+}
 /** Monotonic scoped intent; no physical stop or release is inferred from acceptance. */
 export interface CancelRunOperation {
   kind: 'cancelRun';
@@ -70,6 +88,8 @@ export interface RunReader {
   getRun(key: RunKey): Promise<Run>;
   listRuns(query: RunList): Promise<RunPage>;
 }
+/** Every run metadata port the composition serves from one metadata worker. */
+export type RunMetadata = RunStore & RunReader & RunCancellationStore & RunNoteStore & RunPinStore & RunRetryStore;
 
 /** Trusted installation identities, separate from browser-controlled enqueue fields. */
 export interface RunProfilePin {

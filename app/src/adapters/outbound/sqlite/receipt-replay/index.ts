@@ -1,5 +1,5 @@
 import type { ExportJob, Run } from '@beetle/contracts/api';
-import type { RunCommand, SetRunNoteCommand } from '../../../../ports/runs.js';
+import type { RetryRunCommand, RunCommand, SetRunNoteCommand } from '../../../../ports/runs.js';
 import type { CancelExportCommand, CreateExportCommand } from '../../../../ports/exports.js';
 import type { SettingsChange, SettingsCommand } from '../../../../ports/settings.js';
 import { sameScope, sameUuid } from '../../../../domain/namespaces/index.js';
@@ -33,9 +33,11 @@ export function captureStoredReply(operation: Mutation, input: unknown): Value {
   }
 }
 
-function storedRun(command: RunCommand, input: unknown): Run {
+function storedRun(command: RunCommand | RetryRunCommand, input: unknown): Run {
   const run = storedApi('Run', input);
-  storedRequire(sameScope(run.scope, command.request.scope) && sameUuid(run.revisionId, command.request.revisionId));
+  storedRequire(sameScope(run.scope, command.request.scope));
+  if (command.kind === 'retryRun') storedRequire(run.retryOf != null && sameUuid(run.retryOf, command.retryOf));
+  else storedRequire(sameUuid(run.revisionId, command.request.revisionId));
   return run;
 }
 

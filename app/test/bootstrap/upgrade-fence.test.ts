@@ -33,7 +33,7 @@ it('refuses new work with a retryable 503 while reads, cancellation and previews
     void reply.code(error.statusCode ?? 500).send({ code: error.code });
   });
   protectUpgrade(server);
-  const names = ['createRun', 'cancelRun', 'listRuns', 'previewRunDeletion', 'pairBrowserSession'];
+  const names = ['createRun', 'retryRun', 'cancelRun', 'listRuns', 'previewRunDeletion', 'pairBrowserSession'];
   for (const name of names) {
     const { method, path } = operation(name);
     server.route({ method, url: apiRoutePath(path), handler: async () => ({ ok: true }) });
@@ -45,9 +45,11 @@ it('refuses new work with a retryable 503 while reads, cancellation and previews
       const url = concrete(path);
       return method === 'GET' ? server.inject({ method, url }) : server.inject({ method, url, payload: {} });
     };
-    const refused = await call('createRun');
-    expect(refused.statusCode).toBe(503);
-    expect(refused.json()).toEqual({ code: 'upgrade_pending' });
+    for (const name of ['createRun', 'retryRun']) {
+      const refused = await call(name);
+      expect(refused.statusCode, name).toBe(503);
+      expect(refused.json()).toEqual({ code: 'upgrade_pending' });
+    }
     for (const name of ['cancelRun', 'listRuns', 'previewRunDeletion', 'pairBrowserSession'])
       expect((await call(name)).statusCode, name).toBe(200);
   } finally {
@@ -87,6 +89,7 @@ it('permits only named exchanges that exist in the contract', () => {
   expect(upgradeFenceExchanges.has(key('cancelUpgradeDrain'))).toBe(true);
   expect(upgradeFenceExchanges.has(key('cancelRun'))).toBe(true);
   expect(upgradeFenceExchanges.has(key('createRun'))).toBe(false);
+  expect(upgradeFenceExchanges.has(key('retryRun'))).toBe(false);
   // Discarding an input passes only an app drain; its handler admits only a staging upload.
   expect([...upgradeDrainExchanges]).toEqual([key('deleteInput')]);
   expect(upgradeFenceExchanges.has(key('deleteInput'))).toBe(false);

@@ -7,8 +7,8 @@ import type { DatabaseSync } from 'node:sqlite';
 import { encodeJson } from '@beetle/contracts';
 import type { Offer } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
-import type { Run } from '@beetle/contracts/api';
-import type { RunCommand } from '../../../ports/runs.js';
+import type { Run, SuiteRevision } from '@beetle/contracts/api';
+import type { RetryRunCommand, RunCommand } from '../../../ports/runs.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import { lower } from './input-values.js';
 import { normalizedScope } from './suites.js';
@@ -19,6 +19,28 @@ import { checkedRunConfiguration } from '../execution-profiles/index.js';
 import { makeRunOffer } from './run-offer.js';
 import { insertAttemptTarget, readSuiteUsage } from './run-usage.js';
 import { requestLimits, sizeRun } from '../../../domain/settings/index.js';
+import { readRetrySource, requireBudgetFits, requireSameRevision, retriedRun } from './run-retry.js';
+
+function queuedReply(run: Run, note: string | null): Run {
+  return {
+    retryOf: null,
+    ...run,
+    note,
+    noteVersion: note === null ? 0 : 1,
+    noteUpdatedAt: note === null ? null : run.requestedAt,
+    startedAt: null,
+    finishedAt: null,
+    pinned: false,
+  };
+}
+
+/** One receipt-first mutation admits both a new Run and a retry (decision 050). */
+export function admitRun(
+  runs: { create(command: RunCommand): Run; retry(command: RetryRunCommand): Run },
+  command: RunCommand | RetryRunCommand,
+): Run {
+  return command.kind === 'retryRun' ? runs.retry(command) : runs.create(command);
+}
 
 /** Called only inside Store's existing receipt-first immediate transaction. */
 export class Runs {
@@ -30,6 +52,40 @@ export class Runs {
     config: RunConfiguration,
   ) {
     this.config = checkedRunConfiguration(config);
+  }
+  /**
+   * Decision 050: a new Run from the source Run's recorded revision, profile, budget, policy and
+   * settings snapshot. Current settings are read only to admit it, never to change its inputs.
+   */
+  retry(command: RetryRunCommand): Run {
+    const scope = normalizedScope(command.request.scope);
+    this.suites.workspace(scope);
+    const source = readRetrySource(this.db, scope, command.retryOf);
+    const revision = this.suites.getRevision({ scope, id: source.revisionId }, 'omit');
+    requireSameRevision(source, revision);
+    checkRevisionPins(this.db, revision);
+    const admitted = this.settings.resolveRun(scope, { engineProfile: source.engine.profileId });
+    requireBudgetFits(source.budget, admitted);
+    const profile = this.profile(source.engine.profileId, revision);
+    checkExecutionQueue(this.db, this.config.pendingLimit);
+    const run = retriedRun(source, {
+      id: command.id,
+      attemptId: command.attemptId,
+      requestedAt: command.requestedAt,
+      requestedBy: this.settings.administratorName(),
+      engine: profile.engine,
+    });
+    requireRule(validateApi('Run', run).ok);
+    this.insert(run, makeRunOffer(run, revision, profile), profile);
+    insertAttemptTarget(this.db, run.activeAttemptId, revision.config);
+    return queuedReply(run, null);
+  }
+  /** The trusted installed pin for a profile, bound to the revision's engine and config version. */
+  private profile(profileId: string, revision: SuiteRevision): RunProfilePin {
+    const profile = this.config.profiles.find((pin) => pin.engine.profileId === profileId);
+    requireRule(profile !== undefined, 'capacity_unavailable');
+    requireRule(profile.engine.id === revision.engineId && profile.engine.configVersion === revision.configVersion);
+    return profile;
   }
   create(command: RunCommand): Run {
     const scope = normalizedScope(command.request.scope);
@@ -49,9 +105,7 @@ export class Runs {
       policy: command.request.executionPolicy,
       history: readSuiteUsage(this.db, scope, revision.suiteId),
     });
-    const profile = this.config.profiles.find((pin) => pin.engine.profileId === resolved.defaults.engineProfile);
-    requireRule(profile !== undefined, 'capacity_unavailable');
-    requireRule(profile.engine.id === revision.engineId && profile.engine.configVersion === revision.configVersion);
+    const profile = this.profile(resolved.defaults.engineProfile, revision);
     checkExecutionQueue(this.db, this.config.pendingLimit);
     const run: Run = {
       id: lower(command.id),
@@ -85,15 +139,7 @@ export class Runs {
         )
         .run(run.id, scope.organizationId, scope.workspaceId, note, command.requestedAt);
     // The persisted snapshot stays pure intent; the response carries the fresh read annotations.
-    return {
-      ...run,
-      note,
-      noteVersion: note === null ? 0 : 1,
-      noteUpdatedAt: note === null ? null : command.requestedAt,
-      startedAt: null,
-      finishedAt: null,
-      pinned: false,
-    };
+    return queuedReply(run, note);
   }
   private insert(run: Run, offer: string, profile: RunProfilePin): void {
     const parsedOffer = JSON.parse(offer) as Offer;

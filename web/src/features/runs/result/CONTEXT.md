@@ -11,7 +11,7 @@ Read-only/restored state comes from useSessionAccess, never a new session read.
   output full, incomplete, errored, pending) and the title and sentence. Sentence
   figures use a ready overview or indexed fallback, plus native SLOs/pinned limits.
   Ready nulls never borrow index figures; discovery triggers never become SLO failures.
-- ResultHeader: title, status, Refresh run, Run again with the saved run settings,
+- ResultHeader: title, status, Refresh run, Run again (terminal only: retryRun, then opens the new Run; run-retry.md),
   Pin and Delete. On phones, More actions holds Refresh and Delete. For failed desktop
   results, it holds Compare, Download, Refresh and Delete. ResultContext reads namespace names only. Read-only
   sessions hide writes; Refresh run and published downloads remain available.

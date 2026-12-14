@@ -4,3 +4,4 @@ export { getRun, listRuns } from './query.js';
 export { prepareCancelRunCommand, cancelRun } from './cancel.js';
 export { normalizedRunNote, prepareRunNoteCommand, setRunNote } from './note.js';
 export { prepareRunPinCommand, checkedRunPinReceipt, pinRun } from './pin.js';
+export { prepareRetryRunCommand, retryRun } from './retry.js';

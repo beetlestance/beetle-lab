@@ -32,7 +32,7 @@ it('exposes no historical HTTP pin or unpin write path', async () => {
   protectHistorical(server);
   const pinStore = vi.fn<RunPinStore['pin']>();
   registerRunRoutes(server, {
-    store: { execute: vi.fn(), cancel: vi.fn(), setNote: vi.fn(), pin: pinStore }, reader: { getRun: vi.fn(), listRuns: vi.fn() },
+    store: { execute: vi.fn(), cancel: vi.fn(), setNote: vi.fn(), pin: pinStore, retry: vi.fn() }, reader: { getRun: vi.fn(), listRuns: vi.fn() },
     newId: () => uuid(1), now: () => pinnedAt, digest: () => 'a'.repeat(64), authorize: async () => undefined,
   });
   try {

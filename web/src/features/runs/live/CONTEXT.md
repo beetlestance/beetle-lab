@@ -37,3 +37,4 @@ While figures stall, useEngineStop reads run events: a sampled peak >=98% of the
 runtime.exited reason heads the view as Engine stopped. EngineStopNotice serves compact live cards.
 Script picker reads 20 summaries plus the pinned revision; older history links to the suite. Revisions
 bind scope/suite/ID/digest; attribution reads sealed sources. Checks: live, live-metrics, live-history.
+Header context line ends with RetryOf (a retry links to its source Run; run-retry.md).

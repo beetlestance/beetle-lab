@@ -44,6 +44,7 @@ import type {
 import type {
   RunConfiguration,
   RunCommand,
+  RetryRunCommand,
   CancelRunCommand,
   SetRunNoteCommand,
   RunKey,
@@ -181,7 +182,7 @@ export type Operation =
   | { kind: 'dispatchReadOffer'; key: DispatchKey }
   | { kind: 'dispatchClaim'; key: DispatchKey }
   | { kind: 'dispatchObserve'; request: DispatchObservationRequest }
-  | { kind: 'run'; command: RunCommand }
+  | { kind: 'run'; command: RunCommand | RetryRunCommand }
   | { kind: 'cancelRun'; command: CancelRunCommand }
   | { kind: 'runNote'; command: SetRunNoteCommand }
   | { kind: 'runPin'; command: RunPinCommand }

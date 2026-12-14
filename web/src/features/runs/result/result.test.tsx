@@ -163,22 +163,19 @@ it('saves a note with its version and explains a stale-version conflict', async 
   });
 });
 
-it('starts the same revision again with the run budget and policy', async () => {
+it('runs again through retryRun, so the server copies the recorded inputs (decision 050)', async () => {
   const current = finished();
   const f = fixture(current, (request) =>
-    request.method === 'POST' && request.path.endsWith('/runs')
-      ? json({ ...run(), id: ids.request, state: 'queued' }, 201)
+    request.method === 'POST' && request.path.endsWith('/retry')
+      ? json({ ...run(), id: ids.request, state: 'queued', retryOf: current.id }, 202)
       : undefined,
   );
   mount(f.client, path);
   fireEvent.click(await screen.findByRole('button', { name: 'Run again' }));
   await waitFor(() => expect(f.records.some((record) => record.method === 'POST')).toBe(true));
-  expect(f.records.find((record) => record.method === 'POST')!.body).toMatchObject({
-    revisionId: current.revisionId,
-    engineProfile: current.engine.profileId,
-    budget: current.budget,
-    executionPolicy: current.executionPolicy,
-  });
+  const post = f.records.find((record) => record.method === 'POST')!;
+  expect(post.path).toBe(`/api/v2/organizations/${ids.a}/workspaces/${ids.workspace}/runs/${runId}/retry`);
+  expect(Object.keys(post.body as object).sort()).toEqual(['requestId', 'scope']);
 });
 
 it('offers Unpin before deletion for a pinned run and the retention preview otherwise', async () => {

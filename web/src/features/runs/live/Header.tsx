@@ -1,4 +1,5 @@
 import { RunRequester } from '../RunRequester.js';
+import { RetryOf } from '../RetryOf.js';
 import { useWorkspaceSnapshot } from '../../../app/overview.js';
 import { useSessionAccess } from '../../../app/session.js';
 import { useId, useState } from 'react';
@@ -107,6 +108,7 @@ function ContextLine({
       )}
       {' · '}
       <RunRequester run={run} />
+      <RetryOf run={run} />
     </p>
   );
 }

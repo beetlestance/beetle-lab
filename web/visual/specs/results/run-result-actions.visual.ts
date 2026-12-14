@@ -114,7 +114,7 @@ test('run-result-toast', async ({ page, api }) => {
 
 test('run-result-failed-run-again', async ({ page, api }) => {
   const c = buildCase({ variant: 'failed' });
-  installResult(api, c).on('createRun', 'pending');
+  installResult(api, c).on('retryRun', 'pending');
   await open(page, c);
   const header = page.locator('.result-head');
   const again = header.getByRole('button', { name: 'Run again' });
@@ -132,6 +132,15 @@ test('run-result-failed-run-again', async ({ page, api }) => {
   await again.click();
   await expect(header.getByRole('button', { name: 'Starting…' })).toBeDisabled();
   await capture(page, 'run-result-failed-run-again-pending-desktop', { viewportOnly: true });
+});
+
+// Decision 050: a retry is a new Run; its header links back to the run it retried.
+test('run-result-retry-of', async ({ page, api }) => {
+  const c = buildCase({ variant: 'passed' });
+  installResult(api, c).on('getRun', () => ({ ...c.run, retryOf: '7a1c2e90-4b3d-4f6a-9c8e-1d2f3a4b5c6d' }) as Json);
+  await open(page, c);
+  await expect(page.locator('.result-head').getByRole('link', { name: /Retry of run/ })).toBeVisible();
+  await capture(page, 'run-result-retry-of-desktop', { viewportOnly: true });
 });
 
 test('export-run-preparing', async ({ page, api }) => {

@@ -40,6 +40,16 @@ function creationMatches(input: PreparedInput, run: Run): boolean {
     initialReceipt(run)
   );
 }
+/** A retry reply is a new queued Run that names the route's Run as its source (decision 050). */
+function retryMatches(input: PreparedInput, run: Run): boolean {
+  const source = input.params.runId?.toLowerCase();
+  return (
+    source !== undefined &&
+    run.retryOf?.toLowerCase() === source &&
+    run.id.toLowerCase() !== source &&
+    initialReceipt(run)
+  );
+}
 /** Common route/scope and schema checks run before these execution-intent bindings. */
 export function runOwnership(operation: ApiOperation, input: PreparedInput, value: unknown): boolean {
   if (operation.response === 'RunResultSnapshot') return resultMatches(value as RunResultSnapshot);
@@ -63,7 +73,12 @@ function runMatches(operation: ApiOperation, input: PreparedInput, run: Run): bo
     operation.name !== 'cancelRun' ||
     run.cancellationRequested ||
     ['finished', 'cancelled', 'errored'].includes(run.state);
-  return cancellationMatches && validRun(run) && (operation.name !== 'createRun' || creationMatches(input, run));
+  return (
+    cancellationMatches &&
+    validRun(run) &&
+    (operation.name !== 'createRun' || creationMatches(input, run)) &&
+    (operation.name !== 'retryRun' || retryMatches(input, run))
+  );
 }
 
 /** A pin receipt answers this request and states the requested pin state. */

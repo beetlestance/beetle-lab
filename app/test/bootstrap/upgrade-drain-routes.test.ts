@@ -58,6 +58,7 @@ const admission = {
   deleteInput: 'drain',
   patchInput: 'refused',
   createRun: 'refused',
+  retryRun: 'refused',
   cancelRun: 'admitted',
   setRunNote: 'refused',
   pinRun: 'refused',

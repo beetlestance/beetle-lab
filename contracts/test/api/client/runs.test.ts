@@ -116,3 +116,22 @@ it('binds matched counts to a known lifecycle chip and accepts explicit optional
  expect((await createApiClient({baseUrl,fetch:reply(empty)}).listRuns({params,query:{limit:10,pinned:true,includeCounts:true}})).ok).toBe(true);
  expect((await createApiClient({baseUrl,fetch:reply({...empty,counts})}).listRuns({params,query:{limit:10,pinned:true,includeCounts:true}})).ok).toBe(false);
 });
+
+it('binds a retry reply to a new queued Run that names the route Run as its source', async () => {
+  const body = await load('retry-run', 'RetryRunRequest');
+  const run = await load('run-retry', 'Run');
+  const source = { ...params, runId: run.retryOf! };
+  expect(await createApiClient({ baseUrl, fetch: reply(run, 202) }).retryRun({ params: source, body }))
+    .toEqual({ ok: true, value: run });
+  const mismatches: Run[] = [{ ...run, retryOf: otherId }, { ...run, retryOf: null }, { ...run, id: run.retryOf! },
+    { ...run, version: 2 }, { ...run, state: 'active' }];
+  for (const value of mismatches) {
+    expect(validateApi('Run', value).ok).toBe(true);
+    expect(await createApiClient({ baseUrl, fetch: reply(value, 202) }).retryRun({ params: source, body }))
+      .toEqual({ ok: false, error: { kind: 'response' } });
+  }
+  const fetcher = reply(run, 202);
+  expect(await createApiClient({ baseUrl, fetch: fetcher }).retryRun({ params: source,
+    body: { ...body, revisionId: run.revisionId } as typeof body })).toEqual({ ok: false, error: { kind: 'request' } });
+  expect(fetcher).not.toHaveBeenCalled();
+});

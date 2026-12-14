@@ -62,6 +62,23 @@
       ],
       "additionalProperties": false
     },
+    "RetryRunRequest": {
+      "description": "Creates a new Run from the source Run's recorded revision, engine profile, budget, execution policy and settings snapshot (decision 050). The source Run is never changed.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/WorkspaceScope"
+        },
+        "requestId": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"
+        }
+      },
+      "required": [
+        "scope",
+        "requestId"
+      ],
+      "additionalProperties": false
+    },
     "SetRunNoteRequest": {
       "type": "object",
       "properties": {

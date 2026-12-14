@@ -94,7 +94,7 @@ Missing data stays unknown, never zero.
   returned operation; a turn that still expires restarts from durable metadata, not as a failure.
 - A stall refuses new work until the operation returns (`bootstrap/storage-admission.ts`):
   `/health/ready` is 503 `not_ready`, reason `storage_stalled` (a fence's `upgrade_pending` wins);
-  status adds `storageStall`; `createRun`, `createExport`, `createRunExport`, `createInput` and
+  status adds `storageStall`; `createRun`, `retryRun`, `createExport`, `createRunExport`, `createInput` and
   `applyWorkspaceRetention` get the retryable 503 `storage_stalled` from the upgrade fence's
   `onRequest` hook, before the body, writing nothing. Reads, cancellation, staging uploads, upgrade
   controls, metadata-only changes and admitted work go on. A stalled agent defers new offers with
@@ -108,7 +108,7 @@ Missing data stays unknown, never zero.
 | Operation          | Rule                                                                                                                                                                                                                                                                                                                                                                                                |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Public mutation    | Receipt-first: scope + request ID + intent digest in `receipts`; same digest replays the stored reply, a different digest is `conflict` (`mutation-receipts.ts`)                                                                                                                                                                                                                                    |
-| Enqueue            | `runs`, `attempts`, `attempt_targets` and `dispatch_outbox` rows insert in one transaction, with CPU and memory sized from the organisation cap and suite history (`runs.ts`, decision 036)                                                                                                                                                                                                         |
+| Enqueue            | `runs`, `attempts`, `attempt_targets` and `dispatch_outbox` rows insert in one transaction, with CPU and memory sized from the organisation cap and suite history (`runs.ts`, decision 036); a [retry](run-retry.md) copies the source Run's sized budget instead                                                                                                                                   |
 | State change       | Optimistic row versions; a stale version is `conflict`, never an overwrite of a newer cancellation or completion                                                                                                                                                                                                                                                                                    |
 | Event ingest       | `run_events` keys on attempt, generation and sequence behind `event_cursors`; one immediate transaction appends only a contiguous suffix (batch ≤ 100 records, 262144 bytes); a gap past retained agent history records `cursor_expired` with partial coverage; no ACK is sent inside the transaction (`event-custody/`, migration 007)                                                             |
 | Finalize           | One immediate transaction requires settled release, published output slots, contiguous events and full acknowledgement, then inserts one immutable receipt that projects the terminal run (`output-finalization/`)                                                                                                                                                                                  |
@@ -211,7 +211,7 @@ persists it (`local-session/`, migrations 014 and 048). Shapes are in `contracts
 | Code                                                    | Reviewed       |
 | ------------------------------------------------------- | -------------- |
 | `app/src/adapters/outbound/sqlite/schema.ts`            | `672063c756c5` |
-| `app/src/adapters/outbound/sqlite/runs.ts`              | `50ac037ea7e0` |
+| `app/src/adapters/outbound/sqlite/runs.ts`              | `820bc2495f47` |
 | `app/src/adapters/outbound/sqlite/run-pins/`            | `74b3a12c5dc9` |
 | `app/src/adapters/outbound/sqlite/migration033.ts`      | `fc87dbbd4a35` |
 | `app/src/adapters/outbound/sqlite/mutation-receipts.ts` | `c08a2700953b` |

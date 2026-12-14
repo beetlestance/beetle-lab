@@ -54,7 +54,7 @@ it('maps every pin refusal to its public code and fixed reason', async () => {
     const server = createApiServer({ classify: classifyMetadataError, explain: explainMetadataError });
     configureSchemaCompilers(server, { schemas: apiSchemas, encodeJson });
     const pin = vi.fn<RunPinStore['pin']>(async () => { throw new StorageError(storage); });
-    registerRunRoutes(server, { store: { execute: vi.fn(), cancel: vi.fn(), setNote: vi.fn(), pin }, reader: { getRun: vi.fn(), listRuns: vi.fn() },
+    registerRunRoutes(server, { store: { execute: vi.fn(), cancel: vi.fn(), setNote: vi.fn(), pin, retry: vi.fn() }, reader: { getRun: vi.fn(), listRuns: vi.fn() },
       newId: () => otherId, now: () => '2026-11-10T00:00:00.000Z', digest: () => 'a'.repeat(64), authorize: async () => undefined });
     try {
       const scope = runValue().scope;

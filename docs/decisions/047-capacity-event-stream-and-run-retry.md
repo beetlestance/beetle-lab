@@ -2,8 +2,9 @@
 
 Status: accepted on 13 December 2026. Covers three Public API rows of the backlog.
 The capacity `reason` list is amended by [decision 051](051-capacity-names-the-store.md).
-Capacity and the event stream are built; run retry is decided as plan only
-([proposed plan](../plans/proposed/run-retry.md)).
+Capacity and the event stream are built; run retry was decided as plan only (the proposed plan,
+`docs/plans/proposed/run-retry.md` at `cf80741d`), then settled as a new Run by
+[decision 050](050-retry-is-a-new-run.md).
 Behaviour: [public API](../system/contracts/public-api.md#capacity) and
 [run event stream](../system/contracts/run-event-stream.md).
 

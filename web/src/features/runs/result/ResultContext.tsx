@@ -1,4 +1,5 @@
 import { RunRequester } from '../RunRequester.js';
+import { RetryOf } from '../RetryOf.js';
 import { Link } from 'react-router-dom';
 import type { Run } from '@beetle/contracts/api';
 import { routes } from '../../../app/routes.js';
@@ -33,6 +34,7 @@ export function ResultContext({
           <RunRequester run={run} />
         </>
       )}
+      <RetryOf run={run} />
     </p>
   );
 }

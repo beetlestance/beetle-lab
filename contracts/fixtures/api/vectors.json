@@ -545,6 +545,26 @@
     "valid": false
   },
   {
+    "path": "valid/retry-run.json",
+    "schema": "RetryRunRequest",
+    "valid": true
+  },
+  {
+    "path": "invalid/retry-run-revision.json",
+    "schema": "RetryRunRequest",
+    "valid": false
+  },
+  {
+    "path": "valid/run-retry.json",
+    "schema": "Run",
+    "valid": true
+  },
+  {
+    "path": "invalid/run-retry-of-malformed.json",
+    "schema": "Run",
+    "valid": false
+  },
+  {
     "path": "valid/create-run-export.json",
     "schema": "CreateRunExportRequest",
     "valid": true

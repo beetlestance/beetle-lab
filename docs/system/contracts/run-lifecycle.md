@@ -74,7 +74,7 @@ projections; a full queue returns `queue_full`. The profile registry holds at mo
 replay and reads. Offer at most 2 MiB, configuration 1 MiB, Run snapshot 64 KiB.
 A refusal leaves no run, attempt, outbox or receipt row. A lost 202 may only replay
 the identical request. Intake never reopens a run and no transport retry creates a
-new attempt.
+new attempt; a [retry](run-retry.md) is a new Run through this same transaction.
 
 ## Observation merge
 
@@ -208,9 +208,9 @@ ordering are in [run delivery](run-delivery.md).
 
 | Code                                                    | Reviewed       |
 | ------------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/runs.ts`              | `50ac037ea7e0` |
+| `app/src/adapters/outbound/sqlite/runs.ts`              | `820bc2495f47` |
 | `app/src/adapters/outbound/sqlite/run-list-context.ts`  | `6cd619fdff36` |
-| `contracts/api/v2/run.schema.json`                      | `15d4a6199c19` |
+| `contracts/api/v2/run.schema.json`                      | `99a812cd62e6` |
 | `app/src/adapters/outbound/sqlite/run-cancellations.ts` | `60e439b897cb` |
 | `app/src/adapters/outbound/sqlite/run-pins/`            | `74b3a12c5dc9` |
 | `app/src/application/runs/pin.ts`                       | `7883e8e6d0eb` |

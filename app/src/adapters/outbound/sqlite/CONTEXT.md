@@ -4,7 +4,7 @@ Public entrypoint: `index.ts`; caller supplies `path`, compiled `workerUrl`, exp
 `installation` record and `runtime: {ceilings,execution,observedAtMs,expiresAtMs}|null` source observation.
 `openMetadata()` returns one worker owning one exclusive WAL SQLite connection.
 `namespaces.execute`, `settings.execute`, `suites`, `inputs`, `runs` and private `dispatch` implement ports.
-Public commands verify intent/receipt; dispatch owns separate scan/read/claim/observe transactions.
+Public commands verify intent/receipt; dispatch owns separate scan/read/claim/observe transactions. Kind `run` carries createRun or retryRun (`admitRun`; run-retry.ts copies the source snapshot, run-retry.md).
 Domain decisions and original receipt writes commit atomically with public commands.
 `get({kind,scope,id})`, `list({kind,scope,limit,cursor?,parentFolderId?})` and
 `getSettings(scope)` expose API-derived namespace/settings values.

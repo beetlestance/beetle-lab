@@ -1,9 +1,17 @@
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import type { WorkspaceScope } from '@beetle/contracts/api';
 import type { IntentDigest } from '../../../../application/namespaces/index.js';
-import { cancelRun, enqueueRun, getRun, listRuns, pinRun, setRunNote } from '../../../../application/runs/index.js';
+import {
+  cancelRun,
+  enqueueRun,
+  getRun,
+  listRuns,
+  pinRun,
+  retryRun,
+  setRunNote,
+} from '../../../../application/runs/index.js';
 import { requireRule, sameScope } from '../../../../domain/namespaces/index.js';
-import type { RunCancellationStore, RunNoteStore, RunPinStore, RunReader, RunStore } from '../../../../ports/runs.js';
+import type { RunMetadata, RunReader } from '../../../../ports/runs.js';
 import type { RunResultReader } from '../../../../ports/run-results.js';
 import type { RunEventReader } from '../../../../ports/run-events.js';
 import type { ApiError } from '@beetle/contracts/api';
@@ -13,7 +21,7 @@ import { getResult } from './result.js';
 import { registerApiOperation } from '../api-route.js';
 
 interface Options {
-  store: RunStore & RunCancellationStore & RunNoteStore & RunPinStore;
+  store: Omit<RunMetadata, keyof RunReader>;
   reader: RunReader;
   newId(): string;
   digest: IntentDigest;
@@ -34,6 +42,49 @@ function registerStream(server: FastifyInstance, options: Options): void {
   if (!options.classify) return;
   const { eventReader: reader, reader: runs, authorize, classify } = options;
   registerRunEventStreamRoute(server, { reader, runs, authorize, classify });
+}
+
+/** New Runs: createRun and its retry (decision 050) each allocate two IDs and one timestamp. */
+function registerIntake(scoped: FastifyInstance, options: Options): void {
+  registerApiOperation(
+    scoped,
+    'retryRun',
+    ({ params, body }) => {
+      requireRule(sameScope(scope(params), body.scope), 'not_found');
+      return retryRun({
+        operation: {
+          kind: 'retryRun',
+          id: options.newId(),
+          attemptId: options.newId(),
+          requestedAt: options.now(),
+          retryOf: params.runId,
+          request: body,
+        },
+        digest: options.digest,
+        store: options.store,
+      });
+    },
+    { bodyLimit: 65536 },
+  );
+  registerApiOperation(
+    scoped,
+    'createRun',
+    ({ params, body }) => {
+      requireRule(sameScope(scope(params), body.scope), 'not_found');
+      return enqueueRun({
+        operation: {
+          kind: 'createRun',
+          id: options.newId(),
+          attemptId: options.newId(),
+          requestedAt: options.now(),
+          request: body,
+        },
+        digest: options.digest,
+        store: options.store,
+      });
+    },
+    { bodyLimit: 65536 },
+  );
 }
 
 /** Metadata enqueue/cancellation/pin/read only; no direct dispatch or engine effects. */
@@ -94,24 +145,6 @@ export function registerRunRoutes(server: FastifyInstance, options: Options): vo
       },
       { bodyLimit: 65536 },
     );
-    registerApiOperation(
-      scoped,
-      'createRun',
-      ({ params, body }) => {
-        requireRule(sameScope(scope(params), body.scope), 'not_found');
-        return enqueueRun({
-          operation: {
-            kind: 'createRun',
-            id: options.newId(),
-            attemptId: options.newId(),
-            requestedAt: options.now(),
-            request: body,
-          },
-          digest: options.digest,
-          store: options.store,
-        });
-      },
-      { bodyLimit: 65536 },
-    );
+    registerIntake(scoped, options);
   });
 }

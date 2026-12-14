@@ -51,6 +51,7 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId} | implemented | RunParams | none | none | 200 | Run |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/result | implemented | RunParams | none | none | 200 | RunResultSnapshot |
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/cancel | implemented | RunParams | none | CancelRunRequest | 202 | Run |
+| POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/retry | implemented | RunParams | none | RetryRunRequest | 202 | Run |
 | PATCH | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/note | implemented | RunParams | none | SetRunNoteRequest | 200 | Run |
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/pin | implemented | RunParams | none | RunPinRequest | 200 | RunPinReceipt |
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/unpin | implemented | RunParams | none | RunPinRequest | 200 | RunPinReceipt |
