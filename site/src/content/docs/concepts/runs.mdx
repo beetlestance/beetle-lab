@@ -102,8 +102,16 @@ only after the engine has exited and its output is safe.
 
 ## Retrying
 
-There is no automatic retry. Each run has exactly one attempt. To try again,
-start a new run; both stay in history so you can compare them.
+There is no automatic retry. Each run has exactly one attempt. To try an ended
+run again, choose **Run again** on its result page: Beetle starts a new run with
+the same saved revision, engine profile, budget, execution policy and settings
+it recorded, even if the settings have changed since. The new run's page says
+**Retry of run …** and links back; the original run is never changed, and both
+stay in history so you can compare them.
+
+A run that has not ended yet, or one that is being deleted, cannot run again.
+If its saved revision or an input it used has been deleted, the retry is refused
+and nothing is started.
 
 ## Deleting
 

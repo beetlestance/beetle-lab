@@ -16,6 +16,7 @@ rereads the contract, corrects it and runs `npm run docs:stamp -- <file>`.
 | Backend ↔ agent operations, envelopes, fencing, idempotency          | [Execution protocol](execution-protocol.md)             |
 | Installed engines, profiles, configuration schemas, preflight        | [Engines](engines.md)                                   |
 | Run states, intake, observation, cancellation, stop                  | [Run lifecycle](run-lifecycle.md)                       |
+| Retrying an ended run as a new Run with the same inputs              | [Run retry](run-retry.md)                               |
 | Dispatch claims, delivery, event custody, scheduling                 | [Run delivery](run-delivery.md)                         |
 | Producing, staging, transferring and downloading outputs             | [Outputs collection](outputs-collection.md)             |
 | Finalising, settling, adopting and deleting outputs                  | [Outputs settlement](outputs-settlement.md)             |

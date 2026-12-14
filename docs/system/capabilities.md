@@ -11,7 +11,7 @@ measurements live in [evidence](../evidence/README.md).
 - Revision authoring saves suite details and config atomically; Run setup edits
   secret binding references and file/inline/range datasets. Verified input column
   discovery supplies the request value palette.
-- Run/cancel, persisted results, metric history, comparison, reports and exports. Each run keeps up to 64 KiB of raw k6 stderr, served for 90 days (configurable) or while pinned (decision 046).
+- Run/cancel, retry of an ended run as a new Run with its recorded inputs ([decision 050](../decisions/050-retry-is-a-new-run.md)), persisted results, metric history, comparison, reports and exports. Each run keeps up to 64 KiB of raw k6 stderr, served for 90 days (configurable) or while pinned (decision 046).
 - A stopped (cancelled or errored) run keeps the observations it verified before the stop: recovered
   live windows are settled within the remaining output budget and shown on its result
   ([active history](contracts/active-history.md)); sampled windows never stand in for whole-run figures.
@@ -48,4 +48,4 @@ The Docker host trust boundary is recorded in
 
 | Code                | Reviewed       |
 | ------------------- | -------------- |
-| `contracts/api/v2/` | `c49fed5cbaf8` |
+| `contracts/api/v2/` | `1b9fe1a6d300` |

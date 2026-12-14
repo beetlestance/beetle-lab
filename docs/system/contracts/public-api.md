@@ -45,6 +45,7 @@ The public JSON API under `/api/v2` is the only backend boundary for the web app
 Creating a run returns 202 with `validationStatus: pending`. Semantic engine validation runs
 under admission before target contact; a rejection becomes a durable run outcome, never a
 later HTTP 422. Missing capacity or active isolation can hold the run in the queue. An initial note commits atomically ([authoring](authoring.md#run-notes)).
+`retryRun` makes a new Run from an ended Run's recorded inputs, with the same admission and replay ([run retry](run-retry.md)).
 
 ## Authentication and authority
 
@@ -210,8 +211,8 @@ characters and shows at most 80 matches.
 
 | Code                                          | Reviewed       |
 | --------------------------------------------- | -------------- |
-| `contracts/api/v2/`                           | `c49fed5cbaf8` |
-| `contracts/src/api/client/`                   | `b2d613dbdc93` |
+| `contracts/api/v2/`                           | `1b9fe1a6d300` |
+| `contracts/src/api/client/`                   | `eedd088296de` |
 | `contracts/src/api/run-list.ts`               | `1c4b7b193309` |
 | `app/src/adapters/inbound/http/api-errors.ts` | `84d04a84cd18` |
 | `app/src/adapters/inbound/http/session/`      | `0e8784773e57` |

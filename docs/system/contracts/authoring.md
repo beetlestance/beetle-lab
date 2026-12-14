@@ -67,7 +67,8 @@ are in [Public API](public-api.md).
 - New runs snapshot `requestedBy` from the configured administrator display name,
   defaulting to `Administrator`, inside the existing admission/receipt transaction.
   It is a display label, not an authenticated person or IAM identity. Callers cannot
-  supply it in `createRun`.
+  supply it in `createRun` or `retryRun`; a [retry](run-retry.md) records the label at its
+  own admission, not the source Run's.
 - The bounded optional field lives in the immutable run JSON snapshot; no schema
   migration or backfill is needed. Reads and original receipts without it remain
   unrecorded. Later settings edits never rewrite the snapshot or replayed receipt.
@@ -160,9 +161,9 @@ unchanged and that a late failure rolls back to the exact schema 030.
 | `app/src/adapters/outbound/sqlite/migration037.ts`     | `3c3834e4839f` |
 | `web/src/features/runs/result/useRunNote.ts`           | `e594c44a97e6` |
 | `web/src/features/runs/result/useNoteConflict.ts`      | `d798ff0bbcd6` |
-| `app/src/adapters/outbound/sqlite/runs.ts`             | `50ac037ea7e0` |
+| `app/src/adapters/outbound/sqlite/runs.ts`             | `820bc2495f47` |
 | `web/src/features/runs/RunRequester.tsx`               | `355e1373a20b` |
-| `contracts/api/v2/run.schema.json`                     | `15d4a6199c19` |
+| `contracts/api/v2/run.schema.json`                     | `99a812cd62e6` |
 | `app/src/adapters/outbound/sqlite/suites.ts`           | `d70508594376` |
 | `app/src/adapters/outbound/sqlite/migration031.ts`     | `b0feac9a7325` |
 | `app/src/adapters/outbound/sqlite/run-annotations.ts`  | `5f43a315db31` |

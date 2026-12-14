@@ -1,8 +1,9 @@
 # Decision 050: A retry is a new Run with the same inputs
 
-Status: accepted on 14 December 2026. It settles the open question of the
-[run retry plan](../plans/proposed/run-retry.md) left by
+Status: accepted on 14 December 2026. It settles the open question of the run retry plan
+(`docs/plans/proposed/run-retry.md` at `cf80741d`, deleted when retry shipped) left by
 [decision 047](047-capacity-event-stream-and-run-retry.md), and retires that plan.
+Behaviour: [run retry](../system/contracts/run-retry.md).
 
 ## Decision
 

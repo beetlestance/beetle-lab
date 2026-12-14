@@ -4,6 +4,19 @@ previous release.
 
 ## Unreleased
 
+### Run again repeats exactly what a run ran
+
+**Run again** on an ended run (passed, failed, errored or cancelled) now asks the backend to
+retry it: `POST …/runs/{runId}/retry` with only `scope` and `requestId` creates a new Run from
+the original's recorded revision, engine profile, budget, execution policy and settings
+snapshot, so later settings changes do not alter it. The original Run is never changed. The new
+Run carries `retryOf`, and its page shows "Retry of run …" linking back; every other Run reads
+`retryOf: null`. A retry is admitted like a new run: the upgrade pause, a storage stall, an
+unreachable artefact store and a full queue refuse it, and the same `requestId` returns the
+first reply. A run that has not ended is refused with 409 `conflict` (reason `active`), one being
+removed with reason `cleanup_in_progress`, and one whose revision or inputs are gone with 404.
+Before, Run again re-sent the run's values as a new `createRun`, which re-read current settings.
+
 ### Run results and exports can live in your own S3-compatible store
 
 A fresh installation set up with `BEETLE_S3_BUCKET` (and optionally `BEETLE_S3_ENDPOINT`,

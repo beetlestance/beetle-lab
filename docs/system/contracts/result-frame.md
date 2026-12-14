@@ -39,7 +39,7 @@ Phone summary leads with average rate, p95 estimate, failure ratio and total
 requests from one accepted source. Other measurements stay in expandable details;
 partial-coverage warnings remain visible. Legacy/pending history keeps four explicit
 unknown figures, never invented zeros. Desktop summary stays unchanged.
-On desktop, Run again leads the result actions. Failed results group it with status, export
+On desktop, Run again ([retryRun](run-retry.md#web), terminal runs only) leads the result actions. Failed results group it with status, export
 and pin. Compare, Download, Refresh and Delete remain available under More actions.
 Phone titles use 34 px tokens,
 and Compare and Download precede Run again and Pin. Export script… sits before Pin.
@@ -124,7 +124,7 @@ at `memory_limit`. Diagnostics always lists the Load generator facts.
 | ---------------------------------------------------- | -------------- |
 | `web/src/features/runs/result/headline.ts`           | `17a82edc2afd` |
 | `web/src/features/runs/result/SectionNav.tsx`        | `4c1fcfbcfdd0` |
-| `web/src/features/runs/result/ResultHeader.tsx`      | `3dc8f2170c71` |
+| `web/src/features/runs/result/ResultHeader.tsx`      | `0b3ba6cbfe15` |
 | `web/src/features/runs/result/RunNote.tsx`           | `77d15ea26068` |
 | `web/src/features/runs/result/PhoneDisclosure.tsx`   | `476db0bf7a25` |
 | `web/src/features/runs/result/phone.css`             | `f760b964db68` |
