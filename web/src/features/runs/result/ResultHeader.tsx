@@ -1,8 +1,10 @@
 import { terminal } from '../terminal.js';
-import { useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import type { Run } from '@beetle/contracts/api';
 import { useApi } from '../../../app/api.js';
+import { queryKeys } from '../../../app/queries.js';
 import { routes } from '../../../app/routes.js';
 import { Status } from '../../../components/Badge.js';
 import { Button } from '../../../components/Button.js';
@@ -169,26 +171,25 @@ function MoreActions({ children }: { children: ReactNode }) {
   );
 }
 
-/** Starts the same saved revision with the run's own profile, budget and policy. */
+/**
+ * Retries the run (decision 050): the backend creates a new Run from this run's recorded
+ * revision, profile, budget, policy and settings snapshot, then this view opens it.
+ */
 function RunAgain({ run, phone }: { run: Run; phone: boolean }) {
   const api = useApi();
+  const client = useQueryClient();
   const navigate = useNavigate();
   const { organizationId, workspaceId } = run.scope;
   const write = useWrite(`${organizationId}/${workspaceId}/${run.id}/again`);
-  const body = useRef<Parameters<typeof api.createRun>[0]['body'] | null>(null);
+  if (!terminal(run)) return null;
   function start() {
-    body.current = {
-      scope: run.scope,
-      requestId: crypto.randomUUID(),
-      revisionId: run.revisionId,
-      engineProfile: run.engine.profileId,
-      budget: run.budget,
-      executionPolicy: run.executionPolicy,
-    };
-    const captured = body.current;
+    const body = { scope: run.scope, requestId: crypto.randomUUID() };
     write.start(
-      (signal) => api.createRun({ params: { organizationId, workspaceId }, body: captured, signal }),
-      (created) => void navigate(routes.run(organizationId, workspaceId, created.id)),
+      (signal) => api.retryRun({ params: { organizationId, workspaceId, runId: run.id }, body, signal }),
+      (created) => {
+        void client.invalidateQueries({ queryKey: queryKeys.runs(organizationId, workspaceId) });
+        void navigate(routes.run(organizationId, workspaceId, created.id));
+      },
     );
   }
   return (
@@ -202,8 +203,20 @@ function RunAgain({ run, phone }: { run: Run; phone: boolean }) {
       >
         Run again
       </Button>
-      <WriteError write={write} label="Retry the same start" />
+      <RetryRefusal write={write} />
     </span>
+  );
+}
+
+/** Why this run cannot run again when the server names a reason; otherwise the generic write error. */
+function RetryRefusal({ write }: { write: ReturnType<typeof useWrite> }) {
+  const reason = write.error?.failure.protocol?.reason;
+  if (reason !== 'cleanup_in_progress' && reason !== 'active')
+    return <WriteError write={write} label="Retry the same start" />;
+  return (
+    <p role="alert" className="result-inline-error">
+      {reason === 'active' ? 'This run has not ended yet.' : 'This run is being removed, so it cannot run again.'}
+    </p>
   );
 }
 
