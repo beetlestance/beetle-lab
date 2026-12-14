@@ -486,6 +486,17 @@
     "implementation": "implemented"
   },
   {
+    "name": "retryRun",
+    "method": "POST",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/retry",
+    "response": "Run",
+    "successStatus": 202,
+    "error": "ApiError",
+    "params": "RunParams",
+    "request": "RetryRunRequest",
+    "implementation": "implemented"
+  },
+  {
     "name": "setRunNote",
     "method": "PATCH",
     "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/note",

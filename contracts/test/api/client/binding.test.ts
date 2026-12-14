@@ -43,6 +43,7 @@ const files: Partial<Record<keyof ApiTypes, string>> = {
   RunPage: 'run-page',
   CreateRunRequest: 'create-run',
   CancelRunRequest: 'cancel-run',
+  RetryRunRequest: 'retry-run',
   CreateRunExportRequest: 'create-run-export',
   RunPinRequest: 'run-pin',
   RunPinReceipt: 'run-pin-receipt',
@@ -99,7 +100,9 @@ async function operationReply(operation: ApiOperation): Promise<Record<string, u
   const file =
     operation.name === 'cancelRun'
       ? 'run-cancelling'
-      : operation.name === 'unpinRun'
+      : operation.name === 'retryRun'
+        ? 'run-retry'
+        : operation.name === 'unpinRun'
         ? 'run-unpin-receipt'
         : operation.name === 'cancelExport'
           ? 'export-cancelling'

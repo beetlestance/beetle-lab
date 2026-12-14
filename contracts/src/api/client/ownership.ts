@@ -125,7 +125,8 @@ function identityMatches(operation: ApiOperation, input: PreparedInput, reply: O
       sameUuid(reply.requestId, input.body?.requestId)
     );
   }
-  const expected = identities[operation.response];
+  // A retry answers with the new Run; run-ownership.ts binds its retryOf to the route's Run.
+  const expected = operation.name === 'retryRun' ? undefined : identities[operation.response];
   return expected === undefined || sameUuid(reply.id, expected);
 }
 function retentionMatches(input: PreparedInput, reply: OwnedReply): boolean {
