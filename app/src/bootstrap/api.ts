@@ -3,7 +3,8 @@ import { registerRunLiveHistoryRoutes } from '../adapters/inbound/http/run-live-
 import { combinedStall, registerReadiness, registerStorageHealth } from './storage-health.js';
 import { openObjectStoreHealth, type OpenedObjectStore } from './object-store-health.js';
 import type { ArtefactStoreBinding } from './store-binding.js';
-import { installationStatusSource, statusReader } from './installation-status-source.js';
+import { installationStatusSource, statusReader, type StatusMonitors } from './installation-status-source.js';
+import { openDataRootHealth, type DataRootHealth } from './data-root-health.js';
 import { applicationMode, type HistoricalOptions } from './historical.js';
 import { upgradeFacts } from './upgrade-fence.js';
 import { guardAdmission } from './storage-admission.js';
@@ -105,6 +106,7 @@ class ApplicationOwner {
   private inputRuntime: InputRuntime | undefined;
   private inputHttp: InputHttp | undefined;
   private objectStore: OpenedObjectStore | undefined;
+  private dataRoot: DataRootHealth | undefined;
   private closing: Promise<void> | undefined;
   constructor(private readonly options: ApplicationOptions) {
     this.mode = applicationMode(options);
@@ -129,6 +131,9 @@ class ApplicationOwner {
   private readView() {
     return this.mode.reads(this.agentRuntime);
   }
+  private monitors(): StatusMonitors {
+    return { objectStore: this.objectStore?.health, dataRoot: () => this.dataRoot };
+  }
   async open(): Promise<Application> {
     try {
       this.mode.protect(this.server);
@@ -148,6 +153,7 @@ class ApplicationOwner {
       if (this.inputsDirectory !== undefined)
         this.inputRuntime = await openInputRuntime(this.inputsDirectory, store.inputs);
       if (this.agent) this.agentRuntime = await openAgentRuntime(this.agent, store, this.objectStore?.output);
+      if (this.agent) this.dataRoot = await openDataRootHealth(this.agent.dataRoot);
       this.session.registerRoutes(this.server);
       const publicAuthorize = workspaceVisibility(this.session.authorize, store, this.mode.historical);
       registerAuthoring(this.server, store, publicAuthorize);
@@ -167,7 +173,7 @@ class ApplicationOwner {
         authorize: publicAuthorize,
       });
       registerInstallationStatusRoutes(this.server, {
-        reader: statusReader(store, this.objectStore?.health),
+        reader: statusReader(store, this.monitors()),
         agent: () => this.agentRuntime?.agentStatus?.() ?? null,
         authorize: publicAuthorize,
         nowMs: () => Date.now(),
@@ -190,6 +196,7 @@ class ApplicationOwner {
         await this.historicalInputs?.close();
         await this.mode.close();
         await this.objectStore?.health.close();
+        await this.dataRoot?.close();
         this.recovery?.close();
       });
       return await this.finish(store, this.session!, gate);
@@ -213,7 +220,7 @@ class ApplicationOwner {
       installationStatus: installationStatusSource(
         store,
         () => this.agentRuntime?.agentStatus?.() ?? null,
-        this.objectStore?.health,
+        this.monitors(),
       ),
       updateRuntime: (observation: RuntimeObservation | null) => store.updateRuntime(observation),
       close: () => this.close(),
@@ -252,6 +259,7 @@ class ApplicationOwner {
       await this.historicalInputs?.close();
       await this.mode.close();
       await this.objectStore?.health.close();
+      await this.dataRoot?.close();
       this.recovery?.close();
     } catch (cleanup) {
       throwCloseFailures([

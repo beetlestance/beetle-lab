@@ -1,6 +1,7 @@
 # Resources: data-root reserve, sensors, guard lane and resource export
 
-Status: proposed on 16 December 2026, awaiting the [open questions](#open-questions). Covers the
+Status: accepted on 16 December 2026, with every [decision](#decisions) as recommended and a 256 MiB
+floor; R1 and R2 are built under [decision 053](../decisions/053-backend-data-root-reserve.md). Covers the
 Resources row of the [backlog](backlog.md) ("described but not built"). Paths come from reading
 `6961d2b7`, plus PR #103 (`feat/run-survives-short-stall`, decision 052), which is not merged.
 
@@ -59,9 +60,9 @@ Resources row of the [backlog](backlog.md) ("described but not built"). Paths co
 ## Recommended design
 
 - The backend samples its own data root on its own timer, so its space is known without an agent.
-- Two lines: at or below the **shared reserve**, new work is refused (as dispatch, uploads and exports
-  already are) and capacity says so (`storage_low`); at or below the **metadata floor** (proposed 64 MiB,
-  fixed), the backend also refuses metadata-growing changes that do not finish, cancel or delete work.
+- Two tiers: at or below the **reserve plus the floor** (512 MiB free by default), new work is refused
+  and capacity says so (`storage_low`); at or below the **metadata floor** (256 MiB, fixed), the backend
+  also refuses metadata-growing changes that do not finish, cancel or delete work.
   Reads, cancellation, deletion, retention apply, collection and settlement of admitted work and sign-in
   continue: they are how space comes back.
 - Sensors ship as reporting first (no behaviour change while nothing requires them), then opt-in policy.
@@ -75,10 +76,9 @@ Decision numbers 053–055 and any migration or selector step are reserved throu
 
 ### R1. Backend data-root monitor (M, about 600 lines)
 
-- Move `BackendDisk` and `pinDisk` to `app/src/adapters/outbound/data-root/` (the capacity source imports
-  it). New `app/src/bootstrap/data-root-health.ts`, modelled on `object-store-health.ts`: one original
-  sample every 5 s, each native call registered with the file-stall monitor (`files/custody/stalls.ts`
-  pattern), last sample kept; a sample older than 15 s is `unknown`, never `low`.
+- Export `BackendDisk` and `pinDisk` from `app/src/adapters/outbound/capacity/index.ts`. New `app/src/bootstrap/data-root-health.ts`, modelled on `object-store-health.ts`: one original
+  sample every 5 s, last sample kept; a sample older than 15 s (a blocked or failed read) is `unknown`,
+  never `low`.
 - `installation-status/index.ts` and `upgrade.ts` read backend space from the monitor, so it is `measured`
   with the agent disabled or down. The capacity source keeps its own per-read sample for the lease.
 - Persisted state: none. Contract: [resources](../system/contracts/resources.md#installation-status-read)
@@ -92,15 +92,15 @@ Decision numbers 053–055 and any migration or selector step are reserved throu
 - Capacity reason `storage_low` (order: `upgrade_pending`, `storage_stalled`, `storage_low`,
   `object_store_unreachable`, `agent_unavailable`); status gains `storageLow: 'reserve' | 'floor' | null`;
   `/health/ready` is `not_ready` with reason `storage_low`; `/healthz` stays 200 (low is not a fault).
-- `bootstrap/storage-admission.ts`: below the shared reserve, `createRun`, `retryRun`, `createExport`,
+- `bootstrap/storage-admission.ts`: below the reserve tier, `createRun`, `retryRun`, `createExport`,
   `createRunExport` and `createInput` get the retryable 503 `capacity_unavailable` before body parsing;
   below the floor, also upload chunk appends and suite, revision and folder creation. Retention apply stays
   open. Web: one status banner (visual baselines regenerated locally in the Playwright image).
 - Persisted state: none. Contract: public API capacity enum, `contracts/src/api` schema and generated
   types, [storage](../system/contracts/storage.md#retention-and-space), decision 053 (amends 051's order).
 - Tests: `app/test/installation-status/` capacity order, admission hook table, banner state.
-- Qualification: extend the `storage-stall` job with a low-space case on its loop device (fill to just
-  above the floor; capacity `storage_low`, a new run refused, an admitted run settles, retention frees
+- Qualification: extend the `storage-stall` job with a low-space case on its loop device (fill below
+  each tier; capacity `storage_low`, a new run refused, an admitted run settles, retention frees
   space, admission reopens, no restart). About 3 minutes per architecture.
 - Estimate: two agent sessions; one PR CI run plus the visual lane.
 
@@ -155,20 +155,19 @@ remove the Resources row and delete this plan.
 **Total:** six PRs, about 4,000 lines with tests, roughly 10–12 agent sessions and 2–3 weeks of review,
 plus one extra case in the `storage-stall` job. R5's lane may be zero lines.
 
-## Open questions
+## Decisions
 
-1. **Floor size:** a fixed 64 MiB metadata floor, not a setting? Recommended yes; revisit if a
-   database grows faster than it between samples.
-2. **What the backend refuses** below the reserve and the floor: the lists in R2, with retention apply,
-   deletion, cancellation and sign-in always open. Recommended as listed.
-3. **Reason and order:** `storage_low` after `storage_stalled` and before the store. Recommended yes.
-4. **Readiness:** should `storage_low` make `/health/ready` not ready (it would hold a host tool's
-   upgrade candidate check)? Recommended yes; `upgrade_pending` still wins.
-5. **Idle definition:** host CPU busy share below 25% for three samples, counting Beetle's own runs as
-   busy? Recommended yes.
-6. **Thermal qualification:** accept fixture-only release proof plus one recorded local Linux run?
-   Recommended yes, labelled so in capabilities.
-7. **Guard lane gate:** build only if measured p99 scan age exceeds 1 s. Recommended yes.
-8. **Order with other work:** Postgres comes before OIDC; with Postgres metadata the floor guards
-   only local files, and R2's metadata refusals would follow the binding. Recommended: R1–R2 before
-   the Postgres track, R3–R6 when convenient.
+All accepted on 16 December 2026.
+
+1. **Floor size:** a fixed 256 MiB metadata floor, an internal constant, not a setting. It is its
+   own threshold (256 MiB free), and the reserve tier moves up to reserve plus floor (512 MiB free by
+   default), so the two tiers stay distinct (decision 053).
+2. **What the backend refuses** below each tier: the lists in R2; retention apply, deletion,
+   cancellation and sign-in always stay open.
+3. **Reason and order:** `storage_low` after `storage_stalled` and before `object_store_unreachable`.
+4. **Readiness:** `storage_low` makes `/health/ready` not ready; `upgrade_pending` still wins;
+   `/healthz` stays 200.
+5. **Idle definition:** host CPU busy share below 25% for three samples, Beetle's own runs counting as busy.
+6. **Thermal qualification:** fixture-only release proof plus one recorded local Linux run, labelled so.
+7. **Guard lane gate:** build only if measured p99 scan age exceeds 1 s (decision 055 if so).
+8. **Order with other work:** R1–R2 before the Postgres track, R3–R6 when convenient.

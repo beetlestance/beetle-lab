@@ -6,6 +6,13 @@ previous release.
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.
 
+### Backend free space is known without the agent
+
+The backend now reads the free space of its own data root every 5 seconds on its own, instead of
+only beside a reply from the agent. The installation status and the upgrade view's free-space
+figure show it even while the agent is disabled, starting or unreachable; a reading that is more
+than 15 seconds old shows as unknown, never as a stale number.
+
 ### Run again repeats exactly what a run ran
 
 **Run again** on an ended run (passed, failed, errored or cancelled) now asks the backend to
