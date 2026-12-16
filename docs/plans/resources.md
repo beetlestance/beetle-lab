@@ -72,7 +72,7 @@ Resources row of the [backlog](backlog.md) ("described but not built"). Paths co
 
 ## Slices
 
-Decision numbers 053–055 and any migration or selector step are reserved through the coordinator;
+Decision 053 covers R1 and R2; the guard lane gets a later decision. Decision numbers and any migration or selector step are reserved through the coordinator;
 `.github/workflows/` changes are the coordinator's. No slice touches `agent/src/guard/` before PR #103 merges.
 
 ### R1. Backend data-root monitor (M, about 600 lines)
@@ -135,7 +135,7 @@ Decision numbers 053–055 and any migration or selector step are reserved throu
   `docs/evidence/guard-freshness-<commit>/`.
 - Build a lane only if p99 scan age exceeds 1 s (half the TTL) at the installed `maxConcurrent`. Cheapest
   first: `UV_THREADPOOL_SIZE` in the agent image; then a reserved slot (staging and collection capped one
-  below the pool). Decision 055 only then. Estimate: one session to measure; two to build.
+  below the pool). A later decision only then. Estimate: one session to measure; two to build.
 
 ### R6. Resource export (S–M, about 400 lines)
 
@@ -170,5 +170,5 @@ All accepted on 16 December 2026.
    `/healthz` stays 200.
 5. **Idle definition:** host CPU busy share below 25% for three samples, Beetle's own runs counting as busy.
 6. **Thermal qualification:** fixture-only release proof plus one recorded local Linux run, labelled so.
-7. **Guard lane gate:** build only if measured p99 scan age exceeds 1 s (decision 055 if so).
+7. **Guard lane gate:** build only if measured p99 scan age exceeds 1 s (a later decision if so).
 8. **Order with other work:** R1–R2 before the Postgres track, R3–R6 when convenient.

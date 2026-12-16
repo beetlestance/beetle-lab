@@ -4,7 +4,12 @@ import type { Fixture } from '../compose/fixture.js';
 import type { ProvisionRequest } from '../../../install/types.js';
 import { starterPolicy } from '../../../install/starter/policy.js';
 import { starterExport } from '../../../install/starter/export.js';
-export const volumeOptions = 'size=67108864,uid=1000,gid=1000,mode=0700';
+/**
+ * 320 MiB, so the fresh installation starts above decision 053's fixed 256 MiB floor (the case sets
+ * no pool reserve, so that is its only tier) and setup inputs are admitted before the fill.
+ */
+export const fullStorageVolumeBytes = 335_544_320;
+export const volumeOptions = `size=${fullStorageVolumeBytes},uid=1000,gid=1000,mode=0700`;
 /** Only the explicit test's free-space reserve differs from the shipped policy (0 unless a case sets one). */
 export function request(f: Fixture, reserveBytes = 0): ProvisionRequest {
   const policy = starterPolicy();
@@ -28,8 +33,7 @@ export function request(f: Fixture, reserveBytes = 0): ProvisionRequest {
     },
   };
 }
-/** Task volume only:64MiB maximum, no bind of a user's filesystem or daemon-wide fill. */
-/** Local-driver options of the owned volume: the 64 MiB tmpfs, or an explicit block device. */
+/** Local-driver options of the owned volume: the 320 MiB tmpfs, or an explicit block device. No bind of a user's filesystem. */
 export type VolumeSpec = { type: string; device: string; o: string };
 export const tmpfsVolume: VolumeSpec = { type: 'tmpfs', device: 'tmpfs', o: volumeOptions };
 export function setup(f: Fixture, owner: string, spec: VolumeSpec = tmpfsVolume, reserveBytes = 0) {
