@@ -13,6 +13,13 @@ import { readMutationReceipt, writeMutationReceipt } from '../mutation-receipts.
 import { transaction } from '../transaction.js';
 import { captureNamespaceDeletionReply } from './wire.js';
 import { reserveNamespaceMarker } from './marker.js';
+/**
+ * Decision 056: the retirement confirmation is the explicit request that releases the
+ * workspace's pins (at most 256), while it is still live, so reclamation can remove those Runs.
+ */
+function releaseWorkspacePins(db: DatabaseSync, organizationId: string, workspaceId: string): void {
+  db.prepare('DELETE FROM run_pins WHERE organization_id=? AND workspace_id=?').run(lower(organizationId), workspaceId);
+}
 function remove(db: DatabaseSync, command: NamespaceDeletionCommand, entities: EntityLookup): DeletionReceipt {
   const { id, kind, request } = command;
   const entity = entities.get({ kind, id, scope: request.scope });
@@ -22,6 +29,8 @@ function remove(db: DatabaseSync, command: NamespaceDeletionCommand, entities: E
   requireRule(entity.version < Number.MAX_SAFE_INTEGER, 'conflict');
   if ('parentFolderId' in entity) requireRule(entity.parentFolderId !== null, 'conflict');
   requireEmptyNamespace(db, kind, lower(id));
+  if (kind === 'workspace' && request.scope.kind === 'organization')
+    releaseWorkspacePins(db, request.scope.organizationId, lower(id));
   reserveNamespaceMarker(db, command, entity);
   return {
     id: lower(id),

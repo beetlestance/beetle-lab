@@ -11,6 +11,7 @@ import {
   retiredRunsSql,
 } from '../../src/adapters/outbound/sqlite/retired-reclaim/candidates.js';
 import { reclaimCursor } from '../../src/adapters/outbound/sqlite/retired-reclaim/cursor.js';
+import { retiredInputsSql } from '../../src/adapters/outbound/sqlite/retired-reclaim/inputs.js';
 import { count, pass, reclaim, retireOrganization, retireWorkspace, usage } from './fixture.js';
 const other = { kind: 'workspace' as const, organizationId: uuid(21), workspaceId: uuid(22) };
 /** Simulates historical rows the current triggers would refuse, then restores every trigger. */
@@ -64,7 +65,7 @@ it('begins only retired Runs, transitively through a retired organisation, and l
     f.db.close();
   }
 });
-it('keeps every page bounded, replays idempotently and never offers pinned or noted Runs', () => {
+it('keeps every page bounded, replays idempotently and offers pinned and noted Runs too (decision 056)', () => {
   const f = claimsFixture();
   try {
     const runs = cancelled(f, [70, 71, 73, 74, 75, 76]);
@@ -82,12 +83,13 @@ it('keeps every page bounded, replays idempotently and never offers pinned or no
     const first = pass(f.store, 2);
     expect(first.pages.length).toBeGreaterThan(2);
     expect(first.pages.every((page) => page.items.length <= 2)).toBe(true);
-    expect(new Set(first.begun)).toEqual(new Set(runs.slice(2)));
+    expect(count(f.db, 'SELECT count(*) n FROM run_pins')).toBe(0);
+    expect(new Set(first.begun)).toEqual(new Set(runs));
     const intents = f.db.prepare('SELECT * FROM output_deletion_intents ORDER BY id').all();
     expect(pass(f.store, 2).begun).toEqual([]);
     expect(pass(f.store, 32).begun).toEqual([]);
     expect(f.db.prepare('SELECT * FROM output_deletion_intents ORDER BY id').all()).toEqual(intents);
-    expect(count(f.db, 'SELECT count(*) n FROM output_deletion_intents WHERE run_id IN (?,?)', pinned, noted)).toBe(0);
+    expect(count(f.db, 'SELECT count(*) n FROM output_deletion_intents WHERE run_id IN (?,?)', pinned, noted)).toBe(2);
   } finally {
     f.db.close();
   }
@@ -115,7 +117,7 @@ it('replays a lost reply with the same deterministic identity and rejects malfor
     f.db.close();
   }
 });
-it('uses only indexed probes for workspace, Run and eligibility reads', () => {
+it('uses only indexed probes for workspace, input, Run and eligibility reads', () => {
   const f = claimsFixture();
   try {
     const at = { organizationId: uuid(1), workspaceId: uuid(2), runId: '', inside: true };
@@ -124,7 +126,7 @@ it('uses only indexed probes for workspace, Run and eligibility reads', () => {
       retired: false,
     });
     expect(retiredRuns(f.db, at, 2)).toEqual([]);
-    const plans = [nextWorkspaceSql, retiredRunsSql].map((sql) =>
+    const plans = [nextWorkspaceSql, retiredRunsSql, retiredInputsSql].map((sql) =>
       f.db
         .prepare(`EXPLAIN QUERY PLAN ${sql}`)
         .all()

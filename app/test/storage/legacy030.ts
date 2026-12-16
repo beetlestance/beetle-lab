@@ -1,4 +1,5 @@
 import { inputLifecycleGuards } from '../../src/adapters/outbound/sqlite/input-guards.js';
+import { exportGuards } from '../../src/adapters/outbound/sqlite/export-jobs/guards.js';
 import assert from 'node:assert/strict';
 import type { DatabaseSync } from 'node:sqlite';
 import { migration025 } from '../../src/adapters/outbound/sqlite/migration025.js';
@@ -67,10 +68,10 @@ function assertNoSessionDigest(db: DatabaseSync): void {
     'Cannot project a stored session digest',
   );
 }
-/** Test-only projection of synthetic schema34–48 fixtures to schema33; refuse recorded newer facts. */
+/** Test-only projection of synthetic schema34–50 fixtures to schema33; refuse recorded newer facts. */
 export function asSchema33(db: DatabaseSync): void {
   const initial = version(db);
-  assert([34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49].includes(initial), 'Cannot project fixture to schema33');
+  assert([34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50].includes(initial), 'Cannot project fixture to schema33');
   if (initial >= 48) assertNoSessionDigest(db);
   if (initial >= 39) assertNoSystemStop(db);
   if (initial >= 36) assert(!db.prepare('SELECT 1 FROM export_jobs WHERE last_agent_report_at IS NOT NULL LIMIT 1').get(),
@@ -89,7 +90,7 @@ export function asSchema33(db: DatabaseSync): void {
   });
 }
 /**
- * Test-only projection of a synthetic schema31–48 fixture to schema30, peeling 036 (only without report times), 035, 034, 033, 032
+ * Test-only projection of a synthetic schema31–50 fixture to schema30, peeling 036 (only without report times), 035, 034, 033, 032
  * then 031. Derived 034 listing state is dropped; run pins, authored
  * notes, descriptions, messages and input facts can never be rewound; server-stamped
  * savedAt/savedBy did not exist before 031, so they are dropped with their columns.
@@ -98,7 +99,7 @@ export function asSchema33(db: DatabaseSync): void {
 export function asSchema30(db: DatabaseSync): void {
   const initial = version(db);
   if (initial === 30) return;
-  assert([31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49].includes(initial), 'Cannot project fixture to schema30');
+  assert([31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50].includes(initial), 'Cannot project fixture to schema30');
   if (initial >= 48) assertNoSessionDigest(db);
   if (initial >= 33) assert(!db.prepare('SELECT 1 FROM run_pins LIMIT 1').get(), 'Cannot project fixture with run pins');
   assert(!db.prepare('SELECT 1 FROM run_notes LIMIT 1').get(), 'Cannot project fixture with run notes');
@@ -232,6 +233,20 @@ function restoreInputIdentity(db: DatabaseSync): void {
   db.exec(`DROP TRIGGER inputs_identity;${original}`);
 }
 
+/** Guards that later migrations only widened (047, 050), restored newest first. */
+function restoreLaterGuards(db: DatabaseSync, initial: number): void {
+  if (initial >= 50) restoreRetiredWorkspaceGuards(db);
+  restoreRunNoteRetention(db);
+}
+
+/** Migration 050 only added retired-workspace exceptions; restore the 015 and 033 guards (044 is restored below). */
+function restoreRetiredWorkspaceGuards(db: DatabaseSync): void {
+  const exportGuard = /CREATE TRIGGER export_input_retained [\s\S]*?END;/.exec(exportGuards)?.[0];
+  const pinGuard = /CREATE TRIGGER run_pin_delete [\s\S]*?END;/.exec(migration033)?.[0];
+  assert(exportGuard && pinGuard, 'Missing migration 015 or 033 guard');
+  db.exec(`DROP TRIGGER export_input_retained;${exportGuard}DROP TRIGGER run_pin_delete;${pinGuard}`);
+}
+
 /** Migration 047 only let settlement purge a noted Run; restore the migration 031 note guard. */
 function restoreRunNoteRetention(db: DatabaseSync): void {
   const original = /CREATE TRIGGER run_notes_retained [^\n]*/.exec(migration031)?.[0];
@@ -251,7 +266,7 @@ function assertNoAdmissionWait(db: DatabaseSync): void {
 
 function dropOutputHistory(db: DatabaseSync, initial: number): void {
     dropEventClosures(db, initial);
-    if (initial >= 47) restoreRunNoteRetention(db);
+    if (initial >= 47) restoreLaterGuards(db, initial);
     if (initial >= 46) db.exec('DROP TABLE attempt_targets');
     if (initial >= 45) assertNoAdmissionWait(db);
     if (initial >= 44) restoreInputIdentity(db);

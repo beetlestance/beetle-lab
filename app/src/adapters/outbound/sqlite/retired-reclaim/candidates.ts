@@ -3,14 +3,14 @@ import { storedFlag, storedInteger, storedUuid } from '../stored-values.js';
 import { sha256 } from '../input-values.js';
 import type { ReclaimPosition } from './cursor.js';
 /**
- * A Run is offered to Begin only when backend settlement can later purge it: terminal, unpinned
- * (pins keep protecting after retirement, decision 034), no retained note, exactly one attempt
- * and no export job bound to that attempt or its queue order. Every predicate is an indexed probe.
+ * A Run is offered to Begin only when backend settlement can later purge it: terminal, exactly one
+ * attempt and no export job bound to that attempt or its queue order. Retirement releases pins
+ * (decision 056) and settlement purges notes (migration 047), so noted and formerly pinned Runs
+ * are offered too; the pin probe stays as the guard migration 033 enforces. Indexed probes only.
  */
 export const reclaimableSql = `r.state IN ('finished','cancelled','errored') AND r.outcome!='pending'
  AND NOT EXISTS(SELECT 1 FROM output_deletion_intents d WHERE d.run_id=r.id)
  AND NOT EXISTS(SELECT 1 FROM run_pins p WHERE p.run_id=r.id)
- AND NOT EXISTS(SELECT 1 FROM run_notes n WHERE n.run_id=r.id)
  AND (SELECT count(*) FROM (SELECT 1 FROM attempts a WHERE a.run_id=r.id LIMIT 2))=1
  AND NOT EXISTS(SELECT 1 FROM export_jobs x WHERE x.attempt_id=r.active_attempt_id)
  AND NOT EXISTS(SELECT 1 FROM execution_orders o JOIN export_jobs x ON x.queue_order=o.queue_order
@@ -55,8 +55,8 @@ export function retiredRuns(db: DatabaseSync, at: ReclaimPosition, limit: number
   }));
 }
 /** Deterministic per-Run identities: a lost reply replays the same Begin, and run_id stays unique. */
-export function reclaimIdentity(kind: 'deletion' | 'request', runId: string): string {
-  const hex = sha256(`beetle-lab.retired-reclaim.${kind}.v1\n${runId}`);
+export function reclaimIdentity(kind: 'deletion' | 'request' | 'input', key: string): string {
+  const hex = sha256(`beetle-lab.retired-reclaim.${kind}.v1\n${key}`);
   const variant = ((Number.parseInt(hex[16]!, 16) & 3) | 8).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
