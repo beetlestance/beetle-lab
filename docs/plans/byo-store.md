@@ -135,9 +135,7 @@ numbers and root `package.json` dependencies are reserved through the coordinato
   from the binding.
 - Tests: a port-level conformance suite in `app/test/metadata-conformance/` runs on both dialects. It
   needs a Postgres service container in `ci.yml`, with the same fail-not-skip rule.
-- Built in `feat/postgres-p5`, not yet selectable by setup: the worker drives `pg` on a helper thread behind an
-  Atomics bridge and translates the adapters' SQL at run time ([context](../../app/src/adapters/outbound/postgres/CONTEXT.md)).
-  Guard frames carry a row key; the baseline triggers still need `guardRowIs` (P4 follow-up). CI needs `CI_POSTGRES=1`.
+- Built in `feat/postgres-p5` ([context](../../app/src/adapters/outbound/postgres/CONTEXT.md)): `pg` on a helper thread behind an Atomics bridge, SQL translated at run time, guard row keys (triggers need `guardRowIs`).
 
 ### P6. Setup and `setup store move metadata` (L)
 
