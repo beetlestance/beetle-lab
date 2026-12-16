@@ -66,7 +66,9 @@ settlement purge. Rows are uncharged; the 4096-byte cleanup-control slack funds 
 
 ## Limits
 
-The release frees agent disk only. Until deletion, the Run's backend rows and holds stay, so they
+Once the agent commits the cleanup receipt (Journal 020), admission stops fitting that hold's
+output and staging bytes (`agent/src/journal/disk-retention/facts.ts`), so finished Runs no longer
+fill the agent pool. Until deletion, the Run's backend rows and the agent's hold row stay, so they
 still count toward the agent's 4096-hold ceiling.
 
 ## Anchors
@@ -76,3 +78,4 @@ still count toward the agent's 4096-hold ceiling.
 | `app/src/adapters/outbound/sqlite/output-copy-release/`        | `8f1d4695248f` |
 | `app/src/application/output-deletion-runtime/copy-releases.ts` | `85c50c9416fd` |
 | `app/src/domain/copy-release/`                                 | `7abb41a0a35d` |
+| `agent/src/journal/disk-retention/facts.ts`                    | `pending`      |

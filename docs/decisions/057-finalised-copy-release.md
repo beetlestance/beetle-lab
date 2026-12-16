@@ -34,8 +34,9 @@ or protocol change.
 
 ## Limits
 
-- Release frees agent disk, not the agent's admission holds; finalised Runs still count toward
-  the 4096-hold ceiling until deletion.
+- Release frees agent disk, and admission stops fitting a hold's output and staging bytes once
+  its cleanup receipt commits (a read-time figure, like the sealed-source figure before it). The
+  hold row stays until deletion, so finalised Runs still count toward the 4096-hold ceiling.
 - Grace periods and work units wait for R5.
 
 ## Consequences

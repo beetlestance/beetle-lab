@@ -4,8 +4,8 @@
 ownership changes inside one immediate transaction; no external I/O occurs there.
 Disk hold insertion, immutable original metadata, 512-byte quota charge and compact
 counters commit with the reservation and admitted event. Replay adds no charge.
-Release moves output AND staging to retained counters once; only settlement (022) removes
-holds. Admission fits a delivered source's retained output as sealed bytes + late history.
+Release moves output AND staging to retained counters once; only settlement (022) removes holds.
+Admission fits delivered output as sealed bytes + late history; a receipted (020) copy release fits 0.
 Every live quota includes spool, snapshot, checkpoint, hold, collection, source and delivery
 charges. ACK/prune releases event bytes only. Native free disk is independent.
 
