@@ -1,7 +1,7 @@
 # Rewrite acceptance and evidence
 
 The lanes below map to the `ci.yml` jobs `ci/source`, `ci/tests` (six shards), `ci/slow-storage`,
-`ci/accessibility`, `ci/visual`, `ci/checks`, `ci/native-container`, `ci/container` and the supply-chain steps.
+`ci/postgres-baseline`, `ci/accessibility`, `ci/visual`, `ci/checks`, `ci/native-container`, `ci/container` and the supply-chain steps.
 
 `ci/visual` runs `web/visual/run.sh`: every app screen and state in both skins, in the
 pinned Playwright image on an arm64 runner, compared pixel for pixel with
@@ -11,6 +11,10 @@ locally, in the same image: `web/visual/run.sh --update-snapshots`, then review 
 ([screenshot tests](../../web/visual/README.md)). `ci/checks` requires `ci/visual`, so the
 release trust model, which requires `ci/checks` and a fully successful source run,
 covers it without its own entry in `tools/delivery/trust.ts`.
+
+`ci/postgres-baseline` regenerates the Postgres metadata baseline's shape and trigger-parity snapshots for domains a, b and c on
+the pinned postgres:19 image and fails on any difference from the committed snapshots or an unexpected trigger outcome; `ci/checks`
+requires it ([Postgres dialect](../../app/src/adapters/outbound/postgres/CONTEXT.md)). `ci/tests` compares SQLite with the snapshots.
 
 `ci/tests` runs three test files at once per shard and keeps test scratch in a tmpfs, so it
 never meets a slow disk. `ci/slow-storage`
