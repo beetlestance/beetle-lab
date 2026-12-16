@@ -1,7 +1,7 @@
 import { captureHistorySummaryRow } from './rows.js';
 import type { SummaryRow as Row } from './rows.js';
 import { sqlTextColumn, sqlIntegerColumn } from '../sql-columns.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { pendingRunHistorySummary, runHistorySummaryMatches } from '@beetle/contracts/api';
 import type { Run, RunHistorySummary, WorkspaceScope } from '@beetle/contracts/api';
 import { StorageError } from '../protocol.js';
@@ -9,7 +9,7 @@ import { captureHistorySummary } from './values.js';
 
 /** One bounded scalar join under the caller's existing history transaction. */
 export function readHistorySummaries(
-  db: DatabaseSync,
+  db: SqlConnection,
   scope: WorkspaceScope,
   runs: readonly Run[],
 ): RunHistorySummary[] {

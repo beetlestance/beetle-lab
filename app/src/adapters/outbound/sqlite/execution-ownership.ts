@@ -1,7 +1,7 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 
 /** Installation-wide fence; every query stops at the first indexed witness. */
-export function hasUntrackedOwnership(db: DatabaseSync): boolean {
+export function hasUntrackedOwnership(db: SqlConnection): boolean {
   return (
     db
       .prepare(

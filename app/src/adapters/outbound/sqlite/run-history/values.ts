@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { runHistorySummaryMatches } from '@beetle/contracts/api';
 import { StorageError } from '../protocol.js';
 import { boundedCopy } from '../input-values.js';
@@ -11,7 +11,7 @@ export function captureHistorySummary(value: unknown): RunHistorySummary {
   return copy;
 }
 /** Registers only bounded pure row validation, before migration/trigger execution. */
-export function registerHistoryValidation(db: DatabaseSync): void {
+export function registerHistoryValidation(db: SqlConnection): void {
   db.function('valid_history_summary', { deterministic: true }, (text, id, attempt) => {
     if (
       typeof text !== 'string' ||

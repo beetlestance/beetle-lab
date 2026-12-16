@@ -1,10 +1,10 @@
-import type { DatabaseSync, SQLInputValue, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlInputValue, SqlOutputValue } from '../connection.js';
 import type { WorkspaceScope } from '@beetle/contracts/api';
 
-type Row = Record<string, SQLOutputValue>;
+type Row = Record<string, SqlOutputValue>;
 export interface Statement {
   sql: string;
-  values: SQLInputValue[];
+  values: SqlInputValue[];
 }
 export const marks = (count: number): string => Array.from({ length: count }, () => '?').join(',');
 
@@ -20,7 +20,7 @@ export function armsStatement(statements: readonly Statement[]): Statement {
   );
   return { sql: sql.join(' UNION ALL '), values: statements.flatMap((statement) => statement.values) };
 }
-export function readArms(db: DatabaseSync, statements: readonly Statement[]): Row[][] {
+export function readArms(db: SqlConnection, statements: readonly Statement[]): Row[][] {
   const arms: Row[][] = statements.map(() => []);
   if (statements.length === 0) return arms;
   const compound = armsStatement(statements);
@@ -30,7 +30,7 @@ export function readArms(db: DatabaseSync, statements: readonly Statement[]): Ro
 
 /** Rows of one scoped table for the given ids, keyed by their projected id column. */
 export function rowsById(
-  db: DatabaseSync,
+  db: SqlConnection,
   query: { columns: string; table: string; key: string; projected: string },
   scope: WorkspaceScope,
   ids: readonly string[],

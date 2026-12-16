@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run, RunPinReceipt } from '@beetle/contracts/api';
 import type { RunKey, RunPinCommand } from '../../../../ports/runs.js';
 import { checkedRunPinReceipt } from '../../../../application/runs/index.js';
@@ -23,7 +23,7 @@ export function runPinOperation(operation: Operation): operation is RunPinOperat
  */
 export class RunPins {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly runs: { get(key: RunKey): Run },
   ) {}
   execute(operation: RunPinOperation): RunPinReceipt {

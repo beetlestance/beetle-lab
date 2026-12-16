@@ -3,7 +3,7 @@ import type { JobRow as Row } from './rows.js';
 import { sqlTextColumn, sqlIntegerColumn } from '../sql-columns.js';
 import { retiredHistoryJob } from '../backend-settlement/index.js';
 import { encodeCanonicalJson } from '@beetle/contracts';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { RunHistorySummary } from '@beetle/contracts/api';
 import type { RunHistoryJob, HistoryJobRetirement } from '../../../../ports/run-history.js';
 import { transaction } from '../transaction.js';
@@ -45,7 +45,7 @@ function job(row: Row): RunHistoryJob {
   };
 }
 export class HistorySummaries {
-  constructor(private readonly db: DatabaseSync) {}
+  constructor(private readonly db: SqlConnection) {}
   execute(input: HistoryOperation): RunHistoryJob[] | RunHistorySummary | HistoryJobRetirement | null {
     const operation = captureHistoryOperation(input);
     return transaction(this.db, () => captureHistoryReply(operation, this.apply(operation)));

@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import { captureRunEventCursor, encodeRunEventCursor } from '@beetle/contracts/api';
 import type { Run, RunEventPage } from '@beetle/contracts/api';
 import type { RunEventsQuery } from '../../../../ports/run-events.js';
@@ -11,7 +11,7 @@ export { runEventsOperation, captureRunEventsOperation, captureRunEventsReply } 
 interface RunLookup {
   get(key: RunKey): Run;
 }
-type Row = Record<string, SQLOutputValue>;
+type Row = Record<string, SqlOutputValue>;
 const PAYLOAD_BUDGET = 262144 - 4096;
 function unavailable(condition: boolean): void {
   if (!condition) throw new StorageError('unavailable');
@@ -23,7 +23,7 @@ function unavailable(condition: boolean): void {
  */
 export class RunEvents {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly runs: RunLookup,
   ) {}
   get(input: RunEventsQuery): RunEventPage {

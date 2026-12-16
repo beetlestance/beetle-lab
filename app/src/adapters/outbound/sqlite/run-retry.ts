@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type { Budget, Run, SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import type { OrganizationCapacity } from '../../../domain/settings/index.js';
@@ -13,7 +13,7 @@ const LIMITS = ['cpuMillis', 'memoryBytes', 'pids', 'timeoutMs', 'outputBytes'] 
  * The Run a retry copies (decision 050): terminal, not admitted for removal, read inside the
  * receipt transaction. Its snapshot is the immutable intake record; the row is never written.
  */
-export function readRetrySource(db: DatabaseSync, scope: WorkspaceScope, id: string): Run {
+export function readRetrySource(db: SqlConnection, scope: WorkspaceScope, id: string): Run {
   const row = db
     .prepare(`SELECT ${runColumns} FROM runs WHERE organization_id=? AND workspace_id=? AND id=?`)
     .get(scope.organizationId, scope.workspaceId, lower(id));

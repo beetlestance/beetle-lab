@@ -1,6 +1,6 @@
 import { readHistorySummaries } from './run-history/index.js';
 import { projectRuns } from './run-projection.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { encodeRunListCursor, normalizeRunListQuery, runListPageMatches, runListPosition } from '@beetle/contracts/api';
 import type { Run, RunPage } from '@beetle/contracts/api';
 import type { RunKey, RunList } from '../../../ports/runs.js';
@@ -15,7 +15,7 @@ import { historyCounts } from './run-search/counts.js';
 
 export class RunReads {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly suites: Suites,
   ) {}
   get(key: RunKey): Run {
@@ -62,7 +62,7 @@ export class RunReads {
   }
 }
 
-function countProjection(db: DatabaseSync, input: RunList, selection: ReturnType<typeof historySelection>) {
+function countProjection(db: SqlConnection, input: RunList, selection: ReturnType<typeof historySelection>) {
   if (input.includeCounts !== true) return {};
   if (selection.countsUnavailable) return { countsUnavailable: selection.countsUnavailable };
   return { counts: historyCounts(db, input, selection) };

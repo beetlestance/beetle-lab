@@ -1,5 +1,5 @@
 import { EVENT_MAX_RETAINED_BYTES } from '../../../../ports/events.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { EventBinding, EventCursorState } from '../../../../ports/events.js';
 import { StorageError } from '../protocol.js';
 import { remainingEventAllowance } from '../output-payloads/index.js';
@@ -9,7 +9,7 @@ export function bindingArgs(binding: EventBinding): (string | number)[] {
   const a = key.attempt;
   return [a.attemptId, key.runId, a.organizationId, a.workspaceId, a.intentDigest, journalAuthority, a.generation];
 }
-export function ownedAllowance(db: DatabaseSync, binding: EventBinding): number {
+export function ownedAllowance(db: SqlConnection, binding: EventBinding): number {
   const args = bindingArgs(binding);
   const owner = db
     .prepare(
@@ -32,7 +32,7 @@ export function ownedAllowance(db: DatabaseSync, binding: EventBinding): number 
     EVENT_MAX_RETAINED_BYTES,
   );
 }
-export function ensureCursor(db: DatabaseSync, binding: EventBinding): void {
+export function ensureCursor(db: SqlConnection, binding: EventBinding): void {
   ownedAllowance(db, binding);
   const args = bindingArgs(binding);
   const row = db.prepare('SELECT attempt_id FROM event_cursors WHERE attempt_id=?').get(args[0]!);
@@ -42,7 +42,7 @@ export function ensureCursor(db: DatabaseSync, binding: EventBinding): void {
     VALUES (?,?,?,?,?,?,?)`,
     ).run(...args);
 }
-export function readState(db: DatabaseSync, binding: EventBinding, allowAbsent = false): EventCursorState {
+export function readState(db: SqlConnection, binding: EventBinding, allowAbsent = false): EventCursorState {
   const row = db
     .prepare(
       `SELECT durable_through,ack_confirmed_through,coverage,blocked_reason,retained_start_seq,retained_bytes,event_count,
@@ -97,7 +97,7 @@ export function readState(db: DatabaseSync, binding: EventBinding, allowAbsent =
 }
 
 /** Finalized ACK recovery is a point read, independent of pending discovery. */
-export function finalizedState(db: DatabaseSync, binding: EventBinding): EventCursorState | null {
+export function finalizedState(db: SqlConnection, binding: EventBinding): EventCursorState | null {
   const where =
     'WHERE attempt_id=? AND run_id=? AND organization_id=? AND workspace_id=? AND intent_digest=? AND journal_authority=? AND generation=?';
   const row = db
@@ -121,7 +121,7 @@ export function finalizedState(db: DatabaseSync, binding: EventBinding): EventCu
  * Only finalization clears event_pending (schema guards), so an exact closed obligation is read as its
  * finalized cursor. Delivery discovered it while pending and may load or ingest after the commit.
  */
-export function closedCursor(db: DatabaseSync, binding: EventBinding): EventCursorState | null {
+export function closedCursor(db: SqlConnection, binding: EventBinding): EventCursorState | null {
   const closed = db
     .prepare(
       `SELECT 1 FROM execution_records WHERE attempt_id=? AND run_id=? AND organization_id=? AND workspace_id=?

@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import type { SqlConnection, SqlInputValue } from '../connection.js';
 import { compareRunListPosition, runListPosition, validateApi } from '@beetle/contracts/api';
 import type { Run, RunHistoryCounts, RunListPosition } from '@beetle/contracts/api';
 import type { RunList } from '../../../../ports/runs.js';
@@ -21,7 +21,7 @@ export function historyCountsStatement(input: RunList, suiteId?: string) {
   const { scope, ...query } = input;
   const position = runListPosition(scope, query);
   const before = position ? `(requested_at,id)${query.order === 'oldest' ? '<=' : '>='}(?,?)` : '0';
-  const values: SQLInputValue[] = position ? [position.requestedAt, position.id] : [];
+  const values: SqlInputValue[] = position ? [position.requestedAt, position.id] : [];
   values.push(scope.organizationId, scope.workspaceId);
   if (suiteId !== undefined) values.push(suiteId);
   const index = suiteId === undefined ? 'runs_history_state_outcome' : 'runs_history_suite_state_outcome';
@@ -35,7 +35,7 @@ export function historyCountsStatement(input: RunList, suiteId?: string) {
     values,
   };
 }
-function groups(db: DatabaseSync, input: RunList, suiteId?: string): Group[] {
+function groups(db: SqlConnection, input: RunList, suiteId?: string): Group[] {
   const statement = historyCountsStatement(input, suiteId);
   return captureGroups(db.prepare(statement.sql).all(...statement.values));
 }
@@ -44,7 +44,7 @@ function captureGroups(rows: readonly Record<string, unknown>[]): Group[] {
   return rows.map(captureGroup);
 }
 /** Each suite's own scoped aggregate (<=28 groups), read as one compound statement. */
-function suiteGroups(db: DatabaseSync, input: RunList, suiteIds: readonly string[]): Group[] {
+function suiteGroups(db: SqlConnection, input: RunList, suiteIds: readonly string[]): Group[] {
   return readArms(
     db,
     suiteIds.map((id) => historyCountsStatement(input, id)),
@@ -78,7 +78,7 @@ function rowGroup(row: PrefixKey, position: RunListPosition | null): Group {
   const before = position !== null && (position.query.order === 'oldest' ? order <= 0 : order >= 0);
   return { state: row.state, outcome: row.outcome, n: 1, before: before ? 1 : 0 };
 }
-function contextGroups(db: DatabaseSync, input: RunList, selection: HistorySelection): Group[] {
+function contextGroups(db: SqlConnection, input: RunList, selection: HistorySelection): Group[] {
   const { scope, ...query } = input;
   const position = runListPosition(scope, query);
   if (selection.prefix !== undefined)
@@ -105,7 +105,7 @@ function sum(rows: readonly Group[], predicate: (row: Group) => boolean, key: 'n
   return value;
 }
 /** Context counts ignore lifecycle/pin chips; matching/range counts apply every filter. */
-export function historyCounts(db: DatabaseSync, input: RunList, selection: HistorySelection): RunHistoryCounts {
+export function historyCounts(db: SqlConnection, input: RunList, selection: HistorySelection): RunHistoryCounts {
   const { scope, ...query } = input;
   const position = runListPosition(scope, query);
   const rows = contextGroups(db, input, { ...selection, notes: selection.countNotes ?? selection.notes });

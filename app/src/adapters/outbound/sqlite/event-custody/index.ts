@@ -1,5 +1,5 @@
 import { EVENT_BATCH_COUNT, EVENT_MAX_RETAINED_ROWS, EVENT_RECORD_BYTES } from '../../../../ports/events.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { validate } from '@beetle/contracts';
 import { EventBatchError, expiryCoverage, prepareEventBatch } from '../../../../domain/events/index.js';
 import type { PreparedEventBatch } from '../../../../domain/events/index.js';
@@ -30,7 +30,7 @@ export type { EventOperation } from './wire.js';
 /** Synchronous worker owner. Statements are prepared lazily after application migration. */
 export class EventCustody {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly installation: string,
   ) {}
   execute(input: EventOperation): EventValue {

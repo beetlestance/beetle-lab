@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from './connection.js';
 import { validateApi } from '@beetle/contracts/api';
 import type { Run } from '@beetle/contracts/api';
 import { sqlIntegerColumn, sqlTextColumn } from './sql-columns.js';
@@ -20,7 +20,7 @@ function unavailable(condition: boolean): asserts condition {
 export const runNoteColumns = `${sqlTextColumn('note', 4000, true)},${sqlIntegerColumn('version')},${sqlTextColumn('updated_at', 64, true)}`;
 /** Version 0 means no note was ever written; a cleared note keeps its version. */
 export function captureRunNote(
-  row: Record<string, SQLOutputValue> | undefined,
+  row: Record<string, SqlOutputValue> | undefined,
 ): Pick<RunAnnotations, 'note' | 'noteVersion' | 'noteUpdatedAt'> {
   if (row === undefined) return { note: null, noteVersion: 0, noteUpdatedAt: null };
   unavailable(typeof row.version === 'number' && row.version >= 1);
@@ -32,7 +32,7 @@ export function captureRunNote(
   };
 }
 export function readRunNote(
-  db: DatabaseSync,
+  db: SqlConnection,
   run: Owned,
 ): Pick<RunAnnotations, 'note' | 'noteVersion' | 'noteUpdatedAt'> {
   const row = db
@@ -55,7 +55,7 @@ export const runTimeSource = `run_events e INDEXED BY run_events_runtime
 export const runTimeFilter = `e.generation=1 AND ${runtimeKinds} AND e.seq<=c.durable_through`;
 /** At most the first four runtime rows of one attempt, in seq order. */
 export function captureRunTimes(
-  rows: readonly Record<string, SQLOutputValue>[],
+  rows: readonly Record<string, SqlOutputValue>[],
 ): Pick<RunAnnotations, 'startedAt' | 'finishedAt'> {
   const started = rows.find((row) => row.kind === 'runtime.started');
   const exited = rows.find(
@@ -71,7 +71,7 @@ export function captureRunTimes(
  * event prefix. The partial index holds only these two kinds, so the read touches
  * at most four rows; missing or unretained events stay null, never estimated.
  */
-export function readRunTimes(db: DatabaseSync, run: Owned): Pick<RunAnnotations, 'startedAt' | 'finishedAt'> {
+export function readRunTimes(db: SqlConnection, run: Owned): Pick<RunAnnotations, 'startedAt' | 'finishedAt'> {
   const rows = db
     .prepare(
       `SELECT ${runTimeColumns} FROM ${runTimeSource}

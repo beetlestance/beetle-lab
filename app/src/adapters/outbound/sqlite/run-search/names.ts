@@ -2,13 +2,13 @@ import { captureSearchCandidate, captureSearchDocument, captureSearchName, docum
 import type { SearchCandidate as Candidate } from './rows.js';
 import { captureNamespaceId, namespaceIdColumn } from '../namespace-rows.js';
 import { sqlTextColumn } from '../sql-columns.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { foldRunSearchName, runSearchTerms } from '@beetle/contracts/api';
 import type { WorkspaceScope } from '@beetle/contracts/api';
 import { StorageError } from '../protocol.js';
 import { marks, rowsById } from './batch.js';
 const budget = 256;
-export function workspaceNameMatches(db: DatabaseSync, scope: WorkspaceScope, name: string): boolean {
+export function workspaceNameMatches(db: SqlConnection, scope: WorkspaceScope, name: string): boolean {
   const row = db
     .prepare(`SELECT ${sqlTextColumn('name', 512)} FROM workspaces WHERE organization_id=? AND id=?`)
     .get(scope.organizationId, scope.workspaceId);
@@ -16,13 +16,13 @@ export function workspaceNameMatches(db: DatabaseSync, scope: WorkspaceScope, na
   return foldRunSearchName(captureSearchName(row.name)).includes(name);
 }
 /** Current documents of one kind for a verified posting: one read for <=256 ids. */
-function documents(db: DatabaseSync, scope: WorkspaceScope, table: 'suites' | 'folders', rows: readonly Candidate[]) {
+function documents(db: SqlConnection, scope: WorkspaceScope, table: 'suites' | 'folders', rows: readonly Candidate[]) {
   const kind = table === 'suites' ? 'suite' : 'folder';
   const ids = rows.filter((row) => row.kind === kind).map((row) => row.entity_id);
   return rowsById(db, { columns: documentColumns, table, key: 'id', projected: 'id' }, scope, ids);
 }
 /** Select a complete bounded posting, then verify the entire literal against current names. */
-function candidates(db: DatabaseSync, scope: WorkspaceScope, name: string, suitesOnly = false): Candidate[] {
+function candidates(db: SqlConnection, scope: WorkspaceScope, name: string, suitesOnly = false): Candidate[] {
   for (const term of runSearchTerms(name)) {
     const rows = db
       .prepare(
@@ -42,7 +42,7 @@ function candidates(db: DatabaseSync, scope: WorkspaceScope, name: string, suite
   throw new StorageError('search_too_broad');
 }
 /** Suite-name-only search: same postings, folding and budget; folder names never match. */
-export function matchingSuiteNames(db: DatabaseSync, scope: WorkspaceScope, name: string): string[] {
+export function matchingSuiteNames(db: SqlConnection, scope: WorkspaceScope, name: string): string[] {
   return candidates(db, scope, name, true).map((row) => row.entity_id);
 }
 /**
@@ -59,7 +59,7 @@ function addBounded(known: Set<string>, rows: readonly { id: string }[], limit: 
 }
 /** Folders and suites below a set of folders, one statement per level plus one for suites. */
 function contained(
-  db: DatabaseSync,
+  db: SqlConnection,
   scope: WorkspaceScope,
   table: 'folders' | 'suites',
   parents: readonly string[],
@@ -78,7 +78,7 @@ function contained(
   return { rows, limit };
 }
 /** Current folder ancestry expands through covering indexes; no denormalized Run paths. */
-export function matchingSuites(db: DatabaseSync, scope: WorkspaceScope, name: string): string[] {
+export function matchingSuites(db: SqlConnection, scope: WorkspaceScope, name: string): string[] {
   const matched = candidates(db, scope, name);
   const suites = new Set(matched.filter((row) => row.kind === 'suite').map((row) => row.entity_id));
   const folders = new Set(matched.filter((row) => row.kind === 'folder').map((row) => row.entity_id));

@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from './connection.js';
 import type { Run, WorkspaceScope } from '@beetle/contracts/api';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import { captureRunRow, runColumns } from './run-row.js';
@@ -14,7 +14,7 @@ import { capturePinnedAt } from './run-pins/state.js';
 import { sqlTextColumn } from './sql-columns.js';
 import { StorageError } from './protocol.js';
 
-type Row = Record<string, SQLOutputValue>;
+type Row = Record<string, SqlOutputValue>;
 /** A deferred projection: returns the Run, or throws that id's own failure. */
 export type RunProjection = () => Run;
 /** One batch never exceeds a history page or a retention window. */
@@ -30,7 +30,7 @@ function keyed(rows: readonly Row[], column: string): Map<string, Row[]> {
   }
   return result;
 }
-function runRows(db: DatabaseSync, scope: WorkspaceScope, ids: readonly string[]): Map<string, Row[]> {
+function runRows(db: SqlConnection, scope: WorkspaceScope, ids: readonly string[]): Map<string, Row[]> {
   const rows = db
     .prepare(
       `SELECT ${sqlTextColumn('id', 45, false, '', 'projected_id')},${runColumns} FROM runs
@@ -39,7 +39,7 @@ function runRows(db: DatabaseSync, scope: WorkspaceScope, ids: readonly string[]
     .all(scope.organizationId, scope.workspaceId, ...ids);
   return keyed(rows, 'projected_id');
 }
-function noteRows(db: DatabaseSync, scope: WorkspaceScope, ids: readonly string[]): Map<string, Row[]> {
+function noteRows(db: SqlConnection, scope: WorkspaceScope, ids: readonly string[]): Map<string, Row[]> {
   const rows = db
     .prepare(
       `SELECT ${sqlTextColumn('run_id', 45)},${runNoteColumns} FROM run_notes
@@ -49,7 +49,7 @@ function noteRows(db: DatabaseSync, scope: WorkspaceScope, ids: readonly string[
   return keyed(rows, 'run_id');
 }
 /** The first four runtime rows of each attempt, as readRunTimes reads them one attempt at a time. */
-export function runTimeRows(db: DatabaseSync, scope: WorkspaceScope, attempts: readonly string[]): Map<string, Row[]> {
+export function runTimeRows(db: SqlConnection, scope: WorkspaceScope, attempts: readonly string[]): Map<string, Row[]> {
   if (attempts.length === 0) return new Map();
   const rows = db
     .prepare(
@@ -67,7 +67,7 @@ export function runTimeRows(db: DatabaseSync, scope: WorkspaceScope, attempts: r
 export function attemptTimes(rows: Map<string, Row[]>, attemptId: string, runId: string) {
   return captureRunTimes((rows.get(attemptId) ?? []).filter((row) => row.run_id === runId));
 }
-function pinRows(db: DatabaseSync, scope: WorkspaceScope, ids: readonly string[]): Map<string, Row[]> {
+function pinRows(db: SqlConnection, scope: WorkspaceScope, ids: readonly string[]): Map<string, Row[]> {
   const rows = db
     .prepare(
       `SELECT run_id,pinned_at FROM run_pins WHERE organization_id=? AND workspace_id=? AND run_id IN (${marks(ids.length)})`,
@@ -87,7 +87,7 @@ function only(rows: Map<string, Row[]>, id: string): Row | undefined {
  * checks in a fixed order (not_found, note, times, row, pin), so a damaged row fails only its
  * own id. RunReads.get is this with one id.
  */
-export function projectRuns(db: DatabaseSync, scope: WorkspaceScope, ids: readonly string[]): RunProjection[] {
+export function projectRuns(db: SqlConnection, scope: WorkspaceScope, ids: readonly string[]): RunProjection[] {
   if (ids.length === 0) return [];
   if (ids.length > RUN_PROJECTION_LIMIT) throw new StorageError('invalid_input');
   ids = ids.map((id) => id.toLowerCase());

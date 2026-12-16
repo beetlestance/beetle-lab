@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { foldRunSearchName, runSearchTerms, validateApi } from '@beetle/contracts/api';
 import type { WorkspaceScope } from '@beetle/contracts/api';
 import { captureNamespaceId } from '../namespace-rows.js';
@@ -11,7 +11,7 @@ const budget = 256;
 
 /** Current notes of <=256 runs in one read: null without a row or for a cleared note. */
 function currentNotes(
-  db: DatabaseSync,
+  db: SqlConnection,
   scope: WorkspaceScope,
   runIds: readonly string[],
 ): (id: string) => string | null {
@@ -29,7 +29,7 @@ function currentNotes(
  * candidates, then each current note is verified against the whole literal. Every
  * term over budget fails `search_too_broad`; nothing is returned partially.
  */
-export function matchingNoteRuns(db: DatabaseSync, scope: WorkspaceScope, name: string): string[] {
+export function matchingNoteRuns(db: SqlConnection, scope: WorkspaceScope, name: string): string[] {
   for (const term of runSearchTerms(name)) {
     const ids = db
       .prepare(
@@ -48,7 +48,7 @@ export function matchingNoteRuns(db: DatabaseSync, scope: WorkspaceScope, name: 
   throw new StorageError('search_too_broad');
 }
 /** One primary-key read of <=256 verified runs; filters and cursor apply after the bound. */
-export function noteRunKeys(db: DatabaseSync, scope: WorkspaceScope, name: string): PrefixKey[] {
+export function noteRunKeys(db: SqlConnection, scope: WorkspaceScope, name: string): PrefixKey[] {
   const ids = matchingNoteRuns(db, scope, name);
   const rows = rowsById(db, { columns: prefixKeyColumns, table: 'runs', key: 'id', projected: 'id' }, scope, ids);
   return ids.map((id) => {
@@ -60,7 +60,7 @@ export function noteRunKeys(db: DatabaseSync, scope: WorkspaceScope, name: strin
 
 /** Pinned selection can check its bounded rows directly, without global note postings. */
 export function matchingPinnedNotes(
-  db: DatabaseSync,
+  db: SqlConnection,
   scope: WorkspaceScope,
   name: string,
   pins: readonly PrefixKey[],
