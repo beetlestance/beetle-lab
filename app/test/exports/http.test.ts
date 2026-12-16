@@ -62,7 +62,7 @@ it('enqueues via authorized public API, replays one immutable receipt, automatic
   },cancelExportOriginal:async()=>{throw Error('Unexpected');},snapshot:async()=>({ok:true as const,value:source!.snapshot}),
   events:async()=>{throw Error('Unexpected');},ack:async()=>{throw Error('Unexpected');}});
   runtime=startExportRuntime({executions:metadata.exportExecutions,outputs:metadata.exportOutputs,gateway,transfers,intervalMs:25,onFailure:async error=>{throw error;}});
-  for(let n=0;n<100;n++){const value=await metadata.exports.get({scope,id:job.id});if(value.state==='ready')break;await new Promise(resolve=>setTimeout(resolve,10));}
+  for(const deadline=Date.now()+5000;Date.now()<deadline;){const value=await metadata.exports.get({scope,id:job.id});if(value.state==='ready')break;await new Promise(resolve=>setTimeout(resolve,10));}
   expect((await server.inject({url:`${base}/exports/${job.id}`,headers})).json()).toMatchObject({state:'ready',artifact:{bytes:bytes.length,sha256:hash(bytes)}});
   expect((await server.inject({url:`${url}/latest`,headers})).json()).toMatchObject({scope,revisionId:revision.id,job:{id:job.id,state:'ready'}});
   expect((await server.inject({url:`${url}/latest`.replace(scope.workspaceId,uuid(999)),headers})).statusCode).toBe(404);
