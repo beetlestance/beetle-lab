@@ -7,8 +7,13 @@ raise it, step it through their phases (`reserve:snapshot`, `purge:runs`, `inser
 clear it in `finally`; a raised guard refuses nesting. Flags are short `[a-z_:]` tokens.
 
 SQLite: `guardState(db)` is an in-process per-connection map; the `*_active()` and
-row-comparison callbacks read it. PostgreSQL (P4/P5): `set_config('beetle.<guard>',
-flag, true)`, read by plpgsql as `current_setting('beetle.<guard>', true)`.
+row-comparison callbacks read it. PostgreSQL (P5): `PostgresConnection.guardState` runs
+`set_config('beetle.<guard>', flag, true)`, read by plpgsql as `current_setting('beetle.<guard>', true)`.
+
+Row key (P5): `raise`/`step` may also name the row the frame writes, as the IDs that key it
+(run, attempt, deletion, digest, scope). `guardRowKey` joins 1–8 stored identifiers with U+001F;
+Postgres sets it as `beetle.<guard>_row`, which a trigger compares with `guardRowIs` (`concat_ws(chr(31), …)`).
+A step without a row keeps the key. It replaces SQLite's row-comparison callbacks on Postgres.
 
 The flag never carries prepared values. Each executor checks the exact row it is
 about to write with `expectAdmitted` (or `expectChecked` for a CHECK constraint),

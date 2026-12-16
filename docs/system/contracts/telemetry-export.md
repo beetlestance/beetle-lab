@@ -133,5 +133,5 @@ no other route.
 | `app/src/bootstrap/main.ts`                        | `1f3d50d3ac15` |
 | `agent/src/bootstrap/otel-export.ts`               | `ed3f65eda156` |
 | `agent/src/bootstrap/serve.ts`                     | `5779e27b012a` |
-| `tools/build-api.ts`                               | `03fe6153ef73` |
+| `tools/build-api.ts`                               | `f4a9e0992444` |
 | `tools/build-agent.ts`                             | `adcba4ae1d84` |

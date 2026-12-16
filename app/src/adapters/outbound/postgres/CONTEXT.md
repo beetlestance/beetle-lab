@@ -1,39 +1,37 @@
-# Postgres metadata dialect (plan P4)
+# Postgres metadata (plans P4 and P5)
 
-Not wired: nothing opens Postgres yet (the worker is P5). `dialect*.ts` hold pure SQL helpers; `baseline/`
-creates metadata schema 50 (`POSTGRES_BASELINE_SCHEMA_VERSION` = `METADATA_SCHEMA_VERSION`) in one script.
+`dialect*.ts` hold pure SQL helpers; `baseline/` creates metadata schema `POSTGRES_BASELINE_SCHEMA_VERSION` in one script
+([baseline/CONTEXT.md](baseline/CONTEXT.md)): every SQLite table, index and view and 511 of 517 triggers;
+the 6 gram folds are written by the application on Postgres only (`grams.ts`, a no-op on SQLite).
 
-Baseline: `baseline/index.ts` joins `common.ts` (`beetle_meta`, `beetle_guard`, `beetle_abort`, refusal
-functions) with three domains, then `crossDomainSql`. (a) namespaces, installation rows, suites and inputs:
-15 tables, 19 indexes. (b) runs, dispatch, execution, events and exports: 19 tables, 32 indexes. (c)
-outputs, settlement, retention, history and search: 21 tables, 11 indexes ([baseline/CONTEXT.md](baseline/CONTEXT.md)).
-`crossDomainSql` holds what reads across domains: (b) triggers on (c) tables (`after-c.ts`), the FKs from (c)
-to (b) and runs' history_summary_capture (`after-b.ts`), and the two evidence views. The result has every
-SQLite table, index and view and 511 of its 517 triggers; `deferredTriggers` lists the 6 gram folds the
-application writes instead (`history-grams.ts`).
+Worker (P5): the SQLite metadata worker opens `PostgresConnection` (`connection.ts`) when `options.postgres`
+is set, from a bound `stores.metadata` ([external stores](../../../../../docs/system/contracts/external-stores.md#metadata-store)).
+The worker stays synchronous: `bridge.ts` posts each statement to a helper thread (`helper.ts`, async `pg`) and
+blocks in `Atomics.wait` slices on a shared signal word; the helper beats a heartbeat word every 50 ms. A dead or
+wedged helper, a missed deadline (statement timeout + 500 ms) or a protocol fault breaks the bridge for good and
+terminates it. Helper: `execArgv: []`, 32 MiB old generation. `helper-session.ts`: TLS from `sslmode`
+(`verify-full` default, CA file), password file, `statement_timeout`, `application_name`, a session advisory
+lock (`owner-lock.ts`; held elsewhere is `owned`), and one idle reconnect that retakes the lock (inside a
+transaction, a dropped session is `unavailable`). `worker.ts` checks server ≥ 19 and `beetle_meta`: newer is
+`schema_newer`, older or missing `unavailable`. Statement times feed `storage-latency.ts` as `postgres_statement`.
 
-Mapping: INTEGER is `bigint` (flags stay 0/1), TEXT `text`, BLOB `bytea`; `typeof(x)='integer'` becomes
-the column type; `length(CAST(x AS BLOB))` is `octet_length`; `GLOB` a regex (`globMatch`); `json_extract`
-reads through `json`, not `jsonb`, so `1.0` stays real; `IS`/`IS NOT` are `IS [NOT] DISTINCT FROM`;
-`char(1)` is `chr(1)`; `INDEXED BY` and `WITHOUT ROWID` drop; forward foreign keys are added by `ALTER TABLE`;
-`offset` is reserved and quoted. `RAISE(ABORT, m)` is SQLSTATE 23000 with message m, so P5 maps it to
-`conflict` as SQLite's 1811. A SQLite WHEN without a subquery becomes the trigger's own WHEN.
+Translator (`translate*.ts`, `sql-tokens.ts`): the adapters' SQLite text becomes Postgres text, cached per
+statement. `?` is `$n`, cast from the bound value unless Postgres infers it; NULL is inline. `IS` is
+`IS [NOT] DISTINCT FROM`, `INSERT OR IGNORE` is `ON CONFLICT DO NOTHING`, `INDEXED BY` drops, two PRAGMAs are
+shimmed. `json_extract` is `json` in a SELECT list (read back as SQLite does), numeric beside arithmetic, else
+text; `strftime`, `unixepoch`, `typeof`, `GLOB` and boolean aggregates map to `dialect.ts`. `group_concat`,
+`printf` and `json_group_*` are refused, not guessed; `json_each` has no rewrite. Only exercised statements are proven.
 
-Guards: `retention_metadata_active()` and `backend_settlement_active()` read P3's flag,
-`current_setting('beetle.<guard>', true)`. Callbacks that compared the exact row with the prepared frame
-become phase checks (`guardOutside`, `guardNotIn`); the executors check the row first.
+Errors (`sqlstate.ts`): 23xxx and 22P02 are `conflict` (as SQLite's 1811), 08xxx and 57P01–05 `unavailable`,
+others the internal mapping. `RAISE(ABORT, m)` is 23000 with message m. Guards: `beetle.<guard>` and
+`beetle.<guard>_row` by `SET LOCAL` ([guard-state](../sqlite/guard-state/CONTEXT.md)).
 
-Not faithful: two triggers refusing one write report the first in name order (SQLite: newest first); both
-are 23xxx. AFTER row triggers run at the end of the statement, not per row. A non-integer literal is rounded
-into a `bigint` column (a bound one fails with 22P02, which P5 should map to `conflict`). SQLite's OR IGNORE
-also skips CHECK and NOT NULL failures; `ON CONFLICT DO NOTHING` does not. A duplicate JSON key reads the last
-value (SQLite: first). Key columns are NOT NULL. Two `json_extract` results compare through `jsonKey`: numbers
-by value, `true`/`false` as 1/0, strings by text, a container by its stored text, which keeps the writer's
-whitespace where SQLite minifies (key order counts in both). `COLLATE NOCASE` is `asciiLower`, which folds A-Z
-only, as SQLite does; `lower()` would also fold non-ASCII letters. A non-array has no elements; the config
-limit counts stored, not minified, text; `queue_order` is an identity column.
+Not faithful: two refusing triggers report the first in name order; AFTER row triggers run at statement end;
+OR IGNORE does not skip CHECK or NOT NULL failures; a failed statement aborts the transaction; a duplicate JSON
+key reads the last value; `COLLATE NOCASE` is `asciiLower`; `queue_order` is an identity read by `RETURNING`.
 
-Tests: `app/test/storage/postgres-dialect.test.ts` (pure) and `dialect-equivalence.test.ts`, which compares the
-SQLite chain with snapshots in `app/test/storage/postgres-baseline/` and runs the cases on SQLite. Regenerate after
-a baseline change: `docker run -d --rm --name <c> -e POSTGRES_PASSWORD=<synthetic> postgres:19`, then
-`node --import tsx app/test/storage/postgres-baseline/describe-postgres.ts <c> <domain>` and `… /trigger-parity.ts`.
+Tests: `app/test/storage/postgres-worker/` (bridge, translator, session), `app/test/metadata-conformance/`
+(both dialects), `postgres-dialect.test.ts` and `dialect-equivalence.test.ts` with snapshots in
+`app/test/storage/postgres-baseline/`. Postgres tests need `BEETLE_TEST_POSTGRES_URL` (a user that may CREATE
+DATABASE); `CI_POSTGRES=1` without it fails. Regenerate snapshots: `docker run -d --rm --name <c> -e
+POSTGRES_PASSWORD=<synthetic> postgres:19`, then `node --import tsx app/test/storage/postgres-baseline/describe-postgres.ts <c> <domain>`.
