@@ -1,3 +1,4 @@
+import { sqlFailure } from './connection.js';
 import { StorageError } from './protocol.js';
 import type { ErrorCode } from './protocol.js';
 import { SemanticError } from '../../../domain/namespaces/index.js';
@@ -6,11 +7,8 @@ import { checkedSettingsFields } from '../../../domain/settings/index.js';
 export function safeCode(error: unknown): ErrorCode {
   if (error instanceof SemanticError) return semanticCode(error);
   if (error instanceof StorageError) return error.code;
-  if (typeof error === 'object' && error !== null && 'errcode' in error) {
-    if (error.errcode === 5 || error.errcode === 6) return 'owned';
-    if (typeof error.errcode === 'number' && (error.errcode & 255) === 19) return 'conflict';
-  }
-  return 'unavailable';
+  const failure = sqlFailure(error);
+  return failure === 'busy' ? 'owned' : failure === 'constraint' ? 'conflict' : 'unavailable';
 }
 
 function semanticCode(error: SemanticError): ErrorCode {
