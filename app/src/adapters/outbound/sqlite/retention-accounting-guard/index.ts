@@ -1,23 +1,17 @@
 import { tuple, epochAllowed, usageAllowed } from './predicates.js';
 import type { Insert } from './predicates.js';
-import type { ReservationFrame, ExpiryFrame, ClockFrame, ApplyFrame, CompletionFrame, Frame } from './types.js';
+import type { ReservationFrame, ExpiryFrame, ClockFrame, CompletionFrame } from './types.js';
+import { frames, registered, requireIdle } from './frames.js';
+import { applyEpochAllowed, ownerWriteAllowed, progressAllowed, snapshotApplyAllowed } from './apply.js';
+export { commitWorkspaceRetentionApply } from './apply.js';
 import { prepareRetentionCompletion } from '../retention-progress/facts.js';
 import type { RetentionStatusKey } from '../../../../ports/retention.js';
-import { prepareRetentionApply } from '../retention-apply/facts.js';
-import type { captureApplyCommand } from '../retention-apply/values.js';
-import { childWriteAllowed } from '../retention-apply/authorize.js';
-import { verifyAppliedChild, verifyApplyTotals } from '../retention-apply/verify.js';
-import { OutputDeletions } from '../output-deletion/index.js';
-import { beginOutputDeletionWithReceipt } from '../output-deletion-begin/index.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
-import { StorageError } from '../protocol.js';
 import type { DatabaseSync } from 'node:sqlite';
 import { prepareReservation, requireFact } from '../retention-accounting/facts.js';
 import type { RemovalReason } from '../retention-accounting/expiry.js';
 import { prepareClock, prepareExpiry } from '../retention-accounting/expiry.js';
-const frames = new WeakMap<DatabaseSync, Frame>();
-const registered = new WeakSet<DatabaseSync>();
 function insertAllowed(db: DatabaseSync, input: Insert): number {
   const f = frames.get(db);
   if (f?.kind !== 'reserve') return 0;
@@ -49,12 +43,9 @@ export function registerRetentionAccounting(db: DatabaseSync): void {
   db.function('retention_delete_allowed', { deterministic: false }, (kind, id, body, binding) =>
     deleteAllowed(db, { kind, id, body, binding }),
   );
-  db.function('retention_owner_write_allowed', { deterministic: false }, (kind, binding, body) => {
-    const f = frames.get(db);
-    if (f?.kind !== 'apply' || f.phase !== 'child') return 0;
-    const child = f.prepared.children[f.ordinal];
-    return child ? childWriteAllowed(child, kind, binding, body) : 0;
-  });
+  db.function('retention_owner_write_allowed', { deterministic: false }, (kind, binding, body) =>
+    ownerWriteAllowed(db, kind, binding, body),
+  );
   db.function('retention_apply_epoch', { deterministic: false }, (organization, workspace, before, after) =>
     applyEpochAllowed(db, { organization, workspace, before, after }),
   );
@@ -170,10 +161,6 @@ function progressDeleteAllowed(f: ExpiryFrame, input: Removal): number {
     ? 1
     : 0;
 }
-function requireIdle(db: DatabaseSync): void {
-  requireFact(registered.has(db) && db.isTransaction && !frames.has(db));
-  requireFact(db.prepare('SELECT backend_settlement_active() n').get()?.n === 0);
-}
 function writeCounters(db: DatabaseSync, f: ExpiryFrame | ClockFrame): void {
   if (f.kind === 'expiry') {
     f.phase = 'usage';
@@ -245,104 +232,6 @@ export function commitRetentionExpiry(db: DatabaseSync, id: string, now: number)
 /** Explicit continuation may consume an empty preview; it never drops candidate/work membership. */
 export function commitRetentionHandoff(db: DatabaseSync, id: string, now: number): void {
   requireFact(removeRetentionPage(db, id, now, 'handoff'));
-}
-
-interface EpochChange {
-  readonly organization: unknown;
-  readonly workspace: unknown;
-  readonly before: unknown;
-  readonly after: unknown;
-}
-function applyEpochAllowed(db: DatabaseSync, input: EpochChange): number {
-  const f = frames.get(db);
-  if (f?.kind !== 'apply' || f.phase !== 'child') return 0;
-  const p = f.prepared;
-  return input.organization === p.snapshot.scope.organizationId &&
-    input.workspace === p.snapshot.scope.workspaceId &&
-    input.before === p.snapshot.epoch + f.ordinal &&
-    input.after === p.snapshot.epoch + f.ordinal + 1
-    ? 1
-    : 0;
-}
-function progressAllowed(db: DatabaseSync, binding: unknown, body: unknown): number {
-  const f = frames.get(db);
-  if (f?.kind !== 'apply' || f.phase !== 'progress') return 0;
-  const p = f.prepared;
-  const child = p.children[f.ordinal];
-  if (!child) return 0;
-  const expected = JSON.stringify([
-    p.snapshot.id,
-    f.ordinal,
-    child.original.runId,
-    child.command.id,
-    child.summary.requestId,
-  ]);
-  return binding === expected && body === child.progress ? 1 : 0;
-}
-function snapshotApplyAllowed(
-  db: DatabaseSync,
-  input: { readonly id: unknown; readonly body: unknown; readonly applied: unknown },
-): number {
-  const f = frames.get(db);
-  if (f?.kind !== 'apply' || f.phase !== 'applied') return 0;
-  return input.id === f.prepared.snapshot.id &&
-    input.body === f.prepared.snapshotBody &&
-    input.applied === f.prepared.applyBody
-    ? 1
-    : 0;
-}
-/** Fixed closed executor: no caller mutation callback, native operation or intermediate commit. */
-export function commitWorkspaceRetentionApply(
-  db: DatabaseSync,
-  runs: { get(key: RunKey): Run },
-  command: ReturnType<typeof captureApplyCommand>,
-) {
-  requireIdle(db);
-  const prepared = prepareRetentionApply(db, runs, command);
-  const f: ApplyFrame = { kind: 'apply', prepared, phase: 'child', ordinal: 0 };
-  const deletions = new OutputDeletions(db, runs, () => {
-    throw new StorageError('capacity_unavailable');
-  });
-  frames.set(db, f);
-  try {
-    for (let ordinal = 0; ordinal < prepared.children.length; ordinal++) {
-      f.ordinal = ordinal;
-      beginOutputDeletionWithReceipt(db, deletions, prepared.children[ordinal]!.command);
-      verifyAppliedChild(db, prepared, ordinal);
-    }
-    verifyApplyTotals(db, prepared);
-    f.phase = 'progress';
-    for (let ordinal = 0; ordinal < prepared.children.length; ordinal++) {
-      f.ordinal = ordinal;
-      const child = prepared.children[ordinal]!;
-      requireFact(
-        db
-          .prepare(
-            'INSERT INTO retention_progress(snapshot_id,ordinal,run_id,deletion_id,request_id,body_json) VALUES(?,?,?,?,?,?)',
-          )
-          .run(
-            prepared.snapshot.id,
-            ordinal,
-            child.original.runId,
-            child.command.id,
-            child.summary.requestId,
-            child.progress,
-          ).changes === 1,
-      );
-    }
-    f.phase = 'applied';
-    requireFact(
-      db
-        .prepare(
-          "UPDATE retention_snapshots SET state='applied',apply_json=? WHERE id=? AND state='preview' AND apply_json IS NULL",
-        )
-        .run(prepared.applyBody, prepared.snapshot.id).changes === 1,
-    );
-    verifyApplyTotals(db, prepared);
-    return prepared.applied.receipt;
-  } finally {
-    frames.delete(db);
-  }
 }
 
 function completionAllowed(

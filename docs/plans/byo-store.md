@@ -100,8 +100,8 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 - Conditions before P5: a budget of 300 statements per operation, so the subtree walk, history search, both
   retention previews and the namespace page become set-based queries in SQLite first (about 2–3
   engineer-weeks); a supported round-trip time of 1 ms or less; `pg` 8.x; the memory profile with Postgres.
-- Budget, in SQLite (`feat/set-based-metadata`): the subtree walk, history search, folder page and previews now issue
-  18, 28, 12, 47 and 42 (`statement-budget.test.ts`); open: `applyWorkspaceRetention` issues 2,833 at 100 candidates.
+- Budget met in SQLite (`feat/set-based-metadata`): subtree walk, history search, folder page, previews and apply now issue
+  18, 28, 12, 47/42 and 67 (was 17,033 at 100 Runs of 128 files), held by `statement-budget.test.ts`.
 
 ### P2. Connection seam, SQLite only (L by file count, mechanical)
 

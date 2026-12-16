@@ -21,8 +21,9 @@ export interface ClockFrame {
 export interface ApplyFrame {
   readonly kind: 'apply';
   readonly prepared: ReturnType<typeof prepareRetentionApply>;
-  phase: 'child' | 'progress' | 'applied';
-  ordinal: number;
+  phase: 'intents' | 'files' | 'receipts' | 'progress' | 'applied';
+  /** Writes the current phase has admitted; the next must be the prepared write at this index. */
+  admitted: number;
 }
 export interface CompletionFrame {
   readonly kind: 'completion';

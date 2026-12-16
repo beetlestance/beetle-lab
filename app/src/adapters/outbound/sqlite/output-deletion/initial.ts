@@ -8,18 +8,34 @@ import { lower, sha256 } from '../input-values.js';
 import { StorageError } from '../protocol.js';
 import { captureFacts } from './facts.js';
 import { captureDeletionReply } from './replies.js';
+import { directFactRows } from './fact-rows.js';
+import type { DeletionFactRows } from './fact-rows.js';
+/** The rows an initial deletion is checked against: one Run at a time, or a retention page's batch. */
+export interface InitialReads {
+  readonly rows: DeletionFactRows;
+  hasIntent(runId: string): boolean;
+  /** Throws run_pinned for a pinned Run. */
+  requireUnpinned(runId: string): void;
+}
+export function directInitialReads(db: DatabaseSync): InitialReads {
+  return {
+    rows: directFactRows(db),
+    hasIntent: (runId) => !!db.prepare('SELECT id FROM output_deletion_intents WHERE run_id=?').get(runId),
+    requireUnpinned: (runId) => requireUnpinned(db, runId),
+  };
+}
 /** Shared positive intent representation; no inserts, allocation or native authority. */
 export function prepareInitialDeletion(
   db: DatabaseSync,
   runs: { get(key: RunKey): Run },
   input: OutputDeletionCommand,
+  reads: InitialReads = directInitialReads(db),
 ) {
   const command = prepareOutputDeletion(input, sha256);
-  const facts = captureFacts(db, runs, command);
+  const facts = captureFacts(db, runs, command, reads.rows);
   const run = facts.run;
-  if (db.prepare('SELECT id FROM output_deletion_intents WHERE run_id=?').get(run.id))
-    throw new StorageError('conflict');
-  requireUnpinned(db, run.id);
+  if (reads.hasIntent(run.id)) throw new StorageError('conflict');
+  reads.requireUnpinned(run.id);
   const original = {
     runId: run.id,
     attemptId: run.activeAttemptId,

@@ -233,6 +233,7 @@ export function inspectOutputDeletionCandidate(
 }
 
 export { prepareInitialDeletion } from './initial.js';
+export type { InitialReads } from './initial.js';
 
 /** Caller owns the read transaction; no new IO, intent or cleanup evidence. */
 export function observeOutputDeletion(db: DatabaseSync, runs: { get(key: RunKey): Run }, key: OutputDeletionKey) {

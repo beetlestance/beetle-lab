@@ -7,6 +7,7 @@ import { absenceFixture } from '../output-absence/fixture.js';
 import { directFactReads, inspectRetentionFact } from '../../src/adapters/outbound/sqlite/retention-selection/facts.js';
 import type { Header } from '../../src/adapters/outbound/sqlite/retention-selection/facts.js';
 import { windowFactReads } from '../../src/adapters/outbound/sqlite/retention-selection/window-reads.js';
+import { mixedApply } from '../retention/apply-mixed-fixture.js';
 import { claimsFixture } from './dispatch-claim-fixtures.js';
 import { command, requestId, scope, uuid } from './fixture.js';
 import { folderTree, searchHistory } from './statement-budget-fixture.js';
@@ -16,7 +17,7 @@ import { folderTree, searchHistory } from './statement-budget-fixture.js';
  * operation issues more than 300 SQL statements. Each Store.execute call below is one
  * worker operation, counted in process (tools/fixtures/statement-counter.ts) against a
  * synthetic worst-case shape: the 10,000-folder subtree limit, a name search whose folder
- * expansion fills its 256 budget, and 100-Run retention windows.
+ * expansion fills its 256 budget, 100-Run retention windows, and a 100-candidate apply.
  */
 const BUDGET = 300;
 function expectWithinBudget(label: string, work: () => unknown): number {
@@ -102,6 +103,21 @@ describe('metadata worker statement budget', () => {
     } finally {
       f.db.close();
     }
+  });
+
+  /**
+   * Apply admits a 100-candidate page in one transaction. Only the published-file insert grows
+   * with the page, one statement per 2,000 rows: 100 source Runs of 128 files (12,800 rows) were
+   * measured at 67 statements. This page mixes every kind, with 6,400 files; the shared store
+   * is closed by its fixtures.
+   */
+  it('applies a 100-candidate page of unsent, source and absence Runs', { timeout: 60_000 }, () => {
+    const f = mixedApply({ unsent: 40, source: 50, absence: 10, files: 128 });
+    expect(f.page.candidates).toHaveLength(100);
+    expectWithinBudget('applyWorkspaceRetention', () =>
+      f.store.execute({ kind: 'applyWorkspaceRetention', command: f.input } as never),
+    );
+    expect(f.db.prepare('SELECT count(*) n FROM output_deletion_files').get()?.n).toBe(6400);
   });
 
   /**

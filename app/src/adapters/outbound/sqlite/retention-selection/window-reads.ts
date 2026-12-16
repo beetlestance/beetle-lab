@@ -18,7 +18,12 @@ function settle(project: () => Run): Outcome {
   }
 }
 /** Each window run's projection, computed once; a failed one rethrows its own error every time. */
-function cachedRuns(db: DatabaseSync, runs: { get(key: RunKey): Run }, scope: WorkspaceScope, ids: readonly string[]) {
+export function cachedRuns(
+  db: DatabaseSync,
+  runs: { get(key: RunKey): Run },
+  scope: WorkspaceScope,
+  ids: readonly string[],
+) {
   const projected = projectRuns(db, scope, ids);
   const outcomes = new Map(ids.map((id, index) => [id, settle(projected[index]!)]));
   const get = (key: RunKey): Run => {

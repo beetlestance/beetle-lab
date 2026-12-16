@@ -3,17 +3,18 @@ import type { OutputDeletionSummary, OutputDeletionFile } from '../../src/ports/
 import { finalizationFixture, artifact, uuid, scope } from '../output-finalization/fixture.js';
 import { hash } from '../storage/output-payload-fixtures.js';
 export { uuid, scope } from '../output-finalization/fixture.js';
-export function ready(count = 1, owner?:NonNullable<Parameters<typeof finalizationFixture>[0]>['owner']) {
+export function ready(count = 1, owner?:NonNullable<Parameters<typeof finalizationFixture>[0]>['owner'], storageBytes = 4000000) {
   const descriptors = Array.from({length: count}, (_, index) => ({...artifact, artifactId: uuid(1000 + index), relativePath: `artifact-${index}.bin`, bytes: 1}));
-  const f = finalizationFixture({artifacts: descriptors, maximum: 100000,...(owner?{owner,storageBytes:4000000}:{})}); f.ready();
-  const rows = f.db.prepare('SELECT ordinal,slot_json FROM execution_output_slots ORDER BY ordinal').all();
-  const update = f.db.prepare('UPDATE execution_output_slots SET slot_json=? WHERE ordinal=?');
+  const f = finalizationFixture({artifacts: descriptors, maximum: 100000,...(owner?{owner,storageBytes}:{})}); f.ready();
+  const attempt = f.key.attempt.attemptId;
+  const rows = f.db.prepare('SELECT ordinal,slot_json FROM execution_output_slots WHERE attempt_id=? ORDER BY ordinal').all(attempt);
+  const update = f.db.prepare('UPDATE execution_output_slots SET slot_json=? WHERE attempt_id=? AND ordinal=?');
   for (const row of rows) {
     const slot = JSON.parse(row.slot_json as string) as object;
-    update.run(JSON.stringify({...slot, v: 2, w: uuid(99)}), row.ordinal!);
-    update.run(JSON.stringify({...slot, v: 3, o: 1, i: 'd'.repeat(64), w: uuid(99)}), row.ordinal!);
-    update.run(JSON.stringify({...slot, v: 4, o: 1, i: 'd'.repeat(64), w: uuid(99), p: 'publishing'}), row.ordinal!);
-    update.run(JSON.stringify({...slot, v: 5, o: 1, i: 'e'.repeat(64), w: null, p: 'published'}), row.ordinal!);
+    update.run(JSON.stringify({...slot, v: 2, w: uuid(99)}), attempt, row.ordinal!);
+    update.run(JSON.stringify({...slot, v: 3, o: 1, i: 'd'.repeat(64), w: uuid(99)}), attempt, row.ordinal!);
+    update.run(JSON.stringify({...slot, v: 4, o: 1, i: 'd'.repeat(64), w: uuid(99), p: 'publishing'}), attempt, row.ordinal!);
+    update.run(JSON.stringify({...slot, v: 5, o: 1, i: 'e'.repeat(64), w: null, p: 'published'}), attempt, row.ordinal!);
   }
   if (f.finalize().kind !== 'finalized') throw new Error('Synthetic source not finalized');
   return f;
