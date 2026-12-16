@@ -1,19 +1,16 @@
-import { byteLength, jsonNumber, jsonText, jsonType, jsonValid } from '../dialect.js';
-import { equalsNoCase, jsonString } from '../dialect-values.js';
+import { byteLength, jsonNumber, jsonText, jsonType } from '../dialect.js';
+import { asciiLower, boundedUniqueJson } from '../dialect-json.js';
+import { jsonString } from '../dialect-values.js';
 import type { TriggerTiming } from './common.js';
 import { row } from './common.js';
+import { TERMINAL } from './phases.js';
 
 /**
  * Domain (b) triggers that read domain (c) tables (execution output, settlement and retention),
- * translated but not part of `baselineSql()`: run this script after the domain (c) files, once
- * P4c builds them. plpgsql checks only the syntax of a body when it is created, so the
- * equivalence generator applies it to the (a)+(b) baseline in a rolled-back transaction.
- *
- * Not here: history_summary_capture (calls the `valid_history_summary()` callback) and the two
- * run_notes history folds (`history_search_terms()`); they stay in `deferredTriggers` for P4c.
+ * part of `crossDomainSql` in `baseline/index.ts`, created after the domain (c) files. runs'
+ * history_summary_capture is in `after-b.ts`; the run_notes history folds are not created (the
+ * application writes their grams, `postgres/history-grams.ts`).
  */
-const TERMINAL = "('finished','cancelled','errored')";
-
 /** A trigger function that refuses with `message` when `condition` holds. */
 function refusal(name: string, condition: string, message: string, result: 'NEW' | 'OLD' = 'NEW'): string {
   return `CREATE FUNCTION ${name}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
@@ -91,7 +88,7 @@ const runs =
   guarded(
     'runs_retired_insert',
     ['BEFORE INSERT', 'runs'],
-    `EXISTS(SELECT 1 FROM backend_retired_runs WHERE ${equalsNoCase('run_id', 'NEW.id')})`,
+    `EXISTS(SELECT 1 FROM backend_retired_runs WHERE ${asciiLower('run_id')}=${asciiLower('NEW.id')})`,
     'retired run',
   ) +
   row('retention_run_delete', 'AFTER DELETE', 'runs', 'beetle_retention_epoch') +
@@ -210,7 +207,7 @@ const events =
   );
 
 const retired = (column: string, key: string) =>
-  `EXISTS(SELECT 1 FROM backend_retired_runs WHERE ${equalsNoCase(column, key)})`;
+  `EXISTS(SELECT 1 FROM backend_retired_runs WHERE ${asciiLower(column)}=${asciiLower(key)})`;
 const evidenceChanged =
   'NEW.snapshot_json IS DISTINCT FROM OLD.snapshot_json OR NEW.result_observed IS DISTINCT FROM OLD.result_observed' +
   ' OR NEW.journal_authority IS DISTINCT FROM OLD.journal_authority OR NEW.execution_charged IS DISTINCT FROM OLD.execution_charged';
@@ -263,18 +260,6 @@ const dispatch =
     'NEW.event_pending IS DISTINCT FROM OLD.event_pending',
   );
 
-/** SQLite json_tree(...) GROUP BY parent,key HAVING count(*)>1: no object repeats a key, at any depth. */
-const uniqueKeys = `
-CREATE FUNCTION beetle_json_unique_keys(doc json) RETURNS boolean LANGUAGE plpgsql IMMUTABLE AS $$ BEGIN
- IF json_typeof(doc)='object' THEN
-  IF EXISTS(SELECT 1 FROM json_each(doc) GROUP BY key HAVING count(*)>1) THEN RETURN false; END IF;
-  RETURN NOT EXISTS(SELECT 1 FROM json_each(doc) e WHERE NOT beetle_json_unique_keys(e.value));
- ELSIF json_typeof(doc)='array' THEN
-  RETURN NOT EXISTS(SELECT 1 FROM json_array_elements(doc) e WHERE NOT beetle_json_unique_keys(e));
- END IF;
- RETURN true; END $$;
-`;
-
 const S = 'NEW.snapshot_json';
 const O = 'OLD.snapshot_json';
 const HEADER_KEYS =
@@ -286,8 +271,7 @@ const WAITS =
 
 const outputHeader = `
 CREATE FUNCTION output_header_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
- IF ${S} IS NOT NULL AND NOT (${byteLength(S)} BETWEEN 1 AND 2048 AND ${jsonValid(S)}
-  AND beetle_json_unique_keys(CASE WHEN ${jsonValid(S)} THEN ${S} END::json))
+ IF ${S} IS NOT NULL AND NOT ${boundedUniqueJson(S, '2048')}
  THEN PERFORM beetle_abort('invalid bounded unique header JSON'); END IF;
  IF ${jsonType(S, '$.systemStopReason')} IS NOT NULL AND (${jsonString(S, '$.admission.state')} IS DISTINCT FROM 'released'
   OR ${jsonString(S, '$.admission.disposition')} IS DISTINCT FROM 'settled')
@@ -314,10 +298,4 @@ CREATE FUNCTION output_header_update() RETURNS trigger LANGUAGE plpgsql AS $$ BE
 ${row('output_header_update', 'BEFORE UPDATE', 'execution_records', 'output_header_update')}`;
 
 /** The domain (b) triggers on domain (c) tables, to run after the domain (c) files. */
-export const domainBAfterCSql =
-  epoch + runs + runPinInsert + runEventInsert + events + dispatch + uniqueKeys + outputHeader;
-
-/** The trigger names `domainBAfterCSql` creates, so the deferred list and the script stay in step. */
-export const afterCTriggers: readonly string[] = [...domainBAfterCSql.matchAll(/CREATE TRIGGER (\w+) /g)].map(
-  (match) => match[1]!,
-);
+export const domainBAfterCSql = epoch + runs + runPinInsert + runEventInsert + events + dispatch + outputHeader;

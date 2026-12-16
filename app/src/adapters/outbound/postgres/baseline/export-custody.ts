@@ -1,5 +1,6 @@
 import { byteLength, globMatch, jsonArrayLength, jsonNumber, jsonText, jsonType, jsonValid } from '../dialect.js';
-import { jsonComparable, jsonElements, jsonString } from '../dialect-values.js';
+import { jsonElements, jsonKey, jsonSame } from '../dialect-json.js';
+import { jsonString } from '../dialect-values.js';
 import { frameFences, refuse, row } from './common.js';
 
 /**
@@ -52,8 +53,7 @@ CREATE TABLE export_absences (
 const A = 'NEW.assignment_json';
 const offer = (path: string, column: string) => `${jsonText(A, `$.offer.${path}`)}=j.${column}`;
 const offerNumber = (path: string, column: string) => `${jsonNumber(A, `$.offer.${path}`)}=j.${column}`;
-const same = (a: string, pathA: string, b: string, pathB: string) =>
-  `${jsonComparable(a, pathA)}=${jsonComparable(b, pathB)}`;
+const same = (a: string, pathA: string, b: string, pathB: string) => `${jsonKey(a, pathA)}=${jsonKey(b, pathB)}`;
 const profile = (key: string, offerKey = key) => same('NEW.profile_json', `$.${key}`, A, `$.offer.${offerKey}`);
 
 const originalMatch = [
@@ -93,7 +93,7 @@ const sourceMatch = [
   `${jsonNumber(J, '$.lastSeq')}>=NEW.final_agent_seq`,
   `${jsonType(J, '$.result')} IS NULL`,
   `${jsonType(J, '$.exportResult')}='object'`,
-  `${jsonComparable(J, '$.exportResult')} IS NOT DISTINCT FROM ${jsonComparable(S, '$.manifest.result')}`,
+  jsonSame(J, '$.exportResult', S, '$.manifest.result'),
   `${jsonText(S, '$.manifest.manifestDigest')}=NEW.manifest_digest`,
   `${jsonText(S, '$.sourceDigest')}=NEW.source_digest`,
   `${jsonNumber(S, '$.closure.finalAgentSeq')}=NEW.final_agent_seq`,
@@ -116,8 +116,8 @@ const absenceMatch = [
   `${jsonNumber(P, '$.generation')} IS NOT DISTINCT FROM 1`,
   `${jsonText(P, '$.intentDigest')} IS NOT DISTINCT FROM j.intent_digest`,
   `${jsonText(P, '$.journalAuthority')} IS NOT DISTINCT FROM j.journal_authority`,
-  `${jsonComparable(P, '$.finalAgentSeq')} IS NOT DISTINCT FROM ${jsonComparable(J, '$.lastSeq')}`,
-  `${jsonComparable(P, '$.admission')} IS NOT DISTINCT FROM ${jsonComparable(J, '$.admission')}`,
+  jsonSame(P, '$.finalAgentSeq', J, '$.lastSeq'),
+  jsonSame(P, '$.admission', J, '$.admission'),
   `(${jsonString(J, '$.admission.state')}='rejected' OR ${jsonString(J, '$.state')}='exited')`,
   `${jsonType(J, '$.result')} IS NULL AND ${jsonType(J, '$.exportResult')} IS NULL`,
 ].join('\n  AND ');

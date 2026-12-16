@@ -1,5 +1,6 @@
 import { byteLength, globMatch, jsonNumber, jsonText, jsonType, jsonValid } from '../dialect.js';
-import { jsonComparable, jsonString } from '../dialect-values.js';
+import { jsonKey } from '../dialect-json.js';
+import { jsonString } from '../dialect-values.js';
 import { refuse, row } from './common.js';
 import { purgedOriginal } from './originals.js';
 
@@ -106,7 +107,7 @@ CREATE FUNCTION output_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  RETURN NEW; END $$;
 `;
 
-const admission = (doc: string, key: string) => jsonComparable(doc, `$.admission.${key}`);
+const admission = (doc: string, key: string) => jsonKey(doc, `$.admission.${key}`);
 const finalAdmission =
   `${jsonString('OLD.snapshot_json', '$.admission.state')} IN ('released','rejected') AND (` +
   ['state', 'reason', 'disposition']

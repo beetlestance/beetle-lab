@@ -1,12 +1,15 @@
 import { expressionCases } from './expression-cases.js';
 import { expressionCasesB } from './expression-cases-b.js';
+import { expressionCasesC } from './expression-cases-c.js';
 import { baseRows } from './fixture.js';
 import type { FixtureRow } from './fixture-b.js';
 import { baseRowsB } from './fixture-b.js';
+import { baseRowsC } from './fixture-c.js';
 import type { ExpressionCase } from './expression-cases.js';
 import type { TriggerCase } from './trigger-cases.js';
 import { triggerCases } from './trigger-cases.js';
 import { triggerCasesB } from './trigger-cases-b.js';
+import { triggerCasesC } from './trigger-cases-c.js';
 
 /**
  * The parity suite of each built baseline domain: its committed base rows (a later domain's
@@ -23,6 +26,7 @@ export interface DomainSuite {
 export const domainSuites: readonly DomainSuite[] = [
   { name: 'a', baseRows, cases: triggerCases, expressions: expressionCases },
   { name: 'b', baseRows: [...baseRows, ...baseRowsB], cases: triggerCasesB, expressions: expressionCasesB },
+  { name: 'c', baseRows: [...baseRows, ...baseRowsB, ...baseRowsC], cases: triggerCasesC, expressions: expressionCasesC },
 ];
 
 /** `<script> <container> [domain]`: the domain named by the second argument, `a` by default. */

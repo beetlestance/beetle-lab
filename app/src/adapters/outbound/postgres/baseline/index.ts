@@ -1,14 +1,22 @@
-import { afterCTriggers } from './after-c.js';
+import { afterBSql } from './after-b.js';
+import { domainBAfterCSql } from './after-c.js';
+import { closuresSql } from './closures.js';
 import { commonSql } from './common.js';
+import { deletionsSql } from './deletions.js';
 import { dispatchSql } from './dispatch.js';
 import { eventsSql } from './events.js';
+import { evidenceViewsSql } from './evidence-views.js';
 import { executionSql } from './execution.js';
 import { exportCustodySql } from './export-custody.js';
 import { exportsSql } from './exports.js';
+import { historySql } from './history.js';
 import { installationSql } from './installation.js';
 import { inputsSql } from './inputs.js';
 import { namespacesSql } from './namespaces.js';
+import { outputsSql } from './outputs.js';
+import { retentionSql } from './retention.js';
 import { runsSql } from './runs.js';
+import { settlementSql } from './settlement.js';
 import { suitesSql } from './suites.js';
 
 /**
@@ -16,13 +24,12 @@ import { suitesSql } from './suites.js';
  * SQLite migration chain. It is the same number as `METADATA_SCHEMA_VERSION` in `sqlite/schema.ts`;
  * `app/test/storage/dialect-equivalence.test.ts` holds the two together.
  *
- * Split by domain so each step appends files: (a) namespaces, installation rows, suites and
- * inputs (P4a); (b) runs, dispatch, execution, events and standalone exports (P4b); (c) outputs,
- * settlement, retention, history and search (P4c). Each domain runs after the ones before it.
- * The domain (b) triggers that read domain (c) tables are `domainBAfterCSql` in `after-c.ts`.
+ * Split by domain: (a) namespaces, installation rows, suites and inputs (P4a); (b) runs, dispatch,
+ * execution, events and standalone exports (P4b); (c) outputs, settlement, retention, history and
+ * search (P4c). Each domain runs after the ones before it; then the cross-domain objects: the (b)
+ * triggers that read (c) tables (`after-c.ts`), the (c) FKs to (b) parents with runs'
+ * history_summary_capture (`after-b.ts`), and the closure evidence views (`evidence-views.ts`).
  */
-export { domainBAfterCSql } from './after-c.js';
-
 export const POSTGRES_BASELINE_SCHEMA_VERSION = 50;
 
 export interface BaselineDomain {
@@ -78,30 +85,57 @@ export const baselineDomains: readonly BaselineDomain[] = [
     ],
     sql: runsSql + dispatchSql + executionSql + eventsSql + exportsSql + exportCustodySql,
   },
+  {
+    name: 'c',
+    tables: [
+      'execution_output_payloads',
+      'execution_output_slots',
+      'execution_output_sources',
+      'execution_output_finalizations',
+      'execution_output_absences',
+      'execution_output_absence_finalizations',
+      'output_deletion_intents',
+      'output_deletion_files',
+      'backend_cleanup_controls',
+      'backend_output_cleanup_acks',
+      'backend_replay_storage',
+      'backend_retired_runs',
+      'history_name_grams',
+      'history_name_progress',
+      'history_note_grams',
+      'execution_stopped_history',
+      'execution_source_stopped_history',
+      'retention_storage',
+      'retention_workspace_epochs',
+      'retention_snapshots',
+      'retention_progress',
+    ],
+    sql: outputsSql + closuresSql + deletionsSql + settlementSql + historySql + retentionSql,
+  },
 ];
 
-const AFTER_C = 'reads a domain (c) table; translated in domainBAfterCSql (after-c.ts)';
+/** The objects that join domains (b) and (c), created after both. */
+export const crossDomainSql = domainBAfterCSql + afterBSql + evidenceViewsSql;
+
+const APPLICATION_GRAMS =
+  'history_search_terms() fold; the application writes the grams (postgres/history-grams.ts, P5)';
 
 /**
- * SQLite triggers on built tables that the baseline does not create, and why. Each reads a table
- * of a later domain, or calls a `db.function` callback that P3 retired.
+ * SQLite triggers on built tables that the baseline does not create, and why: each calls the
+ * `history_search_terms` callback, and Postgres gets the same grams from the application
+ * (`postgres/history-grams.ts`, wired in P5).
  */
 export const deferredTriggers: Readonly<Record<string, string>> = {
-  retention_batch_request: 'reads retention_snapshots; P4c',
-  folders_history_delete: 'writes history_name_grams; P4c',
-  suites_history_delete: 'writes history_name_grams; P4c',
-  folders_history_insert: 'history_search_terms() fold; P4c writes the grams from the application',
-  folders_history_rename: 'history_search_terms() fold; P4c writes the grams from the application',
-  suites_history_insert: 'history_search_terms() fold; P4c writes the grams from the application',
-  suites_history_rename: 'history_search_terms() fold; P4c writes the grams from the application',
-  history_summary_capture: 'valid_history_summary() callback and domain (c) output tables; P4c',
-  run_notes_history_insert: 'history_search_terms() fold; P4c writes the grams from the application',
-  run_notes_history_update: 'history_search_terms() fold; P4c writes the grams from the application',
-  ...Object.fromEntries(afterCTriggers.map((name) => [name, AFTER_C])),
+  folders_history_insert: APPLICATION_GRAMS,
+  folders_history_rename: APPLICATION_GRAMS,
+  suites_history_insert: APPLICATION_GRAMS,
+  suites_history_rename: APPLICATION_GRAMS,
+  run_notes_history_insert: APPLICATION_GRAMS,
+  run_notes_history_update: APPLICATION_GRAMS,
 };
 
-/** The whole baseline for the domains built so far, ending with the schema-number row. */
+/** The whole baseline, ending with the schema-number row. */
 export function baselineSql(): string {
   const domains = baselineDomains.map((domain) => `-- domain (${domain.name})\n${domain.sql}`).join('\n');
-  return `${commonSql}\n${domains}\nINSERT INTO beetle_meta(id,schema_version) VALUES(1,${POSTGRES_BASELINE_SCHEMA_VERSION});\n`;
+  return `${commonSql}\n${domains}\n-- cross-domain\n${crossDomainSql}\nINSERT INTO beetle_meta(id,schema_version) VALUES(1,${POSTGRES_BASELINE_SCHEMA_VERSION});\n`;
 }

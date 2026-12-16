@@ -8,7 +8,7 @@ import {
   jsonValid,
   jsonValue,
 } from '../dialect.js';
-import { jsonElements } from '../dialect-values.js';
+import { jsonElements } from '../dialect-json.js';
 import { refuse, row } from './common.js';
 import { originalFences, purgedOriginal } from './originals.js';
 

@@ -1,16 +1,12 @@
 import { jsonNumber, quoteText } from '../../../src/adapters/outbound/postgres/dialect.js';
-import {
-  equalsNoCase,
-  isCanonicalTimestamp,
-  jsonComparable,
-  jsonElements,
-  jsonString,
-} from '../../../src/adapters/outbound/postgres/dialect-values.js';
+import { jsonElements } from '../../../src/adapters/outbound/postgres/dialect-json.js';
+import { isCanonicalTimestamp, jsonString } from '../../../src/adapters/outbound/postgres/dialect-values.js';
 import type { ExpressionCase } from './expression-cases.js';
 
 /**
  * The `dialect-values.ts` helpers beside the SQLite expressions they replace, on synthetic values
- * (domain (b)). Compared as text, with booleans as 1/0, like `expression-cases.ts`.
+ * (domain (b)); JSON comparison and NOCASE are in `expression-cases-c.ts`. Compared as text,
+ * with booleans as 1/0, like `expression-cases.ts`.
  */
 const truth = (expr: string) => `(CASE WHEN ${expr} THEN 1 WHEN NOT (${expr}) THEN 0 END)`;
 
@@ -33,23 +29,6 @@ const stringCases = Object.entries(values).flatMap(([name, document]): Expressio
     postgres: truth(`${jsonString(quoteText(document), '$.a')} NOT IN ('x','y')`),
   },
 ]);
-
-const pairs: Record<string, [string, string]> = {
-  same_object: ['{"a":{"x":1,"y":[2]}}', '{"a":{"x":1,"y":[2]}}'],
-  other_object: ['{"a":{"x":1}}', '{"a":{"x":2}}'],
-  string_number: ['{"a":"1"}', '{"a":1}'],
-  whole_real: ['{"a":1}', '{"a":1.0}'],
-  null_absent: ['{"a":null}', '{}'],
-  both_absent: ['{}', '{}'],
-  same_array: ['{"a":[]}', '{"a":[]}'],
-};
-const comparableCases = Object.entries(pairs).map(
-  ([name, [a, b]]): ExpressionCase => ({
-    id: `json_comparable_${name}`,
-    sqlite: truth(`json_extract(${quoteText(a)},'$.a') IS json_extract(${quoteText(b)},'$.a')`),
-    postgres: truth(`${jsonComparable(quoteText(a), '$.a')} IS NOT DISTINCT FROM ${jsonComparable(quoteText(b), '$.a')}`),
-  }),
-);
 
 const lists: Record<string, string> = {
   array: '{"i":[{"bytes":5},{"bytes":7}]}',
@@ -79,15 +58,8 @@ const timeCases = Object.entries(times).map(
   }),
 );
 
-const caseCases: ExpressionCase[] = [
-  { id: 'nocase_equal', sqlite: truth("'ABC-def' = 'abc-DEF' COLLATE NOCASE"), postgres: truth(equalsNoCase("'ABC-def'", "'abc-DEF'")) },
-  { id: 'nocase_differ', sqlite: truth("'abc' = 'abd' COLLATE NOCASE"), postgres: truth(equalsNoCase("'abc'", "'abd'")) },
-];
-
 export const expressionCasesB: readonly ExpressionCase[] = [
   ...stringCases,
-  ...comparableCases,
   ...elementCases,
   ...timeCases,
-  ...caseCases,
 ];

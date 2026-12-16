@@ -1,5 +1,6 @@
 import { byteLength, globMatch, jsonNumber, jsonText, jsonType, jsonValid } from '../dialect.js';
-import { isCanonicalTimestamp, jsonComparable, jsonString } from '../dialect-values.js';
+import { jsonSame } from '../dialect-json.js';
+import { isCanonicalTimestamp, jsonString } from '../dialect-values.js';
 import { frameFences, refuse, row } from './common.js';
 
 /**
@@ -66,7 +67,7 @@ const settledSource = `${jsonString(N, '$.state')}='exited'
   AND ${jsonString(N, '$.admission.state')}='released' AND ${jsonString(N, '$.admission.disposition')}='settled'
   AND ${jsonNumber(N, '$.lastSeq')}>=s.final_agent_seq AND ${jsonType(N, '$.result')} IS NULL
   AND ${jsonType(N, '$.exportResult')}='object'
-  AND ${jsonComparable(N, '$.exportResult')} IS NOT DISTINCT FROM ${jsonComparable('s.source_json', '$.manifest.result')}`;
+  AND ${jsonSame(N, '$.exportResult', 's.source_json', '$.manifest.result')}`;
 const usage = '(SELECT charged_bytes FROM installation_storage_usage WHERE id=1)';
 
 const functions = `

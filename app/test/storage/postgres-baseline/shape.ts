@@ -73,9 +73,40 @@ function sqliteColumns(db: DatabaseSync, table: string): { columns: ColumnShape[
   return { columns, primaryKey };
 }
 
+/** The key terms of a CREATE INDEX column list, split at top-level commas. */
+function indexTerms(sql: string): string[] {
+  const list = /\bON\s+\w+\s*\(([\s\S]*)\)/i.exec(sql.replace(/\sWHERE\s[\s\S]*$/i, ''))?.[1] ?? '';
+  const terms: string[] = [];
+  let depth = 0;
+  let start = 0;
+  [...list].forEach((char, at) => {
+    if (char === '(') depth += 1;
+    if (char === ')') depth -= 1;
+    if (char === ',' && depth === 0) {
+      terms.push(list.slice(start, at));
+      start = at + 1;
+    }
+  });
+  return [...terms, list.slice(start)].map((term) => term.trim());
+}
+
+/**
+ * An expression key column (PRAGMA reports no name) as `canonicalIndexColumn` spells the
+ * Postgres one: `json_extract(c,'$.k')` and `(c)::json #>> '{k}'::text[]` both read `c#>>'{k}'`.
+ */
+export function canonicalIndexColumn(column: string): string {
+  return /^"?\w+"?( DESC)?$/.test(column) ? column.replaceAll('"', '') : `expr:${canonicalPredicate(column)}`;
+}
+
 function indexColumns(db: DatabaseSync, index: string): string[] {
   const rows = db.prepare(`PRAGMA index_xinfo(${index})`).all() as Row[];
-  return rows.filter((r) => Number(r.key) === 1).map((r) => `${text(r.name)}${Number(r.desc) === 1 ? ' DESC' : ''}`);
+  const sql = text(db.prepare("SELECT sql FROM sqlite_schema WHERE type='index' AND name=?").get(index)?.sql ?? '');
+  return rows
+    .filter((r) => Number(r.key) === 1)
+    .map((r, at) => {
+      const name = r.name === null ? canonicalIndexColumn(indexTerms(sql)[at]!) : text(r.name);
+      return `${name}${Number(r.desc) === 1 ? ' DESC' : ''}`;
+    });
 }
 
 function sqliteIndexes(db: DatabaseSync, table: string): { unique: string[][]; indexes: IndexShape[] } {
