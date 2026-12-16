@@ -30,7 +30,8 @@ step summary and the `slow-startup-<sha>` artifact (14 days). It adds about 3 mi
 release profile, because it is a unit-level fsync injection like the rest of the lane and needs no images.
 At release, `storage-delay` (amd64 and arm64) repeats a fresh install, a run and an upgrade on a
 device-mapper `delay` volume, and `storage-stall` suspends a dm device under the backend's metadata and,
-separately, under only the agent's staging during an active run
+separately, under only the agent's staging during an active run, then fills the backend's data root on a
+loop device into the reserve tier and under the floor and frees it ([decision 053](../decisions/053-backend-data-root-reserve.md))
 ([disk qualification](../../tools/qualification/native-application/disk/CONTEXT.md)).
 
 At release, `stopped-runs` (amd64 and arm64) kills the engine of nine real k6 runs on the
