@@ -152,8 +152,10 @@ Stack overhead against bare k6 is a report-only measurement with no target: six 
 pairs of the same exported script, run through the product and by stock k6 from the same
 engine image with the same limits, report the median per-pair engine wall, turnaround,
 engine CPU/memory and control-container CPU
-([harness](../../tools/qualification/native-application/overhead/CONTEXT.md)). It is not
-yet a release profile; `telemetry` remains the only overhead check with a target (5%).
+([harness](../../tools/qualification/native-application/overhead/CONTEXT.md)). The release
+runs it as `qualification/overhead` (amd64 and arm64, `qualify-overhead.yml`) beside the
+profiles, keeps `overhead-ARCH` reports for 7 days, and delivery does not need it, so it is not a
+gate; `telemetry` remains the only overhead check with a target (5%).
 
 Qualify Linux containers for amd64 and arm64 separately, including each engine
 image. Docker Desktop records VM limits/storage placement; macOS/Windows native

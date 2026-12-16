@@ -33,6 +33,7 @@ bare trials; its idle cost is `short-control`'s, not this profile's.
 closed `beetle-stack-overhead` report; failures publish only a fixed code. `cleanup.ts`
 removes this profile's labelled bare containers, then runs `cold/cleanup.ts`.
 
+CI: release job `qualification/overhead` (`qualify-overhead.yml`, amd64/arm64); delivery does not need it.
 Not measured: latency percentiles (the product's are histogram estimates, bare k6's are
 exact), arrival-rate workloads, longer runs, parallel runs. Focused checks:
 `npx vitest run tools/qualification/native-application/overhead`.

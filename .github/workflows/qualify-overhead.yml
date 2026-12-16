@@ -1,0 +1,78 @@
+name: Native stack overhead (report only)
+# The product against bare k6 on one host (tools/qualification/native-application/overhead):
+# a report with no target and no gate. release.yml runs it beside the qualification profiles,
+# and delivery does not wait for it; a failed measurement fails only this job.
+on:
+  workflow_call:
+    inputs:
+      source_run_id: { type: string, required: true }
+      source_revision: { type: string, required: true }
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    name: qualification/overhead (${{ matrix.arch }})
+    if: ${{ github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
+    runs-on: ${{ matrix.runner }}
+    # Not yet measured in CI: 14 trials of a 4000-request fixture plus install and export.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: amd64 }
+          - { runner: ubuntu-24.04-arm, arch: arm64 }
+    env:
+      BEETLE_QUALIFICATION_ARCHITECTURE: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/docker-hub-login
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: '24', cache: npm }
+      - run: npm ci --ignore-scripts
+      - name: Reuse only the qualified native source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.source_run_id }}
+          SOURCE_REVISION: ${{ inputs.source_revision }}
+        run: node --import tsx tools/qualification/native-application/load/stage.ts "$SOURCE_RUN" "$SOURCE_REVISION" "$RUNNER_TEMP/source-stage"
+      - name: Measure six ABBA pairs of the product against bare k6
+        id: execution
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          node --input-type=module <<'JS'
+          import {writeFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          const root = process.env.RUNNER_TEMP;
+          writeFileSync(join(root, 'overhead-plan.json'), JSON.stringify({cwd: process.cwd(), checks: [{id: 'overhead', timeoutMs: 1200000,
+            argv: [process.execPath, '--import', 'tsx', 'tools/qualification/native-application/overhead/run.ts',
+              join(root, 'source-stage/images/bundle.json'), join(root, 'overhead')]}]}), {flag: 'wx', mode: 0o600});
+          JS
+          node --import tsx tools/check-runner/cli.ts "$RUNNER_TEMP/overhead-plan.json" "$RUNNER_TEMP/overhead-checks"
+      - name: Independently remove only owned resources
+        id: cleanup
+        if: ${{ always() }}
+        timeout-minutes: 4
+        run: |
+          if [ -f "$RUNNER_TEMP/overhead/owner.json" ]; then
+            node --import tsx tools/qualification/native-application/overhead/cleanup.ts "$RUNNER_TEMP/overhead"
+          fi
+      - name: Project only the closed report
+        if: ${{ always() }}
+        env:
+          SOURCE_REVISION: ${{ inputs.source_revision }}
+          BEETLE_OVERHEAD_EXECUTION: ${{ steps.execution.outcome }}
+          BEETLE_OVERHEAD_CLEANUP: ${{ steps.cleanup.outcome }}
+        run: node --import tsx tools/qualification/native-application/overhead/public.ts "$RUNNER_TEMP/overhead" "$SOURCE_REVISION" "$RUNNER_TEMP/overhead-public.json"
+      - name: Retain only the closed report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: overhead-${{ matrix.arch }}
+          path: ${{ runner.temp }}/overhead-public.json
+          if-no-files-found: error
+          retention-days: 7
