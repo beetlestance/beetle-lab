@@ -50,15 +50,15 @@ subtree walk alone would take 11 s at 1 ms against the 5 s watchdog.
 
 ## Environment
 
-| Item     | Value                                                                                   |
-| -------- | --------------------------------------------------------------------------------------- |
-| Machine  | Apple M4 Pro, 14 cores, 24 GiB, macOS 27.0                                              |
-| Docker   | Docker Desktop 29.10.1, arm64, LinuxKit 7.0.14, 10 CPUs, 11.7 GiB                       |
-| Postgres | `postgres:17.6` (17.6, Debian 17.6-2.pgdg13+1, aarch64), default settings               |
-| Node     | 26.7.0 on the host (counts and host bridge run); 24.23.0 in `node:24` (bridge, memory)  |
-| Drivers  | `pg` 8.23.1, `postgres` 3.4.11, `pg-native` 3.9.1 (not built), in a scratch folder only |
+| Item     | Value                                                                                    |
+| -------- | ---------------------------------------------------------------------------------------- |
+| Machine  | Apple M4 Pro, 14 cores, 24 GiB, macOS 27.0                                               |
+| Docker   | Docker Desktop 29.10.1, arm64, LinuxKit 7.0.14, 10 CPUs, 11.7 GiB                        |
+| Postgres | `postgres:17.6` (17.6-2.pgdg13+1) and `postgres:19` (19.0-2.pgdg13+1), aarch64, defaults |
+| Node     | 26.7.0 on the host (counts and host bridge run); 24.23.0 in `node:24` (bridge, memory)   |
+| Drivers  | `pg` 8.23.1, `postgres` 3.4.11, `pg-native` 3.9.1 (not built), in a scratch folder only  |
 
-17.6 was used for the 15-or-later floor; 15 itself was not measured. No image was pulled.
+17.6 was used for the 15-or-later floor, and `postgres:19` was pulled at 18:30 IST once the floor became 19.
 
 ## Statements per operation
 
@@ -123,6 +123,19 @@ With the helper limited, the backend would sit near 180 MiB idle and up to about
 inside 256 MiB but with little margin. The helper needs `resourceLimits`, and results must stay bounded as
 the SQLite reads already are.
 
+## PostgreSQL 19
+
+Re-run 18:31–18:33 IST from the same container, beside a 17.6 control ([19.0](data/bench-docker-network-pg19.json),
+[control](data/bench-docker-network-pg17-control.json), [memory](data/memory-helper-32mib-pg19.jsonl)). 19.0 matches 17.6 within run-to-run spread.
+
+| Measured, ms unless marked                                   | 17.6 first                | 17.6 control              | 19.0                      |
+| ------------------------------------------------------------ | ------------------------- | ------------------------- | ------------------------- |
+| Walk of 10,000: direct / 0.2 / 1 / 3 ms (s)                  | 0.88 / 3.71 / 12.2 / 33.6 | 0.84 / 3.85 / 11.7 / 31.9 | 0.91 / 3.48 / 11.7 / 32.4 |
+| Recursive CTE, direct / 3 ms                                 | 5.9 / 8.7                 | 5.3 / 8.0                 | 4.8 / 8.0                 |
+| 100 single-row inserts, direct / 3 ms                        | 13 / 341                  | 9 / 322                   | 11 / 336                  |
+| One set-based insert, direct / 3 ms                          | 0.8 / 4.0                 | 0.5 / 3.6                 | 0.6 / 3.9                 |
+| `pg` RSS added: connected / after large reads, 32 MiB helper | 24 / 66–70 MiB            | —                         | 24 / 70–71 MiB            |
+
 ## Drivers
 
 | Driver            | Installed size               | Sync-bridge fit                                          | TLS `verify-full`                                                                    | Maintenance (read, not measured)               |
@@ -137,7 +150,7 @@ compiler. Neither TLS mode was exercised against a server with a certificate.
 
 ## Recommendation and conditions
 
-Go with conditions, with `pg` 8.x in a helper thread and PostgreSQL 15 or later. See the amendment to
+Go with conditions, with `pg` 8.x in a helper thread; the user has since set the floor to PostgreSQL 19. See the amendment to
 decision 044. The conditions:
 
 1. **A budget of 300 statements per operation,** enforced by a test built on the counting wrapper. 300 costs
@@ -157,13 +170,11 @@ Commands ran from the worktree root with `PATH=/opt/homebrew/bin:$PATH`; `SPIKE_
 ```sh
 SPIKE_COUNT_FILE=/abs/counts.jsonl npx vitest run -c docs/evidence/postgres-spike-c1504d8a/harness/vitest.count.config.ts app/test
 SPIKE_COUNT_FILE=/abs/worst.jsonl npx vitest run -c docs/evidence/postgres-spike-c1504d8a/harness/vitest.count.config.ts docs/evidence/postgres-spike-c1504d8a/harness/worst-cases.spike.ts
-python3 docs/evidence/postgres-spike-c1504d8a/harness/analyse.py /abs/counts.jsonl
 docker run -d --name pgspike-p1 -e POSTGRES_PASSWORD=spike -e POSTGRES_DB=spike -p 127.0.0.1:55432:5432 postgres:17.6
 node harness/bridge/delay-proxy.mjs 55441 127.0.0.1 55432 0.2   # and 0, 1, 3 on other ports
 SPIKE_DEPS=/abs/deps node harness/bridge/bench.mjs out.json direct:55432:0:w proxy0.2:55441:0.2:w
 SPIKE_DEPS=/abs/deps node --expose-gc harness/bridge/mem.mjs pg <host> <port>   # HELPER_OLD_MB=32 to limit
 ```
 
-The container runs mounted `harness/bridge` and the scratch folder into `node:24` on a user network with
-`PGHOST=pgspike-p1 PGPORT=5432`, with the proxies on ports 6000–6003. `*.spike.ts` files sit outside the
-default `vitest.config.ts` include, so CI never runs them.
+Container runs mount `harness/bridge` and the scratch folder into `node:24` on a user network (`PGHOST`, `PGPORT`,
+proxies on 6000–6003). `*.spike.ts` sits outside the default vitest include, so CI never runs it.
