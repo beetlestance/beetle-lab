@@ -63,7 +63,8 @@ export class InventoryTree {
     this.io.check();
     if (this.observed.length >= cleanupControl.maximumEntries) throw new OutputFailure('output_limit');
     const stat = await this.io.io(() => handle.stat({ bigint: true }));
-    if (relative === '') requireInventory(sameNative(nativeFact(stat), this.root), 'tree:4');
+    if (relative === '')
+      requireInventory(sameNative(nativeFact(stat), this.root), rootSite(nativeFact(stat), this.root));
     requireInventory((await this.io.io(() => this.ports.mount(handle, this.io))) === this.mountId, 'tree:5');
     const value = entry(relative, stat, this.root);
     const id = `${stat.dev}:${stat.ino}`;
@@ -114,4 +115,22 @@ export class InventoryTree {
       requireInventory(signature(current) === signature(row.stat), 'tree:11');
     }
   }
+}
+/**
+ * `tree:4` plus the differing native fields of the task root (dev, ino, uid, gid, mode) as fixed
+ * names, then recorded/observed mode (octal), uid and gid: numbers only, never a path.
+ */
+function rootSite(observed: NativeDirectoryFact, recorded: NativeDirectoryFact): string {
+  const fields = (['dev', 'ino', 'uid', 'gid', 'mode'] as const).filter((key) => observed[key] !== recorded[key]);
+  const octal = (mode: string) => (/^\d{1,12}$/.test(mode) ? Number(mode).toString(8) : 'x');
+  const id = (value: string) => (/^\d{1,12}$/.test(value) ? value : 'x');
+  const pairs = [
+    octal(recorded.mode),
+    octal(observed.mode),
+    id(recorded.uid),
+    id(observed.uid),
+    id(recorded.gid),
+    id(observed.gid),
+  ];
+  return `tree:4:${fields.join('_') || 'none'}:${pairs.join('_')}`;
 }
