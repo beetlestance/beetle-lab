@@ -26,9 +26,26 @@ export function setupReply(output: string): SetupReply {
   return JSON.parse(line) as SetupReply;
 }
 
+/**
+ * The fixed refusal code a failed `setup` printed first on stderr (`candidate_unhealthy`,
+ * `upgrade_blocked release_not_supported`), or null. Only a line of codes is returned: setup's
+ * hints, stdout and Compose's own output stay in the private diagnostics file.
+ */
+export function setupRefusal(error: unknown): string | null {
+  const stderr = (error as { cause?: { stderr?: unknown } } | null)?.cause?.stderr;
+  const lines = String(stderr ?? '').split('\n');
+  return lines.find((line) => /^[a-z][a-z_]{2,63}( [a-z][a-z_,]{2,255})?$/.test(line)) ?? null;
+}
+
 /** `docker compose run --rm --no-deps [options] setup …`; prepare may take 600 s (backup and health check). */
 export function runSetup(within: ComposeWithin, options: readonly string[], ...command: string[]): SetupReply {
-  return setupReply(within(600_000, 'run', '--rm', '--no-deps', ...options, 'setup', ...command));
+  try {
+    return setupReply(within(600_000, 'run', '--rm', '--no-deps', ...options, 'setup', ...command));
+  } catch (error) {
+    const refusal = setupRefusal(error);
+    if (refusal === null) throw error;
+    throw Error(`setup ${command.join(' ')} refused: ${refusal}`, { cause: error });
+  }
 }
 
 /**

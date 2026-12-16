@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { restoredSetup, setupReply } from './restored-setup.js';
+import { restoredSetup, runSetup, setupRefusal, setupReply } from './restored-setup.js';
 import type { ComposeWithin } from './restored-setup.js';
 
 const origin = 'http://127.0.0.1:41234';
@@ -67,4 +67,31 @@ it('fails when the restored release still finds an upgrade, or cannot prepare or
 
 it('stops when setup printed no result line', () => {
   expect(() => setupReply('recovery_required\n')).toThrow('setup printed no result');
+});
+
+function composeFailure(stderr: string) {
+  return Error('Compose run failed; private diagnostics: /x/compose-3-run.log', {
+    cause: Object.assign(Error('exit 1'), { stderr, stdout: '{"secret":"never"}' }),
+  });
+}
+
+it('names the fixed code of a refused setup and keeps everything else private', () => {
+  const within: ComposeWithin = () => {
+    throw composeFailure(
+      ' Container beetle-setup-run Creating\ncandidate_unhealthy\nThe candidate did not become healthy; see BEETLE_HOME/upgrade.\n',
+    );
+  };
+  expect(() => runSetup(within, [], 'upgrade')).toThrow(/^setup upgrade refused: candidate_unhealthy$/);
+  expect(setupRefusal(composeFailure('upgrade_blocked release_not_supported,agent_busy\nhint'))).toBe(
+    'upgrade_blocked release_not_supported,agent_busy',
+  );
+});
+
+it('rethrows a setup failure without a refusal code unchanged', () => {
+  const failure = composeFailure('Error response from daemon: No such image: beetle-installer:x\n');
+  const within: ComposeWithin = () => {
+    throw failure;
+  };
+  expect(() => runSetup(within, [], 'upgrade')).toThrow(failure);
+  expect(setupRefusal(Error('timeout'))).toBeNull();
 });
