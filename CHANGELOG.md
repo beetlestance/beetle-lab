@@ -2,7 +2,9 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
-## Unreleased
+## 2.3.0 — 2026-12-14
+
+`setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.
 
 ### The backend no longer restarts when a run finishes during an event poll
 
@@ -13,10 +15,6 @@ stopped with `dispatch_failure` and the backend exited, so requests got 502 unti
 restarted it. A finalized run's event cursor is now read as final and the agent's empty batch
 at that point is accepted without writing anything; late events, changed replays and foreign
 bindings are still refused.
-
-## 2.3.0 — 2026-12-14
-
-`setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.
 
 ### Run again repeats exactly what a run ran
 
