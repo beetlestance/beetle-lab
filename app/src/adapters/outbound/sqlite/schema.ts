@@ -9,6 +9,7 @@ import { migration046 } from './migration046.js';
 import { migration047 } from './migration047.js';
 import { migration049 } from './migration049.js';
 import { migration050 } from './migration050.js';
+import { migration051 } from './migration051.js';
 import { migrate048 } from './migration048.js';
 import { migration042 } from './migration042.js';
 import { registerSourceStoppedHistory } from './output-finalization/stopped-history.js';
@@ -62,7 +63,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { SqlConnection } from './connection.js';
 import { StorageError } from './protocol.js';
 
-export const METADATA_SCHEMA_VERSION = 50;
+export const METADATA_SCHEMA_VERSION = 51;
 
 // Application migration 001; independent of the agent journal schema.
 export const migration001 = `
@@ -197,6 +198,7 @@ function applyMigrations(db: DatabaseSync, version: number, onProgress: () => vo
     () => migrate048(db),
     () => db.exec(migration049),
     () => db.exec(migration050),
+    () => db.exec(migration051),
   ];
   steps.forEach((step, index) => {
     if (version > index) return;

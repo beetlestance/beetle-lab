@@ -4,6 +4,7 @@ import type { OutputDeletionSummary } from '../../ports/output-deletion-metadata
 import type { SettlementProgress } from './types.js';
 import { settlementPage, sameDeletion, capacityRefusal } from './values.js';
 import { check } from './step.js';
+import { copyReleaseId } from '../../domain/copy-release/index.js';
 import type { DeletionContext } from './step.js';
 import { transportRetry } from './retirements.js';
 import type { Quarantine } from './quarantine.js';
@@ -36,7 +37,7 @@ export class Settlements {
       return;
     }
     const retirement = captureOutputRetirementRequest(await this.options.metadata.retirementRequest(key));
-    bindRequest(retirement, key);
+    bindRequest(retirement, key, this.options.digest);
     check(context);
     const state = await this.options.metadata.cleanupAck(key);
     check(context);
@@ -83,9 +84,10 @@ export class Settlements {
 function bindRequest(
   retirement: ReturnType<typeof captureOutputRetirementRequest>,
   key: { id: string; runId: string; scope: { organizationId: string; workspaceId: string } },
+  digest: (value: string) => string,
 ): void {
   if (
-    retirement.deletionId !== key.id ||
+    (retirement.deletionId !== key.id && retirement.deletionId !== copyReleaseId(retirement.attemptId, digest)) ||
     retirement.runId !== key.runId ||
     retirement.organizationId !== key.scope.organizationId ||
     retirement.workspaceId !== key.scope.workspaceId

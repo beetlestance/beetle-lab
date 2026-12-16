@@ -1,6 +1,6 @@
 ---
 title: Reconcile task folders
-description: Let cleanup finish for runs whose task folders were renumbered by a Docker restart, with the offline reconcile command.
+description: Let cleanup finish for runs whose task folders were renumbered by a Docker restart or an upgrade rollback, with the offline reconcile command.
 sidebar:
   order: 10
 ---
@@ -8,8 +8,9 @@ sidebar:
 Each run gets a task folder under the agent's staging root. The agent records the
 folder's device and inode numbers so that cleanup only ever removes the folder it
 created. Some Docker setups, Docker Desktop among them, give folders new numbers
-when Docker restarts. New runs are not affected, but a run whose folder was
-prepared before the restart can no longer be cleaned: cleanup refuses it and the
+when Docker restarts, and an upgrade rollback rebuilds every folder from the backup with new
+numbers. New runs are not affected, but a run whose folder was prepared before the restart or
+rollback can no longer be cleaned: cleanup refuses it and the
 run's storage is never released.
 
 The offline `reconcile` command records the folder's current numbers for those

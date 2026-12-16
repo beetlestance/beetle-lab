@@ -40,9 +40,9 @@ export class StepFiles {
     const path = this.ports.child(parent, leaf);
     const wasAbsent = await absent(path, this.io, this.ports);
     if (!next) {
-      requireInventory(this.input.progress.state === 'files_absent' && wasAbsent);
+      requireInventory(this.input.progress.state === 'files_absent' && wasAbsent, 'files:1');
     } else if (wasAbsent) {
-      requireInventory(this.input.allowMissing && this.input.progress.state === 'cleaning');
+      requireInventory(this.input.allowMissing && this.input.progress.state === 'cleaning', 'files:2');
       await this.checkParents(true);
     } else await this.unlink(parent, path, next);
     await this.io.io(() => parent.sync());
@@ -59,7 +59,7 @@ export class StepFiles {
       parentPath = join(parentPath, piece);
       const planPath = parentPath === this.input.directory ? '' : parentPath.slice(this.input.directory.length + 1);
       const expected = this.input.plan.entries.find((row) => row.path === planPath);
-      requireInventory(expected?.kind === 'directory');
+      requireInventory(expected?.kind === 'directory', 'files:3');
       const opened = await this.open(this.ports.child(parent, piece), expected);
       this.parents.push({ handle: opened.handle, path: parentPath, expected, stat: opened.stat });
       parent = opened.handle;
@@ -80,12 +80,13 @@ export class StepFiles {
     );
     const stat = await this.io.io(() => handle.stat({ bigint: true }));
     this.matches(expected, stat);
-    requireInventory((await this.io.io(() => this.ports.mount(handle, this.io))) === this.mountId);
+    requireInventory((await this.io.io(() => this.ports.mount(handle, this.io))) === this.mountId, 'files:4');
     return { handle, stat };
   }
   private matches(expected: CleanupEntry, stat: BigIntStats): void {
     requireInventory(
       encodeCanonicalJson(entry(expected.path, stat, this.input.root), 8192) === encodeCanonicalJson(expected, 8192),
+      'files:5',
     );
   }
   private async unlink(parent: FileHandle, path: string, next: CleanupEntry): Promise<void> {
@@ -93,13 +94,14 @@ export class StepFiles {
     await this.root.namedCheck();
     await this.checkParents(true);
     const stat = await this.io.io(() => opened.handle.stat({ bigint: true }));
-    requireInventory(signature(stat) === signature(opened.stat));
+    requireInventory(signature(stat) === signature(opened.stat), 'files:6');
     const named = await this.io.io(() => this.ports.lstat(path, { bigint: true }));
-    requireInventory(signature(named) === signature(stat));
+    requireInventory(signature(named) === signature(stat), 'files:7');
     this.io.check();
     await this.io.io(() => (next.kind === 'file' ? this.ports.unlink(path) : this.ports.rmdir(path)));
     requireInventory(
       await absent(this.ports.child(parent, path.slice(path.lastIndexOf('/') + 1)), this.io, this.ports),
+      'files:8',
     );
   }
   private async checkParents(unchanged: boolean): Promise<void> {
@@ -107,9 +109,12 @@ export class StepFiles {
       const stat = await this.io.io(() => parent.handle.stat({ bigint: true }));
       this.matches(parent.expected, stat);
       const named = await this.io.io(() => this.ports.lstat(parent.path, { bigint: true }));
-      requireInventory(sameNative(nativeFact(named), nativeFact(stat)));
+      requireInventory(sameNative(nativeFact(named), nativeFact(stat)), 'files:9');
       if (unchanged)
-        requireInventory(signature(stat) === signature(parent.stat) && signature(named) === signature(parent.stat));
+        requireInventory(
+          signature(stat) === signature(parent.stat) && signature(named) === signature(parent.stat),
+          'files:10',
+        );
     }
   }
   async afterClose(): Promise<void> {
@@ -124,7 +129,8 @@ export class StepFiles {
     requireInventory(
       dirname(path) === this.input.installation.directory ||
         this.parents.some((parent) => parent.path === dirname(path)),
+      'files:11',
     );
-    requireInventory(await absent(path, this.io, this.ports));
+    requireInventory(await absent(path, this.io, this.ports), 'files:12');
   }
 }

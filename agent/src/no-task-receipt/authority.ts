@@ -13,6 +13,7 @@ export function noTaskScope(options: NoTaskReceiptOptions, token: ProducerBarrie
     intent.task.state === 'none' &&
       intent.request.closure.kind === 'absence' &&
       intent.namespaceIdentity === root.namespaceIdentity,
+    'authority:1',
   );
   const { organizationId, workspaceId, attemptId, generation } = intent.request;
   const key = { organizationId, workspaceId, attemptId, generation };
@@ -32,6 +33,9 @@ export async function currentNoTask(options: NoTaskReceiptOptions, token: Produc
   const selected = await io.io(() => options.journal.retirements.select(scope.intent.request));
   const current = selected.intent;
   const expected = encodeCanonicalJson(scope.intent, 4096);
-  requireInventory(encodeCanonicalJson(stored, 4096) === expected && encodeCanonicalJson(current, 4096) === expected);
+  requireInventory(
+    encodeCanonicalJson(stored, 4096) === expected && encodeCanonicalJson(current, 4096) === expected,
+    'authority:2',
+  );
   return scope;
 }

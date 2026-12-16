@@ -24,6 +24,12 @@ export interface SettlementProgress {
   readonly gateway: RunnerSettlementGateway;
   readonly digest: (value: string) => string;
 }
+/** Decision 057: release the agent's copy of finalised performance attempts. */
+export interface CopyReleaseProgress {
+  readonly metadata: Pick<OutputDeletionMetadata, 'scanCopyReleases' | 'copyReleaseRequest' | 'recordCopyRelease'>;
+  readonly gateway: RunnerRetirementGateway;
+  readonly digest: (value: string) => string;
+}
 export interface ReclaimProgress {
   readonly metadata: Pick<OutputDeletionMetadata, 'reclaimRetired'>;
   /** Wall clock in epoch milliseconds; stamps requestedAt and paces idle passes. */
@@ -36,6 +42,8 @@ export interface OutputDeletionRuntimeOptions {
   /** Explicit isolated embedding; production composition supplies retirement instead. */
   readonly fileOnly?: true;
   readonly retirement?: RetirementProgress;
+  /** Requires retirement: a deletion that begins later reuses the release request. */
+  readonly copyRelease?: CopyReleaseProgress;
   readonly metadata: DeletionProgress;
   readonly files: OutputDeletionStore;
   readonly freeSpaceReserveBytes: number;

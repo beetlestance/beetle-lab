@@ -52,7 +52,7 @@ it('upgrades populated shipped schema 37 with no row, receipt or accounting drif
       expect(
         rows(upgraded).filter(
           (entry) =>
-            !['execution_stopped_history', 'execution_source_stopped_history', 'attempt_targets', 'event_closures'].includes(
+            !['execution_stopped_history', 'execution_source_stopped_history', 'attempt_targets', 'event_closures', 'output_copy_releases'].includes(
               entry.name,
             ),
         ),
@@ -74,6 +74,12 @@ it('upgrades populated shipped schema 37 with no row, receipt or accounting drif
         'settlement_event_closures_insert',
         'settlement_event_closures_update',
         'sqlite_autoindex_event_closures_1',
+        'output_copy_releases',
+        'output_copy_release_insert',
+        'output_copy_release_update',
+        'output_copy_release_retained',
+        'settlement_output_copy_releases_insert',
+        'settlement_output_copy_releases_update',
       ];
       const current = graph(upgraded).filter(
         (row) => !String(row.name).includes('stopped_history') && !addedLater.includes(String(row.name)),

@@ -191,7 +191,7 @@ grant a refund; uncertainty keeps all debt.
 4. Backend migration 024 requires the terminal one-attempt original with no dispatch outbox row, no export
    job linked to the attempt or its queue order, every backend file receipt, the retained closure and
    events and the cleaned ACK. It inserts its 2560-byte tombstone, purges per-Run rows (since 047 a
-   note too) and credits remaining payload, metadata and control once. Receipts, revisions, input pins, blobs stay.
+   note, since 051 a copy release) and credits remaining payload, metadata and control once. Receipts, revisions, input pins, blobs stay.
 
 Each store has its own transaction; neither infers the other's commit. Recovery finishes from
 agent-tombstoned, backend-charged state; lost replies replay from the tombstone, and the retirement
@@ -204,7 +204,7 @@ settles in the backend alone. Rejected never-admitted originals use a 16384-byte
 ## Related
 
 - [Output collection and transfer](outputs-collection.md)
-- [Retirement](retirement.md)
+- [Retirement](retirement.md) and [copy release](copy-release.md)
 - [Decision 009: result seal](../../decisions/009-result-seal.md)
 - [Decision 011: k6 outcome evidence](../../decisions/011-k6-outcome-evidence.md)
 
@@ -216,5 +216,5 @@ settles in the backend alone. Rejected never-admitted originals use a 16384-byte
 | `agent/src/journal/output-delivery-protocol.ts`         | `9c029c3752ab` |
 | `app/src/adapters/outbound/sqlite/output-finalization/` | `eb9d03bf20f3` |
 | `app/src/adapters/outbound/sqlite/output-absence/`      | `fd6202475d15` |
-| `app/src/adapters/outbound/sqlite/output-deletion/`     | `394e6b0673c4` |
-| `app/src/adapters/outbound/sqlite/backend-settlement/`  | `318e8b51b859` |
+| `app/src/adapters/outbound/sqlite/output-deletion/`     | `fcf9a1a93acb` |
+| `app/src/adapters/outbound/sqlite/backend-settlement/`  | `cc82e6157509` |

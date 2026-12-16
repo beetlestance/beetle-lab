@@ -18,6 +18,9 @@ import { stoppedBudget, stoppedConfiguration } from './config.js';
 import { deleteStopped } from './deletion.js';
 import { acceptAllCustody, custodyFacts } from './custody.js';
 import { awaitReaped, stoppedOriginalCount } from './native.js';
+import { killMidRelease } from '../copy-release/stopped.js';
+import { copyReleaseFacts } from '../copy-release/offline.js';
+import { acceptSettledOnce } from '../copy-release/values.js';
 
 interface Progress {
   phase: string;
@@ -72,11 +75,18 @@ async function cases(f: Fixture, context: string, output: string, progress: Prog
   const deletion: Record<string, unknown> = { id: 'engine-stop' };
   progress.results.deletion = deletion;
   await deleteStopped(f.origin, settled[0]!, deletion);
+  progress.phase = 'copy-release';
+  const released: Record<string, unknown> = { id: 'kill-mid-release' };
+  progress.results.copyRelease = released;
+  const attempt = await killMidRelease(ctx, released);
   progress.phase = 'custody';
   f.compose('stop', 'frontend', 'backend', 'agent');
   const custody = custodyFacts(f, installation, rows);
   progress.results.custody = custody;
   acceptAllCustody(custody, rows);
+  const [after] = copyReleaseFacts(f, installation, [attempt]);
+  released.afterDeletion = after;
+  acceptSettledOnce(after!);
 }
 
 export async function executeStopped(f: Fixture, context: string, output: string, identity: object) {

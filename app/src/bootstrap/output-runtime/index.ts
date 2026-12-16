@@ -155,6 +155,14 @@ function ownDeletions(captured: OutputRuntimeOptions, owner: OutputScheduler, fi
             }
           : {}),
         ...(captured.reclaim ? { reclaim: { ...captured.reclaim, clock: () => Date.now() } } : {}),
+        ...(captured.copyRelease
+          ? {
+              copyRelease: {
+                ...captured.copyRelease,
+                digest: (value: string) => createHash('sha256').update(value).digest('hex'),
+              },
+            }
+          : {}),
         ...(captured.retirement
           ? {
               retirement: {

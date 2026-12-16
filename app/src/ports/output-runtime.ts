@@ -42,6 +42,11 @@ export interface OutputRuntimeOptions {
   };
   /** Backend-owned deletion intents for retired workspaces (decision 034); requires settlement. */
   readonly reclaim?: { readonly metadata: Pick<OutputDeletionMetadata, 'reclaimRetired'> };
+  /** Releases the agent copy of finalised performance attempts (decision 057); requires retirement. */
+  readonly copyRelease?: {
+    readonly metadata: Pick<OutputDeletionMetadata, 'scanCopyReleases' | 'copyReleaseRequest' | 'recordCopyRelease'>;
+    readonly gateway: RunnerRetirementGateway;
+  };
   readonly retirement?: {
     readonly metadata: Pick<
       OutputDeletionMetadata,

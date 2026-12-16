@@ -22,6 +22,9 @@ import { closed, hash, natural, scope, uuid } from './values.js';
 import { position } from './cursor.js';
 import { reclaimPosition } from '../retired-reclaim/cursor.js';
 import { StorageError } from '../protocol.js';
+import { agentDeletionId } from '../output-copy-release/rows.js';
+import { copyReleaseReply, copyReleaseReplyLimit, isCopyRelease } from '../output-copy-release/wire.js';
+import type { CopyReleaseOperation } from '../output-copy-release/wire.js';
 /** A stored intent row projected as a summary; any rule failure is storage corruption. */
 export function captureStoredSummary(input: unknown): OutputDeletionSummary {
   try {
@@ -120,6 +123,7 @@ function bindFile(value: OutputDeletionFile, key: OutputDeletionFileKey): void {
   );
 }
 export function deletionReplyLimit(operation: OutputDeletionOperation): number {
+  if (isCopyRelease(operation)) return copyReleaseReplyLimit(operation);
   if (operation.kind === 'getOutputCleanupAck' || operation.kind === 'recordOutputCleanupAck') return 8192;
   if (operation.kind === 'getOutputRetirementRequest') return OUTPUT_RETIREMENT_REQUEST_BYTES;
   if (
@@ -135,6 +139,14 @@ export function deletionReplyLimit(operation: OutputDeletionOperation): number {
 }
 export function captureDeletionReply(operation: OutputDeletionOperation, input: unknown): OutputDeletionValue {
   const copy = boundedCopy(input, deletionReplyLimit(operation));
+  if (isCopyRelease(operation)) return copyReleaseReply(operation, copy);
+  return deletionReply(operation, copy);
+}
+
+function deletionReply(
+  operation: Exclude<OutputDeletionOperation, CopyReleaseOperation>,
+  copy: unknown,
+): OutputDeletionValue {
   if (operation.kind === 'getOutputCleanupAck') return captureCleanupAckState(operation.key, copy);
   if (operation.kind === 'recordOutputCleanupAck') return ackWriteReply(operation.request, copy);
   if (operation.kind === 'getOutputRetirementRequest') return retirementReply(operation.key, copy);
@@ -222,7 +234,7 @@ function retirementReply(key: OutputDeletionKey, input: unknown) {
   const value = captureOutputRetirementRequest(input);
   requireRule(
     value.runId === key.runId &&
-      value.deletionId === key.id &&
+      agentDeletionId(value.deletionId, { id: key.id, attemptId: value.attemptId }) &&
       value.organizationId === key.scope.organizationId &&
       value.workspaceId === key.scope.workspaceId,
   );

@@ -14,3 +14,4 @@ Tests task-inventory and native-check.ts; Linuxnativeleaf not fullcleanup qualif
 Role folders match effective facts: Journal reconciliation if present, else anchor.
 reconcile.ts re-observes the folder under the live root with the same tree checks for
 an operator reconciliation (decision 030); refuses with a stored plan; no authority.
+A refused check (`requireInventory`) writes one `inventory_refused` line with its fixed `<module>:<n>` site, never a path or value.

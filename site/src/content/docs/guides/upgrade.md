@@ -139,7 +139,7 @@ activate: every build gives the images new IDs, and activate then refuses with
 Before activation only, `docker compose run --rm setup upgrade rollback` puts the installation
 back exactly as it was: with the services stopped, it verifies the backup's seal and the
 installation's identity, rebuilds the installation beside it, compares it entry by entry with
-the manifest and swaps it in, then moves `upgrade/receipt.json` into the operation's directory, so the previous release finds no receipt it cannot read (`status` still reports the rollback and its cause). After activation it is refused with `upgrade_blocked activated`.
+the manifest and swaps it in, then moves `upgrade/receipt.json` into the operation's directory, so the previous release finds no receipt it cannot read (`status` still reports the rollback and its cause). After activation it is refused with `upgrade_blocked activated`. The rebuilt copy renumbers every folder, so runs prepared before the rollback need the offline [`reconcile`](/guides/reconcile-task-folders/) once before the agent can free their storage.
 
 Rollback restores the data and the old image pins, but the directory holds the new release's
 file, so plain startup refuses with `upgrade_required`. Setup cannot start the previous release

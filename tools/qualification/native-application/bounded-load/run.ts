@@ -11,7 +11,10 @@ import { saveRevision, value } from '../public-api.js';
 import { idle, loaded } from '../load/observe.js';
 import { candidate } from '../load/candidate.js';
 import { observeRss, summarizeRss } from '../rss/observe.js';
-import { stopForCustody, ledger } from '../../resources/lifecycle/observations.js';
+import { stopForCustody, ledger, params } from '../../resources/lifecycle/observations.js';
+import { settleReleases } from '../copy-release/settle.js';
+import { acceptNoOutputWait, acceptReleased } from '../copy-release/values.js';
+import type { QueueSample } from '../copy-release/values.js';
 import type { Run } from '@beetle/contracts/api';
 import { configuration } from './config.js';
 import { target } from './target.js';
@@ -34,6 +37,7 @@ let status = 'failed';
 let failure: ReturnType<typeof parityFailure> | undefined;
 const results: Record<string, unknown> = {};
 const runs: Run[] = [];
+const queue: QueueSample[] = [];
 try {
   const oracle = await target(f);
   results.targetSourceSha256 = oracle.sourceSha256;
@@ -92,6 +96,9 @@ try {
         }),
       );
       runs.push(queued);
+      // Decision 057: earlier runs' released copies must never make this one wait for output.
+      const waited = value(await client.api.getRunQueue({ params: params(queued) }));
+      queue.push({ waiting: waited.waiting, capacityBlockReason: waited.capacityBlockReason ?? null });
       phase = 'loaded';
       window = 'loaded';
       trial.loaded = await loaded(peers, transport, {
@@ -151,6 +158,16 @@ try {
   phase = 'custody';
   stopForCustody(f);
   results.retained = runs.map((run) => ledger(f, run, installation!));
+  phase = 'copy-release';
+  results.queue = queue;
+  acceptNoOutputWait(queue);
+  const released = await settleReleases(
+    f,
+    installation!,
+    runs.map((run) => run.activeAttemptId),
+  );
+  results.copyRelease = released;
+  released.facts.forEach(acceptReleased);
   assert((results.memory as ReturnType<typeof memoryFacts>).met, 'Repeated memory or latency acceptance target missed');
   status = 'passed';
 } catch (error) {

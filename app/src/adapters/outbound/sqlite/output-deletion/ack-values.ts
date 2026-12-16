@@ -7,6 +7,7 @@ import type {
 import { sha256 } from '../input-values.js';
 import { closed, hash, natural } from './values.js';
 import { requireRule } from '../../../../domain/namespaces/index.js';
+import { agentDeletionId } from '../output-copy-release/rows.js';
 /** Bounded data only; the metadata worker owns original provenance, not this codec. */
 export function captureCleanupAck(key: OutputDeletionKey, input: unknown): OutputCleanupAck {
   closed(input, ['version', 'reply', 'replyDigest', 'logicalBytes']);
@@ -16,7 +17,7 @@ export function captureCleanupAck(key: OutputDeletionKey, input: unknown): Outpu
   const reply = checked.value;
   requireRule(
     reply.state === 'cleaned' &&
-      reply.deletionId === key.id &&
+      agentDeletionId(reply.deletionId, { id: key.id, attemptId: reply.attemptId }) &&
       reply.runId === key.runId &&
       reply.organizationId === key.scope.organizationId &&
       reply.workspaceId === key.scope.workspaceId,

@@ -54,7 +54,10 @@ function ownedBinding(row: Record<string, unknown> | undefined, runId: string, a
 export function captureFacts(
   db: SqlConnection,
   runs: { get(key: RunKey): Run },
-  command: Pick<OutputDeletionCommand, 'request'> & { verifyHistory?: true },
+  command: {
+    request: Pick<OutputDeletionCommand['request'], 'scope' | 'runId' | 'expectedRunVersion'> & { requestId?: string };
+    verifyHistory?: true;
+  },
   rows: DeletionFactRows = directFactRows(db),
 ): DeletionFacts {
   const request = command.request;

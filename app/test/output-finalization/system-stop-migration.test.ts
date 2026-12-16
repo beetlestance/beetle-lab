@@ -28,7 +28,7 @@ it('upgrades populated schema 38 with only the output evidence DDL changes and n
       expect(
         rows(next).filter(
           (entry) =>
-            !['execution_stopped_history', 'execution_source_stopped_history', 'attempt_targets', 'event_closures'].includes(
+            !['execution_stopped_history', 'execution_source_stopped_history', 'attempt_targets', 'event_closures', 'output_copy_releases'].includes(
               entry.name,
             ),
         ),
@@ -66,6 +66,15 @@ it('upgrades populated schema 38 with only the output evidence DDL changes and n
         'settlement_event_closures_update',
         'sqlite_autoindex_event_closures_1',
         'export_input_retained',
+        'output_copy_releases',
+        'output_copy_release_insert',
+        'output_copy_release_update',
+        'output_copy_release_retained',
+        'settlement_output_copy_releases_insert',
+        'settlement_output_copy_releases_update',
+        'sqlite_autoindex_output_copy_releases_1',
+        'sqlite_autoindex_output_copy_releases_2',
+        'sqlite_autoindex_output_copy_releases_3',
       ]);
       expect(schema(next).filter((row) => !changed.has(String(row.name)))).toEqual(
         prior.filter((row) => !changed.has(String(row.name))),
