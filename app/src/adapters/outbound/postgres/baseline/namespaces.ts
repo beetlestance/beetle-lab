@@ -83,13 +83,18 @@ CREATE FUNCTION folders_delete_marker() RETURNS trigger LANGUAGE plpgsql AS $$ B
 `;
 
 /**
- * Unfinished work that blocks a workspace marker. Domain (a) owns only input_blobs; P4b replaces
- * this function (CREATE OR REPLACE) to add the runs, execution_records and export_jobs checks of
- * SQLite's namespace_marker_binding, so that trigger keeps its single body and message order.
+ * Unfinished work that blocks a workspace marker: the four checks of SQLite's
+ * namespace_marker_binding (active runs, charged executions, unfinished or charged exports and
+ * unsettled inputs), kept in one function so that trigger reads as SQLite's single body.
  */
 const workspaceBusy = `
 CREATE FUNCTION beetle_workspace_busy(org text, ws text) RETURNS boolean LANGUAGE plpgsql AS $$ BEGIN
- RETURN EXISTS(SELECT 1 FROM input_blobs WHERE organization_id=org AND workspace_id=ws
+ RETURN EXISTS(SELECT 1 FROM runs WHERE organization_id=org AND workspace_id=ws
+  AND state IN ('queued','dispatching','active','finalizing') LIMIT 1)
+  OR EXISTS(SELECT 1 FROM execution_records WHERE organization_id=org AND workspace_id=ws AND execution_charged=1 LIMIT 1)
+  OR EXISTS(SELECT 1 FROM export_jobs WHERE organization_id=org AND workspace_id=ws
+  AND (state NOT IN ('ready','failed','cancelled') OR execution_charged=1) LIMIT 1)
+  OR EXISTS(SELECT 1 FROM input_blobs WHERE organization_id=org AND workspace_id=ws
   AND state IN ('staging','publishing','deleting') LIMIT 1); END $$;
 `;
 

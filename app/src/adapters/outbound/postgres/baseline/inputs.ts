@@ -4,7 +4,7 @@ import { frameFences, refuse, row } from './common.js';
 /**
  * Domain (a), inputs: input_blobs, input_shapes, input_usage_counts and revision_input_pins.
  * `offset` is a reserved word in Postgres, so the column is quoted here and in every query.
- * export_input_retained reads export_input_pins and is added with the export tables.
+ * export_input_retained reads export_input_pins and is created in export-custody.ts (domain (b)).
  */
 const tables = `
 CREATE TABLE input_blobs (
