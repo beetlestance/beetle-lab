@@ -1,0 +1,17 @@
+name: Docker Hub login check
+description: >-
+  Drops the runner image's preconfigured Docker Hub login when Docker Hub rejects it, so image
+  pulls fall back to anonymous access instead of failing. A working login is kept unchanged.
+runs:
+  using: composite
+  steps:
+    - name: Check the runner's Docker Hub login
+      shell: bash
+      run: |
+        if ! docker info 2>/dev/null | grep -q '^ Username:'; then exit 0; fi
+        if out=$(docker manifest inspect moby/buildkit:buildx-stable-1 2>&1); then exit 0; fi
+        case "$out" in
+          *unauthorized*|*'incorrect username or password'*)
+            echo "::warning title=Docker Hub login rejected::The runner image's Docker Hub login was rejected; pulling anonymously."
+            docker logout;;
+        esac

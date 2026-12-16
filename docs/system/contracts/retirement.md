@@ -1,7 +1,7 @@
 # Retirement
 
 Retirement removes a performance Run's retained agent output after the backend has
-removed its own published files; namespace deletion and workspace retirement are in
+removed its own published files, or once it has finalised them ([copy release](copy-release.md)); namespace deletion and workspace retirement are in
 [namespaces](namespaces.md). The backend owns deletion intent, request projection, dispatch and ACK storage
 (`app/`); the agent owns producer fencing, runtime removal, native inventory, removal
 and the cleanup receipt (`agent/`). The wire values live in `contracts/src/output-retirement`.
@@ -215,6 +215,6 @@ recovery reuses only an exactly matching record and still proves absence first.
 | --------------------------------------------------- | -------------- |
 | `contracts/src/output-retirement/`                  | `43a6df3cf8bc` |
 | `agent/src/cleanup-control/`                        | `df348f0e5282` |
-| `agent/src/retirement-pipeline/`                    | `fd680b9ef3ea` |
-| `agent/src/transport/retirement.ts`                 | `01fa56695d4b` |
-| `app/src/adapters/outbound/sqlite/output-deletion/` | `394e6b0673c4` |
+| `agent/src/retirement-pipeline/`                    | `a2a575b8607e` |
+| `agent/src/transport/retirement.ts`                 | `bcb2d54734ca` |
+| `app/src/adapters/outbound/sqlite/output-deletion/` | `fcf9a1a93acb` |

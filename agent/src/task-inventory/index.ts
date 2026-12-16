@@ -39,7 +39,7 @@ function refused(reason: OutputCollectionReason = 'busy'): TaskInventoryOperatio
 function roles(entries: readonly CleanupEntry[], directories: TaskDirectoryFacts): void {
   for (const role of ['task', 'input', 'output', 'secrets'] as const) {
     const found = entries.find((row) => row.path === (role === 'task' ? '' : role));
-    requireInventory(found?.kind === 'directory' && sameNative(found.native, directories[role]));
+    requireInventory(found?.kind === 'directory' && sameNative(found.native, directories[role]), 'index:1');
   }
 }
 /** Read-only checked observation. It grants no unlink/receipt/refund permission. */

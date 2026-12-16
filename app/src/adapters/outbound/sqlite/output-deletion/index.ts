@@ -6,6 +6,7 @@ import { reserveCleanupControl } from '../cleanup-control/index.js';
 import type { CleanupCapacity } from '../cleanup-control/index.js';
 import { retirementRequest } from './retirement-request.js';
 import { reclaimRetired } from '../retired-reclaim/index.js';
+import { copyReleaseRequest, recordCopyRelease, scanCopyReleases } from '../output-copy-release/index.js';
 import { encodeCanonicalJson } from '@beetle/contracts';
 import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
@@ -80,6 +81,12 @@ export class OutputDeletions {
         return this.absence(operation.request);
       case 'reclaimRetiredOutputs':
         return reclaimRetired(this.db, this.runs, (command) => this.begin(command), operation.query);
+      case 'scanOutputCopyReleases':
+        return scanCopyReleases(this.db, operation.query);
+      case 'getOutputCopyReleaseRequest':
+        return copyReleaseRequest(this.db, this.runs, operation.key);
+      case 'recordOutputCopyRelease':
+        return recordCopyRelease(this.db, this.runs, operation.request);
       default:
         throw new StorageError('invalid_input');
     }

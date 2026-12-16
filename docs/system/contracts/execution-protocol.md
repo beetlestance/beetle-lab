@@ -205,7 +205,7 @@ Container removal requires a stopped, sealed and application-acknowledged attemp
 ## Related
 
 - Contracts: [engines](engines.md), [run delivery](run-delivery.md),
-  [resources](resources.md), [retirement](retirement.md), [recovery](recovery.md).
+  [resources](resources.md), [retirement](retirement.md), [copy release](copy-release.md), [recovery](recovery.md).
 - Decisions: [006](../../decisions/006-agent-staging.md), [007](../../decisions/007-admitted-validation.md), [008](../../decisions/008-measurement-boundary.md), [009](../../decisions/009-result-seal.md), [018](../../decisions/018-docker-host-trust-boundary.md), [024](../../decisions/024-journal-busy-deferral.md).
 
 ## Anchors
@@ -213,8 +213,8 @@ Container removal requires a stopped, sealed and application-acknowledged attemp
 | Code                                | Reviewed       |
 | ----------------------------------- | -------------- |
 | `contracts/runner/v1/`              | `a76313b1503a` |
-| `agent/src/transport/`              | `7fe98fe29463` |
+| `agent/src/transport/`              | `2b40d969f0ba` |
 | `agent/src/journal/projection.ts`   | `7c77ac77f06a` |
 | `agent/src/controller/`             | `816c81b515eb` |
-| `agent/src/supervisor/time.ts`      | `9594485cfc76` |
+| `agent/src/supervisor/time.ts`      | `da6511140095` |
 | `app/src/adapters/outbound/runner/` | `efb7ae3421a9` |

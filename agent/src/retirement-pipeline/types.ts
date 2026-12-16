@@ -33,7 +33,11 @@ export interface ReconcileWork {
   readonly settled: Promise<void>;
 }
 export class RetirementPipelineError extends Error {
-  constructor(readonly reason: 'invalid_input' | 'capacity' | 'conflict' | 'closed' | 'unavailable') {
+  /** `stage` is a fixed word naming the failed step, for diagnostics only. */
+  constructor(
+    readonly reason: 'invalid_input' | 'capacity' | 'conflict' | 'closed' | 'unavailable',
+    readonly stage?: string,
+  ) {
     super(`Retirement pipeline ${reason}`);
   }
 }

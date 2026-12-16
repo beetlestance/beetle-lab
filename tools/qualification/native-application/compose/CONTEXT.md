@@ -4,8 +4,7 @@ Manual smoke.ts accepts FRONTEND BACKEND AGENT INSTALLER ENGINE EXPORT [CONTEXT]
 Supplied local images are built once separately; this tool neither builds nor pulls.
 All six revision labels must name the same commit; BEETLE_QUALIFICATION_REVISION
 additionally binds CI to its expected checkout. Host/daemon/image architectures
-must agree; BEETLE_QUALIFICATION_ARCHITECTURE binds the CI matrix. Fixed public
-evidence is printed.
+must agree; BEETLE_QUALIFICATION_ARCHITECTURE binds the CI matrix. Fixed public evidence is printed.
 It creates a unique project, empty Docker-created root:root 0755 home, dynamic loopback
 port and capped synthetic target. No existing user installation or service is selected.
 The data volume (decision 037) is a local bind volume over that home (hostDataVolume),
@@ -37,3 +36,5 @@ backend/agent health and readiness as served, docker stats and runner load, plus
 container's inspect and timestamped log tail (upgrade.ts captures before the previous file's
 `down`, which shares the project). On CI failure failure-logs.ts prints them; inspect
 environment and mounts are never printed, and a passed root prints one line, not its logs.
+After activation each pass settles and checks the copy release of both runs, including the one
+finished on the previous release (decision 057, ../copy-release/settle.ts, up to about 100 s).

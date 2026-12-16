@@ -3,6 +3,11 @@ import type { SupervisionState } from '../journal/index.js';
 import type { Operation } from '../backends/docker/index.js';
 import type { Clock } from './types.js';
 
+/** Grace from the first durable cancel before the engine is killed; never reset. */
+export const CANCEL_GRACE_MS = 5000;
+const MIN_GRACE_MS = 1000;
+const MAX_GRACE_MS = 60_000;
+
 /** Durable wall high-water plus local monotonic ceilings; neither deadline can grow. */
 export class AttemptTime {
   private lastMono = -Infinity;
@@ -11,7 +16,14 @@ export class AttemptTime {
   private broken = false;
   private deadline = Infinity;
   private grace = Infinity;
-  constructor(private readonly clock: Clock) {}
+  constructor(
+    private readonly clock: Clock,
+    private readonly graceMs: number = CANCEL_GRACE_MS,
+  ) {
+    if (!Number.isSafeInteger(graceMs) || graceMs < MIN_GRACE_MS || graceMs > MAX_GRACE_MS) {
+      throw new RangeError('Cancellation grace must be an integer from 1000 to 60000 ms');
+    }
+  }
   wall(): number {
     const value = this.clock.wall();
     if (!Number.isSafeInteger(value) || value < 0 || value > 8_640_000_000_000_000) {
@@ -41,7 +53,7 @@ export class AttemptTime {
     if (this.broken) return;
     if (reservation) this.executionDeadline(state, reservation, issuedAt);
     if (state.cancelRequestedAt !== null) {
-      const remaining = Math.max(0, 5000 - (state.clockHighWater - state.cancelRequestedAt));
+      const remaining = Math.max(0, this.graceMs - (state.clockHighWater - state.cancelRequestedAt));
       this.grace = Math.min(this.grace, issuedAt + remaining);
     }
   }

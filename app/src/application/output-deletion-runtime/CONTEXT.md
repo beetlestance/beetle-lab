@@ -30,3 +30,10 @@ B5 reclaims.ts adds a fourth turn only beside settlement: it asks metadata to be
 retired-workspace intents per page, keeps the cursor in memory and idles 30 s after an
 empty pass. File, retirement and settlement turns then free bytes (decisions 034, 056).
 Checks: vitest run app/test/output-deletion-runtime/reclaim.test.ts app/test/retired-reclaim.
+
+E2 copy-releases.ts adds a fifth turn when copyRelease is wired (requires retirement): it
+releases finalised Runs' agent copies through the retirement request (decision 057). Pending and
+transport failures back off 1 s doubling to 30 s, each wait logged as `copy_release_retry` with
+its outcome (`pending`, `transport`, `timeout` or the agent's protocol reason); item refusals are set aside for the start
+(<=1024); an empty pass idles 30 s. Contract: docs/system/contracts/copy-release.md.
+Checks: vitest run app/test/output-deletion-runtime/copy-release.test.ts app/test/output-copy-release.

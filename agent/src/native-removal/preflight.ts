@@ -27,11 +27,15 @@ function complete(input: NativeStepState, actual: readonly CleanupEntry[]): void
   const seen = new Set<string>();
   for (const row of actual) {
     const expected = byPath.get(row.path);
-    requireInventory(expected && encodeCanonicalJson(row, 8192) === encodeCanonicalJson(expected, 8192));
+    requireInventory(expected && encodeCanonicalJson(row, 8192) === encodeCanonicalJson(expected, 8192), 'preflight:1');
     seen.add(row.path);
   }
-  for (const row of remaining) requireInventory(seen.has(row.path) || (tolerate && row.path === next?.path));
-  requireInventory(actual.length === remaining.length || (tolerate && actual.length === remaining.length - 1));
+  for (const row of remaining)
+    requireInventory(seen.has(row.path) || (tolerate && row.path === next?.path), 'preflight:2');
+  requireInventory(
+    actual.length === remaining.length || (tolerate && actual.length === remaining.length - 1),
+    'preflight:3',
+  );
 }
 export async function preflight(input: NativeStepState, io: OutputIO, ports: InventoryPorts): Promise<void> {
   const root = new InventoryRoot(input.installation, io, ports);
@@ -49,11 +53,12 @@ export async function preflight(input: NativeStepState, io: OutputIO, ports: Inv
         (input.allowMissing &&
           input.progress.state === 'cleaning' &&
           input.progress.removedCount === input.plan.entries.length - 1),
+      'preflight:4',
     );
     await root.namedCheck();
     return;
   }
-  requireInventory(input.progress.state === 'prepared' || input.progress.state === 'cleaning');
+  requireInventory(input.progress.state === 'prepared' || input.progress.state === 'cleaning', 'preflight:5');
   const tree = new InventoryTree(input.directory, input.root, io, ports, input.installation);
   complete(input, await tree.read());
   io.check();

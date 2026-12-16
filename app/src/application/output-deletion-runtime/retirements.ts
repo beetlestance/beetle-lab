@@ -6,6 +6,7 @@ import type { OutputDeletionSummary } from '../../ports/output-deletion-metadata
 import type { RetirementProgress } from './types.js';
 import { capacityRefusal, retirementPage, sameDeletion } from './values.js';
 import { check } from './step.js';
+import { copyReleaseId } from '../../domain/copy-release/index.js';
 import type { DeletionContext } from './step.js';
 /** Advisory bounded discovery only; durable metadata remains recovery authority. */
 export class Retirements {
@@ -23,7 +24,7 @@ export class Retirements {
     if (!(await this.reserve(candidate))) return;
     check(context);
     const request = captureOutputRetirementRequest(await this.options.metadata.retirementRequest(key));
-    bindRequest(request, candidate);
+    bindRequest(request, candidate, this.options.digest);
     check(context);
     const result = await this.options.gateway.retireOutput(request, context.signal);
     check(context);
@@ -86,9 +87,13 @@ export function transportRetry(
   );
 }
 
-function bindRequest(request: RetirementRequest, candidate: OutputDeletionSummary): void {
+function bindRequest(
+  request: RetirementRequest,
+  candidate: OutputDeletionSummary,
+  digest: (value: string) => string,
+): void {
   if (
-    request.deletionId !== candidate.id ||
+    (request.deletionId !== candidate.id && request.deletionId !== copyReleaseId(request.attemptId, digest)) ||
     request.runId !== candidate.runId ||
     request.organizationId !== candidate.scope.organizationId ||
     request.workspaceId !== candidate.scope.workspaceId

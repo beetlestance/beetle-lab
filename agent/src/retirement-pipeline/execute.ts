@@ -33,6 +33,7 @@ export async function retireProducer(context: PipelineExecution): Promise<Produc
   if (!barrier.ok)
     throw new RetirementPipelineError(
       barrier.reason === 'conflict' || barrier.reason === 'invalid_input' ? 'conflict' : 'unavailable',
+      `producer_${barrier.reason}`,
     );
   return barrier.value;
 }
@@ -57,7 +58,7 @@ async function ensurePlan(context: PipelineExecution, runtime: RuntimeAbsent): P
     throw error;
   }
   check(context);
-  if (!result.ok) throw new RetirementPipelineError('unavailable');
+  if (!result.ok) throw new RetirementPipelineError('unavailable', `inventory_${result.reason}`);
   await metadata(context, () => options.inventory.persist(result.observation, operation));
   check(context);
 }
@@ -103,7 +104,7 @@ async function retiredNoTask(context: PipelineExecution, producer: ProducerBarri
   const { options, operation, entry, ports } = context;
   check(context);
   const owner = options.noTask;
-  if (!owner) throw new RetirementPipelineError('unavailable');
+  if (!owner) throw new RetirementPipelineError('unavailable', 'no_task');
   const work = ports?.noTask
     ? owner.finalizeWithPorts(producer, operation, ports.noTask)
     : owner.finalize(producer, operation);
@@ -117,7 +118,7 @@ async function retiredNoTask(context: PipelineExecution, producer: ProducerBarri
     throw error;
   }
   check(context);
-  if (!result.ok) throw new RetirementPipelineError('unavailable');
+  if (!result.ok) throw new RetirementPipelineError('unavailable', 'no_task');
   return noTaskPipelineReply(context.request, result.stored);
 }
 export async function metadata<T>(context: PipelineExecution, issue: () => Promise<T>): Promise<T> {

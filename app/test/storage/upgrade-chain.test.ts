@@ -32,6 +32,7 @@ import { migration047 } from '../../src/adapters/outbound/sqlite/migration047.js
 import { migrate048 } from '../../src/adapters/outbound/sqlite/migration048.js';
 import { migration049 } from '../../src/adapters/outbound/sqlite/migration049.js';
 import { migration050 } from '../../src/adapters/outbound/sqlite/migration050.js';
+import { migration051 } from '../../src/adapters/outbound/sqlite/migration051.js';
 import { registerBackendSettlement } from '../../src/adapters/outbound/sqlite/backend-settlement-guard/index.js';
 import { registerRetentionAccounting } from '../../src/adapters/outbound/sqlite/retention-accounting-guard/index.js';
 import { transaction } from '../../src/adapters/outbound/sqlite/transaction.js';
@@ -70,6 +71,7 @@ const later: readonly (string | ((db: DatabaseSync) => void))[] = [
   migrate048,
   migration049,
   migration050,
+  migration051,
 ];
 const roots: string[] = [];
 // A signed-in automatic-profile browser before schema 48 kept its cookie in plain text.
@@ -80,6 +82,11 @@ const legacySession = JSON.stringify({
   expiresAt: '2026-11-12T08:00:00.000Z',
   issuedAt: '2026-11-12T00:00:00.000Z',
 });
+// From schema 48 a stored session is already hashed in place, so a store at 48 or later holds this form.
+const hashedSession = legacySession.replace(
+  `"cookie":"${cookie}"`,
+  `"cookieSha256":"${createHash('sha256').update(cookie).digest('base64url')}"`,
+);
 afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
@@ -99,9 +106,9 @@ async function populatedAt(version: number): Promise<string> {
     for (const id of [70, 71, 72, 73]) enqueue(db, store, id);
     for (const step of later.slice(0, version - 29))
       transaction(db, () => (typeof step === 'string' ? db.exec(step) : step(db)));
-    // Schema 48 hashed the cookie, so only an older store can still hold one in plain text.
-    if (version < 48)
-      db.prepare('INSERT INTO local_browser_session(id,version,session_json) VALUES(1,1,?)').run(legacySession);
+    db.prepare('INSERT INTO local_browser_session(id,version,session_json) VALUES(1,?,?)').run(
+      ...(version < 48 ? [1, legacySession] : [2, hashedSession]),
+    );
   } finally {
     db.close();
   }
@@ -135,29 +142,26 @@ it('covers every recorded schema from the oldest upgrade source to the one befor
   expect(later).toHaveLength(METADATA_SCHEMA_VERSION - 29);
 });
 
-it.each(versions)('migrates a populated store at schema %i to current in one go with its data intact', async (version) => {
-  const path = await populatedAt(version);
-  const before = read(path, (db) => {
-    expect(db.prepare('PRAGMA user_version').get()!.user_version).toBe(version);
-    const id = String(db.prepare("SELECT id FROM settings WHERE scope_key='installation'").get()!.id);
-    expect(inspectColdMetadataForUpgrade(db, id)).toMatchObject({ schema: version, installationId: id });
-    return data(db);
-  });
-  expect(before.runs).toHaveLength(4);
-  initialize(path).close();
-  read(path, (db) => {
-    expect(db.prepare('PRAGMA user_version').get()!.user_version).toBe(METADATA_SCHEMA_VERSION);
-    expect(data(db)).toEqual(before);
-    expect(db.prepare('SELECT version,session_json FROM local_browser_session').all()).toEqual(version >= 48 ? [] : [
-      {
-        version: 2,
-        session_json: legacySession.replace(
-          `"cookie":"${cookie}"`,
-          `"cookieSha256":"${createHash('sha256').update(cookie).digest('base64url')}"`,
-        ),
-      },
-    ]);
-    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
-    expect(db.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });
-  });
-});
+it.each(versions)(
+  'migrates a populated store at schema %i to current in one go with its data intact',
+  async (version) => {
+    const path = await populatedAt(version);
+    const before = read(path, (db) => {
+      expect(db.prepare('PRAGMA user_version').get()!.user_version).toBe(version);
+      const id = String(db.prepare("SELECT id FROM settings WHERE scope_key='installation'").get()!.id);
+      expect(inspectColdMetadataForUpgrade(db, id)).toMatchObject({ schema: version, installationId: id });
+      return data(db);
+    });
+    expect(before.runs).toHaveLength(4);
+    initialize(path).close();
+    read(path, (db) => {
+      expect(db.prepare('PRAGMA user_version').get()!.user_version).toBe(METADATA_SCHEMA_VERSION);
+      expect(data(db)).toEqual(before);
+      expect(db.prepare('SELECT version,session_json FROM local_browser_session').all()).toEqual([
+        { version: 2, session_json: hashedSession },
+      ]);
+      expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+      expect(db.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });
+    });
+  },
+);
