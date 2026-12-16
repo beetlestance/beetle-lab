@@ -58,7 +58,7 @@ it('explains retained workspace contents, removes the acknowledged list entry an
  });
  mount(api.client,`/organizations/${ids.a}`);
  fireEvent.click(await screen.findByRole('button',{name:'Delete Same workspace'}));
- expect(screen.getByText(/so deleting it frees no space/)).toBeVisible();
+ expect(screen.getByText(/its storage is freed/)).toBeVisible();
  fireEvent.change(screen.getByLabelText('Type Same workspace to confirm'),{target:{value:'Same workspace'}});
  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Delete Same workspace'}));
  await waitFor(()=>expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());

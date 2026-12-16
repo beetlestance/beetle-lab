@@ -58,12 +58,17 @@ async function deleteWorkspace() {
   fireEvent.change(screen.getByLabelText('Type Same workspace to confirm'), { target: { value: 'Same workspace' } });
 }
 
-it('shows what stays from the workspace overview before deleting', async () => {
+it('shows everything deleting removes, pinned runs and runs with notes included (decision 056)', async () => {
   const api = testClient(reads(false));
   mount(api.client, routes.organizationWorkspaces(ids.a));
   await deleteWorkspace();
-  const stays = await screen.findByRole('region', { name: 'What stays' });
-  expect(await within(stays).findByText('14 suites, 1 run')).toBeVisible();
+  const goes = await screen.findByRole('region', { name: 'What is removed' });
+  expect(await within(goes).findByText('3 runs (1 pinned, 2 with notes)')).toBeVisible();
+  expect(within(goes).getByText('2 suites, 5 saved revisions')).toBeVisible();
+  expect(within(goes).getByText('4 inputs')).toBeVisible();
+  expect(within(goes).getByText('3.5 MB')).toBeVisible();
+  expect(within(goes).getByText(/pinned runs and runs with notes included/)).toBeVisible();
+  expect(api.records.some((x) => x.path.endsWith(`/workspaces/${ids.workspace}/retirement-preview`))).toBe(true);
 });
 
 it('lists the runs, exports and uploads Beetle names when it refuses to delete a workspace', async () => {

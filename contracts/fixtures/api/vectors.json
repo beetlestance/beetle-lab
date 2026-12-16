@@ -765,6 +765,16 @@
     "valid": true
   },
   {
+    "path": "valid/workspace-retirement-preview.json",
+    "schema": "WorkspaceRetirementPreview",
+    "valid": true
+  },
+  {
+    "path": "invalid/workspace-retirement-preview-negative.json",
+    "schema": "WorkspaceRetirementPreview",
+    "valid": false
+  },
+  {
     "path": "valid/installation-status.json",
     "schema": "InstallationStatus",
     "valid": true

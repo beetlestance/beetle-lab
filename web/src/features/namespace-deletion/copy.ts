@@ -18,7 +18,7 @@ export function copyFor(target: Target, mode: Mode): Copy {
   if (target.kind === 'workspace' && mode === 'retire')
     return {
       title: `Retire ${name}?`,
-      body: 'The workspace disappears from lists and search. Its suites, run history, receipts and stored files are kept, and their storage is not freed. You cannot undo this.',
+      body: 'The workspace disappears from lists and search, and everything in it is removed: suites, runs and their results, pinned runs and runs with notes, and inputs. You cannot undo this.',
       cancel: 'Cancel',
       action: 'Retire workspace',
       refused: `${name} can’t be retired yet`,
@@ -27,7 +27,7 @@ export function copyFor(target: Target, mode: Mode): Copy {
   if (target.kind === 'workspace')
     return {
       title: `Delete ${name}?`,
-      body: `${name} leaves every list and its name becomes free to reuse. Its suites, runs, results, pins and settings stay on disk and still count toward storage, so deleting it frees no space.`,
+      body: `${name} leaves every list and its name becomes free to reuse. Everything in it is removed, pinned runs and runs with notes included, and its storage is freed. You cannot undo this.`,
       cancel: 'Not now',
       action: `Delete ${name}`,
       refused: `${name} can't be deleted yet`,
@@ -36,7 +36,7 @@ export function copyFor(target: Target, mode: Mode): Copy {
   if (target.kind === 'organization' && mode === 'retire')
     return {
       title: `Retire ${name}?`,
-      body: `${name} disappears from the organization menu and search, and its address becomes free to reuse. Retire its workspaces first; an organization with active workspaces is refused. Its history stays on disk and still counts toward storage. You cannot undo this.`,
+      body: `${name} disappears from the organization menu and search, and its address becomes free to reuse. Retire its workspaces first; an organization with active workspaces is refused. Retiring a workspace already removed its contents, so this frees nothing more. You cannot undo this.`,
       cancel: 'Cancel',
       action: 'Retire organization',
       refused: `${name} couldn’t be retired`,
@@ -45,7 +45,7 @@ export function copyFor(target: Target, mode: Mode): Copy {
   if (target.kind === 'organization')
     return {
       title: `Delete ${name}?`,
-      body: `${name} leaves every list and its address becomes free to reuse. Delete its workspaces first; an organization with active workspaces is refused. Its history stays on disk and still counts toward storage.`,
+      body: `${name} leaves every list and its address becomes free to reuse. Delete its workspaces first; an organization with active workspaces is refused. Retiring a workspace already removed its contents, so this frees nothing more.`,
       cancel: 'Not now',
       action: `Delete ${name}`,
       refused: `${name} couldn’t be deleted`,

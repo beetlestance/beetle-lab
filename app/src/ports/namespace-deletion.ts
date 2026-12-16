@@ -4,6 +4,7 @@ import type {
   DeleteFolderRequest,
   DeletionReceipt,
   NamespaceBlockers,
+  WorkspaceRetirementPreview,
   SettingsScope,
 } from '@beetle/contracts/api';
 export type NamespaceDeletionIntent =
@@ -22,6 +23,12 @@ export interface NamespaceDeletionStore {
   delete(command: NamespaceDeletionCommand): Promise<DeletionReceipt>;
   /** One bounded read after a refusal: exact counts and at most 10 sample rows per blocker kind. */
   blockers(query: NamespaceBlockersQuery): Promise<NamespaceBlockers>;
+  /** What retiring a visible workspace removes (decision 056); one bounded read. */
+  retirementPreview(query: RetirementPreviewQuery): Promise<WorkspaceRetirementPreview>;
+}
+export interface RetirementPreviewQuery {
+  organizationId: string;
+  workspaceId: string;
 }
 export const NAMESPACE_BLOCKER_SAMPLE = 10;
 export type NamespaceRefusalReason = 'active' | 'unfinished' | 'not_empty';
@@ -39,3 +46,4 @@ export class NamespaceBlockedError extends Error {
 
 export type NamespaceDeletionOperation = { kind: 'deleteNamespace'; command: NamespaceDeletionCommand };
 export type NamespaceBlockersOperation = { kind: 'getNamespaceBlockers'; query: NamespaceBlockersQuery };
+export type RetirementPreviewOperation = { kind: 'getWorkspaceRetirementPreview'; query: RetirementPreviewQuery };

@@ -99,6 +99,21 @@
         "latestRun": { "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/suite-listing#/$defs/SuiteLatestRun" }, { "type": "null" }] }
       },
       "required": ["folderId", "suiteCount", "subfolderCount", "groups", "latestRun"], "additionalProperties": false
+    },
+    "WorkspaceRetirementPreview": {
+      "description": "What retiring a workspace removes (decision 056): exact counts at read time. reclaimableBytes is the stored Run output and input bytes freed once cleanup settles; small permanent records stay charged.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/WorkspaceScope" },
+        "runs": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
+        "pinnedRuns": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
+        "notedRuns": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
+        "suites": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
+        "revisions": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
+        "inputs": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
+        "reclaimableBytes": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" }
+      },
+      "required": ["scope", "runs", "pinnedRuns", "notedRuns", "suites", "revisions", "inputs", "reclaimableBytes"], "additionalProperties": false
     }
   }
 }

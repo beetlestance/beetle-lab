@@ -8,7 +8,7 @@ import type { DeletionState, Target } from './useDeletion.js';
 import { useDeletion } from './useDeletion.js';
 import type { Copy, Mode } from './copy.js';
 import { copyFor } from './copy.js';
-import { WhatStays } from './Blockers.js';
+import { WhatGoes } from './WhatGoes.js';
 import { Refusal } from './Refusal.js';
 import './deletion.css';
 
@@ -47,7 +47,7 @@ export function ConfirmDeletion({
         <Actions copy={copy} state={state} ready={typed === target.entity.name} deletion={deletion} onClose={onClose} />
       }
     >
-      {target.kind === 'workspace' && mode === 'delete' && <WhatStays workspace={target.entity} />}
+      {target.kind === 'workspace' && <WhatGoes workspace={target.entity} />}
       <TextInput
         label={`Type ${target.entity.name} to confirm`}
         value={typed}

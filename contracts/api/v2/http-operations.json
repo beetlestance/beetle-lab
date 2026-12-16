@@ -739,6 +739,16 @@
     "implementation": "implemented"
   },
   {
+    "name": "getWorkspaceRetirementPreview",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/retirement-preview",
+    "response": "WorkspaceRetirementPreview",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "WorkspaceParams",
+    "implementation": "implemented"
+  },
+  {
     "name": "previewWorkspaceRetention",
     "method": "POST",
     "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/settings/retention-preview",

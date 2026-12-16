@@ -51,8 +51,8 @@ export function ManageOrganization({ organizationId }: { organizationId: string 
           <h2 id="retire-organization">Retire {org?.name ?? 'this organization'}</h2>
           <p>
             Removes the organization from the menu and search. Refused while it has active workspaces, so retire those
-            first. Its history and stored files are kept, and their storage is not freed. This cannot be undone; the
-            address becomes free to reuse.
+            first; retiring a workspace already removed its contents. This cannot be undone; the address becomes free to
+            reuse.
           </p>
         </div>
         <Button variant="danger" disabled={!org} onClick={() => setRetiring(true)}>

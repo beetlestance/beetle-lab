@@ -129,15 +129,20 @@ it('never publishes another scope when a broken reader mutates request authority
   }
 });
 
-it('retires a workspace with exact replay, then retires its organisation and frees the slug',async()=>{
+it('previews, then retires a workspace with exact replay, then retires its organisation and frees the slug',async()=>{
  const {server,org,workspace}=await setup();const owner=await org('Delete team','delete-team');const project=await workspace(owner.id);
  const url=`/api/v2/organizations/${owner.id}/workspaces/${project.id}`;
  const payload={scope:project.scope,requestId:requestId(),expectedVersion:project.version};
+ const preview=`${url}/retirement-preview`;
+ expect((await server.inject({url:preview})).statusCode).toBe(401);
+ const shown=await server.inject({url:preview,headers:auth});expect(shown.statusCode).toBe(200);
+ expect(shown.json()).toEqual({scope:{kind:'workspace',organizationId:owner.id,workspaceId:project.id},runs:0,pinnedRuns:0,notedRuns:0,suites:0,revisions:0,inputs:0,reclaimableBytes:0});
  expect((await server.inject({method:'DELETE',url,payload})).statusCode).toBe(401);
  expect((await server.inject({method:'DELETE',url,headers:auth,payload:{...payload,expectedVersion:2}})).statusCode).toBe(409);
  const first=await server.inject({method:'DELETE',url,headers:auth,payload});expect(first.statusCode).toBe(200);
  const replay=await server.inject({method:'DELETE',url,headers:auth,payload});expect(replay.json()).toEqual(first.json());
  expect((await server.inject({url,headers:auth})).statusCode).toBe(404);
+ expect((await server.inject({url:preview,headers:auth})).statusCode).toBe(404);
  const orgPayload={scope:{kind:'installation'},requestId:requestId(),expectedVersion:owner.version};
  const removed=await server.inject({method:'DELETE',url:`/api/v2/organizations/${owner.id}`,headers:auth,payload:orgPayload});
  expect(removed.statusCode).toBe(200);

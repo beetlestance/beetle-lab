@@ -58,4 +58,5 @@ export function deleteNamespaceRows(
 }
 export { captureNamespaceDeletionOperation, captureNamespaceDeletionReply } from './wire.js';
 export { readNamespaceBlockers, captureNamespaceBlockersOperation } from './blockers.js';
+export { readRetirementPreview, captureRetirementPreviewOperation } from './preview.js';
 export type { NamespaceDeletionOperation } from './wire.js';

@@ -84,6 +84,17 @@ export function readNamespace(request: RequestRecord): Response {
   const organizationId = request.path.includes(ids.b) ? ids.b : ids.a;
   if (request.path.endsWith(`/organizations/${organizationId}`)) return json(org(organizationId));
   if (request.path.endsWith(`/workspaces/${ids.workspace}`)) return json(workspace(organizationId));
+  if (request.path.endsWith(`/workspaces/${ids.workspace}/retirement-preview`))
+    return json({
+      scope: { kind: 'workspace', organizationId, workspaceId: ids.workspace },
+      runs: 3,
+      pinnedRuns: 1,
+      notedRuns: 2,
+      suites: 2,
+      revisions: 5,
+      inputs: 4,
+      reclaimableBytes: 3_670_016,
+    });
   if (request.path.includes('/folders?'))
     return json({ scope: folder(organizationId).scope, items: [folder(organizationId)], nextCursor: null });
   if (request.path.includes('/workspaces?'))

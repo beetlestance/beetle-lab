@@ -3,6 +3,7 @@ import { validateApi } from '@beetle/contracts/api';
 import { immutableSnapshot, requireRule, sameScope, sameUuid } from '../../domain/namespaces/index.js';
 import { digestMutationIntent } from '../namespaces/index.js';
 import { explainedRefusal } from './blockers.js';
+export { getRetirementPreview } from './preview.js';
 import type { IntentDigest } from '../namespaces/index.js';
 import type {
   NamespaceDeletionIntent,

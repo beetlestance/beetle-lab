@@ -148,6 +148,7 @@ export const apiMessageSchemas = freezeSchema({
   WorkspacePage: { $ref: 'https://beetle-lab.dev/contracts/api/v2/namespace#/$defs/WorkspacePage' },
   FolderPage: { $ref: 'https://beetle-lab.dev/contracts/api/v2/namespace#/$defs/FolderPage' },
   FolderSummary: { $ref: 'https://beetle-lab.dev/contracts/api/v2/namespace#/$defs/FolderSummary' },
+  WorkspaceRetirementPreview: { $ref: 'https://beetle-lab.dev/contracts/api/v2/namespace#/$defs/WorkspaceRetirementPreview' },
   OrganizationWorkspaceRunning: { $ref: 'https://beetle-lab.dev/contracts/api/v2/organization-workspace-summary#/$defs/OrganizationWorkspaceRunning' },
   OrganizationWorkspaceSummary: { $ref: 'https://beetle-lab.dev/contracts/api/v2/organization-workspace-summary#/$defs/OrganizationWorkspaceSummary' },
   OverviewRun: { $ref: 'https://beetle-lab.dev/contracts/api/v2/overview#/$defs/OverviewRun' },

@@ -38,9 +38,9 @@ export function RetireWorkspace({ organizationId, workspaceId }: { organizationI
       <div>
         <h2 id="retire-workspace">Retire {workspace?.name ?? 'this workspace'}</h2>
         <p>
-          Hides the workspace from lists. Its suites, run history, receipts and stored files are kept, and their storage
-          is not freed. Refused while runs, exports or uploads are unfinished. This cannot be undone; the name becomes
-          free to reuse.
+          Hides the workspace from lists and removes everything in it: suites, runs and their results (pinned runs and
+          runs with notes too) and inputs, freeing their storage. Refused while runs, exports or uploads are unfinished.
+          This cannot be undone; the name becomes free to reuse.
         </p>
         {query.isError && <p className="retire-note">The workspace could not be read, so it cannot be retired here.</p>}
       </div>
