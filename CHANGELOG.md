@@ -2,7 +2,9 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
-## Unreleased
+## 2.3.0 — 2026-12-14
+
+`setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.
 
 ### The run page follows activity live instead of polling it
 
@@ -14,10 +16,6 @@ reconnecting (the stream's 5-minute close or a dropped connection), when storage
 when the run ended. If the stream is refused (for example all 8 streams are open) or sends
 something unreadable, the page goes back to the 2-second reads and says so. The stream closes
 while the tab is in the background and resumes where it stopped.
-
-## 2.3.0 — 2026-12-14
-
-`setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.
 
 ### Run again repeats exactly what a run ran
 
