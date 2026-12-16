@@ -2,7 +2,9 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
-## Unreleased
+## 2.4.0 — 2026-12-17
+
+`setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.
 
 ### A run whose activity log is blocked now ends
 
