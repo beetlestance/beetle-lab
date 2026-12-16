@@ -273,6 +273,7 @@ async function rollbackToPrevious(
 ) {
   const first = setup(f, 'upgrade');
   assert.equal(first.status, 'awaiting_activation');
+  assert(first.operationId);
   const rolled = setup(f, 'upgrade', 'rollback');
   assert.equal(rolled.status, 'rolled_back');
   assert.equal(rolled.operationId, first.operationId);
@@ -283,7 +284,7 @@ async function rollbackToPrevious(
   assert.equal(restored.installation.id, installationId);
   assert.equal(value(await restored.api.getRun({ params: runParams(run) })).id, run.id);
   stack.compose('down');
-  const setupAfter = restoredSetup(stack.composeWithin, f.origin);
+  const setupAfter = restoredSetup(stack.composeWithin, f.origin, first.operationId);
   return { operationId: first.operationId, restore: rolled.restore, previousServed: true, setupAfter };
 }
 
