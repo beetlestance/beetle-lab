@@ -28,6 +28,8 @@ export interface PublicationRun {
   readonly runId: number;
   readonly attempt: number;
   readonly sha: string;
+  readonly repositoryId: number;
+  readonly ownerId: number;
 }
 export function publicationRun(env: NodeJS.ProcessEnv): PublicationRun {
   if (
@@ -35,13 +37,16 @@ export function publicationRun(env: NodeJS.ProcessEnv): PublicationRun {
     env.GITHUB_REPOSITORY !== repository ||
     env.GITHUB_REF !== branch ||
     env.GITHUB_EVENT_NAME !== 'workflow_run' ||
-    env.GITHUB_WORKFLOW_REF !== releaseWorkflowRef
+    env.GITHUB_WORKFLOW_REF !== releaseWorkflowRef ||
+    env.RUNNER_ENVIRONMENT !== 'github-hosted'
   )
     throw Error('Release workflow on main required for attestations');
   return {
     runId: decimal(env.GITHUB_RUN_ID),
     attempt: decimal(env.GITHUB_RUN_ATTEMPT),
     sha: revisionIdentity(env.GITHUB_SHA ?? ''),
+    repositoryId: decimal(env.GITHUB_REPOSITORY_ID),
+    ownerId: decimal(env.GITHUB_REPOSITORY_OWNER_ID),
   };
 }
 
@@ -89,31 +94,50 @@ export function sourceBuild(staged: unknown, plan: RegistryPlan): SourceBuild {
 function sourceRunUrl(runId: number): string {
   return `${origin}/actions/runs/${runId}/attempts/1`;
 }
-/** SLSA v1 in the shape of GitHub's own workflow provenance, naming the CI build rather than
- * the Release run: CI built every layer, config and platform manifest at the exact revision.
- * The Release run that assembled and pushed the indexes is recorded beside it. */
+function releaseRunUrl(release: PublicationRun): string {
+  return `${origin}/actions/runs/${release.runId}/attempts/${release.attempt}`;
+}
+/** The fields GitHub checks against the signing job's OIDC claims: the Release run on main,
+ * calling the delivery workflow. GitHub refuses to store a predicate that names another run. */
+function signingRun(release: PublicationRun) {
+  return {
+    externalParameters: { workflow: { ref: branch, repository: origin, path: '.github/workflows/release.yml' } },
+    resolvedDependencies: [{ uri: `git+${origin}@${branch}`, digest: { gitCommit: release.sha } }],
+    runDetails: {
+      builder: { id: `https://github.com/${signerWorkflow}@${branch}` },
+      metadata: { invocationId: releaseRunUrl(release) },
+    },
+  };
+}
+/** The CI run that built every layer, config and platform manifest at the exact revision. */
+function sourceRecord(plan: RegistryPlan) {
+  return {
+    workflow: '.github/workflows/ci.yml',
+    invocationId: sourceRunUrl(plan.sourceRunId),
+    revision: plan.revision,
+    plan: `qualified-publication-plan-${plan.revision}-${plan.sourceRunId}`,
+  };
+}
+/** SLSA v1 in the shape of GitHub's own workflow provenance. GitHub's fields name the Release run
+ * that assembled, pushed and signed the indexes; the CI build it published is recorded beside them. */
 export function provenancePredicate(plan: RegistryPlan, source: SourceBuild, release: PublicationRun) {
+  const signer = signingRun(release);
   return {
     buildDefinition: {
       buildType: 'https://actions.github.io/buildtypes/workflow/v1',
-      externalParameters: { workflow: { ref: branch, repository: origin, path: '.github/workflows/ci.yml' } },
+      externalParameters: signer.externalParameters,
       internalParameters: {
-        github: { event_name: 'push', repository_id: String(source.repositoryId), workflow_id: source.workflowId },
-        beetlestance: {
-          publication: {
-            workflow: '.github/workflows/release.yml',
-            invocationId: `${origin}/actions/runs/${release.runId}/attempts/${release.attempt}`,
-            sha: release.sha,
-            plan: `qualified-publication-plan-${plan.revision}-${plan.sourceRunId}`,
-          },
+        github: {
+          event_name: 'workflow_run',
+          repository_id: String(release.repositoryId),
+          repository_owner_id: String(release.ownerId),
+          runner_environment: 'github-hosted',
         },
+        beetlestance: { source: { ...sourceRecord(plan), workflow_id: source.workflowId } },
       },
-      resolvedDependencies: [{ uri: `git+${origin}@${branch}`, digest: { gitCommit: plan.revision } }],
+      resolvedDependencies: signer.resolvedDependencies,
     },
-    runDetails: {
-      builder: { id: `${origin}/.github/workflows/ci.yml@${branch}` },
-      metadata: { invocationId: sourceRunUrl(plan.sourceRunId) },
-    },
+    runDetails: signer.runDetails,
   };
 }
 
@@ -220,21 +244,20 @@ function equal(left: unknown, right: unknown): boolean {
 function provenanceMatches(predicate: Record<string, unknown>, plan: RegistryPlan, release: PublicationRun): boolean {
   const definition = object(predicate.buildDefinition);
   const details = object(predicate.runDetails);
-  const publication = object(object(object(definition.internalParameters).beetlestance).publication);
+  const source = object(object(object(definition.internalParameters).beetlestance).source);
+  const signer = signingRun(release);
+  const expected = sourceRecord(plan);
   return (
     definition.buildType === 'https://actions.github.io/buildtypes/workflow/v1' &&
-    equal(definition.externalParameters, {
-      workflow: { ref: branch, repository: origin, path: '.github/workflows/ci.yml' },
-    }) &&
-    equal(definition.resolvedDependencies, [
-      { uri: `git+${origin}@${branch}`, digest: { gitCommit: plan.revision } },
-    ]) &&
-    equal(details.builder, { id: `${origin}/.github/workflows/ci.yml@${branch}` }) &&
-    equal(details.metadata, { invocationId: sourceRunUrl(plan.sourceRunId) }) &&
-    publication.workflow === '.github/workflows/release.yml' &&
-    typeof publication.invocationId === 'string' &&
-    publication.invocationId.startsWith(`${origin}/actions/runs/${release.runId}/attempts/`) &&
-    publication.sha === release.sha
+    equal(definition.externalParameters, signer.externalParameters) &&
+    equal(definition.resolvedDependencies, signer.resolvedDependencies) &&
+    equal(details.builder, signer.runDetails.builder) &&
+    typeof object(details.metadata).invocationId === 'string' &&
+    String(object(details.metadata).invocationId).startsWith(`${origin}/actions/runs/${release.runId}/attempts/`) &&
+    source.workflow === expected.workflow &&
+    source.invocationId === expected.invocationId &&
+    source.revision === expected.revision &&
+    source.plan === expected.plan
   );
 }
 function sbomMatches(predicate: Record<string, unknown>, plan: RegistryPlan): boolean {

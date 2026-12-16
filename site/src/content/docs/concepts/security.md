@@ -126,8 +126,8 @@ own configuration, never from a request or the browser.
 ## Verify the images
 
 Each release's images in `ghcr.io/beetlestance/beetle-lab` carry signed attestations:
-SLSA build provenance that names the CI run and the exact source revision that built
-them, and a CycloneDX SBOM for each platform image. They are signed without keys
+SLSA build provenance that names the Release run that published and signed them and
+records the CI run and the exact source revision that built them, and a CycloneDX SBOM for each platform image. They are signed without keys
 through GitHub Actions and Sigstore. Check an image with the
 [GitHub CLI](https://cli.github.com/), signed in to github.com, using the digest from
 the release's `docker-compose.yml` or `beetle-lab.env`:
