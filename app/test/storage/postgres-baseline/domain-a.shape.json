@@ -1,5 +1,5 @@
 {
- "baselineDigest": "0383236a1a1050c16fc26d20a9740bf1a3d873c65d79a8e855de600b494953ba",
+ "baselineDigest": "ac544456b74aa0e7f759626aac58dcc274a9a10bdc73f73979b8996ce0396eda",
  "server": "19.0 (Debian 19.0-2.pgdg13+1)",
  "tables": {
   "folders": {
@@ -143,6 +143,12 @@
      "columns": [
       "id"
      ]
+    },
+    {
+     "name": "folders_history_delete",
+     "timing": "AFTER",
+     "event": "DELETE",
+     "columns": []
     },
     {
      "name": "folders_retired_workspace",
@@ -1028,6 +1034,12 @@
    "foreignKeys": [],
    "indexes": [],
    "triggers": [
+    {
+     "name": "retention_batch_request",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
     {
      "name": "retention_funding_receipts_delete",
      "timing": "BEFORE",
@@ -1931,6 +1943,12 @@
       "version",
       "workspace_id"
      ]
+    },
+    {
+     "name": "suites_history_delete",
+     "timing": "AFTER",
+     "event": "DELETE",
+     "columns": []
     },
     {
      "name": "suites_latest_revision",

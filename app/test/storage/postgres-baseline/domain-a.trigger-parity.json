@@ -1,5 +1,5 @@
 {
- "baselineDigest": "0383236a1a1050c16fc26d20a9740bf1a3d873c65d79a8e855de600b494953ba",
+ "baselineDigest": "ac544456b74aa0e7f759626aac58dcc274a9a10bdc73f73979b8996ce0396eda",
  "server": "19.0 (Debian 19.0-2.pgdg13+1)",
  "cases": {
   "organization_active_insert": {

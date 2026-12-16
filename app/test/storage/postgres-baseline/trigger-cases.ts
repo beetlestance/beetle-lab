@@ -13,7 +13,8 @@ export type Outcome =
 
 export interface TriggerCase {
   id: string;
-  setup?: readonly string[];
+  /** Rolled-back writes before the probe; `sqliteOnly` rows feed SQLite triggers that read domain (c) tables. */
+  setup?: readonly (string | { readonly sqliteOnly: string })[];
   guards?: Partial<Record<GuardName, string>>;
   probe: string;
   /** A one-value query read after a permitted probe (AFTER-trigger effects). */

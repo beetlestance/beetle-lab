@@ -1,0 +1,2550 @@
+{
+ "baselineDigest": "ac544456b74aa0e7f759626aac58dcc274a9a10bdc73f73979b8996ce0396eda",
+ "server": "19.0 (Debian 19.0-2.pgdg13+1)",
+ "tables": {
+  "backend_cleanup_controls": {
+   "columns": [
+    {
+     "name": "attempt_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "run_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "policy_version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "reserved_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "allocation_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "reserve_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "attempt_id"
+   ],
+   "unique": [
+    [
+     "run_id"
+    ]
+   ],
+   "foreignKeys": [],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "cleanup_control_charge",
+     "timing": "AFTER",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "cleanup_control_immutable",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "cleanup_control_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "cleanup_control_retained",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_backend_cleanup_controls_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_backend_cleanup_controls_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_backend_cleanup_controls_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_backend_cleanup_controls_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_backend_cleanup_controls_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_backend_cleanup_controls_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "backend_output_cleanup_acks": {
+   "columns": [
+    {
+     "name": "deletion_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "body_json",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "reply_digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "logical_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "deletion_id"
+   ],
+   "unique": [],
+   "foreignKeys": [
+    {
+     "columns": [
+      "deletion_id"
+     ],
+     "table": "output_deletion_intents",
+     "references": [
+      "id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "cleanup_ack_immutable",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "cleanup_ack_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "cleanup_ack_retained",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_backend_output_cleanup_acks_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_backend_output_cleanup_acks_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_backend_output_cleanup_acks_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_backend_output_cleanup_acks_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_backend_output_cleanup_acks_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_backend_output_cleanup_acks_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "backend_replay_storage": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "original_count",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "charged_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "id"
+   ],
+   "unique": [],
+   "foreignKeys": [],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "backend_replay_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "backend_replay_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "backend_replay_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_backend_replay_storage_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_backend_replay_storage_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_backend_replay_storage_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "backend_retired_runs": {
+   "columns": [
+    {
+     "name": "run_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "attempt_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "deletion_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "tombstone_json",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "tombstone_digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "charged_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "run_id"
+   ],
+   "unique": [
+    [
+     "attempt_id"
+    ],
+    [
+     "deletion_id"
+    ]
+   ],
+   "foreignKeys": [
+    {
+     "columns": [
+      "workspace_id",
+      "organization_id"
+     ],
+     "table": "workspaces",
+     "references": [
+      "id",
+      "organization_id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [
+    {
+     "name": "backend_retired_scope",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "run_id"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "backend_retired_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "backend_retired_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "backend_retired_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_backend_retired_runs_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_backend_retired_runs_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_backend_retired_runs_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "execution_output_absence_finalizations": {
+   "columns": [
+    {
+     "name": "attempt_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "run_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "intent_digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "journal_authority",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "generation",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "proof_digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "final_agent_seq",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "retained_payload_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "refunded_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "run_version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "state",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "outcome",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "validation_status",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "reason",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "attempt_id"
+   ],
+   "unique": [],
+   "foreignKeys": [
+    {
+     "columns": [
+      "attempt_id",
+      "run_id",
+      "organization_id",
+      "workspace_id",
+      "intent_digest",
+      "journal_authority",
+      "generation",
+      "proof_digest",
+      "final_agent_seq"
+     ],
+     "table": "execution_output_absences",
+     "references": [
+      "attempt_id",
+      "run_id",
+      "organization_id",
+      "workspace_id",
+      "intent_digest",
+      "journal_authority",
+      "generation",
+      "proof_digest",
+      "final_agent_seq"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [
+    {
+     "name": "absence_finalization_run",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "run_id",
+      "attempt_id"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "absence_receipt_apply",
+     "timing": "AFTER",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "absence_receipt_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "absence_receipt_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "absence_receipt_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_absence_finalizations_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_absence_finalizations_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_absence_finalizations_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_absence_finalizations_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_absence_finalizations_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_absence_finalizations_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "execution_output_absences": {
+   "columns": [
+    {
+     "name": "attempt_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "run_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "intent_digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "journal_authority",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "generation",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "proof_digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "final_agent_seq",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "proof_json",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "attempt_id"
+   ],
+   "unique": [
+    [
+     "attempt_id",
+     "run_id",
+     "organization_id",
+     "workspace_id",
+     "intent_digest",
+     "journal_authority",
+     "generation",
+     "proof_digest",
+     "final_agent_seq"
+    ]
+   ],
+   "foreignKeys": [],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "absence_proof_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "absence_proof_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "absence_proof_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_absences_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_absences_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_absences_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_absences_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_absences_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_absences_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "execution_output_finalizations": {
+   "columns": [
+    {
+     "name": "attempt_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "run_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "intent_digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "journal_authority",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "generation",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "source_digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "manifest_digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "final_agent_seq",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "retained_payload_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "refunded_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "run_version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "state",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "outcome",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "validation_status",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "reason",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "attempt_id"
+   ],
+   "unique": [],
+   "foreignKeys": [
+    {
+     "columns": [
+      "attempt_id",
+      "run_id",
+      "organization_id",
+      "workspace_id",
+      "intent_digest",
+      "journal_authority",
+      "generation",
+      "source_digest",
+      "manifest_digest",
+      "final_agent_seq"
+     ],
+     "table": "execution_output_sources",
+     "references": [
+      "attempt_id",
+      "run_id",
+      "organization_id",
+      "workspace_id",
+      "intent_digest",
+      "journal_authority",
+      "generation",
+      "source_digest",
+      "manifest_digest",
+      "final_agent_seq"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [
+    {
+     "name": "finalization_run_binding",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "run_id",
+      "attempt_id"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "absence_execution_output_finalizations_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "finalization_apply",
+     "timing": "AFTER",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "finalization_immutable",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "finalization_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "finalization_retained",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_finalizations_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_finalizations_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_finalizations_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_finalizations_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_finalizations_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_finalizations_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "execution_output_payloads": {
+   "columns": [
+    {
+     "name": "attempt_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "canonical_json",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "attempt_id"
+   ],
+   "unique": [],
+   "foreignKeys": [],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "absence_execution_output_payloads_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "absence_execution_output_payloads_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "finalized_payload_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "output_payload_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "output_payload_retained",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "output_payload_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_payloads_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_payloads_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_payloads_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_payloads_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_payloads_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_payloads_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "execution_output_slots": {
+   "columns": [
+    {
+     "name": "attempt_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "ordinal",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "slot_json",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "attempt_id",
+    "ordinal"
+   ],
+   "unique": [],
+   "foreignKeys": [
+    {
+     "columns": [
+      "attempt_id"
+     ],
+     "table": "execution_output_sources",
+     "references": [
+      "attempt_id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [
+    {
+     "name": "output_slot_token",
+     "unique": true,
+     "where": null,
+     "columns": [
+      "attempt_id",
+      "expr:slot_json#>>'{t}'[]"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "absence_execution_output_slots_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "absence_execution_output_slots_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "finalized_slot_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "finalized_slot_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "output_slot_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "output_slot_retained",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "output_slot_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_slots_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_slots_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_slots_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_slots_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_slots_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_slots_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "execution_output_sources": {
+   "columns": [
+    {
+     "name": "attempt_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "run_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "intent_digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "journal_authority",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "generation",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "source_digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "manifest_digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "final_agent_seq",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "closure_json",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "attempt_id"
+   ],
+   "unique": [],
+   "foreignKeys": [],
+   "indexes": [
+    {
+     "name": "output_source_finalization_binding",
+     "unique": true,
+     "where": null,
+     "columns": [
+      "attempt_id",
+      "run_id",
+      "organization_id",
+      "workspace_id",
+      "intent_digest",
+      "journal_authority",
+      "generation",
+      "source_digest",
+      "manifest_digest",
+      "final_agent_seq"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "absence_execution_output_sources_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "output_source_immutable",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "output_source_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "output_source_retained",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_sources_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_sources_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_execution_output_sources_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_sources_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_sources_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_execution_output_sources_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "execution_source_stopped_history": {
+   "columns": [
+    {
+     "name": "attempt_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "source_digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "canonical_json",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "attempt_id"
+   ],
+   "unique": [],
+   "foreignKeys": [
+    {
+     "columns": [
+      "attempt_id"
+     ],
+     "table": "execution_output_sources",
+     "references": [
+      "attempt_id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "source_stopped_history_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "source_stopped_history_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "source_stopped_history_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "execution_stopped_history": {
+   "columns": [
+    {
+     "name": "attempt_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "proof_digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "canonical_json",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "attempt_id"
+   ],
+   "unique": [],
+   "foreignKeys": [
+    {
+     "columns": [
+      "attempt_id"
+     ],
+     "table": "execution_output_absences",
+     "references": [
+      "attempt_id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "stopped_history_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "stopped_history_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "stopped_history_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "history_name_grams": {
+   "columns": [
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "entity_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "term",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "organization_id",
+    "workspace_id",
+    "term",
+    "kind",
+    "entity_id"
+   ],
+   "unique": [],
+   "foreignKeys": [
+    {
+     "columns": [
+      "workspace_id",
+      "organization_id"
+     ],
+     "table": "workspaces",
+     "references": [
+      "id",
+      "organization_id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [
+    {
+     "name": "history_name_owner",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "kind",
+      "entity_id",
+      "term"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "retention_funding_history_name_grams_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_history_name_grams_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_history_name_grams_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_history_name_grams_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_history_name_grams_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_history_name_grams_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "history_name_progress": {
+   "columns": [
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "folder_after",
+     "type": "text",
+     "notNull": true,
+     "default": "''"
+    },
+    {
+     "name": "suite_after",
+     "type": "text",
+     "notNull": true,
+     "default": "''"
+    },
+    {
+     "name": "folders_done",
+     "type": "bigint",
+     "notNull": true,
+     "default": "0"
+    },
+    {
+     "name": "suites_done",
+     "type": "bigint",
+     "notNull": true,
+     "default": "0"
+    }
+   ],
+   "primaryKey": [
+    "organization_id",
+    "workspace_id"
+   ],
+   "unique": [],
+   "foreignKeys": [
+    {
+     "columns": [
+      "workspace_id",
+      "organization_id"
+     ],
+     "table": "workspaces",
+     "references": [
+      "id",
+      "organization_id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "retention_funding_history_name_progress_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_history_name_progress_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_history_name_progress_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_history_name_progress_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_history_name_progress_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_history_name_progress_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "history_note_grams": {
+   "columns": [
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "run_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "term",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "organization_id",
+    "workspace_id",
+    "term",
+    "run_id"
+   ],
+   "unique": [],
+   "foreignKeys": [],
+   "indexes": [
+    {
+     "name": "history_note_owner",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "run_id",
+      "term"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "settlement_history_note_grams_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_history_note_grams_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_history_note_grams_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "output_deletion_files": {
+   "columns": [
+    {
+     "name": "deletion_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "attempt_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "ordinal",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "original_version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "namespace_identity",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "preparation_identity",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "absent",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "deletion_id",
+    "ordinal"
+   ],
+   "unique": [],
+   "foreignKeys": [
+    {
+     "columns": [
+      "attempt_id",
+      "ordinal"
+     ],
+     "table": "execution_output_slots",
+     "references": [
+      "attempt_id",
+      "ordinal"
+     ],
+     "deferred": false
+    },
+    {
+     "columns": [
+      "deletion_id",
+      "attempt_id"
+     ],
+     "table": "output_deletion_intents",
+     "references": [
+      "id",
+      "attempt_id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "cleanup_control_file",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "cleanup_control_file_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "output_deletion_file_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "output_deletion_file_retained",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "output_deletion_file_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "output_deletion_progress",
+     "timing": "AFTER",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_output_deletion_files_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_output_deletion_files_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_output_deletion_files_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_output_deletion_files_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_output_deletion_files_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_output_deletion_files_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "output_deletion_intents": {
+   "columns": [
+    {
+     "name": "sequence",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "run_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "attempt_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "request_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "run_version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "deletion_version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "requested_at",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "closure_digest",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "retained_payload_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "metadata_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "file_count",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "pending_files",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "namespace_identity",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "sequence"
+   ],
+   "unique": [
+    [
+     "id"
+    ],
+    [
+     "id",
+     "attempt_id"
+    ],
+    [
+     "run_id"
+    ]
+   ],
+   "foreignKeys": [],
+   "indexes": [
+    {
+     "name": "output_deletion_pending",
+     "unique": false,
+     "where": "pending_files>0",
+     "columns": [
+      "sequence"
+     ]
+    },
+    {
+     "name": "output_deletion_retirable",
+     "unique": false,
+     "where": "pending_files=0andkindin'source','absence'",
+     "columns": [
+      "sequence"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "cleanup_control_deletion",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "deletion_retired_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "output_deletion_begin",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "output_deletion_intent_retained",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "output_deletion_intent_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "retention_deletion_insert",
+     "timing": "AFTER",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_output_deletion_intents_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_output_deletion_intents_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_output_deletion_intents_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "run_pin_removal_guard",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_output_deletion_intents_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_output_deletion_intents_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_output_deletion_intents_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "retention_progress": {
+   "columns": [
+    {
+     "name": "snapshot_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "ordinal",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "run_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "deletion_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "request_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "body_json",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "issue_json",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "snapshot_id",
+    "ordinal"
+   ],
+   "unique": [
+    [
+     "snapshot_id",
+     "deletion_id"
+    ],
+    [
+     "snapshot_id",
+     "run_id"
+    ]
+   ],
+   "foreignKeys": [
+    {
+     "columns": [
+      "snapshot_id"
+     ],
+     "table": "retention_snapshots",
+     "references": [
+      "id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "retention_progress_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_progress_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_progress_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "retention_snapshots": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "request_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "intent_digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "captured_at",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "expires_at",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "epoch",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "body_json",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "state",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "apply_json",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "completed_at",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "charged_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "id"
+   ],
+   "unique": [
+    [
+     "workspace_id",
+     "request_id"
+    ]
+   ],
+   "foreignKeys": [
+    {
+     "columns": [
+      "workspace_id",
+      "organization_id"
+     ],
+     "table": "workspaces",
+     "references": [
+      "id",
+      "organization_id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [
+    {
+     "name": "retention_apply_request",
+     "unique": true,
+     "where": "apply_jsonisnotnull",
+     "columns": [
+      "workspace_id",
+      "expr:apply_json#>>'{requestid}'[]"
+     ]
+    },
+    {
+     "name": "retention_expiry",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "expires_at",
+      "id"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "retention_snapshot_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_snapshot_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_snapshot_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "retention_storage": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "epoch_count",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "snapshot_count",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "charged_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "clock_ms",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "id"
+   ],
+   "unique": [],
+   "foreignKeys": [],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "retention_storage_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_storage_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_storage_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "retention_workspace_epochs": {
+   "columns": [
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "epoch",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "charged_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "workspace_id"
+   ],
+   "unique": [],
+   "foreignKeys": [
+    {
+     "columns": [
+      "workspace_id",
+      "organization_id"
+     ],
+     "table": "workspaces",
+     "references": [
+      "id",
+      "organization_id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "retention_epoch_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_epoch_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_epoch_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  }
+ }
+}

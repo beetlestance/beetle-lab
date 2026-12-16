@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { GuardName } from '../../../src/adapters/outbound/sqlite/guard-state/index.js';
 import { guardState } from '../../../src/adapters/outbound/sqlite/guard-state/index.js';
 import { baseRows } from './fixture.js';
+import type { FixtureRow } from './fixture-c.js';
 import type { Outcome, TriggerCase } from './trigger-cases.js';
 
 /** SQLite extended result codes, as `node:sqlite` reports them in `errcode`. */
@@ -32,16 +33,25 @@ function probe(db: DatabaseSync, item: TriggerCase): Outcome {
   return { outcome: 'permit', after: String(Object.values(row ?? {})[0]) };
 }
 
-/** Runs each case in its own rolled-back transaction on a migrated database holding `baseRows`. */
-export function runSqliteCases(db: DatabaseSync, cases: readonly TriggerCase[]): Record<string, Outcome> {
-  db.exec(`BEGIN; ${baseRows.join(';\n')}; COMMIT;`);
+/** The base rows as SQLite runs them, `sqliteOnly` rows included. */
+export function sqliteRows(rows: readonly FixtureRow[]): string[] {
+  return rows.map((item) => (typeof item === 'string' ? item : item.sqliteOnly));
+}
+
+/** Runs each case in its own rolled-back transaction on a migrated database holding `rows`. */
+export function runSqliteCases(
+  db: DatabaseSync,
+  cases: readonly TriggerCase[],
+  rows: readonly FixtureRow[] = baseRows,
+): Record<string, Outcome> {
+  db.exec(`BEGIN; ${sqliteRows(rows).join(';\n')}; COMMIT;`);
   const guards = guardState(db);
   const results: Record<string, Outcome> = {};
   for (const item of cases) {
     const raised = Object.entries(item.guards ?? {}) as [GuardName, string][];
     db.exec('BEGIN');
     try {
-      for (const statement of item.setup ?? []) db.exec(statement);
+      for (const statement of sqliteRows(item.setup ?? [])) db.exec(statement);
       for (const [guard, flag] of raised) guards.raise(guard, flag);
       results[item.id] = probe(db, item);
     } finally {
