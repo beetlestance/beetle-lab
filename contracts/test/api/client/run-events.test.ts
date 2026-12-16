@@ -57,3 +57,10 @@ it.each([0, 101, 1.5, NaN])('semantic matching independently rejects requested l
   const value = page();
   expect(runEventPageMatches(value, { id: value.id, scope: value.scope, limit })).toBe(false);
 });
+it('accepts a closed blocked log as partial without a retained start, and refuses partial without a block', () => {
+  const closed = { ...page(), coverage: 'partial' as const, blockedReason: 'quota_exhausted' as const };
+  expect(runEventPageMatches(closed, { id: params.runId, scope: closed.scope, limit: 2 })).toBe(true);
+  expect(runEventPageMatches({ ...closed, blockedReason: 'missing_receipt' }, { id: params.runId, scope: closed.scope, limit: 2 })).toBe(true);
+  expect(runEventPageMatches({ ...closed, retainedStartSeq: 5 }, { id: params.runId, scope: closed.scope, limit: 2 })).toBe(false);
+  expect(runEventPageMatches({ ...closed, blockedReason: null }, { id: params.runId, scope: closed.scope, limit: 2 })).toBe(false);
+});

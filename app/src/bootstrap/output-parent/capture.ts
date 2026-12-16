@@ -23,6 +23,8 @@ export function captureDeliveryMetadata(metadata: DeliveryMetadata): DeliveryMet
       ingest: events.ingest.bind(events),
       confirmAck: events.confirmAck.bind(events),
       recordProblem: events.recordProblem.bind(events),
+      close: events.close.bind(events),
+      confirmClosure: events.confirmClosure.bind(events),
     }),
     runs: Object.freeze({ getRun: runs.getRun.bind(runs) }),
     updateRuntime: metadata.updateRuntime.bind(metadata),

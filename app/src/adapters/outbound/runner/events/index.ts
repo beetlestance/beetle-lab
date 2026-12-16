@@ -4,6 +4,7 @@ import type { EventCursorState, EventCustodyStore } from '../../../../ports/even
 import type { RunnerAttemptClient, RunnerGateway } from '../../../../ports/runner.js';
 import { ackReceipt, reply } from './replies.js';
 import { ingested, invalid, progress, state } from './state.js';
+import { closeBlocked } from './closure.js';
 
 export interface EventOperations {
   store: EventCustodyStore;
@@ -18,6 +19,8 @@ function capture(operations: EventOperations) {
     ingest: store.ingest.bind(store),
     confirmAck: store.confirmAck.bind(store),
     recordProblem: store.recordProblem.bind(store),
+    close: store.close.bind(store),
+    confirmClosure: store.confirmClosure.bind(store),
     attempt: operations.attempt.bind(operations),
     signal,
     stopped: operations.stopped.bind(operations),
@@ -75,7 +78,8 @@ export async function collectEvents(input: EventOperations, original: EventBindi
   const operations = capture(input);
   const binding = captureEventBinding(original);
   const current = state(await operations.load(binding), binding);
-  if (operations.stopped() || current.blockedReason !== null) return;
+  if (operations.stopped()) return;
+  if (current.blockedReason !== null) return closeBlocked(operations, binding);
   const client = clientMethods(
     operations.attempt({ ...binding.key.attempt, journalAuthority: binding.journalAuthority }),
   );

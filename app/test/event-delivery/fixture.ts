@@ -3,7 +3,7 @@ import { encodeJson } from '@beetle/contracts';
 import type { AckReceipt, AgentEvent, ClientResult, EventBatch, ProtocolError } from '@beetle/contracts';
 import { prepareEventBatch } from '../../src/domain/events/index.js';
 import type { EventBinding } from '../../src/domain/events/index.js';
-import type { EventCursorState, EventCustodyStore } from '../../src/ports/events.js';
+import type { EventClosure, EventCursorState, EventCustodyStore } from '../../src/ports/events.js';
 import type { RunnerAttemptClient, RunnerGateway } from '../../src/ports/runner.js';
 import { collectEvents } from '../../src/adapters/outbound/runner/events/index.js';
 import original from '../../../contracts/fixtures/valid/events.json' with { type: 'json' };
@@ -66,7 +66,7 @@ export function deferred<T>() {
 }
 export async function flush(): Promise<void> { for (let i = 0; i < 20; i++) await Promise.resolve(); }
 export function fixture() {
-  const held = { current: state(), stopped: false };
+  const held = { current: state(), stopped: false, closure: null as EventClosure | null };
   const calls: string[] = [];
   const controller = new AbortController();
   const store = {
@@ -92,6 +92,15 @@ export function fixture() {
         coverage: request.kind === 'cursor_expired' ? 'partial' : 'contiguous',
         retainedStartSeq: request.retainedStartSeq ?? null };
       return held.current;
+    }),
+    close: vi.fn<EventCustodyStore['close']>(async selected => {
+      calls.push('close');
+      return { binding: selected, closure: held.closure };
+    }),
+    confirmClosure: vi.fn<EventCustodyStore['confirmClosure']>(async request => {
+      calls.push('confirmClosure');
+      held.closure = held.closure && { ...held.closure, ackConfirmedThrough: held.closure.closedThrough };
+      return { binding: request.binding, closure: held.closure };
     }),
   };
   const client = {

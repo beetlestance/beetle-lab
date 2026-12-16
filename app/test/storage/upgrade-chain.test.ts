@@ -30,6 +30,7 @@ import { migration045 } from '../../src/adapters/outbound/sqlite/migration045.js
 import { migration046 } from '../../src/adapters/outbound/sqlite/migration046.js';
 import { migration047 } from '../../src/adapters/outbound/sqlite/migration047.js';
 import { migrate048 } from '../../src/adapters/outbound/sqlite/migration048.js';
+import { migration049 } from '../../src/adapters/outbound/sqlite/migration049.js';
 import { registerBackendSettlement } from '../../src/adapters/outbound/sqlite/backend-settlement-guard/index.js';
 import { registerRetentionAccounting } from '../../src/adapters/outbound/sqlite/retention-accounting-guard/index.js';
 import { transaction } from '../../src/adapters/outbound/sqlite/transaction.js';
@@ -66,6 +67,7 @@ const later: readonly (string | ((db: DatabaseSync) => void))[] = [
   migration046,
   migration047,
   migrate048,
+  migration049,
 ];
 const roots: string[] = [];
 // A signed-in automatic-profile browser before schema 48 kept its cookie in plain text.
@@ -95,7 +97,9 @@ async function populatedAt(version: number): Promise<string> {
     for (const id of [70, 71, 72, 73]) enqueue(db, store, id);
     for (const step of later.slice(0, version - 29))
       transaction(db, () => (typeof step === 'string' ? db.exec(step) : step(db)));
-    db.prepare('INSERT INTO local_browser_session(id,version,session_json) VALUES(1,1,?)').run(legacySession);
+    // Schema 48 hashed the cookie, so only an older store can still hold one in plain text.
+    if (version < 48)
+      db.prepare('INSERT INTO local_browser_session(id,version,session_json) VALUES(1,1,?)').run(legacySession);
   } finally {
     db.close();
   }
@@ -142,7 +146,7 @@ it.each(versions)('migrates a populated store at schema %i to current in one go 
   read(path, (db) => {
     expect(db.prepare('PRAGMA user_version').get()!.user_version).toBe(METADATA_SCHEMA_VERSION);
     expect(data(db)).toEqual(before);
-    expect(db.prepare('SELECT version,session_json FROM local_browser_session').all()).toEqual([
+    expect(db.prepare('SELECT version,session_json FROM local_browser_session').all()).toEqual(version >= 48 ? [] : [
       {
         version: 2,
         session_json: legacySession.replace(

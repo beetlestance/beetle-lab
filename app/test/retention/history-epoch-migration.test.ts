@@ -51,7 +51,10 @@ it('upgrades populated shipped schema 37 with no row, receipt or accounting drif
       expect(upgraded.prepare('PRAGMA user_version').get()?.user_version).toBe(METADATA_SCHEMA_VERSION);
       expect(
         rows(upgraded).filter(
-          (entry) => !['execution_stopped_history', 'execution_source_stopped_history', 'attempt_targets'].includes(entry.name),
+          (entry) =>
+            !['execution_stopped_history', 'execution_source_stopped_history', 'attempt_targets', 'event_closures'].includes(
+              entry.name,
+            ),
         ),
       ).toEqual(before);
       const beforeByName = new Map(schema.map((row) => [row.name, row.sql]));
@@ -64,6 +67,13 @@ it('upgrades populated shipped schema 37 with no row, receipt or accounting drif
         'settlement_history_note_grams_delete',
         'settlement_history_note_grams_insert',
         'settlement_history_note_grams_update',
+        'event_closures',
+        'event_closure_insert',
+        'event_closure_update',
+        'event_closure_retained',
+        'settlement_event_closures_insert',
+        'settlement_event_closures_update',
+        'sqlite_autoindex_event_closures_1',
       ];
       const current = graph(upgraded).filter(
         (row) => !String(row.name).includes('stopped_history') && !addedLater.includes(String(row.name)),

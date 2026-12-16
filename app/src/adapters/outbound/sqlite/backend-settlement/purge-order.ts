@@ -27,6 +27,8 @@ export const purgeOrder = [
   ['run_notes', 'run_id', 'run', 1],
   ['execution_source_stopped_history', 'attempt_id', 'attempt', 1],
   ['execution_stopped_history', 'attempt_id', 'attempt', 1],
+  // Migration 049: a closed event log's closure, before its cursor.
+  ['event_closures', 'attempt_id', 'attempt', 1],
   ...purgeOrder024,
 ] as const;
 export type PurgeTable = (typeof purgeOrder)[number][0];

@@ -2,10 +2,12 @@ import { prepareOutputDeletion } from '../../src/application/output-deletion/ind
 import type { OutputDeletionSummary, OutputDeletionFile } from '../../src/ports/output-deletion-metadata.js';
 import { finalizationFixture, artifact, uuid, scope } from '../output-finalization/fixture.js';
 import { hash } from '../storage/output-payload-fixtures.js';
+import { ack } from '../storage/events/fixtures.js';
 export { uuid, scope } from '../output-finalization/fixture.js';
-export function ready(count = 1, owner?:NonNullable<Parameters<typeof finalizationFixture>[0]>['owner']) {
+export function ready(count = 1, owner?:NonNullable<Parameters<typeof finalizationFixture>[0]>['owner'], closed = false) {
   const descriptors = Array.from({length: count}, (_, index) => ({...artifact, artifactId: uuid(1000 + index), relativePath: `artifact-${index}.bin`, bytes: 1}));
-  const f = finalizationFixture({artifacts: descriptors, maximum: 100000,...(owner?{owner,storageBytes:4000000}:{})}); f.ready();
+  const f = finalizationFixture({artifacts: descriptors, maximum: 100000,...(owner?{owner,storageBytes:4000000}:{})});
+  if (closed) closeLog(f); else f.ready();
   const rows = f.db.prepare('SELECT ordinal,slot_json FROM execution_output_slots ORDER BY ordinal').all();
   const update = f.db.prepare('UPDATE execution_output_slots SET slot_json=? WHERE ordinal=?');
   for (const row of rows) {
@@ -34,4 +36,10 @@ export function file(f: ReturnType<typeof ready>, key: ReturnType<typeof begin>[
 /** Synthetic native responses for metadata-only guard tests; actual native proof is separate. */
 export function plan(value: OutputDeletionFile, namespaceIdentity = 'a'.repeat(64)) {
   return {record: value.record, deletionId: value.deletionId, deletionVersion: value.deletionVersion, namespaceIdentity, preparationIdentity: 'b'.repeat(64)};
+}
+/** Decision 055: a quota-blocked log closed at the final sequence, with its discard ACK confirmed. */
+function closeLog(f: ReturnType<typeof finalizationFixture>): void {
+  f.adopt(); f.release();
+  f.events.recordProblem({binding: f.binding, after: 0, kind: 'quota_exhausted'});
+  f.events.close(f.binding); f.events.confirmClosure({binding: f.binding, receipt: ack(f.binding, 2)});
 }

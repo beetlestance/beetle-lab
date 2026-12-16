@@ -43,6 +43,18 @@ export const finalEventsReady = (end: string) => `c.durable_through=${end} AND c
  AND c.ack_confirmed_through=${end} AND c.coverage='contiguous' AND c.blocked_reason IS NULL
  AND coalesce((SELECT max(seq) FROM run_events WHERE attempt_id=e.attempt_id AND generation=1),0)=${end}
  AND coalesce((SELECT cumulative_bytes FROM run_events WHERE attempt_id=e.attempt_id AND generation=1 AND seq=${end}),0)=c.retained_bytes`;
+/**
+ * Decision 055 (migration 049): either the contiguous predicate above, or an exact closure of the
+ * blocked log at `end` over a stored prefix that has not moved, with the discard ACK confirmed
+ * unless the agent no longer has the attempt (`missing_receipt`).
+ */
+export const closedEventsReady = (end: string) => `((${finalEventsReady(end)}) OR EXISTS(SELECT 1 FROM event_closures z
+ WHERE z.attempt_id=e.attempt_id AND z.generation=1 AND z.closed_through=${end} AND z.reason IS c.blocked_reason
+ AND z.durable_through=c.durable_through AND c.event_count=c.durable_through
+ AND (z.ack_confirmed_through=${end} OR z.reason='missing_receipt')
+ AND coalesce((SELECT max(seq) FROM run_events WHERE attempt_id=e.attempt_id AND generation=1),0)=c.durable_through
+ AND coalesce((SELECT cumulative_bytes FROM run_events WHERE attempt_id=e.attempt_id AND generation=1
+  AND seq=c.durable_through),0)=c.retained_bytes))`;
 export const releasedHeader = `e.execution_charged=0 AND length(CAST(e.snapshot_json AS BLOB))<=2048
  AND json_type(e.snapshot_json,'$.result') IS NULL`;
 export function requireRetention(retained: unknown, maximum: unknown): void {

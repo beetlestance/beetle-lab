@@ -52,13 +52,13 @@ it('a committed ingest with a lost reply issues no ACK until a later load', asyn
 });
 
 it.each(['quota_exhausted', 'replay_conflict', 'missing_receipt', 'cursor_expired'] as const)(
-  'blocked %s state returns without gateway or mutation effects', async blockedReason => {
+  'blocked %s state without a known end asks for closure only, without gateway or mutation effects', async blockedReason => {
     const f = fixture();
     f.held.current = state({ durableThrough: 5, blockedReason,
       coverage: blockedReason === 'cursor_expired' ? 'partial' : 'contiguous',
       retainedStartSeq: blockedReason === 'cursor_expired' ? 7 : null });
     await f.collect();
-    expect(f.calls).toEqual(['load']); expect(f.attempt).not.toHaveBeenCalled();
+    expect(f.calls).toEqual(['load', 'close']); expect(f.attempt).not.toHaveBeenCalled();
     expect(f.store.recordProblem).not.toHaveBeenCalled();
   });
 

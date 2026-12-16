@@ -10,6 +10,8 @@ import { headerGuards } from '../../src/adapters/outbound/sqlite/output-payloads
 import { migration034 } from '../../src/adapters/outbound/sqlite/migration034.js';
 import { transaction } from '../../src/adapters/outbound/sqlite/transaction.js';
 import { settlementGuards } from '../../src/adapters/outbound/sqlite/backend-settlement/guards.js';
+import { migration042 } from '../../src/adapters/outbound/sqlite/migration042.js';
+import { stoppedHistoryProjection } from '../../src/adapters/outbound/sqlite/migration041.js';
 
 const version = (db: DatabaseSync) => Number(db.prepare('PRAGMA user_version').get()?.user_version);
 const graph = (db: DatabaseSync) =>
@@ -68,7 +70,7 @@ function assertNoSessionDigest(db: DatabaseSync): void {
 /** Test-only projection of synthetic schema34–48 fixtures to schema33; refuse recorded newer facts. */
 export function asSchema33(db: DatabaseSync): void {
   const initial = version(db);
-  assert([34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48].includes(initial), 'Cannot project fixture to schema33');
+  assert([34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49].includes(initial), 'Cannot project fixture to schema33');
   if (initial >= 48) assertNoSessionDigest(db);
   if (initial >= 39) assertNoSystemStop(db);
   if (initial >= 36) assert(!db.prepare('SELECT 1 FROM export_jobs WHERE last_agent_report_at IS NOT NULL LIMIT 1').get(),
@@ -96,7 +98,7 @@ export function asSchema33(db: DatabaseSync): void {
 export function asSchema30(db: DatabaseSync): void {
   const initial = version(db);
   if (initial === 30) return;
-  assert([31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48].includes(initial), 'Cannot project fixture to schema30');
+  assert([31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49].includes(initial), 'Cannot project fixture to schema30');
   if (initial >= 48) assertNoSessionDigest(db);
   if (initial >= 33) assert(!db.prepare('SELECT 1 FROM run_pins LIMIT 1').get(), 'Cannot project fixture with run pins');
   assert(!db.prepare('SELECT 1 FROM run_notes LIMIT 1').get(), 'Cannot project fixture with run notes');
@@ -248,6 +250,7 @@ function assertNoAdmissionWait(db: DatabaseSync): void {
 }
 
 function dropOutputHistory(db: DatabaseSync, initial: number): void {
+    dropEventClosures(db, initial);
     if (initial >= 47) restoreRunNoteRetention(db);
     if (initial >= 46) db.exec('DROP TABLE attempt_targets');
     if (initial >= 45) assertNoAdmissionWait(db);
@@ -260,4 +263,13 @@ function dropOutputHistory(db: DatabaseSync, initial: number): void {
       restoreOutputFinalization(db);
       dropNoStopProof(db);
     }
+}
+/** Migration 049: a recorded event closure can never be rewound; the older steps rebuild both views. */
+function dropEventClosures(db: DatabaseSync, initial: number): void {
+  if (initial < 49) return;
+  assert(!db.prepare('SELECT 1 FROM event_closures LIMIT 1').get(), 'Cannot project a recorded event closure');
+  const [, after] = migration042.split('DROP VIEW output_finalization_evidence;');
+  const finalization = after!.split('CREATE TRIGGER source_stopped_history_insert')[0]!;
+  db.exec(`DROP VIEW output_finalization_evidence;${finalization}DROP VIEW output_absence_evidence;${stoppedHistoryProjection}
+DROP TABLE event_closures;`);
 }

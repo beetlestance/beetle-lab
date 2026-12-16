@@ -9,6 +9,8 @@ import { encodeCanonicalJson, validate } from '@beetle/contracts';
 import type {
   EventAckRequest,
   EventBinding,
+  EventClosureAck,
+  EventClosureState,
   EventCursorState,
   EventProblemRequest,
   EventScan,
@@ -103,4 +105,40 @@ function coverage(state: EventCursorState): void {
         state.retainedStartSeq - state.durableThrough > 1,
     );
   } else requireRule(state.coverage === 'contiguous' && state.retainedStartSeq === null);
+}
+
+const PROBLEMS = ['cursor_expired', 'quota_exhausted', 'missing_receipt', 'replay_conflict'];
+export function closureAck(value: EventClosureAck): void {
+  closed(value, ['binding', 'receipt']);
+  const binding = captureEventBinding(value.binding);
+  const receipt = validate('AckReceipt', value.receipt);
+  requireRule(receipt.ok);
+  const a = binding.key.attempt;
+  const r = receipt.value;
+  requireRule(
+    r.organizationId === a.organizationId &&
+      r.workspaceId === a.workspaceId &&
+      r.attemptId === a.attemptId &&
+      r.generation === a.generation,
+  );
+}
+/** Decision 055 closure reply: exact binding, a known reason and an ACK that is none or complete. */
+export function captureClosureState(input: unknown, binding: EventBinding): EventClosureState {
+  const value = boundedCopy(input, EVENT_STATE_BYTES) as EventClosureState;
+  requireRule(value !== null && typeof value === 'object');
+  closed(value, ['binding', 'closure']);
+  sameBinding(value.binding, binding);
+  const closure = value.closure;
+  if (closure === null) return value;
+  requireRule(typeof closure === 'object');
+  closed(closure, ['reason', 'durableThrough', 'closedThrough', 'ackConfirmedThrough']);
+  [closure.durableThrough, closure.closedThrough, closure.ackConfirmedThrough].forEach(natural);
+  requireRule(
+    PROBLEMS.includes(closure.reason) &&
+      closure.durableThrough <= EVENT_MAX_RETAINED_ROWS &&
+      closure.closedThrough >= closure.durableThrough &&
+      [0, closure.closedThrough].includes(closure.ackConfirmedThrough) &&
+      (closure.reason !== 'missing_receipt' || closure.ackConfirmedThrough === 0),
+  );
+  return value;
 }

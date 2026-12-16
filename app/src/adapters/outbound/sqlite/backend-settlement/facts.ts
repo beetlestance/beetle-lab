@@ -37,6 +37,7 @@ function agentBinding(
   facts: ReturnType<typeof settlementProjection>,
   rows: Map<PurgeTable, number>,
   write: BackendSettlementWrite,
+  closedThrough: number | null,
 ) {
   let reply = null;
   let request = null;
@@ -59,7 +60,8 @@ function agentBinding(
       'backend_output_cleanup_acks',
     ] as const)
       requireFact(rows.get(table) === 1);
-    requireFact(rows.get('run_events') === facts.retirement.closure.finalAgentSeq);
+    // Decision 055: a closed event log keeps only its stored prefix.
+    requireFact(rows.get('run_events') === (closedThrough ?? facts.retirement.closure.finalAgentSeq));
   } else {
     requireFact(write.agentReply === null);
     for (const table of [
@@ -67,6 +69,7 @@ function agentBinding(
       'execution_records',
       'event_cursors',
       'run_events',
+      'event_closures',
       'backend_output_cleanup_acks',
     ] as const)
       requireFact(rows.get(table) === 0);
@@ -129,7 +132,8 @@ export function prepareBackendSettlement(
     !db.prepare('SELECT 1 FROM export_jobs WHERE queue_order=? LIMIT 1').get(storedInteger(order.queue_order, 1)),
   );
   const facts = settlementProjection(db, runs, write.key);
-  const binding = agentBinding(facts, rows, write);
+  const closure = db.prepare('SELECT durable_through FROM event_closures WHERE attempt_id=?').get(ids.attempt);
+  const binding = agentBinding(facts, rows, write, closure ? storedInteger(closure.durable_through, 0) : null);
   const p = facts.progress;
   const credit = {
     kind: p.kind,

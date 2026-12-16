@@ -10,12 +10,29 @@ import {
 } from '../../../../ports/events.js';
 import type { Operation } from '../protocol.js';
 import { boundedCopy } from '../input-values.js';
-import { ackRequest, closed, problemRequest, scanQuery } from './values.js';
+import { ackRequest, closed, closureAck, problemRequest, scanQuery } from './values.js';
 export type EventOperation = Extract<
   Operation,
-  { kind: 'eventScan' | 'eventLoad' | 'eventIngest' | 'eventConfirmAck' | 'eventProblem' }
+  {
+    kind:
+      | 'eventScan'
+      | 'eventLoad'
+      | 'eventIngest'
+      | 'eventConfirmAck'
+      | 'eventProblem'
+      | 'eventClose'
+      | 'eventConfirmClosure';
+  }
 >;
-const kinds = ['eventScan', 'eventLoad', 'eventIngest', 'eventConfirmAck', 'eventProblem'];
+const kinds = [
+  'eventScan',
+  'eventLoad',
+  'eventIngest',
+  'eventConfirmAck',
+  'eventProblem',
+  'eventClose',
+  'eventConfirmClosure',
+];
 export function data(input: unknown, name: string): unknown {
   requireRule(input !== null && typeof input === 'object');
   requireRule([Object.prototype, null].includes(Object.getPrototypeOf(input) as object | null));
@@ -51,10 +68,19 @@ function ingest(input: unknown): EventIngestRequest {
   prepareEventBatch(request);
   return request;
 }
+const FIELDS: Readonly<Record<EventOperation['kind'], string>> = {
+  eventScan: 'query',
+  eventLoad: 'binding',
+  eventClose: 'binding',
+  eventIngest: 'request',
+  eventConfirmAck: 'request',
+  eventProblem: 'request',
+  eventConfirmClosure: 'request',
+};
 export function captureEventOperation(input: EventOperation): EventOperation {
   const kind = data(input, 'kind') as EventOperation['kind'];
   requireRule(kinds.includes(kind));
-  const field = kind === 'eventScan' ? 'query' : kind === 'eventLoad' ? 'binding' : 'request';
+  const field = FIELDS[kind];
   const body = data(input, field);
   envelope(input, field);
   switch (kind) {
@@ -67,9 +93,19 @@ export function captureEventOperation(input: EventOperation): EventOperation {
       return { kind, query };
     }
     case 'eventLoad':
+    case 'eventClose':
       return { kind, binding: captureEventBinding(body) };
     case 'eventIngest':
       return { kind, request: ingest(body) };
+    case 'eventConfirmAck':
+    case 'eventProblem':
+    case 'eventConfirmClosure':
+      return captureRequest(kind, body);
+  }
+}
+type RequestOperation = Extract<EventOperation, { kind: 'eventConfirmAck' | 'eventProblem' | 'eventConfirmClosure' }>;
+function captureRequest(kind: RequestOperation['kind'], body: unknown): RequestOperation {
+  switch (kind) {
     case 'eventConfirmAck': {
       const request = control(body, ['binding', 'throughSeq', 'receipt']) as Extract<
         EventOperation,
@@ -86,6 +122,14 @@ export function captureEventOperation(input: EventOperation): EventOperation {
           : ['binding', 'after', 'kind'],
       ) as Extract<EventOperation, { kind: 'eventProblem' }>['request'];
       problemRequest(request);
+      return { kind, request };
+    }
+    case 'eventConfirmClosure': {
+      const request = control(body, ['binding', 'receipt']) as Extract<
+        EventOperation,
+        { kind: 'eventConfirmClosure' }
+      >['request'];
+      closureAck(request);
       return { kind, request };
     }
   }

@@ -40,6 +40,8 @@ import type {
   EventIngestResult,
   EventAckRequest,
   EventProblemRequest,
+  EventClosureAck,
+  EventClosureState,
 } from '../../../ports/events.js';
 import type {
   RunConfiguration,
@@ -178,6 +180,8 @@ export type Operation =
   | { kind: 'eventIngest'; request: EventIngestRequest }
   | { kind: 'eventConfirmAck'; request: EventAckRequest }
   | { kind: 'eventProblem'; request: EventProblemRequest }
+  | { kind: 'eventClose'; binding: EventBinding }
+  | { kind: 'eventConfirmClosure'; request: EventClosureAck }
   | { kind: 'dispatchScan'; query: DispatchScan }
   | { kind: 'dispatchReadOffer'; key: DispatchKey }
   | { kind: 'dispatchClaim'; key: DispatchKey }
@@ -240,6 +244,7 @@ export type Value =
   | Owned<SourceEnvelope>
   | EventPage
   | EventCursorState
+  | EventClosureState
   | EventIngestResult
   | DispatchPage
   | DispatchOffer

@@ -5,7 +5,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { OutputDeletionKey } from '../../../../ports/output-deletion-metadata.js';
-import { finalEventsReady } from '../output-finalization/index.js';
+import { closedEventsReady } from '../output-finalization/index.js';
 import { StorageError } from '../protocol.js';
 import { captureFacts } from './facts.js';
 import { parent, summary, file, intentOwner } from './rows.js';
@@ -58,8 +58,8 @@ function retainedEvents(db: DatabaseSync, attemptId: string, runId: string, end:
   JOIN (SELECT ? AS final_agent_seq) h WHERE e.attempt_id=? AND e.run_id=? AND e.event_pending=0
   AND c.run_id=e.run_id AND c.organization_id=e.organization_id AND c.workspace_id=e.workspace_id
   AND c.intent_digest=e.intent_digest AND c.journal_authority=e.journal_authority AND c.generation=e.acknowledged_generation
-  AND (SELECT count(*) FROM run_events WHERE attempt_id=e.attempt_id AND generation=1)=h.final_agent_seq
-  AND ${finalEventsReady('h.final_agent_seq')}`,
+  AND (SELECT count(*) FROM run_events WHERE attempt_id=e.attempt_id AND generation=1)=c.durable_through
+  AND ${closedEventsReady('h.final_agent_seq')}`,
     )
     .get(end, attemptId, runId);
 }

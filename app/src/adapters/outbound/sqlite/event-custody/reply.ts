@@ -6,6 +6,7 @@ import type {
   EventCursorState,
   EventAckRequest,
   EventProblemRequest,
+  EventClosureState,
 } from '../../../../ports/events.js';
 import { captureEventBinding, expiryCoverage, prepareEventBatch } from '../../../../domain/events/index.js';
 import type { PreparedEventBatch } from '../../../../domain/events/index.js';
@@ -14,8 +15,8 @@ import { boundedCopy } from '../input-values.js';
 import { captureDispatchKey } from '../dispatch-values.js';
 import type { EventOperation } from './wire.js';
 import { eventReplyLimit } from './wire.js';
-import { captureState, closed, cursor, natural } from './values.js';
-export type EventValue = EventPage | ReturnType<typeof captureState> | EventIngestResult;
+import { captureClosureState, captureState, closed, cursor, natural } from './values.js';
+export type EventValue = EventPage | ReturnType<typeof captureState> | EventIngestResult | EventClosureState;
 function page(value: EventPage, limit: number): void {
   closed(value, ['items', 'nextCursor']);
   requireRule(Array.isArray(value.items) && value.items.length <= limit);
@@ -40,6 +41,12 @@ export function captureEventReply(operation: EventOperation, input: unknown): Ev
   if (operation.kind === 'eventScan') {
     page(value as EventPage, operation.query.limit);
     return value;
+  }
+  if (operation.kind === 'eventClose') return captureClosureState(value, operation.binding);
+  if (operation.kind === 'eventConfirmClosure') {
+    const state = captureClosureState(value, operation.request.binding);
+    requireRule(state.closure !== null && state.closure.ackConfirmedThrough === state.closure.closedThrough);
+    return state;
   }
   const binding = operation.kind === 'eventLoad' ? operation.binding : operation.request.binding;
   if (operation.kind === 'eventIngest') {

@@ -9,7 +9,7 @@ export function cleaned(request:RetirementRequest):RetirementReply{
   namespaceIdentity:'a'.repeat(64),preparationIdentity:'b'.repeat(64),cleanupReceiptDigest:'c'.repeat(64)};
 }
 /** Synthetic producer replies for metadata tests; not native cleanup evidence. */
-export function fixture(count=0){const f=ready(count);const {key}=begin(f);
+export function fixture(count=0,closed=false){const f=ready(count,undefined,closed);const {key}=begin(f);
  const finishFiles=()=>{for(let ordinal=0;ordinal<count;ordinal++){
   const native=plan(file(f,key,ordinal));const owned={key:{...key,ordinal}};
   f.store.execute({kind:'recordOutputDeletionPlan',request:{...owned,expectedVersion:1,plan:native}});

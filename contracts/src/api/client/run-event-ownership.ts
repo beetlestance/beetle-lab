@@ -73,6 +73,8 @@ function coverageMatches(page: RunEventPage): boolean {
     return (
       page.coverage === 'partial' && page.retainedStartSeq !== null && page.retainedStartSeq > page.durableThrough + 1
     );
+  // Decision 055: any other blocked log reads partial once it is closed at its final sequence.
+  if (page.blockedReason !== null) return page.retainedStartSeq === null;
   return page.coverage === 'contiguous' && page.retainedStartSeq === null;
 }
 /** Schema validation precedes semantic scope, cursor, ordering and complete byte bounds. */
