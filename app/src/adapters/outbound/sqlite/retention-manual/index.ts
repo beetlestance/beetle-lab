@@ -8,7 +8,7 @@ import { transaction } from '../transaction.js';
 import { reserveRetentionSnapshot, pruneRetentionSnapshots, retentionBasis } from '../retention-accounting/index.js';
 import { requireFact } from '../retention-accounting/facts.js';
 import { captureHeader, snapshotById } from '../retention-selection/rows.js';
-import { inspectRetentionFact } from '../retention-selection/facts.js';
+import { directFactReads, inspectRetentionFact } from '../retention-selection/facts.js';
 import { StorageError } from '../protocol.js';
 import { captureManualCommand } from './values.js';
 type Command = ReturnType<typeof captureManualCommand>;
@@ -51,7 +51,7 @@ export class ManualRunDeletionSnapshots {
     const basis = retentionBasis(db, scope);
     if (basis.settings.workspace.id !== request.settingsId) throw new StorageError('not_found');
     requireFact(basis.settings.workspace.version === request.expectedVersion);
-    const fact = inspectRetentionFact(db, this.runs, scope, header, request.requestId);
+    const fact = inspectRetentionFact(db, scope, header, request.requestId, directFactReads(db, this.runs, scope));
     if (fact.protection === 'pinned') throw new StorageError('run_pinned');
     requireFact(fact.completed && fact.protection === 'none');
     requireFact(fact.logicalBytes !== null, 'unavailable');

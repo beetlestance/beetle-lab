@@ -6,6 +6,8 @@ import type { OutputFinalizationRequest } from '../../../../ports/output-finaliz
 import type { EventBinding } from '../../../../ports/events.js';
 import { sha256 } from '../input-values.js';
 import { StorageError } from '../protocol.js';
+import { directAttemptReads } from '../attempt-reads.js';
+import type { AttemptQuery, AttemptReads } from '../attempt-reads.js';
 
 type Permit = StoppedObservation & { attemptId: string; sourceDigest: string };
 const originals = new WeakMap<DatabaseSync, Permit>();
@@ -90,13 +92,20 @@ export function readSourceStoppedHistory(
   }
 }
 
-export function sourceStoppedHistoryCharge(db: DatabaseSync, binding: EventBinding, sourceDigest: string): number {
-  const row = db
-    .prepare(
-      `SELECT source_digest,bytes,length(CAST(canonical_json AS BLOB)) actual
+const historyColumns = 'source_digest,bytes,length(CAST(canonical_json AS BLOB)) actual';
+const SOURCE_HISTORY_CHARGE: AttemptQuery = {
+  one: `SELECT ${historyColumns}
     FROM execution_source_stopped_history WHERE attempt_id=?`,
-    )
-    .get(binding.key.attempt.attemptId);
+  many: (marks) =>
+    `SELECT attempt_id,${historyColumns} FROM execution_source_stopped_history WHERE attempt_id IN (${marks})`,
+};
+export function sourceStoppedHistoryCharge(
+  db: DatabaseSync,
+  binding: EventBinding,
+  sourceDigest: string,
+  reads: AttemptReads = directAttemptReads(db),
+): number {
+  const row = reads.get(SOURCE_HISTORY_CHARGE, binding.key.attempt.attemptId);
   if (!row) return 0;
   if (
     row.source_digest !== sourceDigest ||

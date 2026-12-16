@@ -168,7 +168,7 @@ unknown or cleaning work is excluded (pinned Runs still count toward completed a
 - A preview page reads ≤ 100 Run headers with a stored prefix and reserves 131072 logical bytes (≤ 8
   live pages); the first preview in a workspace pays a permanent 512-byte epoch row. Pages are immutable;
   a preview replays for 15 min. Full slots refuse a new page and never evict an applied one
-  (`app/src/adapters/outbound/sqlite/retention-accounting`).
+  (`app/src/adapters/outbound/sqlite/retention-accounting`). Per-Run facts are read set-based, a fixed statement count per window (`retention-selection/window-reads.ts`), each equal to its one-Run read.
 - Apply refuses missing, consumed or expired pages. An expired unapplied preview may be swept, refunding
   only its charge. An applied page stays charged until all members settle permanently, then expires 15 min
   after that is first observed or on acknowledgement; a Run vanishing unsettled is an error.
@@ -214,7 +214,7 @@ settles in the backend alone. Rejected never-admitted originals use a 16384-byte
 | ------------------------------------------------------- | -------------- |
 | `contracts/src/output-source/`                          | `3c46ca08d6f0` |
 | `agent/src/journal/output-delivery-protocol.ts`         | `9c029c3752ab` |
-| `app/src/adapters/outbound/sqlite/output-finalization/` | `3e695ef5851f` |
-| `app/src/adapters/outbound/sqlite/output-absence/`      | `1b4a7a8c94d8` |
-| `app/src/adapters/outbound/sqlite/output-deletion/`     | `343df27603f8` |
+| `app/src/adapters/outbound/sqlite/output-finalization/` | `85a26dd2d9d9` |
+| `app/src/adapters/outbound/sqlite/output-absence/`      | `9c0e5786bcab` |
+| `app/src/adapters/outbound/sqlite/output-deletion/`     | `3f8e27627c15` |
 | `app/src/adapters/outbound/sqlite/backend-settlement/`  | `319bfad92d2f` |

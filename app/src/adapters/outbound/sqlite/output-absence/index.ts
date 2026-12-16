@@ -13,11 +13,24 @@ import { transaction } from '../transaction.js';
 import { sha256 } from '../input-values.js';
 import { eligibleStoppedHistory, retainStoppedHistory } from './stopped-history.js';
 import { StorageError } from '../protocol.js';
+import { directAttemptReads } from '../attempt-reads.js';
+import type { AttemptQuery, AttemptReads } from '../attempt-reads.js';
 import { captureAbsenceOperation, captureAbsenceReply, captureAbsenceState } from './wire.js';
 import type { AbsenceOperation, AbsenceValue } from './wire.js';
 export { absenceOperation, captureAbsenceOperation, captureAbsenceReply } from './wire.js';
 export type { AbsenceOperation } from './wire.js';
 type Row = Record<string, SQLOutputValue>;
+const ADOPTED_SOURCE: AttemptQuery = {
+  one: 'SELECT attempt_id FROM execution_output_sources WHERE attempt_id=?',
+  many: (marks) => `SELECT attempt_id FROM execution_output_sources WHERE attempt_id IN (${marks})`,
+};
+const proofColumns =
+  'proof_digest,CASE WHEN length(CAST(proof_json AS BLOB))<=2048 THEN proof_json ELSE NULL END proof_json';
+const PROOF: AttemptQuery = {
+  one: `SELECT ${proofColumns}
+      FROM execution_output_absences WHERE attempt_id=?`,
+  many: (marks) => `SELECT attempt_id,${proofColumns} FROM execution_output_absences WHERE attempt_id IN (${marks})`,
+};
 /** Bounded canonical proof custody and atomic settlement; no remote IO or inferred observations. */
 export class OutputAbsences {
   constructor(private readonly db: DatabaseSync) {}
@@ -36,22 +49,13 @@ export class OutputAbsences {
     return captureAbsenceReply(operation, result);
   }
   /** Shared read; caller owns the transaction. No mutations or native IO. */
-  read(binding: EventBinding): OutputAbsenceState | null {
+  read(binding: EventBinding, reads: AttemptReads = directAttemptReads(this.db)): OutputAbsenceState | null {
     // Reuse the retained original's exact physical/scoped identity check.
-    requireRetainedOriginal(this.db, binding);
-    if (
-      this.db
-        .prepare('SELECT attempt_id FROM execution_output_sources WHERE attempt_id=?')
-        .get(binding.key.attempt.attemptId)
-    ) {
+    requireRetainedOriginal(this.db, binding, reads);
+    if (reads.get(ADOPTED_SOURCE, binding.key.attempt.attemptId)) {
       throw new StorageError('conflict');
     }
-    const row = this.db
-      .prepare(
-        `SELECT proof_digest,CASE WHEN length(CAST(proof_json AS BLOB))<=2048 THEN proof_json ELSE NULL END proof_json
-      FROM execution_output_absences WHERE attempt_id=?`,
-      )
-      .get(binding.key.attempt.attemptId);
+    const row = reads.get(PROOF, binding.key.attempt.attemptId);
     if (!row) return null;
     if (typeof row.proof_json !== 'string') throw new StorageError('unavailable');
     try {

@@ -2,7 +2,7 @@ import { prepareInitialDeletion } from './initial.js';
 import { scanSettlements } from './settlement-scan.js';
 import { scanRetirements } from './retirement-scan.js';
 import { recordCleanupAck, readCleanupAck } from './acks.js';
-import { reserveCleanupControl, requireCleanupControl } from '../cleanup-control/index.js';
+import { reserveCleanupControl } from '../cleanup-control/index.js';
 import type { CleanupCapacity } from '../cleanup-control/index.js';
 import { retirementRequest } from './retirement-request.js';
 import { reclaimRetired } from '../retired-reclaim/index.js';
@@ -26,6 +26,8 @@ import { StorageError } from '../protocol.js';
 import { storedUuid } from '../stored-values.js';
 import { transaction } from '../transaction.js';
 import { captureFacts } from './facts.js';
+import { directFactRows } from './fact-rows.js';
+import type { DeletionFactRows } from './fact-rows.js';
 import { file, parent, summary } from './rows.js';
 import { captureDeletionOperation } from './requests.js';
 import { captureDeletionReply } from './replies.js';
@@ -213,15 +215,18 @@ export function inspectOutputDeletionCandidate(
   db: DatabaseSync,
   runs: { get(key: RunKey): Run },
   request: OutputDeletionCommand['request'],
+  rows: DeletionFactRows = directFactRows(db),
 ) {
-  const facts = captureFacts(db, runs, { request });
+  const facts = captureFacts(db, runs, { request }, rows);
   const run = facts.run;
-  requireCleanupControl(db, {
+  const control = {
     runId: run.id,
     attemptId: run.activeAttemptId,
     organizationId: run.scope.organizationId,
     workspaceId: run.scope.workspaceId,
-  });
+  };
+  // As requireCleanupControl: missing historical control is unknown debt, never free cleanup permission.
+  if (!rows.cleanupControl(control)) throw new StorageError('capacity_unavailable');
   const logicalBytes = facts.retainedPayloadBytes + facts.metadataBytes + 65536;
   if (!Number.isSafeInteger(logicalBytes) || logicalBytes < 65536) throw new StorageError('unavailable');
   return { kind: facts.kind, logicalBytes };

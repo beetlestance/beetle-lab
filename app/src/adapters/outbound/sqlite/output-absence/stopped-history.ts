@@ -5,6 +5,8 @@ import type { StoppedObservation } from '@beetle/contracts/output-source';
 import type { OutputAbsenceState } from '../../../../ports/output-absence.js';
 import { sha256 } from '../input-values.js';
 import { StorageError } from '../protocol.js';
+import { directAttemptReads } from '../attempt-reads.js';
+import type { AttemptQuery, AttemptReads } from '../attempt-reads.js';
 
 type Permit = StoppedObservation & { attempt: string; proofDigest: string };
 const originals = new WeakMap<DatabaseSync, Permit>();
@@ -78,30 +80,37 @@ export function readRetainedStoppedHistory(db: DatabaseSync, proof: OutputAbsenc
   }
 }
 
+/** Retained event and result bytes; `many` joins from the page's ids so absent rows still count as 0. */
+const ABSENCE_RETAINED: AttemptQuery = {
+  one: `SELECT coalesce((SELECT retained_bytes FROM event_cursors WHERE attempt_id=?1),0)
+      +coalesce((SELECT length(CAST(canonical_json AS BLOB)) FROM execution_output_payloads WHERE attempt_id=?1 AND kind='result'),0) AS retained`,
+  many: (marks) => `SELECT a.id AS attempt_id,
+      coalesce((SELECT retained_bytes FROM event_cursors c WHERE c.attempt_id=a.id),0)
+      +coalesce((SELECT length(CAST(canonical_json AS BLOB)) FROM execution_output_payloads p
+        WHERE p.attempt_id=a.id AND p.kind='result'),0) AS retained
+    FROM attempts a WHERE a.id IN (${marks})`,
+};
 export function requireAbsenceCharge(
   db: DatabaseSync,
   proof: OutputAbsenceState,
   receiptBytes: unknown,
   verifyHistory: boolean,
+  reads: AttemptReads = directAttemptReads(db),
 ): void {
   const attempt = proof.binding.key.attempt.attemptId;
   // Retention can admit a page in one transaction. Full payload decode belongs to the single-run settlement.
-  const h = verifyHistory ? (readRetainedStoppedHistory(db, proof)?.bytes ?? 0) : stoppedHistoryCharge(db, proof);
-  const row = db
-    .prepare(
-      `SELECT coalesce((SELECT retained_bytes FROM event_cursors WHERE attempt_id=?),0)
-      +coalesce((SELECT length(CAST(canonical_json AS BLOB)) FROM execution_output_payloads WHERE attempt_id=? AND kind='result'),0) AS retained`,
-    )
-    .get(attempt, attempt);
+  const h = verifyHistory ? (readRetainedStoppedHistory(db, proof)?.bytes ?? 0) : stoppedHistoryCharge(proof, reads);
+  const row = reads.get(ABSENCE_RETAINED, attempt);
   if (typeof row?.retained !== 'number' || receiptBytes !== row.retained + h) throw new StorageError('unavailable');
 }
 
-function stoppedHistoryCharge(db: DatabaseSync, proof: OutputAbsenceState): number {
-  const row = db
-    .prepare(
-      'SELECT proof_digest,bytes,length(CAST(canonical_json AS BLOB)) actual FROM execution_stopped_history WHERE attempt_id=?',
-    )
-    .get(proof.binding.key.attempt.attemptId);
+const historyColumns = 'proof_digest,bytes,length(CAST(canonical_json AS BLOB)) actual';
+const HISTORY_CHARGE: AttemptQuery = {
+  one: `SELECT ${historyColumns} FROM execution_stopped_history WHERE attempt_id=?`,
+  many: (marks) => `SELECT attempt_id,${historyColumns} FROM execution_stopped_history WHERE attempt_id IN (${marks})`,
+};
+function stoppedHistoryCharge(proof: OutputAbsenceState, reads: AttemptReads): number {
+  const row = reads.get(HISTORY_CHARGE, proof.binding.key.attempt.attemptId);
   if (!row) return 0;
   if (
     row.proof_digest !== proof.proofDigest ||

@@ -12,7 +12,7 @@ export interface CleanupCapacity {
   readonly allocationBytes: number;
   readonly reserveBytes: number;
 }
-function present(db: DatabaseSync, key: CleanupOriginal): boolean {
+export function cleanupControlPresent(db: DatabaseSync, key: CleanupOriginal): boolean {
   return !!db
     .prepare(
       `SELECT 1 FROM backend_cleanup_controls WHERE attempt_id=? AND run_id=? AND organization_id=? AND workspace_id=?
@@ -22,12 +22,12 @@ function present(db: DatabaseSync, key: CleanupOriginal): boolean {
 }
 /** Shared admission arithmetic: already funded originals require no second allowance. */
 export function missingCleanupControlBytes(db: DatabaseSync, key: CleanupOriginal): number {
-  return present(db, key) ? 0 : BACKEND_CLEANUP_CONTROL_BYTES;
+  return cleanupControlPresent(db, key) ? 0 : BACKEND_CLEANUP_CONTROL_BYTES;
 }
 /** Original transaction owns admission. Replay never depends on fresh capacity. */
 export function reserveCleanupControl(db: DatabaseSync, key: CleanupOriginal, capacity: () => CleanupCapacity): void {
   if (!db.isTransaction) throw new StorageError('conflict');
-  if (present(db, key)) return;
+  if (cleanupControlPresent(db, key)) return;
   const requested = capacity();
   const limits = configuredCapacity(db, requested);
   const usage = db.prepare('SELECT charged_bytes FROM installation_storage_usage WHERE id=1').get();
@@ -51,7 +51,7 @@ export function reserveCleanupControl(db: DatabaseSync, key: CleanupOriginal, ca
 }
 /** Missing historical control is unknown debt, never free cleanup permission. */
 export function requireCleanupControl(db: DatabaseSync, key: CleanupOriginal): void {
-  if (!present(db, key)) throw new StorageError('capacity_unavailable');
+  if (!cleanupControlPresent(db, key)) throw new StorageError('capacity_unavailable');
 }
 function configuredCapacity(db: DatabaseSync, requested: CleanupCapacity): CleanupCapacity {
   const row = db
