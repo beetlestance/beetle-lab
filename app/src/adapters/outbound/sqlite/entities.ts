@@ -15,6 +15,19 @@ import type { NamespaceEntity } from '../../../ports/namespaces.js';
 import { lower } from './input.js';
 import type { EntityKey } from './protocol.js';
 
+/** Folders in one subtree, the top included. */
+const SUBTREE_LIMIT = 10000;
+/**
+ * Children of one whole level of a subtree walk, exported for query-plan verification. One
+ * folders_children probe per frontier folder, and LIMIT remaining+1 bounds the rows the level
+ * enumerates, so a wide fan-out is never read past the budget. Portable apart from the
+ * INDEXED BY hint and the typeof() projection used throughout this adapter.
+ */
+export function subtreeLevelSql(frontier: number): string {
+  const marks = Array.from({ length: frontier }, () => '?').join(',');
+  return `SELECT ${namespaceIdColumn} FROM folders INDEXED BY folders_children
+  WHERE organization_id=? AND workspace_id=? AND parent_id IN (${marks}) LIMIT ?`;
+}
 export function folderEntity(row: FolderRow, displayPath: string[]): Folder {
   return {
     id: row.id,
@@ -95,30 +108,29 @@ export class Entities {
         return this.folder(key.scope, key.id);
     }
   }
+  /**
+   * Breadth-first, one statement per level (<=8 levels plus the empty one): <=10,000 nodes
+   * with the top, depth<8 edges, no node twice; <=10,000 child rows enumerated, overflow included.
+   */
   subtreeHeight(scope: WorkspaceScope, id: string): number {
     const root = this.folderRow(scope, id);
-    const queue = [{ id: root.id, depth: 0 }];
     const seen = new Set([root.id]);
-    const children = this.db.prepare(`SELECT ${namespaceIdColumn} FROM folders INDEXED BY folders_children
-      WHERE organization_id=? AND workspace_id=? AND parent_id=? ORDER BY folders.id LIMIT ?`);
+    let frontier = [root.id];
     let height = 0;
-    for (let head = 0; head < queue.length; head++) {
-      const node = queue[head]!;
-      const remaining = 10000 - seen.size;
-      // Indexed enumeration stops before an oversized child batch can enter the frontier.
-      // Previous children + remaining + one overflow sentinel total at most 10,000.
-      const rows = children
-        .all(lower(scope.organizationId), lower(scope.workspaceId), node.id, remaining + 1)
+    for (;;) {
+      const remaining = SUBTREE_LIMIT - seen.size;
+      const rows = this.db
+        .prepare(subtreeLevelSql(frontier.length))
+        .all(lower(scope.organizationId), lower(scope.workspaceId), ...frontier, remaining + 1)
         .map(captureNamespaceId);
       requireRule(rows.length <= remaining);
+      if (rows.length === 0) return height;
+      height++;
       for (const child of rows) {
-        const depth = node.depth + 1;
-        requireRule(depth < 8 && !seen.has(child.id));
+        requireRule(height < 8 && !seen.has(child.id));
         seen.add(child.id);
-        queue.push({ id: child.id, depth });
-        height = Math.max(height, depth);
       }
+      frontier = rows.map((row) => row.id);
     }
-    return height;
   }
 }
