@@ -112,10 +112,10 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 
 ### P3. Guards without in-process state (M–L)
 
-- Split each `db.function` guard into a frame flag (a `GuardState` interface; JavaScript for SQLite,
-  `SET LOCAL beetle.*` for Postgres) and value checks that run in the application before the insert.
-  The SQLite triggers stay. Tests: extend `app/test/storage/corrupt-row-fixture.ts` so that every
-  pre-insert check refuses on its own.
+- Built in SQLite (`feat/stateless-guards`, no schema change): every frame guard raises a [`GuardState`](../../app/src/adapters/outbound/sqlite/guard-state/CONTEXT.md)
+  flag (`SET LOCAL beetle.<guard>` for Postgres), and each executor checks its exact rows first, refusing as the trigger
+  would; the SQLite triggers stay. Absence digests and history summaries are checked the same way; `history_search_terms`
+  is a fold, so P4c writes the grams from the application. Apply and previews issue 2 fewer statements. Tests: `app/test/storage/guard-checks/`.
 
 ### P4a–c. Postgres dialect and baseline schema (XL in total, each L)
 
