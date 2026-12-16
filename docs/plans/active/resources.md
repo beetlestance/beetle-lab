@@ -1,9 +1,9 @@
 # Resources: data-root reserve, sensors, guard lane and resource export
 
 Status: accepted on 16 December 2026, with every [decision](#decisions) as recommended and a 256 MiB
-floor; R1 and R2 are built under [decision 053](../decisions/053-backend-data-root-reserve.md) (R2's
+floor; R1 and R2 are built under [decision 053](../../decisions/053-backend-data-root-reserve.md) (R2's
 `storage-stall` workflow wiring is pending), R3–R6 remain. Covers the
-Resources row of the [backlog](backlog.md) ("described but not built"). Paths come from reading
+Resources row of the [backlog](../backlog.md) ("described but not built"). Paths come from reading
 `6961d2b7`, plus PR #103 (`feat/run-survives-short-stall`, decision 052), which is not merged.
 
 ## What the code imposes
@@ -82,7 +82,7 @@ Decision 053 covers R1 and R2; the guard lane gets a later decision. Decision nu
   never `low`.
 - `installation-status/index.ts` and `upgrade.ts` read backend space from the monitor, so it is `measured`
   with the agent disabled or down. The capacity source keeps its own per-read sample for the lease.
-- Persisted state: none. Contract: [resources](../system/contracts/resources.md#installation-status-read)
+- Persisted state: none. Contract: [resources](../../system/contracts/resources.md#installation-status-read)
   amends "measured only from a fresh ready sample" for backend disk (decision 053); no schema change.
 - Tests: `app/test/capacity/` monitor cases (pin swap, blocked statfs stays unknown, close drains),
   status with no runtime. Qualification: none new; `storage-stall` backend case must still pass.
@@ -98,7 +98,7 @@ Decision 053 covers R1 and R2; the guard lane gets a later decision. Decision nu
   below the floor, also upload chunk appends and suite, revision and folder creation. Retention apply stays
   open. Web: one status banner (visual baselines regenerated locally in the Playwright image).
 - Persisted state: none. Contract: public API capacity enum, `contracts/src/api` schema and generated
-  types, [storage](../system/contracts/storage.md#retention-and-space), decision 053 (amends 051's order).
+  types, [storage](../../system/contracts/storage.md#retention-and-space), decision 053 (amends 051's order).
 - Tests: `app/test/installation-status/` capacity order, admission hook table, banner state.
 - Qualification: extend the `storage-stall` job with a low-space case on its loop device (fill below
   each tier; capacity `storage_low`, a new run refused, an admitted run settles, retention frees
@@ -113,7 +113,7 @@ Decision 053 covers R1 and R2; the guard lane gets a later decision. Decision nu
   Missing, unreadable or mismatched reads publish `value: null` / `celsius: null`, never ready or cool.
 - `bootstrap/capacity-observation.ts` already copies them; nothing requires them, so admission is
   unchanged. Agent `/healthz` and status show them.
-- Persisted state: none. Contract: [resources](../system/contracts/resources.md#observation-provenance)
+- Persisted state: none. Contract: [resources](../../system/contracts/resources.md#observation-provenance)
   rows; wire fields already exist (decision 054).
 - Tests: fixture `/proc` and `/sys` trees; V24 (stale, missing, future readings).
 - Qualification: hosted runners are VMs; thermal zones are usually absent, so a release run can prove
@@ -143,14 +143,14 @@ Decision 053 covers R1 and R2; the guard lane gets a later decision. Decision nu
   `beetle.agent.guard.{watched,ready,oldest_scan_age}`, `beetle.agent.observation.{age,known}`,
   `beetle.agent.sensor.idle`, `beetle.agent.sensor.thermal` (R3), from `AgentRuntime.status()`.
   Aggregate active-attempt CPU and memory are optional; per-attempt series are refused by decision 045.
-- Contract: [telemetry export](../system/contracts/telemetry-export.md#what-is-exported) gauge table only.
+- Contract: [telemetry export](../../system/contracts/telemetry-export.md#what-is-exported) gauge table only.
   Traces and logs stay the separate item; agree the `beetle.*` names with it.
 - Tests: reading maps and an in-process OTLP receiver. The `telemetry` profile runs with export off and
   is unaffected. Estimate: one session; one PR CI run.
 
 ### D. Close-out (S)
 
-Update [capabilities](../system/capabilities.md), the change-capacity site guide and `CHANGELOG.md`;
+Update [capabilities](../../system/capabilities.md), the change-capacity site guide and `CHANGELOG.md`;
 remove the Resources row and delete this plan.
 
 **Total:** six PRs, about 4,000 lines with tests, roughly 10–12 agent sessions and 2–3 weeks of review,

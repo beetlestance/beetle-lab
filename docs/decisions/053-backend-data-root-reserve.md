@@ -3,7 +3,7 @@
 Status: accepted on 16 December 2026. It amends the `reason` list of
 [decision 051](051-capacity-names-the-store.md) and the installation status read of
 [resources](../system/contracts/resources.md#installation-status-read). Plan:
-[resources](../plans/resources.md) (R1, R2). Behaviour: [storage](../system/contracts/storage.md#retention-and-space).
+[resources](../plans/active/resources.md) (R1, R2). Behaviour: [storage](../system/contracts/storage.md#retention-and-space).
 
 ## Decision
 
