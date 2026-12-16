@@ -15,6 +15,7 @@ qualification at a user's installation or data.
 | Native insufficient-VU warning oracle                      | [smoke-warnings.ts](smoke-warnings.ts)                                                                       |
 | Stalled and slow data volumes (device-mapper)              | [stall.ts](disk/stall.ts), [delay.ts](disk/delay.ts)                                                         |
 | Stopped runs: engine kills, restarts and checkpoint faults | [Stopped-run profile](stopped/CONTEXT.md)                                                                    |
+| Stack overhead against bare k6 (report-only)               | [Overhead harness](overhead/CONTEXT.md)                                                                      |
 
 ## Restored history in the browser
 
