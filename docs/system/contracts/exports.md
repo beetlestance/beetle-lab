@@ -206,7 +206,7 @@ is not a claim that the browser wrote a file.
 | `contracts/src/export-job/`                        | `ee5dbee9e357` |
 | `app/src/application/exports/`                     | `105092c23215` |
 | `app/src/application/export-runtime/`              | `f2759b774660` |
-| `app/src/adapters/outbound/sqlite/export-jobs/`    | `06f2aad1f495` |
+| `app/src/adapters/outbound/sqlite/export-jobs/`    | `92d18bc3f18a` |
 | `app/src/adapters/outbound/sqlite/migration035.ts` | `44762d1ad5ac` |
 | `app/src/adapters/outbound/sqlite/migration043.ts` | `4541acf149de` |
 | `app/src/adapters/inbound/http/exports/script.ts`  | `270adea5d32a` |

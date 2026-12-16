@@ -7,6 +7,7 @@ import type { ExportReads } from './reads.js';
 import type { ExportSources } from './source.js';
 import { sha256 } from '../input-values.js';
 import { StorageError } from '../protocol.js';
+import { admitExportAbsence } from '../output-absence/values.js';
 import { storedJson } from '../stored-values.js';
 /** Producer proof settles backend execution custody; it does not retire agent data. */
 export function settleExportAbsence(
@@ -37,6 +38,7 @@ export function settleExportAbsence(
   }
   if (['ready', 'failed', 'cancelled'].includes(job.state)) throw new StorageError('conflict');
   requireAbsentSnapshot(db, job.id, proof);
+  admitExportAbsence(canonical, digest);
   db.prepare('INSERT INTO export_absences(export_id,proof_digest,proof_json) VALUES(?,?,?)').run(
     job.id,
     digest,

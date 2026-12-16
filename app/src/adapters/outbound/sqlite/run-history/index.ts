@@ -8,6 +8,7 @@ import type { RunHistorySummary } from '@beetle/contracts/api';
 import type { RunHistoryJob, HistoryJobRetirement } from '../../../../ports/run-history.js';
 import { transaction } from '../transaction.js';
 import { StorageError } from '../protocol.js';
+import { admitHistorySummary } from './values.js';
 import { captureHistoryOperation, captureHistoryReply } from './wire.js';
 import type { HistoryOperation } from './wire.js';
 export { captureHistoryOperation, captureHistoryReply, historyOperation } from './wire.js';
@@ -112,6 +113,7 @@ export class HistorySummaries {
       return summary;
     }
     if (row.history_summary_due_ms !== expected.expectedDueMs) throw new StorageError('conflict');
+    admitHistorySummary(text, expected.id, expected.attemptId);
     this.db.prepare('UPDATE runs SET history_summary_json=? WHERE id=?').run(text, expected.id);
     return summary;
   }

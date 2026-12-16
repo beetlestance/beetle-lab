@@ -3,11 +3,11 @@ import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import { prepareRetentionApply } from '../retention-apply/facts.js';
 import type { captureApplyCommand } from '../retention-apply/values.js';
-import { childWriteAllowed } from '../retention-apply/authorize.js';
 import { recheckApplyChildren, verifyAppliedChildren, verifyApplyTotals } from '../retention-apply/verify.js';
-import { writeFiles, writeIntents, writeProgress, writeReceipts } from '../retention-apply/write.js';
+import { applyRows, writeFiles, writeIntents, writeProgress, writeReceipts } from '../retention-apply/write.js';
 import { requireFact } from '../retention-accounting/facts.js';
-import { frames, requireIdle } from './frames.js';
+import { admitRetention, ownerRowAllowed, progressRowAllowed, snapshotApplyAllowed } from './checks.js';
+import { enterFrame, frames, leaveFrame, requireIdle, stepFrame } from './frames.js';
 import type { ApplyFrame } from './types.js';
 
 function applyFrame(db: SqlConnection, phase: ApplyFrame['phase']): ApplyFrame | null {
@@ -20,23 +20,11 @@ function admit(f: ApplyFrame, allowed: boolean): number {
   f.admitted++;
   return 1;
 }
-/** The phase each owner write kind belongs to. */
-const writePhase: Record<string, ApplyFrame['phase']> = { intent: 'intents', file: 'files', receipt: 'receipts' };
-/** Whether this write is exactly the next prepared write of the frame's current phase. */
-function expectedWrite(f: ApplyFrame, kind: string, binding: unknown, body: unknown): boolean {
-  const p = f.prepared;
-  if (kind === 'file') {
-    const file = p.files[f.admitted];
-    return !!file && binding === file.binding && body === null;
-  }
-  const child = p.children[f.admitted];
-  return !!child && childWriteAllowed(child, kind, binding, body) === 1;
-}
 /** Intents, then files, then receipts: each phase admits its prepared rows once, in page order. */
 export function ownerWriteAllowed(db: SqlConnection, kind: unknown, binding: unknown, body: unknown): number {
   const f = frames.get(db);
-  if (f?.kind !== 'apply' || typeof kind !== 'string' || writePhase[kind] !== f.phase) return 0;
-  return admit(f, expectedWrite(f, kind, binding, body));
+  if (f?.kind !== 'apply') return 0;
+  return admit(f, ownerRowAllowed(f, kind, f.admitted, binding, body));
 }
 export interface EpochChange {
   readonly organization: unknown;
@@ -44,7 +32,11 @@ export interface EpochChange {
   readonly before: unknown;
   readonly after: unknown;
 }
-/** Each admitted intent advances the epoch exactly once, right after its own insert. */
+/**
+ * Each admitted intent advances the epoch exactly once, right after its own insert. The update is
+ * made by the `retention_deletion_insert` trigger, not the executor, so there is no pre-write check:
+ * `verifyApplyTotals` reads the final epoch back instead.
+ */
 export function applyEpochAllowed(db: SqlConnection, input: EpochChange): number {
   const f = applyFrame(db, 'intents');
   if (!f || f.admitted < 1) return 0;
@@ -57,36 +49,38 @@ export function applyEpochAllowed(db: SqlConnection, input: EpochChange): number
     : 0;
 }
 export function progressAllowed(db: SqlConnection, binding: unknown, body: unknown): number {
-  const f = applyFrame(db, 'progress');
-  if (!f) return 0;
-  const p = f.prepared;
-  const child = p.children[f.admitted];
-  if (!child) return 0;
-  const expected = JSON.stringify([
-    p.snapshot.id,
-    f.admitted,
-    child.original.runId,
-    child.command.id,
-    child.summary.requestId,
-  ]);
-  return admit(f, binding === expected && body === child.progress);
+  const f = frames.get(db);
+  if (f?.kind !== 'apply') return 0;
+  return admit(f, progressRowAllowed(f, f.admitted, binding, body));
 }
-export function snapshotApplyAllowed(
+export function snapshotApplyFrameAllowed(
   db: SqlConnection,
   input: { readonly id: unknown; readonly body: unknown; readonly applied: unknown },
 ): number {
-  const f = applyFrame(db, 'applied');
-  if (!f) return 0;
-  return input.id === f.prepared.snapshot.id &&
-    input.body === f.prepared.snapshotBody &&
-    input.applied === f.prepared.applyBody
-    ? 1
-    : 0;
+  const f = frames.get(db);
+  return f?.kind === 'apply' && snapshotApplyAllowed(f, input.id, input.body, input.applied) ? 1 : 0;
 }
-function phase(f: ApplyFrame, next: ApplyFrame['phase'], completed: number): void {
+function phase(db: SqlConnection, f: ApplyFrame, next: ApplyFrame['phase'], completed: number): void {
   requireFact(f.admitted === completed);
-  f.phase = next;
+  stepFrame(db, f, next);
   f.admitted = 0;
+}
+type Prepared = ReturnType<typeof prepareRetentionApply>;
+/** Owner rows: each is checked against the frame before its multi-row INSERT runs. */
+function writeOwners(db: SqlConnection, f: ApplyFrame, p: Prepared): void {
+  const count = p.children.length;
+  const intents = applyRows.intents(p);
+  admitRetention.owners(f, 'intent', intents);
+  writeIntents(db, intents);
+  phase(db, f, 'files', count);
+  const files = applyRows.files(p);
+  admitRetention.owners(f, 'file', files);
+  writeFiles(db, files);
+  phase(db, f, 'receipts', p.files.length);
+  const receipts = applyRows.receipts(p);
+  admitRetention.owners(f, 'receipt', receipts);
+  writeReceipts(db, receipts);
+  requireFact(f.admitted === count);
 }
 /**
  * Fixed closed executor: no caller mutation callback, native operation or intermediate commit.
@@ -103,20 +97,18 @@ export function commitWorkspaceRetentionApply(
   const prepared = prepareRetentionApply(db, runs, command);
   const count = prepared.children.length;
   const f: ApplyFrame = { kind: 'apply', prepared, phase: 'intents', admitted: 0 };
-  frames.set(db, f);
+  enterFrame(db, f);
   try {
-    writeIntents(db, prepared);
-    phase(f, 'files', count);
-    writeFiles(db, prepared);
-    phase(f, 'receipts', prepared.files.length);
-    writeReceipts(db, prepared);
-    requireFact(f.admitted === count);
+    writeOwners(db, f, prepared);
     recheckApplyChildren(db, prepared);
     verifyAppliedChildren(db, prepared);
     verifyApplyTotals(db, prepared);
-    phase(f, 'progress', count);
-    writeProgress(db, prepared);
-    phase(f, 'applied', count);
+    phase(db, f, 'progress', count);
+    const progress = applyRows.progress(prepared);
+    admitRetention.progress(f, progress);
+    writeProgress(db, progress);
+    phase(db, f, 'applied', count);
+    admitRetention.snapshotApply(f, prepared.snapshot.id, prepared.applyBody);
     requireFact(
       db
         .prepare(
@@ -127,6 +119,6 @@ export function commitWorkspaceRetentionApply(
     verifyApplyTotals(db, prepared);
     return prepared.applied.receipt;
   } finally {
-    frames.delete(db);
+    leaveFrame(db);
   }
 }

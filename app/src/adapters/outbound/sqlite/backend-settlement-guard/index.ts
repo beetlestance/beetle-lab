@@ -6,17 +6,19 @@ import { StorageError } from '../protocol.js';
 import { storedInteger } from '../stored-values.js';
 import { prepareBackendSettlement } from '../backend-settlement/facts.js';
 import { purgeOrder } from '../backend-settlement/purge-order.js';
-type Prepared = ReturnType<typeof prepareBackendSettlement>;
-interface Frame {
-  readonly prepared: Prepared;
-  phase: 'insert' | 'purge' | 'usage' | 'replay';
-  table?: string;
-  readonly usage: readonly [number, number];
-  readonly replay: readonly [string, string];
-}
-const active = new WeakMap<SqlConnection, Frame>();
+import { guardState } from '../guard-state/index.js';
+import {
+  admitSettlement,
+  settlementCounterAllowed,
+  settlementDeleteAllowed,
+  settlementEpochAllowed,
+  settlementInsertAllowed,
+} from './checks.js';
+import type { Prepared, SettlementPermit } from './checks.js';
 const registered = new WeakSet<SqlConnection>();
 const poisoned = new WeakSet<SqlConnection>();
+/** SQLite only: the prepared permit the defence-in-depth trigger callbacks compare against. */
+const permits = new WeakMap<SqlConnection, SettlementPermit>();
 function requireFact(value: unknown): asserts value {
   if (!value) throw new StorageError('conflict');
 }
@@ -26,50 +28,23 @@ export function assertSettlementConnection(db: SqlConnection): void {
 /** No public permit setter, callback, or asynchronous authorization window. */
 export function registerBackendSettlement(db: SqlConnection): void {
   if (registered.has(db)) return;
-  db.function('backend_settlement_active', { deterministic: false }, () => (active.has(db) ? 1 : 0));
-  db.function('backend_settlement_delete', { deterministic: false }, (table, key) => {
-    const frame = active.get(db);
-    const item = purgeOrder.find((value) => value[0] === table);
-    return frame?.phase === 'purge' && frame.table === table && item && frame.prepared.ids[item[2]] === key ? 1 : 0;
-  });
-  db.function('backend_settlement_epoch', { deterministic: false }, (organization, workspace, before, after) => {
-    const f = active.get(db);
-    const epoch = f?.prepared.retentionEpoch;
-    return f?.phase === 'purge' &&
-      f.table === 'runs' &&
-      epoch &&
-      organization === f.prepared.tombstone.organizationId &&
-      workspace === f.prepared.tombstone.workspaceId &&
-      before === epoch.before &&
-      after === epoch.after
-      ? 1
-      : 0;
-  });
-  db.function('backend_settlement_insert', { deterministic: false }, (run, attempt, deletion, json, digest) => {
-    const f = active.get(db);
-    return f?.phase === 'insert' &&
-      run === f.prepared.ids.run &&
-      attempt === f.prepared.ids.attempt &&
-      deletion === f.prepared.ids.deletion &&
-      json === f.prepared.json &&
-      digest === f.prepared.digest
-      ? 1
-      : 0;
-  });
-  db.function('backend_settlement_counter', { deterministic: false }, (kind, before, after) => {
-    const f = active.get(db);
-    if (!f) return 0;
-    if (kind === 'usage')
-      return f.phase === 'usage' &&
-        before === JSON.stringify([1, f.usage[0]]) &&
-        after === JSON.stringify([1, f.usage[1]])
-        ? 1
-        : 0;
-    return kind === 'replay' && f.phase === 'replay' && before === f.replay[0] && after === f.replay[1] ? 1 : 0;
-  });
+  const flag = () => guardState(db).flag('settlement');
+  db.function('backend_settlement_active', { deterministic: false }, () => (flag() === null ? 0 : 1));
+  db.function('backend_settlement_delete', { deterministic: false }, (table, key) =>
+    settlementDeleteAllowed(permits.get(db), flag(), table, key) ? 1 : 0,
+  );
+  db.function('backend_settlement_epoch', { deterministic: false }, (organization, workspace, before, after) =>
+    settlementEpochAllowed(permits.get(db), flag(), [organization, workspace, before, after]) ? 1 : 0,
+  );
+  db.function('backend_settlement_insert', { deterministic: false }, (run, attempt, deletion, json, digest) =>
+    settlementInsertAllowed(permits.get(db), flag(), [run, attempt, deletion, json, digest]) ? 1 : 0,
+  );
+  db.function('backend_settlement_counter', { deterministic: false }, (kind, before, after) =>
+    settlementCounterAllowed(permits.get(db), flag(), [kind, before, after]) ? 1 : 0,
+  );
   registered.add(db);
 }
-function frame(db: SqlConnection, prepared: Prepared): Frame {
+function permit(db: SqlConnection, prepared: Prepared): SettlementPermit {
   const usage = storedInteger(
     db.prepare('SELECT charged_bytes FROM installation_storage_usage WHERE id=1').get()?.charged_bytes,
   );
@@ -81,13 +56,56 @@ function frame(db: SqlConnection, prepared: Prepared): Frame {
   requireFact(usage >= prepared.tombstone.refundedBytes + 2560 && replay.bytes === replay.count * 2560);
   return {
     prepared,
-    phase: 'insert',
     usage: [usage, usage - prepared.tombstone.refundedBytes],
     replay: [
-      JSON.stringify([1, replay.count, replay.bytes]),
-      JSON.stringify([1, replay.count + 1, replay.bytes + 2560]),
+      [replay.count, replay.bytes],
+      [replay.count + 1, replay.bytes + 2560],
     ],
   };
+}
+function insertRetired(db: SqlConnection, p: SettlementPermit): void {
+  const { ids, tombstone, json, digest } = p.prepared;
+  const row = [ids.run, ids.attempt, ids.deletion, json, digest] as const;
+  admitSettlement.insert(p, guardState(db).flag('settlement'), row);
+  requireFact(
+    db
+      .prepare(
+        `INSERT INTO backend_retired_runs(run_id,attempt_id,deletion_id,organization_id,workspace_id,tombstone_json,tombstone_digest,charged_bytes)
+   VALUES(?,?,?,?,?,?,?,2560)`,
+      )
+      .run(ids.run, ids.attempt, ids.deletion, tombstone.organizationId, tombstone.workspaceId, json, digest)
+      .changes === 1,
+  );
+}
+function purge(db: SqlConnection, p: SettlementPermit): void {
+  const guards = guardState(db);
+  for (const [table, column, key] of purgeOrder) {
+    guards.step('settlement', `purge:${table}`);
+    const id = p.prepared.ids[key];
+    admitSettlement.purge(p, guards.flag('settlement'), table, id);
+    requireFact(db.prepare(`DELETE FROM ${table} WHERE ${column}=?`).run(id).changes === p.prepared.counts.get(table));
+    requireFact(!db.prepare(`SELECT 1 FROM ${table} WHERE ${column}=? LIMIT 1`).get(id));
+  }
+}
+function writeCounters(db: SqlConnection, p: SettlementPermit): void {
+  const guards = guardState(db);
+  guards.step('settlement', 'usage');
+  admitSettlement.usage(p, guards.flag('settlement'), p.usage[0], p.usage[1]);
+  requireFact(
+    db
+      .prepare('UPDATE installation_storage_usage SET charged_bytes=? WHERE id=1 AND charged_bytes=?')
+      .run(p.usage[1], p.usage[0]).changes === 1,
+  );
+  guards.step('settlement', 'replay');
+  const [before, after] = p.replay;
+  admitSettlement.replay(p, guards.flag('settlement'), before, after);
+  requireFact(
+    db
+      .prepare(
+        'UPDATE backend_replay_storage SET original_count=?,charged_bytes=? WHERE id=1 AND original_count=? AND charged_bytes=?',
+      )
+      .run(after[0], after[1], before[0], before[1]).changes === 1,
+  );
 }
 /** Caller owns the standalone deferred-FK transaction through COMMIT or ROLLBACK. */
 export function commitBackendSettlement(
@@ -96,55 +114,21 @@ export function commitBackendSettlement(
   write: BackendSettlementWrite,
 ) {
   assertSettlementConnection(db);
-  requireFact(registered.has(db) && db.isTransaction && !active.has(db));
+  const guards = guardState(db);
+  requireFact(registered.has(db) && db.isTransaction && guards.flag('settlement') === null);
   const prepared = prepareBackendSettlement(db, runs, write);
-  const f = frame(db, prepared);
-  active.set(db, f);
+  const p = permit(db, prepared);
+  guards.raise('settlement', 'insert');
+  permits.set(db, p);
   try {
-    requireFact(
-      db
-        .prepare(
-          `INSERT INTO backend_retired_runs(run_id,attempt_id,deletion_id,organization_id,workspace_id,tombstone_json,tombstone_digest,charged_bytes)
-   VALUES(?,?,?,?,?,?,?,2560)`,
-        )
-        .run(
-          prepared.ids.run,
-          prepared.ids.attempt,
-          prepared.ids.deletion,
-          prepared.tombstone.organizationId,
-          prepared.tombstone.workspaceId,
-          prepared.json,
-          prepared.digest,
-        ).changes === 1,
-    );
-    f.phase = 'purge';
-    for (const [table, column, key] of purgeOrder) {
-      f.table = table;
-      requireFact(
-        db.prepare(`DELETE FROM ${table} WHERE ${column}=?`).run(prepared.ids[key]).changes ===
-          prepared.counts.get(table),
-      );
-      requireFact(!db.prepare(`SELECT 1 FROM ${table} WHERE ${column}=? LIMIT 1`).get(prepared.ids[key]));
-    }
+    insertRetired(db, p);
+    purge(db, p);
     verifyRetainedEpoch(db, prepared);
-    delete f.table;
-    f.phase = 'usage';
-    requireFact(
-      db
-        .prepare('UPDATE installation_storage_usage SET charged_bytes=? WHERE id=1 AND charged_bytes=?')
-        .run(f.usage[1], f.usage[0]).changes === 1,
-    );
-    f.phase = 'replay';
-    requireFact(
-      db
-        .prepare(
-          'UPDATE backend_replay_storage SET original_count=original_count+1,charged_bytes=charged_bytes+2560 WHERE id=1',
-        )
-        .run().changes === 1,
-    );
+    writeCounters(db, p);
     return prepared;
   } finally {
-    active.delete(db);
+    permits.delete(db);
+    guards.clear('settlement');
   }
 }
 function verifyRetainedEpoch(db: SqlConnection, p: Prepared): void {

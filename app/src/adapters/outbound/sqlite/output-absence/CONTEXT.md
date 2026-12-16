@@ -1,8 +1,9 @@
 # Source absence metadata
 
 Public entrypoint: `index.ts` owns bounded read/adopt/finalize operations and RPC
-captures; `values.ts` registers the deterministic native canonical proof validator
-at schema initialization. `migration012.ts` installs sibling proof/receipt tables.
+captures; `values.ts` owns the pure canonical proof digest, its pre-insert checks
+(`admitAbsenceProof`, `admitExportAbsence`) and its native registration.
+`stopped-history.ts` raises the `stopped_history` guard flag and checks its row first. `migration012.ts` installs sibling proof/receipt tables.
 `operations.ts` is the effect-free RPC type entrypoint for the worker protocol;
 it cannot import storage, schema or wire-capture implementations.
 All ordinary requests and replies are capped at 4096 bytes, proofs at 2048.

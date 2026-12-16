@@ -8,22 +8,40 @@ import { sha256 } from '../input-values.js';
 import { StorageError } from '../protocol.js';
 import { directAttemptReads } from '../attempt-reads.js';
 import type { AttemptQuery, AttemptReads } from '../attempt-reads.js';
+import { expectAdmitted, guardState } from '../guard-state/index.js';
 
 type Permit = StoppedObservation & { attemptId: string; sourceDigest: string };
+/** attempt_id, source_digest, canonical_json, digest, bytes: the row as the trigger sees it. */
+export type SourceStoppedHistoryRow = readonly [unknown, unknown, unknown, unknown, unknown];
+/** SQLite only: the exact permit the defence-in-depth trigger callback compares against. */
 const originals = new WeakMap<SqlConnection, Permit>();
 
+/** The one comparison both the pre-insert check and the SQLite trigger callback make. */
+export function sourceStoppedHistoryRowAllowed(permit: Permit | undefined, row: SourceStoppedHistoryRow): boolean {
+  const [attempt, source, json, digest, bytes] = row;
+  return (
+    !!permit &&
+    permit.attemptId === attempt &&
+    permit.sourceDigest === source &&
+    permit.json === json &&
+    permit.digest === digest &&
+    permit.bytes === bytes
+  );
+}
+/** Pre-insert check: refuses as `source_stopped_history_insert` would, before the statement runs. */
+export function admitSourceStoppedHistory(permit: Permit, row: SourceStoppedHistoryRow): void {
+  expectAdmitted(
+    sourceStoppedHistoryRowAllowed(permit, row),
+    'source stopped history requires exact finalized custody',
+  );
+}
 export function registerSourceStoppedHistory(db: SqlConnection): void {
-  db.function('backend_source_stopped_history_insert', (attempt, source, json, digest, bytes) => {
-    const permit = originals.get(db);
-    return permit &&
-      permit.attemptId === attempt &&
-      permit.sourceDigest === source &&
-      permit.json === json &&
-      permit.digest === digest &&
-      permit.bytes === bytes
+  db.function('backend_source_stopped_history_insert', (attempt, source, json, digest, bytes) =>
+    guardState(db).flag('source_stopped_history') === 'insert' &&
+    sourceStoppedHistoryRowAllowed(originals.get(db), [attempt, source, json, digest, bytes])
       ? 1
-      : 0;
-  });
+      : 0,
+  );
 }
 
 /** Insert before the sole finalization receipt within the same SQLite transaction. */
@@ -53,16 +71,22 @@ function remainingBytes(row: Record<string, SqlOutputValue>): number {
 }
 
 function insert(db: SqlConnection, request: OutputFinalizationRequest, observation: StoppedObservation): void {
-  if (!db.isTransaction || originals.has(db)) throw new StorageError('unavailable');
+  const guards = guardState(db);
+  if (!db.isTransaction || guards.flag('source_stopped_history') !== null) throw new StorageError('unavailable');
   const { sourceDigest } = request;
   const { attemptId } = request.binding.key.attempt;
-  originals.set(db, { ...observation, attemptId, sourceDigest });
+  const permit = { ...observation, attemptId, sourceDigest };
+  const values = [attemptId, sourceDigest, observation.json, observation.digest, observation.bytes] as const;
+  admitSourceStoppedHistory(permit, values);
+  guards.raise('source_stopped_history', 'insert');
+  originals.set(db, permit);
   try {
     db.prepare(
       'INSERT INTO execution_source_stopped_history(attempt_id,source_digest,canonical_json,digest,bytes) VALUES(?,?,?,?,?)',
-    ).run(attemptId, sourceDigest, observation.json, observation.digest, observation.bytes);
+    ).run(...values);
   } finally {
     originals.delete(db);
+    guards.clear('source_stopped_history');
   }
 }
 
