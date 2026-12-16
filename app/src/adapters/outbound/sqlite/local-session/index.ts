@@ -1,5 +1,5 @@
 import { encodeCanonicalJson } from '@beetle/contracts';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { LocalSessionOperation, LocalSessionRecord } from '../../../../ports/local-session.js';
 import { captureSessionRecord, captureStoredSession } from '../../../../domain/local-session/index.js';
 import { requireRule } from '../../../../domain/namespaces/index.js';
@@ -48,7 +48,7 @@ export function captureLocalSessionReply(operation: LocalSessionOperation, input
   return value;
 }
 export class LocalSessions {
-  constructor(private readonly db: DatabaseSync) {}
+  constructor(private readonly db: SqlConnection) {}
   execute(input: LocalSessionOperation): LocalSessionRecord {
     const operation = captureLocalSessionOperation(input);
     return transaction(this.db, () => captureLocalSessionReply(operation, this.change(operation)));

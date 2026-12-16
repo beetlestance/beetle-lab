@@ -44,7 +44,7 @@ import { InputReads } from './input-reads.js';
 import { INPUT_OPERATION_KINDS } from './input-validation.js';
 import { Suites } from './suites.js';
 import { SuiteReads } from './suite-reads.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { Entities } from './entities.js';
 import { Namespaces } from './namespaces.js';
 import { Reads } from './reads.js';
@@ -91,7 +91,7 @@ export class Store {
   private readonly settings: Settings;
   private readonly reads: Reads;
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     bootstrap: Bootstrap,
   ) {
     this.historySummaries = new HistorySummaries(this.db);

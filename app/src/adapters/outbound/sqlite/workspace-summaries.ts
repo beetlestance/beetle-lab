@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type { OrganizationWorkspaceSummary } from '@beetle/contracts/api';
 import { validateApi, workspaceSummaryLimit } from '@beetle/contracts/api';
 import { StorageError } from './protocol.js';
@@ -47,7 +47,7 @@ function running(row: Row): OrganizationWorkspaceSummary['running'] {
 }
 
 export function readWorkspaceSummaries(
-  db: DatabaseSync,
+  db: SqlConnection,
   query: { organizationId: string; from: string; to: string; historical: boolean },
 ): OrganizationWorkspaceSummary[] {
   const rows = db

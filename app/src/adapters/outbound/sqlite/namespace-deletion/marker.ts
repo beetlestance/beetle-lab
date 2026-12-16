@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { NamespaceEntity } from '../../../../ports/namespaces.js';
 import type { NamespaceDeletionCommand } from '../../../../ports/namespace-deletion.js';
 import { requireRule } from '../../../../domain/namespaces/index.js';
@@ -6,7 +6,7 @@ import { storageFits } from '../../../../domain/settings/index.js';
 import { lower, scopeKey } from '../input-values.js';
 import { storedInteger, storedUuid } from '../stored-values.js';
 export function reserveNamespaceMarker(
-  db: DatabaseSync,
+  db: SqlConnection,
   command: NamespaceDeletionCommand,
   entity: NamespaceEntity,
 ): void {
@@ -39,7 +39,7 @@ export function reserveNamespaceMarker(
   );
 }
 
-function originalSettingsId(db: DatabaseSync, command: NamespaceDeletionCommand, entity: NamespaceEntity) {
+function originalSettingsId(db: SqlConnection, command: NamespaceDeletionCommand, entity: NamespaceEntity) {
   const owner =
     command.kind === 'folder'
       ? null

@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import { SUITE_GROUPS } from '@beetle/contracts/api';
 import type { FolderSummary, SuiteGroup, WorkspaceScope } from '@beetle/contracts/api';
 import { sqlIntegerColumn, sqlTextColumn } from '../sql-columns.js';
@@ -7,7 +7,7 @@ import { latestRunHeaders } from './latest-run.js';
 import { captureSuiteKey, compareSuiteKeys, publicGroup, suiteKeyColumns } from './statements.js';
 import type { SuiteKey } from './statements.js';
 
-type Row = Record<string, SQLOutputValue>;
+type Row = Record<string, SqlOutputValue>;
 const owner = 'organization_id=? AND workspace_id=?';
 const marks = (count: number) => Array.from({ length: count }, () => '?').join(',');
 const RUN_GROUPS = SUITE_GROUPS.filter((group) => group !== 'no_runs');
@@ -65,7 +65,7 @@ function newest(rows: readonly Row[] = []): SuiteKey | null {
   }
   return best;
 }
-function read(db: DatabaseSync, scope: WorkspaceScope, folderIds: readonly string[]) {
+function read(db: SqlConnection, scope: WorkspaceScope, folderIds: readonly string[]) {
   const scoped = (sql: string, values: string[]) =>
     db.prepare(sql).all(scope.organizationId, scope.workspaceId, ...values);
   const pairs = folderIds.flatMap((id) =>
@@ -79,7 +79,7 @@ function read(db: DatabaseSync, scope: WorkspaceScope, folderIds: readonly strin
 }
 /** One summary per listed folder (<=100), in five reads; the caller holds the read transaction. */
 export function folderSummaries(
-  db: DatabaseSync,
+  db: SqlConnection,
   scope: WorkspaceScope,
   folderIds: readonly string[],
 ): FolderSummary[] {

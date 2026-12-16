@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { validateApi } from '@beetle/contracts/api';
 import type { InputUsagePage, InputUsageQuery, RevisionDependency } from '../../../ports/inputs.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
@@ -56,7 +56,7 @@ function dependency(row: Record<string, unknown>): RevisionDependency {
 }
 export class InputUsageReads {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly entities: Entities,
   ) {}
   /** Bounded page plus the maintained exact total; the input itself must exist. */

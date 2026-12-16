@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import {
   encodeSuiteListCursor,
   normalizeSuiteListQuery,
@@ -46,7 +46,7 @@ function bound(input: SuiteList): {
 /** Folder-first suite page: stored latest-Run state, per-group index keysets merged in one read transaction. */
 export class SuiteListReads {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly suites: Suites,
   ) {}
   list(input: SuiteList): SuitePage {

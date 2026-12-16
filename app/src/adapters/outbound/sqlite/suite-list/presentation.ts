@@ -1,11 +1,11 @@
-import type { SQLOutputValue } from 'node:sqlite';
+import type { SqlOutputValue } from '../connection.js';
 import { runHistorySummaryMatches, validateApi } from '@beetle/contracts/api';
 import type { Run, WorkspaceScope } from '@beetle/contracts/api';
 import { captureHistorySummary } from '../run-history/values.js';
 import { StorageError } from '../protocol.js';
 
 type Owned = Pick<Run, 'id' | 'scope' | 'activeAttemptId'>;
-function duration(raw: SQLOutputValue | undefined, run: Owned): number | null {
+function duration(raw: SqlOutputValue | undefined, run: Owned): number | null {
   if (raw === null) return null;
   try {
     if (typeof raw !== 'string') throw new Error('Invalid stored summary');
@@ -19,7 +19,7 @@ function duration(raw: SQLOutputValue | undefined, run: Owned): number | null {
 /** Existing bounded durable-event (read by the caller) and immutable-summary sources; no metric or file reads. */
 export function latestRunPresentation(
   scope: WorkspaceScope,
-  row: Record<string, SQLOutputValue>,
+  row: Record<string, SqlOutputValue>,
   startedAt: (run: Owned) => string | null,
 ): { startedAt: string | null; testDurationMs: number | null } {
   if (

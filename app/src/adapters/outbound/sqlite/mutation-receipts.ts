@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type { SettingsScope } from '@beetle/contracts/api';
 import { scopeKey, lower, boundedCopy } from './input-values.js';
 import { StorageError } from './protocol.js';
@@ -9,7 +9,7 @@ interface Intent {
 }
 /** Shared receipt-first transaction participant. No caller callback or transaction commit. */
 export function readMutationReceipt(
-  db: DatabaseSync,
+  db: SqlConnection,
   intent: Intent,
   maximum: number,
 ): { readonly kind: 'missing' } | { readonly kind: 'stored'; readonly value: unknown } {
@@ -25,7 +25,7 @@ export function readMutationReceipt(
   if (typeof receipt.result_json !== 'string') throw new StorageError('unavailable');
   return { kind: 'stored', value: storedJson(receipt.result_json) };
 }
-export function writeMutationReceipt(db: DatabaseSync, intent: Intent, value: unknown, maximum: number): unknown {
+export function writeMutationReceipt(db: SqlConnection, intent: Intent, value: unknown, maximum: number): unknown {
   if (!db.isTransaction) throw new StorageError('conflict');
   const copy = boundedCopy(value, maximum);
   db.prepare('INSERT INTO receipts(scope_key,request_id,digest,result_json) VALUES(?,?,?,?)').run(

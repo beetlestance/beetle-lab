@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type {
   ExportConfiguration,
   ExportKey,
@@ -20,7 +20,7 @@ import { StorageError } from '../protocol.js';
 import { storedInteger, storedUuid } from '../stored-values.js';
 export class ExportClaims {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly reads: ExportReads,
     private readonly settings: Settings,
     private readonly configuration: { runs: RunConfiguration; exports: ExportConfiguration },

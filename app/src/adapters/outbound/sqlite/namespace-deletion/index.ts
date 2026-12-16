@@ -1,6 +1,6 @@
 import { requireVisibleWorkspace } from '../workspace-retirement/visibility.js';
 import { requireEmptyNamespace } from './protection.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { DeletionReceipt, SettingsScope } from '@beetle/contracts/api';
 import { requireRule } from '../../../../domain/namespaces/index.js';
 import type { NamespaceDeletionCommand } from '../../../../ports/namespace-deletion.js';
@@ -13,7 +13,7 @@ import { readMutationReceipt, writeMutationReceipt } from '../mutation-receipts.
 import { transaction } from '../transaction.js';
 import { captureNamespaceDeletionReply } from './wire.js';
 import { reserveNamespaceMarker } from './marker.js';
-function remove(db: DatabaseSync, command: NamespaceDeletionCommand, entities: EntityLookup): DeletionReceipt {
+function remove(db: SqlConnection, command: NamespaceDeletionCommand, entities: EntityLookup): DeletionReceipt {
   const { id, kind, request } = command;
   const entity = entities.get({ kind, id, scope: request.scope });
   if (kind === 'workspace' && request.scope.kind === 'organization')
@@ -34,7 +34,7 @@ function remove(db: DatabaseSync, command: NamespaceDeletionCommand, entities: E
 }
 /** Any FK/receipt/funding failure rolls back namespace, settings, index and charge together. */
 export function deleteNamespaceRows(
-  db: DatabaseSync,
+  db: SqlConnection,
   command: NamespaceDeletionCommand,
   entities: EntityLookup,
 ): DeletionReceipt {

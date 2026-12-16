@@ -1,7 +1,7 @@
 import { namespaceColumns, namespaceIdColumn, captureNamespaceId, captureFolderRow } from './namespace-rows.js';
 import { isHistorical } from './historical.js';
 import { requireVisibleOrganization } from './workspace-retirement/visibility.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import { folderEntity } from './entities.js';
 import type { Entities } from './entities.js';
@@ -36,7 +36,7 @@ function continuation(query: ListQuery): string {
 }
 export class Reads {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly entities: Entities,
   ) {}
   list(query: ListQuery): EntityPage {

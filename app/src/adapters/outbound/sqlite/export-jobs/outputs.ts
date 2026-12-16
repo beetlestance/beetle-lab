@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { transaction } from '../transaction.js';
 import type { ExportReads } from './reads.js';
 import { ExportSources } from './source.js';
@@ -15,7 +15,7 @@ import { StorageError } from '../protocol.js';
 export class ExportOutputs {
   private readonly sources: ExportSources;
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly reads: ExportReads,
   ) {
     this.sources = new ExportSources(db, reads);

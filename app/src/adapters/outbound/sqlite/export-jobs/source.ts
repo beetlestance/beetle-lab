@@ -1,7 +1,7 @@
 import { decodeArtifact, digest } from '../output-custody/slot.js';
 import type { RunProfilePin } from '../../../../ports/runs.js';
 import { natural } from '../output-custody/values.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { AttemptSnapshot } from '@beetle/contracts';
 import { captureExportResultForExpectation, encodeCanonicalJson, validate } from '@beetle/contracts';
 import { verifySourceEnvelope } from '@beetle/contracts/output-source';
@@ -26,7 +26,7 @@ const key = (binding: ExportOutputBinding) => ({
 });
 export class ExportSources {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly reads: ExportReads,
   ) {}
   binding(input: ExportOutputBinding): ExportOutputBinding {

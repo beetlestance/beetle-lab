@@ -3,7 +3,7 @@ import type { RunProfilePin } from '../../../../ports/runs.js';
 import { executionRegistryDigest } from '../execution-intents.js';
 import type { ExportJob } from '@beetle/contracts/api';
 import type { StandaloneExportAssignment } from '@beetle/contracts';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { captureStandaloneExportAssignment, encodeCanonicalJson, captureExportExpectation } from '@beetle/contracts';
 import type { ExportKey, ExportOriginal, ExportControl } from '../../../../ports/exports.js';
 import type { ExportOutputBinding } from '../../../../domain/output-owner/index.js';
@@ -12,7 +12,7 @@ import type { ExportReads } from './reads.js';
 import { StorageError } from '../protocol.js';
 import { storedJson } from '../stored-values.js';
 import { sha256 } from '../input-values.js';
-export function original(db: DatabaseSync, reads: ExportReads, key: ExportKey): ExportOriginal {
+export function original(db: SqlConnection, reads: ExportReads, key: ExportKey): ExportOriginal {
   const job = reads.get(key);
   const row = db
     .prepare(
@@ -52,7 +52,7 @@ export function matchedBinding(value: ExportControl, input: ExportOutputBinding)
   return expected;
 }
 /** Polling reads compact scalars, never the immutable test configuration. */
-export function control(db: DatabaseSync, reads: ExportReads, key: ExportKey): ExportControl {
+export function control(db: SqlConnection, reads: ExportReads, key: ExportKey): ExportControl {
   const job = reads.get(key);
   const row = db
     .prepare(

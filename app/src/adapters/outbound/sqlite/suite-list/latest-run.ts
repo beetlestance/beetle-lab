@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import { suiteGroupOf, validateApi } from '@beetle/contracts/api';
 import type { SuiteLatestRun, WorkspaceScope } from '@beetle/contracts/api';
 import { sqlTextColumn } from '../sql-columns.js';
@@ -8,7 +8,7 @@ import { latestRunPresentation } from './presentation.js';
 import { publicGroup } from './statements.js';
 import type { SuiteKey } from './statements.js';
 
-type Row = Record<string, SQLOutputValue>;
+type Row = Record<string, SqlOutputValue>;
 const latestRunColumns = [
   sqlTextColumn('id', 45, false, 'r.'),
   sqlTextColumn('suite_id', 45, false, 'r.'),
@@ -55,7 +55,7 @@ function header(scope: WorkspaceScope, key: SuiteKey, row: Row | undefined, time
  * A key fails on its own row, in the caller's order.
  */
 export function latestRunHeaders(
-  db: DatabaseSync,
+  db: SqlConnection,
   scope: WorkspaceScope,
   keys: readonly SuiteKey[],
 ): (SuiteLatestRun | null)[] {

@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import { prepareK6SecretReferences } from '@beetle/contracts/engine-config/k6';
 import { validateApi } from '@beetle/contracts/api';
 import type { ExportJob, ExportJobPage, LatestRevisionExport } from '@beetle/contracts/api';
@@ -9,7 +9,7 @@ import { normalizedScope } from '../suites.js';
 import type { Suites } from '../suites.js';
 import { StorageError } from '../protocol.js';
 import { storedJson } from '../stored-values.js';
-export type ExportRow = Record<string, SQLOutputValue>;
+export type ExportRow = Record<string, SqlOutputValue>;
 const header = `id,organization_id,workspace_id,attempt_id,version,state,cancellation_requested,cancelled_by,reason,last_agent_report_at,
  CASE WHEN length(CAST(intent_json AS BLOB))<=32768 THEN intent_json END intent_json`;
 /** Real indexed statement, also exercised by native EXPLAIN qualification. */
@@ -18,7 +18,7 @@ export const latestRevisionExportSql = `SELECT ${header} FROM export_jobs
 /** Newest ready job only, through the partial ready index (migration 043); never a page or state scan. */
 export const readyRevisionExportSql = `SELECT ${header} FROM export_jobs INDEXED BY exports_revision_ready
  WHERE organization_id=? AND workspace_id=? AND revision_id=? AND state='ready' ORDER BY queue_order DESC LIMIT 1`;
-export function projectExport(db: DatabaseSync, row: ExportRow): ExportJob {
+export function projectExport(db: SqlConnection, row: ExportRow): ExportJob {
   if (typeof row.intent_json !== 'string') throw new StorageError('unavailable');
   const original = storedJson(row.intent_json) as ExportJob;
   let artifact: ExportJob['artifact'] = null;
@@ -68,7 +68,7 @@ export function projectExport(db: DatabaseSync, row: ExportRow): ExportJob {
 }
 export class ExportReads {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly suites: Suites,
   ) {}
   row(key: ExportKey): ExportRow {

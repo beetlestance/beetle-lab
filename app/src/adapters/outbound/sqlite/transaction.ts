@@ -1,7 +1,7 @@
 import { isHistorical } from './historical.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { StorageError } from './protocol.js';
-export function transaction<T>(db: DatabaseSync, work: () => T): T {
+export function transaction<T>(db: SqlConnection, work: () => T): T {
   db.exec(isHistorical(db) ? 'BEGIN' : 'BEGIN IMMEDIATE');
   try {
     const result = work();

@@ -8,7 +8,7 @@ import {
 } from './namespace-rows.js';
 import type { FolderRow } from './namespace-rows.js';
 export type { FolderRow } from './namespace-rows.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type { Folder, Organization, Workspace, SettingsScope, WorkspaceScope } from '@beetle/contracts/api';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import type { NamespaceEntity } from '../../../ports/namespaces.js';
@@ -56,13 +56,13 @@ function chain(input: readonly Record<string, unknown>[], scope: WorkspaceScope)
  * A retired organisation's slug column holds the private key char(1)||id (migration 030);
  * its canonical slug lives in retired_slug. SELECT * keeps older schema fixtures readable.
  */
-function retiredSlug(db: DatabaseSync, row: Record<string, unknown>): Record<string, unknown> {
+function retiredSlug(db: SqlConnection, row: Record<string, unknown>): Record<string, unknown> {
   if (typeof row.slug !== 'string' || !row.slug.startsWith('\u0001')) return row;
   const retired = db.prepare('SELECT * FROM organizations WHERE id=?').get(row.id as string);
   return { ...row, slug: retired?.retired_slug };
 }
 export class Entities {
-  constructor(private readonly db: DatabaseSync) {}
+  constructor(private readonly db: SqlConnection) {}
   organization(id: string): Organization {
     const row = this.db
       .prepare(`SELECT ${namespaceColumns('organization')} FROM organizations WHERE id=?`)

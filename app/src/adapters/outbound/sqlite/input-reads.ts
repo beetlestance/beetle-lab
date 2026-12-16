@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { InputUsageReads } from './input-usage.js';
 import type { InputList, InputRecoveryPage, InputPage, InputState } from '../../../ports/inputs.js';
 import type { InputUsagePage, InputUsageQuery } from '../../../ports/inputs.js';
@@ -42,7 +42,7 @@ function continuation(query: Query): string[] {
 }
 export class InputReads {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly entities: Entities,
   ) {}
   /** Revisions pinning one input; see input-usage.ts for the index-backed page. */

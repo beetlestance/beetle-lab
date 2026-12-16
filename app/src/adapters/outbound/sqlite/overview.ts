@@ -4,7 +4,7 @@ import {
   checkedOrganizationOverviewQuery,
 } from '../../../application/organization-overview/index.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type { WorkspaceOverview, OrganizationOverview, OverviewRun } from '@beetle/contracts/api';
 import type { OverviewQuery, OrganizationOverviewQuery } from '../../../ports/overview.js';
 import { checkedOverview, checkedOverviewQuery } from '../../../application/overview/index.js';
@@ -19,7 +19,7 @@ const hour = 3600000;
 const summary = 'id,suite_id AS suiteId,revision_id AS revisionId,requested_at AS requestedAt,state,outcome';
 export class Overviews {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly suites: Suites,
   ) {}
   read(input: OverviewQuery): WorkspaceOverview {

@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import { captureExportExpectation } from '@beetle/contracts';
 import { captureEventBinding } from '../../../../domain/events/index.js';
 import { captureOutputBinding } from '../../../../domain/output-owner/index.js';
@@ -20,7 +20,7 @@ export interface ArtefactPage {
 }
 /** Owners per page: at most 128 run artefacts each, one export artefact each. */
 export const ARTEFACT_PAGE_OWNERS = 64;
-type Row = Record<string, SQLOutputValue>;
+type Row = Record<string, SqlOutputValue>;
 
 function evidence(condition: unknown): asserts condition {
   if (!condition) throw new StorageError('unavailable');
@@ -37,7 +37,7 @@ function published(artifact: OutputArtifactState): boolean {
  * Run attempts with retained output sources, excluding runs whose output deletion is recorded
  * (their files are gone once its pending count is zero, which quiescence requires).
  */
-function runRows(db: DatabaseSync, after: string | null): Row[] {
+function runRows(db: SqlConnection, after: string | null): Row[] {
   return db
     .prepare(
       `SELECT t.id attempt_id,t.run_id,t.organization_id,t.workspace_id,t.intent_digest,t.generation,
@@ -48,7 +48,7 @@ function runRows(db: DatabaseSync, after: string | null): Row[] {
     )
     .all(after ?? '', ARTEFACT_PAGE_OWNERS);
 }
-function runRecords(db: DatabaseSync, row: Row): OutputFileRecord<OutputBinding>[] {
+function runRecords(db: SqlConnection, row: Row): OutputFileRecord<OutputBinding>[] {
   evidence(row.generation === 1 && row.acknowledged_generation === 1);
   evidence(row.retained_digest === row.intent_digest && row.retained_run === row.run_id);
   const binding = captureEventBinding({
@@ -68,7 +68,7 @@ function runRecords(db: DatabaseSync, row: Row): OutputFileRecord<OutputBinding>
   evidence(state.kind === 'adopted' && state.artifacts.every(published));
   return state.artifacts.map((artifact) => Object.freeze({ binding, artifact }));
 }
-function exportRows(db: DatabaseSync, after: string | null): Row[] {
+function exportRows(db: SqlConnection, after: string | null): Row[] {
   return db
     .prepare(
       `SELECT j.id,j.organization_id,j.workspace_id,j.attempt_id,j.intent_digest,j.assignment_digest,
@@ -127,7 +127,7 @@ function strict<T>(read: () => T): T {
  * move (decision 049). The offline caller holds both startup leases and quiescence, so every
  * slot must be published; anything else is `unavailable`. Read-only; never repairs.
  */
-export function readColdPublishedArtefacts(db: DatabaseSync, cursor: ArtefactCursor): ArtefactPage {
+export function readColdPublishedArtefacts(db: SqlConnection, cursor: ArtefactCursor): ArtefactPage {
   return strict(() => {
     if (cursor.lane === 'runs') {
       const rows = runRows(db, cursor.after);
