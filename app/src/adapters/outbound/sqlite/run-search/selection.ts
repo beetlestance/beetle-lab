@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { RunList } from '../../../../ports/runs.js';
 import { StorageError } from '../protocol.js';
 import { pinnedRunsSql } from '../run-pins/index.js';
@@ -18,7 +18,7 @@ export interface HistorySelection {
   countsUnavailable?: 'search_too_broad';
 }
 /** Shared complete bounded candidates for both page keys and optional counts. */
-export function historySelection(db: DatabaseSync, input: RunList): HistorySelection {
+export function historySelection(db: SqlConnection, input: RunList): HistorySelection {
   const narrowed = input.name !== undefined && !workspaceNameMatches(db, input.scope, input.name);
   const pins = input.pinned === true || input.includeCounts === true ? pinnedRows(db, input) : undefined;
   const selection: HistorySelection = {
@@ -30,13 +30,13 @@ export function historySelection(db: DatabaseSync, input: RunList): HistorySelec
   if (input.pinned === true && input.includeCounts === true) captureCountContext(db, input, selection, narrowed);
   return selection;
 }
-function selectedNotes(db: DatabaseSync, input: RunList, pins: readonly PrefixKey[] | undefined): PrefixKey[] {
+function selectedNotes(db: SqlConnection, input: RunList, pins: readonly PrefixKey[] | undefined): PrefixKey[] {
   return input.pinned === true
     ? matchingPinnedNotes(db, input.scope, input.name!, pins ?? [])
     : noteRunKeys(db, input.scope, input.name!);
 }
 /** Optional complete context discovery never changes a successful bounded pin selection. */
-function captureCountContext(db: DatabaseSync, input: RunList, selection: HistorySelection, narrowed: boolean): void {
+function captureCountContext(db: SqlConnection, input: RunList, selection: HistorySelection, narrowed: boolean): void {
   try {
     if (input.runIdPrefix !== undefined) selection.prefix = prefixRows(db, input);
     if (narrowed) selection.countNotes = noteRunKeys(db, input.scope, input.name!);
@@ -46,7 +46,7 @@ function captureCountContext(db: DatabaseSync, input: RunList, selection: Histor
   }
 }
 
-function prefixRows(db: DatabaseSync, input: RunList): PrefixKey[] {
+function prefixRows(db: SqlConnection, input: RunList): PrefixKey[] {
   const prefix = input.runIdPrefix!;
   const rows = db
     .prepare(
@@ -58,7 +58,7 @@ function prefixRows(db: DatabaseSync, input: RunList): PrefixKey[] {
   if (rows.length > 256) throw new StorageError('search_too_broad');
   return rows;
 }
-function pinnedRows(db: DatabaseSync, input: RunList): PrefixKey[] {
+function pinnedRows(db: SqlConnection, input: RunList): PrefixKey[] {
   const rows = db
     .prepare(
       `SELECT ${prefixKeyColumns} FROM runs

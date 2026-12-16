@@ -116,9 +116,9 @@ it('serves every prepared list statement from its covering index without scans o
       }
     const owner = [scope.organizationId, scope.workspaceId, uuid(90)];
     for (const [sql, values, index] of [
-      [folderGroupCountSql, owner, 'suites_latest_folder_recent'],
-      [folderNewestSql, [...owner, 'passed'], 'suites_latest_folder_recent'],
-      [subfolderCountSql, owner, 'folders_children'],
+      [folderGroupCountSql(1), owner, 'suites_latest_folder_recent'],
+      [folderNewestSql(2), ['in_progress', 'passed', 'failed', 'inconclusive', 'stopped', 'in_progress', 'passed', 'failed', 'inconclusive', 'stopped'].flatMap((group) => [...owner, group]), 'suites_latest_folder_recent'],
+      [subfolderCountSql(1), owner, 'folders_children'],
     ] as const) {
       const detail = plan(f, sql, values);
       expect(detail.join('\n')).toContain(index);

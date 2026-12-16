@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { RetentionStatusKey } from '../../../../ports/retention.js';
@@ -13,7 +13,7 @@ function canonicalTime(value: unknown): string {
 }
 /** Positive permanent per-member evidence only. No phase text authorises completion. */
 export function prepareRetentionCompletion(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   key: RetentionStatusKey,
   now: number,

@@ -1,6 +1,6 @@
 import type { Run, RunQueueStatus } from '@beetle/contracts/api';
 import type { ExportConfiguration } from '../../../ports/exports.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { encodeJson, RUNNER_MAXIMUM_OFFER_BYTES } from '@beetle/contracts';
 import type { DispatchKey, DispatchClaim, DispatchScan, DispatchPage, DispatchOffer } from '../../../ports/dispatch.js';
 import { DISPATCH_PAGE_BYTES } from '../../../ports/dispatch.js';
@@ -35,7 +35,7 @@ function position(row: DispatchFact) {
 export class DispatchClaims {
   private readonly config: RunConfiguration;
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly settings: Settings,
     config: RunConfiguration,
     private readonly exports: ExportConfiguration = { profiles: [], pendingLimit: 4096 },

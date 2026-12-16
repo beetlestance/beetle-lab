@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { METADATA_SCHEMA_VERSION } from '../schema.js';
 import { StorageError } from '../protocol.js';
 const named = [
@@ -27,7 +27,7 @@ const CARRIED_ACROSS_UPGRADE: ReadonlySet<string> = new Set(['input_uploads']);
 /** Oldest metadata schema an offline upgrade accepts (the declared predecessor release). */
 export const METADATA_UPGRADE_SOURCE_VERSION = 29;
 export { METADATA_SCHEMA_VERSION };
-function installationSchema(db: DatabaseSync, installationId: string): number {
+function installationSchema(db: SqlConnection, installationId: string): number {
   if (db.prepare('PRAGMA query_only').get()?.query_only !== 1) throw new StorageError('unavailable');
   const schema = Number(db.prepare('PRAGMA user_version').get()?.user_version);
   const row = db
@@ -39,7 +39,7 @@ function installationSchema(db: DatabaseSync, installationId: string): number {
   return schema;
 }
 /** Offline caller owns both startup leases and the read-only connection. No repair/refund. */
-export function inspectColdMetadata(db: DatabaseSync, installationId: string) {
+export function inspectColdMetadata(db: SqlConnection, installationId: string) {
   if (db.prepare('PRAGMA query_only').get()?.query_only !== 1) throw new StorageError('unavailable');
   if (db.prepare('PRAGMA user_version').get()?.user_version !== METADATA_SCHEMA_VERSION)
     throw new StorageError('unavailable');
@@ -52,7 +52,7 @@ export function inspectColdMetadata(db: DatabaseSync, installationId: string) {
  * unfinished category a process still owns instead of stopping at the first.
  * Read-only; never migrates.
  */
-export function inspectColdMetadataForUpgrade(db: DatabaseSync, installationId: string) {
+export function inspectColdMetadataForUpgrade(db: SqlConnection, installationId: string) {
   const schema = installationSchema(db, installationId);
   if (!Number.isSafeInteger(schema) || schema < METADATA_UPGRADE_SOURCE_VERSION || schema > METADATA_SCHEMA_VERSION)
     throw new StorageError('unavailable');

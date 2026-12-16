@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { CancelRunCommand } from '../../../ports/runs.js';
 import { nextVersion } from '../../../domain/namespaces/index.js';
@@ -8,7 +8,7 @@ import { captureCancelRunReply } from './run-cancellation-reply.js';
 /** RunReads and the bounded witness query execute inside Store's receipt transaction. */
 export class RunCancellations {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly reads: RunReads,
   ) {}
   cancel(command: CancelRunCommand): Run {

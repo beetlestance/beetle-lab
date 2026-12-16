@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import { validatePrimitive } from '@beetle/contracts';
 import { EVENT_CURSOR_BYTES, EVENT_PAGE_BYTES } from '../../../../ports/events.js';
 import { captureEventBinding, captureEventKey } from '../../../../domain/events/index.js';
@@ -57,12 +57,12 @@ function checkedCursor(input: string, installation: string): Cursor {
   requireRule(encode(result) === input);
   return result;
 }
-function rowPosition(row: Record<string, SQLOutputValue>): Position {
+function rowPosition(row: Record<string, SqlOutputValue>): Position {
   natural(row.queue_order);
   requireRule(typeof row.attempt_id === 'string');
   return [row.queue_order, row.attempt_id];
 }
-export function scanOutputs(db: DatabaseSync, installation: string, query: EventScan): EventPage {
+export function scanOutputs(db: SqlConnection, installation: string, query: EventScan): EventPage {
   scanQuery(query);
   const last = db.prepare(outputScanSql.last).get();
   const state: Cursor =

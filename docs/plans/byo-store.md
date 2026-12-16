@@ -1,7 +1,7 @@
 # Bring your own Postgres and S3
 
-Status: proposed on 13 December 2026, awaiting approval of [decision 044](../decisions/044-bring-your-own-store.md)
-and the [open questions](#open-questions). The S3 track (S1–S5) is built: a fresh installation can publish artefacts to S3, an existing one can move there and back, and the release profile `external-s3` qualifies it. Paths come from reading `08db4a5f`.
+Status: proposed on 13 December 2026; the Postgres track is approved with conditions (16 December 2026, [decision 044](../decisions/044-bring-your-own-store.md)); the remaining
+[open questions](#open-questions) are still open. The S3 track (S1–S5) is built: a fresh installation can publish artefacts to S3, an existing one can move there and back, and the release profile `external-s3` qualifies it. Paths come from reading `08db4a5f`.
 
 ## What the code imposes
 
@@ -92,27 +92,30 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 
 ### P1. Postgres spike, go or no-go (M, time-boxed to about one week)
 
-- Count the statements per worker operation with a counting `prepare` wrapper. Then time a
-  synchronous bridge (the `pg` client in a helper thread, the worker blocked on `Atomics.wait`)
-  against a Postgres container at 0.2, 1 and 3 ms of injected round-trip time. Worst cases: the
-  subtree walk (up to 10,000 child queries), retention previews, history search and a 100-record
-  event ingest. Measure them against the 5 s watchdog and the 256 MiB limit.
-- Output: evidence in `docs/evidence/postgres-spike-<commit>/` and an amendment to decision 044
-  that settles the driver, the minimum version and the go/no-go.
+- Run as a one-day trial on 16 December 2026 at `c1504d8a`: [evidence](../evidence/postgres-spike-c1504d8a/README.md).
+  **Go with conditions**, approved on 16 December 2026 in the dated amendment to
+  [decision 044](../decisions/044-bring-your-own-store.md). The median worker operation issues 8 statements;
+  the subtree walk issues 10,013, which projects to 3.2, 11.2 and 31.2 s at 0.2, 1 and 3 ms against the 5 s
+  watchdog. The bridge costs 0.005–0.02 ms a statement, and the helper thread with `pg` about 24 MiB idle.
+- Conditions before P5: a budget of 300 statements per operation, so the subtree walk, history search, both
+  retention previews and the namespace page become set-based queries in SQLite first (about 2–3
+  engineer-weeks); a supported round-trip time of 1 ms or less; `pg` 8.x; the memory profile with Postgres.
+- Budget met in SQLite (`feat/set-based-metadata`): subtree walk, history search, folder page, previews and apply now issue
+  18, 28, 12, 47/42 and 67 (was 17,033 at 100 Runs of 128 files), held by `statement-budget.test.ts`.
 
 ### P2. Connection seam, SQLite only (L by file count, mechanical)
 
-- Add `sqlite/connection.ts`, a `SqlConnection` interface (`prepare`, `exec`, transaction, error
-  class). The `DatabaseSync` type is replaced across the 144 adapter files, along with `transaction.ts`
-  and `safe-code.ts`. `files/outputs/lease*.ts` and `bootstrap/recovery-control/storage.ts` stay
-  SQLite. No behaviour changes; the existing `app/test/storage` suite is the gate.
+- Built (`feat/sql-connection-seam`): `sqlite/connection.ts` declares `SqlConnection` (`prepare` with `run`/`get`/`all`,
+  `exec`, `isTransaction`, `close`, and the SQLite-only `function` that P3 retires) and `SqlError`/`sqlFailure`, used by
+  `safe-code.ts`. `DatabaseSync` satisfies it unwrapped, so the emitted JavaScript is unchanged. Still SQLite: `schema.ts`,
+  the migrations, `BEGIN IMMEDIATE` in `transaction.ts`, `files/outputs/lease*.ts` and `recovery-control/storage.ts`.
 
 ### P3. Guards without in-process state (M–L)
 
-- Split each `db.function` guard into a frame flag (a `GuardState` interface; JavaScript for SQLite,
-  `SET LOCAL beetle.*` for Postgres) and value checks that run in the application before the insert.
-  The SQLite triggers stay. Tests: extend `app/test/storage/corrupt-row-fixture.ts` so that every
-  pre-insert check refuses on its own.
+- Built in SQLite (`feat/stateless-guards`, no schema change): every frame guard raises a [`GuardState`](../../app/src/adapters/outbound/sqlite/guard-state/CONTEXT.md)
+  flag (`SET LOCAL beetle.<guard>` for Postgres), and each executor checks its exact rows first, refusing as the trigger
+  would; the SQLite triggers stay. Absence digests and history summaries are checked the same way; `history_search_terms`
+  is a fold, so P4c writes the grams from the application. Apply and previews issue 2 fewer statements. Tests: `app/test/storage/guard-checks/`.
 
 ### P4a–c. Postgres dialect and baseline schema (XL in total, each L)
 
@@ -162,10 +165,10 @@ that, every future metadata migration has to be written and tested twice, perman
 
 1. **Binding:** confirm that setting `BEETLE_DATABASE_URL` or `BEETLE_S3_BUCKET` on an existing
    installation is refused until `setup store move` runs, rather than switching silently.
-2. **Postgres at all:** go or no-go after P1, or ship S3 only.
+2. **Postgres at all:** decided 16 December 2026: go with the P1 conditions.
 3. **Dependencies:** for S3, AWS SDK v3 (the real credential chain, but large inside a 256 MiB
-   backend) or a hand-written SigV4 client with a small chain. For Postgres, `pg`, `postgres` or `pg-native`.
-4. **Support matrix:** PostgreSQL 15 or later; versitygw v1.12.0 is the only store CI qualifies (decided in S5; MinIO no longer publishes images or binaries; moto lacks checksums). AWS S3 is
+   backend) or a hand-written SigV4 client with a small chain. For Postgres: `pg` 8.x (decided 16 December 2026).
+4. **Support matrix:** PostgreSQL 19 or later (decided 16 December 2026); versitygw v1.12.0 is the only store CI qualifies (decided in S5; MinIO no longer publishes images or binaries; moto lacks checksums). AWS S3 is
    "compatible, not qualified", since the release pipeline makes no paid calls.
 5. **Inputs:** keep them local for good, or plan a transfer path to the agent later.
 6. **Upgrade:** is the schema copy, which needs `CREATE` and double the space for a while, acceptable?

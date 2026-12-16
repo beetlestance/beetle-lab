@@ -1,6 +1,6 @@
 import { requireVisibleWorkspace } from '../workspace-retirement/visibility.js';
 import { requireEmptyNamespace } from './protection.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { DeletionReceipt, SettingsScope } from '@beetle/contracts/api';
 import { requireRule } from '../../../../domain/namespaces/index.js';
 import type { NamespaceDeletionCommand } from '../../../../ports/namespace-deletion.js';
@@ -17,10 +17,10 @@ import { reserveNamespaceMarker } from './marker.js';
  * Decision 056: the retirement confirmation is the explicit request that releases the
  * workspace's pins (at most 256), while it is still live, so reclamation can remove those Runs.
  */
-function releaseWorkspacePins(db: DatabaseSync, organizationId: string, workspaceId: string): void {
+function releaseWorkspacePins(db: SqlConnection, organizationId: string, workspaceId: string): void {
   db.prepare('DELETE FROM run_pins WHERE organization_id=? AND workspace_id=?').run(lower(organizationId), workspaceId);
 }
-function remove(db: DatabaseSync, command: NamespaceDeletionCommand, entities: EntityLookup): DeletionReceipt {
+function remove(db: SqlConnection, command: NamespaceDeletionCommand, entities: EntityLookup): DeletionReceipt {
   const { id, kind, request } = command;
   const entity = entities.get({ kind, id, scope: request.scope });
   if (kind === 'workspace' && request.scope.kind === 'organization')
@@ -43,7 +43,7 @@ function remove(db: DatabaseSync, command: NamespaceDeletionCommand, entities: E
 }
 /** Any FK/receipt/funding failure rolls back namespace, settings, index and charge together. */
 export function deleteNamespaceRows(
-  db: DatabaseSync,
+  db: SqlConnection,
   command: NamespaceDeletionCommand,
   entities: EntityLookup,
 ): DeletionReceipt {

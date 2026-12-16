@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { storedFlag, storedInteger, storedUuid } from '../stored-values.js';
 import { sha256 } from '../input-values.js';
 import type { ReclaimPosition } from './cursor.js';
@@ -36,7 +36,7 @@ export const retiredRunsSql = `SELECT r.id,r.version,(${reclaimableSql}) open FR
  AND EXISTS(SELECT 1 FROM workspaces w WHERE w.organization_id=r.organization_id AND w.id=r.workspace_id AND w.retired=1)
  ORDER BY r.id LIMIT ?`;
 /** One indexed keyset step; live workspaces are read and skipped, never inspected further. */
-export function nextWorkspace(db: DatabaseSync, after: ReclaimPosition): WorkspaceRow | null {
+export function nextWorkspace(db: SqlConnection, after: ReclaimPosition): WorkspaceRow | null {
   const row = db.prepare(nextWorkspaceSql).get(after.organizationId, after.workspaceId);
   if (!row) return null;
   return {
@@ -46,7 +46,7 @@ export function nextWorkspace(db: DatabaseSync, after: ReclaimPosition): Workspa
   };
 }
 /** At most `limit` Run headers of one retired workspace after the cursor Run. */
-export function retiredRuns(db: DatabaseSync, at: ReclaimPosition, limit: number): readonly ReclaimRow[] {
+export function retiredRuns(db: SqlConnection, at: ReclaimPosition, limit: number): readonly ReclaimRow[] {
   const rows = db.prepare(retiredRunsSql).all(at.organizationId, at.workspaceId, at.runId, limit);
   return rows.map((row) => ({
     id: storedUuid(row.id),

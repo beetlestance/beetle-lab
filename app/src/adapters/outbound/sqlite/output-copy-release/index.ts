@@ -1,6 +1,6 @@
 import { captureOutputRetirementReply, captureOutputRetirementRequest } from '@beetle/contracts/output-retirement';
 import type { RetirementRequest } from '@beetle/contracts/output-retirement';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type {
@@ -31,7 +31,7 @@ const eligible = `e.execution_charged=0 AND e.event_pending=0
  AND NOT EXISTS(SELECT 1 FROM output_copy_releases x WHERE x.attempt_id=e.attempt_id AND x.state='cleaned')`;
 
 /** Keyset page in attempt order; a full pass walks the execution records once. */
-export function scanCopyReleases(db: DatabaseSync, query: OutputCopyReleaseScan): OutputCopyReleasePage {
+export function scanCopyReleases(db: SqlConnection, query: OutputCopyReleaseScan): OutputCopyReleasePage {
   const rows = db
     .prepare(
       `SELECT e.attempt_id,e.run_id,e.organization_id,e.workspace_id FROM execution_records e
@@ -51,7 +51,7 @@ export function scanCopyReleases(db: DatabaseSync, query: OutputCopyReleaseScan)
 }
 
 /** The retirement request under the release ID, for the current finalised original only. */
-function request(db: DatabaseSync, runs: Runs, key: OutputCopyReleaseKey): RetirementRequest {
+function request(db: SqlConnection, runs: Runs, key: OutputCopyReleaseKey): RetirementRequest {
   const run = runs.get({ scope: key.scope, id: key.runId });
   if (run.activeAttemptId !== key.attemptId) throw new StorageError('conflict');
   if (db.prepare('SELECT 1 FROM output_deletion_intents WHERE run_id=?').get(key.runId))
@@ -80,7 +80,7 @@ function request(db: DatabaseSync, runs: Runs, key: OutputCopyReleaseKey): Retir
   });
 }
 
-function state(db: DatabaseSync, key: OutputCopyReleaseKey, releaseId: string): 'pending' | 'cleaned' | null {
+function state(db: SqlConnection, key: OutputCopyReleaseKey, releaseId: string): 'pending' | 'cleaned' | null {
   const row = db.prepare('SELECT * FROM output_copy_releases WHERE attempt_id=?').get(key.attemptId);
   if (!row) return null;
   if (
@@ -95,7 +95,7 @@ function state(db: DatabaseSync, key: OutputCopyReleaseKey, releaseId: string): 
 }
 
 /** Parent owns the immediate transaction. Records the release as pending before any request leaves. */
-export function copyReleaseRequest(db: DatabaseSync, runs: Runs, key: OutputCopyReleaseKey): RetirementRequest {
+export function copyReleaseRequest(db: SqlConnection, runs: Runs, key: OutputCopyReleaseKey): RetirementRequest {
   const value = request(db, runs, key);
   if (state(db, key, value.deletionId) === null)
     db.prepare(
@@ -106,7 +106,7 @@ export function copyReleaseRequest(db: DatabaseSync, runs: Runs, key: OutputCopy
 }
 
 /** Only an exact `cleaned` reply to the release request moves the row; replay is idempotent. */
-export function recordCopyRelease(db: DatabaseSync, runs: Runs, write: OutputCopyReleaseWrite): OutputCopyRelease {
+export function recordCopyRelease(db: SqlConnection, runs: Runs, write: OutputCopyReleaseWrite): OutputCopyRelease {
   const expected = request(db, runs, write.key);
   let reply: ReturnType<typeof captureOutputRetirementReply>;
   try {

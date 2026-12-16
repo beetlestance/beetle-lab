@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import type { SqlConnection, SqlInputValue } from '../connection.js';
 import { validatePrimitive } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
 import type { WorkspaceRetirementPreview } from '@beetle/contracts/api';
@@ -26,7 +26,7 @@ const runBytes = `SELECT coalesce(sum(max(coalesce(a.charged_bytes,0)-coalesce(f
 /** Inputs that still hold bytes; an input deletion releases its payload, not its metadata charge. */
 const heldInputs = `FROM input_blobs INDEXED BY inputs_recovery WHERE state IN ('published','failed') AND ${owner}`;
 
-function count(db: DatabaseSync, sql: string, ...args: SQLInputValue[]): number {
+function count(db: SqlConnection, sql: string, ...args: SqlInputValue[]): number {
   const value = db.prepare(sql).get(...args)?.n;
   requireRule(typeof value === 'number' && Number.isSafeInteger(value) && value >= 0);
   return value;
@@ -38,7 +38,7 @@ function count(db: DatabaseSync, sql: string, ...args: SQLInputValue[]): number 
  * each over the workspace's own index range; no per-row reads.
  */
 export function readRetirementPreview(
-  db: DatabaseSync,
+  db: SqlConnection,
   operation: RetirementPreviewOperation,
 ): WorkspaceRetirementPreview {
   return transaction(db, () => {

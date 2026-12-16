@@ -1,7 +1,7 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { requireFact } from '../retention-accounting/facts.js';
 /** SQLite's internal sequence table cannot have user triggers; verify it explicitly. */
-export function sequenceState(db: DatabaseSync) {
+export function sequenceState(db: SqlConnection) {
   const rows = db.prepare('SELECT name,seq FROM sqlite_sequence ORDER BY name LIMIT 129').all();
   requireFact(rows.length <= 128, 'unavailable');
   const values = new Map<string, number>();
@@ -21,7 +21,7 @@ export function expectedSequences(before: ReadonlyMap<string, number>, count: nu
   expected.set('output_deletion_intents', prior + count);
   return expected;
 }
-export function verifySequences(db: DatabaseSync, expected: ReadonlyMap<string, number>): void {
+export function verifySequences(db: SqlConnection, expected: ReadonlyMap<string, number>): void {
   const actual = sequenceState(db);
   requireFact(actual.size === expected.size);
   for (const [key, value] of expected) requireFact(actual.get(key) === value);

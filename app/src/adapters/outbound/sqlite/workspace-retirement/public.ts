@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Operation } from '../protocol.js';
 import type { EntityKey } from '../protocol.js';
 import type { Entities } from '../entities.js';
@@ -8,7 +8,7 @@ export type Mutation = Extract<
   { kind: 'namespace' | 'settings' | 'suite' | 'input' | 'run' | 'cancelRun' | 'runNote' | 'exportJob' }
 >;
 /** Fence new public work before an ordinary old mutation receipt can return authority. */
-export function requireVisibleMutation(db: DatabaseSync, operation: Mutation): void {
+export function requireVisibleMutation(db: SqlConnection, operation: Mutation): void {
   const scope = operation.command.request.scope;
   if (scope.kind !== 'installation') requireVisibleOrganization(db, scope.organizationId);
   if (scope.kind === 'workspace') requireVisibleWorkspace(db, scope);
@@ -24,7 +24,7 @@ export function requireVisibleMutation(db: DatabaseSync, operation: Mutation): v
   }
 }
 /** Old CREATE acknowledgements remain historical; lookups never revive their retired IDs. */
-export function visibleEntity(db: DatabaseSync, entities: Entities, key: EntityKey) {
+export function visibleEntity(db: SqlConnection, entities: Entities, key: EntityKey) {
   if (key.kind === 'organization') requireVisibleOrganization(db, key.id);
   if (key.scope.kind !== 'installation') requireVisibleOrganization(db, key.scope.organizationId);
   if (key.scope.kind === 'workspace') requireVisibleWorkspace(db, key.scope);

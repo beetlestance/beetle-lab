@@ -5,13 +5,14 @@ import {
   RETENTION_SNAPSHOT_LIFETIME_MS,
 } from '../../../../domain/retention/index.js';
 import type { RetentionSnapshot } from '../../../../domain/retention/index.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import { StorageError } from '../protocol.js';
 import { requireFact } from '../retention-accounting/facts.js';
 import { previewHeaders } from './rows.js';
 import { inspectRetentionFact } from './facts.js';
+import { windowFactReads } from './window-reads.js';
 import type { retentionBasis } from '../retention-accounting/index.js';
 import type { capturePreviewCommand } from './values.js';
 type Basis = ReturnType<typeof retentionBasis>;
@@ -35,9 +36,9 @@ function exclusions(
   });
   return [...counts].map(([reason, value]) => ({ reason, ...value }));
 }
-/** At most100 evaluated originals plus one header-only existence probe. */
+/** At most100 evaluated originals plus one header-only existence probe; their facts are read set-based. */
 export function selectWindow(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   command: Command,
   basis: Basis,
@@ -52,7 +53,8 @@ export function selectWindow(
         ? []
         : previewHeaders(db, request.scope, request.page.limit, previous?.cursor ?? null);
     const selected = headers.slice(0, request.page.limit);
-    const facts = selected.map((header) => inspectRetentionFact(db, runs, request.scope, header, request.requestId));
+    const reads = windowFactReads(db, runs, request.scope, selected);
+    const facts = selected.map((header) => inspectRetentionFact(db, request.scope, header, request.requestId, reads));
     const evaluated = evaluateRetentionWindow({
       policy: basis.policy,
       prefix: before,

@@ -1,5 +1,5 @@
 import { readExecutionBinding } from '../execution-binding/index.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run, RunResultSnapshot } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import { readEnvelope } from '../output-custody/index.js';
@@ -22,7 +22,7 @@ interface RunLookup {
  */
 export class RunResults {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly runs: RunLookup,
   ) {}
   get(input: RunKey): RunResultSnapshot {

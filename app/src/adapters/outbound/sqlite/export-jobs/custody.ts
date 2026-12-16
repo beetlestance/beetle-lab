@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { randomUUID } from 'node:crypto';
 import { encodeCanonicalJson, captureExportResultForExpectation } from '@beetle/contracts';
 import type { ExportOutputBinding } from '../../../../domain/output-owner/index.js';
@@ -8,7 +8,7 @@ import { sha256 } from '../input-values.js';
 import { StorageError } from '../protocol.js';
 /** Existing metadata transaction owns adoption and its one immutable artifact slot. */
 export function adoptExportSource(
-  db: DatabaseSync,
+  db: SqlConnection,
   sources: ExportSources,
   request: OutputAdoptRequest<ExportOutputBinding>,
 ): OutputCustodyState<ExportOutputBinding> {

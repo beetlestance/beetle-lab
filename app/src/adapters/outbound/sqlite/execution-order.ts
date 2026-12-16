@@ -1,7 +1,7 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 export function nextExecutionOrder(
-  db: DatabaseSync,
+  db: SqlConnection,
   purpose: 'performance' | 'standalone_export',
   attemptId: string,
 ): number {

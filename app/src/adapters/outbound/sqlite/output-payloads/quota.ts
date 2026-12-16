@@ -1,7 +1,7 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { requirePayload } from './values.js';
 /** Maximum total retained C, not incremental headroom; same reservation/counter. */
-export function remainingEventAllowance(db: DatabaseSync, attemptId: string, maximum: number): number {
+export function remainingEventAllowance(db: SqlConnection, attemptId: string, maximum: number): number {
   const row = db
     .prepare('SELECT body_bytes,artifact_bytes FROM execution_output_charges WHERE attempt_id=?')
     .get(attemptId);

@@ -1,5 +1,5 @@
 import { agentRetirementReady } from './readiness.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { OutputDeletionPage, OutputDeletionScan } from '../../../../ports/output-deletion-metadata.js';
 import { StorageError } from '../protocol.js';
 import { intentKey, summary } from './rows.js';
@@ -9,7 +9,7 @@ import type { RetirementPosition } from './retirement-cursor.js';
 import { retirementCursor, retirementPosition } from './retirement-cursor.js';
 const eligible = "pending_files=0 AND kind IN ('source','absence')";
 /** Capture physical candidates before ACK filtering: no unbounded anti-join walk. */
-export function scanRetirements(db: DatabaseSync, query: OutputDeletionScan): OutputDeletionPage {
+export function scanRetirements(db: SqlConnection, query: OutputDeletionScan): OutputDeletionPage {
   natural(query.limit, 32, 1);
   const position = window(db, query);
   const rows = db
@@ -35,7 +35,7 @@ export function scanRetirements(db: DatabaseSync, query: OutputDeletionScan): Ou
   };
 }
 
-function window(db: DatabaseSync, query: OutputDeletionScan): RetirementPosition {
+function window(db: SqlConnection, query: OutputDeletionScan): RetirementPosition {
   const installationId = storedUuid(db.prepare("SELECT id FROM settings WHERE scope_key='installation'").get()?.id);
   const previous = retirementPosition(query);
   if (previous && previous.installationId !== installationId) throw new StorageError('invalid_input');

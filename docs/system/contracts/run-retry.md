@@ -77,8 +77,8 @@ views) ends with "Retry of run `xxxx`", linking to the source.
 
 | Code                                            | Reviewed       |
 | ----------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/run-retry.ts` | `f3a1b553a090` |
-| `app/src/adapters/outbound/sqlite/runs.ts`      | `820bc2495f47` |
+| `app/src/adapters/outbound/sqlite/run-retry.ts` | `6688b4a28d69` |
+| `app/src/adapters/outbound/sqlite/runs.ts`      | `480193c149a8` |
 | `app/src/application/runs/retry.ts`             | `5e45497126f7` |
 | `app/src/adapters/inbound/http/runs/index.ts`   | `3df5fb969cc1` |
 | `app/src/bootstrap/storage-admission.ts`        | `b87f8498079b` |

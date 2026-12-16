@@ -119,8 +119,8 @@ note even after a later edit. Neither a second POST nor an engine Offer carries 
   edits and clears apply at once. A note whose fold exceeds 4096 scalars is
   refused rather than truncated.
 - The first query trigram whose posting list holds ≤ 256 runs selects
-  candidates; each candidate's current note is then checked against the whole
-  folded query. When every trigram exceeds the budget, the request fails 422
+  candidates; their current notes are read in one statement and each is checked
+  against the whole folded query. When every trigram exceeds the budget, the request fails 422
   `search_too_broad`; there are no partial results.
 - Pinned-only reads check their bounded pin notes directly; unrelated global note
   postings cannot reject the page. Wider optional counts follow [their own contract](history-counts.md).
@@ -135,7 +135,8 @@ note even after a later edit. Neither a second POST nor an engine Offer carries 
   `runtime.exited` event times of the run's active attempt, read from the
   durable event prefix only (`seq ≤ durable_through`).
 - `finishedAt` is the first exit after the first start. A partial index on these
-  two event kinds keeps the read at four rows per run.
+  two event kinds keeps the read at four rows per run; a page of Runs reads them
+  for all its attempts in one statement.
 - Both are `null` when the event is absent, not yet durable or was not
   retained. They are never estimated from `requestedAt`, state changes or
   backend clocks, and the agent clock is not corrected.
@@ -161,12 +162,12 @@ unchanged and that a late failure rolls back to the exact schema 030.
 | `app/src/adapters/outbound/sqlite/migration037.ts`     | `3c3834e4839f` |
 | `web/src/features/runs/result/useRunNote.ts`           | `e594c44a97e6` |
 | `web/src/features/runs/result/useNoteConflict.ts`      | `d798ff0bbcd6` |
-| `app/src/adapters/outbound/sqlite/runs.ts`             | `820bc2495f47` |
+| `app/src/adapters/outbound/sqlite/runs.ts`             | `480193c149a8` |
 | `web/src/features/runs/RunRequester.tsx`               | `355e1373a20b` |
 | `contracts/api/v2/run.schema.json`                     | `99a812cd62e6` |
-| `app/src/adapters/outbound/sqlite/suites.ts`           | `d70508594376` |
+| `app/src/adapters/outbound/sqlite/suites.ts`           | `3721bc7c79ad` |
 | `app/src/adapters/outbound/sqlite/migration031.ts`     | `b0feac9a7325` |
-| `app/src/adapters/outbound/sqlite/run-annotations.ts`  | `5f43a315db31` |
-| `app/src/adapters/outbound/sqlite/run-notes.ts`        | `071cca795034` |
-| `app/src/adapters/outbound/sqlite/run-search/notes.ts` | `417df874f6f1` |
+| `app/src/adapters/outbound/sqlite/run-annotations.ts`  | `6574955ed7e6` |
+| `app/src/adapters/outbound/sqlite/run-notes.ts`        | `94ad94932c9c` |
+| `app/src/adapters/outbound/sqlite/run-search/notes.ts` | `bb756b9fe934` |
 | `app/src/application/runs/note.ts`                     | `f121f12fc4d4` |

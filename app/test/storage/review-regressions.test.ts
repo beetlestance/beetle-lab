@@ -77,7 +77,7 @@ describe('independent metadata review regressions', () => {
         expect(visits).toBeLessThanOrEqual(10000);
         expect(visits).toBe(10000);
       } finally { instrument.mockRestore(); }
-      const enumeration = queries.find(sql => sql.includes('AND parent_id=? ORDER BY folders.id LIMIT ?'));
+      const enumeration = queries.find(sql => sql.includes('AND parent_id IN (?) LIMIT ?'));
       expect(enumeration).toContain('INDEXED BY folders_children');
       const plan = prepare(`EXPLAIN QUERY PLAN ${enumeration}`).all(uuid(1), uuid(2), uuid(4), 10000);
       expect(plan.map(row => row.detail).join(' ')).toContain('folders_children');

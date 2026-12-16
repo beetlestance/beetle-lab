@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import type { SqlConnection, SqlInputValue } from '../connection.js';
 import { validatePrimitive } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
 import type { NamespaceBlockers } from '@beetle/contracts/api';
@@ -22,12 +22,12 @@ const busyUploads = `FROM input_blobs INDEXED BY inputs_workspace_busy WHERE ${o
 const suiteName = `(SELECT s.name FROM suites s WHERE s.id=x.suite_id AND s.organization_id=x.organization_id
  AND s.workspace_id=x.workspace_id) suiteName`;
 
-function count(db: DatabaseSync, sql: string, ...args: SQLInputValue[]): number {
+function count(db: SqlConnection, sql: string, ...args: SqlInputValue[]): number {
   const value = db.prepare(sql).get(...args)?.n;
   requireRule(typeof value === 'number' && Number.isSafeInteger(value) && value >= 0);
   return value;
 }
-function rows(db: DatabaseSync, sql: string, ...args: SQLInputValue[]): Record<string, unknown>[] {
+function rows(db: SqlConnection, sql: string, ...args: SqlInputValue[]): Record<string, unknown>[] {
   return db
     .prepare(sql)
     .all(...args)
@@ -35,7 +35,7 @@ function rows(db: DatabaseSync, sql: string, ...args: SQLInputValue[]): Record<s
 }
 
 /** Active workspaces first by name, each with its suite and run totals; at most `limit` rows. */
-function organizationBlockers(db: DatabaseSync, organizationId: string): NamespaceBlockers {
+function organizationBlockers(db: SqlConnection, organizationId: string): NamespaceBlockers {
   requireVisibleOrganization(db, organizationId);
   const visible = 'FROM workspaces w INDEXED BY workspaces_visible WHERE w.retired=0 AND w.organization_id=?';
   return {
@@ -54,7 +54,7 @@ function organizationBlockers(db: DatabaseSync, organizationId: string): Namespa
 }
 
 /** Unfinished work that refuses workspace retirement, mirroring the busy predicates exactly. */
-function workspaceBlockers(db: DatabaseSync, organizationId: string, workspaceId: string): NamespaceBlockers {
+function workspaceBlockers(db: SqlConnection, organizationId: string, workspaceId: string): NamespaceBlockers {
   requireVisibleWorkspace(db, { kind: 'workspace', organizationId, workspaceId });
   const scope = [organizationId, workspaceId];
   return {
@@ -84,7 +84,7 @@ function workspaceBlockers(db: DatabaseSync, organizationId: string, workspaceId
 }
 
 /** Direct contents only, as the empty-folder rule counts them; deleted input tombstones stay in their folder. */
-function folderBlockers(db: DatabaseSync, organizationId: string, workspaceId: string, id: string): NamespaceBlockers {
+function folderBlockers(db: SqlConnection, organizationId: string, workspaceId: string, id: string): NamespaceBlockers {
   requireVisibleWorkspace(db, { kind: 'workspace', organizationId, workspaceId });
   const scope = [organizationId, workspaceId];
   requireRule(!!db.prepare(`SELECT 1 FROM folders WHERE ${owner} AND id=?`).get(...scope, id), 'not_found');
@@ -97,7 +97,7 @@ function folderBlockers(db: DatabaseSync, organizationId: string, workspaceId: s
   };
 }
 
-export function readNamespaceBlockers(db: DatabaseSync, query: NamespaceBlockersQuery): NamespaceBlockers {
+export function readNamespaceBlockers(db: SqlConnection, query: NamespaceBlockersQuery): NamespaceBlockers {
   return transaction(db, () => {
     const { kind, scope } = query;
     const id = lower(query.id);
