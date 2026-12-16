@@ -2,7 +2,8 @@
  * Upgrade qualification: install the previous release from its published Compose file, run a
  * suite, then upgrade to the candidate images with `setup upgrade` (which health-checks the
  * candidate behind the fence before awaiting activation), roll it back and start the previous
- * release again with its own file and no edits (the command `restore` names), prepare once more,
+ * release again with its own file and no edits (the command `restore` names), run that release's
+ * own `setup upgrade status`, `setup upgrade` and `setup origin` (restored-setup.ts), prepare once more,
  * check the fenced release, activate it in the app and run again. Accepts the six candidate images like smoke.ts and
  * BEETLE_UPGRADE_FROM_COMPOSE, the absolute path of the previous release's docker-compose.yml. Then the same pass
  * again from the release floor (decision 043), whose Compose file it downloads, unless that is the same release.
@@ -22,14 +23,11 @@ import { automaticClient } from './public.js';
 import { captureContainers, cleanup, failureText, writeFailureEvidence } from './evidence.js';
 import { nativeFailure } from './failure.js';
 import { saveRevision, value, finished } from '../public-api.js';
+import { restoredSetup, runSetup } from './restored-setup.js';
+import type { SetupReply } from './restored-setup.js';
 
 type Client = Awaited<ReturnType<typeof automaticClient>>;
 type Saved = Awaited<ReturnType<typeof saveRevision>>;
-interface SetupReply {
-  readonly status: string;
-  readonly operationId?: string;
-  readonly restore?: string;
-}
 
 /** The client of the stack now serving in the current pass, for status evidence when a phase fails. */
 let serving: Client | undefined;
@@ -246,7 +244,7 @@ async function previousStack(f: Fixture, file: string) {
   );
   const args = ['compose', '--project-name', f.project, '--env-file', envFile, '--file', file];
   const withTarget = [...args, '--file', join(f.root, 'target.json')];
-  const { compose } = composeProcesses(f.context, withTarget, f.root);
+  const { compose, composeWithin } = composeProcesses(f.context, withTarget, f.root);
   // Pulling six images exceeds the 60 s Compose step limit; give it its own bound.
   const pull = () => {
     const environment: NodeJS.ProcessEnv = { ...process.env, DOCKER_API_VERSION: '1.47' };
@@ -258,13 +256,14 @@ async function previousStack(f: Fixture, file: string) {
       stdio: ['ignore', 'ignore', 'pipe'],
     });
   };
-  return { compose, pull };
+  return { compose, composeWithin, pull };
 }
 
 /**
  * Prepare, roll back before activation, then start the previous release from its own Compose
  * file with no build and no edits: the restored pins must select exactly its images, and it
- * serves the same installation and the run from before.
+ * serves the same installation and the run from before. Then, stopped, its own setup must still
+ * read the upgrade and origin directories (restored-setup.ts).
  */
 async function rollbackToPrevious(
   f: Fixture,
@@ -284,18 +283,13 @@ async function rollbackToPrevious(
   assert.equal(restored.installation.id, installationId);
   assert.equal(value(await restored.api.getRun({ params: runParams(run) })).id, run.id);
   stack.compose('down');
-  return { operationId: first.operationId, restore: rolled.restore, previousServed: true };
+  const setupAfter = restoredSetup(stack.composeWithin, f.origin);
+  return { operationId: first.operationId, restore: rolled.restore, previousServed: true, setupAfter };
 }
 
 function setup(f: Fixture, ...command: string[]): SetupReply {
   // Prepare backs up, migrates and health-checks the candidate (up to 120 s) in one step.
-  const output = f.composeWithin(600_000, 'run', '--rm', '--no-deps', 'setup', ...command);
-  const line = output
-    .split('\n')
-    .filter((row) => row.startsWith('{'))
-    .at(-1);
-  assert(line, 'setup printed no result');
-  return JSON.parse(line) as SetupReply;
+  return runSetup(f.composeWithin, [], ...command);
 }
 
 async function config(): Promise<SuiteRevision['config']> {

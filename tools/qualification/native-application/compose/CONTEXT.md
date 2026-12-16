@@ -21,7 +21,10 @@ removal. Current inventory cannot prove future absence of unknown delayed create
 No browser, registry pull, architecture matrix, abuse/soak or release claim follows.
 upgrade.ts takes the same six images and BEETLE_UPGRADE_FROM_COMPOSE (the latest published
 release's docker-compose.yml): it installs that release, runs a suite, prepares the upgrade to
-the candidate, checks the fenced release (old run readable, new run refused with
+the candidate, rolls it back and serves the previous release from its own file, runs that
+release's own `setup upgrade status` (`none`), `setup upgrade` (`unchanged`) and a `setup origin`
+round trip to `localhost` and back (restored-setup.ts: no newer receipt is left for its readers),
+prepares again, checks the fenced release (old run readable, new run refused with
 `upgrade_pending`), activates in the app, runs again, then restarts so setup records the
 host activation. CI runs it on both architectures after smoke.ts.
 Reads follow the app's busy-read rule (web/src/app/queries.ts): a GET refused with a
