@@ -5,7 +5,8 @@ import {attestationOutputs, provenancePredicate, provenancePredicateType, public
   subjectChecksums, verificationTargets, verifyArguments, verifyAttestationResults, verifySbom} from './attestation.js';
 const releaseSha = 'e'.repeat(40);
 const env = {GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'beetlestance/beetle-lab', GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_NAME: 'workflow_run',
-  GITHUB_WORKFLOW_REF: 'beetlestance/beetle-lab/.github/workflows/release.yml@refs/heads/main', GITHUB_RUN_ID: '901', GITHUB_RUN_ATTEMPT: '2', GITHUB_SHA: releaseSha};
+  GITHUB_WORKFLOW_REF: 'beetlestance/beetle-lab/.github/workflows/release.yml@refs/heads/main', GITHUB_RUN_ID: '901', GITHUB_RUN_ATTEMPT: '2', GITHUB_SHA: releaseSha,
+  GITHUB_REPOSITORY_ID: '42', GITHUB_REPOSITORY_OWNER_ID: '7', RUNNER_ENVIRONMENT: 'github-hosted'};
 function staged() {
   const {plan} = publicationFixture();
   const namespace = 'beetle-qualified-0123abcd-0123-4567-89ab-0123456789ab';
@@ -29,22 +30,25 @@ function verified(predicateType: string, digest: string, predicate: unknown) {
     subject: [{name: 'ghcr.io/beetlestance/beetle-lab', digest: {sha256: digest.slice(7)}}]}}}];
 }
 it('accepts only the Release workflow run on main as the publisher', () => {
-  expect(publicationRun(env)).toEqual({runId: 901, attempt: 2, sha: releaseSha});
+  expect(publicationRun(env)).toEqual({runId: 901, attempt: 2, sha: releaseSha, repositoryId: 42, ownerId: 7});
   for (const [key, value] of <[string, string][]>[['GITHUB_EVENT_NAME', 'push'], ['GITHUB_REF', 'refs/heads/other'], ['GITHUB_REPOSITORY', 'fork/beetle-lab'],
-    ['GITHUB_WORKFLOW_REF', 'beetlestance/beetle-lab/.github/workflows/ci.yml@refs/heads/main'], ['GITHUB_RUN_ID', '0'], ['GITHUB_SHA', 'abc']])
+    ['GITHUB_WORKFLOW_REF', 'beetlestance/beetle-lab/.github/workflows/ci.yml@refs/heads/main'], ['GITHUB_RUN_ID', '0'], ['GITHUB_SHA', 'abc'],
+    ['RUNNER_ENVIRONMENT', 'self-hosted'], ['GITHUB_REPOSITORY_ID', ''], ['GITHUB_REPOSITORY_OWNER_ID', 'x']])
     expect(() => publicationRun({...env, [key]: value})).toThrow();
 });
-it('names the CI run and exact revision that built the images, and records the publishing run beside it', () => {
+it('names the signing Release run in the fields GitHub checks, and the CI build beside them', () => {
   const {plan, record} = staged(); const source = sourceBuild(record, plan);
   const predicate = provenancePredicate(plan, source, publicationRun(env));
-  expect(predicate.runDetails).toEqual({builder: {id: 'https://github.com/beetlestance/beetle-lab/.github/workflows/ci.yml@refs/heads/main'},
-    metadata: {invocationId: 'https://github.com/beetlestance/beetle-lab/actions/runs/17/attempts/1'}});
-  expect(predicate.buildDefinition.resolvedDependencies).toEqual([{uri: 'git+https://github.com/beetlestance/beetle-lab@refs/heads/main', digest: {gitCommit: plan.revision}}]);
-  expect(predicate.buildDefinition.externalParameters.workflow.path).toBe('.github/workflows/ci.yml');
-  expect(predicate.buildDefinition.internalParameters.github.repository_id).toBe('42');
-  expect(predicate.buildDefinition.internalParameters.beetlestance.publication).toEqual({workflow: '.github/workflows/release.yml',
-    invocationId: 'https://github.com/beetlestance/beetle-lab/actions/runs/901/attempts/2', sha: releaseSha,
-    plan: `qualified-publication-plan-${plan.revision}-17`});
+  expect(predicate.runDetails).toEqual({builder: {id: 'https://github.com/beetlestance/beetle-lab/.github/workflows/delivery.yml@refs/heads/main'},
+    metadata: {invocationId: 'https://github.com/beetlestance/beetle-lab/actions/runs/901/attempts/2'}});
+  expect(predicate.buildDefinition.resolvedDependencies).toEqual([{uri: 'git+https://github.com/beetlestance/beetle-lab@refs/heads/main', digest: {gitCommit: releaseSha}}]);
+  expect(predicate.buildDefinition.externalParameters.workflow).toEqual({ref: 'refs/heads/main',
+    repository: 'https://github.com/beetlestance/beetle-lab', path: '.github/workflows/release.yml'});
+  expect(predicate.buildDefinition.internalParameters.github).toEqual({event_name: 'workflow_run', repository_id: '42',
+    repository_owner_id: '7', runner_environment: 'github-hosted'});
+  expect(predicate.buildDefinition.internalParameters.beetlestance.source).toEqual({workflow: '.github/workflows/ci.yml',
+    invocationId: 'https://github.com/beetlestance/beetle-lab/actions/runs/17/attempts/1', revision: plan.revision,
+    plan: `qualified-publication-plan-${plan.revision}-17`, workflow_id: 23});
 });
 it('refuses a staged proof from another run, revision or set of configs', () => {
   for (const change of ['run', 'revision', 'config', 'platform']) {
@@ -93,10 +97,14 @@ it('refuses verified attestations that name another build, digest or predicate',
   const rerun = {...release, attempt: 3};
   expect(verifyAttestationResults(verified(provenancePredicateType, digest, predicate), plan, target, rerun)).toBe(1);
   const other = structuredClone(predicate); other.buildDefinition.resolvedDependencies[0]!.digest.gitCommit = 'b'.repeat(40);
-  const otherRun = structuredClone(predicate); otherRun.runDetails.metadata.invocationId = otherRun.runDetails.metadata.invocationId.replace('/17/', '/18/');
-  const otherWorkflow = structuredClone(predicate); otherWorkflow.runDetails.builder.id = 'https://github.com/beetlestance/beetle-lab/.github/workflows/release.yml@refs/heads/main';
+  const otherRun = structuredClone(predicate); otherRun.buildDefinition.internalParameters.beetlestance.source.invocationId =
+    otherRun.buildDefinition.internalParameters.beetlestance.source.invocationId.replace('/17/', '/18/');
+  const otherSigner = structuredClone(predicate); otherSigner.runDetails.metadata.invocationId = otherSigner.runDetails.metadata.invocationId.replace('/901/', '/903/');
+  const otherSource = structuredClone(predicate); otherSource.buildDefinition.internalParameters.beetlestance.source.revision = 'b'.repeat(40);
+  const otherWorkflow = structuredClone(predicate); otherWorkflow.runDetails.builder.id = 'https://github.com/beetlestance/beetle-lab/.github/workflows/ci.yml@refs/heads/main';
   for (const output of [[], 'nope', verified(provenancePredicateType, digest, other), verified(provenancePredicateType, digest, otherRun),
-    verified(provenancePredicateType, digest, otherWorkflow), verified(provenancePredicateType, plan.images[1]!.index.digest, predicate),
+    verified(provenancePredicateType, digest, otherWorkflow), verified(provenancePredicateType, digest, otherSigner),
+    verified(provenancePredicateType, digest, otherSource), verified(provenancePredicateType, plan.images[1]!.index.digest, predicate),
     verified(sbomPredicateType, digest, predicate), [...verified(provenancePredicateType, digest, predicate), ...verified(provenancePredicateType, digest, other)]])
     expect(() => verifyAttestationResults(output, plan, target, release)).toThrow();
   expect(() => verifyAttestationResults(verified(provenancePredicateType, digest, predicate), plan, target, {...release, runId: 902})).toThrow();

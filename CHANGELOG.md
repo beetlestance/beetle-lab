@@ -67,8 +67,8 @@ S3-compatible stores, AWS S3 included, are compatible but not qualified. See
 ### Released images carry signed provenance and SBOMs
 
 Every image published to `ghcr.io/beetlestance/beetle-lab` from this release on has a
-signed SLSA build provenance attestation that names the CI run and the exact source
-revision that built it, and each platform image has a signed CycloneDX SBOM. Signing is
+signed SLSA build provenance attestation that names the Release run that published and
+signed it, and records the CI run and the exact source revision that built it; and each platform image has a signed CycloneDX SBOM. Signing is
 keyless, through GitHub Actions and Sigstore. Verify an image with the GitHub CLI, using a
 digest from the release's `docker-compose.yml`:
 

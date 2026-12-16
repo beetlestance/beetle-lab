@@ -33,5 +33,7 @@ Failed pulled execution retains only a reprojected `native-failure.json` and fix
 phase/producer code; raw errors/logs remain private. A diagnostic is not qualification.
 
 `attestation.ts` (pure) and `attest.ts` sign and check provenance/SBOMs for the eighteen
-read-back digests: the predicate names the CI build and revision, not the Release run.
+read-back digests. GitHub stores a predicate only when its workflow, commit, builder and
+invocation fields match the signing job, so those name the Release run; the CI build and
+revision are recorded in `internalParameters.beetlestance.source`.
 `complete` and `promote` refuse attestations naming another build ([release](../../../docs/engineering/release.md#image-provenance-and-sboms)).

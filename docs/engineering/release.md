@@ -113,12 +113,14 @@ keyless through GitHub OIDC and the public Sigstore instance; only `delivery/pub
 `id-token: write` and `attestations: write`.
 
 - **Provenance** (`https://slsa.dev/provenance/v1`, from `actions/attest-build-provenance`)
-  names the build that made the images: `.github/workflows/ci.yml` on `refs/heads/main`, the
-  CI run (`runDetails.metadata.invocationId`, attempt 1) and the exact revision
-  (`resolvedDependencies[0].digest.gitCommit`). It is written from the staged trust proof
-  and the closed `publication.json`, not from the Release run's own context, because the
-  Release run's `GITHUB_SHA` is the tip of `main` when it started and it assembled only the
-  indexes. That run is recorded under `internalParameters.beetlestance.publication`. One
+  in the shape of GitHub's own workflow provenance. GitHub stores a predicate only when its
+  workflow path, commit, builder and invocation match the signing job's OIDC claims (2.3.0's
+  first publish was refused for naming `ci.yml`), so those fields name the Release run:
+  `.github/workflows/release.yml` on `refs/heads/main`, its `GITHUB_SHA`, the builder
+  `delivery.yml@refs/heads/main` and its run attempt. The build that made the images is
+  recorded under `internalParameters.beetlestance.source`: `.github/workflows/ci.yml`, the
+  CI run (attempt 1), the exact revision and the publication plan, written from the staged
+  trust proof and the closed `publication.json`. One
   attestation covers all eighteen digests in GitHub's attestation store; each index also
   gets its own attestation pushed to `ghcr.io` as an OCI referrer.
 - **SBOM** (`https://cyclonedx.org/bom`) for each platform manifest: the CycloneDX inventory
@@ -130,7 +132,7 @@ The signing certificate names the signer workflow
 `refs/heads/main`. Delivery does not yet check the attestations it signed: `attest.ts verify`
 (`gh attestation verify` for all eighteen digests with that signer, ref and repository,
 provenance from the API and, for the indexes, from the registry, and each platform's SBOM,
-each predicate naming this CI run and revision) becomes a gate before `delivery/complete`
+each predicate naming this Release run and recording this CI run and revision) becomes a gate before `delivery/complete`
 and `delivery/promote-version` once a real release's attestations have been verified with
 it by hand (backlog: "Gate delivery on image attestations").
 
