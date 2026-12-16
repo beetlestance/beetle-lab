@@ -92,13 +92,14 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 
 ### P1. Postgres spike, go or no-go (M, time-boxed to about one week)
 
-- Count the statements per worker operation with a counting `prepare` wrapper. Then time a
-  synchronous bridge (the `pg` client in a helper thread, the worker blocked on `Atomics.wait`)
-  against a Postgres container at 0.2, 1 and 3 ms of injected round-trip time. Worst cases: the
-  subtree walk (up to 10,000 child queries), retention previews, history search and a 100-record
-  event ingest. Measure them against the 5 s watchdog and the 256 MiB limit.
-- Output: evidence in `docs/evidence/postgres-spike-<commit>/` and an amendment to decision 044
-  that settles the driver, the minimum version and the go/no-go.
+- Run as a one-day trial on 16 December 2026 at `c1504d8a`: [evidence](../evidence/postgres-spike-c1504d8a/README.md).
+  It recommends **go with conditions**, awaiting approval in the dated amendment to
+  [decision 044](../decisions/044-bring-your-own-store.md). The median worker operation issues 8 statements;
+  the subtree walk issues 10,013, which projects to 3.2, 11.2 and 31.2 s at 0.2, 1 and 3 ms against the 5 s
+  watchdog. The bridge costs 0.005–0.02 ms a statement, and the helper thread with `pg` about 24 MiB idle.
+- Conditions before P5: a budget of 300 statements per operation, so the subtree walk, history search, both
+  retention previews and the namespace page become set-based queries in SQLite first (about 2–3
+  engineer-weeks); a supported round-trip time of 1 ms or less; `pg` 8.x; the memory profile with Postgres.
 
 ### P2. Connection seam, SQLite only (L by file count, mechanical)
 
@@ -162,9 +163,9 @@ that, every future metadata migration has to be written and tested twice, perman
 
 1. **Binding:** confirm that setting `BEETLE_DATABASE_URL` or `BEETLE_S3_BUCKET` on an existing
    installation is refused until `setup store move` runs, rather than switching silently.
-2. **Postgres at all:** go or no-go after P1, or ship S3 only.
+2. **Postgres at all:** go or no-go after P1, or ship S3 only. P1 recommends go with conditions.
 3. **Dependencies:** for S3, AWS SDK v3 (the real credential chain, but large inside a 256 MiB
-   backend) or a hand-written SigV4 client with a small chain. For Postgres, `pg`, `postgres` or `pg-native`.
+   backend) or a hand-written SigV4 client with a small chain. For Postgres, `pg`, `postgres` or `pg-native`; P1 recommends `pg`.
 4. **Support matrix:** PostgreSQL 15 or later; versitygw v1.12.0 is the only store CI qualifies (decided in S5; MinIO no longer publishes images or binaries; moto lacks checksums). AWS S3 is
    "compatible, not qualified", since the release pipeline makes no paid calls.
 5. **Inputs:** keep them local for good, or plan a transfer path to the agent later.
