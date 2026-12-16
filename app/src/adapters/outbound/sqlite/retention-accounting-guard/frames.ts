@@ -1,10 +1,29 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { requireFact } from '../retention-accounting/facts.js';
+import { guardState } from '../guard-state/index.js';
 import type { Frame } from './types.js';
-/** The live frame of each connection; only this folder's fixed executors set one. */
+/**
+ * The prepared frame of each connection; only this folder's fixed executors set one. The phase is
+ * mirrored into the `retention` guard flag (`<kind>:<phase>`), which is all a trigger may read
+ * without calling back into Node; the prepared values stay for the pre-write checks and SQLite's
+ * defence-in-depth callbacks.
+ */
 export const frames = new WeakMap<DatabaseSync, Frame>();
 export const registered = new WeakSet<DatabaseSync>();
 export function requireIdle(db: DatabaseSync): void {
-  requireFact(registered.has(db) && db.isTransaction && !frames.has(db));
-  requireFact(db.prepare('SELECT backend_settlement_active() n').get()?.n === 0);
+  const guards = guardState(db);
+  requireFact(registered.has(db) && db.isTransaction && !frames.has(db) && guards.flag('retention') === null);
+  requireFact(guards.flag('settlement') === null);
+}
+export function enterFrame(db: DatabaseSync, f: Frame): void {
+  guardState(db).raise('retention', `${f.kind}:${f.phase}`);
+  frames.set(db, f);
+}
+export function stepFrame<F extends Frame>(db: DatabaseSync, f: F, phase: F['phase']): void {
+  f.phase = phase;
+  guardState(db).step('retention', `${f.kind}:${phase}`);
+}
+export function leaveFrame(db: DatabaseSync): void {
+  frames.delete(db);
+  guardState(db).clear('retention');
 }
