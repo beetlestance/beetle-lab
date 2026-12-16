@@ -83,9 +83,17 @@ it.each([1, 2])('retires held session call %s before it can continue bootstrap',
 it('shows blocked delivery, retained gap, pending/empty and zero resources without a verdict', async () => {
   const gap = { ...page(), coverage: 'partial' as const, blockedReason: 'cursor_expired' as const, retainedStartSeq: 12 };
   const fixture = testClient(() => json(gap)); mountActivity(fixture.client, run(), true);
-  await screen.findByText('Delivery blocked: cursor expired.'); expect(screen.getByText(/sequence 12/)).toBeVisible();
+  await screen.findByText('Activity log partial: cursor expired.'); expect(screen.getByText(/sequence 12/)).toBeVisible();
   expect(screen.getByText('No activity rows reported.')).toBeVisible(); expect(screen.getAllByText('Not reported')).toHaveLength(2);
 });
+it.each([['quota_exhausted', 'contiguous', 'Delivery blocked: quota exhausted.'],
+  ['quota_exhausted', 'partial', 'Activity log partial: quota exhausted.'],
+  ['missing_receipt', 'partial', 'Activity log partial: missing receipt.']] as const)(
+  'shows a %s log read as %s', async (blockedReason, coverage, text) => {
+    const fixture = testClient(() => json({ ...page(), coverage, blockedReason }));
+    mountActivity(fixture.client, run(), true);
+    await screen.findByText(text);
+  });
 it('a terminal transition after a held read fails preserves the error until manual retry', async () => {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   const held = deferred<Response>(); let calls = 0;

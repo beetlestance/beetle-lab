@@ -65,6 +65,24 @@ export interface EventProblemRequest {
   readonly retainedStartSeq?: number;
 }
 
+/** Decision 055: a blocked log closes once the final agent sequence is known; it never reopens. */
+export interface EventClosure {
+  readonly reason: EventProblem;
+  /** The stored prefix; events above it up to `closedThrough` are discarded, never stored. */
+  readonly durableThrough: number;
+  readonly closedThrough: number;
+  /** Discard ACK confirmed by the agent; stays 0 for `missing_receipt` (the agent has no attempt). */
+  readonly ackConfirmedThrough: number;
+}
+export interface EventClosureState {
+  readonly binding: EventBinding;
+  readonly closure: EventClosure | null;
+}
+export interface EventClosureAck {
+  readonly binding: EventBinding;
+  readonly receipt: unknown;
+}
+
 /** Private metadata custody. No network I/O, Run projection or output release.
  * Ingest atomically stores an equal-replay/contiguous suffix and cursor before ACK.
  * Snapshot high-water, Offer ACK, durable events and remote ACK remain independent.
@@ -76,4 +94,8 @@ export interface EventCustodyStore {
   ingest(request: EventIngestRequest): Promise<EventIngestResult>;
   confirmAck(request: EventAckRequest): Promise<EventCursorState>;
   recordProblem(request: EventProblemRequest): Promise<EventCursorState>;
+  /** Records the closure of a blocked log when its final sequence is known; otherwise `closure` is null. */
+  close(binding: EventBinding): Promise<EventClosureState>;
+  /** Stores the agent's receipt for the discard ACK through `closedThrough`. */
+  confirmClosure(request: EventClosureAck): Promise<EventClosureState>;
 }

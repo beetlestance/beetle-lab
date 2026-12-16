@@ -52,7 +52,7 @@ Missing data stays unknown, never zero.
 | Queue           | default 32, maximum 64 including in-flight work; close keeps one slot. At most two large originals (suites, run result/events/artifact reads, Offers, event batches, output sources); post-run producers (delivery, event ingest, output and export custody, stopped-history finalization) hold one of them at most, so they never refuse a read alone. A refusal is an immediate retryable `queue_full`; producers skip that turn and retry on the next (`input.ts` `largeLane`) |
 | Worker heap     | ≤ 128 MiB                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Startup / stall | startup fails after 5 s without open or migration progress ([decision 041](../../decisions/041-startup-progress.md)), then 5 s without a completed reply                                                                                                                                                                                                                                                                                                                          |
-| Schema          | `user_version` 48 (045: header may hold an advisory `admissionWait` only while offered; 046: `attempt_targets` keeps each attempt's k6 target for dispatch, decision 036; 047: only the settlement purge of its own Run may delete a run note and its postings; 048: the stored browser session keeps only its cookie's SHA-256 digest); a newer database refuses with `schema_newer`                                                                                             |
+| Schema          | `user_version` 49 (045: header may hold an advisory `admissionWait` only while offered; 046: `attempt_targets` keeps each attempt's k6 target for dispatch, decision 036; 047: only the settlement purge of its own Run may delete a run note and its postings; 048: the stored browser session keeps only its cookie's SHA-256 digest; 049: `event_closures` closes a blocked event log, decision 055); a newer database refuses with `schema_newer`                             |
 
 - No adapter opens a connection outside the worker. Write transactions are short:
   no HTTP, file publication or engine call happens inside one.
@@ -210,7 +210,7 @@ persists it (`local-session/`, migrations 014 and 048). Shapes are in `contracts
 
 | Code                                                    | Reviewed       |
 | ------------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/schema.ts`            | `672063c756c5` |
+| `app/src/adapters/outbound/sqlite/schema.ts`            | `1978298e32c0` |
 | `app/src/adapters/outbound/sqlite/runs.ts`              | `820bc2495f47` |
 | `app/src/adapters/outbound/sqlite/run-pins/`            | `74b3a12c5dc9` |
 | `app/src/adapters/outbound/sqlite/migration033.ts`      | `fc87dbbd4a35` |

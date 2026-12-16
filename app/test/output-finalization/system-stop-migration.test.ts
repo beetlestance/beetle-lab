@@ -27,7 +27,10 @@ it('upgrades populated schema 38 with only the output evidence DDL changes and n
       expect(next.prepare('PRAGMA user_version').get()?.user_version).toBe(METADATA_SCHEMA_VERSION);
       expect(
         rows(next).filter(
-          (entry) => !['execution_stopped_history', 'execution_source_stopped_history', 'attempt_targets'].includes(entry.name),
+          (entry) =>
+            !['execution_stopped_history', 'execution_source_stopped_history', 'attempt_targets', 'event_closures'].includes(
+              entry.name,
+            ),
         ),
       ).toEqual(before);
       const changed = new Set([
@@ -55,6 +58,13 @@ it('upgrades populated schema 38 with only the output evidence DDL changes and n
         'settlement_history_note_grams_delete',
         'settlement_history_note_grams_insert',
         'settlement_history_note_grams_update',
+        'event_closures',
+        'event_closure_insert',
+        'event_closure_update',
+        'event_closure_retained',
+        'settlement_event_closures_insert',
+        'settlement_event_closures_update',
+        'sqlite_autoindex_event_closures_1',
       ]);
       expect(schema(next).filter((row) => !changed.has(String(row.name)))).toEqual(
         prior.filter((row) => !changed.has(String(row.name))),

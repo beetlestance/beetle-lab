@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import { initialize } from '../../src/adapters/outbound/sqlite/schema.js';
+import { initialize, METADATA_SCHEMA_VERSION } from '../../src/adapters/outbound/sqlite/schema.js';
 import { LocalSessions } from '../../src/adapters/outbound/sqlite/local-session/index.js';
 import { SessionAuthority } from '../../src/adapters/inbound/http/session/state.js';
 import { shipped } from '../storage/legacy027.js';
@@ -42,7 +42,7 @@ it('hashes a stored plaintext cookie in place, leaves no copy in the file and ke
   const cookieSha256 = createHash('sha256').update(cookie).digest('base64url');
   let stored;
   try {
-    expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(48);
+    expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(METADATA_SCHEMA_VERSION);
     const session = {
       cookieSha256,
       csrfToken: legacy.csrfToken,
@@ -73,7 +73,7 @@ it.each([
 ])('leaves %s exactly as it was', (_name, sessionJson) => {
   const { db } = upgraded(sessionJson);
   try {
-    expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(48);
+    expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(METADATA_SCHEMA_VERSION);
     expect(row(db)).toEqual({ version: 3, session_json: sessionJson });
     if (sessionJson !== null)
       expect(() => new LocalSessions(db).execute({ kind: 'loadLocalSession' })).toThrow(

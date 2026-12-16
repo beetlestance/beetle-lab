@@ -1,4 +1,5 @@
 import { exportArtifactClient, exportExecutionClient, exportJobClient } from './export-clients.js';
+import { eventCustodyClient } from './event-custody/index.js';
 import { CapacityWait } from './capacity-wait.js';
 import { MetadataWorker } from './metadata-worker.js';
 import { validateOptions } from './options.js';
@@ -264,15 +265,7 @@ export class Metadata extends MetadataWorker {
     adopt: (request) => this.call({ kind: 'outputAdopt', request }) as ReturnType<OutputArtifactStore['adopt']>,
   };
 
-  readonly events: EventCustodyStore = {
-    scan: (query) => this.call({ kind: 'eventScan', query }) as ReturnType<EventCustodyStore['scan']>,
-    load: (binding) => this.call({ kind: 'eventLoad', binding }) as ReturnType<EventCustodyStore['load']>,
-    ingest: (request) => this.call({ kind: 'eventIngest', request }) as ReturnType<EventCustodyStore['ingest']>,
-    confirmAck: (request) =>
-      this.call({ kind: 'eventConfirmAck', request }) as ReturnType<EventCustodyStore['confirmAck']>,
-    recordProblem: (request) =>
-      this.call({ kind: 'eventProblem', request }) as ReturnType<EventCustodyStore['recordProblem']>,
-  };
+  readonly events: EventCustodyStore = eventCustodyClient((operation) => this.call(operation));
 
   readonly organizationOverview: OrganizationOverviewReader = {
     read: async (input) => {

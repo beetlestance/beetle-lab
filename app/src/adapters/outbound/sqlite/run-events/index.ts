@@ -64,7 +64,8 @@ export class RunEvents {
       generation: 1,
       afterSeq: after,
       durableThrough: durable,
-      coverage: cursor === undefined ? 'pending' : cursor.coverage,
+      // Decision 055: a closed log is partial whatever its blocked reason.
+      coverage: cursor === undefined ? 'pending' : cursor.closed === 1 ? 'partial' : cursor.coverage,
       blockedReason: cursor?.blocked_reason ?? null,
       retainedStartSeq: cursor?.retained_start_seq ?? null,
       items,
@@ -86,7 +87,8 @@ export class RunEvents {
     const row = this.db
       .prepare(
         `SELECT run_id,organization_id,workspace_id,intent_digest,journal_authority,generation,
-      durable_through,coverage,blocked_reason,retained_start_seq FROM event_cursors WHERE attempt_id=?`,
+      durable_through,coverage,blocked_reason,retained_start_seq,
+      EXISTS(SELECT 1 FROM event_closures z WHERE z.attempt_id=c.attempt_id) closed FROM event_cursors c WHERE attempt_id=?`,
       )
       .get(run.activeAttemptId);
     if (row)

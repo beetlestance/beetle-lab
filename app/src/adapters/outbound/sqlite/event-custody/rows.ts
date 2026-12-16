@@ -4,6 +4,7 @@ import type { EventBinding, EventCursorState } from '../../../../ports/events.js
 import { StorageError } from '../protocol.js';
 import { remainingEventAllowance } from '../output-payloads/index.js';
 import { captureState } from './values.js';
+import { closureSettles, readClosure } from './closure-rows.js';
 export function bindingArgs(binding: EventBinding): (string | number)[] {
   const { key, journalAuthority } = binding;
   const a = key.attempt;
@@ -108,10 +109,15 @@ export function finalizedState(db: DatabaseSync, binding: EventBinding): EventCu
     .get(...bindingArgs(binding), ...bindingArgs(binding));
   if (!row) return null;
   const state = readState(db, binding);
+  // Decision 055: a closed log finalizes over its stored prefix.
+  if (state.blockedReason !== null) {
+    if (!closureSettles(state, readClosure(db, binding), Number(row.final_agent_seq)))
+      throw new StorageError('unavailable');
+    return state;
+  }
   if (
     state.durableThrough !== row.final_agent_seq ||
     state.ackConfirmedThrough !== row.final_agent_seq ||
-    state.blockedReason !== null ||
     state.coverage !== 'contiguous'
   )
     throw new StorageError('unavailable');

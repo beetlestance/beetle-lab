@@ -72,7 +72,8 @@ export function fixture() {
   const unexpected = async (): Promise<never> => { throw new Error('Unexpected event fixture operation'); };
   const events = { scan: vi.fn<EventCustodyStore['scan']>(async () => ({ items: [], nextCursor: null })),
     load: vi.fn<EventCustodyStore['load']>(unexpected), ingest: vi.fn<EventCustodyStore['ingest']>(unexpected),
-    confirmAck: vi.fn<EventCustodyStore['confirmAck']>(unexpected), recordProblem: vi.fn<EventCustodyStore['recordProblem']>(unexpected) };
+    confirmAck: vi.fn<EventCustodyStore['confirmAck']>(unexpected), recordProblem: vi.fn<EventCustodyStore['recordProblem']>(unexpected),
+    close: vi.fn<EventCustodyStore['close']>(unexpected), confirmClosure: vi.fn<EventCustodyStore['confirmClosure']>(unexpected) };
   const options = { store, events, runs: { getRun }, gateway, onFailure, intervalMs: 25 };
   return { key, run, client, store, events, getRun, gateway, onFailure, options, calls,
     start: () => startDeliveryRuntime(options),

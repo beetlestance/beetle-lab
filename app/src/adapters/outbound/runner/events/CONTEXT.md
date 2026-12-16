@@ -5,7 +5,9 @@ Runs one load and either pending ACK recovery or one GET/ingest/ACK turn. Uses t
 existing installation gateway and pure domain event batch owner. No timers,
 discovery, lifecycle projection, finalization or output accounting effects.
 
-Only committed unblocked prefixes authorize ACK. Matched scoped negative replies
+A blocked cursor asks the store to close the log (`closure.ts`, decision 055); a closure
+authorizes one discard ACK through its final sequence (none for `missing_receipt`).
+Only committed unblocked prefixes authorize an ordinary ACK. Matched scoped negative replies
 may record missing/expired evidence; remote uncertainty and sequence gaps return
 fairly. Invalid positive or store replies and thrown storage failures propagate.
 Methods and immutable binding are captured before foreign awaits. Received positive

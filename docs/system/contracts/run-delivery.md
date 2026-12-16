@@ -124,9 +124,10 @@ journal authority; acknowledged generation 1 and an output allocation are requir
 - Problems: `cursor_expired`, `quota_exhausted`, `missing_receipt`,
   `replay_conflict`, each from a matched reply, never a generic 404. Expiry already
   covered by local `durableThrough` changes nothing; a real gap sets coverage
-  `partial` permanently. Blocked attempts skip ingestion; no automatic deletion,
-  retry, release or invented stop follows. The first recorded problem stands; later
-  identical problems change no counter or evidence.
+  `partial` permanently. Blocked attempts skip ingestion; no deletion, retry,
+  release or invented stop follows. The first recorded problem stands; later
+  identical problems change no counter or evidence. Once the final sequence is
+  known the log closes and the Run can end ([event recovery](event-recovery.md)).
 - Snapshot `lastSeq`, Offer ACK and terminal Run never imply event durability; events
   never change Run state, outcome or allocation.
 
@@ -160,8 +161,8 @@ journal authority; acknowledged generation 1 and an output allocation are requir
 | Code                                                  | Reviewed       |
 | ----------------------------------------------------- | -------------- |
 | `app/src/ports/dispatch.ts`                           | `ee1cbb6ad7dd` |
-| `app/src/ports/events.ts`                             | `6b1e3a6da027` |
+| `app/src/ports/events.ts`                             | `2d1617cf41e5` |
 | `app/src/adapters/outbound/sqlite/dispatch-claims.ts` | `2a9b35713fd1` |
-| `app/src/adapters/outbound/runner/delivery/`          | `0ad3a6ce9777` |
+| `app/src/adapters/outbound/runner/delivery/`          | `0188a6bb4bf2` |
 | `agent/src/scheduler/`                                | `a7374423968c` |
 | `app/src/bootstrap/runtime-poller.ts`                 | `08b4c4205c78` |

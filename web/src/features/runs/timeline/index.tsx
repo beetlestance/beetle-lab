@@ -10,9 +10,11 @@ import { useStreamStatus } from './useEventStream.js';
 import type { Progress, Timeline } from './projection.js';
 import type { StreamStatus } from './stream.js';
 function coverage(data: Timeline) {
+  // Decision 055: a blocked log closes as partial once the run's final sequence is known.
+  if (data.coverage === 'partial')
+    return data.blocked ? `Activity log partial: ${data.blocked.replaceAll('_', ' ')}.` : 'Activity log partial.';
   if (data.blocked) return `Delivery blocked: ${data.blocked.replaceAll('_', ' ')}.`;
   if (data.coverage === 'pending') return 'Event capture pending; no activity reported yet.';
-  if (data.coverage === 'partial') return 'Partial event coverage.';
   return data.backlog
     ? 'More durable activity remains; reading in bounded intervals.'
     : 'Caught up with currently durable activity; this does not establish complete capture.';

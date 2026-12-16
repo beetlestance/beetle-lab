@@ -13,6 +13,8 @@ import type {
   EventProblem,
   EventProblemRequest,
   EventScan,
+  EventClosureAck,
+  EventClosureState,
 } from '../../../../ports/events.js';
 import { transaction } from '../transaction.js';
 import { StorageError } from '../protocol.js';
@@ -25,6 +27,9 @@ import { scanEvents } from './scan.js';
 import { ackRequest, problemRequest } from './values.js';
 export { captureEventOperation, eventOperation, eventReplyLimit, eventRequestLimit } from './wire.js';
 export { captureEventReply } from './reply.js';
+export { eventCustodyClient } from './client.js';
+import { closeLog, confirmClosure } from './closure.js';
+import type { LogWrite } from './closure.js';
 export type { EventOperation } from './wire.js';
 
 /** Synchronous worker owner. Statements are prepared lazily after application migration. */
@@ -32,6 +37,7 @@ export class EventCustody {
   constructor(
     private readonly db: DatabaseSync,
     private readonly installation: string,
+    private readonly write: LogWrite = (line) => process.stderr.write(line),
   ) {}
   execute(input: EventOperation): EventValue {
     let operation: EventOperation;
@@ -59,7 +65,18 @@ export class EventCustody {
         return this.confirmAck(operation.request);
       case 'eventProblem':
         return this.recordProblem(operation.request);
+      case 'eventClose':
+        return this.close(operation.binding);
+      case 'eventConfirmClosure':
+        return this.confirmClosure(operation.request);
     }
+  }
+  /** Decision 055: see `closure.ts`. */
+  close(binding: EventBinding): EventClosureState {
+    return closeLog(this.db, binding, this.write);
+  }
+  confirmClosure(request: EventClosureAck): EventClosureState {
+    return confirmClosure(this.db, request);
   }
   scan(query: EventScan): EventPage {
     return scanEvents(this.db, this.installation, query);

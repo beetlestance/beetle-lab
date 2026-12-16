@@ -97,7 +97,7 @@ pending; corrupt or contradictory evidence fails. It requires, in order:
    exactly to `finalAgentSeq`; a higher header fails before any write.
 3. Exactly the manifest's artifact count (≤ 128), all published at declared bytes, identity set,
    writer null. Zero artifacts are valid only with a verified source.
-4. Contiguous events with count = durable = full ACK confirmation = `finalAgentSeq`, none above.
+4. Contiguous events with count = durable = full ACK = `finalAgentSeq`, none above, or a [closed log](event-recovery.md).
 5. Retained C + M + A ≤ P in safe integers; persisted cancellation read in the same transaction.
 
 | Evidence (first match wins)                                                  | Run state / outcome / reason                                     |
@@ -214,7 +214,7 @@ settles in the backend alone. Rejected never-admitted originals use a 16384-byte
 | ------------------------------------------------------- | -------------- |
 | `contracts/src/output-source/`                          | `3c46ca08d6f0` |
 | `agent/src/journal/output-delivery-protocol.ts`         | `9c029c3752ab` |
-| `app/src/adapters/outbound/sqlite/output-finalization/` | `3e695ef5851f` |
+| `app/src/adapters/outbound/sqlite/output-finalization/` | `4d00455828a1` |
 | `app/src/adapters/outbound/sqlite/output-absence/`      | `1b4a7a8c94d8` |
-| `app/src/adapters/outbound/sqlite/output-deletion/`     | `343df27603f8` |
-| `app/src/adapters/outbound/sqlite/backend-settlement/`  | `319bfad92d2f` |
+| `app/src/adapters/outbound/sqlite/output-deletion/`     | `5253c95676e3` |
+| `app/src/adapters/outbound/sqlite/backend-settlement/`  | `5da82ff4f3f0` |

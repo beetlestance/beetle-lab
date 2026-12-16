@@ -38,6 +38,8 @@ function capture(options: DeliveryRuntimeOptions) {
       ingest: busyAware(events.ingest.bind(events)),
       confirmAck: events.confirmAck.bind(events),
       recordProblem: events.recordProblem.bind(events),
+      close: events.close.bind(events),
+      confirmClosure: events.confirmClosure.bind(events),
     },
     runs: { getRun: runs.getRun.bind(runs) },
     attempt: gateway.attempt.bind(gateway),

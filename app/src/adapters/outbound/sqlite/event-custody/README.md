@@ -14,6 +14,11 @@ Finalization alone clears event_pending, so load and ingest of an exact finalize
 binding read its final cursor (ingest accepts only an empty batch at the final seq) instead
 of refusing it: delivery may have discovered the original before finalization committed.
 
+Closure (`closure.ts`, decision 055): `close` records one immutable `event_closures` row for a
+blocked cursor once the adopted source or absence proof fixes the final sequence, and logs a
+fixed `event_log_closed` line for fault reasons; `confirmClosure` stores the discard-ACK
+receipt. `finalizedState` accepts a closed binding over its stored prefix.
+
 Scan uses the pending-obligation index, limit+1 rows and installation/lane-bound
 keyset cursors with a captured upper position. Event rows are never pruned here.
 There is no network, Run projection, lifecycle finalization or output settlement.
