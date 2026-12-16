@@ -119,13 +119,12 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 
 ### P4a–c. Postgres dialect and baseline schema (XL in total, each L)
 
-- New `app/src/adapters/outbound/postgres/`: a baseline at the current schema number (44 tables,
-  indexes and about 270 plpgsql triggers), and `dialect.ts` (placeholders, typed JSON accessors,
-  `GLOB` checks, `ON CONFLICT`, `bytea`). Split by domain: (a) namespaces, settings, suites, inputs,
-  session and receipts; (b) runs, dispatch, execution and events; (c) outputs, settlement, retention,
-  history and search.
-- Tests: `app/test/storage/dialect-equivalence.test.ts` compares the normalised schema of SQLite
-  after the full chain with the Postgres baseline, and the trigger parity tests run on both.
+- New `app/src/adapters/outbound/postgres/`: a baseline at schema 50 (55 tables and 517 SQLite triggers at that
+  number) and `dialect.ts`, split by domain: (a) namespaces, settings, suites, inputs, session and receipts;
+  (b) runs, dispatch, execution and events; (c) outputs, settlement, retention, history and search.
+- P4a built (`feat/postgres-p4a`): `dialect.ts` and domain (a), 15 tables, 19 indexes and 135 plpgsql triggers, not wired
+  ([context](../../app/src/adapters/outbound/postgres/CONTEXT.md)); 8 triggers on those tables wait for (b)/(c). Tests: `dialect-equivalence.test.ts`
+  compares SQLite after the chain with a committed Postgres snapshot and runs 114 trigger and 51 expression cases, Postgres results committed.
 
 ### P5. Postgres worker (L, about 2,000 lines)
 
