@@ -5,8 +5,8 @@ import type { ProvisionRequest } from '../../../install/types.js';
 import { starterPolicy } from '../../../install/starter/policy.js';
 import { starterExport } from '../../../install/starter/export.js';
 export const volumeOptions = 'size=67108864,uid=1000,gid=1000,mode=0700';
-/** Only the explicit test's free-space reserve differs from the shipped policy. */
-export function request(f: Fixture): ProvisionRequest {
+/** Only the explicit test's free-space reserve differs from the shipped policy (0 unless a case sets one). */
+export function request(f: Fixture, reserveBytes = 0): ProvisionRequest {
   const policy = starterPolicy();
   return {
     ...policy,
@@ -24,7 +24,7 @@ export function request(f: Fixture): ProvisionRequest {
     exportEngine: starterExport(policy.engine, f.images.offline!),
     installationValues: {
       ...policy.installationValues,
-      pool: { ...policy.installationValues.pool, freeSpaceReserveBytes: 0 },
+      pool: { ...policy.installationValues.pool, freeSpaceReserveBytes: reserveBytes },
     },
   };
 }
@@ -32,7 +32,7 @@ export function request(f: Fixture): ProvisionRequest {
 /** Local-driver options of the owned volume: the 64 MiB tmpfs, or an explicit block device. */
 export type VolumeSpec = { type: string; device: string; o: string };
 export const tmpfsVolume: VolumeSpec = { type: 'tmpfs', device: 'tmpfs', o: volumeOptions };
-export function setup(f: Fixture, owner: string, spec: VolumeSpec = tmpfsVolume) {
+export function setup(f: Fixture, owner: string, spec: VolumeSpec = tmpfsVolume, reserveBytes = 0) {
   const volume = `${f.project}-disk`;
   const network = `beetle-${f.instance}-targets`;
   assert.equal(f.docker.run(['volume', 'ls', '-q', '--filter', `name=^${volume}$`]), '');
@@ -75,7 +75,7 @@ export function setup(f: Fixture, owner: string, spec: VolumeSpec = tmpfsVolume)
     keeper,
   ])[0]!;
   assert(kept.State.Running && kept.Mounts.some((mount) => mount.Name === volume && mount.Destination === f.home));
-  const input = request(f);
+  const input = request(f, reserveBytes);
   const path = join(f.home, 'request.json');
   f.docker.run(
     [

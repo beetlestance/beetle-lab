@@ -6,6 +6,20 @@ previous release.
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.
 
+### New work pauses while the data volume is low on space
+
+Beetle now keeps a fixed 256 MiB floor of free space on its data volume for its own records. When
+free space falls to the free-space reserve plus that floor (512 MiB with the default reserve), new
+runs, retries, exports and uploads are refused with the retryable 503 `capacity_unavailable`
+before anything is written; at 256 MiB, new suites, suite revisions, folders and upload chunks are
+refused as well. Reads, cancellation, deletion, retention and work already running carry on, and
+everything reopens on its own once space is freed. The app shows "Disk space is low; new runs are
+paused until space is freed", the installation status carries `storageLow` (`reserve` or `floor`),
+`GET /api/v2/capacity` answers `reason: "storage_low"` (after `storage_stalled`, before
+`object_store_unreachable`), and `/health/ready` reports `not_ready` with reason `storage_low`;
+`/healthz` stays healthy. Before, a run waited silently in the queue while capacity said it was
+accepting.
+
 ### Backend free space is known without the agent
 
 The backend now reads the free space of its own data root every 5 seconds on its own, instead of

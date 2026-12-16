@@ -87,6 +87,8 @@ export interface InstallationStatusReader {
   storeStatus?(): StoreStatusFacts;
   /** The backend's own fresh data-root sample (decision 053), null while unknown; absent without a monitor. */
   dataRoot?(): DataRootFacts | null;
+  /** The data-root tier that refuses work (decision 053); null while above both or unknown. */
+  storageLow?(): 'reserve' | 'floor' | null;
   runQueue(key: RunKey): Promise<RunQueueFacts>;
   unfinishedWork(): Promise<UnfinishedWorkFacts>;
 }

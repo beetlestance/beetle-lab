@@ -34,7 +34,11 @@ moves to the machine share.
 ## Where the data lives
 
 All of the installation's data lives in one Docker volume, `beetle-<instance>-data`,
-on the Docker host's own disk. Make sure that disk has room for your results.
+on the Docker host's own disk. Make sure that disk has room for your results. When
+free space on it falls to the free-space reserve plus 256 MiB (512 MiB by default), new
+runs, exports and uploads pause and the app says "Disk space is low"; at 256 MiB, new
+suites, revisions and folders pause too. Delete old runs or apply retention to free space;
+everything starts again on its own.
 Removing the volume deletes the installation; back it up with
 [Back up and restore history](/guides/backup-and-restore/).
 

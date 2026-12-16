@@ -87,6 +87,11 @@ function storageLatency(reader: InstallationStatusReader): Pick<InstallationStat
 function storageStall(reader: InstallationStatusReader): Pick<InstallationStatus, 'storageStall'> {
   return reader.storageStall?.() ? { storageStall: 'storage_stalled' } : {};
 }
+/** Present only while the data root is in a tier that refuses work (decision 053). */
+function storageLow(reader: InstallationStatusReader): Pick<InstallationStatus, 'storageLow'> {
+  const level = reader.storageLow?.();
+  return level ? { storageLow: level } : {};
+}
 /** Present only with an external artefact store; local installations report nothing new. */
 function storeStatus(reader: InstallationStatusReader): Pick<InstallationStatus, 'storeStatus'> {
   const status = reader.storeStatus?.();
@@ -134,6 +139,7 @@ export async function getInstallationStatus(input: InstallationStatusInput): Pro
     },
     ...storageLatency(input.reader),
     ...storageStall(input.reader),
+    ...storageLow(input.reader),
     ...storeStatus(input.reader),
   });
 }

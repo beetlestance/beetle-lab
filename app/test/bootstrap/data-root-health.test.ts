@@ -36,7 +36,7 @@ afterEach(async () => {
 it('keeps one original sample, reports it while fresh and ages a blocked one into unknown', async () => {
   let now = 1000;
   const fake = fakeDisk();
-  const health = new DataRootHealth(fake.disk, timing, () => now);
+  const health = new DataRootHealth(fake.disk, 100, timing, () => now);
   healths.push(health);
   expect(health.sample()).toBeNull();
   const first = health.refresh();
@@ -59,7 +59,7 @@ it('keeps one original sample, reports it while fresh and ages a blocked one int
 it('forgets the last sample when a read fails, and rejects a clock that moved back', async () => {
   let now = 1000;
   const fake = fakeDisk();
-  const health = new DataRootHealth(fake.disk, timing, () => now);
+  const health = new DataRootHealth(fake.disk, 100, timing, () => now);
   healths.push(health);
   const first = health.refresh();
   fake.calls[0]!.resolve({ total: 10, available: 5 });
@@ -75,7 +75,7 @@ it('forgets the last sample when a read fails, and rejects a clock that moved ba
 
 it('samples again on its own timer and close waits for the original before closing the handle', async () => {
   const fake = fakeDisk();
-  const health = new DataRootHealth(fake.disk, { periodMs: 10, staleAfterMs: 60_000 });
+  const health = new DataRootHealth(fake.disk, 100, { periodMs: 10, staleAfterMs: 60_000 });
   health.start();
   await expect.poll(() => fake.calls.length).toBe(1);
   fake.calls[0]!.resolve({ total: 10, available: 5 });
@@ -94,11 +94,11 @@ it('pins a real private root and refuses one that fails the private-root checks'
   try {
     const root = join(parent, 'backend');
     await mkdir(root, { mode: 0o700 });
-    const health = await openDataRootHealth(root, { timing });
+    const health = await openDataRootHealth(root, 0, { timing });
     healths.push(health);
     await expect.poll(() => health.sample()?.totalBytes ?? 0).toBeGreaterThan(0);
     await chmod(root, 0o755);
-    await expect(openDataRootHealth(root)).rejects.toThrow();
+    await expect(openDataRootHealth(root, 0)).rejects.toThrow();
   } finally {
     await rm(parent, { recursive: true, force: true });
   }

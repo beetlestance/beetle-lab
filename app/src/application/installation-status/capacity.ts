@@ -7,11 +7,13 @@ type Reason = InstallationCapacity['reason'];
 /**
  * Decision 051: the admission order (`guardAdmission`, `/health/ready`), so the reason is the
  * refusal a new run meets first. A file stall is named before an unreachable store, as `/healthz`
- * does; the store comes from the same `storeStatus` the status read reports.
+ * does; the store comes from the same `storeStatus` the status read reports. Low space on the data
+ * root (decision 053) sits between them.
  */
 function refusal(status: InstallationStatus, upgradePending: boolean): Reason {
   if (upgradePending) return 'upgrade_pending';
   if (status.storageStall === 'storage_stalled') return 'storage_stalled';
+  if (status.storageLow) return 'storage_low';
   if (status.storeStatus?.artefacts === 'unreachable') return 'object_store_unreachable';
   return status.agent.state === 'ready' ? null : 'agent_unavailable';
 }

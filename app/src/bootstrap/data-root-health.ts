@@ -9,6 +9,13 @@ export interface DataRootTiming {
   readonly staleAfterMs: number;
 }
 const TIMING: DataRootTiming = Object.freeze({ periodMs: 5000, staleAfterMs: 15_000 });
+/** Decision 053: free space kept for metadata, collection and settlement of admitted work. */
+export const METADATA_FLOOR_BYTES = 256 * 1024 * 1024;
+/**
+ * `reserve`: free space at or below the pool reserve plus the floor, so new work is refused.
+ * `floor`: at or below the floor, so metadata-growing changes are refused as well.
+ */
+export type DataRootLevel = 'reserve' | 'floor';
 type Disk = Pick<BackendDisk, 'sample' | 'close'>;
 class Closed extends Error {}
 
@@ -25,6 +32,8 @@ export class DataRootHealth {
   private closing: Promise<void> | undefined;
   constructor(
     private readonly disk: Disk,
+    /** The pool's free-space reserve (`backend-agent.json`); the reserve tier sits this far above the floor. */
+    private readonly reserveBytes: number,
     private readonly timing: DataRootTiming = TIMING,
     private readonly now: () => number = () => performance.now(),
   ) {}
@@ -37,6 +46,13 @@ export class DataRootHealth {
     if (last === null) return null;
     const age = this.now() - last.atMs;
     return age >= 0 && age <= this.timing.staleAfterMs ? last.facts : null;
+  }
+  /** The tier the latest fresh sample is in; null while above both or unknown. */
+  level(): DataRootLevel | null {
+    const sample = this.sample();
+    if (sample === null) return null;
+    if (sample.availableBytes <= METADATA_FLOOR_BYTES) return 'floor';
+    return sample.availableBytes <= this.reserveBytes + METADATA_FLOOR_BYTES ? 'reserve' : null;
   }
   /** Takes one sample now unless one is in flight, and resolves when the current one settles. */
   refresh(): Promise<void> {
@@ -91,9 +107,12 @@ export class DataRootHealth {
  */
 export async function openDataRootHealth(
   dataRoot: string,
+  reserveBytes: number,
   options: { readonly port?: DiskPort; readonly timing?: DataRootTiming } = {},
 ): Promise<DataRootHealth> {
-  const health = new DataRootHealth(await pinDisk(dataRoot, options.port ?? nativeDisk), options.timing);
+  if (!Number.isSafeInteger(reserveBytes) || reserveBytes < 0) throw new RangeError('reserveBytes');
+  const disk = await pinDisk(dataRoot, options.port ?? nativeDisk);
+  const health = new DataRootHealth(disk, reserveBytes, options.timing);
   health.start();
   return health;
 }

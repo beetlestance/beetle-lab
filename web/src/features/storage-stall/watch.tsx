@@ -38,10 +38,30 @@ export function storeAfter(current: StoreKnowledge, method: string, reply: ApiCl
   return storeAdmissions.has(method) ? 'clear' : current;
 }
 
-const StallContext = createContext<{ readonly stalled: boolean; readonly store: StoreKnowledge }>({
-  stalled: false,
-  store: 'clear',
-});
+/** Refused with 503 `capacity_unavailable` while the data root is low (decision 053); the reserve tier first. */
+const lowClears = new Set(['createRun', 'retryRun', 'createExport', 'createRunExport', 'createInput']);
+const lowRefusals = new Set([...lowClears, 'createSuite', 'createSuiteRevision', 'createFolder']);
+/**
+ * What this tab knows about low space on the data root: `low` only from an installation status
+ * carrying `storageLow`; `suspect` after a refusal with `capacity_unavailable`, which has other
+ * causes too. New work admitted from the reserve tier's list proves there is room again.
+ */
+export type LowKnowledge = 'clear' | 'suspect' | 'low';
+export function lowAfter(current: LowKnowledge, method: string, reply: ApiClientResult<unknown>): LowKnowledge {
+  if (!reply.ok) {
+    const refused = lowRefusals.has(method) && reply.error.protocol?.code === 'capacity_unavailable';
+    return refused && current === 'clear' ? 'suspect' : current;
+  }
+  if (method === 'getInstallationStatus') return (reply.value as InstallationStatus).storageLow ? 'low' : 'clear';
+  return lowClears.has(method) ? 'clear' : current;
+}
+
+interface Knowledge {
+  readonly stalled: boolean;
+  readonly store: StoreKnowledge;
+  readonly low: LowKnowledge;
+}
+const StallContext = createContext<Knowledge>({ stalled: false, store: 'clear', low: 'clear' });
 export function useStorageStalled(): boolean {
   return useContext(StallContext).stalled;
 }
@@ -49,10 +69,14 @@ export function useStorageStalled(): boolean {
 export function useArtefactStoreUnreachable(): boolean {
   return useContext(StallContext).store === 'unreachable';
 }
+/** True while the installation status reports low space on the data root. */
+export function useStorageLow(): boolean {
+  return useContext(StallContext).low === 'low';
+}
 
 /**
- * Watches every API reply for a storage stall (decision 042) or an unreachable external artefact
- * store (decision 044), wherever it was met. While either is known or suspected it reads the
+ * Watches every API reply for a storage stall (decision 042), an unreachable external artefact
+ * store (decision 044) or low space on the data root (decision 053), wherever it was met. While either is known or suspected it reads the
  * installation status every 10 s through the watched client (a suspicion is checked at once), so
  * the banner leaves on its own once storage recovers. Replies pass through unchanged.
  */
@@ -60,16 +84,18 @@ export function StorageStallWatch({ children }: { children: ReactNode }) {
   const api = useApi();
   const [stalled, setStalled] = useState(false);
   const [store, setStore] = useState<StoreKnowledge>('clear');
+  const [low, setLow] = useState<LowKnowledge>('clear');
   const watched = useMemo(
     () =>
       watchReplies(api, (name, reply) => {
         setStalled((current) => stallAfter(current, name, reply));
         setStore((current) => storeAfter(current, name, reply));
+        setLow((current) => lowAfter(current, name, reply));
       }),
     [api],
   );
-  const watching = stalled || store !== 'clear';
-  const suspect = store === 'suspect';
+  const watching = stalled || store !== 'clear' || low !== 'clear';
+  const suspect = store === 'suspect' || low === 'suspect';
   useEffect(() => {
     if (!watching) return;
     const controller = new AbortController();
@@ -81,7 +107,7 @@ export function StorageStallWatch({ children }: { children: ReactNode }) {
       controller.abort();
     };
   }, [watching, suspect, watched]);
-  const value = useMemo(() => ({ stalled, store }), [stalled, store]);
+  const value = useMemo(() => ({ stalled, store, low }), [stalled, store, low]);
   return (
     <ApiContext.Provider value={watched}>
       <StallContext.Provider value={value}>{children}</StallContext.Provider>

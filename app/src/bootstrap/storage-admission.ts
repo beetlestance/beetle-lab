@@ -1,5 +1,7 @@
 import type { FastifyInstance } from 'fastify';
+import { INPUT_CHUNK_ROUTE } from '@beetle/contracts/api';
 import { ApiFault } from '../adapters/inbound/http/api-errors.js';
+import type { DataRootLevel } from './data-root-health.js';
 import { fileStall } from './storage-health.js';
 import type { StorageStall } from './storage-health.js';
 import { operationRoutes } from './upgrade-fence.js';
@@ -62,18 +64,48 @@ export function protectObjectStore(
   });
 }
 
+/** Decision 053, reserve tier: new work that would write to the data root. Retention apply frees space. */
+const lowAdmissions = new Set(['createRun', 'retryRun', 'createExport', 'createRunExport', 'createInput']);
+export const storageLowRefusals: ReadonlySet<string> = operationRoutes(lowAdmissions);
+/** Floor tier: also metadata growth that neither finishes, cancels nor deletes work, and upload chunks. */
+const floorAdmissions = new Set(['createSuite', 'createSuiteRevision', 'createFolder']);
+export const storageFloorRefusals: ReadonlySet<string> = new Set([
+  ...storageLowRefusals,
+  ...operationRoutes(floorAdmissions),
+  `PUT ${INPUT_CHUNK_ROUTE}`,
+]);
+/**
+ * While the backend's own data-root sample is in a low tier, refuses that tier's operations with the
+ * retryable 503 `capacity_unavailable` before body parsing, so a refused request writes nothing. Read
+ * per request; an unknown sample refuses nothing, and admission reopens once space is freed.
+ */
+export function protectStorageLow(server: FastifyInstance, level: () => DataRootLevel | null): void {
+  server.addHook('onRequest', async (request) => {
+    const route = `${request.method} ${request.routeOptions.url}`;
+    if (!storageFloorRefusals.has(route)) return;
+    const current = level();
+    if (current === 'floor' || (current === 'reserve' && storageLowRefusals.has(route)))
+      throw new ApiFault('capacity_unavailable');
+  });
+}
+
 /**
  * The refusals of new work, in order: the upgrade fence first, so a fenced backend keeps
  * answering `upgrade_pending` whatever its storage does, then a storage stall, then an
- * unreachable external store.
+ * unreachable external store. Low space on the data root (decision 053) comes after the stall and
+ * before the store.
  */
 export async function guardAdmission(
   server: FastifyInstance,
   options: { readonly upgradeFence?: string; readonly upgradeControl?: string },
-  store?: { stall(): 'object_store_unreachable' | null },
+  monitors: {
+    readonly store?: { stall(): 'object_store_unreachable' | null } | undefined;
+    readonly low?: () => DataRootLevel | null;
+  } = {},
 ): Promise<UpgradeGate> {
   const gate = await guardUpgrade(server, options);
   protectStorageStall(server);
-  if (store) protectObjectStore(server, store);
+  if (monitors.low) protectStorageLow(server, monitors.low);
+  if (monitors.store) protectObjectStore(server, monitors.store);
   return gate;
 }

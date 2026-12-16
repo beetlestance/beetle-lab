@@ -121,7 +121,7 @@ outcome also counts (`output-runtime/roots.ts`).
 | An answer again (probe or job)                               | the stall clears on its own                                            |
 
 While the stall lasts, `/healthz` is 503 with `stall: object_store_unreachable` (a file stall's
-`storage_stalled` wins), `/health/ready` is `not_ready` with that reason, and
+`storage_stalled` wins), `/health/ready` is `not_ready` with that reason (after `storage_stalled` and `storage_low`), and
 `storage-admission.ts` refuses `createRun`, `retryRun`, `createExport`, `createRunExport` and
 `applyWorkspaceRetention` before the body with the retryable 503 `storage_unavailable`. Uploads,
 reads of metadata and cancellation go on. Artefact reads (downloads, export scripts, charts) are
@@ -134,8 +134,8 @@ from a receipt proven by HEAD 404. `getInstallationStatus` carries `storeStatus`
 `reachable` or `unreachable`, `checkedAt`) only for an external store, and the app shows "The
 artefact store is unreachable; new runs are paused until it answers" while it says so.
 `getInstallationCapacity` answers `accepting: false` with `reason` `object_store_unreachable`
-from that same `storeStatus`, after the upgrade fence and a file stall
-([decision 051](../../decisions/051-capacity-names-the-store.md)).
+from that same `storeStatus`, after the upgrade fence, a file stall and low space
+([decisions 051 and 053](../../decisions/051-capacity-names-the-store.md)).
 
 ## Backup and restore
 
@@ -196,7 +196,7 @@ setup, outages, an upgrade from the floor and the move both ways on the packaged
 | `contracts/src/installation-generation/index.ts` | `9ac39ef663cb` |
 | `compose.stores.yml`                             | `0ba278b0eba6` |
 | `app/src/bootstrap/object-store-health.ts`       | `8b9e4850e0fd` |
-| `app/src/bootstrap/storage-admission.ts`         | `804c6e587fb3` |
+| `app/src/bootstrap/storage-admission.ts`         | `b87f8498079b` |
 | `app/src/bootstrap/output-runtime/roots.ts`      | `766d7503c543` |
 | `tools/install/src/store-marker.ts`              | `02dba21d6c4a` |
 | `tools/install/store-move/`                      | `191d1cf37a39` |

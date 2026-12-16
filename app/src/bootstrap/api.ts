@@ -1,6 +1,7 @@
 import { createRunLiveHistoryService } from '../application/run-live-history/index.js';
 import { registerRunLiveHistoryRoutes } from '../adapters/inbound/http/run-live-history/index.js';
-import { combinedStall, registerReadiness, registerStorageHealth } from './storage-health.js';
+import { combinedStall, readinessRefusal, registerReadiness, registerStorageHealth } from './storage-health.js';
+import { registerAuthoring } from './authoring-routes.js';
 import { openObjectStoreHealth, type OpenedObjectStore } from './object-store-health.js';
 import type { ArtefactStoreBinding } from './store-binding.js';
 import { installationStatusSource, statusReader, type StatusMonitors } from './installation-status-source.js';
@@ -15,7 +16,6 @@ import { registerInstallationStatusRoutes } from '../adapters/inbound/http/insta
 import { registerRuntimePoolRoutes } from '../adapters/inbound/http/runtime-pool/index.js';
 import { openHistoryIndex } from './history-index.js';
 import type { RunHistoryIndexerState } from '../ports/run-history.js';
-import { registerOverviewRoute } from '../adapters/inbound/http/overview/index.js';
 import type { LocalSession } from '../adapters/inbound/http/session/index.js';
 import { captureLocalAccess, captureOriginAccess } from './local-access.js';
 import { createRunComparisonService } from '../application/run-comparison/index.js';
@@ -29,8 +29,6 @@ import type { AgentRuntime, AgentRuntimeOptions } from './agent-runtime.js';
 import type { RuntimePollerState } from './runtime-poller.js';
 import { closeApplicationStore, throwCloseFailures } from './application-close.js';
 import { downloadRoutes, type ReadView } from './download-routes.js';
-import { registerSuiteRoutes } from '../adapters/inbound/http/suites/index.js';
-import { registerRunRoutes } from '../adapters/inbound/http/runs/index.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { encodeJson } from '@beetle/contracts';
 import { API_MAXIMUM_JSON_BYTES, apiSchemas } from '@beetle/contracts/api';
@@ -38,8 +36,6 @@ import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import { createApiServer } from '../adapters/inbound/http/api-errors.js';
 import { configureSchemaCompilers } from '../adapters/inbound/http/schema-compilers.js';
 import { workspaceVisibility } from '../adapters/inbound/http/workspace-visibility.js';
-import { registerNamespaceRoutes } from '../adapters/inbound/http/namespaces/index.js';
-import { registerSettingsRoutes } from '../adapters/inbound/http/settings/index.js';
 import { captureLocalExternalOrigin } from '../adapters/inbound/http/session/index.js';
 import { openMetadata } from '../adapters/outbound/sqlite/index.js';
 import type { Metadata, MetadataOptions, RuntimeObservation } from '../adapters/outbound/sqlite/index.js';
@@ -131,6 +127,10 @@ class ApplicationOwner {
   private readView() {
     return this.mode.reads(this.agentRuntime);
   }
+  private async openDataRoot(): Promise<DataRootHealth | undefined> {
+    const agent = this.agent;
+    return agent ? openDataRootHealth(agent.dataRoot, agent.connection.configuration.freeSpaceReserveBytes) : undefined;
+  }
   private monitors(): StatusMonitors {
     return { objectStore: this.objectStore?.health, dataRoot: () => this.dataRoot };
   }
@@ -140,7 +140,8 @@ class ApplicationOwner {
       this.recovery = await servingControl(this.options);
       const binding = this.options.artefactStore;
       if (binding) this.objectStore = await openObjectStoreHealth(binding, (e) => this.options.onStorageFailure?.(e));
-      const gate = await guardAdmission(this.server, this.options, this.objectStore?.health);
+      const low = () => this.dataRoot?.level() ?? null;
+      const gate = await guardAdmission(this.server, this.options, { store: this.objectStore?.health, low });
       configureSchemaCompilers(this.server, {
         schemas: apiSchemas,
         encodeJson,
@@ -153,7 +154,7 @@ class ApplicationOwner {
       if (this.inputsDirectory !== undefined)
         this.inputRuntime = await openInputRuntime(this.inputsDirectory, store.inputs);
       if (this.agent) this.agentRuntime = await openAgentRuntime(this.agent, store, this.objectStore?.output);
-      if (this.agent) this.dataRoot = await openDataRootHealth(this.agent.dataRoot);
+      this.dataRoot = await this.openDataRoot();
       this.session.registerRoutes(this.server);
       const publicAuthorize = workspaceVisibility(this.session.authorize, store, this.mode.historical);
       registerAuthoring(this.server, store, publicAuthorize);
@@ -209,7 +210,8 @@ class ApplicationOwner {
       store.storageStatus() === 'unavailable' ? 'unavailable' : this.closing ? 'closing' : store.storageStatus();
     const stall = combinedStall(this.objectStore?.health);
     registerStorageHealth(this.server, storage, () => store.storageLatency(), stall);
-    registerReadiness(this.server, storage, () => gate.closed(), stall);
+    const refusal = readinessRefusal(this.objectStore?.health, () => this.dataRoot?.level());
+    registerReadiness(this.server, storage, () => gate.closed(), refusal);
     await this.server.ready();
     return Object.freeze({
       server: this.server,
@@ -346,42 +348,6 @@ function metricRoutes(
   };
 }
 
-function registerAuthoring(server: FastifyInstance, store: Metadata, authorize: onRequestAsyncHookHandler): void {
-  registerNamespaceRoutes(server, {
-    deletions: store.namespaceDeletions,
-    store: store.namespaces,
-    reader: store,
-    newId: randomUUID,
-    digest,
-    authorize: authorize,
-  });
-  registerSuiteRoutes(server, {
-    store: store.suites,
-    reader: store.suites,
-    newId: randomUUID,
-    digest,
-    now: () => new Date().toISOString(),
-    authorize: authorize,
-  });
-  registerOverviewRoute(server, {
-    reader: store.overview,
-    organizationReader: store.organizationOverview,
-    authorize: authorize,
-    now: () => new Date().toISOString(),
-  });
-  registerRunRoutes(server, {
-    store: store.runs,
-    reader: store.runs,
-    resultReader: store.results,
-    eventReader: store.runEvents,
-    classify: metadataErrorOptions.classify,
-    newId: randomUUID,
-    digest,
-    now: () => new Date().toISOString(),
-    authorize: authorize,
-  });
-  registerSettingsRoutes(server, { store: store.settings, reader: store, digest, authorize });
-}
 async function servingControl(options: ApplicationOptions): Promise<BackendServingLease | undefined> {
   const control = options.recoveryControl;
   const lease = control ? openBackendServing(control.path, control.installationId) : undefined;

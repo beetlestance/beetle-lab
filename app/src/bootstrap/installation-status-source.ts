@@ -8,7 +8,7 @@ import type { DataRootHealth } from './data-root-health.js';
 /** Health monitors the status read consults; each is absent when not opened. */
 export interface StatusMonitors {
   readonly objectStore?: Pick<ObjectStoreHealth, 'status'> | undefined;
-  readonly dataRoot?: () => Pick<DataRootHealth, 'sample'> | undefined;
+  readonly dataRoot?: () => Pick<DataRootHealth, 'sample' | 'level'> | undefined;
 }
 
 /** The one reader behind `getInstallationStatus`, shared by its route and telemetry export. */
@@ -19,7 +19,9 @@ export function statusReader(store: Metadata, monitors: StatusMonitors = {}): In
     storageLatency: () => store.storageLatency(),
     storageStall: () => (fileStall() === null ? null : 'storage_stalled'),
     ...(objectStore ? { storeStatus: () => objectStore.status() } : {}),
-    ...(dataRoot ? { dataRoot: () => dataRoot()?.sample() ?? null } : {}),
+    ...(dataRoot
+      ? { dataRoot: () => dataRoot()?.sample() ?? null, storageLow: () => dataRoot()?.level() ?? null }
+      : {}),
   };
 }
 /** The same validated snapshot the route returns, read in process; it never contacts the agent. */

@@ -39,8 +39,8 @@ The metadata transaction is `createRun`'s ([intake](run-lifecycle.md#intake)), r
 3. Insert run (`queued`, version 1), attempt 1, Offer, execution intent, cleanup control and
    outbox exactly as `createRun` does, store the reply in the receipt and commit.
 
-The upgrade fence (503 `upgrade_pending`), a file stall (503 `storage_stalled`) and an
-unreachable external store (503 `storage_unavailable`) refuse it before the body, as they refuse
+The upgrade fence (503 `upgrade_pending`), a file stall (503 `storage_stalled`), low data-root space
+(503 `capacity_unavailable`, decision 053) and an unreachable external store (503 `storage_unavailable`) refuse it before the body, as they refuse
 `createRun`. A refusal writes no run, attempt, outbox or receipt.
 
 | Source or installation                                                                                         | Result                                       |
@@ -81,7 +81,7 @@ views) ends with "Retry of run `xxxx`", linking to the source.
 | `app/src/adapters/outbound/sqlite/runs.ts`      | `820bc2495f47` |
 | `app/src/application/runs/retry.ts`             | `5e45497126f7` |
 | `app/src/adapters/inbound/http/runs/index.ts`   | `3df5fb969cc1` |
-| `app/src/bootstrap/storage-admission.ts`        | `804c6e587fb3` |
+| `app/src/bootstrap/storage-admission.ts`        | `b87f8498079b` |
 | `contracts/api/v2/run-requests.schema.json`     | `5eca45d06361` |
 | `contracts/api/v2/run.schema.json`              | `99a812cd62e6` |
 | `contracts/src/api/client/run-ownership.ts`     | `7f7bd9c35470` |
