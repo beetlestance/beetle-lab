@@ -102,11 +102,15 @@ async function selected(
 /** Only a version 2 selector records a binding, for its own installation (decision 044). */
 function recordedStores(selector: Record<string, unknown>): StoreBinding {
   valid(selector.version === 2);
+  let binding: StoreBinding;
   try {
-    return captureStoreBinding(selector.stores, String(selector.installationId));
+    binding = captureStoreBinding(selector.stores, String(selector.installationId));
   } catch (cause) {
     throw new ProvisionError('recovery_required', { cause });
   }
+  // The backend reads a Postgres metadata binding (plan P5); setup learns it in P6.
+  if (binding.metadata) throw new ProvisionError('recovery_required');
+  return binding;
 }
 /**
  * Decision 044: the BEETLE_S3_* environment must name the recorded artefact store exactly. A

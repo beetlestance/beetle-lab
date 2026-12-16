@@ -125,6 +125,7 @@ export abstract class MetadataWorker {
         path: options.path,
         bootstrap,
         ...(options.readOnly ? { readOnly: true, historicalIdentity: options.historicalIdentity } : {}),
+        ...(options.postgres ? { postgres: options.postgres } : {}),
       },
       resourceLimits: { maxOldGenerationSizeMb: 128 },
     });

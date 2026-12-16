@@ -1,7 +1,9 @@
 import { selectInstalledConfiguration } from '@beetle/contracts/installation-generation';
 import { captureInstallationReceipt, receiptDigest, recordedStores } from './installation-receipt.js';
 import { artefactStoreSettings, compareStoreBinding, StoreBindingError } from './store-binding.js';
-import type { ArtefactStoreBinding } from './store-binding.js';
+import type { ArtefactStoreBinding, StoreBinding } from './store-binding.js';
+import { MetadataStoreError, postgresLocation, selectMetadataStore } from './metadata-store.js';
+import type { PostgresMetadataLocation } from '../adapters/outbound/postgres/worker.js';
 import { loadAgentConfiguration } from './agent-configuration.js';
 import { installedRelease, upgradeFenced } from './upgrade-fence.js';
 import { readArtefactMove } from './output-runtime/move-fact.js';
@@ -45,6 +47,10 @@ export interface BackendEnvironment {
   readonly BEETLE_S3_REGION?: string;
   readonly BEETLE_S3_PREFIX?: string;
   readonly BEETLE_S3_FORCE_PATH_STYLE?: string;
+  /** Plan P5: PostgreSQL metadata; checked against the selector's `stores.metadata`. */
+  readonly BEETLE_DATABASE_URL?: string;
+  readonly BEETLE_DATABASE_PASSWORD_FILE?: string;
+  readonly BEETLE_DATABASE_CA_FILE?: string;
 }
 export interface BackendConfiguration {
   readonly application: ApplicationOptions;
@@ -168,25 +174,44 @@ export function rawLogDays(value: string | undefined): number {
  * installer and recovery) only validate the recorded binding: setup compares its
  * own environment (`installedRequest`). The marker object is checked when the store opens.
  */
-function storeSelection(
-  environment: BackendEnvironment,
-  receipt: unknown,
-  installationId: string,
-  offline: boolean,
-): { readonly artefactStore?: ArtefactStoreBinding } {
-  let recorded;
+function recordedBinding(receipt: unknown, installationId: string): StoreBinding | undefined {
   try {
-    recorded = recordedStores(receipt, installationId);
+    return recordedStores(receipt, installationId);
   } catch (error) {
     throw new BootstrapError('configuration', { cause: error });
   }
+}
+function storeSelection(
+  environment: BackendEnvironment,
+  recorded: StoreBinding | undefined,
+  offline: boolean,
+): { readonly artefactStore?: ArtefactStoreBinding } {
   try {
-    if (offline) return recorded ? { artefactStore: recorded.artefacts } : {};
+    if (offline) return recorded?.artefacts ? { artefactStore: recorded.artefacts } : {};
     const selection = compareStoreBinding(artefactStoreSettings(environment), recorded);
     return selection.kind === 'external' ? { artefactStore: selection.artefacts } : {};
   } catch (error) {
     const code = error instanceof StoreBindingError ? error.code : 'configuration';
     throw new BootstrapError(code, { cause: error });
+  }
+}
+/**
+ * Plan P5: the metadata store. SQLite unless the selector records a Postgres binding that the
+ * environment matches; `BEETLE_DATABASE_URL` on a SQLite installation refuses (`not_moved`).
+ * Offline callers (installer, recovery) never open it: the installer refuses such a selector.
+ */
+async function metadataStore(
+  environment: BackendEnvironment,
+  recorded: StoreBinding | undefined,
+  workerUrl: URL,
+  offline: boolean,
+): Promise<PostgresMetadataLocation | undefined> {
+  if (offline) return undefined;
+  try {
+    const selected = selectMetadataStore(environment, recorded?.metadata);
+    return selected ? await postgresLocation(environment, selected, new URL('./postgres-helper.js', workerUrl)) : undefined;
+  } catch (error) {
+    throw new BootstrapError(error instanceof MetadataStoreError ? error.code : 'configuration', { cause: error });
   }
 }
 /** Decision 049: an artefact store move that has not switched the binding refuses every start. */
@@ -233,7 +258,9 @@ export async function loadBackendConfiguration(
         throw new BootstrapError('configuration', { cause: error });
       });
   const record = await readInstallation(config, receipt.value);
-  const stores = storeSelection(environment, receipt.value, record.id, offline !== undefined);
+  const recorded = recordedBinding(receipt.value, record.id);
+  const stores = storeSelection(environment, recorded, offline !== undefined);
+  const postgres = await metadataStore(environment, recorded, workerUrl, offline !== undefined);
   const directory = await dataDirectory(root);
   await storeMoveSettled(directory);
   const connection = await agentConnection(agentConfig, record.id, receipt.value);
@@ -256,7 +283,13 @@ export async function loadBackendConfiguration(
       inputsDirectory: join(directory, 'inputs'),
       upgradeControl: directory,
       agent: { connection, dataRoot: directory },
-      metadata: { path: join(directory, 'metadata.sqlite'), workerUrl, installation: record, runtime: null },
+      metadata: {
+        path: join(directory, 'metadata.sqlite'),
+        workerUrl,
+        installation: record,
+        runtime: null,
+        ...(postgres ? { postgres } : {}),
+      },
     },
   });
 }

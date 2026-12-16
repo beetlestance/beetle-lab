@@ -1,4 +1,6 @@
 import type { S3StoreConfig } from '../adapters/outbound/object-store/index.js';
+import { captureMetadataBinding } from './metadata-binding.js';
+import type { MetadataStoreBinding } from './metadata-binding.js';
 
 /**
  * Decision 044: the environment says where an external store is; the selector records what
@@ -29,8 +31,14 @@ export interface ArtefactStoreSettings {
 export interface ArtefactStoreBinding extends ArtefactStoreSettings {
   readonly installationId: string;
 }
-/** The selector's `stores` field. Absent for a local installation; `metadata` is reserved for PostgreSQL. */
+/** The selector's `stores` field: absent for a local installation, else one or both stores. */
 export interface StoreBinding {
+  readonly artefacts?: ArtefactStoreBinding;
+  /** PostgreSQL metadata (plan P5; setup writes it from P6). */
+  readonly metadata?: MetadataStoreBinding;
+}
+/** A binding that names the artefact store, as artefact setup and moves build it. */
+export interface ArtefactBinding extends StoreBinding {
   readonly artefacts: ArtefactStoreBinding;
 }
 export type StoreBindingReason = 'invalid' | 'not_moved' | 'changed' | 'marker';
@@ -133,9 +141,16 @@ const nullOr = (value: unknown, check: (value: unknown) => boolean) => value ===
  * marker's installation must be the selector's. Throws a plain error, mapped by each reader.
  */
 export function captureStoreBinding(value: unknown, installationId: string): StoreBinding {
-  const artefacts = isRecord(value) && exactly(value, ['artefacts']) ? value.artefacts : undefined;
-  if (!validArtefactBinding(artefacts, installationId)) throw new Error('Invalid store binding');
-  return Object.freeze({ artefacts: Object.freeze({ ...artefacts }) });
+  const keys = isRecord(value) ? Object.keys(value) : [];
+  if (!isRecord(value) || keys.length === 0 || keys.some((key) => key !== 'artefacts' && key !== 'metadata'))
+    throw new Error('Invalid store binding');
+  const artefacts = value.artefacts;
+  if (Object.hasOwn(value, 'artefacts') && !validArtefactBinding(artefacts, installationId))
+    throw new Error('Invalid store binding');
+  return Object.freeze({
+    ...(Object.hasOwn(value, 'artefacts') ? { artefacts: Object.freeze({ ...(artefacts as ArtefactStoreBinding) }) } : {}),
+    ...(Object.hasOwn(value, 'metadata') ? { metadata: captureMetadataBinding(value.metadata, installationId) } : {}),
+  });
 }
 function validArtefactBinding(value: unknown, installationId: string): value is ArtefactStoreBinding {
   if (!isRecord(value) || !exactly(value, BINDING_KEYS)) return false;
@@ -160,8 +175,8 @@ const comparable = (settings: ArtefactStoreSettings) =>
     settings.forcePathStyle,
   ]);
 /** The binding recorded for these settings, as fresh setup will write it with the store's marker. */
-export function artefactStoreBinding(settings: ArtefactStoreSettings, installationId: string): StoreBinding {
-  return captureStoreBinding({ artefacts: { ...settings, installationId } }, installationId);
+export function artefactStoreBinding(settings: ArtefactStoreSettings, installationId: string): ArtefactBinding {
+  return captureStoreBinding({ artefacts: { ...settings, installationId } }, installationId) as ArtefactBinding;
 }
 export type StoreSelection =
   { readonly kind: 'local' } | { readonly kind: 'external'; readonly artefacts: ArtefactStoreBinding };
@@ -175,12 +190,13 @@ export function compareStoreBinding(
   settings: ArtefactStoreSettings | null,
   recorded: StoreBinding | undefined,
 ): StoreSelection {
-  if (!recorded) {
+  const artefacts = recorded?.artefacts;
+  if (!artefacts) {
     if (settings) throw new StoreBindingError('not_moved');
     return Object.freeze({ kind: 'local' });
   }
-  if (!settings || comparable(settings) !== comparable(recorded.artefacts)) throw new StoreBindingError('changed');
-  return Object.freeze({ kind: 'external', artefacts: recorded.artefacts });
+  if (!settings || comparable(settings) !== comparable(artefacts)) throw new StoreBindingError('changed');
+  return Object.freeze({ kind: 'external', artefacts });
 }
 /** The recorded binding as the adapter's plain config: unset settings are omitted, never defaulted here. */
 export function s3StoreConfig(binding: ArtefactStoreBinding): S3StoreConfig {

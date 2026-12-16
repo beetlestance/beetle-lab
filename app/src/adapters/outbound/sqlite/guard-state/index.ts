@@ -41,8 +41,19 @@ function table(db: SqlConnection): Map<GuardName, string> {
   return map;
 }
 
-/** The SQLite implementation: per connection, in process, never visible to SQL except as 0/1 or a phase. */
+/** A connection that keeps its own flags (Postgres: `SET LOCAL beetle.<guard>`, plan P5). */
+function ownState(db: SqlConnection): GuardState | undefined {
+  const own: unknown = (db as { guardState?: unknown }).guardState;
+  return own !== null && typeof own === 'object' ? (own as GuardState) : undefined;
+}
+
+/**
+ * The connection's guard flags: its own when it keeps them (Postgres), else the SQLite
+ * implementation, per connection and in process, never visible to SQL except through callbacks.
+ */
 export function guardState(db: SqlConnection): GuardState {
+  const own = ownState(db);
+  if (own) return own;
   return {
     flag: (guard) => flags.get(db)?.get(guard) ?? null,
     raise(guard, flag) {
