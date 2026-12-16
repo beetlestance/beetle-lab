@@ -4,6 +4,7 @@ import { captureSuiteRow, captureRevisionRow, suiteColumns, revisionProjection }
 import type { RevisionRunCount } from './suite-row.js';
 import { normalizedScope } from './input-values.js';
 import type { SqlConnection } from './connection.js';
+import { writeNameGrams } from '../postgres/grams.js';
 import { encodeJson } from '@beetle/contracts';
 import { k6ConfigSchema } from '../execution-profiles/index.js';
 import type { Suite, SuiteRevision, WorkspaceScope, SuiteMetadataChanges } from '@beetle/contracts/api';
@@ -69,6 +70,8 @@ export class Suites {
       VALUES (?,?,?,?,?,?,?,1)`,
         )
         .run(lower(command.id), scope.organizationId, scope.workspaceId, folder, name, foldedName(name), description);
+    const owner = { ...scope, kind: 'suite' as const, entityId: lower(command.id) };
+    writeNameGrams(this.db, owner, foldedName(name), previous ? { kind: 'update', previous: foldedName(previous.name) } : { kind: 'insert' });
     return this.getSuite({ scope, id: command.id });
   }
   private append(command: Extract<SuiteCommand, { kind: 'createSuiteRevision' }>): SuiteRevision {
@@ -135,7 +138,10 @@ export class Suites {
           scope.workspaceId,
           suite.id,
         );
-    else
+    if (metadata) {
+      const owner = { ...scope, kind: 'suite' as const, entityId: suite.id };
+      writeNameGrams(this.db, owner, foldedName(metadata.name), { kind: 'update', previous: foldedName(suite.name) });
+    } else
       this.db
         .prepare('UPDATE suites SET current_revision_id=?,version=? WHERE id=?')
         .run(lower(command.id), version, suite.id);

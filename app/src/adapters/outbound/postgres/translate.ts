@@ -75,6 +75,15 @@ function distinctFrom(tokens: Token[]): Token[] {
   return out;
 }
 
+/** SQLite keeps an unquoted alias's case (`AS inProgress`); Postgres folds it unless quoted. */
+function keepCase(tokens: Token[]): Token[] {
+  return tokens.map((token) =>
+    token.kind === 'word' && /[a-z]/.test(token.text) && /[A-Z]/.test(token.text)
+      ? { kind: 'ident', text: `"${token.text}"` }
+      : token,
+  );
+}
+
 /** `INSERT OR IGNORE INTO …` as `INSERT INTO … ON CONFLICT DO NOTHING`. */
 function orIgnore(tokens: Token[]): { tokens: Token[]; suffix: string } {
   const insert = significant(tokens, 0);
@@ -98,7 +107,7 @@ export function translate(sql: string): Translated {
   const inferred = inferredParams(tokens);
   let index = 0;
   const marked = tokens.map((token) => (token.kind === 'param' ? { ...token, text: paramMarker(index++) } : token));
-  const ignored = orIgnore(distinctFrom(dropIndexHints(marked)));
+  const ignored = orIgnore(distinctFrom(dropIndexHints(keepCase(marked))));
   const body = translateTokens(ignored.tokens).trim().replace(/;$/, '');
   return { text: `${body}${ignored.suffix}`, inferred, transaction };
 }

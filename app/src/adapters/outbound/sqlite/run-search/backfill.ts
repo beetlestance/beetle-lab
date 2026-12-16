@@ -3,6 +3,7 @@ import type { SqlConnection } from '../connection.js';
 import type { WorkspaceScope } from '@beetle/contracts/api';
 import { StorageError } from '../protocol.js';
 import { transaction } from '../transaction.js';
+import { isPostgres, writeNameGrams } from '../../postgres/grams.js';
 /** One request advances at most16 documents, with durable checkpoints and no startup walk. */
 export function prepareNameSearch(db: SqlConnection, scope: WorkspaceScope): void {
   const ready = transaction(db, () => {
@@ -47,6 +48,10 @@ function backfill(db: SqlConnection, scope: WorkspaceScope, kind: 'folder' | 'su
     .all(scope.organizationId, scope.workspaceId, after, limit + 1)
     .map(captureSearchDocument);
   for (const row of rows.slice(0, limit)) {
+    if (isPostgres(db)) {
+      writeNameGrams(db, { ...scope, kind, entityId: row.id }, row.folded_name, { kind: 'insert' });
+      continue;
+    }
     db.prepare(
       `INSERT OR IGNORE INTO history_name_grams
       SELECT ?,?,?,?,value FROM json_each(history_search_terms(?))`,

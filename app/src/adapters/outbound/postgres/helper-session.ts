@@ -12,7 +12,17 @@ const INT8 = 20;
 const NUMERIC = 1700;
 const BOOL = 16;
 const BYTEA = 17;
-const TEXT_TYPES = new Set([114, 3802, 1082, 1114, 1184, 1083, 1266, 1186]);
+const JSON_OID = 114;
+const TEXT_TYPES = new Set([3802, 1082, 1114, 1184, 1083, 1266, 1186]);
+
+/** A `json` value as SQLite's `json_extract` returns it: a scalar as itself (booleans 0/1), a container as minified text. */
+function sqliteJson(text: string): unknown {
+  const value: unknown = globalThis.JSON.parse(text);
+  if (value === null || typeof value === 'string') return value;
+  if (typeof value === 'boolean') return value ? 1 : 0;
+  if (typeof value === 'number') return /^-?\d+$/.test(text.trim()) ? integer(text.trim()) : value;
+  return globalThis.JSON.stringify(value);
+}
 
 function integer(text: string): number | bigint {
   const value = Number(text);
@@ -25,6 +35,7 @@ function parser(oid: number, format?: string): (text: string) => unknown {
   if (oid === INT8) return integer;
   if (oid === NUMERIC) return (text) => (/^-?\d+$/.test(text) ? integer(text) : Number(text));
   if (oid === BOOL) return (text) => (text === 't' ? 1 : 0);
+  if (oid === JSON_OID) return sqliteJson;
   if (oid === BYTEA) return pg.types.getTypeParser(BYTEA, 'text');
   if (TEXT_TYPES.has(oid)) return (text) => text;
   return pg.types.getTypeParser(oid, 'text');
