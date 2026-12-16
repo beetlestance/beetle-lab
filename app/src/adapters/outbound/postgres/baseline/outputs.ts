@@ -8,18 +8,23 @@ import { originalFences, retainedOriginal } from './phases.js';
  * whose output allocation P4b's domain (b) holds. The FKs to execution_records are in `domainCAfterB`;
  * the slots' FK to execution_output_sources is added by `closures.ts`, which creates that table.
  *
- * `beetle_json_unique_keys` is SQLite's `json_tree … GROUP BY parent,key HAVING count(*)>1` probe
+ * `beetle_json_keys_unique` is SQLite's `json_tree … GROUP BY parent,key HAVING count(*)>1` probe
  * (see `boundedUniqueJson`), written as a recursive query so deep documents need no plpgsql stack.
+ * It takes text and parses it only after `pg_input_is_valid`: a guarded `CASE … ELSE x::json`
+ * would still raise, because the planner folds the cast when plpgsql binds NEW's values.
  */
 const uniqueKeys = `
-CREATE FUNCTION beetle_json_unique_keys(doc json) RETURNS boolean LANGUAGE sql IMMUTABLE STRICT AS $$
- WITH RECURSIVE node(value) AS (SELECT doc UNION ALL
+CREATE FUNCTION beetle_json_keys_unique(doc text) RETURNS boolean LANGUAGE plpgsql IMMUTABLE STRICT AS $$
+ DECLARE root json; BEGIN
+ IF NOT pg_input_is_valid(doc,'json') THEN RETURN false; END IF;
+ root := doc::json;
+ RETURN NOT EXISTS(WITH RECURSIVE node(value) AS (SELECT root UNION ALL
   SELECT child.value FROM node, LATERAL (
    SELECT e.value FROM json_each(CASE json_typeof(node.value) WHEN 'object' THEN node.value ELSE '{}'::json END) e
    UNION ALL SELECT a.value FROM json_array_elements(CASE json_typeof(node.value) WHEN 'array' THEN node.value ELSE '[]'::json END) a(value)
   ) child WHERE json_typeof(child.value) IN ('object','array'))
- SELECT NOT EXISTS(SELECT 1 FROM node WHERE json_typeof(value)='object'
-  AND (SELECT count(*)<>count(DISTINCT key) FROM json_each(value))) $$;
+ SELECT 1 FROM node WHERE json_typeof(value)='object' AND (SELECT count(*)<>count(DISTINCT key) FROM json_each(value)));
+ END $$;
 `;
 
 const tables = `

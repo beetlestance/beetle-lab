@@ -53,13 +53,13 @@ export function validJsonOrNull(text: string): string {
 /**
  * The SQLite idiom `CASE WHEN length(CAST(x AS BLOB)) NOT BETWEEN 1 AND max THEN 0 WHEN json_valid(x)!=1
  * THEN 0 ELSE NOT EXISTS(SELECT 1 FROM json_tree(x) WHERE key IS NOT NULL GROUP BY parent,key HAVING count(*)>1) END`:
- * bounded, valid JSON with no duplicate key in any object. `beetle_json_unique_keys` is created by
- * `baseline/outputs.ts`.
+ * bounded, valid JSON with no duplicate key in any object. `beetle_json_keys_unique` (created by
+ * `baseline/outputs.ts`) parses the text itself, after checking it is valid JSON.
  */
 export function boundedUniqueJson(text: string, maxBytes: string): string {
   return (
     `(CASE WHEN ${text} IS NULL OR octet_length(${text}) NOT BETWEEN 1 AND (${maxBytes}) THEN false ` +
-    `WHEN NOT ${jsonValid(text)} THEN false ELSE beetle_json_unique_keys((${text})::json) END)`
+    `ELSE beetle_json_keys_unique(${text}) END)`
   );
 }
 
