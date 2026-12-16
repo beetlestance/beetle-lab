@@ -78,7 +78,7 @@ function insert(db: SqlConnection, request: OutputFinalizationRequest, observati
   const permit = { ...observation, attemptId, sourceDigest };
   const values = [attemptId, sourceDigest, observation.json, observation.digest, observation.bytes] as const;
   admitSourceStoppedHistory(permit, values);
-  guards.raise('source_stopped_history', 'insert');
+  guards.raise('source_stopped_history', 'insert', [attemptId, sourceDigest]);
   originals.set(db, permit);
   try {
     db.prepare(

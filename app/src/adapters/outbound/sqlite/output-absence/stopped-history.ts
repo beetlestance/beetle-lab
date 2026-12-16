@@ -65,7 +65,7 @@ export function retainStoppedHistory(
   const permit = { ...observation, attempt, proofDigest: proof.proofDigest };
   const values = [attempt, proof.proofDigest, observation.json, observation.digest, observation.bytes] as const;
   admitStoppedHistory(permit, values);
-  guards.raise('stopped_history', 'insert');
+  guards.raise('stopped_history', 'insert', [attempt, proof.proofDigest]);
   originals.set(db, permit);
   try {
     db.prepare(

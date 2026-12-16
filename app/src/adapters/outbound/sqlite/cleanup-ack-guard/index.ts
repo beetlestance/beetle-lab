@@ -63,7 +63,7 @@ export function insertCleanupAck(db: SqlConnection, input: AckPermit): void {
   const permit = capture(input);
   const row = [permit.deletionId, permit.body, permit.digest, permit.logicalBytes] as const;
   admitCleanupAck(permit, row);
-  guards.raise('cleanup_ack', 'insert');
+  guards.raise('cleanup_ack', 'insert', [permit.deletionId]);
   permits.set(db, permit);
   try {
     const result = db

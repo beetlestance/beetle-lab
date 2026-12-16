@@ -8,10 +8,13 @@ import type {
   SqliteFunction,
   SqliteFunctionOptions,
 } from '../sqlite/connection.js';
+import { guardRowKey } from '../sqlite/guard-state/index.js';
 import type { GuardName, GuardState } from '../sqlite/guard-state/index.js';
 import { SyncBridge } from './bridge.js';
 import type { BridgeOptions, BridgeResult } from './bridge.js';
-import { setGuardSql } from './dialect.js';
+import { setGuardFrameSql } from './dialect.js';
+
+const GUARD_FLAG = /^[a-z_]+(:[a-z_]+)*$/;
 import { postgresError } from './sqlstate.js';
 import { TranslationCache, bind } from './translate.js';
 import type { Translated } from './translate.js';
@@ -46,7 +49,7 @@ export class PostgresConnection implements SqlConnection {
   private readonly cache = new TranslationCache();
   private readonly bridge: SyncBridge;
   private transactionOpen = false;
-  private readonly flags = new Map<GuardName, string>();
+  private readonly flags = new Map<GuardName, { flag: string; row: string | null }>();
   private readonly registered = new Set<string>();
 
   constructor(
@@ -105,31 +108,34 @@ export class PostgresConnection implements SqlConnection {
 
   /** P3's guard flags as transaction-local settings; `guard-state` asks the connection for these. */
   readonly guardState: GuardState = {
-    flag: (guard) => this.flags.get(guard) ?? null,
-    raise: (guard, flag) => {
+    flag: (guard) => this.flags.get(guard)?.flag ?? null,
+    row: (guard) => this.flags.get(guard)?.row ?? null,
+    raise: (guard, flag, row) => {
       if (this.flags.has(guard)) throw new Error('Guard frame already open');
-      this.setGuard(guard, flag);
+      this.setGuard(guard, flag, row ? guardRowKey(row) : null);
     },
-    step: (guard, flag) => {
-      if (!this.flags.has(guard)) throw new Error('Guard frame not open');
-      this.setGuard(guard, flag);
+    step: (guard, flag, row) => {
+      const frame = this.flags.get(guard);
+      if (!frame) throw new Error('Guard frame not open');
+      this.setGuard(guard, flag, row ? guardRowKey(row) : frame.row);
     },
     clear: (guard) => {
       if (!this.flags.has(guard)) return;
       this.flags.delete(guard);
       // A cleared guard after the transaction ended is already clear on the server.
-      if (this.transactionOpen && this.bridge.open) this.setting(guard, '');
+      if (this.transactionOpen && this.bridge.open) this.setting(guard, '', null);
     },
   };
 
-  private setGuard(guard: GuardName, flag: string): void {
+  private setGuard(guard: GuardName, flag: string, row: string | null): void {
     if (!this.transactionOpen) throw new Error('Guard frame outside a transaction');
-    this.setting(guard, flag);
-    this.flags.set(guard, flag);
+    if (!GUARD_FLAG.test(flag) || flag.length > 64) throw new Error('Invalid guard flag');
+    this.setting(guard, flag, row);
+    this.flags.set(guard, { flag, row });
   }
 
-  private setting(guard: GuardName, flag: string): void {
-    this.round(() => this.bridge.query(setGuardSql(guard), [flag], false));
+  private setting(guard: GuardName, flag: string, row: string | null): void {
+    this.round(() => this.bridge.query(setGuardFrameSql(guard), [flag, row ?? ''], false));
   }
 
   private translated(sql: string): Translated {
