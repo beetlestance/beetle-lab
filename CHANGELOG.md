@@ -6,6 +6,15 @@ previous release.
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.
 
+### Known issue: k6 2.4.0 carries upstream Go advisories
+
+The engine and export images bundle the upstream k6 2.4.0 binary, built with Go 1.27.3 and
+`golang.org/x/net` v0.62.0. Five HIGH advisories apply to it (CVE-2026-97044, -97047, -97048,
+-97049, -97053: hostname conversion, response header count and Content-Type or
+Content-Disposition parsing, and a proxy observation issue). k6's next 2.x release carries the
+fixes; Beetle Lab moves to it in a patch release. Until then, point runs only at targets you
+trust. The release's SBOMs and scan reports list the advisories.
+
 ### Run again repeats exactly what a run ran
 
 **Run again** on an ended run (passed, failed, errored or cancelled) now asks the backend to

@@ -1,0 +1,27 @@
+# Engineering exception E03 (docs/engineering/exceptions.md). Applies only to the vulnerability
+# gate in scripts/supply-chain.sh; scan reports and SBOMs still list every finding.
+# Upstream k6 2.4.0 (grafana/k6 image) was built with Go 1.27.3 and golang.org/x/net v0.62.0.
+# k6's main branch already carries both fixes (grafana/k6 #6752 Go 1.27.5, #6780 x/net v0.64.0).
+# Remove this file and E03 when the engine moves to the next k6 2.x release; expiry makes the
+# gate fail again on its own if that has not happened.
+vulnerabilities:
+  - id: CVE-2026-97044
+    paths: [usr/local/bin/k6]
+    expired_at: 2027-01-31
+    statement: k6 2.4.0 binary; fixed in Go 1.27.5 and x/net v0.64.0, awaiting the next k6 release (E03)
+  - id: CVE-2026-97047
+    paths: [usr/local/bin/k6]
+    expired_at: 2027-01-31
+    statement: k6 2.4.0 binary; fixed in Go 1.27.5 and x/net v0.64.0, awaiting the next k6 release (E03)
+  - id: CVE-2026-97048
+    paths: [usr/local/bin/k6]
+    expired_at: 2027-01-31
+    statement: k6 2.4.0 binary; fixed in Go 1.27.5, awaiting the next k6 release (E03)
+  - id: CVE-2026-97049
+    paths: [usr/local/bin/k6]
+    expired_at: 2027-01-31
+    statement: k6 2.4.0 binary; fixed in Go 1.27.5, awaiting the next k6 release (E03)
+  - id: CVE-2026-97053
+    paths: [usr/local/bin/k6]
+    expired_at: 2027-01-31
+    statement: k6 2.4.0 binary; fixed in Go 1.27.5, awaiting the next k6 release (E03)
