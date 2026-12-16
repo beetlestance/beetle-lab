@@ -31,6 +31,22 @@ test('live-run-download-open', async ({ page, api }) => {
   await capture(page, 'live-run-download-open-desktop');
 });
 
+test('live-run-series', async ({ page, api }) => {
+  installLive(api);
+  await page.goto(livePath);
+  await settle(page, figuresReady);
+  await freeze(page);
+  await page.getByRole('button', { name: 'Series', exact: true }).click();
+  const menu = page.getByRole('group', { name: 'Whole-run chart series' });
+  await menu.getByRole('checkbox', { name: 'POST /checkout p95' }).check();
+  await menu.getByRole('checkbox', { name: 'GET /catalog/search p95' }).check();
+  await expect(page.getByRole('heading', { name: 'Latency, whole run' })).toBeVisible();
+  await capture(page, 'live-run-series-open-desktop', { viewportOnly: true });
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await capture(page, 'live-run-series-chosen-desktop');
+});
+
 test('live-run-script-picker', async ({ page, api }) => {
   installLive(api);
   await page.goto(livePath);

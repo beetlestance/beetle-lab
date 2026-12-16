@@ -6,6 +6,17 @@ previous release.
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.
 
+### Choose which series the whole-run chart plots
+
+The whole-run chart on a live run and on its result now has a **Series** menu in place of the
+p95/Requests switch. A live run offers p50, p95 and p99 latency, requests and failed requests a
+second, the failed share, checks passing, busy and allocated virtual users, and, for each endpoint
+the live view follows (at most six), its p95, requests a second and failed share. The result
+replays the same chart from its recorded chart history, which keeps run totals only, so endpoint
+and checks series stay live-only there. One chart plots up to four series of one unit; choosing
+another unit replaces the selection. Values are the windows the page already reads: no new read,
+API or stored state.
+
 ### Run again repeats exactly what a run ran
 
 **Run again** on an ended run (passed, failed, errored or cancelled) now asks the backend to

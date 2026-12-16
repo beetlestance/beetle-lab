@@ -28,6 +28,23 @@ for (const [name, variant] of variants) {
   });
 }
 
+test('run-result-series', async ({ page, api }) => {
+  const c = buildCase({ variant: 'passed' });
+  installResult(api, c);
+  await page.setViewportSize(viewports.desktop);
+  await page.goto(resultPath(c.ids.run));
+  await settle(page);
+  await page.getByRole('button', { name: 'Series', exact: true }).click();
+  const menu = page.getByRole('group', { name: 'Recorded whole-run chart series' });
+  await menu.getByRole('checkbox', { name: 'Busy virtual users' }).check();
+  await menu.getByRole('checkbox', { name: 'Allocated virtual users' }).check();
+  await expect(page.getByRole('img', { name: /^Recorded busy virtual users, allocated virtual users/ })).toBeVisible();
+  await capture(page, 'run-result-series-open-desktop', { viewportOnly: true });
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await capture(page, 'run-result-series-chosen-desktop');
+});
+
 test('run-result-pending', async ({ page, api }) => {
   const c = buildCase({ variant: 'passed' });
   installResult(api, c, { pending: true });

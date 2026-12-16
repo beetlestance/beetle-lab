@@ -1,10 +1,20 @@
 import { useMemo, useState } from 'react';
 import type { Run, RunChartHistory } from '@beetle/contracts/api';
 import { Button } from '../../../components/Button.js';
-import { SegmentedFilter } from '../../../components/SegmentedFilter.js';
+import { SeriesPicker } from '../charts/SeriesPicker.js';
+import {
+  DEFAULT_SERIES,
+  onlyP95,
+  plotSeries,
+  resolveSelection,
+  selectionFormat,
+  selectionLimit,
+  selectionTitle,
+  seriesOptions,
+} from '../charts/series.js';
+import type { SeriesOption } from '../charts/series.js';
 import { MetricWindows } from '../charts/MetricWindows.js';
 import { LiveChart } from '../live/LiveChart.js';
-import { ms, whole } from '../live/format.js';
 import { RunMetrics } from '../metrics/index.js';
 import type { RunPlan } from '../live/plan.js';
 import { recordedPlot, recordedBands, sourceClock } from './chart-model.js';
@@ -33,8 +43,10 @@ export function RecordedWhole({
   plan: RunPlan;
   phone?: boolean;
 }) {
-  const [selected, setSelected] = useState<'p95' | 'rps'>('p95');
+  const [keys, setKeys] = useState<readonly string[]>([DEFAULT_SERIES]);
   const { data, plot, query } = view;
+  const options = useMemo(() => seriesOptions(plot?.points ?? []), [plot]);
+  const selected = resolveSelection(keys, options);
   return (
     <section id="result-whole" className="result-section" aria-label="The whole run">
       {query.isPending ? (
@@ -47,17 +59,13 @@ export function RecordedWhole({
         <>
           <div className="live-whole">
             <header className="live-section-head">
-              <h2>
-                {phone ? (selected === 'p95' ? 'p95 latency, whole run' : 'Requests, whole run') : 'The whole run'}
-              </h2>
-              <SegmentedFilter
-                label="Recorded whole-run chart"
-                value={selected}
-                onChange={setSelected}
-                options={[
-                  { value: 'p95', label: 'p95' },
-                  { value: 'rps', label: 'Requests' },
-                ]}
+              <h2>{phone ? `${selectionTitle(selected)}, whole run` : 'The whole run'}</h2>
+              <SeriesPicker
+                label="Recorded whole-run chart series"
+                options={options}
+                selected={selected}
+                onChange={setKeys}
+                note="Recorded history keeps run totals; endpoint and checks series are live only."
               />
             </header>
             <WholeChart view={view} selected={selected} p95Limit={p95Limit} plan={plan} phone={phone} />
@@ -82,17 +90,16 @@ function WholeChart({
   phone,
 }: {
   view: View;
-  selected: 'p95' | 'rps';
+  selected: readonly SeriesOption[];
   p95Limit: number | null;
   plan: RunPlan;
   phone: boolean;
 }) {
   const plot = view.plot!;
-  const p95 = selected === 'p95';
   return (
     <LiveChart
       {...view.hover}
-      title={p95 ? 'Recorded p95 latency, histogram estimates' : 'Recorded requests per one-second window'}
+      title={recordedTitle(selected)}
       tall={!phone}
       className={phone ? 'result-whole-compact' : undefined}
       xs={plot.points.map((point) => point.t)}
@@ -101,20 +108,20 @@ function WholeChart({
       strictHoverRange={plot.lastWindowBeforePlanEnd !== null}
       ticks={phone ? plot.ticks.filter((_, index) => index % 2 === 0) : plot.ticks}
       bands={phone ? undefined : recordedBands(plan, plot.domain)}
-      series={[
-        {
-          key: selected,
-          label: p95 ? 'p95' : 'requests',
-          tone: 'amber',
-          area: true,
-          values: plot.points.map((point) => (p95 ? point.p95 : point.rps)),
-        },
-      ]}
-      format={p95 ? ms : whole}
-      limit={p95 && p95Limit !== null ? { value: p95Limit, label: `Limit ${ms(p95Limit)}` } : undefined}
-      tightLimitScale={phone && p95}
+      series={plotSeries(selected, plot.points)}
+      format={selectionFormat(selected)}
+      limit={selectionLimit(selected, p95Limit)}
+      tightLimitScale={phone && onlyP95(selected)}
     />
   );
+}
+/** Recorded latencies are histogram estimates; request series count one-second windows. */
+function recordedTitle(selected: readonly SeriesOption[]): string {
+  if (selected.length === 1 && selected[0]!.key === 'rps') return 'Recorded requests per one-second window';
+  const names = selected.map((option) => option.label.toLowerCase()).join(', ');
+  return selected[0]?.unit === 'latency'
+    ? `Recorded ${names}, histogram estimates`
+    : `Recorded ${names} per one-second window`;
 }
 export function RecordedMetrics({ view, p95Limit }: { view: View; p95Limit: number | null }) {
   const plot = view.plot;

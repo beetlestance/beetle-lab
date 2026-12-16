@@ -2,13 +2,23 @@ import { MetricWindows } from '../charts/MetricWindows.js';
 import type { BootstrapState } from '../live-history/index.js';
 import { recordedCount } from './backfill.js';
 import { Button } from '../../../components/Button.js';
-import { useState } from 'react';
-import { SegmentedFilter } from '../../../components/SegmentedFilter.js';
+import { useMemo, useState } from 'react';
+import { SeriesPicker } from '../charts/SeriesPicker.js';
+import {
+  DEFAULT_SERIES,
+  onlyP95,
+  plotSeries,
+  resolveSelection,
+  selectionFormat,
+  selectionLimit,
+  selectionTitle,
+  seriesOptions,
+} from '../charts/series.js';
 import type { LiveHistory } from './history.js';
 import type { RunPlan } from './plan.js';
 import { LiveChart } from './LiveChart.js';
-import type { ChartSeries, ChartTick } from './LiveChart.js';
-import { clock, ms, span, whole } from './format.js';
+import type { ChartTick } from './LiveChart.js';
+import { clock, span } from './format.js';
 
 type Domain = readonly [number, number];
 export type { ChartHover } from '../charts/types.js';
@@ -56,24 +66,6 @@ function stageBands(history: LiveHistory, plan: RunPlan) {
   ];
 }
 
-type WholeView = 'p95' | 'rps';
-
-function wholeSeries(view: WholeView, history: LiveHistory, slowest: boolean): ChartSeries {
-  if (view === 'rps')
-    return {
-      key: 'rps',
-      label: 'requests a second',
-      tone: 'amber',
-      area: true,
-      values: history.points.map((p) => p.rps),
-    };
-  const label = slowest ? 'p95, slowest endpoint' : 'p95';
-  return { key: 'p95', label, tone: 'amber', area: true, values: history.points.map((p) => p.p95) };
-}
-
-const wholeLimit = (view: WholeView, p95Limit: number | null) =>
-  view === 'p95' && p95Limit !== null ? { value: p95Limit, label: `Limit ${ms(p95Limit)}` } : undefined;
-
 export function WholeRun({
   history,
   plan,
@@ -93,22 +85,15 @@ export function WholeRun({
   historyEnabled?: boolean;
   hover: ChartHover;
 }) {
-  const [view, setView] = useState<WholeView>('p95');
+  const [keys, setKeys] = useState<readonly string[]>([DEFAULT_SERIES]);
+  const options = useMemo(() => seriesOptions(history.points, slowest), [history.points, slowest]);
+  const selected = resolveSelection(keys, options);
   const xs = history.points.map((p) => p.t);
-  const p95 = view === 'p95';
   return (
     <section className="live-whole" data-recorded={history.coverage !== null || undefined} aria-labelledby="live-whole">
       <header className="live-section-head">
-        <h2 id="live-whole">{p95 ? 'p95 latency' : 'Requests a second'}, whole run</h2>
-        <SegmentedFilter
-          label="Whole-run chart"
-          value={view}
-          onChange={setView}
-          options={[
-            { value: 'p95', label: 'p95' },
-            { value: 'rps', label: 'Requests' },
-          ]}
-        />
+        <h2 id="live-whole">{selectionTitle(selected)}, whole run</h2>
+        <SeriesPicker label="Whole-run chart series" options={options} selected={selected} onChange={setKeys} />
       </header>
       <LiveChart
         {...hover}
@@ -117,10 +102,10 @@ export function WholeRun({
         xs={xs}
         breaks={history.points.map((point) => point.gapBefore)}
         domain={domain}
-        series={[wholeSeries(view, history, slowest)]}
-        format={p95 ? ms : whole}
-        limit={wholeLimit(view, p95Limit)}
-        tightLimitScale={p95}
+        series={plotSeries(selected, history.points)}
+        format={selectionFormat(selected)}
+        limit={selectionLimit(selected, p95Limit)}
+        tightLimitScale={onlyP95(selected)}
         bands={stageBands(history, plan)}
         ticks={history.fromStart ? stageTicks(plan, domain, xs.at(-1) ?? null) : undefined}
       />
