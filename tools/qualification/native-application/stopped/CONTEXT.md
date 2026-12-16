@@ -32,3 +32,5 @@ an equal read-free window. Limits come only from code bounds: history 2 MiB, arc
 public.ts is CI-only: clean matching head, Node 24, successful execution and independent
 cleanup (cold/cleanup.ts on owner.json) or the report is failed. Private outcome, stacks and
 logs never leave the runner; failure.ts keeps fixed members and numbers only.
+Phase copy-release (../copy-release/stopped.ts): a tenth run is finalised, the agent killed at
+once, then the run deleted; custody requires one settlement on each side and no release row.

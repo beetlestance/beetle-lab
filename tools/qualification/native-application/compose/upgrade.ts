@@ -25,6 +25,8 @@ import { nativeFailure } from './failure.js';
 import { saveRevision, value, finished } from '../public-api.js';
 import { restoredSetup, runSetup } from './restored-setup.js';
 import type { SetupReply } from './restored-setup.js';
+import { settleReleases } from '../copy-release/settle.js';
+import { acceptReleased } from '../copy-release/values.js';
 
 type Client = Awaited<ReturnType<typeof automaticClient>>;
 type Saved = Awaited<ReturnType<typeof saveRevision>>;
@@ -197,6 +199,11 @@ async function candidateActivated(
   assert.equal(after.phase, 'open');
   assert.equal(after.host?.state, 'activated');
   assert.equal(setup(f, 'upgrade', 'status').status, 'activated');
+  // Decision 057: the run finished before the upgrade is released too, by the same scanner.
+  evidence.phase = 'copy-release';
+  const released = await settleReleases(f, installation, [first.activeAttemptId, second.activeAttemptId]);
+  evidence.copyRelease = { reads: released.reads, facts: released.facts };
+  released.facts.forEach(acceptReleased);
   Object.assign(evidence, {
     status: 'passed',
     phase: 'cleanup',

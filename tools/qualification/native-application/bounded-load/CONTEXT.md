@@ -13,3 +13,5 @@ count shared pages repeatedly; finite evidence does not establish leak freedom.
 `repeated-memory` reuses qualified archives on hosted amd64 and arm64, with distinct
 harness/runtimeSHAs and independently checked cleanup. No runtime image changes.
 Outer 600 s,each run<=60 s,RSSobserver existing 120 s/128point bound unchanged.
+Copy release (decision 057): each createRun samples its queue (no `output_unavailable` wait),
+then custody settles and checks every run's release offline (../copy-release/CONTEXT.md).
