@@ -6,6 +6,16 @@ previous release.
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.
 
+### The backend no longer restarts when a run finishes during an event poll
+
+The backend polls each run's events in separate steps (read the cursor, ask the agent, store
+the batch) while output collection finalizes the run on its own. When finalization landed
+between two of those steps, the next step was refused with `not_found`, the agent connection
+stopped with `dispatch_failure` and the backend exited, so requests got 502 until Compose
+restarted it. A finalized run's event cursor is now read as final and the agent's empty batch
+at that point is accepted without writing anything; late events, changed replays and foreign
+bindings are still refused.
+
 ### Known issue: k6 2.4.0 carries upstream Go advisories
 
 The engine and export images bundle the upstream k6 2.4.0 binary, built with Go 1.27.3 and
