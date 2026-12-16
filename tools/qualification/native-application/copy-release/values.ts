@@ -81,3 +81,44 @@ export function acceptNoOutputWait(samples: readonly QueueSample[]): void {
   );
   assert.equal(blocked.length, 0, 'A run waited with output_unavailable');
 }
+
+const checks = ['queue', 'settle', 'released'] as const;
+/**
+ * Closed public counts for a failed repeated-memory case: which acceptance was in progress and
+ * how the offline facts fell short. No attempt ID, path or message leaves; anything malformed
+ * is null.
+ */
+export function publicCopyRelease(results: Record<string, unknown>) {
+  try {
+    const check = checks.find((word) => word === results.copyReleaseCheck);
+    if (!check) return null;
+    const queue = Array.isArray(results.queue) ? (results.queue as unknown[]) : [];
+    const outputWaits = queue.filter((sample) => {
+      const row = sample as Partial<QueueSample> | null;
+      return row?.waiting === 'agent_admission' && row.capacityBlockReason === 'output_unavailable';
+    }).length;
+    const settled = results.copyRelease as { facts?: unknown; reads?: unknown } | undefined;
+    if (!settled) return { check, outputWaits: Math.min(outputWaits, 16), reads: null, facts: null };
+    assert(Number.isSafeInteger(settled.reads) && (settled.reads as number) >= 1 && (settled.reads as number) <= 16);
+    assert(Array.isArray(settled.facts) && settled.facts.length <= 16);
+    const facts = settled.facts.map(copyReleaseFact);
+    const tally = (predicate: (fact: CopyReleaseFact) => boolean) => facts.filter(predicate).length;
+    return {
+      check,
+      outputWaits: Math.min(outputWaits, 16),
+      reads: settled.reads as number,
+      facts: {
+        total: facts.length,
+        noTable: tally((fact) => !fact.releaseTable),
+        cleaned: tally((fact) => fact.releaseStates[0] === 'cleaned'),
+        pending: tally((fact) => fact.releaseStates[0] === 'pending'),
+        absent: tally((fact) => fact.releaseTable && fact.releaseStates.length === 0),
+        receiptNotOne: tally((fact) => fact.cleanupReceipts !== 1),
+        holdNotOne: tally((fact) => fact.holds !== 1),
+        tombstoned: tally((fact) => fact.backendTombstones + fact.agentTombstones > 0),
+      },
+    };
+  } catch {
+    return null;
+  }
+}

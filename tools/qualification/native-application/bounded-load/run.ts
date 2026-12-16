@@ -160,14 +160,19 @@ try {
   results.retained = runs.map((run) => ledger(f, run, installation!));
   phase = 'copy-release';
   results.queue = queue;
+  // A closed word for the acceptance in progress, published on failure (conformance/failure.ts).
+  results.copyReleaseCheck = 'queue';
   acceptNoOutputWait(queue);
+  results.copyReleaseCheck = 'settle';
   const released = await settleReleases(
     f,
     installation!,
     runs.map((run) => run.activeAttemptId),
   );
   results.copyRelease = released;
+  results.copyReleaseCheck = 'released';
   released.facts.forEach(acceptReleased);
+  phase = 'memory-target';
   assert((results.memory as ReturnType<typeof memoryFacts>).met, 'Repeated memory or latency acceptance target missed');
   status = 'passed';
 } catch (error) {
