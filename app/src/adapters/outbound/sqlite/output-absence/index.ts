@@ -13,6 +13,7 @@ import { transaction } from '../transaction.js';
 import { sha256 } from '../input-values.js';
 import { eligibleStoppedHistory, retainStoppedHistory } from './stopped-history.js';
 import { StorageError } from '../protocol.js';
+import { admitAbsenceProof } from './values.js';
 import { directAttemptReads } from '../attempt-reads.js';
 import type { AttemptQuery, AttemptReads } from '../attempt-reads.js';
 import { captureAbsenceOperation, captureAbsenceReply, captureAbsenceState } from './wire.js';
@@ -76,6 +77,7 @@ export class OutputAbsences {
       return previous;
     }
     const a = binding.key.attempt;
+    admitAbsenceProof(text, sha256(text));
     this.db
       .prepare(
         `INSERT INTO execution_output_absences(attempt_id,run_id,organization_id,workspace_id,intent_digest,
