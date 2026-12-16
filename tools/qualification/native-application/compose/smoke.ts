@@ -17,10 +17,12 @@ import {
   controlBudget,
   targetCounts,
   engines,
+  engineSnapshot,
   cleanup,
   writeFailureEvidence,
   failureText,
 } from './evidence.js';
+import type { EngineRow } from './evidence.js';
 import { saveRevision, value, finished } from '../public-api.js';
 const f = await fixture(process.argv.slice(2));
 let installation: string | undefined;
@@ -98,6 +100,8 @@ try {
     }),
   );
   const terminal = await finished(client.api, queued, 200);
+  const captured = new Map<string, EngineRow>();
+  engineSnapshot(f, installation, captured);
   const artifacts = value(
     await client.api.listRunArtifacts({
       params: { ...terminal.params, attemptId: queued.activeAttemptId },
@@ -170,6 +174,7 @@ try {
   const script = await readContent(await readyContent((signal) => client.content(scriptPath, {}, signal)), 4194304);
   assert.equal(script.length, job.artifact.bytes);
   assert.equal(hash(script), job.artifact.sha256);
+  engineSnapshot(f, installation, captured);
   const settings = value(await client.api.getWorkspaceSettings({ params: saved.params }));
   const changed = value(
     await client.api.patchWorkspaceSettings({
@@ -218,7 +223,7 @@ try {
   assert.equal(reopened.journalAuthority, initial.journalAuthority);
   assert.equal(reopened.state.credential, initial.state.credential);
   const backend = backendState(f);
-  const physical = engines(f, installation, { run: terminal.run.budget, export: job.budget });
+  const physical = engines(f, captured, { run: terminal.run.budget, export: job.budget });
   const counts = targetCounts(f);
   Object.assign(evidence, {
     status: 'passed',
