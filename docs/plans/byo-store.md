@@ -1,7 +1,7 @@
 # Bring your own Postgres and S3
 
-Status: proposed on 13 December 2026, awaiting approval of [decision 044](../decisions/044-bring-your-own-store.md)
-and the [open questions](#open-questions). The S3 track (S1–S5) is built: a fresh installation can publish artefacts to S3, an existing one can move there and back, and the release profile `external-s3` qualifies it. Paths come from reading `08db4a5f`.
+Status: proposed on 13 December 2026; the Postgres track is approved with conditions (16 December 2026, [decision 044](../decisions/044-bring-your-own-store.md)); the remaining
+[open questions](#open-questions) are still open. The S3 track (S1–S5) is built: a fresh installation can publish artefacts to S3, an existing one can move there and back, and the release profile `external-s3` qualifies it. Paths come from reading `08db4a5f`.
 
 ## What the code imposes
 
@@ -93,7 +93,7 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 ### P1. Postgres spike, go or no-go (M, time-boxed to about one week)
 
 - Run as a one-day trial on 16 December 2026 at `c1504d8a`: [evidence](../evidence/postgres-spike-c1504d8a/README.md).
-  It recommends **go with conditions**, awaiting approval in the dated amendment to
+  **Go with conditions**, approved on 16 December 2026 in the dated amendment to
   [decision 044](../decisions/044-bring-your-own-store.md). The median worker operation issues 8 statements;
   the subtree walk issues 10,013, which projects to 3.2, 11.2 and 31.2 s at 0.2, 1 and 3 ms against the 5 s
   watchdog. The bridge costs 0.005–0.02 ms a statement, and the helper thread with `pg` about 24 MiB idle.
@@ -163,10 +163,10 @@ that, every future metadata migration has to be written and tested twice, perman
 
 1. **Binding:** confirm that setting `BEETLE_DATABASE_URL` or `BEETLE_S3_BUCKET` on an existing
    installation is refused until `setup store move` runs, rather than switching silently.
-2. **Postgres at all:** go or no-go after P1, or ship S3 only. P1 recommends go with conditions.
+2. **Postgres at all:** decided 16 December 2026: go with the P1 conditions.
 3. **Dependencies:** for S3, AWS SDK v3 (the real credential chain, but large inside a 256 MiB
-   backend) or a hand-written SigV4 client with a small chain. For Postgres, `pg`, `postgres` or `pg-native`; P1 recommends `pg`.
-4. **Support matrix:** PostgreSQL 15 or later; versitygw v1.12.0 is the only store CI qualifies (decided in S5; MinIO no longer publishes images or binaries; moto lacks checksums). AWS S3 is
+   backend) or a hand-written SigV4 client with a small chain. For Postgres: `pg` 8.x (decided 16 December 2026).
+4. **Support matrix:** PostgreSQL 19 or later (decided 16 December 2026); versitygw v1.12.0 is the only store CI qualifies (decided in S5; MinIO no longer publishes images or binaries; moto lacks checksums). AWS S3 is
    "compatible, not qualified", since the release pipeline makes no paid calls.
 5. **Inputs:** keep them local for good, or plan a transfer path to the agent later.
 6. **Upgrade:** is the schema copy, which needs `CREATE` and double the space for a while, acceptable?

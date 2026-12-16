@@ -9,7 +9,7 @@ S3 to a single installation. Multi-instance shared mode stays out of scope.
 - **Connect, don't host.** Beetle Lab never ships, starts or manages Postgres, S3 or Grafana; the operator can point an
   installation at their own. With neither set, nothing changes: SQLite, local files, the same selector bytes and the
   same Compose topology.
-- **The environment says where; the installation records what.** `BEETLE_DATABASE_URL` selects PostgreSQL 15 or later
+- **The environment says where; the installation records what.** `BEETLE_DATABASE_URL` selects PostgreSQL 19 or later
   for the backend metadata. `BEETLE_S3_BUCKET`, with optional `BEETLE_S3_ENDPOINT`, `_REGION`, `_PREFIX` and
   `_FORCE_PATH_STYLE`, selects any S3-compatible store for published artefacts. Credentials come from the standard AWS
   chain. Setup records a non-secret **store binding** in the selector: the kind, host, database or bucket, prefix and
@@ -74,7 +74,7 @@ restore their own database. Local state stays where the installer can read it of
 Revisit if a supported operation exceeds the 5 s watchdog on a networked database, if a store cannot hold the marker, or
 if shared multi-instance mode is planned.
 
-## Amendment, 16 December 2026: P1 recommendation, awaiting approval
+## Amendment, 16 December 2026: P1 go with conditions (approved)
 
-- **Recommended, not decided: go with conditions.** Driver `pg` (node-postgres) 8.x, measured at 8.23.1, in a helper thread behind an `Atomics.wait` bridge that costs 0.005–0.02 ms a statement and about 24 MiB idle (about 70 MiB at peak with a 32 MiB helper heap). PostgreSQL 15 or later stays the floor; only 17.6 was measured. The median operation issues 8 statements. [Evidence](../evidence/postgres-spike-c1504d8a/README.md).
+- **Approved by the user on 16 December 2026: go with conditions.** Driver `pg` (node-postgres) 8.x, measured at 8.23.1, in a helper thread behind an `Atomics.wait` bridge that costs 0.005–0.02 ms a statement and about 24 MiB idle (about 70 MiB at peak with a 32 MiB helper heap). The floor is PostgreSQL 19 (user decision, same day; the spike measured 17.6). The median operation issues 8 statements. [Evidence](../evidence/postgres-spike-c1504d8a/README.md).
 - **Conditions.** No worker operation issues more than 300 statements, enforced by a counting test: the subtree walk (10,013, 11 s at 1 ms), history search with counts (1,743), both retention previews (about 1,330) and the namespace page (708) become set-based queries (recursive CTEs, batched reads), in SQLite first, for about 2–3 engineer-weeks before P5. Supported round-trip time is 1 ms or less; setup warns above it. The repeated-memory profile passes with Postgres before P7.
