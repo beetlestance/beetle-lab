@@ -33,21 +33,39 @@ x-config: &config
   read_only: true
   volume: {nocopy: true, subpath: data/config}
 
-# Decision 045: opt-in OTLP metrics export from the backend and agent. Each variable is
-# passed through from your shell only when it is set; nothing is exported by default. The
-# control network is internal, so the endpoint must be a collector attached to it.
+# Decisions 045 and 054: opt-in OTLP metrics, traces and logs from the backend and agent.
+# Each variable is passed through from your shell only when it is set; nothing is exported by
+# default. The control network is internal, so the endpoint must be a collector attached to it.
 x-otel: &otel
   OTEL_EXPORTER_OTLP_ENDPOINT:
   OTEL_EXPORTER_OTLP_METRICS_ENDPOINT:
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:
+  OTEL_EXPORTER_OTLP_LOGS_ENDPOINT:
   OTEL_EXPORTER_OTLP_HEADERS:
   OTEL_EXPORTER_OTLP_METRICS_HEADERS:
+  OTEL_EXPORTER_OTLP_TRACES_HEADERS:
+  OTEL_EXPORTER_OTLP_LOGS_HEADERS:
   OTEL_EXPORTER_OTLP_PROTOCOL:
   OTEL_EXPORTER_OTLP_METRICS_PROTOCOL:
+  OTEL_EXPORTER_OTLP_TRACES_PROTOCOL:
+  OTEL_EXPORTER_OTLP_LOGS_PROTOCOL:
   OTEL_EXPORTER_OTLP_COMPRESSION:
   OTEL_EXPORTER_OTLP_TIMEOUT:
   OTEL_METRIC_EXPORT_INTERVAL:
   OTEL_METRIC_EXPORT_TIMEOUT:
   OTEL_METRICS_EXPORTER:
+  OTEL_TRACES_EXPORTER:
+  OTEL_LOGS_EXPORTER:
+  OTEL_TRACES_SAMPLER:
+  OTEL_TRACES_SAMPLER_ARG:
+  OTEL_BSP_SCHEDULE_DELAY:
+  OTEL_BSP_EXPORT_TIMEOUT:
+  OTEL_BSP_MAX_QUEUE_SIZE:
+  OTEL_BSP_MAX_EXPORT_BATCH_SIZE:
+  OTEL_BLRP_SCHEDULE_DELAY:
+  OTEL_BLRP_EXPORT_TIMEOUT:
+  OTEL_BLRP_MAX_QUEUE_SIZE:
+  OTEL_BLRP_MAX_EXPORT_BATCH_SIZE:
   OTEL_SDK_DISABLED:
   OTEL_SERVICE_NAME:
   OTEL_RESOURCE_ATTRIBUTES:

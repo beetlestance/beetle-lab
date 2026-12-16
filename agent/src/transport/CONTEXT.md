@@ -30,8 +30,8 @@ Offer and cancelOriginal share two pre-body slots and identical Offer bounds.
 Fresh cancellation does not fall back to enqueue. Contract: docs/system/contracts/run-lifecycle.md#cancellation.
 An explicit OutputSourceReader owns durable source/closure/native range checks;
 absent wiring returns 503. Transport never manufactures closure or publication.
-Explicit finalization ACK endpoints remain separate work.
-Focused checks: agent/test/transport, Node TS and changed lint/structural gates.
+Explicit finalization ACK endpoints remain separate work. Checks: agent/test/transport, Node TS, lint.
+`request-tracing.ts`: one server span per request with its phase, parented by `traceparent` (decision 054); nothing while off.
 
 History GET uses one separate shared credit and 30 s SourceWork lifetime. Its reply
 is <=2 MiB and 65536 JSON nodes, <=900 actual source windows with explicit sampled

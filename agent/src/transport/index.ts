@@ -19,6 +19,7 @@ import { OfferIngress } from './offers.js';
 import { liveRoute, registerLiveMetrics } from './live-metrics.js';
 import { registerSources, sourceRoute } from './sources.js';
 import { registerCapacityPolicy } from './capacity-policy.js';
+import { registerRequestTracing } from './request-tracing.js';
 export { AgentHttpError, HTTP_LIMITS } from './types.js';
 export type { AgentHttpOptions } from './types.js';
 
@@ -282,6 +283,7 @@ function createTransportServer(options: AgentHttpOptions): FastifyInstance {
     keepAliveTimeout: 5000,
   });
   server.server.maxConnections = HTTP_LIMITS.sockets;
+  registerRequestTracing(server);
   const latency = () => ({ p99Ms: options.journal.storageLatency?.().p99Ms ?? null });
   if (options.health) registerStorageHealth(server, options.health, options.capabilityGap, latency);
 
