@@ -1,7 +1,6 @@
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SQLOutputValue } from 'node:sqlite';
 import { runHistorySummaryMatches, validateApi } from '@beetle/contracts/api';
 import type { Run, WorkspaceScope } from '@beetle/contracts/api';
-import { readRunTimes } from '../run-annotations.js';
 import { captureHistorySummary } from '../run-history/values.js';
 import { StorageError } from '../protocol.js';
 
@@ -17,11 +16,11 @@ function duration(raw: SQLOutputValue | undefined, run: Owned): number | null {
     throw new StorageError('unavailable');
   }
 }
-/** Existing bounded durable-event and immutable-summary sources; no metric or file reads. */
+/** Existing bounded durable-event (read by the caller) and immutable-summary sources; no metric or file reads. */
 export function latestRunPresentation(
-  db: DatabaseSync,
   scope: WorkspaceScope,
   row: Record<string, SQLOutputValue>,
+  startedAt: (run: Owned) => string | null,
 ): { startedAt: string | null; testDurationMs: number | null } {
   if (
     typeof row.id !== 'string' ||
@@ -32,5 +31,5 @@ export function latestRunPresentation(
     throw new StorageError('unavailable');
   }
   const run: Owned = { id: row.id, scope, activeAttemptId: row.active_attempt_id };
-  return { startedAt: readRunTimes(db, run).startedAt, testDurationMs: duration(row.history_summary_json, run) };
+  return { startedAt: startedAt(run), testDurationMs: duration(row.history_summary_json, run) };
 }

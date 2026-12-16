@@ -33,18 +33,18 @@ it('uses only a committed identity-bound measured summary and leaves pending dur
   history.execute({ kind: 'historySummary', operation: { method: 'commit', request: { job, summary: measured } } });
   expect(page().summaries![0]!.latestRun).toMatchObject({ runId: job.id, testDurationMs: 2000 });
   for (const raw of ['{}', '{', JSON.stringify({ ...measured, runId: uuid(99) }), JSON.stringify({ ...measured, attemptId: uuid(99) })]) {
-    expect(() => latestRunPresentation(f.db, scope, { id: job.id, active_attempt_id: job.attemptId, history_summary_json: raw }))
+    expect(() => latestRunPresentation(scope, { id: job.id, active_attempt_id: job.attemptId, history_summary_json: raw }, () => null))
       .toThrow(expect.objectContaining({ code: 'unavailable' }));
   }
 });
 it('keeps the real latest-run name join on scoped primary-key lookups', () => {
   const f = suiteListFixture();
   try {
-    const plan = f.db.prepare(`EXPLAIN QUERY PLAN ${latestRunHeaderSql}`).all(scope.organizationId, scope.workspaceId, uuid(70))
+    const plan = f.db.prepare(`EXPLAIN QUERY PLAN ${latestRunHeaderSql(1)}`).all(scope.organizationId, scope.workspaceId, uuid(70))
       .map(row => String(row.detail)).join('\n');
     expect(plan).toMatch(/SEARCH r USING/);
     expect(plan).toMatch(/SEARCH s USING/);
     expect(plan).not.toMatch(/SCAN [rs]\b/);
-    expect(f.db.prepare(latestRunHeaderSql).get(scope.organizationId, uuid(999), uuid(70))).toBeUndefined();
+    expect(f.db.prepare(latestRunHeaderSql(1)).get(scope.organizationId, uuid(999), uuid(70))).toBeUndefined();
   } finally { f.db.close(); }
 });

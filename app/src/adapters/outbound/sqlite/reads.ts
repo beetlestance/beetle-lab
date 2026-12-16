@@ -115,7 +115,11 @@ export class Reads {
     if (query.kind !== 'folder') return rows.map((row) => this.entities.get({ ...query, id: row.id }));
     const scope = query.scope;
     requireRule(scope.kind === 'workspace', 'not_found');
-    if (query.parentFolderId === undefined) return rows.map((row) => this.entities.folder(scope, row.id));
+    if (query.parentFolderId === undefined)
+      return this.entities.folders(
+        scope,
+        rows.map((row) => row.id),
+      );
     const path = this.entities.parentChain(scope, query.parentFolderId).map((parent) => parent.name);
     return rows.map((row) => {
       const folder = captureFolderRow(row, scope);
