@@ -63,7 +63,11 @@ function invalidUnless(condition: unknown): asserts condition {
   if (!condition) throw new MetadataBindingError('invalid');
 }
 const validHost = (value: unknown): value is string =>
-  typeof value === 'string' && value.length <= 253 && /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$|^\[[0-9A-Fa-f:.]+\]$/u.test(value);
+  typeof value === 'string' &&
+  value.length <= 253 &&
+  /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$|^\[[0-9A-Fa-f:.]+\]$/u.test(
+    value,
+  );
 const validName = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Za-z_][A-Za-z0-9_$-]{0,62}$/u.test(value);
 const validPort = (value: unknown): value is number =>
@@ -90,34 +94,40 @@ function parsedUrl(text: string): URL {
   return url;
 }
 
-/** The metadata store the environment selects, redacted, or null when no BEETLE_DATABASE_* is set. */
-export function metadataStoreSettings(environment: object): MetadataStoreSettings | null {
+/** The BEETLE_DATABASE_* names set in `environment`; an unknown one is refused. */
+function databaseNames(environment: object): string[] {
   const names = Object.keys(environment).filter(
     (name) => name.startsWith('BEETLE_DATABASE_') && setting(environment, name) !== undefined,
   );
-  if (names.length === 0) return null;
   invalidUnless(names.every((name) => DATABASE_NAMES.includes(name)));
-  const text = setting(environment, DATABASE_ENVIRONMENT.url);
-  invalidUnless(text !== undefined);
-  const url = parsedUrl(text);
-  const passwordFile = setting(environment, DATABASE_ENVIRONMENT.passwordFile);
-  const caFile = setting(environment, DATABASE_ENVIRONMENT.caFile);
+  return names;
+}
+
+/** Connection fields of the URL, checked. */
+function urlTarget(url: URL): { host: string; port: number; database: string; user: string; sslMode: MetadataSslMode } {
   const user = decodeURIComponent(url.username);
   const database = decodeURIComponent(url.pathname.slice(1));
   const port = url.port === '' ? 5432 : Number(url.port);
   const sslMode = url.searchParams.get('sslmode') ?? 'verify-full';
   invalidUnless(validHost(url.hostname) && validPort(port) && validName(user) && validName(database));
   invalidUnless((SSL_MODES as readonly string[]).includes(sslMode));
+  return { host: url.hostname, port, database, user, sslMode: sslMode as MetadataSslMode };
+}
+
+/** The metadata store the environment selects, redacted, or null when no BEETLE_DATABASE_* is set. */
+export function metadataStoreSettings(environment: object): MetadataStoreSettings | null {
+  if (databaseNames(environment).length === 0) return null;
+  const text = setting(environment, DATABASE_ENVIRONMENT.url);
+  invalidUnless(text !== undefined);
+  const url = parsedUrl(text);
+  const passwordFile = setting(environment, DATABASE_ENVIRONMENT.passwordFile);
+  const caFile = setting(environment, DATABASE_ENVIRONMENT.caFile);
   invalidUnless(absolute(passwordFile) && absolute(caFile));
   // One password source: the file, or the URL, never both.
   invalidUnless(!(passwordFile !== undefined && url.password !== ''));
   return Object.freeze({
     kind: 'postgres',
-    host: url.hostname,
-    port,
-    database,
-    user,
-    sslMode: sslMode as MetadataSslMode,
+    ...urlTarget(url),
     urlPassword: url.password !== '',
     passwordFile: passwordFile ?? null,
     caFile: caFile ?? null,
@@ -133,19 +143,23 @@ export function urlPassword(environment: object): string | undefined {
 }
 
 const BINDING_KEYS = ['kind', 'host', 'port', 'database', 'installationId'];
+function exactRecord(value: unknown): Record<string, unknown> | undefined {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const record = value as Record<string, unknown>;
+  const exact =
+    Object.keys(record).length === BINDING_KEYS.length && BINDING_KEYS.every((key) => Object.hasOwn(record, key));
+  return exact ? record : undefined;
+}
 /** The selector's recorded `stores.metadata`, strictly; throws a plain error on anything else. */
 export function captureMetadataBinding(value: unknown, installationId: string): MetadataStoreBinding {
-  const record = value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
-  const exact = record && Object.keys(record).length === BINDING_KEYS.length && BINDING_KEYS.every((key) => Object.hasOwn(record, key));
-  if (
-    !exact ||
-    record.kind !== 'postgres' ||
-    !validHost(record.host) ||
-    !validPort(record.port) ||
-    !validName(record.database) ||
-    record.installationId !== installationId
-  )
-    throw new Error('Invalid metadata store binding');
+  const record = exactRecord(value);
+  const valid =
+    record?.kind === 'postgres' &&
+    validHost(record.host) &&
+    validPort(record.port) &&
+    validName(record.database) &&
+    record.installationId === installationId;
+  if (!valid) throw new Error('Invalid metadata store binding');
   return Object.freeze({ ...(record as unknown as MetadataStoreBinding) });
 }
 

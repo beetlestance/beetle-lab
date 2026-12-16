@@ -70,9 +70,16 @@ export class Suites {
       VALUES (?,?,?,?,?,?,?,1)`,
         )
         .run(lower(command.id), scope.organizationId, scope.workspaceId, folder, name, foldedName(name), description);
-    const owner = { ...scope, kind: 'suite' as const, entityId: lower(command.id) };
-    writeNameGrams(this.db, owner, foldedName(name), previous ? { kind: 'update', previous: foldedName(previous.name) } : { kind: 'insert' });
+    this.writeGrams(scope, command.id, name, previous);
     return this.getSuite({ scope, id: command.id });
+  }
+  /** History grams of the suite name (PostgreSQL only; SQLite triggers keep them). */
+  private writeGrams(scope: WorkspaceScope, id: string, name: string, previous: Suite | undefined): void {
+    const owner = { ...scope, kind: 'suite' as const, entityId: lower(id) };
+    const change = previous
+      ? { kind: 'update' as const, previous: foldedName(previous.name) }
+      : { kind: 'insert' as const };
+    writeNameGrams(this.db, owner, foldedName(name), change);
   }
   private append(command: Extract<SuiteCommand, { kind: 'createSuiteRevision' }>): SuiteRevision {
     const scope = normalizedScope(command.request.scope);

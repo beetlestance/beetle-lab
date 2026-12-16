@@ -34,7 +34,12 @@ export class RunNotes {
         .prepare('UPDATE run_notes SET note=?,version=?,updated_at=? WHERE run_id=? AND version=?')
         .run(note, nextVersion(current.noteVersion), command.updatedAt, run.id, current.noteVersion);
     const owner = { organizationId: run.scope.organizationId, workspaceId: run.scope.workspaceId, runId: run.id };
-    writeNoteGrams(this.db, owner, note, current.noteVersion === 0 ? { kind: 'insert' } : { kind: 'update', previous: current.note });
+    writeNoteGrams(
+      this.db,
+      owner,
+      note,
+      current.noteVersion === 0 ? { kind: 'insert' } : { kind: 'update', previous: current.note },
+    );
     return this.reads.get(key);
   }
 }

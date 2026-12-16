@@ -209,7 +209,9 @@ async function metadataStore(
   if (offline) return undefined;
   try {
     const selected = selectMetadataStore(environment, recorded?.metadata);
-    return selected ? await postgresLocation(environment, selected, new URL('./postgres-helper.js', workerUrl)) : undefined;
+    return selected
+      ? await postgresLocation(environment, selected, new URL('./postgres-helper.js', workerUrl))
+      : undefined;
   } catch (error) {
     throw new BootstrapError(error instanceof MetadataStoreError ? error.code : 'configuration', { cause: error });
   }

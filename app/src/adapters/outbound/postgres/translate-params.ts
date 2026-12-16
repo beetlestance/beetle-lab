@@ -9,7 +9,7 @@ import type { Token } from './sql-tokens.js';
  * `coalesce(?, x)` keep SQLite's meaning.
  */
 export const PARAM_SENTINEL = '\u0000';
-const SENTINEL = /\u0000(\d+)\u0000/g;
+const SENTINEL = new RegExp(`${PARAM_SENTINEL}(\\d+)${PARAM_SENTINEL}`, 'g');
 const COMPARISON = new Set(['=', '==', '<>', '!=', '<', '>', '<=', '>=']);
 const INFERRING_WORDS = new Set(['LIMIT', 'OFFSET', 'LIKE', 'IS', 'NOT', 'FROM']);
 const LIST_OPENERS = new Set(['IN', 'VALUES']);
@@ -24,24 +24,33 @@ function neighbourInfers(token: Token | undefined): boolean {
   return token.kind === 'word' && INFERRING_WORDS.has(token.text.toUpperCase());
 }
 
+/** True when the `?` at `index` is an item of a `VALUES(…)` or `IN (…)` list. */
+function listed(tokens: readonly Token[], index: number, opener: string): boolean {
+  if (!LIST_OPENERS.has(opener)) return false;
+  const before = tokens[significant(tokens, index - 1, -1)]?.text;
+  const after = tokens[significant(tokens, index + 1)]?.text;
+  return (before === '(' || before === ',') && (after === ',' || after === ')');
+}
+
+/** True when Postgres infers the type of the `?` at `index` from its neighbours. */
+function inferredAt(tokens: readonly Token[], index: number, opener: string): boolean {
+  const before = tokens[significant(tokens, index - 1, -1)];
+  const after = tokens[significant(tokens, index + 1)];
+  const afterValue = after?.kind === 'punct' && COMPARISON.has(after.text);
+  return listed(tokens, index, opener) || neighbourInfers(before) || afterValue || isWord(before, 'BETWEEN');
+}
+
 /** For each `?` in order: true when Postgres infers its type from the statement around it. */
 export function inferredParams(tokens: readonly Token[]): boolean[] {
   const openers: string[] = [];
   const inferred: boolean[] = [];
   tokens.forEach((token, index) => {
-    if (token.kind === 'punct' && token.text === '(') {
-      const before = tokens[significant(tokens, index - 1, -1)];
-      openers.push(before?.kind === 'word' ? before.text.toUpperCase() : '');
-    } else if (token.kind === 'punct' && token.text === ')') openers.pop();
-    if (token.kind !== 'param') return;
+    if (token.kind === 'param') inferred.push(inferredAt(tokens, index, openers.at(-1) ?? ''));
+    if (token.kind !== 'punct') return;
+    if (token.text === ')') openers.pop();
+    if (token.text !== '(') return;
     const before = tokens[significant(tokens, index - 1, -1)];
-    const after = tokens[significant(tokens, index + 1)];
-    const listed =
-      LIST_OPENERS.has(openers.at(-1) ?? '') &&
-      (before?.text === '(' || before?.text === ',') &&
-      (after?.text === ',' || after?.text === ')');
-    const afterValue = after?.kind === 'punct' && COMPARISON.has(after.text);
-    inferred.push(listed || neighbourInfers(before) || afterValue || isWord(before, 'BETWEEN'));
+    openers.push(before?.kind === 'word' ? before.text.toUpperCase() : '');
   });
   return inferred;
 }

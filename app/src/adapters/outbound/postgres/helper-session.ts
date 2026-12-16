@@ -103,8 +103,12 @@ export class HelperSession {
     client.on('end', () => this.drop(client));
     await client.connect();
     try {
-      const locked = await client.query({ text: 'SELECT pg_try_advisory_lock($1::bigint) AS locked', values: [this.settings.lockKey] });
-      if ((locked.rows[0] as { locked?: unknown } | undefined)?.locked !== 1) throw new HelperFailureError({ reason: 'owned' });
+      const locked = await client.query({
+        text: 'SELECT pg_try_advisory_lock($1::bigint) AS locked',
+        values: [this.settings.lockKey],
+      });
+      if ((locked.rows[0] as { locked?: unknown } | undefined)?.locked !== 1)
+        throw new HelperFailureError({ reason: 'owned' });
     } catch (error) {
       await client.end().catch(() => undefined);
       throw error;

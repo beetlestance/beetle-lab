@@ -12,13 +12,7 @@ declare module 'pg' {
     database?: string;
     user?: string;
     password?: string;
-    ssl?:
-      | false
-      | {
-          rejectUnauthorized?: boolean;
-          ca?: string;
-          checkServerIdentity?: () => undefined;
-        };
+    ssl?: false | { rejectUnauthorized?: boolean; ca?: string; checkServerIdentity?: () => undefined };
     application_name?: string;
     statement_timeout?: number;
     lock_timeout?: number;
@@ -34,7 +28,7 @@ declare module 'pg' {
   export class Client {
     constructor(config: ClientConfig);
     connect(): Promise<void>;
-    query(text: string): Promise<QueryResult>;
+    query(text: string, values?: readonly unknown[]): Promise<QueryResult>;
     query(config: { text: string; values?: readonly unknown[] }): Promise<QueryResult>;
     end(): Promise<void>;
     on(event: 'error', listener: (error: Error) => void): this;

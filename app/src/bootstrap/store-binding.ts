@@ -148,9 +148,18 @@ export function captureStoreBinding(value: unknown, installationId: string): Sto
   if (Object.hasOwn(value, 'artefacts') && !validArtefactBinding(artefacts, installationId))
     throw new Error('Invalid store binding');
   return Object.freeze({
-    ...(Object.hasOwn(value, 'artefacts') ? { artefacts: Object.freeze({ ...(artefacts as ArtefactStoreBinding) }) } : {}),
-    ...(Object.hasOwn(value, 'metadata') ? { metadata: captureMetadataBinding(value.metadata, installationId) } : {}),
+    ...(Object.hasOwn(value, 'artefacts')
+      ? { artefacts: Object.freeze({ ...(artefacts as ArtefactStoreBinding) }) }
+      : {}),
+    ...(Object.hasOwn(value, 'metadata') ? { metadata: recordedMetadata(value.metadata, installationId) } : {}),
   });
+}
+function recordedMetadata(value: unknown, installationId: string): MetadataStoreBinding {
+  try {
+    return captureMetadataBinding(value, installationId);
+  } catch (cause) {
+    throw new Error('Invalid store binding', { cause });
+  }
 }
 function validArtefactBinding(value: unknown, installationId: string): value is ArtefactStoreBinding {
   if (!isRecord(value) || !exactly(value, BINDING_KEYS)) return false;

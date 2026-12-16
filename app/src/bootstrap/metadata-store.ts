@@ -2,7 +2,12 @@ import { ownerLockKey } from '../adapters/outbound/postgres/owner-lock.js';
 import type { PostgresMetadataLocation } from '../adapters/outbound/postgres/worker.js';
 import { PrivateFileReader, nativeFiles } from './agent-config/private-file.js';
 import type { FileOperations } from './agent-config/private-file.js';
-import { compareMetadataBinding, metadataStoreSettings, urlPassword, MetadataBindingError } from './metadata-binding.js';
+import {
+  compareMetadataBinding,
+  metadataStoreSettings,
+  urlPassword,
+  MetadataBindingError,
+} from './metadata-binding.js';
 import type { MetadataStoreBinding, MetadataStoreSettings } from './metadata-binding.js';
 
 /**

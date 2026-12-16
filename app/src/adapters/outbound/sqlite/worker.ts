@@ -66,7 +66,8 @@ interface WorkerData {
 }
 /** SQLite by default; Postgres when the composition root chose it from the store binding. */
 function openConnection(data: WorkerData, progress: () => void): SqlConnection {
-  if (!data.postgres) return data.readOnly ? initializeHistorical(data.path, data.historicalIdentity) : initialize(data.path, progress);
+  if (!data.postgres)
+    return data.readOnly ? initializeHistorical(data.path, data.historicalIdentity) : initialize(data.path, progress);
   if (data.readOnly) throw new StorageError('invalid_input');
   const db = openPostgresMetadata(data.postgres, progress);
   registerConnection(db);

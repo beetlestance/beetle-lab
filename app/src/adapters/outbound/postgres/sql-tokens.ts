@@ -47,20 +47,30 @@ function matched(rest: string): Token | undefined {
   return punct ? { kind: 'punct', text: punct } : undefined;
 }
 
-function next(sql: string, at: number): Token {
+function quotedToken(sql: string, at: number): Token | undefined {
   const c = sql[at]!;
   if (c === "'") return { kind: 'string', text: sql.slice(at, quoted(sql, at, "'")) };
   if (c === '"' || c === '`') return { kind: 'ident', text: `"${sql.slice(at + 1, quoted(sql, at, c) - 1)}"` };
-  if (sql.startsWith('--', at) || sql.startsWith('/*', at)) return { kind: 'space', text: sql.slice(at, comment(sql, at)) };
+  if (sql.startsWith('--', at) || sql.startsWith('/*', at))
+    return { kind: 'space', text: sql.slice(at, comment(sql, at)) };
+  return undefined;
+}
+
+function paramToken(sql: string, at: number): Token | undefined {
+  const c = sql[at]!;
+  const after = sql[at + 1] ?? '';
   if (c === '?') {
-    if (/[0-9]/.test(sql[at + 1] ?? '')) throw new Error('Numbered SQLite parameters are not supported');
+    if (/[0-9]/.test(after)) throw new Error('Numbered SQLite parameters are not supported');
     return { kind: 'param', text: '?' };
   }
-  if ((c === ':' || c === '@' || c === '$') && /[A-Za-z_]/.test(sql[at + 1] ?? '')) {
+  if ((c === ':' || c === '@' || c === '$') && /[A-Za-z_]/.test(after))
     throw new Error('Named SQLite parameters are not supported');
-  }
-  const token = matched(sql.slice(at));
-  if (!token) throw new Error(`Unsupported SQL character: ${c}`);
+  return undefined;
+}
+
+function next(sql: string, at: number): Token {
+  const token = quotedToken(sql, at) ?? paramToken(sql, at) ?? matched(sql.slice(at));
+  if (!token) throw new Error(`Unsupported SQL character: ${sql[at]}`);
   return token;
 }
 

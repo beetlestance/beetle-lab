@@ -1,4 +1,13 @@
-import { byteLength, jsonArrayLength, jsonNumber, jsonText, jsonType, jsonValid, jsonValue, globMatch } from './dialect.js';
+import {
+  byteLength,
+  jsonArrayLength,
+  jsonNumber,
+  jsonText,
+  jsonType,
+  jsonValid,
+  jsonValue,
+  globMatch,
+} from './dialect.js';
 import { argumentsOf, closing, isWord, joined, significant } from './sql-tokens.js';
 import type { Token } from './sql-tokens.js';
 
@@ -47,20 +56,45 @@ function numericContext(tokens: readonly Token[], start: number, end: number, en
   );
 }
 
-const CLAUSES = new Set(['SELECT', 'FROM', 'WHERE', 'ORDER', 'GROUP', 'HAVING', 'ON', 'SET', 'VALUES', 'WHEN', 'THEN', 'ELSE', 'RETURNING']);
+const CLAUSES = new Set([
+  'SELECT',
+  'FROM',
+  'WHERE',
+  'ORDER',
+  'GROUP',
+  'HAVING',
+  'ON',
+  'SET',
+  'VALUES',
+  'WHEN',
+  'THEN',
+  'ELSE',
+  'RETURNING',
+]);
+
+/** +1 for `(`, -1 for `)`, else 0. */
+function depthChange(token: Token): number {
+  if (token.kind !== 'punct') return 0;
+  return token.text === '(' ? 1 : token.text === ')' ? -1 : 0;
+}
+
+/** The clause keyword governing `start` at its own depth, or undefined when it opens a group first. */
+function enclosingClause(tokens: readonly Token[], start: number): Token | undefined {
+  let depth = 0;
+  for (let i = start - 1; i >= 0; i--) {
+    const token = tokens[i]!;
+    depth -= depthChange(token);
+    if (depth < 0) return undefined;
+    if (depth === 0 && token.kind === 'word' && CLAUSES.has(token.text.toUpperCase())) return token;
+  }
+  return undefined;
+}
 
 /** True when the call starting at `start` is an item of a SELECT list (at the same depth). */
 function selectItem(tokens: readonly Token[], start: number): boolean {
   const before = tokens[significant(tokens, start - 1, -1)];
   if (!(isWord(before, 'SELECT') || isWord(before, 'DISTINCT') || before?.text === ',')) return false;
-  let depth = 0;
-  for (let i = start - 1; i >= 0; i--) {
-    const token = tokens[i]!;
-    if (token.kind === 'punct' && token.text === ')') depth += 1;
-    if (token.kind === 'punct' && token.text === '(' && --depth < 0) return false;
-    if (depth === 0 && token.kind === 'word' && CLAUSES.has(token.text.toUpperCase())) return isWord(token, 'SELECT');
-  }
-  return false;
+  return isWord(enclosingClause(tokens, start), 'SELECT');
 }
 
 type Context = 'select' | 'numeric' | 'text';
@@ -80,17 +114,23 @@ function jsonExtract(args: string[], raw: Token[][], context: Context): string {
 const BOOLEAN_OPERATORS = new Set(['=', '==', '<>', '!=', '<', '>', '<=', '>=']);
 const BOOLEAN_WORDS = new Set(['AND', 'OR', 'NOT', 'IS', 'IN', 'LIKE', 'BETWEEN', 'EXISTS', 'GLOB']);
 
+/** The tokens of `raw` outside any parentheses. */
+function topLevel(raw: readonly Token[]): Token[] {
+  let depth = 0;
+  return raw.filter((token) => {
+    depth += depthChange(token);
+    return depth === 0 && token.kind !== 'space';
+  });
+}
+
+function booleanToken(token: Token): boolean {
+  if (token.kind === 'punct') return BOOLEAN_OPERATORS.has(token.text);
+  return token.kind === 'word' && BOOLEAN_WORDS.has(token.text.toUpperCase());
+}
+
 /** True when an aggregate's argument is a comparison: SQLite sums its 0/1, Postgres needs an int. */
 function booleanArgument(raw: readonly Token[] | undefined): boolean {
-  let depth = 0;
-  for (const token of raw ?? []) {
-    if (token.kind === 'punct' && token.text === '(') depth += 1;
-    if (token.kind === 'punct' && token.text === ')') depth -= 1;
-    if (depth !== 0) continue;
-    if (token.kind === 'punct' && BOOLEAN_OPERATORS.has(token.text)) return true;
-    if (token.kind === 'word' && BOOLEAN_WORDS.has(token.text.toUpperCase())) return true;
-  }
-  return false;
+  return topLevel(raw ?? []).some(booleanToken);
 }
 
 /** `name(x)` for an aggregate, with a comparison argument counted as 0/1. */
@@ -144,7 +184,7 @@ function blobLength(raw: Token[]): string | undefined {
   const inner = raw.slice(open + 1, end);
   const as = inner.findLastIndex((token) => isWord(token, 'AS'));
   if (as < 0 || !isWord(inner[significant(inner, as + 1)], 'BLOB')) return undefined;
-  return byteLength(translateTokens(inner.slice(0, as)));
+  return byteLength(translateTokens(inner.slice(0, as)).trim());
 }
 
 /** `CAST(x AS INTEGER|REAL|BLOB)` with Postgres type names. */
@@ -152,9 +192,16 @@ function castCall(raw: Token[]): string {
   const as = raw.findLastIndex((token) => isWord(token, 'AS'));
   if (as < 0) throw new Error('CAST without AS');
   const type = raw[significant(raw, as + 1)]!.text.toUpperCase();
-  const mapped = { INTEGER: 'bigint', INT: 'bigint', REAL: 'double precision', TEXT: 'text', BLOB: 'bytea', NUMERIC: 'numeric' }[type];
+  const mapped = {
+    INTEGER: 'bigint',
+    INT: 'bigint',
+    REAL: 'double precision',
+    TEXT: 'text',
+    BLOB: 'bytea',
+    NUMERIC: 'numeric',
+  }[type];
   if (!mapped) throw new Error(`Unsupported CAST type: ${type}`);
-  const value = translateTokens(raw.slice(0, as));
+  const value = translateTokens(raw.slice(0, as)).trim();
   return type === 'BLOB' ? `convert_to(${value},'UTF8')` : `CAST(${value} AS ${mapped})`;
 }
 
@@ -168,26 +215,33 @@ function glob(out: Token[], tokens: readonly Token[], at: number): number {
   // A qualified column (`p.digest`) is one operand.
   while (out[left - 1]?.text === '.' && out[left - 2]?.kind === 'word') left -= 2;
   const operand = out.splice(left).filter((token) => !isWord(token, 'NOT'));
-  out.push(word(globMatch(joined(operand), pattern.text.slice(1, -1).replaceAll("''", "'"), negated)));
+  out.push(word(globMatch(joined(operand).trim(), pattern.text.slice(1, -1).replaceAll("''", "'"), negated)));
   return significant(tokens, at + 1);
+}
+
+/** The name of the function `tokens[at]` calls, or '' when it is not a call. */
+function calledName(tokens: readonly Token[], at: number, open: number): string {
+  const token = tokens[at]!;
+  const paren = tokens[open];
+  if (token.kind !== 'word' || paren?.kind !== 'punct' || paren.text !== '(') return '';
+  const name = token.text.toUpperCase();
+  if (REFUSED.has(name)) throw new Error(`SQLite function has no Postgres translation: ${name}`);
+  return name;
 }
 
 /** Rewrites every function call in `tokens`; the result is SQL text with parameter markers. */
 export function translateTokens(tokens: readonly Token[], enclosing = ''): string {
   const out: Token[] = [];
   for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i]!;
-    if (isWord(token, 'GLOB')) {
+    if (isWord(tokens[i], 'GLOB')) {
       i = glob(out, tokens, i);
       continue;
     }
     const open = significant(tokens, i + 1);
-    const name = token.kind === 'word' ? token.text.toUpperCase() : '';
-    if (!name || tokens[open]?.text !== '(' || tokens[open]?.kind !== 'punct') {
-      out.push(token);
+    if (!calledName(tokens, i, open)) {
+      out.push(tokens[i]!);
       continue;
     }
-    if (REFUSED.has(name)) throw new Error(`SQLite function has no Postgres translation: ${name}`);
     const end = closing(tokens, open);
     out.push(word(call(tokens, i, open, end, enclosing)));
     i = end;
@@ -199,9 +253,10 @@ function call(tokens: readonly Token[], at: number, open: number, end: number, e
   const name = tokens[at]!.text.toUpperCase();
   if (name === 'CAST') return castCall(tokens.slice(open + 1, end));
   const raw = argumentsOf(tokens, open);
-  const args = raw.map((arg) => translateTokens(arg, name));
+  const args = raw.map((arg) => translateTokens(arg, name).trim());
   const rewrite = rewrites[name];
-  if (!rewrite) return `${tokens[at]!.text}(${args.join(',')})`;
+  // Keywords such as WHERE or IN keep their spacing before the parenthesis.
+  if (!rewrite) return `${joined(tokens.slice(at, open))}(${args.join(',')})`;
   const context = numericContext(tokens, at, end, enclosing) ? 'numeric' : selectItem(tokens, at) ? 'select' : 'text';
   return rewrite(args, raw, context);
 }

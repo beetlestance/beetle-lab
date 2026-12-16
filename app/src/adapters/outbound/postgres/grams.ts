@@ -18,17 +18,16 @@ function insertRows(db: SqlConnection, table: string, columns: string, rows: rea
   for (let start = 0; start < rows.length; start += ROWS_PER_STATEMENT) {
     const batch = rows.slice(start, start + ROWS_PER_STATEMENT);
     const tuple = `(${batch[0]!.map(() => '?').join(',')})`;
-    db.prepare(`INSERT OR IGNORE INTO ${table}(${columns}) VALUES ${batch.map(() => tuple).join(',')}`).run(...batch.flat());
+    db.prepare(`INSERT OR IGNORE INTO ${table}(${columns}) VALUES ${batch.map(() => tuple).join(',')}`).run(
+      ...batch.flat(),
+    );
   }
 }
 
 function deleteNameGrams(db: SqlConnection, owner: NameGramOwner): void {
-  db.prepare('DELETE FROM history_name_grams WHERE organization_id=? AND workspace_id=? AND kind=? AND entity_id=?').run(
-    owner.organizationId,
-    owner.workspaceId,
-    owner.kind,
-    owner.entityId,
-  );
+  db.prepare(
+    'DELETE FROM history_name_grams WHERE organization_id=? AND workspace_id=? AND kind=? AND entity_id=?',
+  ).run(owner.organizationId, owner.workspaceId, owner.kind, owner.entityId);
 }
 
 /**
@@ -46,7 +45,12 @@ export function writeNameGrams(
     if (change.previous === foldedName) return;
     deleteNameGrams(db, owner);
   }
-  insertRows(db, 'history_name_grams', 'organization_id,workspace_id,kind,entity_id,term', nameGramRows(owner, foldedName));
+  insertRows(
+    db,
+    'history_name_grams',
+    'organization_id,workspace_id,kind,entity_id,term',
+    nameGramRows(owner, foldedName),
+  );
 }
 
 /** After a Run note insert (`run_notes_history_insert`) or a changed note (`_update`). */
