@@ -6,6 +6,17 @@ previous release.
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.
 
+### The run page follows activity live instead of polling it
+
+A running Run's activity now arrives over the run event stream
+(`GET …/runs/{runId}/events/stream`, decision 047) instead of a `listRunEvents` read every
+2 seconds, so a watched run no longer adds those reads, or their busy refusals, while it runs.
+One stream serves every panel of the page. Execution activity says when it is live, when it is
+reconnecting (the stream's 5-minute close or a dropped connection), when storage was busy, and
+when the run ended. If the stream is refused (for example all 8 streams are open) or sends
+something unreadable, the page goes back to the 2-second reads and says so. The stream closes
+while the tab is in the background and resumes where it stopped.
+
 ### The backend no longer restarts when a run finishes during an event poll
 
 The backend polls each run's events in separate steps (read the cursor, ask the agent, store
