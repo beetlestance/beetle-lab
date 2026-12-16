@@ -54,7 +54,9 @@ Admission no longer fits the output and staging bytes of a hold whose cleanup re
 (`bounded-load/run.ts`), `stopped-runs` (`stopped/execute.ts`, agent killed mid-release, then the
 Run deleted) and the CI upgrade passes (`compose/upgrade.ts`). Open: `repeated-memory` keeps the
 stock 128 MiB agent pool, so a pool smaller than its runs' outputs needs an approved profile change.
-The checks add about 2–3 minutes to `stopped-runs` and up to about 100 s per upgrade pass.
+The checks add about 2–3 minutes to `stopped-runs` and up to about 100 s per upgrade pass; the
+workflow limits allow for both (`qualify-stopped.yml`: check 28 minutes, job 38; `ci/native-container`:
+32 minutes).
 
 ### Remaining
 

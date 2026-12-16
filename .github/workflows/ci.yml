@@ -294,8 +294,9 @@ jobs:
     needs: scope
     if: ${{ needs.scope.outputs.full == 'true' }}
     # Starts beside ci/source; ci/container still requires ci/checks, which requires source.
+    # The upgrade pass settles the copy release of both runs (decision 057): up to about 100 s more.
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 32
     strategy:
       fail-fast: false
       max-parallel: 2

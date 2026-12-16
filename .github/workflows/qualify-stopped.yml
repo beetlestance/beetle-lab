@@ -12,7 +12,8 @@ jobs:
     name: qualification/stopped-runs (${{ matrix.arch }})
     if: ${{ github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 35
+    # The copy-release phase (decision 057, a tenth run killed mid-release) adds about 3 minutes.
+    timeout-minutes: 38
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -44,7 +45,7 @@ jobs:
           import {writeFileSync} from 'node:fs';
           import {join} from 'node:path';
           const root = process.env.RUNNER_TEMP;
-          writeFileSync(join(root, 'stopped-plan.json'), JSON.stringify({cwd: process.cwd(), checks: [{id: 'stopped-runs', timeoutMs: 1500000,
+          writeFileSync(join(root, 'stopped-plan.json'), JSON.stringify({cwd: process.cwd(), checks: [{id: 'stopped-runs', timeoutMs: 1680000,
             argv: [process.execPath, '--import', 'tsx', 'tools/qualification/native-application/stopped/run.ts',
               join(root, 'source-stage/images/bundle.json'), join(root, 'stopped')]}]}), {flag: 'wx', mode: 0o600});
           JS
