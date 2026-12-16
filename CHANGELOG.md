@@ -56,16 +56,6 @@ and checks series stay live-only there. One chart plots up to four series of one
 another unit replaces the selection. Values are the windows the page already reads: no new read,
 API or stored state.
 
-### A run survives a short stall of the agent's staging disk
-
-When the agent's staging disk stops answering, its output scans go stale. Until now that
-stopped every active run within 2 s, errored with `artifact_incomplete`. A run that has been
-measured at least once now keeps running for up to 30 s without a fresh scan: output limits
-cannot be measured during the stall, so they are enforced on the first fresh scan after it,
-and a run that went over its output budget meanwhile is then stopped with `output_limit` as
-before. A stall longer than 30 s still ends the run with `artifact_incomplete`. New runs still
-wait while the agent reports the stall (decision 042). See decision 052.
-
 ### The run page follows activity live instead of polling it
 
 A running Run's activity now arrives over the run event stream

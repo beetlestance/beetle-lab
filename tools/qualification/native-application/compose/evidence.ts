@@ -71,22 +71,35 @@ export function targetCounts(f: Fixture, executions = 1) {
   return counts;
 }
 type EngineLimits = { readonly cpuMillis: number; readonly memoryBytes: number; readonly pids: number };
+export interface EngineRow {
+  Id: string;
+  Image: string;
+  State: { Running: boolean; ExitCode: number; OOMKilled: boolean };
+  HostConfig: { NetworkMode: string; Memory: number; NanoCpus: number; PidsLimit: number };
+}
 /**
- * The run's and the export's engine containers. Each is held to the budget stored on its own
- * record: decision 036 sizes the run from organisation capacity at intake, so a fixed value
- * would only hold on one machine size.
+ * Adds this installation's engine containers present now to `into`, by id. The agent's runtime
+ * reaper (decision 039) removes an exited engine container once its attempt is settled, on a
+ * 60 s pass, so a slow host can lose one before a later read: capture each as its run or export
+ * ends, then check them together with `engines`.
  */
-export function engines(f: Fixture, installation: string, budgets: { run: EngineLimits; export: EngineLimits }) {
+export function engineSnapshot(f: Fixture, installation: string, into: Map<string, EngineRow>): void {
   const ids = f.docker.ownedIds(installation);
-  assert.equal(ids.length, 2);
-  const rows = f.docker.json<
-    {
-      Id: string;
-      Image: string;
-      State: { Running: boolean; ExitCode: number; OOMKilled: boolean };
-      HostConfig: { NetworkMode: string; Memory: number; NanoCpus: number; PidsLimit: number };
-    }[]
-  >(['inspect', ...ids]);
+  if (ids.length === 0) return;
+  for (const row of f.docker.json<EngineRow[]>(['inspect', ...ids])) into.set(row.Id, row);
+}
+/**
+ * The run's and the export's engine containers, as captured. Each is held to the budget stored
+ * on its own record: decision 036 sizes the run from organisation capacity at intake, so a fixed
+ * value would only hold on one machine size.
+ */
+export function engines(
+  f: Fixture,
+  captured: ReadonlyMap<string, EngineRow>,
+  budgets: { run: EngineLimits; export: EngineLimits },
+) {
+  const rows = [...captured.values()];
+  assert.equal(rows.length, 2);
   const offline = f.docker.json<{ Id: string }[]>(['image', 'inspect', f.images.offline!])[0]!.Id;
   for (const row of rows) {
     const budget = row.Image === offline ? budgets.export : budgets.run;
