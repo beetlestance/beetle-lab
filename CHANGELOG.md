@@ -32,6 +32,17 @@ all inputs of a retired workspace stayed charged for good. Metadata migration 05
 pins of workspaces retired earlier, so their contents are reclaimed after the upgrade
 ([decision 056](docs/decisions/056-retirement-removes-everything.md)).
 
+### Finished runs no longer fill the agent's storage
+
+Once the backend has finalised a run's output, it now tells the agent so, and the agent deletes
+its own staging and output copy of that run. Results, charts and downloads were already served
+from the backend's copy, so nothing you read changes. Before, the agent kept every copy until the
+run was deleted and counted it against its output pool, so with manual retention finished runs
+eventually made new runs wait with `output_unavailable`. Runs that finished before the upgrade
+are released the same way after it. A released run still occupies one of the agent's 4096 hold
+slots until it is deleted. Standalone export output is unchanged
+([decision 057](docs/decisions/057-finalised-copy-release.md)).
+
 ## 2.3.0 — 2026-12-14
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.

@@ -75,7 +75,7 @@ still count toward the agent's 4096-hold ceiling.
 
 | Code                                                           | Reviewed       |
 | -------------------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/output-copy-release/`        | `8f1d4695248f` |
+| `app/src/adapters/outbound/sqlite/output-copy-release/`        | `ac3059923868` |
 | `app/src/application/output-deletion-runtime/copy-releases.ts` | `85c50c9416fd` |
 | `app/src/domain/copy-release/`                                 | `7abb41a0a35d` |
 | `agent/src/journal/disk-retention/facts.ts`                    | `pending`      |
