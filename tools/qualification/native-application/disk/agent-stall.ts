@@ -29,8 +29,8 @@ import type { ContainerFacts } from './agent-stall-values.js';
 /**
  * Agent-side native stall (decisions 042 and 052). Only the agent's staging, on its own
  * device-mapper device (agent-volume.ts), is suspended, twice, while runs are active.
- * Short stall (15 s, inside the 30 s grace): two active runs keep running, and the 90 s
- * survivor finishes passed. Long stall (past the grace): the agent must report
+ * Short stall (15 s, inside the 30 s grace): the 90 s survivor, the only active run, keeps
+ * running and finishes passed; the 270 s active run starts after it. Long stall (past the grace): the agent must report
  * `storage_stalled` on `/healthz`, answer a new original with its 429 `budget_unavailable`
  * (retry `transport`) and leave a newly queued run waiting; once the grace runs out it stops the
  * active run with `artifact_incomplete` (outputs collection). After resume the stall clears,
@@ -182,7 +182,7 @@ try {
   results.placement = await placement(f);
   const before = containers();
 
-  phase = 'active-run';
+  phase = 'suites';
   const source = JSON.parse(
     await readFile('contracts/fixtures/api/valid/suite-revision.json', 'utf8'),
   ) as SuiteRevision;
@@ -238,27 +238,31 @@ try {
       const current = await runState(client.api, run);
       return current.state === 'active' && current.activeAttemptId ? current : undefined;
     });
-  const running = await started(await create(saved.revision.id), 'active run');
+  // One charged run at a time: the backend sizes each run from the organisation's capacity
+  // (decision 036), so a second run on a 4-CPU runner waits for a slot. The survivor runs first.
   const survivor = await started(await create(survivorRevision.id), 'survivor run');
-  // Let the engine write about 30 s of live history, so its first pages are written back.
-  const historyParams = { ...saved.params, runId: running.id, attemptId: running.activeAttemptId! };
-  await pause(30_000);
-  value(await client.api.getRunLiveHistory({ params: historyParams }));
+  await pause(20_000);
 
   phase = 'short-stall';
   await volume.suspend();
   const shortFrom = now();
-  const shortSamples: { survivor: string; long: string }[] = [];
+  const shortSamples: { survivor: string }[] = [];
   while (now() - shortFrom < SHORT_STALL_MS) {
-    const sample = { survivor: (await runState(client.api, survivor)).state };
-    shortSamples.push({ ...sample, long: (await runState(client.api, running)).state });
+    shortSamples.push({ survivor: (await runState(client.api, survivor)).state });
     await pause(1000);
   }
   volume.resume();
   const shortMs = Math.round(now() - shortFrom);
   results.shortStall = { ms: shortMs, samples: shortSamples.length, health: agentHealth(health()) };
-  assert(survivedShort(shortSamples, shortMs), `the short stall (${shortMs} ms) ended a run`);
+  assert(survivedShort(shortSamples, shortMs), `the short stall (${shortMs} ms) ended the survivor`);
   results.survivorRun = await finishedPassed(client.api, survivor, 180_000, 'survivor run');
+
+  phase = 'active-run';
+  const running = await started(await create(saved.revision.id), 'active run');
+  // Let the engine write about 30 s of live history, so its first pages are written back.
+  const historyParams = { ...saved.params, runId: running.id, attemptId: running.activeAttemptId! };
+  await pause(30_000);
+  value(await client.api.getRunLiveHistory({ params: historyParams }));
 
   phase = 'stall';
   await volume.suspend();

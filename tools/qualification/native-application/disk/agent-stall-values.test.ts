@@ -106,12 +106,12 @@ it('keeps the short stall inside the decision 052 grace and the long stall past 
   expect(SHORT_STALL_MS).toBeLessThan(STALL_GRACE_MS - 5_000);
   expect(LONG_STALL_MIN_MS).toBeGreaterThan(STALL_GRACE_MS);
 });
-it('accepts the short stall only if both runs stayed active for a stall inside the grace', () => {
-  const good = Array.from({ length: 8 }, () => ({ survivor: 'active', long: 'active' }));
+it('accepts the short stall only if the survivor stayed active for a stall inside the grace', () => {
+  const good = Array.from({ length: 8 }, () => ({ survivor: 'active' }));
   expect(survivedShort(good, SHORT_STALL_MS)).toBe(true);
   expect(survivedShort(good, SHORT_STALL_MS - 1)).toBe(false);
   expect(survivedShort(good, STALL_GRACE_MS - 5_000)).toBe(false);
   expect(survivedShort(good.slice(0, 4), SHORT_STALL_MS)).toBe(false);
-  expect(survivedShort([...good, { survivor: 'finalizing', long: 'active' }], SHORT_STALL_MS)).toBe(false);
-  expect(survivedShort([...good, { survivor: 'active', long: 'errored' }], SHORT_STALL_MS)).toBe(false);
+  expect(survivedShort([...good, { survivor: 'finalizing' }], SHORT_STALL_MS)).toBe(false);
+  expect(survivedShort([...good, { survivor: 'errored' }], SHORT_STALL_MS)).toBe(false);
 });

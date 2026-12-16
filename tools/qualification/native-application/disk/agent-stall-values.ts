@@ -112,15 +112,15 @@ export function stallEvents(logs: string): { stalled: string[]; cleared: string[
 }
 
 /**
- * Run states during the short stall, inside the grace: both runs keep running. A stale output
+ * Run states during the short stall, inside the grace: the survivor keeps running. A stale output
  * scan only suspends output-limit enforcement ([decision 052](../../../../docs/decisions/052-runs-survive-a-short-stall.md)).
  */
-export function survivedShort(samples: readonly { survivor: string; long: string }[], ms: number): boolean {
+export function survivedShort(samples: readonly { survivor: string }[], ms: number): boolean {
   return (
     ms >= SHORT_STALL_MS &&
     ms < STALL_GRACE_MS - 5_000 &&
     samples.length >= 5 &&
-    samples.every((sample) => sample.survivor === 'active' && sample.long === 'active')
+    samples.every((sample) => sample.survivor === 'active')
   );
 }
 /**
