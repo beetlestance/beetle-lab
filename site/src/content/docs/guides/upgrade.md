@@ -149,6 +149,11 @@ itself (it records only the agent and engine images); run `restore` from the res
 docker compose -f docker-compose.previous.yml up -d --no-build
 ```
 
+The rebuilt copy gives every folder new device and inode numbers. Runs prepared before the
+rollback keep working, but the agent cannot clean their task folders until you run the offline
+`reconcile` command once ([Reconcile task folders](/guides/reconcile-task-folders/)); until then
+their agent storage is not released.
+
 A release file's digests select exactly the old images, pulled again if Docker removed them;
 a source install's old tags still name them unless you rebuilt the same version. If setup still reports `upgrade_required`, the old images are gone: prepare the upgrade again.
 

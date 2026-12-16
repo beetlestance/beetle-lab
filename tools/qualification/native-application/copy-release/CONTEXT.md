@@ -12,6 +12,8 @@ backend image, only while the backend and agent are stopped.
 - acceptNoOutputWait: no queue sample waited at agent admission with `output_unavailable`.
 - settle.ts: nothing public reports a release, so it stops backend and agent, reads, and
   restarts them for up to four 20 s rounds (about 100 s) until every release is cleaned.
+- reconcile.ts: the upgrade pass's rollback renumbers the first Run's folder, so after one
+  settle round it runs `agent reconcile --apply` (decision 030) and requires `reconciled`.
 - stopped.ts: kills the agent right after a run is finalised, records what the kill
   interrupted (`pending`, `cleaned` or `absent`; timing decides), then deletes the run.
 

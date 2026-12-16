@@ -27,6 +27,7 @@ import { restoredSetup, runSetup } from './restored-setup.js';
 import type { SetupReply } from './restored-setup.js';
 import { settleReleases } from '../copy-release/settle.js';
 import { acceptReleased } from '../copy-release/values.js';
+import { acceptReconciled, reconcileRestored } from '../copy-release/reconcile.js';
 
 type Client = Awaited<ReturnType<typeof automaticClient>>;
 type Saved = Awaited<ReturnType<typeof saveRevision>>;
@@ -199,10 +200,18 @@ async function candidateActivated(
   assert.equal(after.phase, 'open');
   assert.equal(after.host?.state, 'activated');
   assert.equal(setup(f, 'upgrade', 'status').status, 'activated');
-  // Decision 057: the run finished before the upgrade is released too, by the same scanner.
+  // Decision 057: the run finished before the upgrade is released too, by the same scanner. The
+  // rollback renumbered its task folder, so after the first requests it needs the operator's
+  // offline reconcile (decision 030) before cleanup accepts it.
   evidence.phase = 'copy-release';
-  const released = await settleReleases(f, installation, [first.activeAttemptId, second.activeAttemptId]);
-  evidence.copyRelease = { reads: released.reads, facts: released.facts };
+  const attempts = [first.activeAttemptId, second.activeAttemptId];
+  const requested = await settleReleases(f, installation, attempts, { rounds: 1, intervalMs: 20000 });
+  evidence.phase = 'reconcile-restored';
+  const reconciled = reconcileRestored(f);
+  acceptReconciled(reconciled, first.activeAttemptId);
+  evidence.phase = 'copy-release';
+  const released = await settleReleases(f, installation, attempts);
+  evidence.copyRelease = { reads: requested.reads + released.reads, reconciled, facts: released.facts };
   released.facts.forEach(acceptReleased);
   Object.assign(evidence, {
     status: 'passed',
