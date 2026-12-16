@@ -8,6 +8,7 @@ import { runListStatement } from '../run-list-query.js';
 import { prepareNameSearch } from './backfill.js';
 import { workspaceNameMatches } from './names.js';
 import { historySelection, inHistoryContext } from './selection.js';
+import { readArms } from './batch.js';
 export function prepareHistorySearch(db: DatabaseSync, input: RunList): void {
   if (input.name !== undefined && !workspaceNameMatches(db, input.scope, input.name))
     prepareNameSearch(db, input.scope);
@@ -23,15 +24,10 @@ export function historyKeys(db: DatabaseSync, input: RunList, selection = histor
       query,
     );
   if (selection.suites === null) return suiteKeys(db, input);
-  let result = top(
-    selection.notes.filter((row) => accepts(row, query, position)),
-    query,
-  );
-  for (const id of selection.suites) {
-    if (query.suiteId !== undefined && id !== query.suiteId) continue;
-    result = top([...result, ...suiteKeys(db, input, id)], query);
-  }
-  return result;
+  const suites = selection.suites.filter((id) => query.suiteId === undefined || id === query.suiteId);
+  const notes = selection.notes.filter((row) => accepts(row, query, position));
+  // The top limit+1 of the union equals merging each suite's own top limit+1.
+  return top([...notes, ...suiteKeysOf(db, input, suites)], query);
 }
 /** A run matching both its suite path and its note appears once. */
 function top(keys: readonly HistoryKey[], query: ReturnType<typeof normalizeRunListQuery>): HistoryKey[] {
@@ -50,11 +46,20 @@ function orderKeys(a: HistoryKey, b: HistoryKey, order: 'newest' | 'oldest'): nu
   );
   return order === 'newest' ? -comparison : comparison;
 }
-function suiteKeys(db: DatabaseSync, input: RunList, suiteId?: string): HistoryKey[] {
-  const statement = runListStatement(input, suiteId);
+function suiteKeys(db: DatabaseSync, input: RunList): HistoryKey[] {
+  const statement = runListStatement(input);
   return db
     .prepare(statement.sql)
     .all(...statement.values)
+    .map(captureHistoryKey);
+}
+/** Each selected suite's own indexed limit+1 keys, read as one compound statement. */
+function suiteKeysOf(db: DatabaseSync, input: RunList, suiteIds: readonly string[]): HistoryKey[] {
+  return readArms(
+    db,
+    suiteIds.map((id) => runListStatement(input, id)),
+  )
+    .flat()
     .map(captureHistoryKey);
 }
 function accepts(

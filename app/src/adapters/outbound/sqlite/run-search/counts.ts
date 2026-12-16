@@ -5,6 +5,7 @@ import type { RunList } from '../../../../ports/runs.js';
 import { StorageError } from '../protocol.js';
 import type { HistorySelection } from './selection.js';
 import { inHistoryContext } from './selection.js';
+import { readArms } from './batch.js';
 import type { PrefixKey } from './rows.js';
 interface Group {
   state: Run['state'];
@@ -36,9 +37,18 @@ export function historyCountsStatement(input: RunList, suiteId?: string) {
 }
 function groups(db: DatabaseSync, input: RunList, suiteId?: string): Group[] {
   const statement = historyCountsStatement(input, suiteId);
-  const rows = db.prepare(statement.sql).all(...statement.values);
+  return captureGroups(db.prepare(statement.sql).all(...statement.values));
+}
+function captureGroups(rows: readonly Record<string, unknown>[]): Group[] {
   if (rows.length > 28) throw new StorageError('unavailable');
   return rows.map(captureGroup);
+}
+/** Each suite's own scoped aggregate (<=28 groups), read as one compound statement. */
+function suiteGroups(db: DatabaseSync, input: RunList, suiteIds: readonly string[]): Group[] {
+  return readArms(
+    db,
+    suiteIds.map((id) => historyCountsStatement(input, id)),
+  ).flatMap(captureGroups);
 }
 function captureGroup(row: Record<string, unknown>): Group {
   const parsed = validateApi('RunListQuery', { limit: 1, state: row.state, outcome: row.outcome });
@@ -77,7 +87,7 @@ function contextGroups(db: DatabaseSync, input: RunList, selection: HistorySelec
       .map((row) => rowGroup(row, position));
   if (selection.suites === null) return groups(db, input, input.suiteId);
   const selected = selection.suites.filter((id) => input.suiteId === undefined || input.suiteId === id);
-  const result = selected.flatMap((id) => groups(db, input, id));
+  const result = suiteGroups(db, input, selected);
   for (const row of selection.notes)
     if (!selected.includes(row.suite_id) && inHistoryContext(row, input, selection))
       result.push(rowGroup(row, position));

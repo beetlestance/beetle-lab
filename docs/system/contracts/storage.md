@@ -212,7 +212,7 @@ persists it (`local-session/`, migrations 014 and 048). Shapes are in `contracts
 | ------------------------------------------------------- | -------------- |
 | `app/src/adapters/outbound/sqlite/schema.ts`            | `672063c756c5` |
 | `app/src/adapters/outbound/sqlite/runs.ts`              | `820bc2495f47` |
-| `app/src/adapters/outbound/sqlite/run-pins/`            | `74b3a12c5dc9` |
+| `app/src/adapters/outbound/sqlite/run-pins/`            | `de02bb294813` |
 | `app/src/adapters/outbound/sqlite/migration033.ts`      | `fc87dbbd4a35` |
 | `app/src/adapters/outbound/sqlite/mutation-receipts.ts` | `c08a2700953b` |
 | `app/src/domain/attempt-observation/sequence.ts`        | `a8b4b42df321` |

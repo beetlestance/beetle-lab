@@ -4,15 +4,19 @@ import { StorageError } from '../protocol.js';
 import { storedTimestamp } from '../stored-values.js';
 import { RUN_PIN_LIMIT } from '../migration033.js';
 
+/** A stored pin row's time, or null without a row. */
+export function capturePinnedAt(row: Record<string, unknown> | undefined): string | null {
+  if (row === undefined) return null;
+  const pinnedAt = storedTimestamp(row.pinned_at);
+  if (pinnedAt.length !== 24) throw new StorageError('unavailable');
+  return pinnedAt;
+}
 /** Scoped pin time, or null. One primary-key lookup; no unscoped pin is ever visible. */
 export function runPinnedAt(db: DatabaseSync, scope: WorkspaceScope, runId: string): string | null {
   const row = db
     .prepare('SELECT pinned_at FROM run_pins WHERE run_id=? AND organization_id=? AND workspace_id=?')
     .get(runId.toLowerCase(), scope.organizationId.toLowerCase(), scope.workspaceId.toLowerCase());
-  if (row === undefined) return null;
-  const pinnedAt = storedTimestamp(row.pinned_at);
-  if (pinnedAt.length !== 24) throw new StorageError('unavailable');
-  return pinnedAt;
+  return capturePinnedAt(row);
 }
 /** Removal admission recheck, independent of any preview epoch. */
 export function requireUnpinned(db: DatabaseSync, runId: string): void {
