@@ -1,28 +1,41 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import type { Fixture } from '../compose/fixture.js';
-import type { setup } from './fixture.js';
+import { fullStorageVolumeBytes, type setup } from './fixture.js';
+/** Ballast first written by its own helper, so neither helper's 256 MiB cgroup is charged the whole tmpfs fill. */
+const ballastBlocks = 2560;
 const program = `
 const f=require('node:fs'),assert=require('node:assert/strict');
-const [home,action]=process.argv.slice(1),path=home+'/qualification-filler';
-const space=()=>{const s=f.statfsSync(home,{bigint:true});assert.equal(s.type,16914836n);assert.equal(s.bsize*s.blocks,67108864n);return Number(s.bavail*s.bsize);};
-if(action==='fill'){
- const before=space(),fd=f.openSync(path,'wx',0o600),block=Buffer.alloc(65536,0x61);let written=0,full=false;
- try{for(let i=0;i<1025;i++){const count=f.writeSync(fd,block);assert(count>0);written+=count;}}
+const [home,action]=process.argv.slice(1),path=home+'/qualification-filler',ballast=home+'/qualification-ballast';
+const size=${fullStorageVolumeBytes}n,block=Buffer.alloc(65536,0x61);
+const space=()=>{const s=f.statfsSync(home,{bigint:true});assert.equal(s.type,16914836n);assert.equal(s.bsize*s.blocks,size);return Number(s.bavail*s.bsize);};
+const owned=(p)=>{const s=f.lstatSync(p);assert(s.isFile()&&s.nlink===1&&s.uid===1000&&s.gid===1000&&(s.mode&511)===384);};
+if(action==='ballast'){
+ const before=space(),fd=f.openSync(ballast,'wx',0o600);let written=0;
+ try{for(let i=0;i<${ballastBlocks};i++){const count=f.writeSync(fd,block);assert.equal(count,65536);written+=count;}}
+ finally{f.closeSync(fd);}
+ console.log(JSON.stringify({beforeBytes:before,ballastBytes:written,availableBytes:space()}));
+}else if(action==='fill'){
+ const before=space(),fd=f.openSync(path,'wx',0o600);let written=0,full=false;
+ try{for(let i=0;i<=Number(size/65536n);i++){const count=f.writeSync(fd,block);assert(count>0);written+=count;}}
  catch(e){if(e.code!=='ENOSPC')throw e;full=true;}
  finally{f.closeSync(fd);}
- assert(full&&written<=67108864);const available=space();assert(available<65536);
+ assert(full&&written<=Number(size));const available=space();assert(available<65536);
  console.log(JSON.stringify({nativeCode:'ENOSPC',beforeBytes:before,writtenBytes:written,availableBytes:available}));
 }else{
- assert.equal(action,'free');const s=f.lstatSync(path);assert(s.isFile()&&s.nlink===1&&s.uid===1000&&s.gid===1000&&(s.mode&511)===384);
- f.unlinkSync(path);const available=space();assert(available>0);console.log(JSON.stringify({freed:true,availableBytes:available}));
+ assert.equal(action,'free');owned(path);owned(ballast);
+ f.unlinkSync(path);f.unlinkSync(ballast);const available=space();assert(available>0);console.log(JSON.stringify({freed:true,availableBytes:available}));
 }`;
+/** 'fill' writes the ballast, then fills to real ENOSPC; 'free' removes both owned files and nothing else. */
 export function fill(f: Fixture, configured: ReturnType<typeof setup>, action: 'fill' | 'free') {
-  const result: unknown = JSON.parse(
-    f.docker.run([...configured.base, '--entrypoint', 'node', configured.image, '-e', program, f.home, action]),
-  );
-  assert(result && typeof result === 'object');
-  return result;
+  const run = (step: string) => {
+    const result: unknown = JSON.parse(
+      f.docker.run([...configured.base, '--entrypoint', 'node', configured.image, '-e', program, f.home, step]),
+    );
+    assert(result && typeof result === 'object');
+    return result;
+  };
+  return action === 'fill' ? { ballast: run('ballast'), ...run('fill') } : run('free');
 }
 export function prefix(
   f: Fixture,

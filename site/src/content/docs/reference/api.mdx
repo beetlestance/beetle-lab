@@ -41,7 +41,8 @@ installation accepts new work right now, and nothing else:
 ```
 
 - `accepting` is false while an upgrade is pending (`upgrade_pending`), storage is
-  stalled (`storage_stalled`), your own artefact store does not answer
+  stalled (`storage_stalled`), the data volume is low on free space (`storage_low`), your
+  own artefact store does not answer
   (`object_store_unreachable`) or the agent is not ready (`agent_unavailable`); `reason`
   names the first that applies, in that order.
 - `slots` is `free` when a new run would start straight away, `full` when it would

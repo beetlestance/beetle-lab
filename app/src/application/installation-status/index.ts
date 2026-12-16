@@ -4,6 +4,7 @@ import type { InstallationStatus, RunQueueStatus } from '@beetle/contracts/api';
 import type {
   AgentFacts,
   AgentStatusView,
+  DataRootFacts,
   InstallationStatusReader,
   PoolUsageFacts,
 } from '../../ports/installation-status.js';
@@ -61,10 +62,14 @@ function hostUse(facts: AgentFacts | null): Pick<InstallationStatus['host'], 'cp
       usage.memoryAvailableBytes <= daemon.memoryBytes ? measured(usage.memoryAvailableBytes) : notMeasured,
   };
 }
-function disk(facts: AgentFacts | null, usage: PoolUsageFacts): InstallationStatus['disk'] {
+/** Decision 053: the backend's own sample first, so its space is known without an agent. */
+function backendSpace(reader: InstallationStatusReader, facts: AgentFacts | null): DataRootFacts | null {
+  return reader.dataRoot?.() ?? facts?.backendDisk ?? null;
+}
+function disk(facts: AgentFacts | null, usage: PoolUsageFacts, own: DataRootFacts | null): InstallationStatus['disk'] {
   return {
-    backendFreeBytes: facts ? measured(facts.backendDisk.availableBytes) : unknown,
-    backendTotalBytes: facts ? measured(facts.backendDisk.totalBytes) : unknown,
+    backendFreeBytes: own ? measured(own.availableBytes) : unknown,
+    backendTotalBytes: own ? measured(own.totalBytes) : unknown,
     stagingFreeBytes: facts ? measured(facts.stagingFreeBytes) : unknown,
     freeSpaceReserveBytes: usage.storage.reserveBytes,
     storageAllocationBytes: usage.storage.allocationBytes,
@@ -81,6 +86,11 @@ function storageLatency(reader: InstallationStatusReader): Pick<InstallationStat
 /** Present only while new work is refused for a storage stall; the reason is fixed. */
 function storageStall(reader: InstallationStatusReader): Pick<InstallationStatus, 'storageStall'> {
   return reader.storageStall?.() ? { storageStall: 'storage_stalled' } : {};
+}
+/** Present only while the data root is in a tier that refuses work (decision 053). */
+function storageLow(reader: InstallationStatusReader): Pick<InstallationStatus, 'storageLow'> {
+  const level = reader.storageLow?.();
+  return level ? { storageLow: level } : {};
 }
 /** Present only with an external artefact store; local installations report nothing new. */
 function storeStatus(reader: InstallationStatusReader): Pick<InstallationStatus, 'storeStatus'> {
@@ -120,7 +130,7 @@ export async function getInstallationStatus(input: InstallationStatusInput): Pro
       checkedAt: iso(input.agent?.last?.checkedAtMs),
     },
     host: host(facts),
-    disk: disk(facts, usage),
+    disk: disk(facts, usage, backendSpace(input.reader, facts)),
     engines,
     pool: {
       ...usage.pool,
@@ -129,6 +139,7 @@ export async function getInstallationStatus(input: InstallationStatusInput): Pro
     },
     ...storageLatency(input.reader),
     ...storageStall(input.reader),
+    ...storageLow(input.reader),
     ...storeStatus(input.reader),
   });
 }

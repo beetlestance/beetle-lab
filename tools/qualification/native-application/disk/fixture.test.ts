@@ -7,7 +7,7 @@ import type {Docker} from '../../docker.js';
 const owner = {root: '/private/tmp/beetle-compose-evidence-Abc123', project: 'beetle-qual-12345678', owner: '11111111-1111-4111-8111-111111111111', revision: 'a'.repeat(40)};
 const volume = () => ({Name: owner.project+'-disk', Driver: 'local', Labels: {'dev.beetle.qualification': owner.owner, 'com.docker.compose.project': owner.project},
  Options: {type: 'tmpfs', device: 'tmpfs', o: volumeOptions}});
-it('requires exact volume name, owner, project, driver and64MiB tmpfs mount policy', () => {
+it('requires exact volume name, owner, project, driver and 320 MiB tmpfs mount policy', () => {
  expect(ownedVolume(volume(), owner)).toBe(owner.project+'-disk');
  for (const patch of [{Name: 'user-data'}, {Driver: 'foreign'}, {Labels: {}}, {Options: {type: 'ext4', device: '/dev/sda'}},
   {Options: {type: 'tmpfs', device: 'tmpfs', o: 'size=1073741824'}}]) expect(() => ownedVolume({...volume(), ...patch}, owner)).toThrow();

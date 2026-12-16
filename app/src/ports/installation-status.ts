@@ -72,6 +72,11 @@ export interface StoreStatusFacts {
   readonly artefacts: 'reachable' | 'unreachable';
   readonly checkedAtMs: number | null;
 }
+/** One `statfs` of the backend's own data root (decision 053). */
+export interface DataRootFacts {
+  readonly totalBytes: number;
+  readonly availableBytes: number;
+}
 export interface InstallationStatusReader {
   poolUsage(): Promise<PoolUsageFacts>;
   /** In-memory diagnostics; never a worker round trip. Absent readers report no latency. */
@@ -80,6 +85,10 @@ export interface InstallationStatusReader {
   storageStall?(): 'storage_stalled' | null;
   /** The bound external artefact store's last probe or job outcome (decision 044); absent while local. */
   storeStatus?(): StoreStatusFacts;
+  /** The backend's own fresh data-root sample (decision 053), null while unknown; absent without a monitor. */
+  dataRoot?(): DataRootFacts | null;
+  /** The data-root tier that refuses work (decision 053); null while above both or unknown. */
+  storageLow?(): 'reserve' | 'floor' | null;
   runQueue(key: RunKey): Promise<RunQueueFacts>;
   unfinishedWork(): Promise<UnfinishedWorkFacts>;
 }

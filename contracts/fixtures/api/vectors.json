@@ -810,6 +810,16 @@
     "valid": false
   },
   {
+    "path": "valid/installation-status-storage-low.json",
+    "schema": "InstallationStatus",
+    "valid": true
+  },
+  {
+    "path": "invalid/installation-status-storage-low-unknown.json",
+    "schema": "InstallationStatus",
+    "valid": false
+  },
+  {
     "path": "valid/installation-status-store-status.json",
     "schema": "InstallationStatus",
     "valid": true
@@ -1111,6 +1121,11 @@
   },
   {
     "path": "valid/installation-capacity-store.json",
+    "schema": "InstallationCapacity",
+    "valid": true
+  },
+  {
+    "path": "valid/installation-capacity-low.json",
     "schema": "InstallationCapacity",
     "valid": true
   },

@@ -80,6 +80,20 @@ test('overview-storage-stalled: storage stall banner', async ({ page, api }) => 
   });
 });
 
+// Decision 053: the data root is low on space. The status names the tier, so the shell shows the
+// low-space banner; the page under it is the empty workspace.
+test('overview-storage-low: low disk space banner', async ({ page, api }) => {
+  workspaceWorld(api, { status: { ...measuredStatus(), storageLow: 'reserve' } });
+  api.on('getWorkspaceOverview', workspaceOverview({ recent: [], hidden: [], older: 0, suites: 0 }));
+  await shoot(page, workspaceUrl, 'overview-storage-low', {
+    viewports: ['desktop', 'phone'],
+    ready: async (p) => {
+      await expect(p.getByText('Disk space is low; new runs are paused until space is freed')).toBeVisible();
+      await expect(p.getByRole('heading', { name: 'No runs in Checkout yet' })).toBeVisible();
+    },
+  });
+});
+
 test('overview-loading: overview read pending', async ({ page, api }) => {
   workspaceWorld(api);
   api.on('getWorkspaceOverview', 'pending');

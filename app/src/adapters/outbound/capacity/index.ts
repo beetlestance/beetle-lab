@@ -9,3 +9,6 @@ import { openSource } from './source.js';
 export function openCapacitySource(options: CapacitySourceOptions): Promise<CapacitySource> {
   return openSource(options, nativeDisk, Date.now);
 }
+/** Decision 053: the backend's own data-root sampler pins the same root with the same checks. */
+export { pinDisk, nativeDisk } from './disk.js';
+export type { BackendDisk, DiskPort } from './disk.js';

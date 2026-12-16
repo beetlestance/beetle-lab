@@ -6,7 +6,7 @@ import type { ApiClient, ApiClientFailure } from '@beetle/contracts/api';
 import { ApiContext, errorMessage, unknownOutcome, useApi } from '../../app/api.js';
 import { installationStatus } from '../engines/test-fixtures.js';
 import { StorageStallBanner } from './StorageStallBanner.js';
-import { STALL_POLL_MS, StorageStallWatch, stallAfter, storeAfter } from './watch.js';
+import { STALL_POLL_MS, StorageStallWatch, lowAfter, stallAfter, storeAfter } from './watch.js';
 
 const TITLE = 'Storage is stalled; new runs are paused until it recovers';
 const refusal: ApiClientFailure = {
@@ -154,4 +154,46 @@ it('shows no store banner when a refusal had another cause', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Start' }));
   await vi.waitFor(() => expect(getInstallationStatus).toHaveBeenCalledTimes(1));
   expect(screen.queryByText(STORE_TITLE)).not.toBeInTheDocument();
+});
+
+// Decision 053: low space on the data root.
+const LOW_TITLE = 'Disk space is low; new runs are paused until space is freed';
+const lowStatus = installationStatus('ready', { storageLow: 'reserve' });
+const capacityRefusal: ApiClientFailure = {
+  ...refusal,
+  protocol: { ...refusal.protocol!, code: 'capacity_unavailable', message: 'Capacity unavailable' },
+};
+
+it('knows the data root is low only from the status; a capacity refusal makes it a suspicion', () => {
+  expect(lowAfter('clear', 'createRun', { ok: false, error: capacityRefusal })).toBe('suspect');
+  expect(lowAfter('clear', 'createSuite', { ok: false, error: capacityRefusal })).toBe('suspect');
+  expect(lowAfter('clear', 'listRuns', { ok: false, error: capacityRefusal })).toBe('clear');
+  expect(lowAfter('suspect', 'getInstallationStatus', { ok: true, value: lowStatus })).toBe('low');
+  expect(lowAfter('suspect', 'getInstallationStatus', { ok: true, value: installationStatus() })).toBe('clear');
+  expect(lowAfter('low', 'createSuite', { ok: true, value: {} })).toBe('low');
+  expect(lowAfter('low', 'createRun', { ok: true, value: {} })).toBe('clear');
+});
+
+it('checks the status at once after a capacity refusal, shows the low-space banner, and leaves once space is freed', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const statuses = [lowStatus, installationStatus()];
+  const getInstallationStatus = vi.fn(() => Promise.resolve({ ok: true, value: statuses.shift() }));
+  const fake = {
+    createRun: () => Promise.resolve({ ok: false, error: capacityRefusal }),
+    getInstallationStatus,
+  } as unknown as ApiClient;
+  render(
+    <ApiContext.Provider value={fake}>
+      <StorageStallWatch>
+        <Caller />
+        <StorageStallBanner />
+      </StorageStallWatch>
+    </ApiContext.Provider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  expect(await screen.findByText(LOW_TITLE)).toBeVisible();
+  expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+  await act(() => vi.advanceTimersByTimeAsync(STALL_POLL_MS));
+  expect(getInstallationStatus).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText(LOW_TITLE)).not.toBeInTheDocument();
 });

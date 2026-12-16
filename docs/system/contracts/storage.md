@@ -142,8 +142,8 @@ List and history reads use fixed covering indexes and bounded cursors.
 
 - Default retention is `manual`. Age, count or storage retention is opt-in per
   organisation or workspace, previewed and applied explicitly. The raw k6 log alone is age-gated at read, never deleted early ([decision 046](../../decisions/046-raw-k6-log-retention.md)).
-- Active outputs reserve bytes. Insufficient storage blocks new admission; it never
-  enables deletion. The bounded janitor excludes active and pinned results.
+- Active outputs reserve bytes. Insufficient storage blocks new admission; it never enables deletion. The bounded janitor excludes active and pinned results.
+  Low space ([decision 053](../../decisions/053-backend-data-root-reserve.md), `bootstrap/data-root-health.ts`, `storage-admission.ts`): the backend's own data-root sample (5 s; unknown after 15 s, never low) at or below the pool reserve plus a fixed 256 MiB floor sets status `storageLow: "reserve"`, capacity and `/health/ready` reason `storage_low` (`/healthz` stays 200), and refuses `createRun`, `retryRun`, `createExport`, `createRunExport` and `createInput` with the retryable 503 `capacity_unavailable` before the body; at or below the floor (`"floor"`) also `createSuite`, `createSuiteRevision`, `createFolder` and upload chunks. Reads, cancellation, deletion, sealing, retention apply and admitted work go on.
 - Retention selection is owned by [settlement](outputs-settlement.md#retention-selection).
   Parent previews walk one workspace per turn with a captured horizon and never
   combine budgets. `driverState` is advisory: `running` is loop availability, not

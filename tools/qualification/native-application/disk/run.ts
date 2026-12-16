@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { candidate } from '../load/candidate.js';
-import { setup, startBackend, volumeOptions } from './fixture.js';
+import { fullStorageVolumeBytes, setup, startBackend, volumeOptions } from './fixture.js';
 import { inputCase } from './case.js';
 import { removeOwned } from './cleanup.js';
 const [bundlePath, output, context = 'default', extra] = process.argv.slice(2);
@@ -84,7 +84,7 @@ try {
         harnessNode: process.version,
         imageIds: f.imageIds,
         environment: f.environment,
-        volumeBytes: 67108864,
+        volumeBytes: fullStorageVolumeBytes,
         results,
       },
       null,
