@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { OutputDeletionCommand, OutputDeletionSummary } from '../../../../ports/output-deletion-metadata.js';
 import { prepareOutputDeletion } from '../../../../application/output-deletion/index.js';
 import type { OutputDeletions } from '../output-deletion/index.js';
@@ -8,7 +8,7 @@ import { sha256 } from '../input-values.js';
 import { StorageError } from '../protocol.js';
 /** Same fixed Begin executor for ordinary admission and retention batches. Caller owns transaction. */
 export function beginOutputDeletionWithReceipt(
-  db: DatabaseSync,
+  db: SqlConnection,
   deletions: OutputDeletions,
   input: OutputDeletionCommand,
 ): OutputDeletionSummary {

@@ -1,5 +1,5 @@
 import type { RetirementRequest as OutputRetirementRequest } from '@beetle/contracts/output-retirement';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { EventBinding } from '../../../../ports/events.js';
 import type { RunKey } from '../../../../ports/runs.js';
@@ -32,7 +32,7 @@ export interface DeletionFacts {
   metadataBytes: number;
   versions: readonly number[];
 }
-export function binding(db: DatabaseSync, runId: string, attemptId: string): EventBinding {
+export function binding(db: SqlConnection, runId: string, attemptId: string): EventBinding {
   return ownedBinding(directFactRows(db).ownedRecord(runId, attemptId), runId, attemptId);
 }
 function ownedBinding(row: Record<string, unknown> | undefined, runId: string, attemptId: string): EventBinding {
@@ -52,7 +52,7 @@ function ownedBinding(row: Record<string, unknown> | undefined, runId: string, a
   });
 }
 export function captureFacts(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   command: Pick<OutputDeletionCommand, 'request'> & { verifyHistory?: true },
   rows: DeletionFactRows = directFactRows(db),
@@ -89,7 +89,7 @@ function unsentFacts(run: Run, rows: DeletionFactRows): DeletionFacts {
   };
 }
 function absenceFacts(
-  db: DatabaseSync,
+  db: SqlConnection,
   run: Run,
   owned: EventBinding,
   absent: Record<string, unknown> | undefined,
@@ -119,7 +119,7 @@ function absenceFacts(
   };
 }
 function sourceFacts(
-  db: DatabaseSync,
+  db: SqlConnection,
   run: Run,
   owned: EventBinding,
   receipt: Record<string, unknown>,
@@ -171,7 +171,7 @@ function sourceFacts(
 }
 
 function requireSourceCharge(
-  db: DatabaseSync,
+  db: SqlConnection,
   owned: EventBinding,
   sourceDigest: string,
   charge: { artifacts: number; charged: unknown } & Checks,

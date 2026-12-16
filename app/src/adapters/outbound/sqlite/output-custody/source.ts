@@ -1,5 +1,5 @@
 import { requireSourceOriginal } from '../source-original.js';
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import { validate } from '@beetle/contracts';
 import type { Offer } from '@beetle/contracts';
 import { verifySourceEnvelope } from '@beetle/contracts/output-source';
@@ -29,11 +29,11 @@ const RETAINED: AttemptQuery = {
     row.journal_authority === journalAuthority,
 };
 function retained(
-  db: DatabaseSync,
+  db: SqlConnection,
   binding: EventBinding,
   body: boolean,
   reads: AttemptReads = directAttemptReads(db),
-): Record<string, SQLOutputValue> {
+): Record<string, SqlOutputValue> {
   const { key, journalAuthority } = binding;
   const a = key.attempt;
   const identity = [key.runId, a.organizationId, a.workspaceId, a.intentDigest, journalAuthority] as const;
@@ -52,13 +52,13 @@ function retained(
 }
 /** Exact retained physical original; no Offer, manifest or source body is materialized. */
 export function requireRetainedOriginal(
-  db: DatabaseSync,
+  db: SqlConnection,
   binding: EventBinding,
   reads: AttemptReads = directAttemptReads(db),
 ): void {
   retained(db, binding, false, reads);
 }
-export function original(db: DatabaseSync, binding: EventBinding): Offer {
+export function original(db: SqlConnection, binding: EventBinding): Offer {
   const row = retained(db, binding, true);
   if (typeof row.offer_json !== 'string') throw new StorageError('unavailable');
   const value = validate('Offer', storedJson(row.offer_json));
@@ -77,7 +77,7 @@ export function pins(value: Owned<SourceEnvelope>, binding: EventBinding, offer:
   requirePerformanceSource(value, 'conflict');
   requireSourceOriginal(value, binding, offer);
 }
-function storedPins(row: Record<string, SQLOutputValue>, envelope: Owned<SourceEnvelope>, binding: EventBinding): void {
+function storedPins(row: Record<string, SqlOutputValue>, envelope: Owned<SourceEnvelope>, binding: EventBinding): void {
   const a = binding.key.attempt;
   if (
     row.run_id !== binding.key.runId ||
@@ -103,7 +103,7 @@ const ENVELOPE: AttemptQuery = {
   many: (marks) => `SELECT s.attempt_id,${envelopeColumns} WHERE s.attempt_id IN (${marks})`,
 };
 export function readEnvelope(
-  db: DatabaseSync,
+  db: SqlConnection,
   binding: EventBinding,
   checkOriginal = true,
   reads: AttemptReads = directAttemptReads(db),

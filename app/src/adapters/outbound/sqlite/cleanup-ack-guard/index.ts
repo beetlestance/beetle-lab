@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { StorageError } from '../protocol.js';
 export interface AckPermit {
   readonly deletionId: string;
@@ -6,10 +6,10 @@ export interface AckPermit {
   readonly digest: string;
   readonly logicalBytes: number;
 }
-const registered = new WeakSet<DatabaseSync>();
-const active = new WeakMap<DatabaseSync, Readonly<AckPermit>>();
+const registered = new WeakSet<SqlConnection>();
+const active = new WeakMap<SqlConnection, Readonly<AckPermit>>();
 /** Trusted metadata transaction only. SQL has no way to create this context. */
-export function registerCleanupAckValidation(db: DatabaseSync): void {
+export function registerCleanupAckValidation(db: SqlConnection): void {
   if (registered.has(db)) return;
   db.function('backend_cleanup_ack_authorized', { deterministic: false }, (id, body, digest, bytes) => {
     const permit = active.get(db);
@@ -42,7 +42,7 @@ function capture(input: AckPermit): Readonly<AckPermit> {
   return Object.freeze({ deletionId, body, digest, logicalBytes });
 }
 /** One fixed synchronous INSERT; no callback, await or permit escapes this window. */
-export function insertCleanupAck(db: DatabaseSync, input: AckPermit): void {
+export function insertCleanupAck(db: SqlConnection, input: AckPermit): void {
   if (!registered.has(db)) throw new StorageError('unavailable');
   if (!db.isTransaction || active.has(db)) throw new StorageError('conflict');
   const permit = capture(input);

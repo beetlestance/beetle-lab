@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import { BACKEND_CLEANUP_CONTROL_BYTES } from '../../../../ports/cleanup-control.js';
 import { cleanupControlPresent } from '../cleanup-control/index.js';
 import type { CleanupOriginal } from '../cleanup-control/index.js';
@@ -6,7 +6,7 @@ import { unsentWitness } from './unsent.js';
 import { batchedAttemptReads, directAttemptReads } from '../attempt-reads.js';
 import type { AttemptReads } from '../attempt-reads.js';
 
-type Row = Record<string, SQLOutputValue>;
+type Row = Record<string, SqlOutputValue>;
 /**
  * The per-attempt rows deletion facts start from. `directFactRows` reads one attempt per
  * call, as captureFacts always did; `batchedFactRows` reads a whole retention window's
@@ -25,7 +25,7 @@ export interface DeletionFactRows {
   readonly attempts: AttemptReads;
 }
 
-export function directFactRows(db: DatabaseSync): DeletionFactRows {
+export function directFactRows(db: SqlConnection): DeletionFactRows {
   return {
     record: (attemptId) => db.prepare('SELECT * FROM execution_records WHERE attempt_id=?').get(attemptId),
     ownedRecord: (runId, attemptId) =>
@@ -40,13 +40,13 @@ export function directFactRows(db: DatabaseSync): DeletionFactRows {
 }
 
 const marks = (count: number) => Array.from({ length: count }, () => '?').join(',');
-function byAttempt(db: DatabaseSync, sql: string, attempts: readonly string[], ...extra: number[]) {
+function byAttempt(db: SqlConnection, sql: string, attempts: readonly string[], ...extra: number[]) {
   const rows = new Map<string, Row>();
   for (const row of db.prepare(sql).all(...attempts, ...extra)) rows.set(String(row.attempt_id), row);
   return rows;
 }
 /** Every attempt id must be one the window projected; others fall back to a direct read. */
-export function batchedFactRows(db: DatabaseSync, attemptIds: readonly string[]): DeletionFactRows {
+export function batchedFactRows(db: SqlConnection, attemptIds: readonly string[]): DeletionFactRows {
   const attempts = [...new Set(attemptIds)];
   const direct = directFactRows(db);
   if (attempts.length === 0) return direct;

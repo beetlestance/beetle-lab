@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import { LIVE_HISTORY_BYTES } from '@beetle/contracts/api';
 import { captureStoredStoppedObservation } from '@beetle/contracts/output-source';
 import type { StoppedObservation } from '@beetle/contracts/output-source';
@@ -10,9 +10,9 @@ import { directAttemptReads } from '../attempt-reads.js';
 import type { AttemptQuery, AttemptReads } from '../attempt-reads.js';
 
 type Permit = StoppedObservation & { attemptId: string; sourceDigest: string };
-const originals = new WeakMap<DatabaseSync, Permit>();
+const originals = new WeakMap<SqlConnection, Permit>();
 
-export function registerSourceStoppedHistory(db: DatabaseSync): void {
+export function registerSourceStoppedHistory(db: SqlConnection): void {
   db.function('backend_source_stopped_history_insert', (attempt, source, json, digest, bytes) => {
     const permit = originals.get(db);
     return permit &&
@@ -28,9 +28,9 @@ export function registerSourceStoppedHistory(db: DatabaseSync): void {
 
 /** Insert before the sole finalization receipt within the same SQLite transaction. */
 export function retainSourceStoppedHistory(
-  db: DatabaseSync,
+  db: SqlConnection,
   request: OutputFinalizationRequest,
-  row: Record<string, SQLOutputValue>,
+  row: Record<string, SqlOutputValue>,
 ): 'fetch' | 'done' {
   const history = request.stoppedHistory;
   if (history === undefined) return 'done';
@@ -42,17 +42,17 @@ export function retainSourceStoppedHistory(
   return 'done';
 }
 
-function eligible(row: Record<string, SQLOutputValue>): boolean {
+function eligible(row: Record<string, SqlOutputValue>): boolean {
   return row.history_ready === 1 && (row.state === 'errored' || row.state === 'cancelled');
 }
 
-function remainingBytes(row: Record<string, SQLOutputValue>): number {
+function remainingBytes(row: Record<string, SqlOutputValue>): number {
   if (typeof row.retained_payload_bytes !== 'number' || typeof row.maximum_payload_bytes !== 'number')
     throw new StorageError('unavailable');
   return row.maximum_payload_bytes - row.retained_payload_bytes;
 }
 
-function insert(db: DatabaseSync, request: OutputFinalizationRequest, observation: StoppedObservation): void {
+function insert(db: SqlConnection, request: OutputFinalizationRequest, observation: StoppedObservation): void {
   if (!db.isTransaction || originals.has(db)) throw new StorageError('unavailable');
   const { sourceDigest } = request;
   const { attemptId } = request.binding.key.attempt;
@@ -67,7 +67,7 @@ function insert(db: DatabaseSync, request: OutputFinalizationRequest, observatio
 }
 
 export function readSourceStoppedHistory(
-  db: DatabaseSync,
+  db: SqlConnection,
   binding: EventBinding,
   sourceDigest: string,
 ): StoppedObservation | null {
@@ -100,7 +100,7 @@ const SOURCE_HISTORY_CHARGE: AttemptQuery = {
     `SELECT attempt_id,${historyColumns} FROM execution_source_stopped_history WHERE attempt_id IN (${marks})`,
 };
 export function sourceStoppedHistoryCharge(
-  db: DatabaseSync,
+  db: SqlConnection,
   binding: EventBinding,
   sourceDigest: string,
   reads: AttemptReads = directAttemptReads(db),

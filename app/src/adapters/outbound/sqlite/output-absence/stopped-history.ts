@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import { LIVE_HISTORY_BYTES } from '@beetle/contracts/api';
 import { captureStoredStoppedObservation } from '@beetle/contracts/output-source';
 import type { StoppedObservation } from '@beetle/contracts/output-source';
@@ -9,9 +9,9 @@ import { directAttemptReads } from '../attempt-reads.js';
 import type { AttemptQuery, AttemptReads } from '../attempt-reads.js';
 
 type Permit = StoppedObservation & { attempt: string; proofDigest: string };
-const originals = new WeakMap<DatabaseSync, Permit>();
+const originals = new WeakMap<SqlConnection, Permit>();
 
-export function registerStoppedHistory(db: DatabaseSync): void {
+export function registerStoppedHistory(db: SqlConnection): void {
   db.function('backend_stopped_history_insert', (attempt, proof, json, digest, bytes) => {
     const permit = originals.get(db);
     return permit &&
@@ -24,7 +24,7 @@ export function registerStoppedHistory(db: DatabaseSync): void {
       : 0;
   });
 }
-type Row = Record<string, SQLOutputValue>;
+type Row = Record<string, SqlOutputValue>;
 export function eligibleStoppedHistory(proof: OutputAbsenceState, row: Row): boolean {
   return (
     proof.closure.admission.state === 'released' &&
@@ -35,7 +35,7 @@ export function eligibleStoppedHistory(proof: OutputAbsenceState, row: Row): boo
 }
 
 export function retainStoppedHistory(
-  db: DatabaseSync,
+  db: SqlConnection,
   proof: OutputAbsenceState,
   row: Row,
   observation: StoppedObservation,
@@ -58,7 +58,7 @@ export function retainStoppedHistory(
 }
 
 /** Callers already own the scoped, validated absence proof in the same read. */
-export function readRetainedStoppedHistory(db: DatabaseSync, proof: OutputAbsenceState): StoppedObservation | null {
+export function readRetainedStoppedHistory(db: SqlConnection, proof: OutputAbsenceState): StoppedObservation | null {
   const a = proof.binding.key.attempt;
   const row = db
     .prepare(
@@ -91,7 +91,7 @@ const ABSENCE_RETAINED: AttemptQuery = {
     FROM attempts a WHERE a.id IN (${marks})`,
 };
 export function requireAbsenceCharge(
-  db: DatabaseSync,
+  db: SqlConnection,
   proof: OutputAbsenceState,
   receiptBytes: unknown,
   verifyHistory: boolean,

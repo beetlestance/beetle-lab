@@ -1,5 +1,5 @@
 import { snapshotById } from '../retention-selection/rows.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type {
@@ -20,7 +20,7 @@ import {
 /** Metadata-only progress; counters and completion come from current authoritative owners. */
 export class RetentionProgress {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly runs: { get(key: RunKey): Run },
   ) {}
   list(scope: WorkspaceScope): RetentionBatchList {

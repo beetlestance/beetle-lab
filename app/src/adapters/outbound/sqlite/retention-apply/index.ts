@@ -1,5 +1,5 @@
 import { requireVisibleWorkspace } from '../workspace-retirement/visibility.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run, RetentionApplyReceipt } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import { transaction } from '../transaction.js';
@@ -12,7 +12,7 @@ import { StorageError } from '../protocol.js';
 /** Positive admission only; existing cleanup driver performs all native work afterwards. */
 export class WorkspaceRetentionApplies {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly runs: { get(key: RunKey): Run },
   ) {}
   apply(input: unknown): RetentionApplyReceipt {

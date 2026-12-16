@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { OutputDeletionKey } from '../../../../ports/output-deletion-metadata.js';
@@ -9,7 +9,7 @@ import { retirementRequest } from './retirement-request.js';
 import { readCleanupAck } from './acks.js';
 import { parent, summary, intentOwner } from './rows.js';
 /** Authoritative retained projection, in the caller's immediate metadata transaction. */
-export function settlementProjection(db: DatabaseSync, runs: { get(key: RunKey): Run }, key: OutputDeletionKey) {
+export function settlementProjection(db: SqlConnection, runs: { get(key: RunKey): Run }, key: OutputDeletionKey) {
   if (!db.isTransaction) throw new StorageError('conflict');
   const row = parent(db, key);
   const progress = summary(db, key);

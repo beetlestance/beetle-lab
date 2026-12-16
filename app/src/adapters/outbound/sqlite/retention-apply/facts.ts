@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { encodeCanonicalJson } from '@beetle/contracts';
 import type { Run, RetentionApplyReceipt } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
@@ -30,7 +30,7 @@ function bindRequest(command: Command, snapshot: ReturnType<typeof snapshotById>
   requireFact(!ids.has(command.id) && !ids.has(request.requestId) && command.id !== request.requestId);
 }
 function child(
-  db: DatabaseSync,
+  db: SqlConnection,
   reads: ApplyReads,
   snapshot: ReturnType<typeof snapshotById>['snapshot'],
   member: (typeof snapshot.candidates)[number],
@@ -69,7 +69,7 @@ function child(
     ),
   };
 }
-function freshBasis(db: DatabaseSync, command: Command, snapshot: ReturnType<typeof snapshotById>['snapshot']) {
+function freshBasis(db: SqlConnection, command: Command, snapshot: ReturnType<typeof snapshotById>['snapshot']) {
   const stats = accounting(db);
   const now = Date.parse(command.appliedAt);
   requireFact(now >= stats.clock_ms && now >= Date.parse(snapshot.capturedAt) && now < Date.parse(snapshot.expiresAt));
@@ -88,7 +88,7 @@ function freshBasis(db: DatabaseSync, command: Command, snapshot: ReturnType<typ
   return stats;
 }
 /** Prepare every original before any permission frame or Begin. No SQL/native mutations. */
-export function prepareRetentionApply(db: DatabaseSync, runs: { get(key: RunKey): Run }, command: Command) {
+export function prepareRetentionApply(db: SqlConnection, runs: { get(key: RunKey): Run }, command: Command) {
   requireFact(db.isTransaction);
   const stored = snapshotById(db, command.request.scope, command.request.snapshotId);
   requireFact(stored.state === 'preview');

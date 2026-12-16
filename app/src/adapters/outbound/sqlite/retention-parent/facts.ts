@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { RetentionSnapshot, ParentRetentionScope } from '../../../../domain/retention/index.js';
 import { sameScope } from '../../../../domain/namespaces/index.js';
 import { snapshotById } from '../retention-selection/rows.js';
@@ -9,7 +9,7 @@ import { StorageError } from '../protocol.js';
 import { parentSnapshotHeaders } from './rows.js';
 import { cursorSnapshot } from '../retention-selection/values.js';
 import type { captureParentCommand } from './values.js';
-function stored(db: DatabaseSync, row: Record<string, unknown>) {
+function stored(db: SqlConnection, row: Record<string, unknown>) {
   requireFact(
     typeof row.id === 'string' && typeof row.organization_id === 'string' && typeof row.workspace_id === 'string',
     'unavailable',
@@ -24,7 +24,7 @@ export function parentSnapshotPin(snapshot: RetentionSnapshot, scope: ParentRete
   return scope.kind === 'installation' ? snapshot.settings.installation : snapshot.settings.organization;
 }
 export function replayParent(
-  db: DatabaseSync,
+  db: SqlConnection,
   command: ReturnType<typeof captureParentCommand>,
 ): RetentionSnapshot | null {
   for (const row of parentSnapshotHeaders(db, command.request.requestId)) {
@@ -38,7 +38,7 @@ export function replayParent(
   return null;
 }
 export function previousParent(
-  db: DatabaseSync,
+  db: SqlConnection,
   command: ReturnType<typeof captureParentCommand>,
 ): RetentionSnapshot | null {
   const request = command.request;

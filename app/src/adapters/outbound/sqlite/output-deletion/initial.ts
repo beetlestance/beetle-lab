@@ -1,5 +1,5 @@
 import { requireUnpinned } from '../run-pins/state.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { OutputDeletionCommand, OutputDeletionSummary } from '../../../../ports/output-deletion-metadata.js';
@@ -17,7 +17,7 @@ export interface InitialReads {
   /** Throws run_pinned for a pinned Run. */
   requireUnpinned(runId: string): void;
 }
-export function directInitialReads(db: DatabaseSync): InitialReads {
+export function directInitialReads(db: SqlConnection): InitialReads {
   return {
     rows: directFactRows(db),
     hasIntent: (runId) => !!db.prepare('SELECT id FROM output_deletion_intents WHERE run_id=?').get(runId),
@@ -26,7 +26,7 @@ export function directInitialReads(db: DatabaseSync): InitialReads {
 }
 /** Shared positive intent representation; no inserts, allocation or native authority. */
 export function prepareInitialDeletion(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   input: OutputDeletionCommand,
   reads: InitialReads = directInitialReads(db),

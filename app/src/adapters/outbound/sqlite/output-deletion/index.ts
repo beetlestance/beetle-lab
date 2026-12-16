@@ -7,7 +7,7 @@ import type { CleanupCapacity } from '../cleanup-control/index.js';
 import { retirementRequest } from './retirement-request.js';
 import { reclaimRetired } from '../retired-reclaim/index.js';
 import { encodeCanonicalJson } from '@beetle/contracts';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type {
@@ -37,7 +37,7 @@ export { captureDeletionReply, deletionReplyLimit } from './replies.js';
 /** Intent/progress only; existing source, receipt and charge authority is retained. */
 export class OutputDeletions {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly runs: { get(key: RunKey): Run },
     private readonly capacity: () => CleanupCapacity,
   ) {}
@@ -212,7 +212,7 @@ export { settlementProjection } from './settlement.js';
 
 /** Positive metadata-only eligibility; no Begin, native work or credit. */
 export function inspectOutputDeletionCandidate(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   request: OutputDeletionCommand['request'],
   rows: DeletionFactRows = directFactRows(db),
@@ -236,7 +236,7 @@ export { prepareInitialDeletion } from './initial.js';
 export type { InitialReads } from './initial.js';
 
 /** Caller owns the read transaction; no new IO, intent or cleanup evidence. */
-export function observeOutputDeletion(db: DatabaseSync, runs: { get(key: RunKey): Run }, key: OutputDeletionKey) {
+export function observeOutputDeletion(db: SqlConnection, runs: { get(key: RunKey): Run }, key: OutputDeletionKey) {
   if (!db.isTransaction) throw new StorageError('conflict');
   const progress = captureDeletionReply({ kind: 'getOutputDeletion', key }, summary(db, key)) as OutputDeletionSummary;
   return { progress, ack: readCleanupAck(db, runs, key) };

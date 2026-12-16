@@ -1,7 +1,7 @@
 import { encodeCanonicalJson } from '@beetle/contracts';
 import { captureOutputRetirementReply } from '@beetle/contracts/output-retirement';
 import type { RetirementRequest } from '@beetle/contracts/output-retirement';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type {
@@ -17,7 +17,7 @@ import { retirementRequest } from './retirement-request.js';
 import { parent } from './rows.js';
 import { captureCleanupAck } from './ack-values.js';
 type Runs = { get(key: RunKey): Run };
-function stored(db: DatabaseSync, key: OutputDeletionKey, expected: RetirementRequest): OutputCleanupAck | undefined {
+function stored(db: SqlConnection, key: OutputDeletionKey, expected: RetirementRequest): OutputCleanupAck | undefined {
   const row = db
     .prepare(
       `SELECT CASE WHEN length(CAST(body_json AS BLOB))<=4096 THEN body_json ELSE NULL END body_json,
@@ -40,7 +40,7 @@ function stored(db: DatabaseSync, key: OutputDeletionKey, expected: RetirementRe
   }
 }
 /** Parent owns the immediate transaction. This stores metadata, not a new IO proof. */
-export function recordCleanupAck(db: DatabaseSync, runs: Runs, request: OutputCleanupAckWrite): OutputCleanupAck {
+export function recordCleanupAck(db: SqlConnection, runs: Runs, request: OutputCleanupAckWrite): OutputCleanupAck {
   const expected = retirementRequest(db, runs, request.key);
   let reply: ReturnType<typeof captureOutputRetirementReply>;
   try {
@@ -61,7 +61,7 @@ export function recordCleanupAck(db: DatabaseSync, runs: Runs, request: OutputCl
   if (!result) throw new StorageError('unavailable');
   return result;
 }
-export function readCleanupAck(db: DatabaseSync, runs: Runs, key: OutputDeletionKey): OutputCleanupAckState {
+export function readCleanupAck(db: SqlConnection, runs: Runs, key: OutputDeletionKey): OutputCleanupAckState {
   parent(db, key);
   if (!db.prepare('SELECT 1 FROM backend_output_cleanup_acks WHERE deletion_id=?').get(key.id))
     return { kind: 'missing' };

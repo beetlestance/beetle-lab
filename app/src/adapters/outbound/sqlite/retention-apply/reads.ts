@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run, WorkspaceScope } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { InitialReads } from '../output-deletion/index.js';
@@ -9,7 +9,7 @@ import { StorageError } from '../protocol.js';
 import { lower, scopeKey } from '../input-values.js';
 
 const marks = (count: number) => Array.from({ length: count }, () => '?').join(',');
-function present(db: DatabaseSync, sql: (marks: string) => string, keys: readonly string[], ...lead: string[]) {
+function present(db: SqlConnection, sql: (marks: string) => string, keys: readonly string[], ...lead: string[]) {
   const rows = db.prepare(sql(marks(keys.length))).all(...lead, ...keys);
   return new Set(rows.map((row) => String(row.key)));
 }
@@ -25,7 +25,7 @@ export interface ApplyReads {
  * outside the page is read directly. Every answer equals the one-candidate read.
  */
 export function applyReads(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   owner: WorkspaceScope,
   members: readonly { readonly id: string; readonly requestId: string }[],

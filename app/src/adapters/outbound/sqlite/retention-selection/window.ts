@@ -5,7 +5,7 @@ import {
   RETENTION_SNAPSHOT_LIFETIME_MS,
 } from '../../../../domain/retention/index.js';
 import type { RetentionSnapshot } from '../../../../domain/retention/index.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import { StorageError } from '../protocol.js';
@@ -38,7 +38,7 @@ function exclusions(
 }
 /** At most100 evaluated originals plus one header-only existence probe; their facts are read set-based. */
 export function selectWindow(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   command: Command,
   basis: Basis,

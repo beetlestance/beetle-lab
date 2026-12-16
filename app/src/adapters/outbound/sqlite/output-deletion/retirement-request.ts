@@ -1,7 +1,7 @@
 import { requireCleanupControl } from '../cleanup-control/index.js';
 import { captureOutputRetirementRequest } from '@beetle/contracts/output-retirement';
 import type { RetirementRequest as OutputRetirementRequest } from '@beetle/contracts/output-retirement';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { OutputDeletionKey } from '../../../../ports/output-deletion-metadata.js';
@@ -12,7 +12,7 @@ import { parent, summary, file, intentOwner } from './rows.js';
 import { captureDeletionReply } from './replies.js';
 /** Read under the existing deletion transaction; no registration or caller proof. */
 export function retirementRequest(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   key: OutputDeletionKey,
 ): OutputRetirementRequest {
@@ -51,7 +51,7 @@ export function retirementRequest(
     closure,
   });
 }
-function retainedEvents(db: DatabaseSync, attemptId: string, runId: string, end: number): boolean {
+function retainedEvents(db: SqlConnection, attemptId: string, runId: string, end: number): boolean {
   return !!db
     .prepare(
       `SELECT 1 FROM execution_records e JOIN event_cursors c ON c.attempt_id=e.attempt_id
@@ -63,7 +63,7 @@ function retainedEvents(db: DatabaseSync, attemptId: string, runId: string, end:
     )
     .get(end, attemptId, runId);
 }
-function requireFileReceipts(db: DatabaseSync, key: OutputDeletionKey, count: number, namespace: unknown): void {
+function requireFileReceipts(db: SqlConnection, key: OutputDeletionKey, count: number, namespace: unknown): void {
   for (let ordinal = 0; ordinal < count; ordinal++) {
     const fileKey = { ...key, ordinal };
     const current = captureDeletionReply({ kind: 'getOutputDeletionFile', key: fileKey }, file(db, fileKey));

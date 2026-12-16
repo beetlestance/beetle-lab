@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run, WorkspaceScope } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import { sameScope } from '../../../../domain/namespaces/index.js';
@@ -19,7 +19,7 @@ function settle(project: () => Run): Outcome {
 }
 /** Each window run's projection, computed once; a failed one rethrows its own error every time. */
 export function cachedRuns(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   scope: WorkspaceScope,
   ids: readonly string[],
@@ -36,7 +36,7 @@ export function cachedRuns(
   return { get, settled };
 }
 /** Retained bytes of every projected run in one read; a damaged row sends each run to its own read. */
-function summaryBytes(db: DatabaseSync, scope: WorkspaceScope, runs: readonly Run[]): Map<string, number | null> {
+function summaryBytes(db: SqlConnection, scope: WorkspaceScope, runs: readonly Run[]): Map<string, number | null> {
   try {
     const summaries = readHistorySummaries(db, scope, runs);
     return new Map(runs.map((run, index) => [run.id, summaries[index]!.retainedLogicalBytes]));
@@ -44,7 +44,7 @@ function summaryBytes(db: DatabaseSync, scope: WorkspaceScope, runs: readonly Ru
     return new Map();
   }
 }
-function intents(db: DatabaseSync, ids: readonly string[]): Set<string> {
+function intents(db: SqlConnection, ids: readonly string[]): Set<string> {
   if (ids.length === 0) return new Set();
   const marks = ids.map(() => '?').join(',');
   const rows = db.prepare(`SELECT run_id FROM output_deletion_intents WHERE run_id IN (${marks})`).all(...ids);
@@ -56,7 +56,7 @@ function intents(db: DatabaseSync, ids: readonly string[]): Set<string> {
  * all. Every answer equals what the direct read of that one run returns.
  */
 export function windowFactReads(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   owner: WorkspaceScope,
   headers: readonly Header[],

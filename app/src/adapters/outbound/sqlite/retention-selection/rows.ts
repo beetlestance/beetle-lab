@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { WorkspaceScope } from '@beetle/contracts/api';
 import { captureRetentionSnapshot, RETENTION_SNAPSHOT_BODY_BYTES } from '../../../../domain/retention/index.js';
 import type { RetentionSnapshot } from '../../../../domain/retention/index.js';
@@ -7,7 +7,7 @@ import { requireFact } from '../retention-accounting/facts.js';
 import { StorageError } from '../protocol.js';
 import { storedInteger, storedRecord, storedTimestamp, storedUuid } from '../stored-values.js';
 import type { Header } from './facts.js';
-export function snapshotById(db: DatabaseSync, scope: WorkspaceScope, id: string) {
+export function snapshotById(db: SqlConnection, scope: WorkspaceScope, id: string) {
   const row = db
     .prepare(
       `SELECT id,state,completed_at,CASE WHEN length(CAST(apply_json AS BLOB))<=2048 THEN apply_json END applied,CASE WHEN length(CAST(body_json AS BLOB))<=32768 THEN body_json END body
@@ -36,7 +36,7 @@ export function snapshotById(db: DatabaseSync, scope: WorkspaceScope, id: string
   return { snapshot, state: row.state, completedAt: row.completed_at, applyBody: row.applied, body: row.body };
 }
 export function previewHeaders(
-  db: DatabaseSync,
+  db: SqlConnection,
   scope: WorkspaceScope,
   limit: number,
   cursor: RetentionSnapshot['cursor'],

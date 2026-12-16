@@ -1,7 +1,7 @@
 import { transitionArtifact } from './transition.js';
 export { transitionArtifact } from './transition.js';
 export type { ArtifactTransition } from './transition.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { encodeCanonicalJson } from '@beetle/contracts';
 import type { OutputFileRecord } from '../../../../ports/output-bytes.js';
 import { StorageError } from '../protocol.js';
@@ -14,7 +14,7 @@ function conflict(condition: boolean): void {
   if (!condition) throw new StorageError('conflict');
 }
 /** Runs inside the existing metadata transaction; never owns native IO or a lease. */
-export function executeArtifact(db: DatabaseSync, operation: ArtifactOperation): OutputFileRecord {
+export function executeArtifact(db: SqlConnection, operation: ArtifactOperation): OutputFileRecord {
   const { key } = operation.request;
   const state = loadOutput(db, key.binding);
   if (state.kind !== 'adopted') throw new StorageError('not_found');

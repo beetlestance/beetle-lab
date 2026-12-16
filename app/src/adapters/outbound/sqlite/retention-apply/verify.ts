@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import { encodeCanonicalJson } from '@beetle/contracts';
 import { BACKEND_CLEANUP_CONTROL_BYTES } from '../../../../ports/cleanup-control.js';
 import { captureDeletionReply } from '../output-deletion/index.js';
@@ -10,7 +10,7 @@ import { verifySequences } from './sequences.js';
 import type { prepareRetentionApply } from './facts.js';
 type Prepared = ReturnType<typeof prepareRetentionApply>;
 type Child = Prepared['children'][number];
-type Row = Record<string, SQLOutputValue>;
+type Row = Record<string, SqlOutputValue>;
 
 const marks = (count: number) => Array.from({ length: count }, () => '?').join(',');
 function byKey(rows: readonly Row[], key: string): Map<string, Row[]> {
@@ -23,7 +23,7 @@ function byKey(rows: readonly Row[], key: string): Map<string, Row[]> {
  * captured version and terminal state, exactly one intent, no pin and its cleanup control.
  * Codes and per-child order are Begin's: conflict, conflict, run_pinned, capacity_unavailable.
  */
-export function recheckApplyChildren(db: DatabaseSync, p: Prepared): void {
+export function recheckApplyChildren(db: SqlConnection, p: Prepared): void {
   const ids = p.children.map((child) => child.original.runId);
   const list = marks(ids.length);
   const runs = byKey(db.prepare(`SELECT id,version,state,outcome FROM runs WHERE id IN (${list})`).all(...ids), 'id');
@@ -76,7 +76,7 @@ function requireReceipt(child: Child, row: Row | undefined): void {
   requireFact(encodeCanonicalJson(summary, 4096) === child.receiptCanonical);
 }
 /** Every child's exact intent, file rows and receipt, read set-based in three statements. */
-export function verifyAppliedChildren(db: DatabaseSync, p: Prepared): void {
+export function verifyAppliedChildren(db: SqlConnection, p: Prepared): void {
   requireFact(db.isTransaction);
   const ids = p.children.map((child) => child.command.id);
   const list = marks(ids.length);
@@ -118,7 +118,7 @@ export function verifyAppliedChildren(db: DatabaseSync, p: Prepared): void {
     requireReceipt(child, receipts.get(child.summary.requestId)?.[0]);
   });
 }
-export function verifyApplyTotals(db: DatabaseSync, p: Prepared): void {
+export function verifyApplyTotals(db: SqlConnection, p: Prepared): void {
   requireFact(
     db
       .prepare('SELECT epoch FROM retention_workspace_epochs WHERE organization_id=? AND workspace_id=?')

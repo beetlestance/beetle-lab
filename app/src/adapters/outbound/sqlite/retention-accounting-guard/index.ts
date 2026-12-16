@@ -8,11 +8,11 @@ import { prepareRetentionCompletion } from '../retention-progress/facts.js';
 import type { RetentionStatusKey } from '../../../../ports/retention.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { prepareReservation, requireFact } from '../retention-accounting/facts.js';
 import type { RemovalReason } from '../retention-accounting/expiry.js';
 import { prepareClock, prepareExpiry } from '../retention-accounting/expiry.js';
-function insertAllowed(db: DatabaseSync, input: Insert): number {
+function insertAllowed(db: SqlConnection, input: Insert): number {
   const f = frames.get(db);
   if (f?.kind !== 'reserve') return 0;
   const s = f.prepared.snapshot;
@@ -22,7 +22,7 @@ function insertAllowed(db: DatabaseSync, input: Insert): number {
     ? 1
     : 0;
 }
-function counterAllowed(db: DatabaseSync, kind: unknown, before: unknown, after: unknown): number {
+function counterAllowed(db: SqlConnection, kind: unknown, before: unknown, after: unknown): number {
   const f = frames.get(db);
   if (!f || f.kind === 'apply' || f.kind === 'completion') return 0;
   if (kind === 'usage') return usageAllowed(f, before, after);
@@ -34,7 +34,7 @@ function counterAllowed(db: DatabaseSync, kind: unknown, before: unknown, after:
     : 0;
 }
 /** SQL can inspect exact writes but cannot create a reservation frame. */
-export function registerRetentionAccounting(db: DatabaseSync): void {
+export function registerRetentionAccounting(db: SqlConnection): void {
   if (registered.has(db)) return;
   db.function('retention_metadata_active', { deterministic: false }, () => (frames.has(db) ? 1 : 0));
   db.function('retention_insert_allowed', { deterministic: false }, (kind, organization, workspace, id, body) =>
@@ -64,7 +64,7 @@ export function registerRetentionAccounting(db: DatabaseSync): void {
   registered.add(db);
 }
 /** Fixed synchronous reservation only. Caller owns the immediate transaction/rollback. */
-export function commitRetentionReservation(db: DatabaseSync, input: unknown, now: number) {
+export function commitRetentionReservation(db: SqlConnection, input: unknown, now: number) {
   requireFact(registered.has(db) && db.isTransaction && !frames.has(db));
   requireFact(db.prepare('SELECT backend_settlement_active() n').get()?.n === 0);
   const prepared = prepareReservation(db, input, now);
@@ -140,7 +140,7 @@ interface Removal {
   readonly body: unknown;
   readonly binding: unknown;
 }
-function deleteAllowed(db: DatabaseSync, input: Removal): number {
+function deleteAllowed(db: SqlConnection, input: Removal): number {
   const f = frames.get(db);
   if (f?.kind !== 'expiry') return 0;
   const p = f.prepared;
@@ -161,7 +161,7 @@ function progressDeleteAllowed(f: ExpiryFrame, input: Removal): number {
     ? 1
     : 0;
 }
-function writeCounters(db: DatabaseSync, f: ExpiryFrame | ClockFrame): void {
+function writeCounters(db: SqlConnection, f: ExpiryFrame | ClockFrame): void {
   if (f.kind === 'expiry') {
     f.phase = 'usage';
     requireFact(
@@ -191,7 +191,7 @@ function writeCounters(db: DatabaseSync, f: ExpiryFrame | ClockFrame): void {
   );
 }
 /** Observed maintenance time commits even when no page is old enough; caller owns transaction. */
-export function commitRetentionClock(db: DatabaseSync, now: number): number {
+export function commitRetentionClock(db: SqlConnection, now: number): number {
   requireIdle(db);
   const prepared = prepareClock(db, now);
   if (prepared.after.clock_ms === prepared.before.clock_ms) return prepared.after.clock_ms;
@@ -205,7 +205,7 @@ export function commitRetentionClock(db: DatabaseSync, now: number): number {
   }
 }
 /** Expire only an exact, unapplied preview. Applied pages always remain protected here. */
-function removeRetentionPage(db: DatabaseSync, id: string, now: number, reason: RemovalReason): boolean {
+function removeRetentionPage(db: SqlConnection, id: string, now: number, reason: RemovalReason): boolean {
   requireIdle(db);
   const prepared = prepareExpiry(db, id, now, reason);
   if (!prepared) return false;
@@ -226,16 +226,16 @@ function removeRetentionPage(db: DatabaseSync, id: string, now: number, reason: 
   }
 }
 
-export function commitRetentionExpiry(db: DatabaseSync, id: string, now: number): boolean {
+export function commitRetentionExpiry(db: SqlConnection, id: string, now: number): boolean {
   return removeRetentionPage(db, id, now, 'expiry');
 }
 /** Explicit continuation may consume an empty preview; it never drops candidate/work membership. */
-export function commitRetentionHandoff(db: DatabaseSync, id: string, now: number): void {
+export function commitRetentionHandoff(db: SqlConnection, id: string, now: number): void {
   requireFact(removeRetentionPage(db, id, now, 'handoff'));
 }
 
 function completionAllowed(
-  db: DatabaseSync,
+  db: SqlConnection,
   input: { readonly id: unknown; readonly body: unknown; readonly applied: unknown; readonly completedAt: unknown },
 ): number {
   const f = frames.get(db);
@@ -250,7 +250,7 @@ function completionAllowed(
 }
 /** Derive every member from permanent settlement, then record first observation once. */
 export function observeRetentionCompletion(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   key: RetentionStatusKey,
   now: number,
@@ -279,6 +279,6 @@ export function observeRetentionCompletion(
 }
 
 /** Explicit acknowledgement drops only an unapplied preview or fully proved completed page. */
-export function commitRetentionDiscard(db: DatabaseSync, id: string, now: number): void {
+export function commitRetentionDiscard(db: SqlConnection, id: string, now: number): void {
   requireFact(removeRetentionPage(db, id, now, 'discard'));
 }

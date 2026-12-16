@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run, WorkspaceScope } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { RetentionFact } from '../../../../domain/retention/index.js';
@@ -31,7 +31,7 @@ export interface FactReads {
   cleanupInProgress(runId: string): boolean;
   readonly rows: DeletionFactRows;
 }
-export function directFactReads(db: DatabaseSync, runs: { get(key: RunKey): Run }, scope: WorkspaceScope): FactReads {
+export function directFactReads(db: SqlConnection, runs: { get(key: RunKey): Run }, scope: WorkspaceScope): FactReads {
   return {
     runs,
     logicalBytes: (run) => readHistorySummaries(db, scope, [run])[0]!.retainedLogicalBytes,
@@ -42,7 +42,7 @@ export function directFactReads(db: DatabaseSync, runs: { get(key: RunKey): Run 
 }
 /** One scoped positive metadata proof; no Begin, native call or credit. */
 export function inspectRetentionFact(
-  db: DatabaseSync,
+  db: SqlConnection,
   scope: WorkspaceScope,
   header: Header,
   requestId: string,

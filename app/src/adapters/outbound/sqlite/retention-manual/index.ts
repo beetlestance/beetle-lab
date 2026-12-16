@@ -1,6 +1,6 @@
 import { requireVisibleWorkspace } from '../workspace-retirement/visibility.js';
 import { randomUUID } from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import { captureRetentionSnapshot, RETENTION_SNAPSHOT_LIFETIME_MS } from '../../../../domain/retention/index.js';
@@ -15,7 +15,7 @@ type Command = ReturnType<typeof captureManualCommand>;
 /** Manual selection shares the positive proof and prepaid immutable Apply owner. */
 export class ManualRunDeletionSnapshots {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly runs: { get(key: RunKey): Run },
   ) {}
   preview(input: unknown) {

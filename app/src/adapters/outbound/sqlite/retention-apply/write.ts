@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import type { SqlConnection, SqlInputValue } from '../connection.js';
 import { boundedCopy, lower, scopeKey } from '../input-values.js';
 import { requireFact } from '../retention-accounting/facts.js';
 import type { prepareRetentionApply } from './facts.js';
@@ -10,7 +10,7 @@ const BOUND_LIMIT = 8000;
  * Multi-row INSERTs in the given order, chunked under the bound-parameter limit. Row triggers
  * still fire once per row, in order. Every row must be inserted.
  */
-function insertRows(db: DatabaseSync, head: string, row: string, values: readonly (readonly SQLInputValue[])[]) {
+function insertRows(db: SqlConnection, head: string, row: string, values: readonly (readonly SqlInputValue[])[]) {
   const width = values[0]?.length ?? 1;
   const size = Math.max(1, Math.floor(BOUND_LIMIT / width));
   for (let start = 0; start < values.length; start += size) {
@@ -20,7 +20,7 @@ function insertRows(db: DatabaseSync, head: string, row: string, values: readonl
   }
 }
 /** Every child's intent, in page order (the same row Begin inserts). */
-export function writeIntents(db: DatabaseSync, p: Prepared): void {
+export function writeIntents(db: SqlConnection, p: Prepared): void {
   insertRows(
     db,
     `INSERT INTO output_deletion_intents(id,run_id,attempt_id,organization_id,workspace_id,request_id,run_version,
@@ -30,7 +30,7 @@ export function writeIntents(db: DatabaseSync, p: Prepared): void {
   );
 }
 /** Every child's published-file rows, child by child in ordinal order. */
-export function writeFiles(db: DatabaseSync, p: Prepared): void {
+export function writeFiles(db: SqlConnection, p: Prepared): void {
   insertRows(
     db,
     'INSERT INTO output_deletion_files(deletion_id,attempt_id,ordinal,original_version,version,absent)',
@@ -39,7 +39,7 @@ export function writeFiles(db: DatabaseSync, p: Prepared): void {
   );
 }
 /** Every child's Begin receipt, exactly as writeMutationReceipt stores it. */
-export function writeReceipts(db: DatabaseSync, p: Prepared): void {
+export function writeReceipts(db: SqlConnection, p: Prepared): void {
   insertRows(
     db,
     'INSERT INTO receipts(scope_key,request_id,digest,result_json)',
@@ -52,7 +52,7 @@ export function writeReceipts(db: DatabaseSync, p: Prepared): void {
     ]),
   );
 }
-export function writeProgress(db: DatabaseSync, p: Prepared): void {
+export function writeProgress(db: SqlConnection, p: Prepared): void {
   insertRows(
     db,
     'INSERT INTO retention_progress(snapshot_id,ordinal,run_id,deletion_id,request_id,body_json)',

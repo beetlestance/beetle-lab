@@ -1,5 +1,5 @@
 import { executionArtifacts } from '@beetle/contracts';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { EventBinding } from '../../../../ports/events.js';
 import type { OutputCustodyState } from '../../../../ports/output-custody.js';
 import { StorageError } from '../protocol.js';
@@ -19,7 +19,7 @@ const SLOTS: AttemptQuery = {
     ORDER BY attempt_id,position`,
 };
 export function loadOutput(
-  db: DatabaseSync,
+  db: SqlConnection,
   binding: EventBinding,
   reads: AttemptReads = directAttemptReads(db),
 ): OutputCustodyState {

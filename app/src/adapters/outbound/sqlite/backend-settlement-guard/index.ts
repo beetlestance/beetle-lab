@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { BackendSettlementWrite } from '../../../../ports/output-settlement-metadata.js';
@@ -14,17 +14,17 @@ interface Frame {
   readonly usage: readonly [number, number];
   readonly replay: readonly [string, string];
 }
-const active = new WeakMap<DatabaseSync, Frame>();
-const registered = new WeakSet<DatabaseSync>();
-const poisoned = new WeakSet<DatabaseSync>();
+const active = new WeakMap<SqlConnection, Frame>();
+const registered = new WeakSet<SqlConnection>();
+const poisoned = new WeakSet<SqlConnection>();
 function requireFact(value: unknown): asserts value {
   if (!value) throw new StorageError('conflict');
 }
-export function assertSettlementConnection(db: DatabaseSync): void {
+export function assertSettlementConnection(db: SqlConnection): void {
   if (poisoned.has(db)) throw new StorageError('unavailable');
 }
 /** No public permit setter, callback, or asynchronous authorization window. */
-export function registerBackendSettlement(db: DatabaseSync): void {
+export function registerBackendSettlement(db: SqlConnection): void {
   if (registered.has(db)) return;
   db.function('backend_settlement_active', { deterministic: false }, () => (active.has(db) ? 1 : 0));
   db.function('backend_settlement_delete', { deterministic: false }, (table, key) => {
@@ -69,7 +69,7 @@ export function registerBackendSettlement(db: DatabaseSync): void {
   });
   registered.add(db);
 }
-function frame(db: DatabaseSync, prepared: Prepared): Frame {
+function frame(db: SqlConnection, prepared: Prepared): Frame {
   const usage = storedInteger(
     db.prepare('SELECT charged_bytes FROM installation_storage_usage WHERE id=1').get()?.charged_bytes,
   );
@@ -91,7 +91,7 @@ function frame(db: DatabaseSync, prepared: Prepared): Frame {
 }
 /** Caller owns the standalone deferred-FK transaction through COMMIT or ROLLBACK. */
 export function commitBackendSettlement(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   write: BackendSettlementWrite,
 ) {
@@ -147,7 +147,7 @@ export function commitBackendSettlement(
     active.delete(db);
   }
 }
-function verifyRetainedEpoch(db: DatabaseSync, p: Prepared): void {
+function verifyRetainedEpoch(db: SqlConnection, p: Prepared): void {
   if (!p.retentionEpoch) return;
   requireFact(
     db
@@ -156,7 +156,7 @@ function verifyRetainedEpoch(db: DatabaseSync, p: Prepared): void {
   );
 }
 /** Failed rollback/restoration poisons every later Store command, even if native close fails. */
-export function poisonSettlementConnection(db: DatabaseSync): never {
+export function poisonSettlementConnection(db: SqlConnection): never {
   if (poisoned.has(db)) throw new StorageError('unavailable');
   poisoned.add(db);
   try {

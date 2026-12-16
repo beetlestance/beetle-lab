@@ -1,8 +1,8 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { validate } from '@beetle/contracts';
 import type { EventBinding } from '../../../../ports/events.js';
 import { StorageError } from '../protocol.js';
-export function requireCurrentRun(db: DatabaseSync, binding: EventBinding, version: number): void {
+export function requireCurrentRun(db: SqlConnection, binding: EventBinding, version: number): void {
   const { key } = binding;
   const a = key.attempt;
   const run = db
@@ -17,7 +17,7 @@ export function requireCurrentRun(db: DatabaseSync, binding: EventBinding, versi
     throw new StorageError('conflict');
 }
 /** Returns false for an older header; a header beyond the immutable end conflicts. */
-export function checkFinalHeader(db: DatabaseSync, attempt: string, end: number): boolean {
+export function checkFinalHeader(db: SqlConnection, attempt: string, end: number): boolean {
   const row = db
     .prepare(
       `SELECT CASE WHEN length(CAST(snapshot_json AS BLOB))<=2048 THEN snapshot_json ELSE NULL END header
@@ -30,7 +30,7 @@ export function checkFinalHeader(db: DatabaseSync, attempt: string, end: number)
   if (header.value.lastSeq > end) throw new StorageError('conflict');
   return header.value.lastSeq === end;
 }
-export function seedZeroCursor(db: DatabaseSync, binding: EventBinding): void {
+export function seedZeroCursor(db: SqlConnection, binding: EventBinding): void {
   const { key, journalAuthority } = binding;
   const a = key.attempt;
   if (db.prepare('SELECT attempt_id FROM event_cursors WHERE attempt_id=?').get(a.attemptId)) return;

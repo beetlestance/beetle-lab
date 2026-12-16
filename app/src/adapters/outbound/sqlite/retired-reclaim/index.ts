@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run, WorkspaceScope } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type {
@@ -20,7 +20,7 @@ import type { ReclaimRow } from './candidates.js';
 export { reclaimPosition } from './cursor.js';
 type Begin = (command: OutputDeletionCommand) => OutputDeletionSummary;
 interface Context {
-  readonly db: DatabaseSync;
+  readonly db: SqlConnection;
   readonly runs: { get(key: RunKey): Run };
   readonly begin: Begin;
   readonly requestedAt: string;
@@ -32,7 +32,7 @@ interface Context {
  * control and the existing file, retirement and settlement lanes. A null cursor means a full pass.
  */
 export function reclaimRetired(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   begin: Begin,
   query: RetiredReclaimQuery,

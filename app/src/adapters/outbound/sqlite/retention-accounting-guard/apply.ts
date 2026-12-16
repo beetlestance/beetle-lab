@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import { prepareRetentionApply } from '../retention-apply/facts.js';
@@ -10,7 +10,7 @@ import { requireFact } from '../retention-accounting/facts.js';
 import { frames, requireIdle } from './frames.js';
 import type { ApplyFrame } from './types.js';
 
-function applyFrame(db: DatabaseSync, phase: ApplyFrame['phase']): ApplyFrame | null {
+function applyFrame(db: SqlConnection, phase: ApplyFrame['phase']): ApplyFrame | null {
   const f = frames.get(db);
   return f?.kind === 'apply' && f.phase === phase ? f : null;
 }
@@ -33,7 +33,7 @@ function expectedWrite(f: ApplyFrame, kind: string, binding: unknown, body: unkn
   return !!child && childWriteAllowed(child, kind, binding, body) === 1;
 }
 /** Intents, then files, then receipts: each phase admits its prepared rows once, in page order. */
-export function ownerWriteAllowed(db: DatabaseSync, kind: unknown, binding: unknown, body: unknown): number {
+export function ownerWriteAllowed(db: SqlConnection, kind: unknown, binding: unknown, body: unknown): number {
   const f = frames.get(db);
   if (f?.kind !== 'apply' || typeof kind !== 'string' || writePhase[kind] !== f.phase) return 0;
   return admit(f, expectedWrite(f, kind, binding, body));
@@ -45,7 +45,7 @@ export interface EpochChange {
   readonly after: unknown;
 }
 /** Each admitted intent advances the epoch exactly once, right after its own insert. */
-export function applyEpochAllowed(db: DatabaseSync, input: EpochChange): number {
+export function applyEpochAllowed(db: SqlConnection, input: EpochChange): number {
   const f = applyFrame(db, 'intents');
   if (!f || f.admitted < 1) return 0;
   const p = f.prepared;
@@ -56,7 +56,7 @@ export function applyEpochAllowed(db: DatabaseSync, input: EpochChange): number 
     ? 1
     : 0;
 }
-export function progressAllowed(db: DatabaseSync, binding: unknown, body: unknown): number {
+export function progressAllowed(db: SqlConnection, binding: unknown, body: unknown): number {
   const f = applyFrame(db, 'progress');
   if (!f) return 0;
   const p = f.prepared;
@@ -72,7 +72,7 @@ export function progressAllowed(db: DatabaseSync, binding: unknown, body: unknow
   return admit(f, binding === expected && body === child.progress);
 }
 export function snapshotApplyAllowed(
-  db: DatabaseSync,
+  db: SqlConnection,
   input: { readonly id: unknown; readonly body: unknown; readonly applied: unknown },
 ): number {
   const f = applyFrame(db, 'applied');
@@ -95,7 +95,7 @@ function phase(f: ApplyFrame, next: ApplyFrame['phase'], completed: number): voi
  * verified set-based before progress and the applied state are recorded.
  */
 export function commitWorkspaceRetentionApply(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   command: ReturnType<typeof captureApplyCommand>,
 ) {

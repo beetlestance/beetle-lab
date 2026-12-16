@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import { encodeCanonicalJson } from '@beetle/contracts';
 import { captureOutputAbsence } from '@beetle/contracts/output-source';
 import type { EventBinding } from '../../../../ports/events.js';
@@ -19,7 +19,7 @@ import { captureAbsenceOperation, captureAbsenceReply, captureAbsenceState } fro
 import type { AbsenceOperation, AbsenceValue } from './wire.js';
 export { absenceOperation, captureAbsenceOperation, captureAbsenceReply } from './wire.js';
 export type { AbsenceOperation } from './wire.js';
-type Row = Record<string, SQLOutputValue>;
+type Row = Record<string, SqlOutputValue>;
 const ADOPTED_SOURCE: AttemptQuery = {
   one: 'SELECT attempt_id FROM execution_output_sources WHERE attempt_id=?',
   many: (marks) => `SELECT attempt_id FROM execution_output_sources WHERE attempt_id IN (${marks})`,
@@ -33,7 +33,7 @@ const PROOF: AttemptQuery = {
 };
 /** Bounded canonical proof custody and atomic settlement; no remote IO or inferred observations. */
 export class OutputAbsences {
-  constructor(private readonly db: DatabaseSync) {}
+  constructor(private readonly db: SqlConnection) {}
   execute(input: AbsenceOperation): AbsenceValue {
     const operation = captureAbsenceOperation(input);
     const result = transaction(this.db, () => {
