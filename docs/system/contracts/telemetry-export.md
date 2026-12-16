@@ -129,7 +129,7 @@ no other route.
 | `app/src/adapters/outbound/runner/native.ts`       | `0409f627c71c` |
 | `agent/src/transport/request-tracing.ts`           | `b3dbb46d5441` |
 | `app/src/bootstrap/otel-export.ts`                 | `c88744207005` |
-| `app/src/bootstrap/installation-status-source.ts`  | `43deab5402c4` |
+| `app/src/bootstrap/installation-status-source.ts`  | `6b7a9b159a53` |
 | `app/src/bootstrap/main.ts`                        | `1f3d50d3ac15` |
 | `agent/src/bootstrap/otel-export.ts`               | `ed3f65eda156` |
 | `agent/src/bootstrap/serve.ts`                     | `5779e27b012a` |
