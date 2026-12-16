@@ -3,6 +3,7 @@ import { publicParityFailure } from '../parity/failure.js';
 import { record } from '../../resources/values.js';
 import { publicProvisionDiagnosis } from '../soak/provision.js';
 import { publicShortFailure } from '../load/failure.js';
+import { publicCopyRelease } from '../copy-release/values.js';
 const phases = [
   'startup',
   'advanced-provision',
@@ -15,6 +16,8 @@ const phases = [
   'discovery-exhausted',
   'loaded',
   'custody',
+  'copy-release',
+  'memory-target',
   'final',
   'slo',
   'assertion',
@@ -56,12 +59,16 @@ export function publicFailure(input: unknown, id: string, revision: string, arch
     diagnosis: null as ReturnType<typeof publicParityFailure> | null,
     advancedFailure: null as ReturnType<typeof publicProvisionDiagnosis>,
     controlFailure: null as ReturnType<typeof publicShortFailure> | null,
+    copyRelease: null as ReturnType<typeof publicCopyRelease>,
   };
   try {
     const row = record(input);
     if (!sourceBound(row, revision, architecture)) return value;
     const results = resultsOf(row.results);
-    if (id === 'repeated-memory') value.memory = partialMemory(results.trials);
+    if (id === 'repeated-memory') {
+      value.memory = partialMemory(results.trials);
+      value.copyRelease = publicCopyRelease(results);
+    }
     if (/^(?:engine-|parallel-|long-stream$|repeated-memory$)/.test(id))
       value.diagnosis = publicParityFailure(row.failure);
     if (id === 'control-rss') value.controlFailure = publicShortFailure(row, revision);

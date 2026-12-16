@@ -5,6 +5,7 @@ import {publicFailure} from '../conformance/failure.js';
 import {publicCase} from '../conformance/outcome.js';
 import {sourceCases} from '../conformance/cases.js';
 import {summarizeRss} from '../rss/observe.js';
+import {readFileSync} from 'node:fs';
 const roles=['frontend','backend','agent'];const canary='PRIVATE_CANARY';const revision='a'.repeat(40);
 function trial(index:number) {
  const peers=roles.map(role=>({role,id:'',memory:role==='frontend'?67108864:268435456}));
@@ -53,7 +54,7 @@ it('checks retention, unchanged settings and complete artifact sets while droppi
  const missing=fixture();missing.trials[1]!.final.artifacts.pop();expect(()=>repeatedFacts(missing)).toThrow();
 });
 it('binds successful/failed memory facts to the runtime source without a partial-pass claim',()=>{
- const input={sourceRevision:revision,architecture:'amd64',harnessNode:'v24.22.3',status:'passed',phase:'custody',cleanupVerified:true,
+ const input={sourceRevision:revision,architecture:'amd64',harnessNode:'v24.22.3',status:'passed',phase:'memory-target',cleanupVerified:true,
   imageIds:Object.fromEntries(['frontend','backend','agent','installer','engine','offline'].map(role=>[role,'sha256:'+'c'.repeat(64)])),results:fixture()};
  expect(publicCase(input,'repeated-memory',revision, 'amd64').status).toBe('passed');
  input.results.trials[1]!.loaded.apiP95Ms=300;input.status='failed';
@@ -65,4 +66,35 @@ it('binds successful/failed memory facts to the runtime source without a partial
 it('distinguishes the requested8MiB output from the original allocation including64KiB cleanup',()=>{
  const projected=repeatedFacts(fixture());expect(projected.retained[0]).toEqual({executionReleased:true,requestedOutputBytes:8388608,cleanupAllowanceBytes:65536,originalAllocationChargedBytes:8454144});
  for(const charged of [8388608,8454143,8454145]){const row=fixture();row.retained[0]!.originalAllocationChargedBytes=charged;expect(()=>repeatedFacts(row)).toThrow();}
+});
+
+/** Every `phase = '...'` run.ts assigns, in source order; the last is where a passing run ends. */
+const assigned=[...readFileSync(new URL('./run.ts',import.meta.url),'utf8').matchAll(/\bphase = '([a-z-]+)'/g)].map(match=>match[1]!);
+it('publishes a passing run in the phase run.ts actually ends it in (2.4.0 ended in copy-release, publication expected custody)',()=>{
+ const input={sourceRevision:revision,architecture:'amd64',harnessNode:'v24.22.3',status:'passed',phase:assigned.at(-1),cleanupVerified:true,
+  imageIds:Object.fromEntries(['frontend','backend','agent','installer','engine','offline'].map(role=>[role,'sha256:'+'c'.repeat(64)])),results:fixture()};
+ expect(assigned.slice(-3)).toEqual(['custody','copy-release','memory-target']);
+ expect(publicCase(input,'repeated-memory',revision,'amd64').status).toBe('passed');
+ expect(()=>publicCase({...input,phase:'copy-release'},'repeated-memory',revision,'amd64')).toThrow();
+});
+it('names every run.ts phase publicly instead of collapsing it to unavailable',()=>{
+ for(const phase of new Set(assigned))
+  expect(publicFailure({sourceRevision:revision,architecture:'amd64',status:'failed',phase,cleanupVerified:true},'repeated-memory',revision,'amd64').phase).toBe(phase);
+});
+it('publishes closed copy-release counts on failure, never attempt IDs or messages',()=>{
+ const attemptId='00000000-0000-4000-8000-000000000057';
+ const fact=(over:Record<string,unknown>)=>({attemptId,releaseTable:true,releaseStates:['cleaned'],backendTombstones:0,cleanupReceipts:1,holds:1,agentTombstones:0,...over});
+ const results={...fixture(),copyReleaseCheck:'released',queue:[{waiting:'none',capacityBlockReason:null}],
+  copyRelease:{reads:5,facts:[fact({}),fact({releaseStates:['pending']}),fact({releaseStates:[],cleanupReceipts:0}),fact({holds:0,agentTombstones:1})]}};
+ const value=publicFailure({sourceRevision:revision,architecture:'amd64',status:'failed',phase:'copy-release',cleanupVerified:true,results},'repeated-memory',revision,'amd64');
+ expect(value.phase).toBe('copy-release');
+ expect(value.copyRelease).toEqual({check:'released',outputWaits:0,reads:5,facts:{total:4,noTable:0,cleaned:2,pending:1,absent:1,receiptNotOne:1,holdNotOne:1,tombstoned:1}});
+ expect(JSON.stringify(value)).not.toContain(attemptId);expect(JSON.stringify(value)).not.toContain(canary);
+ const settling=publicFailure({sourceRevision:revision,architecture:'amd64',status:'failed',phase:'copy-release',cleanupVerified:true,
+  results:{...fixture(),copyReleaseCheck:'settle',queue:[{waiting:'agent_admission',capacityBlockReason:'output_unavailable'}]}},'repeated-memory',revision,'amd64');
+ expect(settling.copyRelease).toEqual({check:'settle',outputWaits:1,reads:null,facts:null});
+ for(const copyReleaseCheck of [canary,undefined]) expect(publicFailure({sourceRevision:revision,architecture:'amd64',status:'failed',phase:'copy-release',
+  results:{...fixture(),copyReleaseCheck}},'repeated-memory',revision,'amd64').copyRelease).toBeNull();
+ expect(publicFailure({sourceRevision:revision,architecture:'amd64',status:'failed',phase:'copy-release',
+  results:{...fixture(),copyReleaseCheck:'released',copyRelease:{reads:1,facts:[{...fact({}),note:canary}]}}},'repeated-memory',revision,'amd64').copyRelease).toBeNull();
 });

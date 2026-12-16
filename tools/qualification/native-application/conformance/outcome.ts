@@ -15,7 +15,8 @@ const phases: Record<string, string> = {
   'parallel-isolated': 'settlement',
   'long-stream': 'post-idle',
   'control-rss': 'post-idle',
-  'repeated-memory': 'custody',
+  // bounded-load/run.ts ends a passing run here, after custody and copy release.
+  'repeated-memory': 'memory-target',
 };
 export function publicCase(input: unknown, id: string, revision: string, architecture: 'amd64' | 'arm64') {
   assert(/^[a-f0-9]{40}$/.test(revision) && Object.hasOwn(phases, id));

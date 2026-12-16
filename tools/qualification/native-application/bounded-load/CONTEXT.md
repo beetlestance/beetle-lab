@@ -15,3 +15,5 @@ harness/runtimeSHAs and independently checked cleanup. No runtime image changes.
 Outer 600 s,each run<=60 s,RSSobserver existing 120 s/128point bound unchanged.
 Copy release (decision 057): each createRun samples its queue (no `output_unavailable` wait),
 then custody settles and checks every run's release offline (../copy-release/CONTEXT.md).
+Phases end custody -> copy-release -> memory-target; a pass is published only in `memory-target`
+(conformance/outcome.ts), and a failure names its phase plus closed copy-release counts.
