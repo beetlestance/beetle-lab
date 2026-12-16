@@ -205,7 +205,7 @@ Container removal requires a stopped, sealed and application-acknowledged attemp
 ## Related
 
 - Contracts: [engines](engines.md), [run delivery](run-delivery.md),
-  [resources](resources.md), [retirement](retirement.md), [recovery](recovery.md).
+  [resources](resources.md), [retirement](retirement.md), [copy release](copy-release.md), [recovery](recovery.md).
 - Decisions: [006](../../decisions/006-agent-staging.md), [007](../../decisions/007-admitted-validation.md), [008](../../decisions/008-measurement-boundary.md), [009](../../decisions/009-result-seal.md), [018](../../decisions/018-docker-host-trust-boundary.md), [024](../../decisions/024-journal-busy-deferral.md).
 
 ## Anchors

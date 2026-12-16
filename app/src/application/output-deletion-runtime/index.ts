@@ -6,6 +6,7 @@ import type { OutputDeletionRuntime, OutputDeletionRuntimeOptions } from './type
 import { deletionPage, capacityRefusal, sameDeletion } from './values.js';
 import { Retirements } from './retirements.js';
 import { Reclaims } from './reclaims.js';
+import { CopyReleases } from './copy-releases.js';
 import { deletionStep, deletionContext, check, stalledTurn, storeUnavailable, FileBackoff } from './step.js';
 import type { DeletionContext } from './step.js';
 import { Quarantine, fileRefusal } from './quarantine.js';
@@ -26,12 +27,14 @@ class Deletions implements OutputDeletionRuntime {
   private turnNumber = 0;
   private readonly settlements: Settlements | undefined;
   private readonly reclaims: Reclaims | undefined;
+  private readonly copyReleases: CopyReleases | undefined;
   private readonly quarantine = new Quarantine();
   private readonly backoff = new FileBackoff();
   constructor(private readonly options: OutputDeletionRuntimeOptions) {
     this.settlements = options.settlement ? new Settlements(options.settlement, this.quarantine) : undefined;
     this.reclaims = options.reclaim ? new Reclaims(options.reclaim) : undefined;
     this.retirements = options.retirement ? new Retirements(options.retirement) : undefined;
+    this.copyReleases = options.copyRelease ? new CopyReleases(options.copyRelease) : undefined;
   }
   start(): void {
     this.turn();
@@ -60,7 +63,7 @@ class Deletions implements OutputDeletionRuntime {
       this.options.freeSpaceReserveBytes,
       this.options.stallMs ?? DELETION_STALL_MS,
     );
-    this.turnNumber = (this.turnNumber + 1) % (this.reclaims ? 4 : this.settlements ? 3 : 2);
+    this.turnNumber = (this.turnNumber + 1) % (this.copyReleases ? 5 : this.reclaims ? 4 : this.settlements ? 3 : 2);
     await this.lane()(context);
   }
   /**
@@ -76,13 +79,19 @@ class Deletions implements OutputDeletionRuntime {
     this.restartFiles();
     this.backoff.failed();
   }
-  /** One lane per turn; an idle reclaim turn goes to file removal, so other lanes keep their share. */
+  /** One lane per turn; an absent or idle lane gives its turn to file removal. */
   private lane(): (context: DeletionContext) => Promise<void> {
-    if (this.turnNumber === 3 && this.reclaims && !this.reclaims.idle()) return (c) => this.reclaims!.step(c);
-    if (this.turnNumber === 2 && this.settlements) return (c) => this.settlements!.step(c);
-    if (this.turnNumber === 1 && this.retirements) return (c) => this.retirements!.step(c);
+    const lane = this.serialLane();
+    if (lane) return (c) => lane.step(c);
     if (this.backoff.waiting()) return async () => undefined;
     return (c) => this.fileStep(c);
+  }
+  /** Turns 1-4: retirement, settlement, then reclamation and copy release unless idle. */
+  private serialLane(): { step(context: DeletionContext): Promise<void> } | undefined {
+    const idleable = this.turnNumber === 4 ? this.copyReleases : this.turnNumber === 3 ? this.reclaims : undefined;
+    if (idleable) return idleable.idle() ? undefined : idleable;
+    if (this.turnNumber === 2) return this.settlements;
+    return this.turnNumber === 1 ? this.retirements : undefined;
   }
   private async fileStep(context: DeletionContext): Promise<void> {
     if (!this.current) {
@@ -202,6 +211,7 @@ export function startOutputDeletionRuntime(options: OutputDeletionRuntimeOptions
     ...captureRetirement(options),
     ...captureSettlement(options),
     ...captureReclaim(options),
+    ...captureCopyRelease(options),
   });
   runtime.start();
   return runtime;
@@ -210,6 +220,7 @@ function requireOptions(options: OutputDeletionRuntimeOptions): void {
   requireBounds(options);
   if (options.settlement && !options.retirement) throw Error('Settlement requires retirement');
   if (options.reclaim && !options.settlement) throw Error('Reclamation requires settlement');
+  if (options.copyRelease && !options.retirement) throw Error('Copy release requires retirement');
   if (Boolean(options.fileOnly) === Boolean(options.retirement)) throw Error('Explicit deletion mode required');
 }
 function requireBounds(options: OutputDeletionRuntimeOptions): void {
@@ -264,5 +275,22 @@ function captureReclaim(options: OutputDeletionRuntimeOptions): Pick<OutputDelet
   const m = r.metadata;
   return {
     reclaim: Object.freeze({ clock: r.clock, metadata: Object.freeze({ reclaimRetired: m.reclaimRetired.bind(m) }) }),
+  };
+}
+
+function captureCopyRelease(options: OutputDeletionRuntimeOptions): Pick<OutputDeletionRuntimeOptions, 'copyRelease'> {
+  const c = options.copyRelease;
+  if (!c) return {};
+  const m = c.metadata;
+  return {
+    copyRelease: Object.freeze({
+      digest: c.digest,
+      gateway: Object.freeze({ retireOutput: c.gateway.retireOutput.bind(c.gateway) }),
+      metadata: Object.freeze({
+        scanCopyReleases: m.scanCopyReleases.bind(m),
+        copyReleaseRequest: m.copyReleaseRequest.bind(m),
+        recordCopyRelease: m.recordCopyRelease.bind(m),
+      }),
+    }),
   };
 }

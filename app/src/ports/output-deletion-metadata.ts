@@ -82,6 +82,30 @@ export interface RetiredReclaimQuery {
   readonly requestedAt: string;
   readonly cursor?: string;
 }
+/** Decision 057: one finalised performance attempt whose agent copy is released. */
+export interface OutputCopyReleaseKey {
+  readonly scope: WorkspaceScope;
+  readonly runId: string;
+  readonly attemptId: string;
+}
+export interface OutputCopyReleaseScan {
+  readonly limit: number;
+  /** Keyset position: the last attempt ID of the previous full page. */
+  readonly after?: string;
+}
+export interface OutputCopyReleasePage {
+  readonly items: readonly OutputCopyReleaseKey[];
+  readonly after: string | null;
+}
+export interface OutputCopyReleaseWrite {
+  readonly key: OutputCopyReleaseKey;
+  readonly reply: RetirementReply;
+}
+export interface OutputCopyRelease {
+  readonly key: OutputCopyReleaseKey;
+  readonly releaseId: string;
+  readonly state: 'cleaned';
+}
 export interface OutputDeletionPage {
   readonly items: readonly OutputDeletionSummary[];
   readonly nextCursor: string | null;
@@ -99,14 +123,19 @@ export type OutputDeletionOperation =
   | { readonly kind: 'scanOutputDeletions'; readonly query: OutputDeletionScan }
   | { readonly kind: 'scanOutputRetirements'; readonly query: OutputDeletionScan }
   | { readonly kind: 'scanOutputSettlements'; readonly query: OutputDeletionScan }
-  | { readonly kind: 'reclaimRetiredOutputs'; readonly query: RetiredReclaimQuery };
+  | { readonly kind: 'reclaimRetiredOutputs'; readonly query: RetiredReclaimQuery }
+  | { readonly kind: 'scanOutputCopyReleases'; readonly query: OutputCopyReleaseScan }
+  | { readonly kind: 'getOutputCopyReleaseRequest'; readonly key: OutputCopyReleaseKey }
+  | { readonly kind: 'recordOutputCopyRelease'; readonly request: OutputCopyReleaseWrite };
 export type OutputDeletionValue =
   | OutputCleanupAck
   | OutputCleanupAckState
   | OutputRetirementRequest
   | OutputDeletionSummary
   | OutputDeletionFile
-  | OutputDeletionPage;
+  | OutputDeletionPage
+  | OutputCopyReleasePage
+  | OutputCopyRelease;
 /** Progress only: preserve producer authority and ALL charges until a separate
  * reviewed retirement/purge/refund owner exists. Private native response input. */
 export interface OutputDeletionMetadata {
@@ -128,4 +157,10 @@ export interface OutputDeletionMetadata {
   scanSettlements(query: OutputDeletionScan): Promise<OutputDeletionPage>;
   /** Begins intents for eligible terminal Runs of retired workspaces; items are the intents begun. */
   reclaimRetired(query: RetiredReclaimQuery): Promise<OutputDeletionPage>;
+  /** Finalised performance attempts whose agent copy has not been released (decision 057). */
+  scanCopyReleases(query: OutputCopyReleaseScan): Promise<OutputCopyReleasePage>;
+  /** Records the release as pending, then returns the retirement request under the release ID. */
+  copyReleaseRequest(key: OutputCopyReleaseKey): Promise<OutputRetirementRequest>;
+  /** Stores only a `cleaned` agent reply that matches the release request. */
+  recordCopyRelease(request: OutputCopyReleaseWrite): Promise<OutputCopyRelease>;
 }

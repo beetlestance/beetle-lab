@@ -42,7 +42,10 @@ export function binding(db: DatabaseSync, runId: string, attemptId: string): Eve
 export function captureFacts(
   db: DatabaseSync,
   runs: { get(key: RunKey): Run },
-  command: Pick<OutputDeletionCommand, 'request'> & { verifyHistory?: true },
+  command: {
+    request: Pick<OutputDeletionCommand['request'], 'scope' | 'runId' | 'expectedRunVersion'> & { requestId?: string };
+    verifyHistory?: true;
+  },
 ): DeletionFacts {
   const request = command.request;
   const run = runs.get({ scope: request.scope, id: request.runId });

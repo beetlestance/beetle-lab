@@ -41,6 +41,7 @@ import type { NamespaceStore, NamespaceEntity } from '../../../ports/namespaces.
 import type { SettingsStore } from '../../../ports/settings.js';
 import type { SettingsIdentity } from '../../../ports/settings-reader.js';
 import { StorageError } from './protocol.js';
+import { copyReleaseCalls } from './output-copy-release/calls.js';
 import type {
   Bootstrap,
   EntityKey,
@@ -197,6 +198,7 @@ export class Metadata extends MetadataWorker {
       this.deletionCall({ kind: 'reclaimRetiredOutputs', query }) as ReturnType<
         OutputDeletionMetadata['reclaimRetired']
       >,
+    ...copyReleaseCalls((operation) => this.deletionCall(operation)),
   };
 
   /** Failed replies do not settle the actual metadata carrier. */

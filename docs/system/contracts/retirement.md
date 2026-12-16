@@ -1,7 +1,7 @@
 # Retirement
 
 Retirement removes a performance Run's retained agent output after the backend has
-removed its own published files; namespace deletion and workspace retirement are in
+removed its own published files, or once it has finalised them ([copy release](copy-release.md)); namespace deletion and workspace retirement are in
 [namespaces](namespaces.md). The backend owns deletion intent, request projection, dispatch and ACK storage
 (`app/`); the agent owns producer fencing, runtime removal, native inventory, removal
 and the cleanup receipt (`agent/`). The wire values live in `contracts/src/output-retirement`.

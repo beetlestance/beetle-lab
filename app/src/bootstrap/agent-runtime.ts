@@ -58,6 +58,20 @@ export function agentMetadata(metadata: MetadataOptions, agent: AgentRuntimeOpti
     },
   };
 }
+/** Every output-deletion lane shares the deletion metadata and the runner gateway. */
+function deletionLanes(
+  metadata: Metadata,
+  gateway: ReturnType<typeof createRunnerGateway>,
+): Pick<OutputRuntimeOptions, 'deletions' | 'settlement' | 'retirement' | 'reclaim' | 'copyRelease'> {
+  const deletions = metadata.outputDeletions;
+  return {
+    deletions,
+    settlement: { metadata: deletions, store: metadata.outputSettlements, gateway },
+    retirement: { metadata: deletions, gateway },
+    reclaim: { metadata: deletions },
+    copyRelease: { metadata: deletions, gateway },
+  };
+}
 /** Capacity and delivery share one installation-owned gateway and its credits. `outputStore` is
  * the bound external artefact store (decision 044); absent, outputs stay in local files. */
 export async function openAgentRuntime(
@@ -117,10 +131,7 @@ export async function openAgentRuntime(
           freeSpaceReserveBytes,
           onFailure,
           exports: { executions: metadata.exportExecutions, outputs: metadata.exportOutputs, gateway },
-          deletions: metadata.outputDeletions,
-          settlement: { metadata: metadata.outputDeletions, store: metadata.outputSettlements, gateway },
-          retirement: { metadata: metadata.outputDeletions, gateway },
-          reclaim: { metadata: metadata.outputDeletions },
+          ...deletionLanes(metadata, gateway),
         },
         outputStore,
       );

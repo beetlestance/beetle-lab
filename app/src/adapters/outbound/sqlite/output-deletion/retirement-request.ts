@@ -10,6 +10,7 @@ import { StorageError } from '../protocol.js';
 import { captureFacts } from './facts.js';
 import { parent, summary, file, intentOwner } from './rows.js';
 import { captureDeletionReply } from './replies.js';
+import { releasedDeletionId } from '../output-copy-release/rows.js';
 /** Read under the existing deletion transaction; no registration or caller proof. */
 export function retirementRequest(
   db: DatabaseSync,
@@ -46,12 +47,13 @@ export function retirementRequest(
     ...a,
     journalAuthority: binding.journalAuthority,
     runId: binding.key.runId,
-    deletionId: progress.id,
+    // Decision 057: a Run whose copy was released keeps the release ID, so the agent sees one request.
+    deletionId: releasedDeletionId(db, a.attemptId) ?? progress.id,
     deletionVersion: progress.deletionVersion,
     closure,
   });
 }
-function retainedEvents(db: DatabaseSync, attemptId: string, runId: string, end: number): boolean {
+export function retainedEvents(db: DatabaseSync, attemptId: string, runId: string, end: number): boolean {
   return !!db
     .prepare(
       `SELECT 1 FROM execution_records e JOIN event_cursors c ON c.attempt_id=e.attempt_id

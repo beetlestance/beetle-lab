@@ -14,6 +14,13 @@ import { requireRule } from '../../../../domain/namespaces/index.js';
 import { decodeArtifact } from '../output-custody/index.js';
 import { boundedCopy, sha256 } from '../input-values.js';
 import { closed, hash, natural, scope, uuid } from './values.js';
+import {
+  captureCopyReleaseOperation,
+  copyReleaseKinds,
+  copyReleaseProperty,
+  isCopyRelease,
+} from '../output-copy-release/wire.js';
+import type { CopyReleaseOperation } from '../output-copy-release/wire.js';
 const kinds = [
   'beginOutputDeletion',
   'getOutputDeletion',
@@ -28,6 +35,7 @@ const kinds = [
   'recordOutputDeletionAbsence',
   'scanOutputDeletions',
   'reclaimRetiredOutputs',
+  ...copyReleaseKinds,
 ];
 export function deletionOperation(value: unknown): value is OutputDeletionOperation {
   const descriptor = value && typeof value === 'object' ? Object.getOwnPropertyDescriptor(value, 'kind') : undefined;
@@ -123,12 +131,20 @@ const property: Record<OutputDeletionOperation['kind'], string> = {
   scanOutputRetirements: 'query',
   scanOutputSettlements: 'query',
   reclaimRetiredOutputs: 'query',
+  ...copyReleaseProperty,
 };
 export function captureDeletionOperation(input: unknown): OutputDeletionOperation {
   const copy = boundedCopy(input, 12288) as OutputDeletionOperation & { messageId?: number };
   requireRule(deletionOperation(copy));
   captureEnvelope(copy);
   if (isScan(copy)) return { kind: copy.kind, query: captureScan(copy.query) };
+  if (isCopyRelease(copy)) return captureCopyReleaseOperation(copy);
+  return captureKeyed(copy);
+}
+
+function captureKeyed(
+  copy: Exclude<OutputDeletionOperation, CopyReleaseOperation | ScanOperation>,
+): OutputDeletionOperation {
   switch (copy.kind) {
     case 'beginOutputDeletion':
       return { kind: copy.kind, command: prepareOutputDeletion(copy.command, sha256) };
@@ -162,11 +178,10 @@ function captureEnvelope(copy: OutputDeletionOperation & { messageId?: number })
   if (hasMessageId) natural(copy.messageId, Number.MAX_SAFE_INTEGER, 1);
 }
 
-function isScan(
-  operation: OutputDeletionOperation,
-): operation is Extract<
+type ScanOperation = Extract<
   OutputDeletionOperation,
   { kind: 'scanOutputSettlements' | 'scanOutputRetirements' | 'scanOutputDeletions' }
-> {
+>;
+function isScan(operation: OutputDeletionOperation): operation is ScanOperation {
   return ['scanOutputSettlements', 'scanOutputRetirements', 'scanOutputDeletions'].includes(operation.kind);
 }
