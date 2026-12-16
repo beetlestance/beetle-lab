@@ -2,8 +2,10 @@
  * The restored release's own setup after the candidate rolled back to it. That release reads the
  * upgrade and origin directories with its exact field lists, so a receipt the candidate left in
  * a newer format would stop it with `recovery_required` (CHANGELOG 2.3.0). Here it must find no
- * upgrade, prepare `unchanged` and change the origin away and back, leaving the installation as
- * the candidate's next prepare expects it.
+ * open upgrade, prepare `unchanged` and change the origin away and back, leaving the installation
+ * as the candidate's next prepare expects it. A release before 2.3.0 reports `none` after the
+ * rollback; 2.3.0 and later read the archived receipt through the host record and report that
+ * same operation `rolled_back` (#76).
  */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -53,9 +55,10 @@ export function runSetup(within: ComposeWithin, options: readonly string[], ...c
  * trip (`origin` to another loopback name of the same port and back) with services stopped.
  * BEETLE_ORIGIN reaches setup as BEETLE_COMPOSE_ORIGIN, so the run sets that directly.
  */
-export function restoredSetup(within: ComposeWithin, origin: string) {
+export function restoredSetup(within: ComposeWithin, origin: string, rolledBack: string) {
   const status = runSetup(within, [], 'upgrade', 'status');
-  assert.equal(status.status, 'none', 'the restored release found an upgrade receipt');
+  const settled = status.status === 'none' || (status.status === 'rolled_back' && status.operationId === rolledBack);
+  assert(settled, `the restored release found an upgrade receipt: ${status.status}`);
   const prepared = runSetup(within, [], 'upgrade');
   assert.equal(prepared.status, 'unchanged');
   const other = `http://localhost:${new URL(origin).port}`;
