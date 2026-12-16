@@ -1,20 +1,22 @@
 /**
- * Regenerates domain-a.trigger-parity.json: applies the baseline in a fresh database of a
- * throwaway Postgres container, commits the base rows, runs every trigger case in its own
- * rolled-back block and records each outcome, plus the value of each dialect.ts expression case.
- * Exits 1 when an outcome differs from the case.
+ * Regenerates domain-<d>.trigger-parity.json: applies the baseline in a fresh database of a
+ * throwaway Postgres container, commits the domain's base rows, runs every trigger case in its own
+ * rolled-back block and records each outcome, plus the value of each dialect expression case.
+ * Exits 1 when an outcome differs from the case. The domain defaults to `a`.
  *
- *   node --import tsx app/test/storage/postgres-baseline/trigger-parity.ts <container>
+ *   node --import tsx app/test/storage/postgres-baseline/trigger-parity.ts <container> [domain]
  */
 import { writeFileSync } from 'node:fs';
 import { quoteText } from '../../../src/adapters/outbound/postgres/dialect.js';
-import { expressionCases } from './expression-cases.js';
-import { baseRows } from './fixture.js';
+import { domainArgument } from './domains.js';
 import { baselineDigest, containerArgument, freshBaseline, psql, serverVersion } from './psql.js';
 import type { Outcome, TriggerCase } from './trigger-cases.js';
-import { expected, triggerCases } from './trigger-cases.js';
+import { expected } from './trigger-cases.js';
 
-const DATABASE = 'beetle_p4a_parity';
+const suite = domainArgument();
+const DATABASE = `beetle_p4_parity_${suite.name}`;
+const triggerCases = suite.cases;
+const baseRows = suite.baseRows.filter((row): row is string => typeof row === 'string');
 const ROLLBACK = 'P0099';
 
 function dollar(statement: string): string {
@@ -24,7 +26,10 @@ function dollar(statement: string): string {
 
 function caseBlock(item: TriggerCase): string {
   const id = quoteText(item.id);
-  const setup = (item.setup ?? []).map((s) => `   EXECUTE ${dollar(s)};\n`).join('');
+  const setup = (item.setup ?? [])
+    .filter((s): s is string => typeof s === 'string')
+    .map((s) => `   EXECUTE ${dollar(s)};\n`)
+    .join('');
   const guards = Object.entries(item.guards ?? {})
     .map(([guard, flag]) => `   PERFORM set_config('beetle.${guard}', ${quoteText(flag)}, true);\n`)
     .join('');
@@ -75,7 +80,7 @@ for (const line of run.stderr.split('\n')) {
     results[notice.id] = outcome(notice);
   }
 }
-const values = expressionCases.map((item) => `(${quoteText(item.id)}, (${item.postgres})::text)`).join(',\n');
+const values = suite.expressions.map((item) => `(${quoteText(item.id)}, (${item.postgres})::text)`).join(',\n');
 const expressions = JSON.parse(psql(container, DATABASE, `SELECT json_object_agg(k, v) FROM (VALUES ${values}) t(k, v);`).stdout) as Record<
   string,
   string | null
@@ -83,7 +88,7 @@ const expressions = JSON.parse(psql(container, DATABASE, `SELECT json_object_agg
 const server = serverVersion(container, DATABASE);
 psql(container, 'postgres', `DROP DATABASE ${DATABASE};\n`);
 const mismatches = triggerCases.filter((item) => JSON.stringify(results[item.id]) !== JSON.stringify(expected(item, 'postgres')));
-const target = new URL('./domain-a.trigger-parity.json', import.meta.url);
+const target = new URL(`./domain-${suite.name}.trigger-parity.json`, import.meta.url);
 writeFileSync(target, `${JSON.stringify({ baselineDigest: baselineDigest(), server, cases: results, expressions }, null, 1)}\n`);
 const divergent = triggerCases.filter((item) => item.postgres).length;
 console.log(`${triggerCases.length} cases, ${triggerCases.length - mismatches.length} as expected (${divergent} documented divergences), ${mismatches.length} unexpected`);

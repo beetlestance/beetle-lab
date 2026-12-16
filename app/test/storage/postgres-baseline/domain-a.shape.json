@@ -1,5 +1,5 @@
 {
- "baselineDigest": "0383236a1a1050c16fc26d20a9740bf1a3d873c65d79a8e855de600b494953ba",
+ "baselineDigest": "da34e68628ef52f806e8dbd059f8db8a7162af291736981845e4d699c94ff77a",
  "server": "19.0 (Debian 19.0-2.pgdg13+1)",
  "tables": {
   "folders": {
@@ -375,6 +375,14 @@
     }
    ],
    "triggers": [
+    {
+     "name": "export_input_retained",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": [
+      "state"
+     ]
+    },
     {
      "name": "input_blobs_retired_workspace",
      "timing": "BEFORE",

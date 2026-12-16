@@ -9,39 +9,41 @@ import {
   deferredTriggers,
 } from '../../src/adapters/outbound/postgres/baseline/index.js';
 import { METADATA_SCHEMA_VERSION, initialize } from '../../src/adapters/outbound/sqlite/schema.js';
-import { expressionCases } from './postgres-baseline/expression-cases.js';
+import { domainSuites } from './postgres-baseline/domains.js';
 import { baselineDigest } from './postgres-baseline/psql.js';
 import { runSqliteCases } from './postgres-baseline/run-sqlite.js';
 import type { SchemaShape } from './postgres-baseline/shape.js';
 import { describeSqlite, sqliteTriggers } from './postgres-baseline/shape.js';
 import type { Outcome } from './postgres-baseline/trigger-cases.js';
-import { expected, triggerCases } from './postgres-baseline/trigger-cases.js';
+import { expected } from './postgres-baseline/trigger-cases.js';
 
 /**
- * The Postgres baseline against the SQLite chain, for the domains built so far. The Postgres side
+ * The Postgres baseline against the SQLite chain, for each domain built so far (`domains.ts`). The Postgres side
  * is read from committed snapshots generated against a throwaway container (see
  * app/src/adapters/outbound/postgres/CONTEXT.md), so this file needs no Postgres; the recorded
  * baseline digest fails it until they are regenerated after any baseline change.
  */
 const read = <T>(name: string) => JSON.parse(readFileSync(new URL(`./postgres-baseline/${name}`, import.meta.url), 'utf8')) as T;
-const schema = read<{ baselineDigest: string; tables: SchemaShape }>('domain-a.shape.json');
-const parity = read<{ baselineDigest: string; cases: Record<string, Outcome>; expressions: Record<string, string | null> }>(
-  'domain-a.trigger-parity.json',
-);
-const tables = baselineDomains.find((domain) => domain.name === 'a')!.tables;
+type Parity = { baselineDigest: string; cases: Record<string, Outcome>; expressions: Record<string, string | null> };
+const builtTables = baselineDomains.flatMap((domain) => domain.tables);
 
-let directory: string;
-let db: DatabaseSync;
-beforeAll(() => {
-  directory = mkdtempSync(join(tmpdir(), 'beetle-dialect-'));
-  db = initialize(join(directory, 'metadata.sqlite'));
-});
-afterAll(() => {
-  db?.close();
-  rmSync(directory, { recursive: true, force: true });
-});
+describe.each(domainSuites)('Postgres baseline, domain ($name)', (suite) => {
+  const schema = read<{ baselineDigest: string; tables: SchemaShape }>(`domain-${suite.name}.shape.json`);
+  const parity = read<Parity>(`domain-${suite.name}.trigger-parity.json`);
+  const tables = baselineDomains.find((domain) => domain.name === suite.name)!.tables;
+  let directory: string;
+  let db: DatabaseSync;
+  let sqlite: Record<string, Outcome>;
+  beforeAll(() => {
+    directory = mkdtempSync(join(tmpdir(), 'beetle-dialect-'));
+    db = initialize(join(directory, 'metadata.sqlite'));
+    sqlite = runSqliteCases(db, suite.cases, suite.baseRows);
+  });
+  afterAll(() => {
+    db?.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
 
-describe('Postgres baseline, domain (a)', () => {
   it('is built at the SQLite schema number', () => {
     expect(POSTGRES_BASELINE_SCHEMA_VERSION).toBe(METADATA_SCHEMA_VERSION);
   });
@@ -52,38 +54,29 @@ describe('Postgres baseline, domain (a)', () => {
     expect(Object.keys(schema.tables).sort()).toEqual([...tables].sort());
   });
 
-  it('defers only triggers that SQLite has on these tables', () => {
-    const names = new Set(tables.flatMap((table) => sqliteTriggers(db, table).map((t) => t.name)));
+  it('defers only triggers that SQLite has on built tables', () => {
+    const names = new Set(builtTables.flatMap((table) => sqliteTriggers(db, table).map((t) => t.name)));
     for (const name of Object.keys(deferredTriggers)) expect(names, name).toContain(name);
   });
 
   it.each(tables)('%s matches the SQLite chain: columns, keys, indexes and triggers', (table) => {
-    const sqlite = describeSqlite(db, [table])[table]!;
-    const kept = { ...sqlite, triggers: sqlite.triggers.filter((t) => !(t.name in deferredTriggers)) };
+    const shape = describeSqlite(db, [table])[table]!;
+    const kept = { ...shape, triggers: shape.triggers.filter((t) => !(t.name in deferredTriggers)) };
     expect(schema.tables[table]).toEqual(kept);
   });
-});
 
-describe('trigger parity, domain (a)', () => {
-  let sqlite: Record<string, Outcome>;
-  beforeAll(() => {
-    sqlite = runSqliteCases(db, triggerCases);
-  });
-
-  it('has one result per case on both engines', () => {
-    const ids = triggerCases.map((item) => item.id);
+  it('has one trigger result per case on both engines', () => {
+    const ids = suite.cases.map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(Object.keys(parity.cases).sort()).toEqual([...ids].sort());
   });
 
-  it.each(triggerCases.map((item) => [item.id, item] as const))('%s', (_id, item) => {
+  it.each(suite.cases.map((item) => [item.id, item] as const))('trigger case %s', (_id, item) => {
     expect(sqlite[item.id]).toEqual(expected(item, 'sqlite'));
     expect(parity.cases[item.id]).toEqual(expected(item, 'postgres'));
   });
-});
 
-describe('dialect expressions', () => {
-  it.each(expressionCases.map((item) => [item.id, item] as const))('%s', (_id, item) => {
+  it.each(suite.expressions.map((item) => [item.id, item] as const))('expression %s', (_id, item) => {
     const value = Object.values(db.prepare(`SELECT ${item.sqlite} AS v`).get() ?? {})[0];
     expect(parity.expressions[item.id]).toBe(value === null || value === undefined ? null : String(value));
   });

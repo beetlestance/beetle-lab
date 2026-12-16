@@ -1,16 +1,20 @@
 /**
- * Regenerates domain-a.shape.json: applies the baseline in a fresh database of a throwaway
- * Postgres container and writes the normalised shape of the domain (a) tables.
+ * Regenerates domain-<d>.shape.json: applies the baseline in a fresh database of a throwaway
+ * Postgres container and writes the normalised shape of that domain's tables (default `a`).
+ * It also applies `domainBAfterCSql` on top in a rolled-back transaction, which checks the
+ * syntax of that not-yet-applied script.
  *
- *   node --import tsx app/test/storage/postgres-baseline/describe-postgres.ts <container>
+ *   node --import tsx app/test/storage/postgres-baseline/describe-postgres.ts <container> [domain]
  */
 import { writeFileSync } from 'node:fs';
-import { baselineDomains } from '../../../src/adapters/outbound/postgres/baseline/index.js';
+import { baselineDomains, domainBAfterCSql } from '../../../src/adapters/outbound/postgres/baseline/index.js';
+import { domainArgument } from './domains.js';
 import { baselineDigest, containerArgument, freshBaseline, psql, serverVersion } from './psql.js';
 import type { SchemaShape, TableShape } from './shape.js';
 import { canonicalDefault, canonicalPredicate, canonicalTable } from './shape.js';
 
-const DATABASE = 'beetle_p4a_describe';
+const suite = domainArgument();
+const DATABASE = `beetle_p4_describe_${suite.name}`;
 
 /** One JSON document per table from the catalog; constraint-backed indexes are reported as constraints. */
 const catalog = `
@@ -64,12 +68,13 @@ function normalise(raw: Record<string, TableShape>): SchemaShape {
 }
 
 const container = containerArgument();
-const tables = baselineDomains.find((domain) => domain.name === 'a')!.tables;
+const tables = baselineDomains.find((domain) => domain.name === suite.name)!.tables;
 freshBaseline(container, DATABASE);
+psql(container, DATABASE, `BEGIN;\n${domainBAfterCSql}\nROLLBACK;\n`);
 const sql = catalog.replace('$tables$', `ARRAY[${tables.map((t) => `'${t}'`).join(',')}]`);
 const raw = JSON.parse(psql(container, DATABASE, sql).stdout) as Record<string, TableShape>;
 const snapshot = { baselineDigest: baselineDigest(), server: serverVersion(container, DATABASE), tables: normalise(raw) };
 psql(container, 'postgres', `DROP DATABASE ${DATABASE};\n`);
-const target = new URL('./domain-a.shape.json', import.meta.url);
+const target = new URL(`./domain-${suite.name}.shape.json`, import.meta.url);
 writeFileSync(target, `${JSON.stringify(snapshot, null, 1)}\n`);
 console.log(`Wrote ${Object.keys(snapshot.tables).length} tables to ${target.pathname}`);

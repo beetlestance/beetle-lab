@@ -19,11 +19,16 @@ export interface TableShape {
 }
 export type SchemaShape = Record<string, TableShape>;
 
-/** Strips casts, quotes' spacing and brackets so `state = ANY (ARRAY['a'::text])` reads as `statein'a'`. */
+/**
+ * Strips casts, quotes' spacing and brackets so `state = ANY (ARRAY['a'::text])` reads as `statein'a'`
+ * (and `<> ALL` as `notin`); SQLite `json_extract(c,'$.k')` is spelled as the Postgres `jsonText`.
+ */
 export function canonicalPredicate(text: string | null): string | null {
   if (text === null) return null;
   return text
+    .replace(/json_extract\((\w+),\s*'\$\.(\w+)'\)/gi, "$1::json #>> '{$2}'::text[]")
     .replace(/=\s*ANY\s*\(\s*ARRAY\[([^\]]*)\]\s*\)/gi, ' IN $1')
+    .replace(/<>\s*ALL\s*\(\s*ARRAY\[([^\]]*)\]\s*\)/gi, ' NOT IN $1')
     .replace(/::[a-z]+(?: [a-z]+)*/gi, '')
     .replace(/[\s()]/g, '')
     .toLowerCase();
