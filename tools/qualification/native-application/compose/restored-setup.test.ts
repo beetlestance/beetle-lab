@@ -4,9 +4,10 @@ import type { ComposeWithin } from './restored-setup.js';
 
 const origin = 'http://127.0.0.1:41234';
 const other = 'http://localhost:41234';
+const rolledBack = '11111111-1111-4111-8111-111111111111';
 
 /** A synthetic restored setup that records each Compose command and answers by its arguments. */
-function fakeSetup(answers: { status?: string; upgrade?: string; origin?: string } = {}) {
+function fakeSetup(answers: { status?: string; operationId?: string; upgrade?: string; origin?: string } = {}) {
   const calls: string[][] = [];
   const within: ComposeWithin = (timeout, ...command) => {
     calls.push(command);
@@ -19,14 +20,16 @@ function fakeSetup(answers: { status?: string; upgrade?: string; origin?: string
         : args[1] === 'status'
           ? (answers.status ?? 'none')
           : (answers.upgrade ?? 'unchanged');
-    return `pulling\n${JSON.stringify({ status: 'ignored' })}\n${JSON.stringify({ status })}\n`;
+    const reply =
+      args[1] === 'status' && answers.operationId ? { status, operationId: answers.operationId } : { status };
+    return `pulling\n${JSON.stringify({ status: 'ignored' })}\n${JSON.stringify(reply)}\n`;
   };
   return { calls, within };
 }
 
 it('runs the restored status, prepare and an origin round trip with services stopped', () => {
   const { calls, within } = fakeSetup();
-  expect(restoredSetup(within, origin)).toEqual({
+  expect(restoredSetup(within, origin, rolledBack)).toEqual({
     upgradeStatus: 'none',
     upgrade: 'unchanged',
     origin: ['changed', 'changed'],
@@ -57,12 +60,20 @@ it('runs the restored status, prepare and an origin round trip with services sto
   expect(back[7]).not.toBe(away[7]);
 });
 
+it('accepts the archived rollback of the same operation that 2.3.0 and later report', () => {
+  const { within } = fakeSetup({ status: 'rolled_back', operationId: rolledBack });
+  expect(restoredSetup(within, origin, rolledBack).upgradeStatus).toBe('rolled_back');
+});
+
 it('fails when the restored release still finds an upgrade, or cannot prepare or change origin', () => {
-  expect(() => restoredSetup(fakeSetup({ status: 'rolled_back' }).within, origin)).toThrow(
-    'the restored release found an upgrade receipt',
-  );
-  expect(() => restoredSetup(fakeSetup({ upgrade: 'awaiting_activation' }).within, origin)).toThrow();
-  expect(() => restoredSetup(fakeSetup({ origin: 'unchanged' }).within, origin)).toThrow();
+  const found = 'the restored release found an upgrade receipt';
+  expect(() => restoredSetup(fakeSetup({ status: 'rolled_back' }).within, origin, rolledBack)).toThrow(found);
+  const another = fakeSetup({ status: 'rolled_back', operationId: '22222222-2222-4222-8222-222222222222' });
+  expect(() => restoredSetup(another.within, origin, rolledBack)).toThrow(found);
+  const open = fakeSetup({ status: 'awaiting_activation', operationId: rolledBack });
+  expect(() => restoredSetup(open.within, origin, rolledBack)).toThrow(found);
+  expect(() => restoredSetup(fakeSetup({ upgrade: 'awaiting_activation' }).within, origin, rolledBack)).toThrow();
+  expect(() => restoredSetup(fakeSetup({ origin: 'unchanged' }).within, origin, rolledBack)).toThrow();
 });
 
 it('stops when setup printed no result line', () => {
