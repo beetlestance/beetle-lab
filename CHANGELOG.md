@@ -15,8 +15,8 @@ run's final event number is known, the log now closes on its own: the events alr
 kept, the agent is told to drop the rest, and the run ends with its normal result, which never
 depended on events. `listRunEvents` reports such a log as `coverage` `partial` with its
 `blockedReason`, and the run page says "Activity log partial". Fault closures also log one
-`event_log_closed` line. A run whose agent forgot the attempt before its output was collected
-still stays `finalizing`. The upgrade adds metadata schema 49 (decision 055).
+`event_log_closed` line. A run whose agent forgot the attempt before its output was collected,
+which only Journal corruption can cause, still stays `finalizing` with its capacity held. The upgrade adds metadata schema 49 (decision 055).
 
 ## 2.3.0 — 2026-12-14
 

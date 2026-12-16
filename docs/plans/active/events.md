@@ -1,7 +1,7 @@
 # Blocked and partial event custody
 
-Status: accepted on 16 December 2026 with [decision 055](../../decisions/055-blocked-event-log-closure.md). Covers
-the backlog row **Events**. Built on `plan/events` from `0b05678a` (which merges PR #101, the finalized-cursor change).
+Status: accepted on 16 December 2026 with [decision 055](../../decisions/055-blocked-event-log-closure.md). Closed
+the former backlog row **Events**. Built on `plan/events` from `0b05678a` (which merges PR #101, the finalized-cursor change).
 The contract is [event recovery](../../system/contracts/event-recovery.md).
 
 ## Decisions taken
@@ -47,7 +47,7 @@ Eight tests pinned that a blocked log kept a Run `finalizing` for ever. They now
 Decision 055, `event-recovery.md`, pointers from `run-delivery.md`, `outputs-settlement.md` and `retirement.md`,
 `storage.md` at schema 49, component CONTEXT files and a CHANGELOG section under Unreleased.
 
-## Not built: an attempt the agent lost before output collection
+## Not built, by decision: an attempt the agent lost before output collection
 
 A `missing_receipt` closure needs the final sequence from a source or absence proof. If the agent answers 404
 `attempt_not_found` before output collection, no proof can arrive and the Run stays `finalizing`. Ending it
@@ -58,8 +58,10 @@ A `missing_receipt` closure needs the final sequence from a source or absence pr
   acknowledged 404 stays charged (`runner/delivery/CONTEXT.md`, run lifecycle);
 - a deletion and settlement branch with no agent retirement, since the agent cannot clean up what it lost.
 
-Releasing capacity after a 404 is a safety decision: an orphaned container may still be running. It needs its own
-decision before it is built. It stays in the backlog row **Events**.
+Releasing capacity after a 404 is a safety decision: an orphaned container may still be running, and no agent
+signal proves an attempt is gone. The case is reachable only through Journal corruption (a replaced journal answers
+409 `authority_mismatch`; a restore returns metadata and Journal together), so on 16 December 2026 it was decided to
+leave it: the Run stays `finalizing` with its charge held ([decision 055](../../decisions/055-blocked-event-log-closure.md)).
 
 ## Qualification
 

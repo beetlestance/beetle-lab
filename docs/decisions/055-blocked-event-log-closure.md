@@ -57,6 +57,12 @@ refuses or never answers is retried on later turns; until it is confirmed the Ru
 `finalizing`.
 An agent that answers the discard ACK with 404 leaves the Run there too.
 
-Not covered: `missing_receipt` before output collection. No source or absence proof arrives, so
-there is no final sequence to close at and the Run stays `finalizing`. Ending it `errored` would
-release capacity after a 404, which delivery forbids today; that needs its own decision.
+Not covered, by decision (16 December 2026): `missing_receipt` before output collection. No source
+or absence proof arrives, so there is no final sequence to close at and the Run stays `finalizing`
+with its charge held. Every attempt route checks the journal authority first, so a replaced or new
+journal answers 409 `authority_mismatch`, never 404, and a restore brings metadata and Journal back
+together (decision 016). A matched `attempt_not_found` before collection therefore means a journal
+that lost rows but kept its identity: corruption. Ending such a Run `errored` would either release
+capacity after a 404, which delivery forbids because a container may still run, or hold the charge
+for ever with a deletion that never settles; no agent signal proves the attempt is gone. The Run
+stays `finalizing`, which fails safe.
