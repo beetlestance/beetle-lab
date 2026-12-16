@@ -7,7 +7,8 @@ equal to `METADATA_SCHEMA_VERSION`) in one script in place of the migration chai
 Baseline: `baseline/index.ts` joins `common.ts` (`beetle_meta`, `beetle_guard`, `beetle_abort`, the shared
 refusal functions) with the domain files in order. Domain (a), built: namespaces, installation rows
 (settings, receipts, session, storage usage), suites and inputs; 15 tables, 19 indexes, 135 triggers.
-P4b adds runs, dispatch, execution and events; P4c outputs, settlement, retention, history and search.
+P4b adds runs, dispatch, execution and events; P4c (c) outputs, settlement, retention, history and search
+([baseline/CONTEXT.md](baseline/CONTEXT.md)).
 plpgsql binds tables at run time, so a function may name a later domain's table; `beetle_workspace_busy`
 covers only input_blobs until P4b replaces it. `deferredTriggers` lists the 8 SQLite triggers on (a)
 tables that later files add (they read a later table or the retired `history_search_terms` callback).

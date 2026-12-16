@@ -122,9 +122,9 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 - New `app/src/adapters/outbound/postgres/`: a baseline at schema 50 (55 tables and 517 SQLite triggers at that
   number) and `dialect.ts`, split by domain: (a) namespaces, settings, suites, inputs, session and receipts;
   (b) runs, dispatch, execution and events; (c) outputs, settlement, retention, history and search.
-- P4a built (`feat/postgres-p4a`): `dialect.ts` and domain (a), 15 tables, 19 indexes and 135 plpgsql triggers, not wired
-  ([context](../../app/src/adapters/outbound/postgres/CONTEXT.md)); 8 triggers on those tables wait for (b)/(c). Tests: `dialect-equivalence.test.ts`
-  compares SQLite after the chain with a committed Postgres snapshot and runs 114 trigger and 51 expression cases, Postgres results committed.
+- P4a built (`feat/postgres-p4a`): `dialect.ts` and domain (a), 15 tables, 19 indexes and 135 plpgsql triggers, not wired ([context](../../app/src/adapters/outbound/postgres/CONTEXT.md));
+  `dialect-equivalence.test.ts` compares SQLite after the chain with committed Postgres snapshots: 114 trigger and 51 expression cases.
+- P4c built (`feat/postgres-p4c`): domain (c), 21 tables, 11 indexes, 157 triggers; `domainCAfterB` holds 10 FKs, a trigger and 2 views for (b) ([context](../../app/src/adapters/outbound/postgres/baseline/CONTEXT.md)). 57 trigger and 35 expression cases (8 documented divergences), Postgres results committed; history grams tested against SQLite.
 
 ### P5. Postgres worker (L, about 2,000 lines)
 
