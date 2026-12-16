@@ -16,22 +16,31 @@ import {
   agentHealth,
   containerFacts,
   deferralHeld,
+  LONG_STALL_MIN_MS,
+  outputFits,
+  SHORT_STALL_MS,
+  SMALL_OUTPUT_BYTES,
   stallEvents,
   stallSuite,
   stoppedIncomplete,
+  survivedShort,
   unchanged,
 } from './agent-stall-values.js';
-import type { ContainerFacts } from './agent-stall-values.js';
+import type { ContainerFacts, QueueSample } from './agent-stall-values.js';
+import { assertNoOutputWait, offeredPassed, queueReasons, queueSample, runState } from './agent-stall-queue.js';
 
 /**
- * Agent-side native stall (decision 042). Only the agent's staging, on its own device-mapper
- * device (agent-volume.ts), is suspended while a run is active. The agent must report
+ * Agent-side native stall (decisions 042 and 052). Only the agent's staging, on its own
+ * device-mapper device (agent-volume.ts), is suspended, twice, while runs are active.
+ * Short stall (15 s, inside the 30 s grace): the 90 s survivor, the only active run, keeps
+ * running and finishes passed; the 270 s active run starts after it. The survivor and the offered
+ * run ask for 8 MiB of output, so the offered run fits the 128 MiB output pool beside the long
+ * run's 64 MiB hold and the kept survivor copy. Long stall (past the grace): the agent must report
  * `storage_stalled` on `/healthz`, answer a new original with its 429 `budget_unavailable`
- * (retry `transport`) and leave a newly queued run waiting. Its output scans go stale, so it
- * stops the active run with `artifact_incomplete` (outputs collection); after resume the stall
- * clears, that run ends errored with that reason, the queued run passes and no container has
- * exited or restarted.
- * Linux and root only; no user installation or filesystem is touched.
+ * (retry `transport`) and leave a newly queued run waiting; once the grace runs out it stops the
+ * active run with `artifact_incomplete` (outputs collection). After resume the stall clears,
+ * that run ends errored with that reason, the queued run passes and no container has exited or
+ * restarted. Linux and root only; no user installation or filesystem is touched.
  */
 const [bundlePath, output, context = 'default', extra] = process.argv.slice(2);
 assert(bundlePath && output && isAbsolute(bundlePath) && isAbsolute(output) && !extra);
@@ -50,7 +59,6 @@ let phase = 'setup';
 let cleanupVerified = false;
 let installation: string | undefined;
 let holder: string | undefined;
-const MiB = 1_048_576;
 const now = () => performance.now();
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -125,10 +133,6 @@ async function offerProbe(authority: string) {
   const body = JSON.parse(reply.body) as { reason?: unknown; retry?: unknown };
   return { status: reply.status, reason: body.reason, retry: body.retry };
 }
-async function runState(api: ApiClient, run: Run): Promise<Run> {
-  const params = { organizationId: run.scope.organizationId, workspaceId: run.scope.workspaceId, runId: run.id };
-  return readReadyPublic((signal) => api.getRun({ params, signal }));
-}
 async function finishedPassed(api: ApiClient, run: Run, deadlineMs: number, what: string) {
   const done = await until(deadlineMs, what, async () => {
     const current = await runState(api, run);
@@ -178,39 +182,48 @@ try {
   results.placement = await placement(f);
   const before = containers();
 
-  phase = 'active-run';
+  phase = 'suites';
   const source = JSON.parse(
     await readFile('contracts/fixtures/api/valid/suite-revision.json', 'utf8'),
   ) as SuiteRevision;
   const saved = await saveRevision(client.api, { offer: { config: stallSuite(source.config, 'long') } });
-  const suite = value(
-    await client.api.createSuite({
-      params: saved.params,
-      body: { scope: saved.scope, requestId: randomUUID(), name: 'Offered during a stall' },
-    }),
-  );
-  const short = value(
-    await client.api.createSuiteRevision({
-      params: { ...saved.params, suiteId: suite.id },
-      body: {
-        scope: saved.scope,
-        requestId: randomUUID(),
-        expectedVersion: suite.version,
-        engineId: 'k6',
-        configVersion: 1,
-        // Another host name for the same synthetic target: decision 036 never runs two charged runs against one service.
-        config: { ...stallSuite(source.config, 'short'), target: 'http://synthetic-target:8080' },
-      },
-    }),
-  );
-  const defaults = settings.values.runDefaults.budget;
-  // Two small runs fit the pool and the organisation cap on a 4-CPU runner.
-  const budget = {
-    ...defaults,
-    cpuMillis: Math.min(500, defaults.cpuMillis),
-    memoryBytes: Math.min(384 * MiB, defaults.memoryBytes),
+  const revisionIn = async (name: string, kind: 'survivor' | 'short') => {
+    const suite = value(
+      await client.api.createSuite({
+        params: saved.params,
+        body: { scope: saved.scope, requestId: randomUUID(), name },
+      }),
+    );
+    return value(
+      await client.api.createSuiteRevision({
+        params: { ...saved.params, suiteId: suite.id },
+        body: {
+          scope: saved.scope,
+          requestId: randomUUID(),
+          expectedVersion: suite.version,
+          engineId: 'k6',
+          configVersion: 1,
+          // Another host name for the same synthetic target: decision 036 never runs two charged
+          // runs against one service. The survivor has finished before the offered run is created.
+          config: { ...stallSuite(source.config, kind), target: 'http://synthetic-target:8080' },
+        },
+      }),
+    );
   };
-  const create = async (revisionId: string) =>
+  const short = await revisionIn('Offered during a stall', 'short');
+  const survivorRevision = await revisionIn('Survives a short stall', 'survivor');
+  const defaults = settings.values.runDefaults.budget;
+  // Decision 036 ignores CPU and memory in the request but honours its output budget. Manual
+  // retention keeps every run's agent output, so the offered run must fit beside the long run's
+  // whole hold and the survivor's copy; #103's case gave all three 64 MiB and it never did.
+  const small = { ...defaults, outputBytes: SMALL_OUTPUT_BYTES };
+  const ledger = { pool: settings.values.pool.outputBytes, long: defaults.outputBytes, survivor: small.outputBytes };
+  results.outputLedger = { ...ledger, offered: small.outputBytes };
+  assert(
+    outputFits({ ...ledger, offered: small.outputBytes }),
+    `the offered run cannot fit: ${JSON.stringify(ledger)}`,
+  );
+  const create = async (revisionId: string, budget = defaults) =>
     value(
       await client.api.createRun({
         params: saved.params,
@@ -224,11 +237,32 @@ try {
         },
       }),
     );
-  const active = await create(saved.revision.id);
-  const running = await until(90_000, 'active run', async () => {
-    const current = await runState(client.api, active);
-    return current.state === 'active' && current.activeAttemptId ? current : undefined;
-  });
+  const started = async (run: Run, what: string) =>
+    until(90_000, what, async () => {
+      const current = await runState(client.api, run);
+      return current.state === 'active' && current.activeAttemptId ? current : undefined;
+    });
+  // One charged run at a time: the backend sizes each run from the organisation's capacity
+  // (decision 036), so a second run on a 4-CPU runner waits for a slot. The survivor runs first.
+  const survivor = await started(await create(survivorRevision.id, small), 'survivor run');
+  await pause(20_000);
+
+  phase = 'short-stall';
+  await volume.suspend();
+  const shortFrom = now();
+  const shortSamples: { survivor: string }[] = [];
+  while (now() - shortFrom < SHORT_STALL_MS) {
+    shortSamples.push({ survivor: (await runState(client.api, survivor)).state });
+    await pause(1000);
+  }
+  volume.resume();
+  const shortMs = Math.round(now() - shortFrom);
+  results.shortStall = { ms: shortMs, samples: shortSamples.length, health: agentHealth(health()) };
+  assert(survivedShort(shortSamples, shortMs), `the short stall (${shortMs} ms) ended the survivor`);
+  results.survivorRun = await finishedPassed(client.api, survivor, 180_000, 'survivor run');
+
+  phase = 'active-run';
+  const running = await started(await create(saved.revision.id), 'active run');
   // Let the engine write about 30 s of live history, so its first pages are written back.
   const historyParams = { ...saved.params, runId: running.id, attemptId: running.activeAttemptId! };
   await pause(30_000);
@@ -236,23 +270,34 @@ try {
 
   phase = 'stall';
   await volume.suspend();
+  const longFrom = now();
   results.secondsToStalled = await triggerStall(client.api, running);
   results.offerWhileStalled = await offerProbe(authority);
   assert.deepEqual(results.offerWhileStalled, { status: 429, reason: 'budget_unavailable', retry: 'transport' });
 
   phase = 'deferral';
-  const offered = await create(short.id);
+  const offered = await create(short.id, small);
   const samples: { active: string; offered: string; health: string }[] = [];
+  const queue: QueueSample[] = [];
   for (let n = 0; n < 10; n++) {
     samples.push({
       active: (await runState(client.api, running)).state,
       offered: (await runState(client.api, offered)).state,
       health: agentHealth(health()),
     });
+    queue.push(await queueSample(client.api, offered));
     await pause(500);
   }
-  results.deferral = { samples: samples.length, offered: [...new Set(samples.map((s) => s.offered))] };
+  results.deferral = {
+    samples: samples.length,
+    offered: [...new Set(samples.map((s) => s.offered))],
+    ...queueReasons(queue),
+  };
   assert(deferralHeld(samples), 'the offered run must wait and the active run not end while stalled');
+  assertNoOutputWait(queue);
+  // Past the grace, whatever the detection took, so the long stall is a long one.
+  await pause(Math.max(0, LONG_STALL_MIN_MS - (now() - longFrom)));
+  results.longStallSeconds = Math.round((now() - longFrom) / 1000);
   const during = containers();
   assert(unchanged(before.agent, during.agent) && unchanged(before.backend, during.backend), 'a container exited');
 
@@ -272,7 +317,9 @@ try {
   });
   results.activeRun = { state: stopped.state, reason: stopped.reason };
   assert(stoppedIncomplete(stopped), `the active run ended ${stopped.state} (${String(stopped.reason)})`);
-  results.offeredRun = await finishedPassed(client.api, offered, 180_000, 'offered run');
+  results.offeredRun = await offeredPassed(client.api, offered, 180_000, (facts) => {
+    results.offeredQueue = facts;
+  });
   const after = containers();
   assert(unchanged(before.agent, after.agent) && unchanged(before.backend, after.backend), 'a container exited');
   results.containers = { exited: false, restarts: after.agent.restartCount + after.backend.restartCount };

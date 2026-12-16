@@ -15,6 +15,8 @@ import { sourceFixture } from '../integration/source-fixture.js';
  *   verified bytes plus late history (manual retention keeps it), so P + survivor + P no longer
  *   fits 2P: the agent defers the queued run with `output_unavailable` for as long as both copies
  *   are kept, and the backend shows it `dispatching` with its capacity charged.
+ * - The fixed case gives the survivor and the queued run P / 8 (8 MiB beside the 64 MiB default):
+ *   P + P/8 + P/8 fits 2P whatever the survivor wrote.
  */
 const f = sourceFixture();
 const MIB = 1_048_576;
@@ -41,13 +43,23 @@ async function releaseUncollected(journal: Journal, key: Scope, at: number): Pro
   if (!('token' in claim)) throw new Error('expected create claim');
   const binding = { key, createToken: claim.token, specDigest: digest, runtimeId: 'synthetic-long-run' };
   await journal.admission({ kind: 'bindRuntime', ...binding });
-  const settlement: LaunchSettlement = { authority: 'supervisor', ...binding, epoch: 0, startToken: null,
-    disposition: 'retired', settledAt: at + 1, evidenceId: 'synthetic-long-settled' };
+  const settlement: LaunchSettlement = {
+    authority: 'supervisor',
+    ...binding,
+    epoch: 0,
+    startToken: null,
+    disposition: 'retired',
+    settledAt: at + 1,
+    evidenceId: 'synthetic-long-settled',
+  };
   await journal.admission({ kind: 'settleLaunch', settlement });
-  const evidence: ReleaseEvidence = { authority: 'supervisor', ...binding,
+  const evidence: ReleaseEvidence = {
+    authority: 'supervisor',
+    ...binding,
     launch: { epoch: 0, startToken: null, settlementId: settlement.evidenceId },
     runtime: { state: 'stopped', source: 'supervisor', observedAt: at + 2, evidenceId: 'synthetic-long-stopped' },
-    collection: { state: 'failed', observedAt: at + 2, evidenceId: 'synthetic-long-collection-failed' } };
+    collection: { state: 'failed', observedAt: at + 2, evidenceId: 'synthetic-long-collection-failed' },
+  };
   expect(reserved(await journal.admission({ kind: 'release', evidence })).status).toBe('released');
 }
 async function longRunStopped(journal: Journal, at: number, ordinal: number): Promise<void> {
@@ -57,9 +69,9 @@ async function longRunStopped(journal: Journal, at: number, ordinal: number): Pr
   reserved(await f.admit(journal, long, at, ordinal));
   await releaseUncollected(journal, scope(long), at);
 }
-async function offeredRun(journal: Journal, at: number, ordinal: number) {
+async function offeredRun(journal: Journal, at: number, ordinal: number, budget = P) {
   const offered = f.job(4);
-  offered.budget.outputBytes = P;
+  offered.budget.outputBytes = budget;
   await f.enqueue(journal, offered, at);
   return f.admit(journal, offered, at, ordinal);
 }
@@ -92,5 +104,17 @@ it('#103 case control: the survivor copy alone leaves room for the queued run', 
   const at = now + 10;
   await configure(journal, at);
   expect(reserved(await offeredRun(journal, at, 2)).status).toBe('charged');
+  await f.close(journal);
+});
+
+it('fixed case: a small survivor and queued run fit beside the uncollected long run', async () => {
+  const small = P / 8;
+  const survivor = await f.prepare(small, POOL);
+  const { journal } = survivor;
+  const at = now + 10;
+  await configure(journal, at);
+  await longRunStopped(journal, at, 2);
+  await configure(journal, at + 5);
+  expect(reserved(await offeredRun(journal, at + 5, 3, small)).status).toBe('charged');
   await f.close(journal);
 });
