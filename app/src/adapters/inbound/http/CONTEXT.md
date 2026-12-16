@@ -31,3 +31,4 @@ Exception values/URLs/client IDs never become response text.
 5xx can follow an unknown commit: mutation retries must retain original intent.
 Actual use-case wiring and authentication remain W10 responsibilities. Neither
 registration nor safe error mapping is an authorization boundary.
+`request-tracing.ts`: `createApiServer` registers one server span per request (decision 054), recording nothing unless trace export started.

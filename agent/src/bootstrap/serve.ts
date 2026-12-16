@@ -47,9 +47,9 @@ const loading = Promise.resolve().then(async () => {
   if (abort.signal.aborted) return;
   await runtime.server.listen({ ...loaded.listen });
   const opened = runtime;
-  // Decision 045: with no OTLP endpoint set, the export bundle is never loaded.
-  telemetry = await startOtelExport(process.env, async (config) =>
-    (await import('./otel-export.js')).startAgentExport(config, opened),
+  // Decisions 045 and 054: with no OTLP endpoint set, the export bundle is never loaded.
+  telemetry = await startOtelExport(process.env, async (signals) =>
+    (await import('./otel-export.js')).startAgentExport(signals, opened),
   );
 });
 try {

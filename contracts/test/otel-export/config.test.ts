@@ -109,7 +109,11 @@ describe('refusals', () => {
     const secret = { ...base, OTEL_EXPORTER_OTLP_HEADERS: 'authorization secret-token' };
     await expect(startOtelExport(secret, start, write)).resolves.toBeUndefined();
     expect(start).not.toHaveBeenCalled();
-    expect(write.mock.calls).toEqual([['Beetle Lab OpenTelemetry export is off: invalid_headers.\n']]);
+    expect(write.mock.calls).toEqual([
+      ['Beetle Lab OpenTelemetry export is off: invalid_headers.\n'],
+      ['Beetle Lab OpenTelemetry traces export is off: invalid_headers.\n'],
+      ['Beetle Lab OpenTelemetry logs export is off: invalid_headers.\n'],
+    ]);
   });
 
   it('carries on without export when start fails, logging no error text', async () => {

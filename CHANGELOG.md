@@ -6,6 +6,24 @@ previous release.
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.
 
+### OpenTelemetry export adds traces and logs
+
+With an OTLP endpoint set, the backend and agent now also send traces and logs
+([decision 054](docs/decisions/054-otel-traces-and-logs.md)). Each API request, each
+backend-to-agent call and each agent request is one span named by its method and route; a
+backend call and the agent's span for it share a trace through `traceparent`, and agent spans
+name their run phase (`dispatch`, `collection`, `finalization` and so on). Spans carry only the
+method, route, status, phase and UUID identifiers. The JSON diagnostic lines both services
+already write become log records, with each field checked again so free text, paths and URLs
+never leave; plain-text lines and standard output, which carries the startup token, are never
+sent. Each signal holds at most 2048 records and one request in flight; a full queue or an
+unreachable collector drops and counts, logged at most once a minute, and never delays a
+request or a run. Settings are the standard ones: `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`,
+`OTEL_EXPORTER_OTLP_LOGS_ENDPOINT`, `OTEL_TRACES_SAMPLER` (default `parentbased_always_on`),
+`OTEL_BSP_*` and `OTEL_BLRP_*`; traces and logs use `http/protobuf` only. An endpoint set for
+metrics now sends all three: set `OTEL_TRACES_EXPORTER=none` and `OTEL_LOGS_EXPORTER=none` to
+keep metrics only. With no endpoint, nothing is loaded, as before.
+
 ### Run again repeats exactly what a run ran
 
 **Run again** on an ended run (passed, failed, errored or cancelled) now asks the backend to

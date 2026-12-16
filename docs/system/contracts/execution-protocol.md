@@ -213,8 +213,8 @@ Container removal requires a stopped, sealed and application-acknowledged attemp
 | Code                                | Reviewed       |
 | ----------------------------------- | -------------- |
 | `contracts/runner/v1/`              | `a76313b1503a` |
-| `agent/src/transport/`              | `f0c23651d999` |
+| `agent/src/transport/`              | `7fe98fe29463` |
 | `agent/src/journal/projection.ts`   | `7c77ac77f06a` |
 | `agent/src/controller/`             | `816c81b515eb` |
 | `agent/src/supervisor/time.ts`      | `9594485cfc76` |
-| `app/src/adapters/outbound/runner/` | `1b55589f27a4` |
+| `app/src/adapters/outbound/runner/` | `1accec5344ac` |

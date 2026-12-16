@@ -1,12 +1,13 @@
 /**
- * The backend's OTLP metrics (decision 045), built as its own bundle file (`otel-export.js`) and
- * imported by main.ts only when export is selected. Every value comes from the installation status
- * snapshot that `getInstallationStatus` already returns; nothing new is measured.
+ * The backend's OTLP export, built as its own bundle file (`otel-export.js`) and imported by main.ts
+ * only when export is selected. Metrics (decision 045) come from the installation status snapshot
+ * that `getInstallationStatus` already returns; nothing new is measured. Traces and logs (decision
+ * 054) come from the request hooks and the structured stderr lines that already exist.
  */
 import type { InstallationStatus } from '@beetle/contracts/api';
-import type { OtelExportConfig } from '@beetle/contracts/otel-export';
-import { startMetricsExport } from '@beetle/contracts/otel-export/sdk';
-import type { GaugeDescriptor, GaugeReading, MetricsExport } from '@beetle/contracts/otel-export/sdk';
+import type { OtelSignals } from '@beetle/contracts/otel-export';
+import { startTelemetry } from '@beetle/contracts/otel-export/sdk';
+import type { GaugeDescriptor, GaugeReading, TelemetryExport } from '@beetle/contracts/otel-export/sdk';
 
 type Quantity = InstallationStatus['host']['cpuCores'];
 type Field = readonly [
@@ -75,16 +76,15 @@ export function backendReadings(status: InstallationStatus): GaugeReading[] {
 }
 
 export function startBackendExport(
-  config: OtelExportConfig,
+  signals: OtelSignals,
   status: () => Promise<InstallationStatus>,
   version: string | undefined,
-): Promise<MetricsExport> {
+): Promise<TelemetryExport> {
   return Promise.resolve(
-    startMetricsExport(config, {
+    startTelemetry(signals, {
       component: 'backend',
       version,
-      gauges: backendGauges,
-      read: async () => backendReadings(await status()),
+      metrics: { gauges: backendGauges, read: async () => backendReadings(await status()) },
     }),
   );
 }
