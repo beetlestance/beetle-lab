@@ -2,6 +2,22 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### A run whose activity log is blocked now ends
+
+A run's activity log could stop for good: too many events for its output budget
+(`quota_exhausted`), or a fault in which the agent had already pruned events, sent a different
+event at a stored position or forgot the attempt (`cursor_expired`, `replay_conflict`,
+`missing_receipt`). The run then stayed `finalizing` for ever, could not be deleted or run
+again, kept its output budget charged and left the agent's copy of its events on disk. Once the
+run's final event number is known, the log now closes on its own: the events already stored are
+kept, the agent is told to drop the rest, and the run ends with its normal result, which never
+depended on events. `listRunEvents` reports such a log as `coverage` `partial` with its
+`blockedReason`, and the run page says "Activity log partial". Fault closures also log one
+`event_log_closed` line. A run whose agent forgot the attempt before its output was collected
+still stays `finalizing`. The upgrade adds metadata schema 49 (decision 055).
+
 ## 2.3.0 — 2026-12-14
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.

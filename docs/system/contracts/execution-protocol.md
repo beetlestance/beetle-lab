@@ -174,7 +174,7 @@ events; `wrapperSeq` is kept for deduplication. Wrapper kinds: `phase.started`,
 `phase.finished`. Agent kinds: `admitted`, `runtime.started`, `resource.summary`,
 `cancellation.requested`, `runtime.exited`, `execution.lost`. The wrapper cannot
 emit agent kinds. The backend stores a batch and its cursor atomically before ACK.
-An expired cursor returns 409 `cursor_expired`; completeness then stays partial.
+An expired cursor returns 409 `cursor_expired`; completeness then stays partial ([event recovery](event-recovery.md)).
 Native threshold readings are [optional display evidence](threshold-readings.md).
 
 ## Cancellation and deadlines
@@ -217,4 +217,4 @@ Container removal requires a stopped, sealed and application-acknowledged attemp
 | `agent/src/journal/projection.ts`   | `7c77ac77f06a` |
 | `agent/src/controller/`             | `816c81b515eb` |
 | `agent/src/supervisor/time.ts`      | `9594485cfc76` |
-| `app/src/adapters/outbound/runner/` | `1accec5344ac` |
+| `app/src/adapters/outbound/runner/` | `efb7ae3421a9` |

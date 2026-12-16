@@ -212,7 +212,7 @@ characters and shows at most 80 matches.
 | Code                                          | Reviewed       |
 | --------------------------------------------- | -------------- |
 | `contracts/api/v2/`                           | `7b5d9d3149b5` |
-| `contracts/src/api/client/`                   | `eedd088296de` |
+| `contracts/src/api/client/`                   | `40fd2fd5b1a5` |
 | `contracts/src/api/run-list.ts`               | `1c4b7b193309` |
 | `app/src/adapters/inbound/http/api-errors.ts` | `5505c49ecd92` |
 | `app/src/adapters/inbound/http/session/`      | `0e8784773e57` |

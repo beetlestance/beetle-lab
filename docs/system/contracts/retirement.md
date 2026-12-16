@@ -175,8 +175,8 @@ charges and keeps any earlier enqueue reservation.
 
 - Projection derives the request inside the deletion transaction from the committed
   row only: all files absent, exact Run version/attempt/closure, one absent record per
-  ordinal (≤128), and a contiguous retained event range through the closure's final
-  sequence (a row count rejects a missing middle event). Unsent deletions refuse.
+  ordinal (≤128), and a contiguous event range through the final sequence or a
+  [closed log's](event-recovery.md) prefix (a row count rejects a gap). Unsent refuse.
 - The driver (`app/src/application/output-deletion-runtime`) is one sequential child
   alternating file progress, retirement and settlement turns, each with a fixed 30 s
   budget including discovery. Retirement discovery buffers ≤32 candidates with a
@@ -217,4 +217,4 @@ recovery reuses only an exactly matching record and still proves absence first.
 | `agent/src/cleanup-control/`                        | `df348f0e5282` |
 | `agent/src/retirement-pipeline/`                    | `fd680b9ef3ea` |
 | `agent/src/transport/retirement.ts`                 | `01fa56695d4b` |
-| `app/src/adapters/outbound/sqlite/output-deletion/` | `343df27603f8` |
+| `app/src/adapters/outbound/sqlite/output-deletion/` | `5253c95676e3` |
