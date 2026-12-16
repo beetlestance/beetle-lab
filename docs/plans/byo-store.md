@@ -125,6 +125,7 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 - P4a built (`feat/postgres-p4a`): `dialect.ts` and domain (a), 15 tables, 19 indexes and 135 plpgsql triggers, not wired
   ([context](../../app/src/adapters/outbound/postgres/CONTEXT.md)); 8 triggers on those tables wait for (b)/(c). Tests: `dialect-equivalence.test.ts`
   compares SQLite after the chain with a committed Postgres snapshot and runs 114 trigger and 51 expression cases, Postgres results committed.
+- P4b built (`feat/postgres-p4b`): domain (b) and exports, 19 tables, 32 indexes, 187 triggers; 30 wait for (c) in `domainBAfterCSql`. 197 trigger and 27 expression cases (16 documented divergences), Postgres results committed.
 
 ### P5. Postgres worker (L, about 2,000 lines)
 
