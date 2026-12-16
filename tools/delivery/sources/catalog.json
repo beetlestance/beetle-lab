@@ -941,6 +941,546 @@
     },
     {
       "origin": "busybox",
+      "version": "1.37.0",
+      "packageVersion": "1.37.0-r34",
+      "aportsCommit": "6422f83c4def36e87e1f3dab6033284a72f85dae",
+      "recipeTree": "1ff9f01914d32dddd4e5553a31822f1be9dd4494",
+      "remote": [
+        {
+          "name": "busybox-1.37.0.tar.bz2",
+          "url": "https://busybox.net/downloads/busybox-1.37.0.tar.bz2",
+          "sha512": "ad8fd06f082699774f990a53d7a73b189ed404fe0a2166aff13eae4d9d8ee5c9239493befe949c98801fe7897520dbff3ed0224faa7205854ce4fa975e18467e",
+          "downloadUrl": "https://distfiles.alpinelinux.org/distfiles/v3.24/busybox-1.37.0.tar.bz2"
+        }
+      ],
+      "sourceChecksums": {
+        "busybox-1.37.0.tar.bz2": "ad8fd06f082699774f990a53d7a73b189ed404fe0a2166aff13eae4d9d8ee5c9239493befe949c98801fe7897520dbff3ed0224faa7205854ce4fa975e18467e",
+        "0001-wget-add-header-Accept.patch": "b148e37fc23d65ac011fa85142fcd645a55171593e889a86743b1557d9be05b6c39e8d0a798a536dfa29d17f71d6fb0b422f031128415b07ddec3c209ce93814",
+        "0002-adduser-default-to-sbin-nologin-as-shell-for-system-.patch": "c725043253cae924b989cfba739d024b172b20a300de63acd26d4ec0624a13b5ea4b07f53cf991c4991cb611454c70ebe5bdb8e1a8e62d5d5d7e2e3823bed2bf",
+        "0003-ash-add-built-in-BB_ASH_VERSION-variable.patch": "e9ba4f56bd0841f6b998f79aaf73a09c4096fec0f817594be294c12a03ba712f1103fb8b0716fcf2fb04f5dc9efa04aa6dc9b61150b3df00b302ab6f9608d313",
+        "0004-Avoid-redefined-warnings-when-buiding-with-utmps.patch": "c6acd1a4cbbc8b7b6c66b20c4cb958c12e887a43edbea35c0c4db3b4139afc5b4246058f503a5aaac0d05badffee93e6bf91111ad0cc856d9f5074baa7194df8",
+        "0005-libbb-sockaddr2str-ensure-only-printable-characters-.patch": "0c4eba3a6690b4989ced7f40a2f2369fe8ca97caa226838bde6412031290722d380a27203c67f8a2bfb3319590c67a0a108f8d8a04cff9add54085bdea520c25",
+        "0006-modinfo-add-k-option-for-kernel-version.patch": "68637265f28f73e1538045bb23f6a585248a73d60eb81b1fb75a67e9946b9f3928ebb6d8794976f724a6f0e0324748e3eafbf1dff5e1c78254200cb3acbc51cd",
+        "0007-nologin-Install-applet-to-sbin-instead-of-usr-sbin.patch": "6a0714d051dc29e39d62271c317455bb7d1b28117f60cdc3e887dddbb38df28ae5c17da8033b4250c1bed76f1e8e29b2c013e87f9d547a5bdf75c4b9433fc2bd",
+        "0008-pgrep-add-support-for-matching-against-UID-and-RUID.patch": "220da5e908ae3c6f836faf8549f5c610e74a76563103152f9d20e2b2ca1663ba7baf803067286684753a2c737427c5fcf317d7da60293412f601b4ca17e77e00",
+        "0009-properly-fix-wget-https-support.patch": "b4697696c2c44f5c2c2be167774784b87f45d7d1433db8ed040ae37a99d01275a2a0b79db7e6314636f76db0f7b69288f1f7d2fb96c097929524d49832ea0913",
+        "0010-fsck-resolve-LABEL-.-UUID-.-spec-to-device.patch": "16e490902496cfe199551432dd3cce480d20d79b98056b6fd5086a5b5a16ace0cda8357d8fb7bdc3e758273c3ec91e416f926c3e54dbeb54136c6853ce23bc7e",
+        "0011-nslookup-sanitize-all-printed-strings-with-printable.patch": "6671165e7dc3546b42edc7cf3304ddb755c707a7c7976bc544f7da6ad974c09bfa5e7cc2e83a98ece8e919808ae73199b19930d390c8ac34527f58f28ba836b6",
+        "0012-ash-exec-busybox.static.patch": "f2a44cf6903d6ecac3bd226b2abb2fbd692f883dc0d296df0a8d2c34350673c51f18d68bc9819d7badbab0541839f4e91361d85f014159af8e0fab82e324f84e",
+        "0013-app-location-for-cpio-vi-and-lspci.patch": "9788eed96fc490ea393e760657b8d8d7a09696e24515e30099dffe8c3d534a6018ca2cf17e689e8740438b2fdcc0c3ed67dc841e6c03f39322d12b60edc66a97",
+        "0014-udhcpc-set-default-discover-retries-to-5.patch": "52094fb50723d924feeb31b86d8b71143505b8d66f6b881c43859c1a346d5a52ef8fb5aa7806f1f1892cbd083b03fc294d1181761eef01ffb564717e121a2300",
+        "0015-ping-make-ping-work-without-root-privileges.patch": "dae2f3a137edcbf31e0afb8565f372a549ba67997c391e755a9f29b4c986219a9516b1e1be589fddf81f136d6c7700c91fb83c46aed74c018a58ab06ea2d0567",
+        "0016-fbsplash-support-console-switching.patch": "6ede756c01ce7fdcd02a38188a86f4cacff4066eb5032bbb716edf8d4eb3e437de767f04cd0ed8a3e915ee10270465be59248f72d2e7a15abc3d865feba0a361",
+        "0017-fbsplash-support-image-and-bar-alignment-and-positio.patch": "85209a0fb5368dfbb831095d381ec135313c26030f3eb4c5df8a40051fa6932e6b49a91965ea745b670efbc7a8e32707a08bfde36c923912f5e67fe2d6bbb1a5",
+        "0018-depmod-support-generating-kmod-binary-index-files.patch": "67a21b4754534b5faceee3da1c24e037e8e259924fd415cdfd5aabfff6c2bea3d15d58cd32c29359bf5b311e666ad1ff01a1ec043be1051ba359c52921449c18",
+        "0019-Add-flag-for-not-following-symlinks-when-recursing.patch": "b74cb8d9c635432f7a2205a91debf023cc4e5fcf5cf8b25e690711afaf24956f772aa70782f266a9b997e16069b828f993a015e93248842808a721e00a8530b7",
+        "0020-udhcpc-Don-t-background-if-n-is-given.patch": "95b82ac5cd0367c15008dd3568ffb68f6489065618fe3f5d04c30650a5492d1314374a3d83b5aeea078b003b43c1b856a0a1b52434fdfe0e3eb299fd44d16a59",
+        "0021-tests-fix-tarball-creation.patch": "65a62f6013d2ee55e0ba32836adf48fd572fe7f931b50bb56bf778673a5ea6883d85c08bda0df4b87f5181433a3663bd15d805f75cdef3974e355a05f5b13c70",
+        "0022-tests-musl-doesn-t-seem-to-recognize-UTC0-as-a-timez.patch": "99f3469a057040b38f4a66053109fb874bac7b4ec0481c515fe675c24ed8f99a89b756fce977ad122edff43aedf722ebdd7e7e475adb5edbae207fdcc4429b5d",
+        "0023-Hackfix-to-disable-HW-acceleration-for-MD5-SHA1-on-x.patch": "d82c99af216d8f4a90cf7dae78ca73ad348fa1c70cd50a65376a768a6426e87071e1036cc9c3ab3606986cc99886b4a4f53685d4f26f3aec20c0cb07df5a936a",
+        "0024-umount-Implement-O-option-to-unmount-by-mount-option.patch": "a67640383d0b02c1a1eb177543270776922c09bdf8ac442d5dfa16ba63b99cf31f105b8db4f5ca21413be1057e55cc4a42314143bea505027d3a36e7e7e786a9",
+        "0025-find-fix-xdev-depth-and-delete.patch": "e6aaa90843082ee01d4a0e14756399bbed386e6ff30ed853bb1420bc351a8a15b773be60d5f86f9a3ddbe5106e08e2b185b44e64a6ef210eb26b270dc32b211f",
+        "0026-awk.c-fix-CVE-2023-42366-bug-15874.patch": "e2c6367162b886654d64a1988e383c05e2792183265c3542d68e535daa5a9509c3e6a42b9aad0367a872fd494089a7b3911e8a438c47db16fbf21b656b030382",
+        "0027-awk-Mark-test-for-handling-of-start-of-word-pattern-.patch": "82b203472b8cdb790c15dbdb5374de45dbe2fcf926c16910b890540278d4ff6bb843fed3a8840a0eb6d340e0eac27ced0c2a4103d37848b51c61e94a3f0436da",
+        "0028-od-Skip-od-B-on-big-endian.patch": "711c92902f4d99863c0433e0670999a456c588cf8a1a4729678244d61607aa82269c1944942617650902ce242fbfe3f9d68593ae0a21e4c17bfc04470f4253ba",
+        "0029-ash-reject-unknown-long-options.patch": "d9625580bdfe7036e0a3e01c33ddffcc8c70737dfa031c9f97a5a45635910dbd5cf3ebb8d28256a10ee7a13efa1e396a93404099db7a5143adf924a953d4cbe7",
+        "0030-hexdump-Skip-a-single-test-on-big-endian-systems.patch": "3b9542d3ec24d9d3fd12b69f60ca1014b49240b92d8517e4467f62b0e266102a73cdac784766a5548a909e08a497c577b1e880604d1859eee18ac455d8bc56b2",
+        "0031-syslogd-fix-wrong-OPT_locallog-flag-detection.patch": "4c2b7d7c623b318087f20b0bef9140cfa3f83111bfc922bba50ddd16edb8844c848c8b93c5d31303b7f253673fbff8ccf3d4ab4b9dad52fde3e04744b0782170",
+        "0032-lineedit-fix-some-tab-completions-written-to-stdout.patch": "ac56a170a31f4329d00155a2a7d3950c4fe365e69e2e6b773a28fe3faa214a1330f0dd910bf0712453f033abc9e8465f9cec80f4e3e820a5d6ffafbf36e503e7",
+        "0033-lineedit-use-stdout-for-shell-history-builtin.patch": "82c328921c4034b561f31fe5da77fd1a03033911bb6f50383b59885b184e010bbf66065ce0d90e0bc138a7608a4a5b51cab5d3598f974ee600d06eb161d5b0c3",
+        "0034-adduser-remove-preconfigured-GECOS-full-name-field.patch": "04ed80099092bf6cafa293d13039184307197d5b71e2052a7b5650eed4364845cca3910e701e01c67a23dff7c9552506b682d553d6bdd7dfcbc7724e98595c4d",
+        "0035-cpio-map-F-to-file-long-option.patch": "8ea1f59ad19c4dc42d95af3a1e590180483689536dbd6932fd500e1f6bcbc1eb12b50e81b6ea26ea93297ce527d1aa850fbe0b23210a3db79039409392935242",
+        "0036-ash-fix-out-of-bounds-read-in-ifsbreakup.patch": "41a21ea8e908f3861d22c78c5edcf0fb001dfd378f78e533b36dad4b6ac090c3af31232c882bad3d7c8a46bd1b78cecc2566725465840d2cbd33473e76de4b60",
+        "0037-awk-fix-use-after-free-when-evaluating-args-changes-.patch": "ef15d1a91c4bdfa18a6d450df558be44976769ec3a4e8fe1482b8298ed48da714a6c7653fd82199524d98d437cd511c24d76f83a67ce55fcf5d904282acb402f",
+        "0001-hexdump-fix-regression-with-n4-e-u.patch": "ac026f8b289d1431c46d51a8c512eb0184aa81de1c41971a87c99bcdc5c63c2d9abed412cad20d3032b480d87a52ee2602411149eb5f271fa9d051165a7b8188",
+        "0001-awk-fix-handling-of-literal-backslashes-in-replaceme.patch": "7165661f3972f1800faf8d263126e3f238bb26bb7891230dbaad2d085e49e2ababc555294ecefed9d8ff00d93c8c3963e786db796cf3d03d68bf9e0492305d0c",
+        "0001-tunctl-fix-segfault-on-ioctl-failure.patch": "9548603cbadf690ab31354642ab3f7bef1b9f696df6b661ea644548fb831b2f78a47a9b09b5489aa43da7061dcc6808864d130d053906f44090983f5cb3dc169",
+        "0001-init-add-support-for-separate-reboot-action.patch": "211d8a70b7e40d885e2961bb1a1143af3666901dd81c79d1a5b1ddb1d3c069bd1083417188e35513f9a678791d9cd2a08373c6151596a5162904131e489baf46",
+        "0001-blkdiscard-ship-link-to-sbin-instead-of-usr-bin.patch": "b8b408974dbcf803889786500d37970c3c3fc3ff7b651998616301691c29287e786ecca07a5b959ed31cf22b0c54b9da82385650c3961afb9f7c09233f46f864",
+        "0001-tar-fix-TOCTOU-symlink-race-condition.patch": "906d6c9ff1a9b911997f8ca9debfc07c48c7f5ac8eac51860b076e8483979ea175028f7207cbe878769e58213e8293ada155b03c9691077ce2f6a91820ab319a",
+        "0001-netstat-sanitize-process-names.patch": "bc6dcd9651f02da3d848e8c848b536fe412311f7bdc66ff65912a1aa175c96c8d5336e5a4e21f8a73b76438c9d1bae444736994ec460d5645917fa46273fff88",
+        "0001-tar-fix-16018-masking-of-potentially-malicious-tar-cpio-content.patch": "fa200c556a8b79506aa398e0d81eb2690726860ab15e48ba80c1680abab2a48e9093bf3c5a67dc5d8eef90a3e15e5a873a9eef1047cef0c031b233f8a211ee68",
+        "0001-mount-fix-parsing-proc-mounts-with-long-lines.patch": "626078b2d05c5821e5d23e8cb35c7bb5ea8bd76b54aa49a00844ab698d4b88b7084381b30fe5ce2e3796aa5f3559db16f0cc6a949d70a8725b153f2090999889",
+        "acpid.logrotate": "aa93095e20de88730f526c6f463cef711b290b9582cdbd8c1ba2bd290019150cbeaa7007c2e15f0362d5b9315dd63f60511878f0ea05e893f4fdfb4a54af3fb1",
+        "busyboxconfig": "b45b8a3e3433cb271035135904aa0376d70c397f291c63cd2d4fdf4848998a1e172b21eacbddbb6edf1d2207172318fa18e90646408b2562453d3f80a55c3274",
+        "busyboxconfig-extras": "2f6efba02078647137f0518284c60004bf28d29a77146d488f813c4db6971ccf6ec5157734c521516e6f3aa570c804fe3ed2c69c46a3ef8636c5f88758948eb7",
+        "bbsuid.c": "0becc2186d6c32fb0c401cf7bc0e46268b38ce8892db33be1daf40273024c1c02d518283f44086a313a2ccef34230a1d945ec148cc173f26e6aa9d88a7426e54",
+        "dad.if-up": "afc27da5f95bec3e3ccb5b1fcb5bd80a8317d8753e6c70cc0750d0875313e44bf2e487472c8499d7bbe5afba3e583c75548ccdcff4dcadc94bb791f53fb77ba3",
+        "ssl_client.c": "1c7c78afb274d1316725b22585452efd7de9a80ad326f099f25e34d0877c5d81ced579e2dc795314221e316f58071374f61ee22c6ffd34072266525f65d3614c",
+        "default.script": "6a34185447d48537317379181abc703f47f93f6a5399d8dcb33fcb0d9247c8659ef739b011ec9e16052505d9a5e4950d557d7f5a8236f5744be0b206390e9a10",
+        "udhcpc.conf": "5f9ff70f99a970e88460c0de81a6637d8a82252fba6715e259833f16ed8cbfc3440972b1fa454eb77dbbcd1e244774c96b4eef96f71a2b67a9039a0dd5e6fc1e",
+        "securetty": "38d6ce0dfff65ce7ec644f5d7aca70de943f4d5fb8820c772f5d945926b678de280f19831d3f3d0dc0dcda16812841748b57eaa745b784a5e216a59657afbd71",
+        "acpid-poweroff.sh": "95187d7f4f91a1be353d9c5922238da6ff1f688a1a7366678c10163c683ba7fd82b3fecc71e86e04197aa322322e0152a3cf86b4ceca19dd04e9a9c763fede2f",
+        "acpid.initd": "fcb532233fd7ba8cad302d037b88cff00ee8b96b37c90b34fc823479208cf7cdda48818c972ce2c4703b7283fd58e99ba8a724818f884f3b09eaa7e2d6ffad21",
+        "crond.confd": "34c6f3197064bb91619b899b28a201bd4d920b18bded3845440b2cb36dc6f16cabf447c96878349b16e46c30184cbe48bac00a01c5f7cf1be038c0b7136064c5",
+        "crond.initd": "0e8266b1bf1d533de7531f32b27c815db00378df6e9ee98232ba3b9cb4f3e1770db65290d338ac0745aca52dd99c3c128dde3fa81ed110dd02c4a298a2f62b1b",
+        "klogd.confd": "f9bf43b72142bbb4c0665c1268a3d91586ef8a057dfe64c53b6923815d2db1f669b8080a38311ad89cda0b783a8628700fc5414d834a21d8e48515760bb910f7",
+        "klogd.initd": "50b975ac94722e8584249a73b7f36134cb954ad19716b7f3437a6e2cde2a81465ef153b04a0b8e734fc7971320df71cd8c75e669bb4da86233c1991bc516260f",
+        "ntpd.confd": "b0ba67585f39d83320ed6de183d7463a0e163807b9f3dc6f0baa212236056f22aeb2c5399dfdcd54929eb5ae06a15714c2fed133b5888869ed9d9cf589cef843",
+        "ntpd.initd": "49d3b84e7f3fde1fe4f8d38e74fa175c55e6edd1c82e3e41c5ea368abdeea359207c984c644550bc6f96949e09cd4a8da6a473c495287a163a0248a9bb452411",
+        "rdate.confd": "11b2a71c38c87d95cd19307481b5f05d9aa980f1ee8348a90b14d698a78b5d0109974fef782ae6538177bcf8bb9fc9cd6f8e4a368ff6b6266276745f1394c2e0",
+        "rdate.initd": "a95d03564712803fc58c48534f2fbbf23dd8418ffd3a6a06f840e969627892eea518b4fe17f059850665fc056cedf972c26aee52c309805987fb5c59a710bd30",
+        "syslog.confd": "bf8173ee33a5d2b61cbdbc1b070e599a17a21e5433a0d8aa9beef71e4ac831304076af8e7e58dc594cdee61562329793afdc57af91e5496bf5fffb9b734a3d9c",
+        "syslog.initd": "a13a6add6f7fb10a3a2563391b6f8b68161249147e9f50e6d857c5689123f6d974368ce4f13b8d93312fa38d05f604d67c4c976d8a7eef301af50a3a6ad50c23",
+        "loadkmap.confd": "acbba3385fb2c416362eb9176f24146b617a2e394ee0e00b9eff89350f82468a5ab8396f4f52b0aaf03d341ac6150c73182e808fa3f29a2dc71c69271cdfb811",
+        "loadkmap.initd": "d01dcfcf721cd6cd7ec13c53108745f55c9d3427a6d5b394dd047d2327f48fd145c8364deaff24005723b168b5a33b6528abbcd5d1d8d2e61b37de78133ee4d7",
+        "watchdog.confd": "359af0a4a1841dd6557eaf3e71d39f0d7a2687bad6a8fc6ef436eccf72a40f85c6400a3b7880c7f64d8e460b6af8a0ff3dd5ffc3a4b1aa8eb0d8f7eaf99ee3e4",
+        "watchdog.initd": "53d19009e571dcd3920890c88da815709bfadfffc6946e2dec347d80291622475381a61e9b5cccc15f69f15c0778c192c0112a9f70f379205490b1924ad44a20",
+        "mdev.initd": "6ce0b2a8fe69cc7ea657c5b9076aba51c8f0beeaafa4a887d8673bcc9f9cf8ee40f4b07d2d901ec7a1a1e4f29c150c496559559e803595d0bd487dec56b530a2",
+        "dnsd.initd": "8af4a5652c418274c3f9ea2698d5026ebea78cd6cbd78e7779125d039aa5807fe92a44e70062b53fe6b830c3fe479f0e6d6ee4a61f37cf4814e895cf1b6ea215",
+        "httpd.confd": "814f7fd5bae85881f28c928c68d508abea863689c12b9a003ccd4b7e9994f0bea7744ae3bf84b5932e6d8bc8e9ad1325a56a484ce80e2ac451faf79a960228e1",
+        "httpd.initd": "e1f7a53923858ff4ce0c2ef2cee7b2f48362c03cc4afb99f546d002ff92509c8dc61cb38a1a307394fdb8f4263ace6e0dc6d2a2acf11860301965d0c5f1b3b0d",
+        "inetd.initd": "7b286eaba66a4c86366eec38cd94d8547a15bff72923456edf8c683d4e02bf55d85628adbdb7c1c44f3b16b545ea0ca238afa14a73fc1ade0c33ed7e9fcf2b49",
+        "udhcpd.initd": "4a8d1e924284fca730a262fedc3cb76b4f4689a6c650b0c5544b65eeab6cfd9e8eb91f448d9ebbba6efbb056695428c1b26e5eaeb7233bae090676d1789954cc"
+      },
+      "recipeFiles": [
+        {
+          "name": "0001-awk-fix-handling-of-literal-backslashes-in-replaceme.patch",
+          "gitBlob": "3ff61ace0646523576ff583ebdcece18c4563c38",
+          "bytes": 2187,
+          "mode": "100644"
+        },
+        {
+          "name": "0001-blkdiscard-ship-link-to-sbin-instead-of-usr-bin.patch",
+          "gitBlob": "a89dd69b39f0e08c9820b84e1d797c1123674d70",
+          "bytes": 1100,
+          "mode": "100644"
+        },
+        {
+          "name": "0001-hexdump-fix-regression-with-n4-e-u.patch",
+          "gitBlob": "8b714b2eb4858232ab8e3460d03e534f606ec723",
+          "bytes": 1619,
+          "mode": "100644"
+        },
+        {
+          "name": "0001-init-add-support-for-separate-reboot-action.patch",
+          "gitBlob": "fccb39f4927f579a93fe340267a17d4ab50de92a",
+          "bytes": 7263,
+          "mode": "100644"
+        },
+        {
+          "name": "0001-mount-fix-parsing-proc-mounts-with-long-lines.patch",
+          "gitBlob": "85e65967f3c6df4655cbe43faf04a523a21757f9",
+          "bytes": 2098,
+          "mode": "100644"
+        },
+        {
+          "name": "0001-netstat-sanitize-process-names.patch",
+          "gitBlob": "4d7adaf3410747cd0c624ebee46a71cc906d405d",
+          "bytes": 970,
+          "mode": "100644"
+        },
+        {
+          "name": "0001-tar-fix-16018-masking-of-potentially-malicious-tar-cpio-content.patch",
+          "gitBlob": "9ff81d3fb282e737022f2017b576b635b7ab085b",
+          "bytes": 3442,
+          "mode": "100644"
+        },
+        {
+          "name": "0001-tar-fix-TOCTOU-symlink-race-condition.patch",
+          "gitBlob": "4514d6df2a6d4a9762f312865dd6f2e7c66155c4",
+          "bytes": 1103,
+          "mode": "100644"
+        },
+        {
+          "name": "0001-tunctl-fix-segfault-on-ioctl-failure.patch",
+          "gitBlob": "d2b9e307eacdbc7a7a92e33c73d06e3d8e6ffc07",
+          "bytes": 1387,
+          "mode": "100644"
+        },
+        {
+          "name": "0001-wget-add-header-Accept.patch",
+          "gitBlob": "2b2ee3780a3ee8601581cec8762f60faf0b8e69e",
+          "bytes": 3158,
+          "mode": "100644"
+        },
+        {
+          "name": "0002-adduser-default-to-sbin-nologin-as-shell-for-system-.patch",
+          "gitBlob": "e6d8f6ace28b4305c85d97f76949f04299d2491f",
+          "bytes": 789,
+          "mode": "100644"
+        },
+        {
+          "name": "0003-ash-add-built-in-BB_ASH_VERSION-variable.patch",
+          "gitBlob": "5e397b2401ad2542d46017844159f095412fd1e1",
+          "bytes": 3423,
+          "mode": "100644"
+        },
+        {
+          "name": "0004-Avoid-redefined-warnings-when-buiding-with-utmps.patch",
+          "gitBlob": "c17164c85164405a24995096d7d2d6a42a972fea",
+          "bytes": 3226,
+          "mode": "100644"
+        },
+        {
+          "name": "0005-libbb-sockaddr2str-ensure-only-printable-characters-.patch",
+          "gitBlob": "1d37b08e2ebec463f338a31e984190f6823a643d",
+          "bytes": 1313,
+          "mode": "100644"
+        },
+        {
+          "name": "0006-modinfo-add-k-option-for-kernel-version.patch",
+          "gitBlob": "30f342cfdfb48c68504be1148cc4cb701610098d",
+          "bytes": 4906,
+          "mode": "100644"
+        },
+        {
+          "name": "0007-nologin-Install-applet-to-sbin-instead-of-usr-sbin.patch",
+          "gitBlob": "c0a1cb5bb43779455c1a07c3fb5551a0aee54e50",
+          "bytes": 1064,
+          "mode": "100644"
+        },
+        {
+          "name": "0008-pgrep-add-support-for-matching-against-UID-and-RUID.patch",
+          "gitBlob": "bb362304b4bb8c245a48eb7a6b66386d1b60c8e9",
+          "bytes": 4704,
+          "mode": "100644"
+        },
+        {
+          "name": "0009-properly-fix-wget-https-support.patch",
+          "gitBlob": "849bd15b01fce9004397b03e311ebc0b5b53ba41",
+          "bytes": 2560,
+          "mode": "100644"
+        },
+        {
+          "name": "0010-fsck-resolve-LABEL-.-UUID-.-spec-to-device.patch",
+          "gitBlob": "d5dc8b2e44463fddeddf147cf745abca875053a7",
+          "bytes": 1986,
+          "mode": "100644"
+        },
+        {
+          "name": "0011-nslookup-sanitize-all-printed-strings-with-printable.patch",
+          "gitBlob": "3263d61f2a3630875f4a66ee873da4a85edf7df1",
+          "bytes": 2412,
+          "mode": "100644"
+        },
+        {
+          "name": "0012-ash-exec-busybox.static.patch",
+          "gitBlob": "7d49daee94b5b757d1b13cff06a869d8b5bf7329",
+          "bytes": 841,
+          "mode": "100644"
+        },
+        {
+          "name": "0013-app-location-for-cpio-vi-and-lspci.patch",
+          "gitBlob": "b3ee65f19cf1682152bb7009f44cb91510c1edc4",
+          "bytes": 1730,
+          "mode": "100644"
+        },
+        {
+          "name": "0014-udhcpc-set-default-discover-retries-to-5.patch",
+          "gitBlob": "bab8bcd15f2c5b3e912974bddbb9e8be274f9b87",
+          "bytes": 2459,
+          "mode": "100644"
+        },
+        {
+          "name": "0015-ping-make-ping-work-without-root-privileges.patch",
+          "gitBlob": "fc75470021d48c5ad7f723acaf6bef446887fd48",
+          "bytes": 6389,
+          "mode": "100644"
+        },
+        {
+          "name": "0016-fbsplash-support-console-switching.patch",
+          "gitBlob": "8bba26a6d8379bf9198a5dc9a493ad75bf1ff35b",
+          "bytes": 5465,
+          "mode": "100644"
+        },
+        {
+          "name": "0017-fbsplash-support-image-and-bar-alignment-and-positio.patch",
+          "gitBlob": "bec3e08dd5509eabb974a60a33b1d871169f8149",
+          "bytes": 5655,
+          "mode": "100644"
+        },
+        {
+          "name": "0018-depmod-support-generating-kmod-binary-index-files.patch",
+          "gitBlob": "f37b637af3d94a784c6e1de3d60dd223ef11f59c",
+          "bytes": 14161,
+          "mode": "100644"
+        },
+        {
+          "name": "0019-Add-flag-for-not-following-symlinks-when-recursing.patch",
+          "gitBlob": "466bd5646750d677f028356bf0d59b78d4459c3b",
+          "bytes": 2471,
+          "mode": "100644"
+        },
+        {
+          "name": "0020-udhcpc-Don-t-background-if-n-is-given.patch",
+          "gitBlob": "eb76936fa85c891a7cfa02f6004112641915f25c",
+          "bytes": 3578,
+          "mode": "100644"
+        },
+        {
+          "name": "0021-tests-fix-tarball-creation.patch",
+          "gitBlob": "57a89693ae9e0c1e1f37dd7c2ea5ab572f0f730b",
+          "bytes": 1012,
+          "mode": "100644"
+        },
+        {
+          "name": "0022-tests-musl-doesn-t-seem-to-recognize-UTC0-as-a-timez.patch",
+          "gitBlob": "ee49449e7f362e3955e455c1f282e4af216ef218",
+          "bytes": 1258,
+          "mode": "100644"
+        },
+        {
+          "name": "0023-Hackfix-to-disable-HW-acceleration-for-MD5-SHA1-on-x.patch",
+          "gitBlob": "5bf2387d9352cd6ab3e340a57caa1daa9b652d78",
+          "bytes": 1731,
+          "mode": "100644"
+        },
+        {
+          "name": "0024-umount-Implement-O-option-to-unmount-by-mount-option.patch",
+          "gitBlob": "6110c04b29d7468abe4624acfab823a180ed626f",
+          "bytes": 6560,
+          "mode": "100644"
+        },
+        {
+          "name": "0025-find-fix-xdev-depth-and-delete.patch",
+          "gitBlob": "7363ea6df521e46b454018a7ac8027adf13a630f",
+          "bytes": 8172,
+          "mode": "100644"
+        },
+        {
+          "name": "0026-awk.c-fix-CVE-2023-42366-bug-15874.patch",
+          "gitBlob": "1e2bce7c2b142617e8f9c04684f03e1229599d44",
+          "bytes": 926,
+          "mode": "100644"
+        },
+        {
+          "name": "0027-awk-Mark-test-for-handling-of-start-of-word-pattern-.patch",
+          "gitBlob": "2c2931587f947d3c9d9afbd8a6294f90990adbfc",
+          "bytes": 1572,
+          "mode": "100644"
+        },
+        {
+          "name": "0028-od-Skip-od-B-on-big-endian.patch",
+          "gitBlob": "e2747465cc1bc2a4ce8c4b57225f9694f03e4559",
+          "bytes": 785,
+          "mode": "100644"
+        },
+        {
+          "name": "0029-ash-reject-unknown-long-options.patch",
+          "gitBlob": "49b8171bad19780b45bf1b9f66a815e015b04596",
+          "bytes": 1500,
+          "mode": "100644"
+        },
+        {
+          "name": "0030-hexdump-Skip-a-single-test-on-big-endian-systems.patch",
+          "gitBlob": "f1ba3bd7cc859f1fd4a3d66764a450b177531495",
+          "bytes": 1101,
+          "mode": "100644"
+        },
+        {
+          "name": "0031-syslogd-fix-wrong-OPT_locallog-flag-detection.patch",
+          "gitBlob": "efb1410b2280b68f6d39578d1ba9dd18b853bd7a",
+          "bytes": 1225,
+          "mode": "100644"
+        },
+        {
+          "name": "0032-lineedit-fix-some-tab-completions-written-to-stdout.patch",
+          "gitBlob": "c78be1d03cf9d1f1f1082dc328409c46d2ba767b",
+          "bytes": 1551,
+          "mode": "100644"
+        },
+        {
+          "name": "0033-lineedit-use-stdout-for-shell-history-builtin.patch",
+          "gitBlob": "e5238e3e8773c183f34e7126b583c35be6f2e214",
+          "bytes": 1499,
+          "mode": "100644"
+        },
+        {
+          "name": "0034-adduser-remove-preconfigured-GECOS-full-name-field.patch",
+          "gitBlob": "aeb47b83e248a27fd8450be5517331d525f246f8",
+          "bytes": 1602,
+          "mode": "100644"
+        },
+        {
+          "name": "0035-cpio-map-F-to-file-long-option.patch",
+          "gitBlob": "49e6ed2796c5b511595efa0ab57a5eae029385d2",
+          "bytes": 998,
+          "mode": "100644"
+        },
+        {
+          "name": "0036-ash-fix-out-of-bounds-read-in-ifsbreakup.patch",
+          "gitBlob": "7b1e6498e9460908ab488a70176f38f503dc58af",
+          "bytes": 5300,
+          "mode": "100644"
+        },
+        {
+          "name": "0037-awk-fix-use-after-free-when-evaluating-args-changes-.patch",
+          "gitBlob": "024d66f1cd92ae74554c72201a4a60394b1b57a8",
+          "bytes": 9253,
+          "mode": "100644"
+        },
+        { "name": "APKBUILD", "gitBlob": "af9f7b33b5fc447a0394c1614913638fb2beb0af", "bytes": 25335, "mode": "100644" },
+        {
+          "name": "acpid-poweroff.sh",
+          "gitBlob": "7836c5a609795cfd99e7181416be5cf5c7f6b6fc",
+          "bytes": 19,
+          "mode": "100644"
+        },
+        {
+          "name": "acpid.initd",
+          "gitBlob": "ec31833ad7fa3e81591061d9062c4f160f439e68",
+          "bytes": 267,
+          "mode": "100644"
+        },
+        {
+          "name": "acpid.logrotate",
+          "gitBlob": "4cf5fdda97e154c56e55a1d75925fe361a35b2b9",
+          "bytes": 140,
+          "mode": "100644"
+        },
+        { "name": "bbsuid.c", "gitBlob": "24d0d7d3e3abe077b4cdc0615df066f7ca3b6462", "bytes": 2182, "mode": "100644" },
+        {
+          "name": "busybox-extras.post-install",
+          "gitBlob": "dc663a554fd7a8fc1a3c1e15477fae249a399dee",
+          "bytes": 79,
+          "mode": "100644"
+        },
+        {
+          "name": "busybox-extras.pre-deinstall",
+          "gitBlob": "2634c6a31cb022233b8e111d3884e9a768c1f9b9",
+          "bytes": 195,
+          "mode": "100644"
+        },
+        {
+          "name": "busybox.post-install",
+          "gitBlob": "f575396bb1a66c0a4f07c838ee908fc08201cc2d",
+          "bytes": 335,
+          "mode": "100644"
+        },
+        {
+          "name": "busybox.post-upgrade",
+          "gitBlob": "5e3263c7cb6d1b9c32ce2e00a35efc488c922349",
+          "bytes": 1640,
+          "mode": "100644"
+        },
+        {
+          "name": "busybox.trigger",
+          "gitBlob": "4f80847e37adacf84a2ab7f6087fec4656e94647",
+          "bytes": 576,
+          "mode": "100644"
+        },
+        {
+          "name": "busyboxconfig",
+          "gitBlob": "f94784573735b83ad7129c92ef37c170a676bf8e",
+          "bytes": 31637,
+          "mode": "100644"
+        },
+        {
+          "name": "busyboxconfig-extras",
+          "gitBlob": "2345ed1f3d651132d13c7b5b0df7008d0e5583ec",
+          "bytes": 37893,
+          "mode": "100644"
+        },
+        { "name": "crond.confd", "gitBlob": "542af1ed1d75d417aafbe2b14741ef2ce0b3d645", "bytes": 54, "mode": "100644" },
+        {
+          "name": "crond.initd",
+          "gitBlob": "992037210b694e3dd6a849fc2b97fd6351b4c61c",
+          "bytes": 204,
+          "mode": "100644"
+        },
+        { "name": "dad.if-up", "gitBlob": "7903822c8fd25941ea82c12b30ec7a90bf5b710b", "bytes": 285, "mode": "100644" },
+        {
+          "name": "default.script",
+          "gitBlob": "9395587148be2bf89e0fc29cd882de485d7c6531",
+          "bytes": 4010,
+          "mode": "100644"
+        },
+        { "name": "dnsd.initd", "gitBlob": "42e4a34c13a96091c62ea81f6124125a08bddfb1", "bytes": 198, "mode": "100644" },
+        {
+          "name": "httpd.confd",
+          "gitBlob": "bf053264cc2b93a741ccf7393f2878e042ffea6b",
+          "bytes": 347,
+          "mode": "100644"
+        },
+        {
+          "name": "httpd.initd",
+          "gitBlob": "cfc0d82584bf03870e5efd4c91b29f84f8c4c590",
+          "bytes": 278,
+          "mode": "100644"
+        },
+        {
+          "name": "inetd.initd",
+          "gitBlob": "5ef7b395ff9b2b406ea3f081258bbe9b52251d43",
+          "bytes": 216,
+          "mode": "100644"
+        },
+        { "name": "klogd.confd", "gitBlob": "100deedaac53882975ef8f037f91abd5ab44b0b2", "bytes": 14, "mode": "100644" },
+        {
+          "name": "klogd.initd",
+          "gitBlob": "274b7d969131d6c6ccc2282d9048d92c8a77a18e",
+          "bytes": 280,
+          "mode": "100644"
+        },
+        {
+          "name": "loadkmap.confd",
+          "gitBlob": "2bdbc0608c2a843dff2c498854b7095e1c4269dc",
+          "bytes": 111,
+          "mode": "100644"
+        },
+        {
+          "name": "loadkmap.initd",
+          "gitBlob": "8c6746e896230fddd427820a3977d1a592197155",
+          "bytes": 293,
+          "mode": "100644"
+        },
+        { "name": "mdev.initd", "gitBlob": "630d83777d61314f47cf2ecdf33c02cc54b23551", "bytes": 745, "mode": "100644" },
+        { "name": "ntpd.confd", "gitBlob": "c5b4c1c1d435f7c360bc047dac623e3469912a13", "bytes": 106, "mode": "100644" },
+        { "name": "ntpd.initd", "gitBlob": "17ca150e9e91db826f0080ed507357d307b67d3b", "bytes": 305, "mode": "100644" },
+        { "name": "rdate.confd", "gitBlob": "03eadfdb1fbcba276898135d23b6d2da492038fa", "bytes": 48, "mode": "100644" },
+        {
+          "name": "rdate.initd",
+          "gitBlob": "708429f17bb025adc6eba9638f182011f6867d71",
+          "bytes": 253,
+          "mode": "100644"
+        },
+        { "name": "securetty", "gitBlob": "f33a1c15c821d17233d2813606d69b6f3b523fa7", "bytes": 156, "mode": "100644" },
+        {
+          "name": "ssl_client.c",
+          "gitBlob": "45c62a5c80b64f3ef212d76d7cdd11a14b3013b1",
+          "bytes": 3418,
+          "mode": "100644"
+        },
+        {
+          "name": "syslog.confd",
+          "gitBlob": "2f00667118c696126cdc6266f0a98c9dbd19e6ad",
+          "bytes": 18,
+          "mode": "100644"
+        },
+        {
+          "name": "syslog.initd",
+          "gitBlob": "3b20345d7065a89aeca61212f0c9d8f9d5357d59",
+          "bytes": 292,
+          "mode": "100644"
+        },
+        {
+          "name": "udhcpc.conf",
+          "gitBlob": "0407c553ffb5ab4ac52f9a14a4c2bddd1b4365c1",
+          "bytes": 287,
+          "mode": "100644"
+        },
+        {
+          "name": "udhcpd.initd",
+          "gitBlob": "e4dabd5b343f0fc717990a8d9372dec4d6846765",
+          "bytes": 202,
+          "mode": "100644"
+        },
+        {
+          "name": "watchdog.confd",
+          "gitBlob": "5cfd2c2cc40ae9a6d0cd96ac7d993d000b6a8564",
+          "bytes": 40,
+          "mode": "100644"
+        },
+        {
+          "name": "watchdog.initd",
+          "gitBlob": "d87210044a0d1c73908dc06ee34acc6613bb84a3",
+          "bytes": 315,
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "origin": "busybox",
       "version": "1.38.0",
       "packageVersion": "1.38.0-r9",
       "aportsCommit": "670c4c332e98ff2e88db95867c088c82161d1cf5",

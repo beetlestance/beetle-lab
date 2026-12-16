@@ -47,9 +47,18 @@ COPY LICENSE /usr/share/licenses/beetle-lab/LICENSE
 # exact versions, so the build never pulls whatever is newest; remove once the base ships them.
 # Alpine keeps only the latest revision in its index: if one is withdrawn the build fails here,
 # and the pins move to the new revisions after the image vulnerability gate passes on them.
+# Each architecture's index moves on its own, so busybox is pinned per TARGETARCH: amd64 has
+# 1.37.0-r34 (also CVE-2026-38753/CVE-2026-38754), arm64 still has only 1.37.0-r32. Any other
+# architecture is refused rather than left unpinned.
 USER root
-RUN apk add --no-cache busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
-      libcrypto3=3.5.10-r0 libssl3=3.5.10-r0
+ARG TARGETARCH
+RUN case "$TARGETARCH" in \
+      amd64) busybox_version=1.37.0-r34 ;; \
+      arm64) busybox_version=1.37.0-r32 ;; \
+      *) echo "web/Dockerfile: no Alpine package pins for TARGETARCH '$TARGETARCH'" >&2; exit 1 ;; \
+    esac \
+    && apk add --no-cache busybox="$busybox_version" busybox-binsh="$busybox_version" \
+      ssl_client="$busybox_version" libcrypto3=3.5.10-r0 libssl3=3.5.10-r0
 USER 101:101
 EXPOSE 8080
 HEALTHCHECK NONE

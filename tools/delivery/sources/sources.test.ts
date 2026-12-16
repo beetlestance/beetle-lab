@@ -10,7 +10,7 @@ import {npmSources} from './npm.js';
 import {verifySourceCoverage, verifyRuntimeSource, verifyK6Module} from './coverage.js';
 async function catalog() {return captureSourceCatalog(JSON.parse(await readFile(new URL('./catalog.json', import.meta.url), 'utf8')) as unknown);}
 it('captures the pinned catalog and refuses incomplete recipes or changed k6 provenance', async () => {
-  const data = await catalog(); expect(data.alpine).toHaveLength(21);
+  const data = await catalog(); expect(data.alpine).toHaveLength(22);
   const missing = structuredClone(data); missing.alpine[0]!.sourceChecksums['missing.patch'] = 'a'.repeat(128);
   expect(() => captureSourceCatalog(missing)).toThrow('Incomplete');
   const duplicate = structuredClone(data); duplicate.alpine.push(duplicate.alpine[0]!);
