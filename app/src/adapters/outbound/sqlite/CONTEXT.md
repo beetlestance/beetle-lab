@@ -2,7 +2,7 @@
 
 Public entrypoint: `index.ts`; caller supplies `path`, compiled `workerUrl`, explicit
 `installation` record and `runtime: {ceilings,execution,observedAtMs,expiresAtMs}|null` source observation.
-`openMetadata()` returns one worker owning one exclusive WAL SQLite connection.
+`openMetadata()` returns one worker owning one exclusive WAL SQLite connection. Modules take a `SqlConnection` (`connection.ts`: prepare/run/get/all, exec, isTransaction, close; `function` is SQLite-only) that `node:sqlite` `DatabaseSync` satisfies unwrapped; `sqlFailure` classifies driver errors for `safeCode`. `schema.ts` (open, migration chain), `migration0NN.ts` and the BEGIN IMMEDIATE in `transaction.ts` stay SQLite.
 `namespaces.execute`, `settings.execute`, `suites`, `inputs`, `runs` and private `dispatch` implement ports.
 Public commands verify intent/receipt; dispatch owns separate scan/read/claim/observe transactions. Kind `run` carries createRun or retryRun (`admitRun`; run-retry.ts copies the source snapshot, run-retry.md).
 Domain decisions and original receipt writes commit atomically with public commands.

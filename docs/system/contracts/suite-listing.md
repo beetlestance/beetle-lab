@@ -139,9 +139,9 @@ statements and assert index use with no full scan.
 | Code                                                          | Reviewed       |
 | ------------------------------------------------------------- | -------------- |
 | `app/src/adapters/outbound/sqlite/migration034.ts`            | `2384729bf080` |
-| `app/src/adapters/outbound/sqlite/suite-list/index.ts`        | `b3f0420625dc` |
-| `app/src/adapters/outbound/sqlite/suite-list/statements.ts`   | `2e64b536de82` |
-| `app/src/adapters/outbound/sqlite/suite-list/folders.ts`      | `a41c957f63b5` |
-| `app/src/adapters/outbound/sqlite/suite-list/presentation.ts` | `097446ffc0db` |
-| `app/src/adapters/outbound/sqlite/suite-list/latest-run.ts`   | `0c5b9299c95f` |
+| `app/src/adapters/outbound/sqlite/suite-list/index.ts`        | `c1dd6db07383` |
+| `app/src/adapters/outbound/sqlite/suite-list/statements.ts`   | `8731204b9444` |
+| `app/src/adapters/outbound/sqlite/suite-list/folders.ts`      | `b9af71b3d0f3` |
+| `app/src/adapters/outbound/sqlite/suite-list/presentation.ts` | `4fb6584c084f` |
+| `app/src/adapters/outbound/sqlite/suite-list/latest-run.ts`   | `0a51998aa6ac` |
 | `contracts/src/api/suite-list.ts`                             | `d5e892bde351` |

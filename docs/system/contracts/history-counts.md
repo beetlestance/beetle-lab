@@ -67,8 +67,8 @@ refusals hide cached rows.
 
 | Code                                            | Reviewed       |
 | ----------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/run-search/`  | `3141f5af2543` |
-| `app/src/adapters/outbound/sqlite/run-reads.ts` | `69af85d9ac5e` |
+| `app/src/adapters/outbound/sqlite/run-search/`  | `fe91cdde5aa9` |
+| `app/src/adapters/outbound/sqlite/run-reads.ts` | `980f6f4cf034` |
 | `contracts/src/api/run-list-page.ts`            | `dd72ba836665` |
 | `contracts/src/api/client/input.ts`             | `c762f1c76820` |
 | `web/src/features/runs/history-range.ts`        | `9e5d615fbb81` |

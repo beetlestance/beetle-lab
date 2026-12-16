@@ -210,11 +210,11 @@ persists it (`local-session/`, migrations 014 and 048). Shapes are in `contracts
 
 | Code                                                    | Reviewed       |
 | ------------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/schema.ts`            | `672063c756c5` |
-| `app/src/adapters/outbound/sqlite/runs.ts`              | `820bc2495f47` |
-| `app/src/adapters/outbound/sqlite/run-pins/`            | `de02bb294813` |
+| `app/src/adapters/outbound/sqlite/schema.ts`            | `5ad73e314a54` |
+| `app/src/adapters/outbound/sqlite/runs.ts`              | `480193c149a8` |
+| `app/src/adapters/outbound/sqlite/run-pins/`            | `cd3193204b85` |
 | `app/src/adapters/outbound/sqlite/migration033.ts`      | `fc87dbbd4a35` |
-| `app/src/adapters/outbound/sqlite/mutation-receipts.ts` | `c08a2700953b` |
+| `app/src/adapters/outbound/sqlite/mutation-receipts.ts` | `6dbeee29e7e9` |
 | `app/src/domain/attempt-observation/sequence.ts`        | `a8b4b42df321` |
 | `app/src/bootstrap/private-roots.ts`                    | `f20ea87eecc9` |
 | `app/src/adapters/inbound/http/session/`                | `0e8784773e57` |

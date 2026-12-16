@@ -109,4 +109,4 @@ returned unchanged; the store decision stays authoritative.
 | `app/src/application/inputs/shape.ts`              | `f3ebf9108d94` |
 | `app/src/application/inputs/dependencies.ts`       | `a1572a1cd7b4` |
 | `app/src/adapters/outbound/sqlite/migration032.ts` | `dc3df90bc722` |
-| `app/src/adapters/outbound/sqlite/input-usage.ts`  | `0a272d428248` |
+| `app/src/adapters/outbound/sqlite/input-usage.ts`  | `1a78f03f1937` |

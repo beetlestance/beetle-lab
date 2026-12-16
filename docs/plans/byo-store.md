@@ -105,10 +105,10 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 
 ### P2. Connection seam, SQLite only (L by file count, mechanical)
 
-- Add `sqlite/connection.ts`, a `SqlConnection` interface (`prepare`, `exec`, transaction, error
-  class). The `DatabaseSync` type is replaced across the 144 adapter files, along with `transaction.ts`
-  and `safe-code.ts`. `files/outputs/lease*.ts` and `bootstrap/recovery-control/storage.ts` stay
-  SQLite. No behaviour changes; the existing `app/test/storage` suite is the gate.
+- Built (`feat/sql-connection-seam`): `sqlite/connection.ts` declares `SqlConnection` (`prepare` with `run`/`get`/`all`,
+  `exec`, `isTransaction`, `close`, and the SQLite-only `function` that P3 retires) and `SqlError`/`sqlFailure`, used by
+  `safe-code.ts`. `DatabaseSync` satisfies it unwrapped, so the emitted JavaScript is unchanged. Still SQLite: `schema.ts`,
+  the migrations, `BEGIN IMMEDIATE` in `transaction.ts`, `files/outputs/lease*.ts` and `recovery-control/storage.ts`.
 
 ### P3. Guards without in-process state (M–L)
 
