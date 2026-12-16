@@ -67,6 +67,8 @@ ordinals and feed publication sequences remain separate. Charts deduplicate shar
 windows, retain endpoints, label sampled coverage, and break across missing source
 time. The same bootstrap merges all captured target samples and later live readings,
 keeping at most 256 points and full fixed-key values, phases, reasons and nulls.
+Each point also keeps that window's failed share, checks ratio and followed-endpoint
+rows for the whole-run Series menu; nothing is pooled across windows.
 Recorded ordinals preserve duplicate UTC observations; overlapping live projections
 cannot overwrite recorded values. The target UUID/interval/equal-count digest
 baseline is detached, survives omitted hints and resets on scope/epoch/subset changes.
@@ -127,7 +129,7 @@ history byte. The installed agent and backend use matching release images.
 | `web/src/features/runs/live-history/`                | `92d2e3aefd8a` |
 | `web/src/features/runs/live/backfill.ts`             | `359fdea05c65` |
 | `web/src/features/runs/live/provisional-download.ts` | `pending`      |
-| `web/src/features/runs/live/history.ts`              | `4662308fcf90` |
+| `web/src/features/runs/live/history.ts`              | `67a96cbaa036` |
 | `app/src/application/live-attempt/`                  | `f142d17a3e6c` |
 | `app/src/application/run-live-history/`              | `ddb71f298e44` |
 | `app/src/adapters/inbound/http/run-live-history/`    | `5f005441d44a` |

@@ -3,8 +3,12 @@ import { Milestones } from './Milestones.js';
 import { Button } from '../../../components/Button.js';
 import { useId } from 'react';
 import type { Run } from '@beetle/contracts/api';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../../../app/queries.js';
 import { useTimeline } from './useTimeline.js';
+import { useStreamStatus } from './useEventStream.js';
 import type { Progress, Timeline } from './projection.js';
+import type { StreamStatus } from './stream.js';
 function coverage(data: Timeline) {
   if (data.blocked) return `Delivery blocked: ${data.blocked.replaceAll('_', ' ')}.`;
   if (data.coverage === 'pending') return 'Event capture pending; no activity reported yet.';
@@ -12,6 +16,33 @@ function coverage(data: Timeline) {
   return data.backlog
     ? 'More durable activity remains; reading in bounded intervals.'
     : 'Caught up with currently durable activity; this does not establish complete capture.';
+}
+function streamNote(status: StreamStatus, terminal: boolean): string | null {
+  switch (status.phase) {
+    case 'live':
+      return 'Live: new activity appears as it is recorded.';
+    case 'reconnecting':
+      return 'Live activity reconnecting; it resumes after the last event shown.';
+    case 'busy':
+      return 'Live activity paused while storage is busy; reconnecting.';
+    case 'ended':
+      return `Live activity ended: the run ${status.runState ?? 'stopped'}. Activity was read once more from the event history.`;
+    case 'refused':
+      return terminal ? null : 'Live activity is unavailable; refreshing every 2 seconds instead.';
+    case 'failed':
+      return 'Live activity stopped on an unreadable update; refreshing every 2 seconds instead.';
+    default:
+      return null;
+  }
+}
+function StreamNote({ run, terminal }: { run: Run; terminal: boolean }) {
+  const key = queryKeys.runEvents(run.scope.organizationId, run.scope.workspaceId, run.id, run.activeAttemptId);
+  const note = streamNote(useStreamStatus(useQueryClient(), key), terminal);
+  return note === null ? null : (
+    <p role="status" className="timeline-stream">
+      {note}
+    </p>
+  );
 }
 export function ExecutionActivity({
   run,
@@ -50,6 +81,7 @@ export function ExecutionActivity({
       {data && (
         <>
           <div className="timeline-notes">
+            <StreamNote run={run} terminal={terminal} />
             <p role="status">{coverage(data)}</p>
             {data.retainedStart !== null && (
               <p>Retained activity starts at sequence {data.retainedStart}; earlier coverage has a gap.</p>

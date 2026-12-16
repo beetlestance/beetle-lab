@@ -219,6 +219,10 @@
           "const": "storage_stalled",
           "description": "Additive. Present only while a file operation outside the backend's metadata database is past its no-progress bound. Until it returns, new runs, exports, uploads and retention applies are refused with 503 storage_stalled; running work, reads and cancellation continue."
         },
+        "storageLow": {
+          "enum": ["reserve", "floor"],
+          "description": "Additive (decision 053). Present only while the backend's own data-root sample shows little free space. reserve: at or below the free-space reserve plus a fixed 256 MiB metadata floor, so new runs, retries, exports and uploads are refused with 503 capacity_unavailable. floor: at or below the floor, so suite, revision and folder creation and upload chunks are refused as well. Reads, cancellation, deletion, retention applies and admitted work continue."
+        },
         "storeStatus": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/StoreStatus" }
       },
       "required": ["scope", "generatedAt", "agent", "host", "disk", "engines", "pool"],

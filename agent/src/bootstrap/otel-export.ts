@@ -1,11 +1,12 @@
 /**
- * The agent's OTLP metrics (decision 045), built as its own bundle file (`otel-export.js`) and
- * imported by serve.ts only when export is selected. Values come from `AgentRuntime.status()`, the
+ * The agent's OTLP export, built as its own bundle file (`otel-export.js`) and imported by serve.ts
+ * only when export is selected. Metrics (decision 045) come from `AgentRuntime.status()`, the
  * in-memory runtime status that already exists; nothing new is measured and no Docker call is made.
+ * Traces and logs (decision 054) come from the control request hooks and the structured stderr lines.
  */
-import type { OtelExportConfig } from '@beetle/contracts/otel-export';
-import { startMetricsExport } from '@beetle/contracts/otel-export/sdk';
-import type { GaugeDescriptor, GaugeReading, MetricsExport } from '@beetle/contracts/otel-export/sdk';
+import type { OtelSignals } from '@beetle/contracts/otel-export';
+import { startTelemetry } from '@beetle/contracts/otel-export/sdk';
+import type { GaugeDescriptor, GaugeReading, TelemetryExport } from '@beetle/contracts/otel-export/sdk';
 import { version } from '../../package.json';
 import type { AgentRuntime } from './types.js';
 
@@ -38,15 +39,14 @@ export function agentReadings(status: Status): GaugeReading[] {
 }
 
 export function startAgentExport(
-  config: OtelExportConfig,
+  signals: OtelSignals,
   runtime: Pick<AgentRuntime, 'status'>,
-): Promise<MetricsExport> {
+): Promise<TelemetryExport> {
   return Promise.resolve(
-    startMetricsExport(config, {
+    startTelemetry(signals, {
       component: 'agent',
       version,
-      gauges: agentGauges,
-      read: () => agentReadings(runtime.status()),
+      metrics: { gauges: agentGauges, read: () => agentReadings(runtime.status()) },
     }),
   );
 }

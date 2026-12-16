@@ -255,7 +255,8 @@ it('shows recorded charts with a whole-run switch and keeps per-series browsing 
  expect(screen.getByRole('heading',{name:'Requests and virtual users'})).toBeVisible();
  expect(f.records.filter(record=>record.path.endsWith('/metrics/chart-history'))).toHaveLength(1);
  expect(f.records.filter(record=>/\/metrics\?/.test(record.path))).toHaveLength(0);
- fireEvent.click(screen.getByRole('radio',{name:'Requests'}));
+ fireEvent.click(screen.getByRole('button',{name:'Series',description:'Recorded whole-run chart series: p95 latency'}));
+ fireEvent.click(screen.getByRole('checkbox',{name:'Requests a second'}));
  expect(screen.getByRole('img',{name:/Recorded requests per one-second window/})).toBeVisible();
  expect(f.records.filter(record=>record.path.endsWith('/metrics/chart-history'))).toHaveLength(1);
 });
@@ -297,8 +298,9 @@ it('shows the compact phone chart and measured-average title, with unchanged cha
  expect(await screen.findByRole('heading',{level:2,name:'p95 latency, whole run'})).toBeVisible();
  expect(document.querySelectorAll('#result-whole .live-ticks > span')).toHaveLength(3);
  expect(document.querySelector('#result-whole .live-band')).toBeNull();
- fireEvent.click(screen.getByRole('radio',{name:'Requests'}));
- expect(screen.getByRole('heading',{level:2,name:'Requests, whole run'})).toBeVisible();
+ fireEvent.click(screen.getByRole('button',{name:'Series',description:'Recorded whole-run chart series: p95 latency'}));
+ fireEvent.click(screen.getByRole('checkbox',{name:'Requests a second'}));
+ expect(screen.getByRole('heading',{level:2,name:'Requests a second, whole run'})).toBeVisible();
  expect(screen.getByRole('img',{name:/Recorded requests per one-second window/})).toBeVisible();
  const coverage=document.querySelector('.result-chart-coverage') as HTMLDetailsElement;
  expect(coverage).not.toHaveAttribute('open');coverage.open=true;fireEvent(coverage,new Event('toggle'));

@@ -117,3 +117,16 @@ export function finalizedState(db: DatabaseSync, binding: EventBinding): EventCu
     throw new StorageError('unavailable');
   return state;
 }
+/**
+ * Only finalization clears event_pending (schema guards), so an exact closed obligation is read as its
+ * finalized cursor. Delivery discovered it while pending and may load or ingest after the commit.
+ */
+export function closedCursor(db: DatabaseSync, binding: EventBinding): EventCursorState | null {
+  const closed = db
+    .prepare(
+      `SELECT 1 FROM execution_records WHERE attempt_id=? AND run_id=? AND organization_id=? AND workspace_id=?
+    AND intent_digest=? AND journal_authority=? AND acknowledged_generation=? AND event_pending=0`,
+    )
+    .get(...bindingArgs(binding));
+  return closed ? finalizedState(db, binding) : null;
+}

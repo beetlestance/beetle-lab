@@ -71,6 +71,17 @@ export function metricPoint(
     failedPerSecond: figures.failedPerSecond,
     vus: figures.vus,
     vusMax: figures.vusMax,
+    failedRatio: figures.failedRatio,
+    checksRatio: figures.checksRatio,
+    endpoints: figures.endpoints
+      .filter((row) => row.live)
+      .map((row) => ({
+        label: row.label,
+        name: row.request ? `${row.request.method} ${row.request.path}` : row.label,
+        rps: row.rps,
+        p95: row.p95,
+        failed: row.failed,
+      })),
   };
 }
 

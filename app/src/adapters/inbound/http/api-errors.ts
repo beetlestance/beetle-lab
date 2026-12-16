@@ -9,6 +9,7 @@ import { InputByteError } from '../../../ports/input-bytes.js';
 import { InputDependencyError } from '../../../ports/inputs.js';
 import { NamespaceBlockedError } from '../../../ports/namespace-deletion.js';
 import { validateApi } from '@beetle/contracts/api';
+import { registerRequestTracing } from './request-tracing.js';
 import type { InputByteErrorCode } from '../../../ports/input-bytes.js';
 
 type Code = ApiError['code'];
@@ -227,6 +228,7 @@ export function createApiServer(options: ApiServerOptions = {}): FastifyInstance
   });
   server.server.maxConnections = 64;
   server.server.headersTimeout = 5000;
+  registerRequestTracing(server);
   configureApiErrors(server, options);
   return server;
 }

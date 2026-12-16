@@ -33,10 +33,10 @@ function signal(): void {
     process.exitCode = 1;
   });
 }
-/** Decision 045: with no OTLP endpoint set, the export bundle is never loaded. */
+/** Decisions 045 and 054: with no OTLP endpoint set, the export bundle is never loaded. */
 async function startTelemetry(opened: Application, release: string | undefined): Promise<void> {
-  telemetry = await startOtelExport(process.env, async (config) =>
-    (await import('./otel-export.js')).startBackendExport(config, opened.installationStatus, release),
+  telemetry = await startOtelExport(process.env, async (signals) =>
+    (await import('./otel-export.js')).startBackendExport(signals, opened.installationStatus, release),
   );
   if (stopping) await telemetry?.close();
 }

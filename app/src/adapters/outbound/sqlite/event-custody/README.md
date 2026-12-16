@@ -10,6 +10,9 @@ One immediate transaction appends only a contiguous suffix; schema 007 triggers
 advance the counters. Compact successful replies are serialized before COMMIT.
 Expected quota/replay blockage persists first evidence without partial event rows.
 Unknown SQL/serialization failures propagate as unavailable; no ACK is sent here.
+Finalization alone clears event_pending, so load and ingest of an exact finalized
+binding read its final cursor (ingest accepts only an empty batch at the final seq) instead
+of refusing it: delivery may have discovered the original before finalization committed.
 
 Scan uses the pending-obligation index, limit+1 rows and installation/lane-bound
 keyset cursors with a captured upper position. Event rows are never pruned here.

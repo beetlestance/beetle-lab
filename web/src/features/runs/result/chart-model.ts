@@ -28,6 +28,7 @@ export function recordedPlot(value: RunChartHistory, plannedDurationMs: number |
     failedPerSecond: point.httpFailures,
     vus: point.vus,
     vusMax: point.vusMax,
+    failedRatio: point.httpFailures !== null && point.httpSamples ? point.httpFailures / point.httpSamples : null,
   }));
   const first = Math.min(0, value.points.length ? value.points[0]!.startTimeMs - origin : 0);
   const last = Math.max(first + 1000, points.at(-1)?.t ?? 0);

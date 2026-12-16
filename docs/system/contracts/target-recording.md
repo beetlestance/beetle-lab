@@ -112,4 +112,4 @@ The numeric archive keeps its existing format. No execution outcome changes.
 | `agent/src/live-metrics/`                              | `7fb297c9699c` |
 | `engines/k6/wrapper/live/`                             | `3a169b475efb` |
 | `web/src/features/runs/live/target-charts.ts`          | `788710258b75` |
-| `web/src/features/runs/live/Charts.tsx`                | `73a0db730fd4` |
+| `web/src/features/runs/live/Charts.tsx`                | `7b5b2e2fe5c8` |

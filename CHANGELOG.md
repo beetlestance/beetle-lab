@@ -6,6 +6,96 @@ previous release.
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.
 
+### New work pauses while the data volume is low on space
+
+Beetle now keeps a fixed 256 MiB floor of free space on its data volume for its own records. When
+free space falls to the free-space reserve plus that floor (512 MiB with the default reserve), new
+runs, retries, exports and uploads are refused with the retryable 503 `capacity_unavailable`
+before anything is written; at 256 MiB, new suites, suite revisions, folders and upload chunks are
+refused as well. Reads, cancellation, deletion, retention and work already running carry on, and
+everything reopens on its own once space is freed. The app shows "Disk space is low; new runs are
+paused until space is freed", the installation status carries `storageLow` (`reserve` or `floor`),
+`GET /api/v2/capacity` answers `reason: "storage_low"` (after `storage_stalled`, before
+`object_store_unreachable`), and `/health/ready` reports `not_ready` with reason `storage_low`;
+`/healthz` stays healthy. Before, a run waited silently in the queue while capacity said it was
+accepting.
+
+### Backend free space is known without the agent
+
+The backend now reads the free space of its own data root every 5 seconds on its own, instead of
+only beside a reply from the agent. The installation status and the upgrade view's free-space
+figure show it even while the agent is disabled, starting or unreachable; a reading that is more
+than 15 seconds old shows as unknown, never as a stale number.
+
+### OpenTelemetry export adds traces and logs
+
+With an OTLP endpoint set, the backend and agent now also send traces and logs
+([decision 054](docs/decisions/054-otel-traces-and-logs.md)). Each API request, each
+backend-to-agent call and each agent request is one span named by its method and route; a
+backend call and the agent's span for it share a trace through `traceparent`, and agent spans
+name their run phase (`dispatch`, `collection`, `finalization` and so on). Spans carry only the
+method, route, status, phase and UUID identifiers. The JSON diagnostic lines both services
+already write become log records, with each field checked again so free text, paths and URLs
+never leave; plain-text lines and standard output, which carries the startup token, are never
+sent. Each signal holds at most 2048 records and one request in flight; a full queue or an
+unreachable collector drops and counts, logged at most once a minute, and never delays a
+request or a run. Settings are the standard ones: `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`,
+`OTEL_EXPORTER_OTLP_LOGS_ENDPOINT`, `OTEL_TRACES_SAMPLER` (default `parentbased_always_on`),
+`OTEL_BSP_*` and `OTEL_BLRP_*`; traces and logs use `http/protobuf` only. An endpoint set for
+metrics now sends all three: set `OTEL_TRACES_EXPORTER=none` and `OTEL_LOGS_EXPORTER=none` to
+keep metrics only. With no endpoint, nothing is loaded, as before.
+
+### Choose which series the whole-run chart plots
+
+The whole-run chart on a live run and on its result now has a **Series** menu in place of the
+p95/Requests switch. A live run offers p50, p95 and p99 latency, requests and failed requests a
+second, the failed share, checks passing, busy and allocated virtual users, and, for each endpoint
+the live view follows (at most six), its p95, requests a second and failed share. The result
+replays the same chart from its recorded chart history, which keeps run totals only, so endpoint
+and checks series stay live-only there. One chart plots up to four series of one unit; choosing
+another unit replaces the selection. Values are the windows the page already reads: no new read,
+API or stored state.
+
+### A run survives a short stall of the agent's staging disk
+
+When the agent's staging disk stops answering, its output scans go stale. Until now that
+stopped every active run within 2 s, errored with `artifact_incomplete`. A run that has been
+measured at least once now keeps running for up to 30 s without a fresh scan: output limits
+cannot be measured during the stall, so they are enforced on the first fresh scan after it,
+and a run that went over its output budget meanwhile is then stopped with `output_limit` as
+before. A stall longer than 30 s still ends the run with `artifact_incomplete`. New runs still
+wait while the agent reports the stall (decision 042). See decision 052.
+
+### The run page follows activity live instead of polling it
+
+A running Run's activity now arrives over the run event stream
+(`GET …/runs/{runId}/events/stream`, decision 047) instead of a `listRunEvents` read every
+2 seconds, so a watched run no longer adds those reads, or their busy refusals, while it runs.
+One stream serves every panel of the page. Execution activity says when it is live, when it is
+reconnecting (the stream's 5-minute close or a dropped connection), when storage was busy, and
+when the run ended. If the stream is refused (for example all 8 streams are open) or sends
+something unreadable, the page goes back to the 2-second reads and says so. The stream closes
+while the tab is in the background and resumes where it stopped.
+
+### The backend no longer restarts when a run finishes during an event poll
+
+The backend polls each run's events in separate steps (read the cursor, ask the agent, store
+the batch) while output collection finalizes the run on its own. When finalization landed
+between two of those steps, the next step was refused with `not_found`, the agent connection
+stopped with `dispatch_failure` and the backend exited, so requests got 502 until Compose
+restarted it. A finalized run's event cursor is now read as final and the agent's empty batch
+at that point is accepted without writing anything; late events, changed replays and foreign
+bindings are still refused.
+
+### Known issue: k6 2.4.0 carries upstream Go advisories
+
+The engine and export images bundle the upstream k6 2.4.0 binary, built with Go 1.27.3 and
+`golang.org/x/net` v0.62.0. Five HIGH advisories apply to it (CVE-2026-97044, -97047, -97048,
+-97049, -97053: hostname conversion, response header count and Content-Type or
+Content-Disposition parsing, and a proxy observation issue). k6's next 2.x release carries the
+fixes; Beetle Lab moves to it in a patch release. Until then, point runs only at targets you
+trust. The release's SBOMs and scan reports list the advisories.
+
 ### Run again repeats exactly what a run ran
 
 **Run again** on an ended run (passed, failed, errored or cancelled) now asks the backend to
@@ -67,8 +157,8 @@ S3-compatible stores, AWS S3 included, are compatible but not qualified. See
 ### Released images carry signed provenance and SBOMs
 
 Every image published to `ghcr.io/beetlestance/beetle-lab` from this release on has a
-signed SLSA build provenance attestation that names the CI run and the exact source
-revision that built it, and each platform image has a signed CycloneDX SBOM. Signing is
+signed SLSA build provenance attestation that names the Release run that published and
+signed it, and records the CI run and the exact source revision that built it; and each platform image has a signed CycloneDX SBOM. Signing is
 keyless, through GitHub Actions and Sigstore. Verify an image with the GitHub CLI, using a
 digest from the release's `docker-compose.yml`:
 

@@ -32,8 +32,11 @@ export interface UpgradeStatusInput {
   readonly nowMs: number;
 }
 
-function freeBytes(agent: AgentStatusView | null, now: number): UpgradeStatus['backup']['freeBytes'] {
-  const last = agent?.last;
+function freeBytes(input: UpgradeStatusInput): UpgradeStatus['backup']['freeBytes'] {
+  const own = input.reader.dataRoot?.();
+  if (own) return { status: 'measured', value: own.availableBytes };
+  const now = input.nowMs;
+  const last = input.agent?.last;
   if (!last || last.kind !== 'ready') return { status: 'unknown', value: null };
   const age = now - last.facts.observedAtMs;
   if (age < 0 || age > AGENT_STALE_AFTER_MS) return { status: 'unknown', value: null };
@@ -55,7 +58,7 @@ export async function getUpgradeStatus(input: UpgradeStatusInput): Promise<Upgra
     phase: input.gate.phase(),
     operationId: input.gate.operationId(),
     unfinished: work,
-    backup: { atLeastBytes: usage.storage.chargedBytes, freeBytes: freeBytes(input.agent, input.nowMs) },
+    backup: { atLeastBytes: usage.storage.chargedBytes, freeBytes: freeBytes(input) },
     host: input.gate.host(),
   };
   const result = validateApi('UpgradeStatus', JSON.parse(encodeJson(value, 8192)) as unknown);

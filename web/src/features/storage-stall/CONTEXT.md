@@ -13,5 +13,9 @@ is `unreachable` shows "The artefact store is unreachable; new runs are paused u
 in the same slot. A 503 `storage_unavailable` refusal of a run, export or retention apply only
 makes it a suspicion (that code has other causes): the status is read at once and every 10 s,
 and the banner shows only if the status confirms it; a reachable status or admitted work clears it.
+Low space on the data root (decision 053): a status carrying `storageLow` shows "Disk space is low;
+new runs are paused until space is freed"; a 503 `capacity_unavailable` refusal of new work or of
+suite, revision or folder creation is only a suspicion, checked against the status at once and every
+10 s; admitted runs, exports or uploads clear it.
 Contract: docs/system/contracts/storage.md#metadata-worker.
 Check: vitest run web/src/features/storage-stall.

@@ -41,15 +41,33 @@ reference downloads, `RUN_EVENT_STREAM_LIMITS` holds its bounds, and
 - A slow client that does not drain within 30 s is closed; the stream never buffers without bound.
 - Clients close the `EventSource` on `end`; on `error` with `retryable: true` they may reconnect.
 
+## Web client
+
+`web/src/features/runs/timeline/` opens one `EventSource` per Run attempt, shared by every panel
+that reads its events, from the cursor of its `listRunEvents` bootstrap. It only opens for a Run
+first seen live, and never for a read-only session.
+
+| Stream state     | Web behaviour                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Connecting       | The 2 s `listRunEvents` poll keeps running until the stream opens                                                                                |
+| Live             | Polling stops; each frame is checked against the Run attempt and folded into the timeline; a skipped `seq` is read back                          |
+| Reconnecting     | After the 5-minute close or a dropped connection; the browser resumes with `Last-Event-ID`                                                       |
+| Busy             | A retryable `error` frame; shown until the browser reconnects                                                                                    |
+| Ended            | `end` closes the stream; one `listRunEvents` read stays authoritative                                                                            |
+| Refused / failed | A refused open or reconnect (any non-200, including 204 and 429), a non-retryable `error` or an invalid frame: back to 2 s polling for this view |
+
+The stream closes while the page is unfocused, as polling pauses, and reopens from the cached cursor.
+
 ## Related
 
-- [Public API](public-api.md), [Run delivery](run-delivery.md), [Web UI](web-ui.md) (the web app
-  still polls `listRunEvents`)
+- [Public API](public-api.md), [Run delivery](run-delivery.md), [Web UI](web-ui.md)
 
 ## Anchors
 
-| Code                                              | Reviewed       |
-| ------------------------------------------------- | -------------- |
-| `app/src/adapters/inbound/http/run-event-stream/` | `485b83fa8993` |
-| `contracts/src/api/event-stream.ts`               | `983be9fdcb17` |
-| `contracts/api/v2/run-event-stream.schema.json`   | `2ec4b88ec185` |
+| Code                                               | Reviewed       |
+| -------------------------------------------------- | -------------- |
+| `app/src/adapters/inbound/http/run-event-stream/`  | `485b83fa8993` |
+| `contracts/src/api/event-stream.ts`                | `983be9fdcb17` |
+| `contracts/api/v2/run-event-stream.schema.json`    | `2ec4b88ec185` |
+| `web/src/features/runs/timeline/stream.ts`         | `7be28776b408` |
+| `web/src/features/runs/timeline/useEventStream.ts` | `9b6730487731` |

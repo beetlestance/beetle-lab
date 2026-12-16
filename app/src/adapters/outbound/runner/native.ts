@@ -4,6 +4,7 @@ import type { ClientRequest, IncomingMessage, RequestOptions } from 'node:http';
 import { isIP } from 'node:net';
 import type { Socket } from 'node:net';
 import { receiveJson } from './response.js';
+import { endSpan, startAgentCallSpan } from '@beetle/contracts/otel-export';
 
 interface Address {
   address: string;
@@ -52,8 +53,24 @@ function pinnedOptions(input: NativeInput, address: Address): RequestOptions {
   };
 }
 
-/** No address fallback: even a lost reply to a mutation is never retried. */
+/**
+ * No address fallback: even a lost reply to a mutation is never retried. While trace export is on
+ * (decision 054) the call is one client span named by its route template, and its `traceparent`
+ * header lets the agent's span join the trace; with export off nothing is added.
+ */
 export async function nativeCall(input: NativeInput, io: NativeIo): Promise<NativeResult> {
+  const span = startAgentCallSpan(input.method, input.path);
+  if (!span) return untracedCall(input, io);
+  const traced = span.traceparent ? { ...input, headers: { ...input.headers, traceparent: span.traceparent } } : input;
+  let result: NativeResult | undefined;
+  try {
+    result = await untracedCall(traced, io);
+    return result;
+  } finally {
+    endSpan(span, result?.ok ? { statusCode: result.status } : { error: result?.kind ?? 'transport' });
+  }
+}
+async function untracedCall(input: NativeInput, io: NativeIo): Promise<NativeResult> {
   if (input.signal.aborted) return { ok: false, kind: 'transport' };
   let addresses: readonly Address[];
   try {

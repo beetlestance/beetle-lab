@@ -20,7 +20,7 @@ import { captureEventOperation } from './wire.js';
 import type { EventOperation } from './wire.js';
 import { capturePreparedIngestReply } from './reply.js';
 import type { EventValue } from './reply.js';
-import { ensureCursor, ownedAllowance, readState, finalizedState } from './rows.js';
+import { closedCursor, ensureCursor, ownedAllowance, readState, finalizedState } from './rows.js';
 import { scanEvents } from './scan.js';
 import { ackRequest, problemRequest } from './values.js';
 export { captureEventOperation, eventOperation, eventReplyLimit, eventRequestLimit } from './wire.js';
@@ -64,8 +64,11 @@ export class EventCustody {
   scan(query: EventScan): EventPage {
     return scanEvents(this.db, this.installation, query);
   }
+  /** Finalization clears the pending obligation between delivery calls; its exact cursor stays readable. */
   load(binding: EventBinding): EventCursorState {
     return transaction(this.db, () => {
+      const finalized = closedCursor(this.db, binding);
+      if (finalized) return finalized;
       ensureCursor(this.db, binding);
       return readState(this.db, binding);
     });
@@ -83,6 +86,8 @@ export class EventCustody {
     });
   }
   private append(batch: PreparedEventBatch): EventIngestResult | EventProblem {
+    const finalized = closedCursor(this.db, batch.binding);
+    if (finalized) return this.finalizedReplay(batch, finalized);
     const allowance = ownedAllowance(this.db, batch.binding);
     const state = readState(this.db, batch.binding, true);
     if (batch.after > state.durableThrough) throw new StorageError('invalid_input');
@@ -106,6 +111,11 @@ export class EventCustody {
       inserted: suffix.length,
       ackThrough: Math.max(state.durableThrough, batch.nextCursor),
     };
+  }
+  /** A finalized cursor accepts only the agent's empty batch at its final sequence; nothing is written. */
+  private finalizedReplay(batch: PreparedEventBatch, finalized: EventCursorState): EventIngestResult {
+    if (batch.records.length !== 0 || batch.after !== finalized.durableThrough) throw new StorageError('invalid_input');
+    return { state: finalized, inserted: 0, ackThrough: finalized.durableThrough };
   }
   private ingestReply(batch: PreparedEventBatch, result: EventIngestResult): EventIngestResult {
     try {

@@ -23,13 +23,15 @@ function usage(used: number, effective: number | null, queuedRuns: number): Pool
   };
 }
 type Store = 'reachable' | 'unreachable';
-function reader(facts: PoolUsageFacts, stalled = false, store?: Store): InstallationStatusReader {
+type Low = 'reserve' | 'floor';
+function reader(facts: PoolUsageFacts, stalled = false, store?: Store, low?: Low): InstallationStatusReader {
   return {
     poolUsage: () => Promise.resolve(facts),
     unfinishedWork: () => Promise.resolve({ runs: 0, exports: 0, uploads: 0, removals: 0 }),
     runQueue: () => Promise.reject(new Error('unused')),
     storageStall: () => (stalled ? 'storage_stalled' : null),
     ...(store ? { storeStatus: () => ({ artefacts: store, checkedAtMs: 9_000 }) } : {}),
+    storageLow: () => low ?? null,
   };
 }
 function readyBoard(nowMs: number): AgentStatusBoard {
@@ -51,12 +53,17 @@ interface Options {
   ready?: boolean;
   stalled?: boolean;
   store?: Store;
+  low?: Low;
   upgrade?: boolean;
 }
 async function statusAndCapacity(facts: PoolUsageFacts, options: Options) {
   const nowMs = 10_000;
   const agent = options.ready === false ? null : readyBoard(nowMs).snapshot();
-  const status = await getInstallationStatus({ reader: reader(facts, options.stalled, options.store), agent, nowMs });
+  const status = await getInstallationStatus({
+    reader: reader(facts, options.stalled, options.store, options.low),
+    agent,
+    nowMs,
+  });
   return { status, capacity: installationCapacity(status, options.upgrade ?? false) };
 }
 async function capacity(facts: PoolUsageFacts, options: Options) {
@@ -91,7 +98,11 @@ it('names the first refusal in order: upgrade, storage stall, unreachable store,
     slots: 'free',
   });
   expect(await capacity(free, { stalled: true, ready: false })).toMatchObject({ reason: 'storage_stalled' });
-  expect(await capacity(free, { stalled: true })).toEqual({ accepting: false, reason: 'storage_stalled', slots: 'free' });
+  expect(await capacity(free, { stalled: true })).toEqual({
+    accepting: false,
+    reason: 'storage_stalled',
+    slots: 'free',
+  });
   expect(await capacity(free, { ready: false })).toEqual({
     accepting: false,
     reason: 'agent_unavailable',
@@ -114,4 +125,20 @@ it('carries only the three closed fields, whatever the status holds', async () =
   expect(Object.keys(value).sort()).toEqual(['accepting', 'reason', 'slots']);
   expect(validateApi('InstallationCapacity', { ...value, queuedRuns: 0 }).ok).toBe(false);
   expect(JSON.stringify(value)).not.toMatch(/sha256|[0-9]/);
+});
+
+it('names low space after a stall and before an unreachable store, from the same status read (decision 053)', async () => {
+  const free = usage(0, 2, 0);
+  expect(await capacity(free, { upgrade: true, low: 'floor' })).toMatchObject({ reason: 'upgrade_pending' });
+  expect(await capacity(free, { stalled: true, low: 'floor', store: 'unreachable' })).toMatchObject({
+    reason: 'storage_stalled',
+  });
+  for (const low of ['reserve', 'floor'] as const) {
+    const { status, capacity: value } = await statusAndCapacity(free, { low, store: 'unreachable', ready: false });
+    expect(status.storageLow).toBe(low);
+    expect(value).toEqual({ accepting: false, reason: 'storage_low', slots: 'unknown' });
+  }
+  const { status, capacity: value } = await statusAndCapacity(free, {});
+  expect(status.storageLow).toBeUndefined();
+  expect(value.accepting).toBe(true);
 });

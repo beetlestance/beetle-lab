@@ -15,6 +15,15 @@ export const fileStall: StorageStall = () => (storageStalls.stalled() ? 'storage
 export function combinedStall(store?: { stall(): 'object_store_unreachable' | null }): StorageStall {
   return store ? () => fileStall() ?? store.stall() : fileStall;
 }
+/** Why `/health/ready` refuses new work, after the fence: a stall, low space (decision 053), the store. */
+export type ReadinessRefusal = () => 'storage_stalled' | 'storage_low' | 'object_store_unreachable' | null;
+/** Low space is not a fault, so it is named by readiness only, never by `/healthz`. */
+export function readinessRefusal(
+  store?: { stall(): 'object_store_unreachable' | null },
+  low: () => unknown = () => null,
+): ReadinessRefusal {
+  return () => fileStall() ?? (low() ? 'storage_low' : null) ?? store?.stall() ?? null;
+}
 /**
  * Private component health, with no database command, authentication or user payload.
  * Storage latency is diagnostics only: it never changes the status code. A stalled file
@@ -48,14 +57,15 @@ export function registerStorageHealth(
  * installation facts beyond whether this backend takes new work. A fenced backend serves
  * reads but is not ready for new work until the upgrade is activated, nor is one draining,
  * nor one whose file storage is stalled (`storage_stalled`, until the operation returns), nor one
- * whose external artefact store does not answer (`object_store_unreachable`).
+ * whose data root is low on space (`storage_low`, decision 053), nor one whose external artefact
+ * store does not answer (`object_store_unreachable`).
  * The fence reason wins over a stall: the host tool's candidate check expects `upgrade_pending`.
  */
 export function registerReadiness(
   server: FastifyInstance,
   status: () => StorageStatus,
   closed: () => boolean,
-  stall: StorageStall = fileStall,
+  stall: ReadinessRefusal = fileStall,
 ): void {
   server.get('/health/ready', async (_request, reply) => {
     const storage = status();

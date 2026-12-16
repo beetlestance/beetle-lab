@@ -24,7 +24,7 @@ rereads the contract, corrects it and runs `npm run docs:stamp -- <file>`.
 | Deleting organisations and folders, retiring workspaces              | [Namespaces](namespaces.md)                             |
 | Cold backup, historical restore and recovery control                 | [Recovery](recovery.md)                                 |
 | Capacity, reservations, resource observations, timeouts              | [Resources](resources.md)                               |
-| Opt-in OpenTelemetry export of the services' own metrics             | [Telemetry export](telemetry-export.md)                 |
+| Opt-in OpenTelemetry export of own metrics, traces and logs          | [Telemetry export](telemetry-export.md)                 |
 | Installing, packaging, starting and identity binding                 | [Installation](installation.md)                         |
 | Offline image upgrade, upgrade fence, pre-activation rollback        | [Upgrade](upgrade.md)                                   |
 | Changing an installation's browser origin offline                    | [Origin change](origin-change.md)                       |

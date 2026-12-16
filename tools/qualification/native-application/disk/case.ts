@@ -24,14 +24,15 @@ export async function inputCase(
   });
   const evidence: Record<string, unknown> = {};
   try {
+    evidence.roomy = await readiness(f.origin, null);
     const { params, scope } = await diskWorkspace(api);
     const bytes = new Uint8Array(32768).fill(0x62);
-    let record = value(
-      await api.createInput({
+    const create = () =>
+      api.createInput({
         params,
         body: { scope, requestId: randomUUID(), name: 'Finite disk input', bytes: bytes.length, sha256: sha(bytes) },
-      }),
-    );
+      });
+    let record = value(await create());
     const key = { ...params, inputId: record.id };
     const first = await transfers.append({ record, offset: 0, chunk: bytes.subarray(0, 16384) });
     assert(first.ok);
@@ -44,12 +45,19 @@ export async function inputCase(
     assert(rejected.error.protocol);
     assert(['capacity_unavailable', 'storage_unavailable'].includes(rejected.error.protocol.code));
     evidence.refusal = { status: rejected.error.status, code: rejected.error.protocol.code };
+    // Decision 053: once the data-root sample sees the fill, the floor refuses new inputs before any write.
+    evidence.floor = await readiness(f.origin, 'storage_low');
+    const refusedInput = await create();
+    assert(!refusedInput.ok && refusedInput.error.kind === 'protocol' && refusedInput.error.status === 503);
+    assert.equal(refusedInput.error.protocol?.code, 'capacity_unavailable');
+    evidence.floorRefusal = { operation: 'createInput', status: 503, code: 'capacity_unavailable' };
     const unchanged = value(await api.getInput({ params: key }));
     assert.equal(unchanged.state, 'staging');
     assert.equal(unchanged.offset, record.offset);
     evidence.prefixAfter = prefix(f, configured, record);
     assert.deepEqual(evidence.prefixAfter, evidence.prefixBefore);
     evidence.free = fill(f, configured, 'free');
+    evidence.reopened = await readiness(f.origin, null);
     const resumed = await transfers.append({
       record: unchanged,
       offset: unchanged.offset,
@@ -100,4 +108,17 @@ async function diskWorkspace(api: Awaited<ReturnType<typeof automaticSession>>['
   const scope = { kind: 'workspace' as const, ...params };
 
   return { params, scope };
+}
+
+/** Polls `/health/ready` (at most 30 s) until it is ready (`null`) or not ready for `reason`. */
+async function readiness(origin: string, reason: 'storage_low' | null) {
+  const end = performance.now() + 30_000;
+  for (;;) {
+    const reply = await fetch(new URL('/health/ready', origin), { signal: AbortSignal.timeout(5000) });
+    const body = (await reply.json()) as { reason?: unknown };
+    const seen = { status: reply.status, reason: body.reason ?? null };
+    if (reason === null ? seen.status === 200 : seen.status === 503 && seen.reason === reason) return seen;
+    assert(performance.now() < end, `readiness never reached ${String(reason)}: ${JSON.stringify(seen)}`);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
 }

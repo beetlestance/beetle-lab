@@ -6,6 +6,9 @@ architecture=${2:?architecture required}
 scanner=${3:?absolute scanner path required}
 output=${4:?new output directory required}
 prefix=${5:-beetle-candidate}
+# Narrow, expiring gate exceptions (docs/engineering/exceptions.md); reports keep every finding.
+exceptions=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/supply-chain-exceptions.yaml
+[[ -f "$exceptions" ]]
 [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
 [[ "$architecture" == amd64 || "$architecture" == arm64 ]]
 [[ "$scanner" == /* && -x "$scanner" ]]
@@ -37,7 +40,7 @@ for role in frontend backend agent installer engine export; do
     --max-image-size 500MB --scanners license --list-all-pkgs \
     --format json --output "$output/$role.licenses.json" "$imageId"
   "$scanner" convert --format cyclonedx --output "$output/$role.cdx.json" "$output/$role.scan.json"
-  "$scanner" convert --scanners vuln --severity HIGH,CRITICAL --exit-code 1 \
+  "$scanner" convert --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --ignorefile "$exceptions" \
     --format table --output "$output/$role.gate.txt" "$output/$role.scan.json" || status=1
 done
 exit "$status"

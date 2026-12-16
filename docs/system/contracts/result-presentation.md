@@ -31,8 +31,8 @@ Scope/attempt/source, deterministic ordinals, chronology, gap flags and peak bou
 are checked on both sides. The result UI consumes this read once per entry; no
 automatic polling, reconnect refetch or per-series fanout. Its five plots share one
 hover, preserve source gaps and signed native time, and expose explicit retry.
-Peak tiles bind to the same numeric hash/manifest/marker as the summary. Per-series
-browsing remains an explicit advanced action.
+Peak tiles bind to the same numeric hash/manifest/marker as the summary. Per-series browsing remains an explicit advanced action.
+The whole-run Series menu replays these totals (failed share = failures/samples), up to four of one unit, from this reply; checks and followed-endpoint series are live-only.
 Stopped runs with an accepted archive and a known longer saved plan show the
 remaining plan time as blank. The chart labels the last recorded window and the
 end specified by the revision. Hover beyond observed data has no reading.
@@ -182,9 +182,9 @@ output allowance, v4 carries the scalar p95. The list adds no metric reads.
 | `app/src/application/run-metrics/scan.ts`               | `66af9695701f` |
 | `contracts/api/v2/run-chart-history.schema.json`        | `03316213a5dd` |
 | `contracts/src/api/run-chart-history.ts`                | `2dd377350a07` |
-| `web/src/features/runs/result/RecordedCharts.tsx`       | `5b673f28a315` |
-| `web/src/features/runs/result/chart-model.ts`           | `7c592a7f4bd7` |
-| `web/src/features/runs/charts/`                         | `a6b2dcc201da` |
+| `web/src/features/runs/result/RecordedCharts.tsx`       | `e4133b111f7a` |
+| `web/src/features/runs/result/chart-model.ts`           | `21db892c75aa` |
+| `web/src/features/runs/charts/`                         | `5d29e4ff9319` |
 | `web/src/features/runs/result/TargetReport.tsx`         | `f7b5f7e1951a` |
 | `web/src/features/runs/result/TargetRuntime.tsx`        | `pending`      |
 | `web/src/features/runs/result/target-model.ts`          | `a9726ba3526f` |
