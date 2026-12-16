@@ -3,20 +3,12 @@ import type { SuiteRevision } from '@beetle/contracts/api';
 
 type Config = SuiteRevision['config'];
 
-/** Decision 052: how long a measured run survives without a fresh output scan. */
-export const STALL_GRACE_MS = 30_000;
-/** The short stall: well inside the grace, so the runs it suspends must survive it. */
-export const SHORT_STALL_MS = 15_000;
-/** The long stall must outlast the grace by this much before the device resumes. */
-export const LONG_STALL_MIN_MS = STALL_GRACE_MS + 10_000;
-
 /**
- * The agent-stall suites against the synthetic target, one request a second: `long` keeps one
- * run active for 270 s, through the short stall, the survivor's end and then the long stall, its
- * deferral window and the resume; `survivor` runs 90 s, through the short stall only, and must
- * pass; `short` is the one-request run offered during the long stall.
+ * The agent-stall suites against the synthetic target: `long` keeps one run active for 210 s
+ * (one request a second), so the stall, the deferral window and the resume all happen while it
+ * runs; `short` is the one-request run offered during the stall.
  */
-export function stallSuite(source: Config, kind: 'long' | 'survivor' | 'short'): Config {
+export function stallSuite(source: Config, kind: 'long' | 'short'): Config {
   const config = structuredClone(source);
   config.target = 'http://target:8080';
   config.secrets = [];
@@ -44,15 +36,15 @@ export function stallSuite(source: Config, kind: 'long' | 'survivor' | 'short'):
   config.loadPlan = {
     ...(config.loadPlan as object),
     scenarios: [
-      kind === 'short'
-        ? { ...scenario, executor: 'per-vu-iterations', vus: 1, iterations: 1, maxDuration: '10s' }
-        : { ...scenario, executor: 'constant-vus', vus: 1, duration: kind === 'long' ? '270s' : '90s' },
+      kind === 'long'
+        ? { ...scenario, executor: 'constant-vus', vus: 1, duration: '210s' }
+        : { ...scenario, executor: 'per-vu-iterations', vus: 1, iterations: 1, maxDuration: '10s' },
     ],
   } as Config['loadPlan'];
   config.selections = [
     {
       scenarioId: 'main',
-      entries: [{ requestId: 'get', weight: 1, wait: { durationMs: kind === 'short' ? 0 : 1000, jitterMs: 0 } }],
+      entries: [{ requestId: 'get', weight: 1, wait: { durationMs: kind === 'long' ? 1000 : 0, jitterMs: 0 } }],
     },
   ] as Config['selections'];
   return config;
@@ -112,23 +104,10 @@ export function stallEvents(logs: string): { stalled: string[]; cleared: string[
 }
 
 /**
- * Run states during the short stall, inside the grace: both runs keep running. A stale output
- * scan only suspends output-limit enforcement ([decision 052](../../../../docs/decisions/052-runs-survive-a-short-stall.md)).
- */
-export function survivedShort(samples: readonly { survivor: string; long: string }[], ms: number): boolean {
-  return (
-    ms >= SHORT_STALL_MS &&
-    ms < STALL_GRACE_MS - 5_000 &&
-    samples.length >= 5 &&
-    samples.every((sample) => sample.survivor === 'active' && sample.long === 'active')
-  );
-}
-/**
- * Run states during the long stall's deferral window: the offered run never starts and the stall
- * holds. The active run is still `active` or already `finalizing`: once the stall outlasts the
- * grace, its stale output scans stop it with `artifact_incomplete`
- * ([outputs collection](../../../../docs/system/contracts/outputs-collection.md)), and its
- * collection cannot settle on the suspended device, so it never ends while stalled.
+ * Run states during the deferral window: the offered run never starts and the stall holds. The
+ * active run is still `active` or already `finalizing`: a stale output scan stops it with
+ * `artifact_incomplete` ([outputs collection](../../../../docs/system/contracts/outputs-collection.md)),
+ * and its collection cannot settle on the suspended device, so it never ends while stalled.
  */
 export function deferralHeld(samples: readonly { active: string; offered: string; health: string }[]): boolean {
   return (
@@ -141,7 +120,7 @@ export function deferralHeld(samples: readonly { active: string; offered: string
     )
   );
 }
-/** How a run the agent stopped for a stall past the grace ends once the device resumes. */
+/** How a run the agent stopped for a stale output scan ends once the device resumes. */
 export function stoppedIncomplete(run: { state: string; reason?: string | null }): boolean {
   return run.state === 'errored' && run.reason === 'artifact_incomplete';
 }

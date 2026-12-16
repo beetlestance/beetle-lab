@@ -131,16 +131,10 @@ export class OutputGuardService implements OutputGuard {
     if (!this.running || this.closed) return;
     const now = this.now();
     if (now === null) return;
-    for (const watch of this.watches.values()) if (this.expired(watch, now)) watch.stop('artifact_incomplete');
-  }
-  /**
-   * Never measured: the TTL from registration stops it, as before. Measured: a stale scan only
-   * suspends enforcement, because nothing can be measured, until the stall grace runs out
-   * (decision 052). The next fresh scan enforces the limits before it renews freshness.
-   */
-  private expired(watch: Watch, now: number): boolean {
-    if (watch.lastKnownAt !== null) return now - watch.lastKnownAt >= this.options.stallGraceMs;
-    return watch.registeredAt !== null && now - watch.registeredAt >= this.options.ttlMs;
+    for (const watch of this.watches.values()) {
+      const at = watch.lastKnownAt ?? watch.registeredAt;
+      if (at !== null && now - at >= this.options.ttlMs) watch.stop('artifact_incomplete');
+    }
   }
   private pump(): void {
     if (this.pumping || !this.running || this.closed || this.clockFailed) return;
