@@ -58,7 +58,7 @@ async function ensurePlan(context: PipelineExecution, runtime: RuntimeAbsent): P
     throw error;
   }
   check(context);
-  if (!result.ok) throw new RetirementPipelineError('unavailable', 'inventory');
+  if (!result.ok) throw new RetirementPipelineError('unavailable', `inventory_${result.reason}`);
   await metadata(context, () => options.inventory.persist(result.observation, operation));
   check(context);
 }

@@ -55,7 +55,7 @@ it('names the failed pipeline step without message text or paths', async () => {
       attemptId: e.request.attemptId,
       error: 'RetirementPipelineError',
       code: 'unavailable',
-      stage: 'inventory',
+      stage: 'inventory_io',
       status: 503,
     },
   ]);

@@ -15,5 +15,5 @@ Sharedcleanup-access lease spans actual pipeline lifetime; settlement fence refu
 newticks as retryable capacity. Native helper entrypoints independently share thegate.
 reconcile.ts: operator-only entry, never coalesced with a tick. Producer/runtime
 retirement, refuse settled/no task/any plan, observe, record via Journal (decision 030).
-RetirementPipelineError may carry a fixed `stage` word (`producer_<reason>`, `inventory`,
+RetirementPipelineError may carry a fixed `stage` word (`producer_<reason>`, `inventory_<reason>`,
 `no_task`) for diagnostics only; status mapping ignores it.
