@@ -4,8 +4,8 @@ Status: accepted on 16 December 2026. The user chose automatic closure for every
 problem and no operator route. It amends the event problem rules of
 [run delivery](../system/contracts/run-delivery.md#event-custody) and finalisation step 4 of
 [outputs settlement](../system/contracts/outputs-settlement.md#source-backed-finalisation).
-Behaviour: [event recovery](../system/contracts/event-recovery.md). Plan:
-[events](../plans/active/events.md).
+Behaviour: [event recovery](../system/contracts/event-recovery.md). The plan shipped in
+#117 and was removed.
 
 ## What existed
 
