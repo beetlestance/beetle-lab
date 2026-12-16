@@ -39,13 +39,14 @@ export function mintObservation(input: {
 }
 export function observedPlan(token: TaskPlanObservation, retirement: JournalRetirements, plans: JournalCleanupPlans) {
   const facts = observations.get(token);
-  requireInventory(facts && facts.open() && facts.retirement === retirement && facts.plans === plans);
+  requireInventory(facts && facts.open() && facts.retirement === retirement && facts.plans === plans, 'observation:1');
   const runtime = runtimeAbsentFacts(facts.runtime, retirement);
   const plan = captureNativeCleanupPlan(JSON.parse(facts.json) as unknown);
   requireInventory(
     plan.retirementRequestDigest === runtime.intent.requestDigest &&
       plan.namespaceIdentity === runtime.intent.namespaceIdentity &&
       nativeCleanupPlanIdentity(plan) === facts.planIdentity,
+    'observation:2',
   );
   return Object.freeze({ plan, planIdentity: facts.planIdentity });
 }

@@ -30,12 +30,13 @@ export class InventoryTree {
     requireInventory(
       directory.startsWith(`${installation.directory}/`) &&
         !directory.slice(installation.directory.length + 1).includes('/'),
+      'tree:1',
     );
     this.installationRoot = new InventoryRoot(installation, io, ports);
   }
   async read(): Promise<readonly CleanupEntry[]> {
-    requireInventory(this.ports.platform === 'linux');
-    requireInventory((await this.io.io(() => this.ports.realpath(this.directory))) === this.directory);
+    requireInventory(this.ports.platform === 'linux', 'tree:2');
+    requireInventory((await this.io.io(() => this.ports.realpath(this.directory))) === this.directory, 'tree:3');
     const installed = await this.installationRoot.open();
     this.mountId = await this.io.io(() => this.ports.mount(installed, this.io));
     const name = this.directory.slice(this.directory.lastIndexOf('/') + 1);
@@ -62,18 +63,18 @@ export class InventoryTree {
     this.io.check();
     if (this.observed.length >= cleanupControl.maximumEntries) throw new OutputFailure('output_limit');
     const stat = await this.io.io(() => handle.stat({ bigint: true }));
-    if (relative === '') requireInventory(sameNative(nativeFact(stat), this.root));
-    requireInventory((await this.io.io(() => this.ports.mount(handle, this.io))) === this.mountId);
+    if (relative === '') requireInventory(sameNative(nativeFact(stat), this.root), 'tree:4');
+    requireInventory((await this.io.io(() => this.ports.mount(handle, this.io))) === this.mountId, 'tree:5');
     const value = entry(relative, stat, this.root);
     const id = `${stat.dev}:${stat.ino}`;
-    requireInventory(!this.identities.has(id));
+    requireInventory(!this.identities.has(id), 'tree:6');
     this.identities.add(id);
     this.observed.push({ path: named, stat, entry: value });
     if (value.kind === 'directory') await this.children(handle, relative, named);
     const after = await this.io.io(() => handle.stat({ bigint: true }));
-    requireInventory(signature(after) === signature(stat));
+    requireInventory(signature(after) === signature(stat), 'tree:7');
     const current = await this.io.io(() => this.ports.lstat(named, { bigint: true }));
-    requireInventory(signature(current) === signature(stat));
+    requireInventory(signature(current) === signature(stat), 'tree:8');
   }
   private async children(handle: FileHandle, relative: string, named: string): Promise<void> {
     const stream = await this.io.io(() =>
@@ -95,7 +96,7 @@ export class InventoryTree {
         const child = await this.open(childPath, value.kind === 'directory');
         try {
           const actual = await this.io.io(() => child.stat({ bigint: true }));
-          requireInventory(signature(actual) === signature(before));
+          requireInventory(signature(actual) === signature(before), 'tree:9');
           await this.visit(child, path, join(named, name));
         } finally {
           await this.io.closeHandles([child]);
@@ -107,10 +108,10 @@ export class InventoryTree {
   }
   async namedCheck(): Promise<void> {
     await this.installationRoot.namedCheck();
-    requireInventory((await this.io.io(() => this.ports.realpath(this.directory))) === this.directory);
+    requireInventory((await this.io.io(() => this.ports.realpath(this.directory))) === this.directory, 'tree:10');
     for (const row of this.observed) {
       const current = await this.io.io(() => this.ports.lstat(row.path, { bigint: true }));
-      requireInventory(signature(current) === signature(row.stat));
+      requireInventory(signature(current) === signature(row.stat), 'tree:11');
     }
   }
 }

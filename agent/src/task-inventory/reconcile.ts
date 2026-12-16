@@ -50,7 +50,7 @@ export async function observeReconciliation(
 ): Promise<ReconcileObservation> {
   const scope = await inventoryAnchor(options, token, io);
   check();
-  requireInventory(ports.platform === 'linux');
+  requireInventory(ports.platform === 'linux', 'reconcile:1');
   const { organizationId, workspaceId, attemptId, generation } = scope.facts.intent.request;
   const plan = await io.io(() =>
     options.journal.cleanupPlans.read({ organizationId, workspaceId, attemptId, generation }),
@@ -83,14 +83,14 @@ export async function observeReconciliation(
     await io.closeHandles([root]);
   }
   check();
-  requireInventory(candidate.dev === scope.root.native.dev);
+  requireInventory(candidate.dev === scope.root.native.dev, 'reconcile:2');
   const tree = new InventoryTree(scope.directory, candidate, io, ports, scope.root);
   const entries = await tree.read();
   check();
   const found = Object.fromEntries(
     roles.map((role) => {
       const row = entries.find((entry) => entry.path === (role === 'task' ? '' : role));
-      requireInventory(row?.kind === 'directory');
+      requireInventory(row?.kind === 'directory', 'reconcile:3');
       return [role, row.native];
     }),
   ) as unknown as TaskDirectoryFacts;

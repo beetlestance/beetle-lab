@@ -49,9 +49,9 @@ export function startNativeStep(input: NativeStepInput, ports: RemovalPorts = na
   };
   owner.start(
     () => {
-      requireInventory(ports.platform === 'linux');
+      requireInventory(ports.platform === 'linux', 'operation:1');
       permission = input.check;
-      requireInventory(typeof permission === 'function');
+      requireInventory(typeof permission === 'function', 'operation:2');
       return captureNativeOptions(input, (directory) => lease.bind(directory));
     },
     async (options) => {
@@ -60,9 +60,12 @@ export function startNativeStep(input: NativeStepInput, ports: RemovalPorts = na
       check();
       let active = options;
       if (options.progress.state === 'prepared') {
-        requireInventory(typeof options.prepareCleaning === 'function');
+        requireInventory(typeof options.prepareCleaning === 'function', 'operation:3');
         const progress = captureCleanupProgress(await io.io(() => options.prepareCleaning!()), options.plan);
-        requireInventory(progress.state === 'cleaning' && progress.removedCount === 0 && progress.version === 2);
+        requireInventory(
+          progress.state === 'cleaning' && progress.removedCount === 0 && progress.version === 2,
+          'operation:4',
+        );
         active = { ...options, progress };
         await preflight(active, io, ports);
         check();
@@ -100,7 +103,7 @@ function captureNativeOptions(input: NativeStepInput, bindDirectory: (directory:
   const progress = captureCleanupProgress(input.progress, plan);
   const directory = input.directory;
   const { sha256, ...marker } = input.installation.marker;
-  requireInventory(cleanupDigest(sha256));
+  requireInventory(cleanupDigest(sha256), 'operation:5');
   const installation = {
     ...input.installation,
     native: captureNativeDirectory(input.installation.native),
@@ -108,6 +111,7 @@ function captureNativeOptions(input: NativeStepInput, bindDirectory: (directory:
   };
   requireInventory(
     isAbsolute(directory) && normalize(directory) === directory && dirname(directory) === installation.directory,
+    'operation:6',
   );
   try {
     bindDirectory(directory);
