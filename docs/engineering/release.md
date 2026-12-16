@@ -129,12 +129,14 @@ keyless through GitHub OIDC and the public Sigstore instance; only `delivery/pub
 
 The signing certificate names the signer workflow
 `beetlestance/beetle-lab/.github/workflows/delivery.yml` (called by `release.yml`) and
-`refs/heads/main`. Delivery does not yet check the attestations it signed: `attest.ts verify`
-(`gh attestation verify` for all eighteen digests with that signer, ref and repository,
-provenance from the API and, for the indexes, from the registry, and each platform's SBOM,
-each predicate naming this Release run and recording this CI run and revision) becomes a gate before `delivery/complete`
-and `delivery/promote-version` once a real release's attestations have been verified with
-it by hand (backlog: "Gate delivery on image attestations").
+`refs/heads/main`. `delivery/attestations` checks them before `delivery/complete` and
+`delivery/promote-version`, which both need it: `attest.ts verify` runs `gh attestation verify`
+for all eighteen digests with that signer, ref and repository (provenance from the API and, for
+the indexes, read anonymously from the registry, and each platform's SBOM), then requires each
+predicate to name this Release run and record this CI run and revision. Key order in a predicate
+is ignored, because GitHub returns stored predicates with sorted keys. 2.3.0's attestations
+(Release run 49823342239) verified this way by hand: 18 digests, 36 checks, 42 attestations.
+The local `complete` fallback (`local.ts`) does not run it.
 
 Verify an image yourself with the GitHub CLI (signed in to github.com):
 
