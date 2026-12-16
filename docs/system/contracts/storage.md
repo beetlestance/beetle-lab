@@ -209,11 +209,11 @@ persists it (`local-session/`, migrations 014 and 048). Shapes are in `contracts
 
 | Code                                                    | Reviewed       |
 | ------------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/schema.ts`            | `9f15ba3c516f` |
-| `app/src/adapters/outbound/sqlite/runs.ts`              | `820bc2495f47` |
-| `app/src/adapters/outbound/sqlite/run-pins/`            | `74b3a12c5dc9` |
+| `app/src/adapters/outbound/sqlite/schema.ts`            | `a41f1f752e5d` |
+| `app/src/adapters/outbound/sqlite/runs.ts`              | `480193c149a8` |
+| `app/src/adapters/outbound/sqlite/run-pins/`            | `cd3193204b85` |
 | `app/src/adapters/outbound/sqlite/migration033.ts`      | `fc87dbbd4a35` |
-| `app/src/adapters/outbound/sqlite/mutation-receipts.ts` | `c08a2700953b` |
+| `app/src/adapters/outbound/sqlite/mutation-receipts.ts` | `6dbeee29e7e9` |
 | `app/src/domain/attempt-observation/sequence.ts`        | `a8b4b42df321` |
 | `app/src/bootstrap/private-roots.ts`                    | `f20ea87eecc9` |
 | `app/src/adapters/inbound/http/session/`                | `0e8784773e57` |
