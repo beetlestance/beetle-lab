@@ -160,6 +160,8 @@ export function installLive(api: Api, options: LiveOptions = {}): void {
     .on('getWorkspaceOverview', { ...fixture('workspace-overview'), scope, generatedAt: NOW })
     .on('getRunQueue', queue as Json)
     .on('listRunEvents', () => pendingEvents())
+    // The run event stream stays connecting, so the page keeps its listRunEvents polling fallback.
+    .route(/\/events\/stream\?/, (route) => Promise.resolve(api.hold(route)))
     .on('getRunLiveMetrics', (call) => {
       if (typeof metrics === 'function') return metrics(call);
       if (metrics === 'pending') return 'pending';

@@ -6,6 +6,7 @@ import { useApi } from '../../../app/api.js';
 import { queryKeys } from '../../../app/queries.js';
 import { readTimeline } from './read.js';
 import type { Timeline } from './projection.js';
+import { useEventStream } from './useEventStream.js';
 /** `enabled: false` keeps the hook mounted without reading (a caller that needs events only sometimes). */
 export function useTimeline(run: Run, isTerminal: boolean, enabled = true) {
   const api = useApi();
@@ -20,12 +21,15 @@ export function useTimeline(run: Run, isTerminal: boolean, enabled = true) {
   );
   const queryKey = queryKeys.runEvents(organizationId, workspaceId, runId, attemptId);
   const [finalStarted, setFinalStarted] = useState(false);
+  // A Run first seen live follows the event stream until it ends; one first seen terminal never opens it.
+  const [streamable] = useState(!isTerminal);
+  const streamDrives = useRef(false);
   const query = useQuery({
     queryKey,
     enabled,
     queryFn: ({ signal }) => readTimeline({ api, owner, signal, previous: client.getQueryData<Timeline>(queryKey) }),
     refetchInterval: (query) => {
-      if (readOnly || query.state.status === 'error') return false;
+      if (readOnly || streamDrives.current || query.state.status === 'error') return false;
       return !isTerminal || (finalStarted && query.state.data?.backlog) ? 2000 : false;
     },
     refetchIntervalInBackground: false,
@@ -40,6 +44,8 @@ export function useTimeline(run: Run, isTerminal: boolean, enabled = true) {
       client.removeQueries({ queryKey: key, exact: true });
     };
   }, [owner, client, organizationId, workspaceId, runId, attemptId]);
+  const wanted = enabled && !readOnly && streamable && query.data !== undefined;
+  streamDrives.current = useEventStream({ client, key: queryKey, owner, wanted }).drives;
   const wasTerminal = useRef(isTerminal);
   const needsFinal = useRef(false);
   useEffect(() => {
