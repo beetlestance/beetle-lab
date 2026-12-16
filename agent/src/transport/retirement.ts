@@ -27,6 +27,31 @@ function failure(error: unknown): unknown {
   }
   return new AgentHttpError(503, 'execution_lost', 'transport');
 }
+/** Fixed words only: an error's class and its own code or reason, never message text or paths. */
+function word(value: unknown, pattern: RegExp): string {
+  return typeof value === 'string' && pattern.test(value) ? value : 'unknown';
+}
+function errorFacts(error: unknown): { error: string; code: string; stage?: string } {
+  if (!(error instanceof Error)) return { error: 'unknown', code: 'unknown' };
+  const own = (key: string) => Object.getOwnPropertyDescriptor(error, key)?.value as unknown;
+  const name = Object.getPrototypeOf(error)?.constructor?.name as unknown;
+  const facts = { error: word(name, /^[A-Za-z]{1,64}$/), code: word(own('code') ?? own('reason'), /^[a-z_]{1,64}$/) };
+  const stage = own('stage');
+  return stage === undefined ? facts : { ...facts, stage: word(stage, /^[a-z_]{1,64}$/) };
+}
+/**
+ * The backend retries a `retry: transport` refusal without telling anyone, so every failed tick
+ * names its cause here; a release or deletion that never completes is then diagnosable.
+ */
+function reportFailure(attemptId: string | undefined, error: unknown, mapped: unknown): void {
+  try {
+    const status = mapped instanceof AgentHttpError ? mapped.status : undefined;
+    const line = { component: 'agent', event: 'retirement_failed', attemptId, ...errorFacts(error), status };
+    process.stderr.write(`${JSON.stringify(line)}\n`);
+  } catch {
+    /* Diagnostics never change the reply. */
+  }
+}
 export function registerRetirement(
   server: FastifyInstance,
   options: { cleanup: AgentHttpOptions['cleanup']; identity: RequestIdentity; operations: RequestWork },
@@ -55,7 +80,9 @@ export function registerRetirement(
         }
       });
     } catch (error) {
-      throw failure(error);
+      const mapped = failure(error);
+      reportFailure(scope.attemptId, error, mapped);
+      throw mapped;
     }
     try {
       const value = captureOutputRetirementReply(result, body, retirementDigest);

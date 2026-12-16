@@ -33,6 +33,7 @@ Checks: vitest run app/test/output-deletion-runtime/reclaim.test.ts app/test/ret
 
 E2 copy-releases.ts adds a fifth turn when copyRelease is wired (requires retirement): it
 releases finalised Runs' agent copies through the retirement request (decision 057). Pending and
-transport failures back off 1 s doubling to 30 s; item refusals are set aside for the start
+transport failures back off 1 s doubling to 30 s, each wait logged as `copy_release_retry` with
+its outcome (`pending`, `transport`, `timeout` or the agent's protocol reason); item refusals are set aside for the start
 (<=1024); an empty pass idles 30 s. Contract: docs/system/contracts/copy-release.md.
-Checks: vitest run app/test/output-deletion-runtime/copy-release.test.ts.
+Checks: vitest run app/test/output-deletion-runtime/copy-release.test.ts app/test/output-copy-release.

@@ -215,6 +215,6 @@ recovery reuses only an exactly matching record and still proves absence first.
 | --------------------------------------------------- | -------------- |
 | `contracts/src/output-retirement/`                  | `43a6df3cf8bc` |
 | `agent/src/cleanup-control/`                        | `df348f0e5282` |
-| `agent/src/retirement-pipeline/`                    | `fd680b9ef3ea` |
-| `agent/src/transport/retirement.ts`                 | `01fa56695d4b` |
+| `agent/src/retirement-pipeline/`                    | `80917188442b` |
+| `agent/src/transport/retirement.ts`                 | `bcb2d54734ca` |
 | `app/src/adapters/outbound/sqlite/output-deletion/` | `fcf9a1a93acb` |

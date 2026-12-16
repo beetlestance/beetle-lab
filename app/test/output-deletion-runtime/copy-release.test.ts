@@ -80,6 +80,50 @@ it('backs off on a transport failure without failing the runtime', async () => {
   expect(s.state()).toEqual([{ state: 'pending' }]);
 });
 
+function retries(write: { mock: { calls: unknown[][] } }): unknown[] {
+  return write.mock.calls
+    .map(([line]) => String(line))
+    .filter((line) => line.includes('"copy_release_retry"'))
+    .map((line) => JSON.parse(line) as unknown);
+}
+
+it('reports every wait with its outcome, so a release that never completes is visible', async () => {
+  const write = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+  let reply: Reply = () => ({ ok: false, error: { kind: 'timeout' } });
+  const s = setup((request) => reply(request));
+  const attemptId = s.f.key.attempt.attemptId;
+  vi.useFakeTimers({ toFake: ['performance'] });
+  await s.step();
+  reply = (request) => ({
+    ok: false,
+    error: {
+      kind: 'protocol',
+      status: 503,
+      protocol: {
+        protocolVersion: '1.0',
+        organizationId: request.organizationId,
+        workspaceId: request.workspaceId,
+        attemptId: request.attemptId,
+        reason: 'execution_lost',
+        retry: 'transport',
+        issues: [],
+      },
+    },
+  });
+  vi.advanceTimersByTime(1000);
+  await s.step();
+  reply = (request) => ({ ok: true, value: pending(request) });
+  vi.advanceTimersByTime(2000);
+  await s.step();
+  expect(retries(write)).toEqual([
+    { component: 'backend', event: 'copy_release_retry', attemptId, outcome: 'timeout', retryMs: 1000 },
+    { component: 'backend', event: 'copy_release_retry', attemptId, outcome: 'execution_lost', retryMs: 2000 },
+    { component: 'backend', event: 'copy_release_retry', attemptId, outcome: 'pending', retryMs: 4000 },
+  ]);
+  expect(s.state()).toEqual([{ state: 'pending' }]);
+  write.mockRestore();
+});
+
 it('sets aside an item the agent refuses, for the rest of this start', async () => {
   const write = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
   const s = setup(() => ({ ok: false, error: { kind: 'response', status: 409 } }));

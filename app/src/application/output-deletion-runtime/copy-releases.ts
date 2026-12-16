@@ -1,4 +1,5 @@
 import { encodeCanonicalJson } from '@beetle/contracts';
+import type { ClientResult } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
 import { captureOutputRetirementRequest, captureOutputRetirementReply } from '@beetle/contracts/output-retirement';
 import type { RetirementRequest } from '@beetle/contracts/output-retirement';
@@ -44,11 +45,11 @@ export class CopyReleases {
     const result = await this.options.gateway.retireOutput(request, context.signal);
     check(context);
     if (!result.ok) {
-      if (transportRetry(result, request)) return this.backOff(key);
+      if (transportRetry(result, request)) return this.backOff(key, retryOutcome(result.error));
       return this.refuse(key, 'agent_refused');
     }
     const reply = captureOutputRetirementReply(result.value, request, this.options.digest);
-    if (reply.state === 'pending') return this.backOff(key);
+    if (reply.state === 'pending') return this.backOff(key, 'pending');
     this.retryAt = 0;
     this.delay = 1000;
     try {
@@ -68,10 +69,15 @@ export class CopyReleases {
       return undefined;
     }
   }
-  /** Pending or unreachable: keep the item first and wait, 1 s doubling to 30 s. */
-  private backOff(key: OutputCopyReleaseKey): void {
+  /**
+   * Pending or unreachable: keep the item first and wait, 1 s doubling to 30 s. Each wait is
+   * reported, so a release the agent never completes is visible rather than silently retried.
+   */
+  private backOff(key: OutputCopyReleaseKey, outcome: string): void {
     this.candidates = [key, ...this.candidates];
     this.retryAt = performance.now() + this.delay;
+    const line = { component: 'backend', event: 'copy_release_retry', attemptId: key.attemptId, outcome };
+    process.stderr.write(`${JSON.stringify({ ...line, retryMs: this.delay })}\n`);
     this.delay = Math.min(this.delay * 2, 30000);
   }
   private refuse(key: OutputCopyReleaseKey, code: string): void {
@@ -97,6 +103,10 @@ export class CopyReleases {
     this.candidates = this.candidates.slice(1);
     return next;
   }
+}
+/** The retryable failure as a fixed word: the transport kind or the agent's protocol reason. */
+function retryOutcome(error: Extract<ClientResult<unknown>, { ok: false }>['error']): string {
+  return error.kind === 'protocol' ? (error.protocol?.reason ?? 'protocol') : error.kind;
 }
 function itemCode(error: unknown): string | undefined {
   if (typeof error !== 'object' || error === null) return undefined;
