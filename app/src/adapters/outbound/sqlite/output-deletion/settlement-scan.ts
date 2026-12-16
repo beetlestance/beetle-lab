@@ -1,5 +1,5 @@
 import { agentRetirementReady } from './readiness.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { OutputDeletionPage, OutputDeletionScan } from '../../../../ports/output-deletion-metadata.js';
 import { StorageError } from '../protocol.js';
 import { intentKey, summary } from './rows.js';
@@ -7,7 +7,7 @@ import { storedInteger, storedUuid } from '../stored-values.js';
 import { natural } from './values.js';
 import { settlementCursor, settlementPosition } from './settlement-cursor.js';
 /** Primary sequence horizon bounds physical work before readiness/ACK filtering. */
-export function scanSettlements(db: DatabaseSync, query: OutputDeletionScan): OutputDeletionPage {
+export function scanSettlements(db: SqlConnection, query: OutputDeletionScan): OutputDeletionPage {
   natural(query.limit, 32, 1);
   const position = window(db, query);
   const rows = db
@@ -29,7 +29,7 @@ export function scanSettlements(db: DatabaseSync, query: OutputDeletionScan): Ou
   };
 }
 
-function window(db: DatabaseSync, query: OutputDeletionScan) {
+function window(db: SqlConnection, query: OutputDeletionScan) {
   const installationId = storedUuid(db.prepare("SELECT id FROM settings WHERE scope_key='installation'").get()?.id);
   const previous = settlementPosition(query);
   if (previous && previous.installationId !== installationId) throw new StorageError('invalid_input');

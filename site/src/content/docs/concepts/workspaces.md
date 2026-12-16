@@ -131,13 +131,17 @@ later never alters a run that is already queued or finished.
 | ------------ | --------------------------------------------------------------------------------------------------------- |
 | Organisation | Refused while any workspace is active; retired if all its workspaces are retired                          |
 | Folder       | Only when it is empty; the root folder cannot be deleted. Deleting never removes suites or inputs for you |
-| Workspace    | Retired: hidden, with its data kept                                                                       |
+| Workspace    | Retired: hidden, and everything in it removed                                                             |
 
 Deleting a workspace **retires** it: choose **Retire workspace…** at the bottom of
-the workspace's settings and type its name to confirm. A retired workspace disappears from lists and
-can no longer be opened, but its suites, runs and files stay on disk and still use
-their space. You can create a new workspace with the same name; the retired one
-never comes back. A workspace with an active run, export or unfinished upload
+the workspace's settings and type its name to confirm. Before you confirm, the dialog
+shows what will be removed: its runs (with how many are pinned and how many have
+notes), suites and saved revisions, inputs, and the storage that will be freed.
+Everything goes, pinned runs and runs with notes included. A retired workspace
+disappears from lists and can no longer be opened at once; its runs and inputs are
+then removed in the background over the next minutes, and their space is freed as
+each removal is confirmed. You can create a new workspace with the same name; the
+retired one never comes back. A workspace with an active run, export or unfinished upload
 cannot be deleted until that work ends.
 
 To retire an organisation, choose **Retire organization…** at the bottom of its
@@ -146,8 +150,7 @@ An organisation with no workspaces at all is removed. One whose workspaces are a
 retired is **retired** the same way: it disappears from lists, its settings and
 retired workspaces are kept, and its slug becomes free for a new organisation.
 
-To free the space a workspace uses, delete its runs first. See
-[Retention and deleting](/concepts/retention/).
+See [Retention and deleting](/concepts/retention/) for deleting single runs.
 
 ## One administrator
 

@@ -80,7 +80,7 @@ inputs. Folders group; they never grant permissions or create agents.
   names 1 to 48), unique
   among siblings by folded name; depth is at most 8 (`domain/namespaces/`).
   Moves stay in the workspace, check acyclicity transactionally and compare
-  versions. Folder deletion requires emptiness; workspace/organisation retirement follows [namespaces](namespaces.md).
+  versions. Folder deletion requires emptiness; workspace/organisation retirement and the workspace [retirement preview](namespaces.md#retirement-preview) follow [namespaces](namespaces.md).
 - Runs keep their suite's immutable scope; moving a suite never rewrites them.
   Captured [requester labels](authoring.md#run-requester) are display metadata; old absence stays unknown.
 
@@ -211,7 +211,7 @@ characters and shows at most 80 matches.
 
 | Code                                          | Reviewed       |
 | --------------------------------------------- | -------------- |
-| `contracts/api/v2/`                           | `7b5d9d3149b5` |
+| `contracts/api/v2/`                           | `6a1036b6c3d5` |
 | `contracts/src/api/client/`                   | `40fd2fd5b1a5` |
 | `contracts/src/api/run-list.ts`               | `1c4b7b193309` |
 | `app/src/adapters/inbound/http/api-errors.ts` | `5505c49ecd92` |

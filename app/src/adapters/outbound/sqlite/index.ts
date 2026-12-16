@@ -36,7 +36,7 @@ import type { DispatchStore } from '../../../ports/dispatch.js';
 import type { InstallationStatusReader } from '../../../ports/installation-status.js';
 import type { InputStore } from '../../../ports/inputs.js';
 import type { SuiteStore, SuiteReader } from '../../../ports/suites.js';
-import type { SettingsScope } from '@beetle/contracts/api';
+import type { SettingsScope, WorkspaceRetirementPreview } from '@beetle/contracts/api';
 import type { NamespaceStore, NamespaceEntity } from '../../../ports/namespaces.js';
 import type { SettingsStore } from '../../../ports/settings.js';
 import type { SettingsIdentity } from '../../../ports/settings-reader.js';
@@ -330,6 +330,8 @@ export class Metadata extends MetadataWorker {
       this.call({ kind: 'deleteNamespace', command }) as ReturnType<NamespaceDeletionStore['delete']>,
     blockers: (query) =>
       this.call({ kind: 'getNamespaceBlockers', query }) as ReturnType<NamespaceDeletionStore['blockers']>,
+    retirementPreview: (query) =>
+      this.call({ kind: 'getWorkspaceRetirementPreview', query }) as Promise<WorkspaceRetirementPreview>,
   };
 
   readonly namespaces: NamespaceStore = {

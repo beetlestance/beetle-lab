@@ -72,15 +72,17 @@ it('repeats every adapter refusal in the SQL guards', () => {
   } finally { f.db.close(); }
 });
 
-it('keeps pins with a retired workspace and refuses changes after retirement', () => {
+it('releases pins in the retirement transaction and refuses pin changes after retirement (decision 056)', () => {
   const f = history(1);
   try {
-    const [id] = runIds(f.db); pin(f, 'pinRun', id!, uuid(7300)); const kept = pins(f.db);
+    const [id] = runIds(f.db); pin(f, 'pinRun', id!, uuid(7300)); expect(pins(f.db)).toHaveLength(1);
     f.store.execute({ kind: 'deleteNamespace', command: prepareNamespaceDeletion({ kind: 'workspace', id: scope.workspaceId,
       request: { scope: { kind: 'organization', organizationId: scope.organizationId }, requestId: requestId(), expectedVersion: 1 } }, digest) });
     expect(() => pin(f, 'unpinRun', id!, uuid(7301))).toThrow(expect.objectContaining({ code: 'not_found' }));
-    expect(() => f.db.prepare('DELETE FROM run_pins').run()).toThrow('retained run pin');
-    expect(pins(f.db)).toEqual(kept);
+    expect(pins(f.db)).toEqual([]);
+    expect(() => pin(f, 'pinRun', id!, uuid(7302))).toThrow(expect.objectContaining({ code: 'not_found' }));
+    expect(() => f.db.prepare('INSERT INTO run_pins SELECT id,organization_id,workspace_id,?,? FROM runs WHERE id=?')
+      .run('2026-11-14T12:30:00.000Z', uuid(7303), id!)).toThrow('run pin outside public mutation');
   } finally { f.db.close(); }
 });
 

@@ -1,5 +1,5 @@
 import { prepareColdMetadataChange } from '../schema.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { createHash } from 'node:crypto';
 import { encodeCanonicalJson, validatePrimitive } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
@@ -11,7 +11,7 @@ const canonical = (value: unknown) => encodeCanonicalJson(value, 32768);
 function valid(condition: unknown): asserts condition {
   if (!condition) throw new StorageError('conflict');
 }
-export function readColdSettings(db: DatabaseSync, bootstrap: InstallationRecord): InstallationRecord {
+export function readColdSettings(db: SqlConnection, bootstrap: InstallationRecord): InstallationRecord {
   const store = new Settings(db, { installation: bootstrap, runtime: null });
   const current = store.chain({ kind: 'installation' }).installation;
   valid(validatePrimitive('uuid', current.id).ok && Number.isSafeInteger(current.version) && current.version > 0);
@@ -20,7 +20,7 @@ export function readColdSettings(db: DatabaseSync, bootstrap: InstallationRecord
 }
 /** Both startup leases and a cold terminal-work proof are required before opening writable metadata. */
 export function applyColdMemoryChange(
-  db: DatabaseSync,
+  db: SqlConnection,
   input: { expected: InstallationRecord; memoryBytes: number; operationId: string; ceilings: RuntimeCeilings },
 ): 'changed' | 'unchanged' {
   valid(
@@ -37,7 +37,7 @@ export function applyColdMemoryChange(
 }
 /** Caller owns the same offline exclusion; this never changes the storage allocation. */
 export function applyColdOutputPoolChange(
-  db: DatabaseSync,
+  db: SqlConnection,
   input: { expected: InstallationRecord; outputBytes: number; operationId: string; ceilings: RuntimeCeilings },
 ): 'changed' | 'unchanged' {
   valid(Number.isSafeInteger(input.outputBytes) && input.outputBytes > input.expected.values.pool.outputBytes);
@@ -47,7 +47,7 @@ export function applyColdOutputPoolChange(
 }
 /** Decision 036: the runtime pool and per-run CPU and memory ceilings become the machine share. */
 export function applyColdShareChange(
-  db: DatabaseSync,
+  db: SqlConnection,
   input: {
     expected: InstallationRecord;
     share: { cpuMillis: number; memoryBytes: number };
@@ -73,7 +73,7 @@ interface PreparedChange {
   patch:
     Pick<Values, 'pool'> | Pick<Values, 'perRunCeilings' | 'runDefaults'> | Pick<Values, 'pool' | 'perRunCeilings'>;
 }
-function applyChange(db: DatabaseSync, input: PreparedChange): 'changed' | 'unchanged' {
+function applyChange(db: SqlConnection, input: PreparedChange): 'changed' | 'unchanged' {
   valid(validatePrimitive('uuid', input.operationId).ok);
   valid(Number.isSafeInteger(input.expected.version + 1));
   prepareColdMetadataChange(db);

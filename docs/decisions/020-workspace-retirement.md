@@ -8,10 +8,11 @@ implements; the choice predates this record.
 DELETE on a workspace that holds saved suites, published inputs or terminal history
 retires it rather than refusing or cascading. The workspace disappears from lists,
 aggregates and public workspace-scoped access, but its canonical name, root,
-settings, revisions, history, receipts, pins, replay floors and paid storage remain.
-Retirement itself frees no bytes. Decision 034 later reclaims the eligible terminal
-Runs through output deletion: settlement purges their history rows and leaves a
-per-Run tombstone, while receipts, pins and the namespace marker stay. A new workspace may reuse the visible name under a new
+settings, revisions, history, receipts, replay floors and paid storage remain.
+Retirement releases the workspace's pins but frees no bytes itself. Decisions 034
+and 056 later reclaim every terminal Run and input through the ordinary deletion
+paths: settlement purges Run history rows and leaves a per-Run tombstone, while
+receipts and the namespace marker stay. A new workspace may reuse the visible name under a new
 UUID; the retired identity never revives. Organisation and folder deletion stay
 empty-only.
 
@@ -42,13 +43,14 @@ Migration 028 adds an irreversible retired flag; a permanent 2048-byte marker
 fresh mutation command checks visibility; SQL rejects new user work under retired
 scope. Physical reclamation reuses the output deletion pipeline: since
 [decision 034](034-retired-namespace-reclamation.md), the backend begins the ordinary
-deletion intent for eligible terminal Runs of retired workspaces. Settlement then
-refunds them only after cleanup is proven. Pinned Runs stay protected.
+deletion intent for terminal Runs of retired workspaces. Settlement then refunds them
+only after cleanup is proven. Since [decision 056](056-retirement-removes-everything.md)
+pinned and noted Runs and published inputs are reclaimed too.
 
 ## Review triggers
 
 Organisation retirement was added on 2026-11-17 (migration 030; see
 [namespaces](../system/contracts/namespaces.md)): an organisation whose workspaces are
 all retired is retired the same way. Byte reclamation was added on 2026-11-20 (decision
-034). Revisit if Runs that stay unreclaimed in retired workspaces (pinned, noted,
-retried, export-linked or legacy) become a material share of installation storage.
+034), and extended to pinned and noted Runs and inputs on 2026-12-16 (decision 056).
+Revisit if retired-workspace metadata becomes a material share of installation storage.

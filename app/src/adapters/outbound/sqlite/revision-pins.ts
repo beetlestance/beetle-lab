@@ -1,8 +1,8 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type { SuiteRevision } from '@beetle/contracts/api';
 import { requireRule } from '../../../domain/namespaces/index.js';
 /** Caller owns the same transaction as immutable revision/intent capture. */
-export function checkRevisionPins(db: DatabaseSync, revision: SuiteRevision): void {
+export function checkRevisionPins(db: SqlConnection, revision: SuiteRevision): void {
   for (const pin of revision.inputManifest) {
     const row = db
       .prepare(

@@ -2,7 +2,7 @@
 
 Public entrypoint: `index.ts`; caller supplies `path`, compiled `workerUrl`, explicit
 `installation` record and `runtime: {ceilings,execution,observedAtMs,expiresAtMs}|null` source observation.
-`openMetadata()` returns one worker owning one exclusive WAL SQLite connection.
+`openMetadata()` returns one worker owning one exclusive WAL SQLite connection. Modules take a `SqlConnection` (`connection.ts`: prepare/run/get/all, exec, isTransaction, close; `function` is SQLite-only) that `node:sqlite` `DatabaseSync` satisfies unwrapped; `sqlFailure` classifies driver errors for `safeCode`. `schema.ts` (open, migration chain), `migration0NN.ts` and the BEGIN IMMEDIATE in `transaction.ts` stay SQLite.
 `namespaces.execute`, `settings.execute`, `suites`, `inputs`, `runs` and private `dispatch` implement ports.
 Public commands verify intent/receipt; dispatch owns separate scan/read/claim/observe transactions. Kind `run` carries createRun or retryRun (`admitRun`; run-retry.ts copies the source snapshot, run-retry.md).
 Domain decisions and original receipt writes commit atomically with public commands.
@@ -10,9 +10,9 @@ Domain decisions and original receipt writes commit atomically with public comma
 `getSettings(scope)` expose API-derived namespace/settings values.
 Settings rows validate UUID/scope/version/value schemas before projection. Identity
 reads validate scope/UUID only, preserving receipt replay without policy/runtime.
-Folder paths query <=9 ancestors. Subtree evidence uses a bounded iterative walk:
-<=10,000 queued/visited nodes, depth<8 edges, indexed remaining-budget+1 child
-queries before enqueue (<=10,000 child rows enumerated, including overflow).
+Folder paths query <=9 ancestors. Subtree evidence reads one level per statement
+(`subtreeLevelSql`, <=9): <=10,000 nodes with the top, depth<8 edges, no node twice;
+each level LIMIT remaining+1 (<=10,000 child rows enumerated, including overflow).
 Only settings values/overrides persist; domain resolution computes effective views; a refused settings/getSettings reply may add closed settings `fields` (invalid_value only, re-checked on capture). `updateRuntime(observation|null)` preserves the producer's source timestamp.
 runtimeTtlMs defaults to 5000 ms, bounds 1..60000; stale/future/invalid incoming timestamps
 are rejected at caller ingress and worker dequeue, preserving fresh state.
@@ -28,7 +28,7 @@ Bounded FIFO bursts can exceed 5 s total while progressing; no mutation retry, e
 capacity-wait.ts: settings/export create, once, after a definite capacity refusal and the next observation (<=2 s).
 Close drains admitted FIFO work; close/abort await worker termination, including failure paths.
 run_pins (migration 033, run-pins/): receipt-first pin/unpin, terminal runs, <=256 per workspace;
-triggers fence retention frames, retirement, admitted removal and pinned-run intents; epoch advances.
+triggers fence retention frames, retirement, admitted removal and pinned-run intents; epoch advances; retirement releases its pins first, 050 frees retired inputs from pin guards (decision 056). Retention apply (retention-accounting-guard/apply.ts) prepares a page set-based (retention-apply/reads.ts), writes intents, files, receipts and progress as multi-row inserts each owner trigger admits row by row in prepared order, then rechecks Begin's conditions and every row. Frame state for triggers is a guard-state/ flag; each executor checks its exact rows first, refusing as the trigger would (retention-accounting-guard/checks.ts, backend-settlement-guard/checks.ts).
 Migrations are transactional; legacy rows stay unadopted and indexed.\nRun history uses one scoped read snapshot, fixed covering indexes (migration 017),\nlimit+1 time/UUID keys and a strict query-bound cursor; no native/metric reads.
 Immutable indexed pins serialize with deletion; tombstones stay charged; counts/shapes: input-metadata.md.
 execution_intents: order/identity/profile digest/budget/mode/policy 1 staging scalars.
@@ -36,5 +36,5 @@ execution_records: immutable intent/order, charge, bounded snapshot/gen1/outbox 
 attempt_output_allocations: scoped immutable maximum+65536/version 1; no settlement.
 Deferred claim links need record/output/possible delivery together; usage charges input/output once.
 Private reserveRunOutput requires a caller transaction; hasUntrackedOwnership uses partial indices, independent of Run state/Offer bytes.
-Authoring (031): run_notes own noteVersion+same-transaction note grams; Run reads add note and durable runtime start/exit via run_events_runtime (<=4 rows); revisions stamp savedAt/savedBy. Listing (034): triggers keep suites.latest_* and suite_revision_run_counts; suite-list/ merges per-group index keysets in one read transaction.
+Authoring (031): run_notes own noteVersion+same-transaction note grams; Run reads add note and durable runtime start/exit via run_events_runtime (<=4 rows), batched by run-projection.ts (4 statements per <=256 Runs); revisions stamp savedAt/savedBy. Listing (034): triggers keep suites.latest_* and suite_revision_run_counts; suite-list/ merges per-group index keysets in one read transaction; folder summaries and latest-run headers are batched per page. attempt-reads.ts runs per-attempt custody/proof/charge reads directly or once per query for a retention window (retention-selection/window-reads.ts); answers equal the one-attempt read.
 Contracts: docs/system/contracts/storage.md#metadata-worker, run-delivery.md#dispatch-storage, outputs-collection.md#storage-accounting (output allocation), authoring.md, suite-listing.md.

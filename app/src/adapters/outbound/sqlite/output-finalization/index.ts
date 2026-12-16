@@ -7,7 +7,7 @@ export {
   finalEventsReady,
   closedEventsReady,
 } from './facts.js';
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import type { OutputFinalizationReply, OutputFinalizationRequest } from '../../../../ports/output-finalization.js';
 import { readEnvelope, loadOutput } from '../output-custody/index.js';
 import { transaction } from '../transaction.js';
@@ -17,7 +17,7 @@ import { captureFinalizationOperation, captureFinalizationReply } from './wire.j
 import type { FinalizationOperation } from './wire.js';
 export { finalizationOperation, captureFinalizationOperation, captureFinalizationReply } from './wire.js';
 export type { FinalizationOperation } from './wire.js';
-type Row = Record<string, SQLOutputValue>;
+type Row = Record<string, SqlOutputValue>;
 function receipt(request: OutputFinalizationRequest, row: Row): OutputFinalizationReply {
   return captureFinalizationReply(
     { kind: 'outputFinalize', request },
@@ -56,7 +56,7 @@ function receipt(request: OutputFinalizationRequest, row: Row): OutputFinalizati
  * Focused tests: app/test/output-finalization/*.test.ts.
  */
 export class OutputFinalizations {
-  constructor(private readonly db: DatabaseSync) {}
+  constructor(private readonly db: SqlConnection) {}
   execute(input: FinalizationOperation): OutputFinalizationReply {
     const operation = captureFinalizationOperation(input);
     const result = transaction(this.db, () => this.finalize(operation.request));

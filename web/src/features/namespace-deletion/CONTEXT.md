@@ -5,8 +5,9 @@ Penpot "Overlay / Delete workspace" and the retire dialogs. `DeleteNamespace`
 `RetireWorkspace` is the panel on Settings / Workspace (reads the workspace once for
 its name and version). Both open `ConfirmDeletion`: type the exact name to enable
 the action. One request ID per confirmation; only an unknown outcome is replayed,
-with the identical versioned body. Board copy lives in copy.ts. Delete workspace shows
-"What stays" (suite and run totals from the workspace overview).
+with the identical versioned body. Board copy lives in copy.ts. Both workspace dialogs show
+"What is removed" (WhatGoes.tsx, one `getWorkspaceRetirementPreview` read: runs with pinned and
+noted counts, suites, revisions, inputs, storage freed; decision 056).
 Beetle owns refusals; Refusal.tsx explains them in plain words, never the protocol message:
 
 - organization conflict with reason `active`: the named active workspaces with their

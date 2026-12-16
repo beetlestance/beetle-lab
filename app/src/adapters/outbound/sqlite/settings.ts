@@ -1,6 +1,6 @@
 import { captureSettingsIdentity, captureSettingsRecord } from './settings-row.js';
 import { randomUUID } from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type { SettingsScope, RunDefaultOverrides, RunDefaults, WorkspaceScope } from '@beetle/contracts/api';
 import {
   resolveRunCapacity,
@@ -28,7 +28,7 @@ import { RuntimeCapacity } from './runtime.js';
 export class Settings {
   private readonly runtime: RuntimeCapacity;
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     bootstrap: Bootstrap,
   ) {
     this.runtime = new RuntimeCapacity(bootstrap);

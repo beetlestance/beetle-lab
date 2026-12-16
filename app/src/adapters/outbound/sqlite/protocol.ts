@@ -1,7 +1,11 @@
 import type { OrganizationOverview } from '@beetle/contracts/api';
 import type { OrganizationOverviewQuery } from '../../../ports/overview.js';
-import type { NamespaceBlockersOperation, NamespaceDeletionOperation } from '../../../ports/namespace-deletion.js';
-import type { DeletionReceipt, NamespaceBlockers } from '@beetle/contracts/api';
+import type {
+  NamespaceBlockersOperation,
+  NamespaceDeletionOperation,
+  RetirementPreviewOperation,
+} from '../../../ports/namespace-deletion.js';
+import type { DeletionReceipt, NamespaceBlockers, WorkspaceRetirementPreview } from '@beetle/contracts/api';
 import type { RetentionOperation, RetentionValue } from '../../../ports/retention.js';
 import type { HistoryJobRetirement } from '../../../ports/run-history.js';
 import type { BackendSettlementOperation, BackendSettlementValue } from '../../../ports/output-settlement-metadata.js';
@@ -160,6 +164,7 @@ export type Operation =
   | { kind: 'getOrganizationOverview'; query: OrganizationOverviewQuery }
   | NamespaceDeletionOperation
   | NamespaceBlockersOperation
+  | RetirementPreviewOperation
   | RetentionOperation
   | BackendSettlementOperation
   | HistoryOperation
@@ -224,6 +229,7 @@ export type Value =
   | OrganizationOverview
   | DeletionReceipt
   | NamespaceBlockers
+  | WorkspaceRetirementPreview
   | RetentionValue
   | HistoryJobRetirement
   | BackendSettlementValue

@@ -65,6 +65,7 @@ it('upgrades populated schema 38 with only the output evidence DDL changes and n
         'settlement_event_closures_insert',
         'settlement_event_closures_update',
         'sqlite_autoindex_event_closures_1',
+        'export_input_retained',
       ]);
       expect(schema(next).filter((row) => !changed.has(String(row.name)))).toEqual(
         prior.filter((row) => !changed.has(String(row.name))),

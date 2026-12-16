@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run, WorkspaceScope } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type {
@@ -17,22 +17,23 @@ import { reclaimCursor, reclaimPosition } from './cursor.js';
 import type { ReclaimPosition } from './cursor.js';
 import { nextWorkspace, reclaimIdentity, retiredRuns } from './candidates.js';
 import type { ReclaimRow } from './candidates.js';
+import { reclaimRetiredInputs } from './inputs.js';
 export { reclaimPosition } from './cursor.js';
 type Begin = (command: OutputDeletionCommand) => OutputDeletionSummary;
 interface Context {
-  readonly db: DatabaseSync;
+  readonly db: SqlConnection;
   readonly runs: { get(key: RunKey): Run };
   readonly begin: Begin;
   readonly requestedAt: string;
 }
 /**
- * One caller-owned immediate transaction. Reads at most `limit` workspace or Run rows after the
- * cursor and begins the ordinary deletion intent for each eligible terminal Run of a retired
- * workspace. No receipt, charge, refund or native effect: the intent rides the funded cleanup
+ * One caller-owned immediate transaction. Reads at most `limit` workspace, input or Run rows after
+ * the cursor; in a retired workspace it begins the ordinary input deletions first, then the
+ * ordinary deletion intent for each eligible terminal Run. No receipt, charge, refund or native effect: the intent rides the funded cleanup
  * control and the existing file, retirement and settlement lanes. A null cursor means a full pass.
  */
 export function reclaimRetired(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   begin: Begin,
   query: RetiredReclaimQuery,
@@ -49,6 +50,11 @@ export function reclaimRetired(
       if (!next) return { items, nextCursor: null };
       at = { organizationId: next.organizationId, workspaceId: next.workspaceId, runId: '', inside: next.retired };
       continue;
+    }
+    if (at.runId === '') {
+      // Inputs first: a turn that spends its whole budget on them resumes here.
+      budget -= reclaimRetiredInputs(db, at, budget);
+      if (budget === 0) break;
     }
     const rows = retiredRuns(db, at, budget);
     budget -= rows.length;

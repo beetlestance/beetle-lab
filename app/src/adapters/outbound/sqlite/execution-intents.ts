@@ -1,5 +1,5 @@
 import { nextExecutionOrder } from './execution-order.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { encodeCanonicalJson, estimateStaging } from '@beetle/contracts';
 import type { Offer } from '@beetle/contracts';
 import type { Run } from '@beetle/contracts/api';
@@ -12,7 +12,7 @@ export function executionRegistryDigest(profile: RunProfilePin): string {
 }
 
 /** Caller owns the receipt-first enqueue transaction and its bounded parsed Offer. */
-export function insertExecutionIntent(db: DatabaseSync, run: Run, offer: Offer, profile: RunProfilePin): void {
+export function insertExecutionIntent(db: SqlConnection, run: Run, offer: Offer, profile: RunProfilePin): void {
   const staging = estimateStaging(offer);
   const digest = executionRegistryDigest(profile);
   db.prepare(

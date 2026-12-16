@@ -3,7 +3,7 @@ import { reserveCleanupControl } from './cleanup-control/index.js';
 import { checkExecutionQueue } from './execution-queue.js';
 import { checkRevisionPins } from './revision-pins.js';
 import { insertExecutionIntent } from './execution-intents.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { encodeJson } from '@beetle/contracts';
 import type { Offer } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
@@ -46,7 +46,7 @@ export function admitRun(
 export class Runs {
   private readonly config: RunConfiguration;
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly suites: Suites,
     private readonly settings: Settings,
     config: RunConfiguration,

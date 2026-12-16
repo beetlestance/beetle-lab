@@ -1,5 +1,5 @@
 import { requireRetirableOrganization, requireRetirableWorkspace } from '../workspace-retirement/visibility.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { StorageError } from '../protocol.js';
 type Kind = 'organization' | 'workspace' | 'folder';
 export const namespaceTables = { organization: 'organizations', workspace: 'workspaces', folder: 'folders' } as const;
@@ -28,7 +28,7 @@ export function namespaceProtectionSql(kind: Kind): string {
     ].map((table) => `EXISTS(SELECT 1 FROM ${table} WHERE ${owner} LIMIT 1)`),
   ].join(' OR ');
 }
-export function requireEmptyNamespace(db: DatabaseSync, kind: Kind, id: string): void {
+export function requireEmptyNamespace(db: SqlConnection, kind: Kind, id: string): void {
   if (kind === 'workspace') return requireRetirableWorkspace(db, id);
   if (kind === 'organization') return requireRetirableOrganization(db, id);
   const row = db

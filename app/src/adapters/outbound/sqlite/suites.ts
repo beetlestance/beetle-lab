@@ -3,7 +3,7 @@ import { StorageError } from './protocol.js';
 import { captureSuiteRow, captureRevisionRow, suiteColumns, revisionProjection } from './suite-row.js';
 import type { RevisionRunCount } from './suite-row.js';
 import { normalizedScope } from './input-values.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { encodeJson } from '@beetle/contracts';
 import { k6ConfigSchema } from '../execution-profiles/index.js';
 import type { Suite, SuiteRevision, WorkspaceScope, SuiteMetadataChanges } from '@beetle/contracts/api';
@@ -22,7 +22,7 @@ function nextDescription(supplied: string | null | undefined, previous: Suite | 
 }
 export class Suites {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly entities: Entities,
     /** Installation administrator display name, read inside the caller's transaction. */
     private readonly administrator: () => string = () => 'Administrator',

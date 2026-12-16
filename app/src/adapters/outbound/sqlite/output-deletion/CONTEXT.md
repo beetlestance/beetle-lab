@@ -16,6 +16,9 @@ Persist actual native preparation before unlink; reconstruct exact original file
 records from retained source/slot owners. First namespace is immutable. File
 progress1->2->3 and intent progress are separate from deletion generation 1.
 Matching replay does not advance counts. Committed intent fences new artifact reads.
+fact-rows.ts gives captureFacts its per-attempt rows: one attempt at a time, or a whole
+retention window up front (batchedFactRows plus ../attempt-reads.ts for the custody,
+proof and charge reads), with identical answers per attempt.
 
 ALL old rows and charges remain. Files_absent only witnesses backend published
 files; producer retirement, purge and refunds require separate reviewed authority.

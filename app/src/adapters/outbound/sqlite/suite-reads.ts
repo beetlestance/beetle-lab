@@ -1,7 +1,7 @@
 import { sqlIntegerColumn } from './sql-columns.js';
 import { captureRevisionSummary, revisionSummaryColumns } from './suite-row.js';
 import { StorageError } from './protocol.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { normalizedScope } from './suites.js';
 import type { SuiteList, RevisionList } from '../../../ports/suites.js';
 import { lower } from './input.js';
@@ -25,7 +25,7 @@ function positionOf(query: RevisionList) {
     throw new StorageError('invalid_input');
   }
 }
-function before(db: DatabaseSync, query: RevisionList): number | null {
+function before(db: SqlConnection, query: RevisionList): number | null {
   const position = positionOf(query);
   if (!position) return null;
   const { scope, suiteId } = query;
@@ -42,7 +42,7 @@ function before(db: DatabaseSync, query: RevisionList): number | null {
 export class SuiteReads {
   private readonly listing: SuiteListReads;
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly suites: Suites,
   ) {
     this.listing = new SuiteListReads(db, suites);

@@ -1,11 +1,11 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type { Operation } from './protocol.js';
 import { StorageError } from './protocol.js';
-const historical = new WeakSet<DatabaseSync>();
-export function markHistorical(db: DatabaseSync): void {
+const historical = new WeakSet<SqlConnection>();
+export function markHistorical(db: SqlConnection): void {
   historical.add(db);
 }
-export function isHistorical(db: DatabaseSync): boolean {
+export function isHistorical(db: SqlConnection): boolean {
   return historical.has(db);
 }
 const reads = new Set<Operation['kind']>([
@@ -41,7 +41,7 @@ const reads = new Set<Operation['kind']>([
   'getRunQueue',
 ]);
 /** Deny by default before any private worker mutation or original/replay lookup. */
-export function assertHistoricalRead(db: DatabaseSync, operation: Operation): void {
+export function assertHistoricalRead(db: SqlConnection, operation: Operation): void {
   const exportRead = operation.kind === 'exportOutput' && operation.operation.method === 'published';
   if (historical.has(db) && !reads.has(operation.kind) && !exportRead) throw new StorageError('read_only');
 }

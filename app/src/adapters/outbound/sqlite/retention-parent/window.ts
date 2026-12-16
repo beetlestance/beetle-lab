@@ -1,10 +1,10 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { ParentRetentionScope, RetentionSnapshot } from '../../../../domain/retention/index.js';
 import { horizon, workspaceWindow } from './rows.js';
-function capturedHorizon(db: DatabaseSync, scope: ParentRetentionScope, previous: RetentionSnapshot | null) {
+function capturedHorizon(db: SqlConnection, scope: ParentRetentionScope, previous: RetentionSnapshot | null) {
   return previous?.traversal?.horizon ?? horizon(db, scope);
 }
-export function parentWindow(db: DatabaseSync, scope: ParentRetentionScope, previous: RetentionSnapshot | null) {
+export function parentWindow(db: SqlConnection, scope: ParentRetentionScope, previous: RetentionSnapshot | null) {
   const last = capturedHorizon(db, scope, previous);
   if (!last) return null;
   const rows = workspaceWindow(db, scope, last, previous?.scope ?? null);

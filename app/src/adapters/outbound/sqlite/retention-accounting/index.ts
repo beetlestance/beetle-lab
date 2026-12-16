@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { encodeCanonicalJson } from '@beetle/contracts';
 import { captureRetentionSnapshot, RETENTION_SNAPSHOT_BODY_BYTES } from '../../../../domain/retention/index.js';
 import {
@@ -8,7 +8,7 @@ import {
 } from '../retention-accounting-guard/index.js';
 import { accounting, requireFact, storedSnapshot } from './facts.js';
 /** Internal transaction participant; no selection, deletion or refund authority. */
-export function reserveRetentionSnapshot(db: DatabaseSync, input: unknown, now: number) {
+export function reserveRetentionSnapshot(db: SqlConnection, input: unknown, now: number) {
   requireFact(db.isTransaction);
   const proposal = captureRetentionSnapshot(input);
   requireFact(Number.isSafeInteger(now) && now >= 0 && now <= 8640000000000000);
@@ -33,7 +33,7 @@ export function reserveRetentionSnapshot(db: DatabaseSync, input: unknown, now: 
 }
 
 /** Standalone maintenance transaction participant. All applied work stays charged/protected. */
-export function pruneRetentionSnapshots(db: DatabaseSync, now: number) {
+export function pruneRetentionSnapshots(db: SqlConnection, now: number) {
   const clock = commitRetentionClock(db, now);
   const rows = db
     .prepare(

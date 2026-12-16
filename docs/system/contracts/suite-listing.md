@@ -35,7 +35,8 @@ every run. Shapes are `SuiteListQuery`, `SuitePage`, `SuiteListSummary`,
   as `no_runs`.
 - Every header uses a scoped run/suite primary-key join, at most four indexed
   durable runtime-event rows and at most 2048 bytes of validated summary JSON.
-  No metric/file reads or per-row HTTP requests. The stored latest-run derivation,
+  A page reads all its headers in one statement and their runtime events in
+  another. No metric/file reads or per-row HTTP requests. The stored latest-run derivation,
   current name, run/attempt identity and submission sort key are checked; corrupt
   or foreign facts make that workspace unavailable. No cross-clock order is assumed.
 
@@ -48,9 +49,11 @@ every run. Shapes are `SuiteListQuery`, `SuitePage`, `SuiteListSummary`,
 - `groups`: a count for every group, classifying each direct suite once.
 - `latestRun`: the newest latest-run header among direct suites, or `null`.
 
-Items and summaries are read in one transaction. Counts read the
-`suites_latest_folder_recent` index with no table rows; the newest header is one
-index seek per run group.
+Items and summaries are read in one transaction, set-based: a page of up to 100
+folders costs the same handful of statements as one folder. Counts read the
+`suites_latest_folder_recent` index with no table rows, grouped by folder in one
+statement; the newest header is one index seek per folder and run group, all in one
+compound statement; listed folders' paths come from one recursive ancestor read.
 
 ## Suite list (`listSuites`)
 
@@ -136,9 +139,9 @@ statements and assert index use with no full scan.
 | Code                                                          | Reviewed       |
 | ------------------------------------------------------------- | -------------- |
 | `app/src/adapters/outbound/sqlite/migration034.ts`            | `2384729bf080` |
-| `app/src/adapters/outbound/sqlite/suite-list/index.ts`        | `ff7fc6508555` |
-| `app/src/adapters/outbound/sqlite/suite-list/statements.ts`   | `2e64b536de82` |
-| `app/src/adapters/outbound/sqlite/suite-list/folders.ts`      | `96429cc9bf54` |
-| `app/src/adapters/outbound/sqlite/suite-list/presentation.ts` | `e212702cc2b7` |
-| `app/src/adapters/outbound/sqlite/suite-list/latest-run.ts`   | `9f7c47d3e604` |
+| `app/src/adapters/outbound/sqlite/suite-list/index.ts`        | `c1dd6db07383` |
+| `app/src/adapters/outbound/sqlite/suite-list/statements.ts`   | `8731204b9444` |
+| `app/src/adapters/outbound/sqlite/suite-list/folders.ts`      | `b9af71b3d0f3` |
+| `app/src/adapters/outbound/sqlite/suite-list/presentation.ts` | `4fb6584c084f` |
+| `app/src/adapters/outbound/sqlite/suite-list/latest-run.ts`   | `0a51998aa6ac` |
 | `contracts/src/api/suite-list.ts`                             | `d5e892bde351` |

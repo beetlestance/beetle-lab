@@ -21,6 +21,7 @@ original input/output charges. Unrestricted direct counter UPDATE remains outsid
 this receipt authority, matching existing input accounting.
 
 Focused command: `vitest run app/test/output-finalization/*.test.ts`.
+`stopped-history.ts` raises the `source_stopped_history` guard flag and checks its row first.
 
 Shared public entrypoint: `facts.ts` supplies bounded current-run/header/zero-cursor
 checks, retention validation and pure SQL execution/event predicates. Sibling

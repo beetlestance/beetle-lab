@@ -1,5 +1,5 @@
 import { reserveCleanupControl, missingCleanupControlBytes } from './cleanup-control/index.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type { DispatchKey } from '../../../ports/dispatch.js';
 import { RUN_OUTPUT_METADATA_BYTES } from '../../../ports/dispatch.js';
 import { storageFits } from '../../../domain/settings/index.js';
@@ -8,7 +8,7 @@ import { storedInteger } from './stored-values.js';
 
 /** Caller owns the immediate claim transaction and supplies freshly resolved caps. */
 export function reserveRunOutput(
-  db: DatabaseSync,
+  db: SqlConnection,
   key: DispatchKey,
   capacity: { allocationBytes: number; reserveBytes: number },
 ): void {

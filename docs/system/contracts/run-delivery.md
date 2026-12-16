@@ -162,7 +162,7 @@ journal authority; acknowledged generation 1 and an output allocation are requir
 | ----------------------------------------------------- | -------------- |
 | `app/src/ports/dispatch.ts`                           | `ee1cbb6ad7dd` |
 | `app/src/ports/events.ts`                             | `2d1617cf41e5` |
-| `app/src/adapters/outbound/sqlite/dispatch-claims.ts` | `2a9b35713fd1` |
+| `app/src/adapters/outbound/sqlite/dispatch-claims.ts` | `35a7b0d1d1b8` |
 | `app/src/adapters/outbound/runner/delivery/`          | `0188a6bb4bf2` |
 | `agent/src/scheduler/`                                | `a7374423968c` |
 | `app/src/bootstrap/runtime-poller.ts`                 | `08b4c4205c78` |

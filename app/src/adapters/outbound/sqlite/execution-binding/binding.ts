@@ -1,9 +1,9 @@
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { EventBinding } from '../../../../ports/events.js';
 import { captureEventBinding } from '../../../../domain/events/index.js';
 import { StorageError } from '../protocol.js';
-function retainedOwner(row: Record<string, SQLOutputValue>, run: Run): void {
+function retainedOwner(row: Record<string, SqlOutputValue>, run: Run): void {
   if (
     row.run_id !== null &&
     (row.run_id !== run.id ||
@@ -15,7 +15,7 @@ function retainedOwner(row: Record<string, SQLOutputValue>, run: Run): void {
 }
 
 /** Live authority additionally requires an exact retained run/scope/intent owner. */
-export function readExecutionBinding(db: DatabaseSync, run: Run, purpose: 'published' | 'live'): EventBinding | null {
+export function readExecutionBinding(db: SqlConnection, run: Run, purpose: 'published' | 'live'): EventBinding | null {
   const row = db
     .prepare(
       `SELECT t.intent_digest,t.generation,e.acknowledged_generation,e.journal_authority,

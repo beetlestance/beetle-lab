@@ -214,7 +214,7 @@ settles in the backend alone. Rejected never-admitted originals use a 16384-byte
 | ------------------------------------------------------- | -------------- |
 | `contracts/src/output-source/`                          | `3c46ca08d6f0` |
 | `agent/src/journal/output-delivery-protocol.ts`         | `9c029c3752ab` |
-| `app/src/adapters/outbound/sqlite/output-finalization/` | `4d00455828a1` |
-| `app/src/adapters/outbound/sqlite/output-absence/`      | `1b4a7a8c94d8` |
-| `app/src/adapters/outbound/sqlite/output-deletion/`     | `5253c95676e3` |
-| `app/src/adapters/outbound/sqlite/backend-settlement/`  | `5da82ff4f3f0` |
+| `app/src/adapters/outbound/sqlite/output-finalization/` | `eb9d03bf20f3` |
+| `app/src/adapters/outbound/sqlite/output-absence/`      | `fd6202475d15` |
+| `app/src/adapters/outbound/sqlite/output-deletion/`     | `394e6b0673c4` |
+| `app/src/adapters/outbound/sqlite/backend-settlement/`  | `318e8b51b859` |

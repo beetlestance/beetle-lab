@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { AttemptSnapshot } from '@beetle/contracts';
 import type { RunQueueFacts } from '../../../../ports/installation-status.js';
 
@@ -27,7 +27,7 @@ const waitSql = `SELECT CASE WHEN length(CAST(json_extract(e.snapshot_json,'$.ad
  WHERE r.id=? AND e.snapshot_json IS NOT NULL`;
 
 /** Latest agent deferral observed for a dispatching run; null when none is recorded or recognised. */
-export function agentWaitReason(db: DatabaseSync, runId: string): Reason {
+export function agentWaitReason(db: SqlConnection, runId: string): Reason {
   const row = db.prepare(waitSql).get(runId) as { wait?: unknown } | undefined;
   const wait = row?.wait;
   return typeof wait === 'string' && Object.hasOwn(reasons, wait) ? reasons[wait as AgentWait] : null;

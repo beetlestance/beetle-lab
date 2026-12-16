@@ -1,7 +1,7 @@
 import { namespaceColumns, namespaceIdColumn, captureNamespaceId, captureFolderRow } from './namespace-rows.js';
 import { isHistorical } from './historical.js';
 import { requireVisibleOrganization } from './workspace-retirement/visibility.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import { folderEntity } from './entities.js';
 import type { Entities } from './entities.js';
@@ -36,7 +36,7 @@ function continuation(query: ListQuery): string {
 }
 export class Reads {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly entities: Entities,
   ) {}
   list(query: ListQuery): EntityPage {
@@ -115,7 +115,11 @@ export class Reads {
     if (query.kind !== 'folder') return rows.map((row) => this.entities.get({ ...query, id: row.id }));
     const scope = query.scope;
     requireRule(scope.kind === 'workspace', 'not_found');
-    if (query.parentFolderId === undefined) return rows.map((row) => this.entities.folder(scope, row.id));
+    if (query.parentFolderId === undefined)
+      return this.entities.folders(
+        scope,
+        rows.map((row) => row.id),
+      );
     const path = this.entities.parentChain(scope, query.parentFolderId).map((parent) => parent.name);
     return rows.map((row) => {
       const folder = captureFolderRow(row, scope);

@@ -64,7 +64,7 @@ evidence is the storage, delivery and settlement tests named in the anchors.
 
 | Code                                                 | Reviewed       |
 | ---------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/event-custody/`    | `a055713ae159` |
+| `app/src/adapters/outbound/sqlite/event-custody/`    | `95ed2e00356e` |
 | `app/src/adapters/outbound/sqlite/migration049.ts`   | `42ded591d461` |
 | `app/src/adapters/outbound/runner/events/closure.ts` | `68ff675ee6a4` |
 | `contracts/src/api/client/run-event-ownership.ts`    | `9b47c26ebfd5` |

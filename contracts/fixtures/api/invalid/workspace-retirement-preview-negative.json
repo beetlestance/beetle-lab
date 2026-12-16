@@ -1,0 +1,14 @@
+{
+  "scope": {
+    "kind": "workspace",
+    "organizationId": "00000000-0000-4000-8000-000000000001",
+    "workspaceId": "00000000-0000-4000-8000-000000000002"
+  },
+  "runs": 12,
+  "pinnedRuns": -1,
+  "notedRuns": 3,
+  "suites": 4,
+  "revisions": 9,
+  "inputs": 5,
+  "reclaimableBytes": 7340032
+}

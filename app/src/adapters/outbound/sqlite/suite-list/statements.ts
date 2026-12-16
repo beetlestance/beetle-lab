@@ -1,4 +1,4 @@
-import type { SQLInputValue } from 'node:sqlite';
+import type { SqlInputValue } from '../connection.js';
 import { validateApi } from '@beetle/contracts/api';
 import type { NormalizedSuiteListQuery, SuiteGroup, WorkspaceScope } from '@beetle/contracts/api';
 import { captureNamespaceId, namespaceIdColumn } from '../namespace-rows.js';
@@ -96,9 +96,9 @@ export function suiteGroupStatement(
   query: NormalizedSuiteListQuery,
   group: StoredGroup,
   after: SuiteAfter | null,
-): { sql: string; values: SQLInputValue[] } {
+): { sql: string; values: SqlInputValue[] } {
   const predicates = ['organization_id=?', 'workspace_id=?'];
-  const values: SQLInputValue[] = [scope.organizationId, scope.workspaceId];
+  const values: SqlInputValue[] = [scope.organizationId, scope.workspaceId];
   if (query.folderId !== undefined) {
     predicates.push('folder_id=?');
     values.push(query.folderId);

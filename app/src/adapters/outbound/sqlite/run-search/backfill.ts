@@ -1,10 +1,10 @@
 import { captureSearchProgress, captureSearchDocument, documentColumns, progressColumns } from './rows.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { WorkspaceScope } from '@beetle/contracts/api';
 import { StorageError } from '../protocol.js';
 import { transaction } from '../transaction.js';
 /** One request advances at most16 documents, with durable checkpoints and no startup walk. */
-export function prepareNameSearch(db: DatabaseSync, scope: WorkspaceScope): void {
+export function prepareNameSearch(db: SqlConnection, scope: WorkspaceScope): void {
   const ready = transaction(db, () => {
     db.prepare('INSERT OR IGNORE INTO history_name_progress(organization_id,workspace_id) VALUES(?,?)').run(
       scope.organizationId,
@@ -38,7 +38,7 @@ export function prepareNameSearch(db: DatabaseSync, scope: WorkspaceScope): void
   });
   if (!ready) throw new StorageError('search_indexing');
 }
-function backfill(db: DatabaseSync, scope: WorkspaceScope, kind: 'folder' | 'suite', after: string, limit: number) {
+function backfill(db: SqlConnection, scope: WorkspaceScope, kind: 'folder' | 'suite', after: string, limit: number) {
   const table = kind === 'folder' ? 'folders' : 'suites';
   const rows = db
     .prepare(

@@ -1,5 +1,9 @@
 import { checkedSuiteOperation } from './suite-validation.js';
-import { captureNamespaceBlockersOperation, captureNamespaceDeletionOperation } from './namespace-deletion/index.js';
+import {
+  captureNamespaceBlockersOperation,
+  captureNamespaceDeletionOperation,
+  captureRetirementPreviewOperation,
+} from './namespace-deletion/index.js';
 import { retentionOperation, captureRetentionOperation, retentionReplyLimit } from './retention-wire/index.js';
 import { settlementOperation, captureSettlementOperation } from './backend-settlement/index.js';
 import { historyOperation, captureHistoryOperation } from './run-history/index.js';
@@ -184,6 +188,7 @@ export function checkedOperation(input: Operation, runtimeTtlMs = 5000): Operati
 function checkedDeferredOperation(input: Operation, runtimeTtlMs: number): Operation {
   if (input.kind === 'deleteNamespace') return captureNamespaceDeletionOperation(input);
   if (input.kind === 'getNamespaceBlockers') return captureNamespaceBlockersOperation(input);
+  if (input.kind === 'getWorkspaceRetirementPreview') return captureRetirementPreviewOperation(input);
   if (settlementOperation(input)) {
     try {
       return captureSettlementOperation(input);
@@ -278,6 +283,7 @@ const fixedMessageLimits: Partial<Record<Operation['kind'], number>> = {
   readBackendSettlement: 2304,
   runPin: 4096,
   getNamespaceBlockers: 2048,
+  getWorkspaceRetirementPreview: 1024,
 };
 export function operationMessageLimit(operation: Operation): number {
   if (dataProperty(operation, 'kind') === 'deleteNamespace') return 4096;
@@ -331,6 +337,7 @@ const fixedReplyLimits: Partial<Record<Operation['kind'], number>> = {
   getOrganizationOverview: ORGANIZATION_OVERVIEW_BYTES,
   deleteNamespace: 2048,
   getNamespaceBlockers: 16384,
+  getWorkspaceRetirementPreview: 1024,
   historySummary: 16384,
   getWorkspaceOverview: 32768,
   getPoolUsage: 4096,

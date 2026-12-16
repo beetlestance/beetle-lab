@@ -7,8 +7,9 @@ import { migration044 } from './migration044.js';
 import { migration045 } from './migration045.js';
 import { migration046 } from './migration046.js';
 import { migration047 } from './migration047.js';
-import { migrate048 } from './migration048.js';
 import { migration049 } from './migration049.js';
+import { migration050 } from './migration050.js';
+import { migrate048 } from './migration048.js';
 import { migration042 } from './migration042.js';
 import { registerSourceStoppedHistory } from './output-finalization/stopped-history.js';
 import { migration041 } from './migration041.js';
@@ -58,9 +59,10 @@ import { migration004 } from './migration004.js';
 import { migrate003 } from './migration003.js';
 import { migration002 } from './migration002.js';
 import { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { StorageError } from './protocol.js';
 
-export const METADATA_SCHEMA_VERSION = 49;
+export const METADATA_SCHEMA_VERSION = 50;
 
 // Application migration 001; independent of the agent journal schema.
 export const migration001 = `
@@ -194,6 +196,7 @@ function applyMigrations(db: DatabaseSync, version: number, onProgress: () => vo
     () => db.exec(migration047),
     () => migrate048(db),
     () => db.exec(migration049),
+    () => db.exec(migration050),
   ];
   steps.forEach((step, index) => {
     if (version > index) return;
@@ -202,7 +205,7 @@ function applyMigrations(db: DatabaseSync, version: number, onProgress: () => vo
   });
 }
 
-function registerConnection(db: DatabaseSync): void {
+function registerConnection(db: SqlConnection): void {
   registerBackendSettlement(db);
   registerStoppedHistory(db);
   registerSourceStoppedHistory(db);
@@ -238,7 +241,7 @@ export function initializeHistorical(path: string, expectedNativeIdentity?: stri
 }
 
 /** Offline copied database only. Registers real guards; never disables triggers. */
-export function scrubHistoricalCredentials(db: DatabaseSync): void {
+export function scrubHistoricalCredentials(db: SqlConnection): void {
   if (db.prepare('PRAGMA user_version').get()?.user_version !== METADATA_SCHEMA_VERSION)
     throw new StorageError('schema_newer');
   registerConnection(db);
@@ -246,7 +249,7 @@ export function scrubHistoricalCredentials(db: DatabaseSync): void {
 }
 
 /** Existing exact-schema database under both offline startup leases. No migration or repair. */
-export function prepareColdMetadataChange(db: DatabaseSync): void {
+export function prepareColdMetadataChange(db: SqlConnection): void {
   if (
     db.prepare('PRAGMA user_version').get()?.user_version !== METADATA_SCHEMA_VERSION ||
     db.prepare('PRAGMA query_only').get()?.query_only !== 0

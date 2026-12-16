@@ -1,7 +1,6 @@
 import type { Folder, NamespaceBlockers, Workspace } from '@beetle/contracts/api';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { useWorkspaceSnapshot } from '../../app/overview.js';
 import { routes } from '../../app/routes.js';
 import { plural, shortId } from '../workspace-overview/format.js';
 
@@ -177,24 +176,5 @@ export function FolderContents({ folder, blockers }: { folder: Folder; blockers:
         changed since Beetle refused: close and try again.
       </p>
     </div>
-  );
-}
-
-/** "What stays" on Overlay / Delete workspace: the counts the workspace overview reports. */
-export function WhatStays({ workspace }: { workspace: Workspace }) {
-  const snapshot = useWorkspaceSnapshot(workspace.scope.organizationId, workspace.id);
-  const counts = snapshot.data?.counts;
-  return (
-    <section className="deletion-panel" aria-label="What stays">
-      <p className="deletion-panel-head">What stays</p>
-      <p>
-        {counts
-          ? `${plural(counts.suites, 'suite')}, ${plural(counts.runs, 'run')}`
-          : snapshot.isError
-            ? 'Counts could not be read.'
-            : 'Reading counts…'}
-      </p>
-      <p className="deletion-muted">You can still open its runs from a restored backup in read-only history.</p>
-    </section>
   );
 }

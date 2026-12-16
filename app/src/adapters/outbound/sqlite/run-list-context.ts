@@ -1,11 +1,11 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { validateApi } from '@beetle/contracts/api';
 import type { Run, RunListContext, WorkspaceScope } from '@beetle/contracts/api';
 import { sqlIntegerColumn, sqlTextColumn } from './sql-columns.js';
 import { StorageError } from './protocol.js';
 
 /** One <=100-row scalar join under the history read transaction; no config JSON. */
-export function readRunListContexts(db: DatabaseSync, scope: WorkspaceScope, runs: readonly Run[]): RunListContext[] {
+export function readRunListContexts(db: SqlConnection, scope: WorkspaceScope, runs: readonly Run[]): RunListContext[] {
   if (runs.length === 0) return [];
   if (runs.length > 100) throw new StorageError('invalid_input');
   const placeholders = runs.map(() => '?').join(',');

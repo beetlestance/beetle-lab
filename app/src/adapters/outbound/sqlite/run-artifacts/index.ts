@@ -1,5 +1,5 @@
 import { executionArtifacts } from '@beetle/contracts';
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import { captureRunArtifactCursor, encodeRunArtifactCursor } from '@beetle/contracts/api';
 import type { LiveMetricHistory, Run, RunArtifactPage } from '@beetle/contracts/api';
 import type { RunAttemptReadKey } from '../../../../ports/run-artifacts.js';
@@ -17,7 +17,7 @@ import { captureArtifactReadOperation, captureArtifactReadReply } from './wire.j
 import type { ArtifactReadOperation } from './wire.js';
 export { artifactReadOperation, captureArtifactReadOperation, captureArtifactReadReply } from './wire.js';
 export type { ArtifactReadOperation } from './wire.js';
-type Row = Record<string, SQLOutputValue>;
+type Row = Record<string, SqlOutputValue>;
 function requireEvidence(condition: unknown): asserts condition {
   if (!condition) throw new StorageError('unavailable');
 }
@@ -36,7 +36,7 @@ function matches(row: Row, binding: EventBinding): void {
 /** Read-only publication evidence. Uses bounded shared source/slot readers, never a writer or native file probe. */
 export class RunArtifacts {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly runs: { get(key: RunKey): Run },
   ) {}
   execute(input: ArtifactReadOperation): RunArtifactPage | PublishedArtifactRead | LiveMetricHistory {

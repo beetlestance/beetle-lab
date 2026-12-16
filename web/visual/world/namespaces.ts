@@ -146,6 +146,16 @@ export function acmeWorld(api: Api): Api {
     .on('getOrganizationOverview', overview())
     .on('getWorkspace', (call) => workspaces.find((w) => w.id === call.params.workspaceId) ?? checkout)
     .on('getWorkspaceOverview', busyWorkspaceOverview())
+    .on('getWorkspaceRetirementPreview', (call) => ({
+      scope: { kind: 'workspace', organizationId: nsIds.organization, workspaceId: call.params.workspaceId! },
+      runs: 38,
+      pinnedRuns: 3,
+      notedRuns: 5,
+      suites: 14,
+      revisions: 61,
+      inputs: 7,
+      reclaimableBytes: 412_090_368,
+    }))
     .on('listSuites', () => {
       const suites = capacitySuites();
       return {

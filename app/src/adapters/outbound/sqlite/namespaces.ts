@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type { Folder } from '@beetle/contracts/api';
 import { decideNamespaceChange, requireRule } from '../../../domain/namespaces/index.js';
 import type { NamespaceCommand, NamespaceEntity, NamespaceEvidence } from '../../../ports/namespaces.js';
@@ -9,7 +9,7 @@ import type { Settings } from './settings.js';
 
 export class Namespaces {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly entities: Entities,
     private readonly settings: Settings,
   ) {}

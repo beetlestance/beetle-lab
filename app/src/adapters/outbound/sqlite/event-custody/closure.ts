@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { validate } from '@beetle/contracts';
 import type { EventBinding, EventClosureAck, EventClosureState, EventProblem } from '../../../../ports/events.js';
 import { transaction } from '../transaction.js';
@@ -10,7 +10,7 @@ import { readClosure } from './closure-rows.js';
 export type LogWrite = (line: string) => void;
 const FAULTS: readonly EventProblem[] = ['cursor_expired', 'replay_conflict', 'missing_receipt'];
 
-function finalSequence(db: DatabaseSync, binding: EventBinding): number | null {
+function finalSequence(db: SqlConnection, binding: EventBinding): number | null {
   const where =
     'WHERE attempt_id=? AND run_id=? AND organization_id=? AND workspace_id=? AND intent_digest=? AND journal_authority=? AND generation=?';
   const rows = db
@@ -30,7 +30,7 @@ function finalSequence(db: DatabaseSync, binding: EventBinding): number | null {
  * Decision 055: closes a blocked log once the final agent sequence is known (adopted source or
  * absence proof). Idempotent; a clean log, or one whose end is not yet known, returns null.
  */
-export function closeLog(db: DatabaseSync, binding: EventBinding, write: LogWrite): EventClosureState {
+export function closeLog(db: SqlConnection, binding: EventBinding, write: LogWrite): EventClosureState {
   let created: EventProblem | undefined;
   const result = transaction(db, (): EventClosureState => {
     if (closedCursor(db, binding)) return { binding, closure: readClosure(db, binding) };
@@ -72,7 +72,7 @@ function receiptThrough(request: EventClosureAck): number {
 }
 
 /** Stores the agent's receipt for the discard ACK; a receipt below `closedThrough` is refused. */
-export function confirmClosure(db: DatabaseSync, request: EventClosureAck): EventClosureState {
+export function confirmClosure(db: SqlConnection, request: EventClosureAck): EventClosureState {
   const acknowledged = receiptThrough(request);
   const { binding } = request;
   return transaction(db, (): EventClosureState => {

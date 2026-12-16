@@ -12,6 +12,7 @@ const files: Partial<Record<keyof ApiTypes, string>> = {
   RetentionDiscardReceipt: 'retention-discard-receipt',
   OrganizationOverview: 'organization-overview',
   WorkspaceOverview: 'workspace-overview',
+  WorkspaceRetirementPreview: 'workspace-retirement-preview',
   InstallationStatus: 'installation-status',
   InstallationCapacity: 'installation-capacity',
   UpgradeStatus: 'upgrade-status',

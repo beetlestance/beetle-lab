@@ -1,7 +1,7 @@
 export { safeCode, settingsFields } from './safe-code.js';
 import { requireVisibleMutation, visibleEntity, type Mutation } from './workspace-retirement/public.js';
 import { assertHistoricalRead } from './historical.js';
-import { deleteNamespaceRows, readNamespaceBlockers } from './namespace-deletion/index.js';
+import { deleteNamespaceRows, readNamespaceBlockers, readRetirementPreview } from './namespace-deletion/index.js';
 import { ParentRetentionSnapshots } from './retention-parent/index.js';
 import { ManualRunDeletionSnapshots } from './retention-manual/index.js';
 import { retentionOperation, captureRetentionOperation } from './retention-wire/index.js';
@@ -44,7 +44,7 @@ import { InputReads } from './input-reads.js';
 import { INPUT_OPERATION_KINDS } from './input-validation.js';
 import { Suites } from './suites.js';
 import { SuiteReads } from './suite-reads.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { Entities } from './entities.js';
 import { Namespaces } from './namespaces.js';
 import { Reads } from './reads.js';
@@ -91,7 +91,7 @@ export class Store {
   private readonly settings: Settings;
   private readonly reads: Reads;
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     bootstrap: Bootstrap,
   ) {
     this.historySummaries = new HistorySummaries(this.db);
@@ -289,6 +289,7 @@ export class Store {
   private executeOutput(operation: Operation): Value {
     if (operation.kind === 'deleteNamespace') return deleteNamespaceRows(this.db, operation.command, this.entities);
     if (operation.kind === 'getNamespaceBlockers') return readNamespaceBlockers(this.db, operation.query);
+    if (operation.kind === 'getWorkspaceRetirementPreview') return readRetirementPreview(this.db, operation);
     if (runPinOperation(operation)) return this.runPins.execute(operation);
     if (outputOperation(operation)) return this.outputs.execute(operation);
     if (eventOperation(operation)) return this.events.execute(operation);

@@ -1,6 +1,6 @@
 import { captureObservationRow, captureDeliveryRow, observationColumns, deliveryColumns } from './dispatch-rows.js';
 import type { RecordRow } from './dispatch-rows.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type { Run } from '@beetle/contracts/api';
 import { MAX_ATTEMPT_OBSERVATION_BYTES, mergeAttemptObservation } from '../../../domain/runs/index.js';
 import type { AttemptObservation } from '../../../domain/runs/index.js';
@@ -50,7 +50,7 @@ function projectionChanged(before: Run, after: Run): boolean {
 /** Owns the immediate matched observation transaction; callers must not wrap it. */
 export class DispatchObservations {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly reads: RunReads,
   ) {}
 

@@ -1,10 +1,10 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { mergeAttemptObservation } from '../../../../domain/runs/index.js';
 import type { AttemptIdentity } from '../../../../domain/runs/index.js';
 import { boundedUniqueJson } from './json.js';
 import { HEADER_BYTES, RESULT_BYTES, requirePayload, splitSnapshot } from './values.js';
 
-function visit(db: DatabaseSync, work: (row: Record<string, unknown>) => void): void {
+function visit(db: SqlConnection, work: (row: Record<string, unknown>) => void): void {
   let after = 0;
   const query =
     db.prepare(`SELECT e.queue_order,e.attempt_id,e.organization_id,e.workspace_id,e.intent_digest,e.journal_authority,
@@ -37,7 +37,7 @@ function split(row: Record<string, unknown>) {
   );
 }
 /** First pass changes no rows, columns or authority; failure leaves schema7 untouched. */
-export function preflightPayloads(db: DatabaseSync): void {
+export function preflightPayloads(db: SqlConnection): void {
   requirePayload(db.isTransaction);
   visit(db, (row) => {
     if (row.bytes === null) return;
@@ -61,7 +61,7 @@ export function preflightPayloads(db: DatabaseSync): void {
   });
 }
 /** Remove the old durable body before creating its carrier; the bounded local copy is memory only. */
-export function convertPayloads(db: DatabaseSync): void {
+export function convertPayloads(db: SqlConnection): void {
   visit(db, (row) => {
     if (row.bytes === null) return;
     const value = split(row);

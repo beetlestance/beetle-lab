@@ -75,6 +75,7 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/exports/{exportId}/cancel | implemented | ExportParams | none | CancelExportRequest | 200 | ExportJob |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/exports/profiles | implemented | WorkspaceParams | none | none | 200 | ExportProfiles |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/overview | implemented | WorkspaceParams | none | none | 200 | WorkspaceOverview |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/retirement-preview | implemented | WorkspaceParams | none | none | 200 | WorkspaceRetirementPreview |
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/settings/retention-preview | implemented | WorkspaceParams | none | RetentionPreviewRequest | 200 | RetentionPreview |
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/settings/retention-apply | implemented | WorkspaceParams | none | RetentionApplyRequest | 202 | RetentionApplyReceipt |
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/deletion-preview | implemented | RunParams | none | ManualRunDeletionPreviewRequest | 200 | RetentionPreview |

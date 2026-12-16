@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type { WorkspaceScope } from '@beetle/contracts/api';
 import { HISTORY_RUNS, runUsage } from '../../../domain/settings/index.js';
 import type { ResourceSample, RunUsage } from '../../../domain/settings/index.js';
@@ -12,7 +12,7 @@ const text = (value: unknown): string | null => (typeof value === 'string' && va
  * from them. A run stopped by its memory limit is kept so it can mark the history as
  * unrepresentative; other errored and cancelled runs say nothing about need.
  */
-export function readSuiteUsage(db: DatabaseSync, scope: WorkspaceScope, suiteId: string): RunUsage[] {
+export function readSuiteUsage(db: SqlConnection, scope: WorkspaceScope, suiteId: string): RunUsage[] {
   const runs = db
     .prepare(
       `SELECT id,active_attempt_id AS attempt,reason,json_extract(snapshot_json,'$.budget.cpuMillis') AS cpu
@@ -29,7 +29,7 @@ export function readSuiteUsage(db: DatabaseSync, scope: WorkspaceScope, suiteId:
   });
 }
 
-function readSamples(db: DatabaseSync, attemptId: string, runId: string): ResourceSample[] {
+function readSamples(db: SqlConnection, attemptId: string, runId: string): ResourceSample[] {
   return db
     .prepare(
       `SELECT json_extract(e.canonical_json,'$.phase') AS phase,
@@ -53,7 +53,7 @@ function readSamples(db: DatabaseSync, attemptId: string, runId: string): Resour
 }
 
 /** Decision 036: the attempt's k6 target, so dispatch can compare it without the offer. */
-export function insertAttemptTarget(db: DatabaseSync, attemptId: string, config: unknown): void {
+export function insertAttemptTarget(db: SqlConnection, attemptId: string, config: unknown): void {
   const target = (config as { target?: unknown } | null)?.target;
   if (typeof target !== 'string' || target.length === 0 || target.length > 4096) return;
   db.prepare('INSERT INTO attempt_targets(attempt_id,target) VALUES(?,?)').run(attemptId, target);

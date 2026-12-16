@@ -36,6 +36,11 @@ Page keys and counts share one captured search selection. Existing budgets remai
 256 suite/folder candidates, 256 verified note matches, 257 prefix reads with an
 explicit overflow refusal, and at most 256 pins. Suite and note matches are
 unioned without double-counting. All caller values stay bound SQL parameters.
+Reads are set-based, so a search costs a few dozen statements whatever its size: one
+read verifies each kind of candidate, folder expansion reads one tree level per
+statement, one read each fetches note texts, note runs and the page's Runs, and the
+selected suites' bounded keyset reads and aggregates each run as one compound statement
+(one arm per suite, each on its own index and LIMIT).
 
 Counts aggregate only indexed scalar run metadata. Each actual aggregate statement
 returns at most 28 state/outcome groups, including its exact cursor-side count.
@@ -62,8 +67,8 @@ refusals hide cached rows.
 
 | Code                                            | Reviewed       |
 | ----------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/run-search/`  | `96cf60874fda` |
-| `app/src/adapters/outbound/sqlite/run-reads.ts` | `b72b1b69b123` |
+| `app/src/adapters/outbound/sqlite/run-search/`  | `fe91cdde5aa9` |
+| `app/src/adapters/outbound/sqlite/run-reads.ts` | `980f6f4cf034` |
 | `contracts/src/api/run-list-page.ts`            | `dd72ba836665` |
 | `contracts/src/api/client/input.ts`             | `c762f1c76820` |
 | `web/src/features/runs/history-range.ts`        | `9e5d615fbb81` |

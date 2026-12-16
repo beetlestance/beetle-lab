@@ -1,10 +1,11 @@
-import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import type { SqlConnection, SqlInputValue } from '../connection.js';
 import { compareRunListPosition, runListPosition, validateApi } from '@beetle/contracts/api';
 import type { Run, RunHistoryCounts, RunListPosition } from '@beetle/contracts/api';
 import type { RunList } from '../../../../ports/runs.js';
 import { StorageError } from '../protocol.js';
 import type { HistorySelection } from './selection.js';
 import { inHistoryContext } from './selection.js';
+import { readArms } from './batch.js';
 import type { PrefixKey } from './rows.js';
 interface Group {
   state: Run['state'];
@@ -20,7 +21,7 @@ export function historyCountsStatement(input: RunList, suiteId?: string) {
   const { scope, ...query } = input;
   const position = runListPosition(scope, query);
   const before = position ? `(requested_at,id)${query.order === 'oldest' ? '<=' : '>='}(?,?)` : '0';
-  const values: SQLInputValue[] = position ? [position.requestedAt, position.id] : [];
+  const values: SqlInputValue[] = position ? [position.requestedAt, position.id] : [];
   values.push(scope.organizationId, scope.workspaceId);
   if (suiteId !== undefined) values.push(suiteId);
   const index = suiteId === undefined ? 'runs_history_state_outcome' : 'runs_history_suite_state_outcome';
@@ -34,11 +35,20 @@ export function historyCountsStatement(input: RunList, suiteId?: string) {
     values,
   };
 }
-function groups(db: DatabaseSync, input: RunList, suiteId?: string): Group[] {
+function groups(db: SqlConnection, input: RunList, suiteId?: string): Group[] {
   const statement = historyCountsStatement(input, suiteId);
-  const rows = db.prepare(statement.sql).all(...statement.values);
+  return captureGroups(db.prepare(statement.sql).all(...statement.values));
+}
+function captureGroups(rows: readonly Record<string, unknown>[]): Group[] {
   if (rows.length > 28) throw new StorageError('unavailable');
   return rows.map(captureGroup);
+}
+/** Each suite's own scoped aggregate (<=28 groups), read as one compound statement. */
+function suiteGroups(db: SqlConnection, input: RunList, suiteIds: readonly string[]): Group[] {
+  return readArms(
+    db,
+    suiteIds.map((id) => historyCountsStatement(input, id)),
+  ).flatMap(captureGroups);
 }
 function captureGroup(row: Record<string, unknown>): Group {
   const parsed = validateApi('RunListQuery', { limit: 1, state: row.state, outcome: row.outcome });
@@ -68,7 +78,7 @@ function rowGroup(row: PrefixKey, position: RunListPosition | null): Group {
   const before = position !== null && (position.query.order === 'oldest' ? order <= 0 : order >= 0);
   return { state: row.state, outcome: row.outcome, n: 1, before: before ? 1 : 0 };
 }
-function contextGroups(db: DatabaseSync, input: RunList, selection: HistorySelection): Group[] {
+function contextGroups(db: SqlConnection, input: RunList, selection: HistorySelection): Group[] {
   const { scope, ...query } = input;
   const position = runListPosition(scope, query);
   if (selection.prefix !== undefined)
@@ -77,7 +87,7 @@ function contextGroups(db: DatabaseSync, input: RunList, selection: HistorySelec
       .map((row) => rowGroup(row, position));
   if (selection.suites === null) return groups(db, input, input.suiteId);
   const selected = selection.suites.filter((id) => input.suiteId === undefined || input.suiteId === id);
-  const result = selected.flatMap((id) => groups(db, input, id));
+  const result = suiteGroups(db, input, selected);
   for (const row of selection.notes)
     if (!selected.includes(row.suite_id) && inHistoryContext(row, input, selection))
       result.push(rowGroup(row, position));
@@ -95,7 +105,7 @@ function sum(rows: readonly Group[], predicate: (row: Group) => boolean, key: 'n
   return value;
 }
 /** Context counts ignore lifecycle/pin chips; matching/range counts apply every filter. */
-export function historyCounts(db: DatabaseSync, input: RunList, selection: HistorySelection): RunHistoryCounts {
+export function historyCounts(db: SqlConnection, input: RunList, selection: HistorySelection): RunHistoryCounts {
   const { scope, ...query } = input;
   const position = runListPosition(scope, query);
   const rows = contextGroups(db, input, { ...selection, notes: selection.countNotes ?? selection.notes });

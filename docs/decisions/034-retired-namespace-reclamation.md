@@ -1,6 +1,8 @@
 # Decision 034: Retired namespaces reclaim through ordinary output deletion
 
 Status: accepted. Recorded on 20 November 2026. Amends [decision 020](020-workspace-retirement.md).
+Amended by [decision 056](056-retirement-removes-everything.md): retirement now releases
+pins, and pinned and noted Runs and published or failed inputs are reclaimed too.
 
 ## Decision
 

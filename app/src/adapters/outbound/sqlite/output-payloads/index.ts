@@ -1,6 +1,6 @@
 export { HEADER_BYTES } from './values.js';
 export { boundedUniqueJson } from './json.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { encodeCanonicalJson } from '@beetle/contracts';
 import type { AttemptSnapshot } from '@beetle/contracts';
 import type { DispatchKey } from '../../../../ports/dispatch.js';
@@ -12,7 +12,7 @@ interface Header {
   snapshot_json: string | null;
   result_observed: number;
 }
-function payload(db: DatabaseSync, key: DispatchKey) {
+function payload(db: SqlConnection, key: DispatchKey) {
   const row = db
     .prepare(
       `SELECT kind,length(CAST(canonical_json AS BLOB)) bytes,
@@ -30,7 +30,7 @@ function payload(db: DatabaseSync, key: DispatchKey) {
   return { kind: row.kind, result: payloadResult(row.kind, row.canonical_json) };
 }
 /** Stored presence is independent of a source arriving before a result observation. */
-export function previousSnapshot(db: DatabaseSync, key: DispatchKey, row: Header): AttemptSnapshot | null {
+export function previousSnapshot(db: SqlConnection, key: DispatchKey, row: Header): AttemptSnapshot | null {
   requirePayload(row.result_observed === 0 || row.result_observed === 1);
   if (row.snapshot_bytes === null) {
     requirePayload(row.result_observed === 0);
@@ -45,7 +45,12 @@ export function previousSnapshot(db: DatabaseSync, key: DispatchKey, row: Header
   return { ...header, result: body.result };
 }
 /** Caller retains the immediate observation transaction through ACK and reply validation. */
-export function persistSnapshot(db: DatabaseSync, key: DispatchKey, snapshot: AttemptSnapshot, charged: boolean): void {
+export function persistSnapshot(
+  db: SqlConnection,
+  key: DispatchKey,
+  snapshot: AttemptSnapshot,
+  charged: boolean,
+): void {
   requirePayload(db.isTransaction);
   const split = splitSnapshot(snapshot);
   if (split.result !== null) {

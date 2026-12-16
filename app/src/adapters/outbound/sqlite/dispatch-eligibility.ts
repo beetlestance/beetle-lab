@@ -2,7 +2,7 @@ import { BACKEND_CLEANUP_CONTROL_BYTES } from '../../../ports/cleanup-control.js
 import type { ExecutionResourceFact } from '../../../ports/execution-resources.js';
 import type { ExportConfiguration } from '../../../ports/exports.js';
 import { chargedExportResources, pendingExportResources } from './export-jobs/resources.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { validateApi } from '@beetle/contracts/api';
 import type { DispatchBlockReason, DispatchEligibility } from '../../../ports/dispatch.js';
 import { storageFits } from '../../../domain/settings/index.js';
@@ -70,7 +70,7 @@ export class DispatchEligibilityOwner {
   private readonly exportRegistry: Map<string, string>;
   private readonly organizationCaps = new Map<string, OrganizationCapacity>();
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly settings: Settings,
     config: RunConfiguration,
     exports: ExportConfiguration = { profiles: [], pendingLimit: 4096 },

@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { encodeCanonicalJson } from '@beetle/contracts';
 import {
   RETENTION_SNAPSHOT_BYTES,
@@ -10,7 +10,7 @@ import { completedPageEvidence } from '../retention-progress/observe.js';
 import { accounting, requireFact, storedSnapshot } from './facts.js';
 import { storedInteger } from '../stored-values.js';
 export type RemovalReason = 'expiry' | 'handoff' | 'discard';
-export function prepareClock(db: DatabaseSync, now: number) {
+export function prepareClock(db: SqlConnection, now: number) {
   requireFact(db.isTransaction && Number.isSafeInteger(now) && now >= 0 && now <= 253402300799999);
   const before = accounting(db);
   const after = { ...before, clock_ms: Math.max(now, before.clock_ms) };
@@ -37,7 +37,7 @@ function completedRemoval(completedAt: unknown, clock: number, reason: RemovalRe
   return reason === 'discard' || (reason === 'expiry' && clock - parsed >= RETENTION_SNAPSHOT_LIFETIME_MS);
 }
 function permittedRows(
-  db: DatabaseSync,
+  db: SqlConnection,
   snapshot: RetentionSnapshot,
   row: Record<string, unknown>,
   clock: number,
@@ -55,7 +55,7 @@ function permittedRows(
   if (row.state !== 'completed' || !completedRemoval(row.completed_at, clock, reason)) return null;
   return completedPageEvidence(db, snapshot, row.applied);
 }
-export function prepareExpiry(db: DatabaseSync, id: string, now: number, reason: RemovalReason = 'expiry') {
+export function prepareExpiry(db: SqlConnection, id: string, now: number, reason: RemovalReason = 'expiry') {
   const clock = prepareClock(db, now);
   const row = db
     .prepare(

@@ -18,6 +18,20 @@ depended on events. `listRunEvents` reports such a log as `coverage` `partial` w
 `event_log_closed` line. A run whose agent forgot the attempt before its output was collected,
 which only Journal corruption can cause, still stays `finalizing` with its capacity held. The upgrade adds metadata schema 49 (decision 055).
 
+### Retiring a workspace removes everything in it
+
+Retiring a workspace now removes all it holds, pinned runs and runs with notes included, and
+frees their storage in the background. Retirement releases the workspace's pins in the same
+transaction, and the backend then begins the ordinary deletion of every ended run and of every
+published or failed input, revision-pinned ones included, at most 32 a turn; bytes are refunded
+only once removal is proven. Suites, saved revisions, receipts and the namespace marker stay as
+metadata. Before you confirm, the dialog shows what will be removed: runs (how many pinned and
+how many with notes), suites and saved revisions, inputs and the storage to be freed, read from
+the new `GET …/workspaces/{workspaceId}/retirement-preview`. Before, pinned and noted runs and
+all inputs of a retired workspace stayed charged for good. Metadata migration 050 releases the
+pins of workspaces retired earlier, so their contents are reclaimed after the upgrade
+([decision 056](docs/decisions/056-retirement-removes-everything.md)).
+
 ## 2.3.0 — 2026-12-14
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.

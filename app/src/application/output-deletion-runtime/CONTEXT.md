@@ -28,5 +28,5 @@ separate from scoped gateway/driver tests.
 
 B5 reclaims.ts adds a fourth turn only beside settlement: it asks metadata to begin <=32
 retired-workspace intents per page, keeps the cursor in memory and idles 30 s after an
-empty pass. File, retirement and settlement turns then free bytes (decision 034).
+empty pass. File, retirement and settlement turns then free bytes (decisions 034, 056).
 Checks: vitest run app/test/output-deletion-runtime/reclaim.test.ts app/test/retired-reclaim.

@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { RunExecutionSnapshot } from '../../../../ports/run-live-metrics.js';
@@ -13,7 +13,7 @@ interface RunLookup {
 /** Read-only compact authority; no Offer payload, mutation, scan or current-capability substitution. */
 export class RunExecutions {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly runs: RunLookup,
   ) {}
   get(input: RunKey): RunExecutionSnapshot {
