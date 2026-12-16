@@ -2,6 +2,7 @@ import { afterBSql } from './after-b.js';
 import { domainBAfterCSql } from './after-c.js';
 import { closuresSql } from './closures.js';
 import { commonSql } from './common.js';
+import { copyReleasesSql } from './copy-releases.js';
 import { deletionsSql } from './deletions.js';
 import { dispatchSql } from './dispatch.js';
 import { eventsSql } from './events.js';
@@ -20,7 +21,7 @@ import { settlementSql } from './settlement.js';
 import { suitesSql } from './suites.js';
 
 /**
- * The PostgreSQL baseline: one script that creates metadata schema 50 directly, in place of the
+ * The PostgreSQL baseline: one script that creates metadata schema 51 directly, in place of the
  * SQLite migration chain. It is the same number as `METADATA_SCHEMA_VERSION` in `sqlite/schema.ts`;
  * `app/test/storage/dialect-equivalence.test.ts` holds the two together.
  *
@@ -30,7 +31,7 @@ import { suitesSql } from './suites.js';
  * triggers that read (c) tables (`after-c.ts`), the (c) FKs to (b) parents with runs'
  * history_summary_capture (`after-b.ts`), and the closure evidence views (`evidence-views.ts`).
  */
-export const POSTGRES_BASELINE_SCHEMA_VERSION = 50;
+export const POSTGRES_BASELINE_SCHEMA_VERSION = 51;
 
 export interface BaselineDomain {
   readonly name: string;
@@ -94,6 +95,7 @@ export const baselineDomains: readonly BaselineDomain[] = [
       'execution_output_finalizations',
       'execution_output_absences',
       'execution_output_absence_finalizations',
+      'output_copy_releases',
       'output_deletion_intents',
       'output_deletion_files',
       'backend_cleanup_controls',
@@ -110,7 +112,7 @@ export const baselineDomains: readonly BaselineDomain[] = [
       'retention_snapshots',
       'retention_progress',
     ],
-    sql: outputsSql + closuresSql + deletionsSql + settlementSql + historySql + retentionSql,
+    sql: outputsSql + closuresSql + copyReleasesSql + deletionsSql + settlementSql + historySql + retentionSql,
   },
 ];
 

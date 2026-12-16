@@ -1,5 +1,5 @@
 {
- "baselineDigest": "738c2f1ca4fe1a2462ec85f7e854a1b15fab58ba6436b02b03ddb669513c31de",
+ "baselineDigest": "241daf9adc2794140d36ef54df7ff2b0bda848362e69a1b23a41500d5fa8f272",
  "server": "19.0 (Debian 19.0-2.pgdg13+1)",
  "cases": {
   "output_slot_insert_invalid_json": {
@@ -613,6 +613,81 @@
   "absence_receipt_apply": {
    "outcome": "permit",
    "after": "errored:engine_crash"
+  },
+  "output_copy_release_insert_unfinalised": {
+   "outcome": "abort",
+   "message": "copy release needs a finalised original"
+  },
+  "output_copy_release_insert_cleaned": {
+   "outcome": "abort",
+   "message": "copy release needs a finalised original"
+  },
+  "output_copy_release_insert_scope": {
+   "outcome": "abort",
+   "message": "copy release needs a finalised original"
+  },
+  "output_copy_release_insert_finalized": {
+   "outcome": "permit",
+   "after": "pending"
+  },
+  "output_copy_release_insert_absence": {
+   "outcome": "permit",
+   "after": "pending"
+  },
+  "output_copy_release_id_case": {
+   "outcome": "check"
+  },
+  "output_copy_release_id_length": {
+   "outcome": "check"
+  },
+  "output_copy_release_id_layout": {
+   "outcome": "check"
+  },
+  "output_copy_release_attempt_key": {
+   "outcome": "unique"
+  },
+  "settlement_output_copy_releases_insert": {
+   "outcome": "abort",
+   "message": "settlement original immutable"
+  },
+  "output_copy_release_update_cleaned": {
+   "outcome": "permit",
+   "after": "cleaned"
+  },
+  "output_copy_release_update_pending": {
+   "outcome": "abort",
+   "message": "immutable copy release"
+  },
+  "output_copy_release_update_reopen": {
+   "outcome": "abort",
+   "message": "immutable copy release"
+  },
+  "output_copy_release_update_again": {
+   "outcome": "abort",
+   "message": "immutable copy release"
+  },
+  "output_copy_release_update_identity": {
+   "outcome": "abort",
+   "message": "immutable copy release"
+  },
+  "output_copy_release_update_scope": {
+   "outcome": "abort",
+   "message": "immutable copy release"
+  },
+  "settlement_output_copy_releases_update": {
+   "outcome": "abort",
+   "message": "settlement original immutable"
+  },
+  "output_copy_release_retained": {
+   "outcome": "abort",
+   "message": "retained copy release"
+  },
+  "output_copy_release_retained_other_purge": {
+   "outcome": "abort",
+   "message": "retained copy release"
+  },
+  "output_copy_release_retained_purge": {
+   "outcome": "permit"
   }
  },
  "expressions": {
@@ -654,6 +729,11 @@
   "json_array_bytes_control": "7",
   "nocase_ascii": "1",
   "nocase_differ": "0",
-  "nocase_unicode": "0"
+  "nocase_unicode": "0",
+  "glob_release_id_uuid": "1",
+  "glob_release_id_upper": "0",
+  "glob_release_id_underscore": "0",
+  "glob_release_id_hyphens": "1",
+  "glob_release_id_empty": "1"
  }
 }

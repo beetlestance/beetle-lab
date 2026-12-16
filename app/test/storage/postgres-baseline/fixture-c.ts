@@ -8,7 +8,7 @@ import { idsB } from './fixture-b.js';
 import { id, ids } from './fixture.js';
 
 export const idsC = {
-  att1: id(0x200), run1: id(0x201), deletion1: id(0x202), request1: id(0x203), snapshot1: id(0x204), token1: id(0x205),
+  att1: id(0x200), run1: id(0x201), deletion1: id(0x202), request1: id(0x203), snapshot1: id(0x204), token1: id(0x205), release1: id(0x206),
 };
 
 /** SQLite checks immediate FKs at the statement; a case probing a trigger on a row without parents defers them. */

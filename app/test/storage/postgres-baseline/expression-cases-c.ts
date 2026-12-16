@@ -1,4 +1,4 @@
-import { jsonNumber, quoteText } from '../../../src/adapters/outbound/postgres/dialect.js';
+import { globMatch, jsonNumber, quoteText } from '../../../src/adapters/outbound/postgres/dialect.js';
 import {
   asciiLower,
   boundedUniqueJson,
@@ -101,10 +101,27 @@ const valueCases: ExpressionCase[] = [
   { id: 'nocase_unicode', sqlite: truth(`'ÀB'='àb' COLLATE NOCASE`), postgres: truth(`${asciiLower(`'ÀB'`)}=${asciiLower(`'àb'`)}`) },
 ];
 
+/** The release-id class of output_copy_releases (migration 051): lower hex digits and hyphens. */
+const releaseIds: Record<string, string> = {
+  uuid: '00000000-0000-4000-8000-000000000206',
+  upper: 'ABCDEF00-0000-4000-8000-000000000206',
+  underscore: '00000000_0000-4000-8000-000000000206',
+  hyphens: '------------------------------------',
+  empty: '',
+};
+const releaseCases = Object.entries(releaseIds).map(
+  ([name, value]): ExpressionCase => ({
+    id: `glob_release_id_${name}`,
+    sqlite: `('${value}' NOT GLOB '*[^0-9a-f-]*')`,
+    postgres: truth(globMatch(`'${value}'`, '*[^0-9a-f-]*', true)),
+  }),
+);
+
 export const expressionCasesC: readonly ExpressionCase[] = [
   ...sameCases,
   ...uniqueCases,
   ...eachCases,
   ...elementCases,
   ...valueCases,
+  ...releaseCases,
 ];

@@ -1,15 +1,15 @@
 # Postgres metadata dialect (plan P4)
 
 Not wired: nothing opens Postgres yet (the worker is P5). `dialect*.ts` hold pure SQL helpers; `baseline/`
-creates metadata schema 50 (`POSTGRES_BASELINE_SCHEMA_VERSION` = `METADATA_SCHEMA_VERSION`) in one script.
+creates metadata schema 51 (`POSTGRES_BASELINE_SCHEMA_VERSION` = `METADATA_SCHEMA_VERSION`) in one script.
 
 Baseline: `baseline/index.ts` joins `common.ts` (`beetle_meta`, `beetle_guard`, `beetle_abort`, refusal
 functions) with three domains, then `crossDomainSql`. (a) namespaces, installation rows, suites and inputs:
 15 tables, 19 indexes. (b) runs, dispatch, execution, events and exports: 19 tables, 32 indexes. (c)
-outputs, settlement, retention, history and search: 21 tables, 11 indexes ([baseline/CONTEXT.md](baseline/CONTEXT.md)).
+outputs, output copy releases, settlement, retention, history and search: 22 tables, 11 indexes ([baseline/CONTEXT.md](baseline/CONTEXT.md)).
 `crossDomainSql` holds what reads across domains: (b) triggers on (c) tables (`after-c.ts`), the FKs from (c)
 to (b) and runs' history_summary_capture (`after-b.ts`), and the two evidence views. The result has every
-SQLite table, index and view and 511 of its 517 triggers; `deferredTriggers` lists the 6 gram folds the
+SQLite table, index and view and 516 of its 522 triggers; `deferredTriggers` lists the 6 gram folds the
 application writes instead (`history-grams.ts`).
 
 Mapping: INTEGER is `bigint` (flags stay 0/1), TEXT `text`, BLOB `bytea`; `typeof(x)='integer'` becomes
@@ -33,7 +33,8 @@ whitespace where SQLite minifies (key order counts in both). `COLLATE NOCASE` is
 only, as SQLite does; `lower()` would also fold non-ASCII letters. A non-array has no elements; the config
 limit counts stored, not minified, text; `queue_order` is an identity column.
 
-Tests: `app/test/storage/postgres-dialect.test.ts` (pure) and `dialect-equivalence.test.ts`, which compares the
-SQLite chain with snapshots in `app/test/storage/postgres-baseline/` and runs the cases on SQLite. Regenerate after
-a baseline change: `docker run -d --rm --name <c> -e POSTGRES_PASSWORD=<synthetic> postgres:19`, then
-`node --import tsx app/test/storage/postgres-baseline/describe-postgres.ts <c> <domain>` and `… /trigger-parity.ts`.
+Tests: `app/test/storage/postgres-dialect.test.ts` (pure) and `dialect-equivalence.test.ts`, which compares the SQLite chain with
+snapshots in `app/test/storage/postgres-baseline/` and runs the cases on SQLite. `ci/postgres-baseline` (required by `ci/checks`)
+regenerates them on the pinned postgres:19 digest and fails on any diff or unexpected outcome; they record its `server_version`, so a
+new digest needs new snapshots. Regenerate on that digest: `docker run -d --rm --name <c> -e POSTGRES_PASSWORD=<synthetic> postgres@sha256:ffa9a690…`,
+then `node --import tsx app/test/storage/postgres-baseline/describe-postgres.ts <c> <domain>` and `… /trigger-parity.ts`; the output is byte-stable.

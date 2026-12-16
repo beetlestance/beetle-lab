@@ -98,6 +98,11 @@ export const rows = {
     sql: `INSERT INTO event_closures(attempt_id,generation,reason,durable_through,closed_through) VALUES('${att1}',1,'quota_exhausted',1,1)`,
     drops: ['event_closure_insert'],
   },
+  /** A pending copy release (decision 057) of P4b's acknowledged attempt. */
+  copyRelease: {
+    sql: `INSERT INTO output_copy_releases(attempt_id,run_id,organization_id,workspace_id,release_id,state) VALUES('${att1}','${run1}','${org}','${ws}','${idsC.release1}','pending')`,
+    drops: ['output_copy_release_insert'],
+  },
   /** An undelivered outbox row for P4b's second (offered) attempt, which has no cleanup control. */
   outbox: {
     sql: `INSERT INTO dispatch_outbox(attempt_id,intent_digest) VALUES('${idsB.att2}','${DIGEST}')`,

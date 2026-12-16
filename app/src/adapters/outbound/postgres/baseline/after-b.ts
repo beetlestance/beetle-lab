@@ -23,6 +23,7 @@ const afterBForeignKeys: readonly { table: string; columns: string; sql: string 
   ['execution_output_finalizations', OWNER, ALLOCATION],
   ['execution_output_absence_finalizations', OWNER, ALLOCATION],
   ['backend_cleanup_controls', OWNER, 'attempts(id,run_id,organization_id,workspace_id)'],
+  ['output_copy_releases', 'attempt_id', 'attempts(id)'],
   ['output_deletion_intents', 'run_id,organization_id,workspace_id', 'runs(id,organization_id,workspace_id)'],
   ['output_deletion_intents', OWNER, 'attempts(id,run_id,organization_id,workspace_id)'],
   ['history_note_grams', 'run_id', 'run_notes(run_id)'],

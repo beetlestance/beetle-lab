@@ -81,3 +81,19 @@ describe.each(domainSuites)('Postgres baseline, domain ($name)', (suite) => {
     expect(parity.expressions[item.id]).toBe(value === null || value === undefined ? null : String(value));
   });
 });
+
+describe('Postgres baseline domains', () => {
+  it('place every SQLite table in exactly one domain', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'beetle-dialect-'));
+    const db = initialize(join(directory, 'metadata.sqlite'));
+    try {
+      const rows = db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").all();
+      const sqliteTables = rows.map((item) => String(item.name)).sort();
+      expect(new Set(builtTables).size).toBe(builtTables.length);
+      expect([...builtTables].sort()).toEqual(sqliteTables);
+    } finally {
+      db.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+});
