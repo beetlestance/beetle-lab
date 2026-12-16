@@ -10,13 +10,17 @@ import { writeFileSync } from 'node:fs';
 import { quoteText } from '../../../src/adapters/outbound/postgres/dialect.js';
 import { domainArgument } from './domains.js';
 import { baselineDigest, containerArgument, freshBaseline, psql, serverVersion } from './psql.js';
+import type { FixtureRow } from './fixture-b.js';
 import type { Outcome, TriggerCase } from './trigger-cases.js';
 import { expected } from './trigger-cases.js';
 
 const suite = domainArgument();
 const DATABASE = `beetle_p4_parity_${suite.name}`;
 const triggerCases = suite.cases;
-const baseRows = suite.baseRows.filter((row): row is string => typeof row === 'string');
+/** The rows as Postgres runs them: `postgresOnly` rows included, `sqliteOnly` rows left out. */
+const postgresRows = (rows: readonly FixtureRow[]) =>
+  rows.flatMap((item) => (typeof item === 'string' ? [item] : 'postgresOnly' in item ? [item.postgresOnly] : []));
+const baseRows = postgresRows(suite.baseRows);
 const ROLLBACK = 'P0099';
 
 function dollar(statement: string): string {
@@ -26,8 +30,7 @@ function dollar(statement: string): string {
 
 function caseBlock(item: TriggerCase): string {
   const id = quoteText(item.id);
-  const setup = (item.setup ?? [])
-    .filter((s): s is string => typeof s === 'string')
+  const setup = postgresRows(item.setup ?? [])
     .map((s) => `   EXECUTE ${dollar(s)};\n`)
     .join('');
   const guards = Object.entries(item.guards ?? {})

@@ -13,7 +13,10 @@ export function psql(container: string, database: string, sql: string, options: 
   if (options.stopOnError !== false) args.push('-v', 'ON_ERROR_STOP=1');
   const run = spawnSync('docker', args, { input: sql, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (run.error) throw run.error;
-  if (run.status !== 0) throw new Error(`psql exited ${run.status}: ${run.stderr.slice(0, 2000)}`);
+  if (run.status !== 0) {
+    const errors = run.stderr.split('\n').filter((line) => !line.startsWith('NOTICE:'));
+    throw new Error(`psql exited ${run.status}: ${errors.join('\n').slice(0, 2000)}`);
+  }
   return { stdout: run.stdout, stderr: run.stderr };
 }
 

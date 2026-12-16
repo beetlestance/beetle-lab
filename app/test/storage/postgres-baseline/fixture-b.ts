@@ -1,12 +1,13 @@
 /**
  * Synthetic rows for the domain (b) trigger parity cases, committed after the domain (a) base
  * rows: one acknowledged run with an event, one queued run with an offered attempt, and one
- * queued standalone export. Written as SQL both engines accept, except `sqliteOnly` rows: SQLite
- * triggers that read domain (c) tables need those rows, and Postgres lacks the tables until P4c.
+ * queued standalone export. Written as SQL both engines accept; a `sqliteOnly` row runs on SQLite
+ * alone (a SQLite pragma, for example).
  */
 import { CREATED, SHA, id, ids } from './fixture.js';
 
-export type FixtureRow = string | { readonly sqliteOnly: string };
+/** A statement both engines run, or one only SQLite or only Postgres runs (a pragma, a trigger toggle). */
+export type FixtureRow = string | { readonly sqliteOnly: string } | { readonly postgresOnly: string };
 
 export const idsB = {
   run1: id(0x100), att1: id(0x101), run2: id(0x102), att2: id(0x103), run3: id(0x104), att3: id(0x105),
@@ -67,9 +68,8 @@ export const recordInsert = (attemptId: string, runId: string, journal: string |
   `INSERT INTO execution_records(attempt_id,queue_order,run_id,organization_id,workspace_id,intent_digest,delivery_attempt_id,output_attempt_id,journal_authority) VALUES('${attemptId}',${queueOrder(attemptId)},'${runId}','${org}','${ws}','${DIGEST}','${attemptId}','${attemptId}',${journal === null ? 'NULL' : `'${journal}'`})`;
 export const allocationInsert = (attemptId: string, runId: string, maximum = 1048576) =>
   `INSERT INTO attempt_output_allocations(attempt_id,run_id,organization_id,workspace_id,maximum_payload_bytes,metadata_bytes,charged_bytes,version) VALUES('${attemptId}','${runId}','${org}','${ws}',${maximum},65536,${maximum + 65536},1)`;
-export const cleanupControl = (attemptId: string, runId: string) => ({
-  sqliteOnly: `INSERT INTO backend_cleanup_controls(attempt_id,run_id,organization_id,workspace_id,policy_version,reserved_bytes,allocation_bytes,reserve_bytes) VALUES('${attemptId}','${runId}','${org}','${ws}',1,65536,1000000000,0)`,
-});
+export const cleanupControl = (attemptId: string, runId: string) =>
+  `INSERT INTO backend_cleanup_controls(attempt_id,run_id,organization_id,workspace_id,policy_version,reserved_bytes,allocation_bytes,reserve_bytes) VALUES('${attemptId}','${runId}','${org}','${ws}',1,65536,1000000000,0)`;
 
 export function snapshot(attemptId: string, extra: Record<string, unknown> = {}): string {
   return JSON.stringify({

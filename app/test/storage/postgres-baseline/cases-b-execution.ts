@@ -13,7 +13,7 @@ import {
   snapshot,
 } from './fixture-b.js';
 import type { TriggerCase } from './trigger-cases.js';
-import { AFTER_C, abort, permit, phaseOnly, settlementOrder } from './outcomes.js';
+import { ORDER, abort, permit, phaseOnly, settlementOrder } from './outcomes.js';
 
 /**
  * Domain (b) trigger cases for execution_records, attempt_output_allocations, event_cursors,
@@ -63,7 +63,7 @@ export const recordCases: TriggerCase[] = [
     id: 'execution_snapshot_result',
     probe: setSnapshot(snapshot(att1, { result: { attemptId: att2, organizationId: org, workspaceId: ws, generation: 1 } })),
     expect: abort('bounded result-free header'),
-    postgres: { expect: abort('result identity'), why: AFTER_C },
+    postgres: { expect: abort('result identity'), why: ORDER },
   },
   { id: 'execution_snapshot_permit', probe: updateRecord, expect: permit() },
   {
@@ -124,7 +124,6 @@ export const eventCases: TriggerCase[] = [
     id: 'run_event_gap',
     probe: eventInsert(att1, 5, firstEventBytes),
     expect: abort('event append requires contiguous owned allowance'),
-    postgres: { expect: abort('event counters require immutable row'), why: AFTER_C },
   },
   { id: 'run_event_immutable', probe: 'UPDATE run_events SET seq=seq', expect: abort('immutable event record') },
   { id: 'run_event_retained', probe: 'DELETE FROM run_events', expect: abort('retained settlement original') },
@@ -136,6 +135,5 @@ export const eventCases: TriggerCase[] = [
     id: 'event_closure_insert',
     probe: `INSERT INTO event_closures(attempt_id,generation,reason,durable_through,closed_through) VALUES('${att1}',1,'quota_exhausted',1,1)`,
     expect: abort('event closure requires a blocked log and its final sequence'),
-    postgres: { expect: permit(), why: AFTER_C },
   },
 ];

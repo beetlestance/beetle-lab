@@ -33,9 +33,9 @@ function probe(db: DatabaseSync, item: TriggerCase): Outcome {
   return { outcome: 'permit', after: String(Object.values(row ?? {})[0]) };
 }
 
-/** The base rows as SQLite runs them, `sqliteOnly` rows included. */
+/** The rows as SQLite runs them: `sqliteOnly` rows included, `postgresOnly` rows left out. */
 export function sqliteRows(rows: readonly FixtureRow[]): string[] {
-  return rows.map((item) => (typeof item === 'string' ? item : item.sqliteOnly));
+  return rows.flatMap((item) => (typeof item === 'string' ? [item] : 'sqliteOnly' in item ? [item.sqliteOnly] : []));
 }
 
 /** Runs each case in its own rolled-back transaction on a migrated database holding `rows`. */

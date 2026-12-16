@@ -1,676 +1,2185 @@
 {
-  "baselineDigest": "da34e68628ef52f806e8dbd059f8db8a7162af291736981845e4d699c94ff77a",
-  "server": "19.0 (Debian 19.0-2.pgdg13+1)",
-  "tables": {
-    "folders": {
-      "columns": [
-        { "name": "id", "type": "text", "notNull": true, "default": null },
-        { "name": "organization_id", "type": "text", "notNull": true, "default": null },
-        { "name": "workspace_id", "type": "text", "notNull": true, "default": null },
-        { "name": "parent_id", "type": "text", "notNull": false, "default": null },
-        { "name": "version", "type": "bigint", "notNull": true, "default": null },
-        { "name": "name", "type": "text", "notNull": true, "default": null },
-        { "name": "folded_name", "type": "text", "notNull": true, "default": null }
-      ],
-      "primaryKey": ["id"],
-      "unique": [
-        ["id", "organization_id", "workspace_id"],
-        ["organization_id", "workspace_id", "parent_id", "folded_name"]
-      ],
-      "foreignKeys": [
-        {
-          "columns": ["parent_id", "organization_id", "workspace_id"],
-          "table": "folders",
-          "references": ["id", "organization_id", "workspace_id"],
-          "deferred": false
-        },
-        {
-          "columns": ["workspace_id", "organization_id"],
-          "table": "workspaces",
-          "references": ["id", "organization_id"],
-          "deferred": false
-        }
-      ],
-      "indexes": [
-        {
-          "name": "folders_children",
-          "unique": false,
-          "where": null,
-          "columns": ["organization_id", "workspace_id", "parent_id", "id"]
-        },
-        {
-          "name": "folders_one_root",
-          "unique": true,
-          "where": "parent_idisnull",
-          "columns": ["organization_id", "workspace_id"]
-        },
-        { "name": "folders_page", "unique": false, "where": null, "columns": ["organization_id", "workspace_id", "id"] }
-      ],
-      "triggers": [
-        { "name": "folders_delete_marker", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "folders_deleted_identity", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "folders_deleted_identity_update", "timing": "BEFORE", "event": "UPDATE", "columns": ["id"] },
-        { "name": "folders_retired_workspace", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "folders_root_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "folders_root_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "retention_funding_folders_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "retention_funding_folders_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "retention_funding_folders_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "settlement_folders_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "settlement_folders_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "settlement_folders_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] }
-      ]
+ "baselineDigest": "738c2f1ca4fe1a2462ec85f7e854a1b15fab58ba6436b02b03ddb669513c31de",
+ "server": "19.0 (Debian 19.0-2.pgdg13+1)",
+ "tables": {
+  "folders": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "text",
+     "notNull": true,
+     "default": null
     },
-    "input_blobs": {
-      "columns": [
-        { "name": "id", "type": "text", "notNull": true, "default": null },
-        { "name": "organization_id", "type": "text", "notNull": true, "default": null },
-        { "name": "workspace_id", "type": "text", "notNull": true, "default": null },
-        { "name": "folder_id", "type": "text", "notNull": true, "default": null },
-        { "name": "name", "type": "text", "notNull": true, "default": null },
-        { "name": "sha256", "type": "text", "notNull": true, "default": null },
-        { "name": "bytes", "type": "bigint", "notNull": true, "default": null },
-        { "name": "offset", "type": "bigint", "notNull": true, "default": null },
-        { "name": "version", "type": "bigint", "notNull": true, "default": null },
-        { "name": "state", "type": "text", "notNull": true, "default": null },
-        { "name": "reason", "type": "text", "notNull": false, "default": null },
-        { "name": "create_request_id", "type": "text", "notNull": false, "default": null },
-        { "name": "seal_request_id", "type": "text", "notNull": false, "default": null },
-        { "name": "delete_request_id", "type": "text", "notNull": false, "default": null },
-        { "name": "created_at", "type": "text", "notNull": false, "default": null },
-        { "name": "published_at", "type": "text", "notNull": false, "default": null }
-      ],
-      "primaryKey": ["organization_id", "workspace_id", "id"],
-      "unique": [["organization_id", "workspace_id", "id", "sha256", "bytes"]],
-      "foreignKeys": [
-        {
-          "columns": ["folder_id", "organization_id", "workspace_id"],
-          "table": "folders",
-          "references": ["id", "organization_id", "workspace_id"],
-          "deferred": false
-        },
-        {
-          "columns": ["workspace_id", "organization_id"],
-          "table": "workspaces",
-          "references": ["id", "organization_id"],
-          "deferred": false
-        }
-      ],
-      "indexes": [
-        {
-          "name": "inputs_folder",
-          "unique": false,
-          "where": null,
-          "columns": ["organization_id", "workspace_id", "folder_id", "id"]
-        },
-        {
-          "name": "inputs_recovery",
-          "unique": false,
-          "where": null,
-          "columns": ["state", "organization_id", "workspace_id", "id"]
-        },
-        {
-          "name": "inputs_workspace_busy",
-          "unique": false,
-          "where": "statein'staging','publishing','deleting'",
-          "columns": ["organization_id", "workspace_id"]
-        }
-      ],
-      "triggers": [
-        { "name": "export_input_retained", "timing": "BEFORE", "event": "UPDATE", "columns": ["state"] },
-        { "name": "input_blobs_retired_workspace", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "inputs_charge", "timing": "AFTER", "event": "INSERT", "columns": [] },
-        { "name": "inputs_identity", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "inputs_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "inputs_no_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "inputs_no_replace", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "inputs_release", "timing": "AFTER", "event": "UPDATE", "columns": [] },
-        { "name": "inputs_times_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "inputs_times_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "retention_funding_input_blobs_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "retention_funding_input_blobs_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "retention_funding_input_blobs_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "settlement_input_blobs_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "settlement_input_blobs_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "settlement_input_blobs_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] }
-      ]
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
     },
-    "input_shapes": {
-      "columns": [
-        { "name": "organization_id", "type": "text", "notNull": true, "default": null },
-        { "name": "workspace_id", "type": "text", "notNull": true, "default": null },
-        { "name": "input_id", "type": "text", "notNull": true, "default": null },
-        { "name": "sha256", "type": "text", "notNull": true, "default": null },
-        { "name": "bytes", "type": "bigint", "notNull": true, "default": null },
-        { "name": "row_count", "type": "bigint", "notNull": false, "default": null },
-        { "name": "column_count", "type": "bigint", "notNull": false, "default": null }
-      ],
-      "primaryKey": ["organization_id", "workspace_id", "input_id"],
-      "unique": [],
-      "foreignKeys": [
-        {
-          "columns": ["organization_id", "workspace_id", "input_id", "sha256", "bytes"],
-          "table": "input_blobs",
-          "references": ["organization_id", "workspace_id", "id", "sha256", "bytes"],
-          "deferred": false
-        }
-      ],
-      "indexes": [],
-      "triggers": [
-        { "name": "input_shapes_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "input_shapes_no_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "input_shapes_no_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] }
-      ]
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
     },
-    "input_usage_counts": {
-      "columns": [
-        { "name": "organization_id", "type": "text", "notNull": true, "default": null },
-        { "name": "workspace_id", "type": "text", "notNull": true, "default": null },
-        { "name": "input_id", "type": "text", "notNull": true, "default": null },
-        { "name": "revisions", "type": "bigint", "notNull": true, "default": null }
-      ],
-      "primaryKey": ["organization_id", "workspace_id", "input_id"],
-      "unique": [],
-      "foreignKeys": [
-        {
-          "columns": ["organization_id", "workspace_id", "input_id"],
-          "table": "input_blobs",
-          "references": ["organization_id", "workspace_id", "id"],
-          "deferred": false
-        }
-      ],
-      "indexes": [],
-      "triggers": [
-        { "name": "input_usage_counts_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "input_usage_counts_no_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "input_usage_counts_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] }
-      ]
+    {
+     "name": "parent_id",
+     "type": "text",
+     "notNull": false,
+     "default": null
     },
-    "installation_storage_usage": {
-      "columns": [
-        { "name": "id", "type": "bigint", "notNull": true, "default": null },
-        { "name": "charged_bytes", "type": "bigint", "notNull": true, "default": null }
-      ],
-      "primaryKey": ["id"],
-      "unique": [],
-      "foreignKeys": [],
-      "indexes": [],
-      "triggers": [
-        { "name": "retention_usage_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "settlement_usage_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "settlement_usage_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "usage_no_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "usage_no_replace", "timing": "BEFORE", "event": "INSERT", "columns": [] }
-      ]
+    {
+     "name": "version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
     },
-    "local_browser_session": {
-      "columns": [
-        { "name": "id", "type": "bigint", "notNull": true, "default": null },
-        { "name": "version", "type": "bigint", "notNull": true, "default": null },
-        { "name": "session_json", "type": "text", "notNull": false, "default": null }
-      ],
-      "primaryKey": ["id"],
-      "unique": [],
-      "foreignKeys": [],
-      "indexes": [],
-      "triggers": [
-        { "name": "local_browser_session_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        {
-          "name": "retention_funding_local_browser_session_delete",
-          "timing": "BEFORE",
-          "event": "DELETE",
-          "columns": []
-        },
-        {
-          "name": "retention_funding_local_browser_session_insert",
-          "timing": "BEFORE",
-          "event": "INSERT",
-          "columns": []
-        },
-        {
-          "name": "retention_funding_local_browser_session_update",
-          "timing": "BEFORE",
-          "event": "UPDATE",
-          "columns": []
-        },
-        { "name": "settlement_local_browser_session_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "settlement_local_browser_session_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "settlement_local_browser_session_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] }
-      ]
+    {
+     "name": "name",
+     "type": "text",
+     "notNull": true,
+     "default": null
     },
-    "namespace_deletions": {
-      "columns": [
-        { "name": "id", "type": "text", "notNull": true, "default": null },
-        { "name": "kind", "type": "text", "notNull": true, "default": null },
-        { "name": "scope_key", "type": "text", "notNull": true, "default": null },
-        { "name": "version", "type": "bigint", "notNull": true, "default": null },
-        { "name": "root_id", "type": "text", "notNull": false, "default": null },
-        { "name": "settings_id", "type": "text", "notNull": false, "default": null },
-        { "name": "charged_bytes", "type": "bigint", "notNull": true, "default": null }
-      ],
-      "primaryKey": ["id"],
-      "unique": [["root_id"], ["settings_id"]],
-      "foreignKeys": [],
-      "indexes": [],
-      "triggers": [
-        { "name": "namespace_marker_binding", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "namespace_marker_charge", "timing": "AFTER", "event": "INSERT", "columns": [] },
-        { "name": "namespace_marker_funding", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "namespace_marker_immutable", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "namespace_marker_retained", "timing": "BEFORE", "event": "DELETE", "columns": [] }
-      ]
-    },
-    "organizations": {
-      "columns": [
-        { "name": "id", "type": "text", "notNull": true, "default": null },
-        { "name": "version", "type": "bigint", "notNull": true, "default": null },
-        { "name": "name", "type": "text", "notNull": true, "default": null },
-        { "name": "slug", "type": "text", "notNull": true, "default": null },
-        { "name": "retired", "type": "bigint", "notNull": true, "default": "0" },
-        { "name": "retired_slug", "type": "text", "notNull": false, "default": null }
-      ],
-      "primaryKey": ["id"],
-      "unique": [["slug"]],
-      "foreignKeys": [],
-      "indexes": [{ "name": "organizations_visible", "unique": false, "where": "retired=0", "columns": ["id"] }],
-      "triggers": [
-        { "name": "organization_active_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        {
-          "name": "organization_retire_binding",
-          "timing": "BEFORE",
-          "event": "UPDATE",
-          "columns": ["retired", "retired_slug", "slug"]
-        },
-        { "name": "organization_retired_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "organization_retired_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "organizations_delete_marker", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "organizations_deleted_identity", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "organizations_deleted_identity_update", "timing": "BEFORE", "event": "UPDATE", "columns": ["id"] },
-        { "name": "retention_funding_organizations_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "retention_funding_organizations_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "retention_funding_organizations_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "settlement_organizations_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "settlement_organizations_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "settlement_organizations_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] }
-      ]
-    },
-    "receipts": {
-      "columns": [
-        { "name": "scope_key", "type": "text", "notNull": true, "default": null },
-        { "name": "request_id", "type": "text", "notNull": true, "default": null },
-        { "name": "digest", "type": "text", "notNull": true, "default": null },
-        { "name": "result_json", "type": "text", "notNull": true, "default": null }
-      ],
-      "primaryKey": ["scope_key", "request_id"],
-      "unique": [],
-      "foreignKeys": [],
-      "indexes": [],
-      "triggers": [
-        { "name": "retention_funding_receipts_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "retention_funding_receipts_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "retention_funding_receipts_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "settlement_receipts_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "settlement_receipts_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "settlement_receipts_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] }
-      ]
-    },
-    "revision_input_pins": {
-      "columns": [
-        { "name": "revision_id", "type": "text", "notNull": true, "default": null },
-        { "name": "organization_id", "type": "text", "notNull": true, "default": null },
-        { "name": "workspace_id", "type": "text", "notNull": true, "default": null },
-        { "name": "input_id", "type": "text", "notNull": true, "default": null },
-        { "name": "sha256", "type": "text", "notNull": true, "default": null },
-        { "name": "bytes", "type": "bigint", "notNull": true, "default": null }
-      ],
-      "primaryKey": ["revision_id", "input_id"],
-      "unique": [],
-      "foreignKeys": [
-        {
-          "columns": ["organization_id", "workspace_id", "input_id", "sha256", "bytes"],
-          "table": "input_blobs",
-          "references": ["organization_id", "workspace_id", "id", "sha256", "bytes"],
-          "deferred": false
-        },
-        {
-          "columns": ["revision_id", "organization_id", "workspace_id"],
-          "table": "suite_revisions",
-          "references": ["id", "organization_id", "workspace_id"],
-          "deferred": false
-        }
-      ],
-      "indexes": [
-        {
-          "name": "input_pins_usage",
-          "unique": false,
-          "where": null,
-          "columns": ["organization_id", "workspace_id", "input_id", "revision_id"]
-        }
-      ],
-      "triggers": [
-        { "name": "input_usage_count", "timing": "AFTER", "event": "INSERT", "columns": [] },
-        { "name": "pins_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "pins_no_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "pins_no_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        {
-          "name": "retention_funding_revision_input_pins_delete",
-          "timing": "BEFORE",
-          "event": "DELETE",
-          "columns": []
-        },
-        {
-          "name": "retention_funding_revision_input_pins_insert",
-          "timing": "BEFORE",
-          "event": "INSERT",
-          "columns": []
-        },
-        {
-          "name": "retention_funding_revision_input_pins_update",
-          "timing": "BEFORE",
-          "event": "UPDATE",
-          "columns": []
-        },
-        { "name": "settlement_revision_input_pins_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "settlement_revision_input_pins_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "settlement_revision_input_pins_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] }
-      ]
-    },
-    "settings": {
-      "columns": [
-        { "name": "scope_key", "type": "text", "notNull": true, "default": null },
-        { "name": "id", "type": "text", "notNull": true, "default": null },
-        { "name": "kind", "type": "text", "notNull": true, "default": null },
-        { "name": "organization_id", "type": "text", "notNull": false, "default": null },
-        { "name": "workspace_id", "type": "text", "notNull": false, "default": null },
-        { "name": "version", "type": "bigint", "notNull": true, "default": null },
-        { "name": "value_json", "type": "text", "notNull": true, "default": null }
-      ],
-      "primaryKey": ["scope_key"],
-      "unique": [["id"]],
-      "foreignKeys": [
-        { "columns": ["organization_id"], "table": "organizations", "references": ["id"], "deferred": false },
-        {
-          "columns": ["workspace_id", "organization_id"],
-          "table": "workspaces",
-          "references": ["id", "organization_id"],
-          "deferred": false
-        }
-      ],
-      "indexes": [
-        {
-          "name": "settings_namespace",
-          "unique": false,
-          "where": null,
-          "columns": ["organization_id", "workspace_id", "id"]
-        }
-      ],
-      "triggers": [
-        { "name": "retention_funding_settings_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "retention_funding_settings_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "retention_funding_settings_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "settings_delete_marker", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "settings_deleted_identity", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "settings_deleted_identity_update", "timing": "BEFORE", "event": "UPDATE", "columns": ["id"] },
-        { "name": "settings_retired_organization_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "settings_retired_organization_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "settings_retired_organization_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "settings_retired_workspace_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "settings_retired_workspace_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "settlement_settings_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "settlement_settings_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "settlement_settings_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] }
-      ]
-    },
-    "suite_revision_run_counts": {
-      "columns": [
-        { "name": "revision_id", "type": "text", "notNull": true, "default": null },
-        { "name": "run_count", "type": "bigint", "notNull": true, "default": null }
-      ],
-      "primaryKey": ["revision_id"],
-      "unique": [],
-      "foreignKeys": [
-        { "columns": ["revision_id"], "table": "suite_revisions", "references": ["id"], "deferred": false }
-      ],
-      "indexes": [],
-      "triggers": [
-        {
-          "name": "retention_funding_suite_revision_run_counts_delete",
-          "timing": "BEFORE",
-          "event": "DELETE",
-          "columns": []
-        },
-        {
-          "name": "retention_funding_suite_revision_run_counts_insert",
-          "timing": "BEFORE",
-          "event": "INSERT",
-          "columns": []
-        },
-        {
-          "name": "retention_funding_suite_revision_run_counts_update",
-          "timing": "BEFORE",
-          "event": "UPDATE",
-          "columns": []
-        },
-        { "name": "revision_run_count_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "settlement_suite_revision_run_counts_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "settlement_suite_revision_run_counts_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] }
-      ]
-    },
-    "suite_revisions": {
-      "columns": [
-        { "name": "id", "type": "text", "notNull": true, "default": null },
-        { "name": "suite_id", "type": "text", "notNull": true, "default": null },
-        { "name": "organization_id", "type": "text", "notNull": true, "default": null },
-        { "name": "workspace_id", "type": "text", "notNull": true, "default": null },
-        { "name": "ordinal", "type": "bigint", "notNull": true, "default": null },
-        { "name": "digest", "type": "text", "notNull": true, "default": null },
-        { "name": "config_json", "type": "text", "notNull": true, "default": null },
-        { "name": "input_manifest_json", "type": "text", "notNull": true, "default": null },
-        { "name": "saved_at", "type": "text", "notNull": false, "default": null },
-        { "name": "message", "type": "text", "notNull": false, "default": null },
-        { "name": "saved_by", "type": "text", "notNull": false, "default": null }
-      ],
-      "primaryKey": ["id"],
-      "unique": [
-        ["id", "suite_id", "organization_id", "workspace_id"],
-        ["suite_id", "ordinal"]
-      ],
-      "foreignKeys": [
-        {
-          "columns": ["suite_id", "organization_id", "workspace_id"],
-          "table": "suites",
-          "references": ["id", "organization_id", "workspace_id"],
-          "deferred": false
-        }
-      ],
-      "indexes": [
-        {
-          "name": "revision_scoped_identity",
-          "unique": true,
-          "where": null,
-          "columns": ["id", "organization_id", "workspace_id"]
-        },
-        {
-          "name": "revisions_page",
-          "unique": false,
-          "where": null,
-          "columns": ["organization_id", "workspace_id", "suite_id", "id"]
-        }
-      ],
-      "triggers": [
-        { "name": "retention_funding_suite_revisions_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "retention_funding_suite_revisions_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "retention_funding_suite_revisions_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "revisions_metadata_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "revisions_no_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "revisions_no_replace", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "revisions_no_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "revisions_run_count_insert", "timing": "AFTER", "event": "INSERT", "columns": [] },
-        { "name": "settlement_suite_revisions_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "settlement_suite_revisions_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "settlement_suite_revisions_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "suite_revisions_retired_workspace", "timing": "BEFORE", "event": "INSERT", "columns": [] }
-      ]
-    },
-    "suites": {
-      "columns": [
-        { "name": "id", "type": "text", "notNull": true, "default": null },
-        { "name": "organization_id", "type": "text", "notNull": true, "default": null },
-        { "name": "workspace_id", "type": "text", "notNull": true, "default": null },
-        { "name": "folder_id", "type": "text", "notNull": true, "default": null },
-        { "name": "name", "type": "text", "notNull": true, "default": null },
-        { "name": "folded_name", "type": "text", "notNull": true, "default": null },
-        { "name": "version", "type": "bigint", "notNull": true, "default": null },
-        { "name": "current_revision_id", "type": "text", "notNull": false, "default": null },
-        { "name": "description", "type": "text", "notNull": false, "default": null },
-        { "name": "latest_run_id", "type": "text", "notNull": false, "default": null },
-        { "name": "latest_requested_at", "type": "text", "notNull": true, "default": "''" },
-        { "name": "latest_group", "type": "text", "notNull": true, "default": "'no_revision'" }
-      ],
-      "primaryKey": ["id"],
-      "unique": [
-        ["id", "organization_id", "workspace_id"],
-        ["organization_id", "workspace_id", "folder_id", "folded_name"]
-      ],
-      "foreignKeys": [
-        {
-          "columns": ["folder_id", "organization_id", "workspace_id"],
-          "table": "folders",
-          "references": ["id", "organization_id", "workspace_id"],
-          "deferred": false
-        },
-        {
-          "columns": ["current_revision_id", "id", "organization_id", "workspace_id"],
-          "table": "suite_revisions",
-          "references": ["id", "suite_id", "organization_id", "workspace_id"],
-          "deferred": true
-        },
-        {
-          "columns": ["workspace_id", "organization_id"],
-          "table": "workspaces",
-          "references": ["id", "organization_id"],
-          "deferred": false
-        }
-      ],
-      "indexes": [
-        {
-          "name": "suites_history_folder",
-          "unique": false,
-          "where": null,
-          "columns": ["organization_id", "workspace_id", "folder_id", "id"]
-        },
-        {
-          "name": "suites_latest_folder_name",
-          "unique": false,
-          "where": null,
-          "columns": ["organization_id", "workspace_id", "folder_id", "latest_group", "folded_name", "id"]
-        },
-        {
-          "name": "suites_latest_folder_recent",
-          "unique": false,
-          "where": null,
-          "columns": [
-            "organization_id",
-            "workspace_id",
-            "folder_id",
-            "latest_group",
-            "latest_requested_at DESC",
-            "id DESC"
-          ]
-        },
-        {
-          "name": "suites_latest_name",
-          "unique": false,
-          "where": null,
-          "columns": ["organization_id", "workspace_id", "latest_group", "folded_name", "id"]
-        },
-        {
-          "name": "suites_latest_recent",
-          "unique": false,
-          "where": null,
-          "columns": ["organization_id", "workspace_id", "latest_group", "latest_requested_at DESC", "id DESC"]
-        },
-        { "name": "suites_page", "unique": false, "where": null, "columns": ["organization_id", "workspace_id", "id"] }
-      ],
-      "triggers": [
-        { "name": "retention_funding_suites_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "retention_funding_suites_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "retention_funding_suites_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "settlement_suites_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "settlement_suites_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        {
-          "name": "settlement_suites_latest",
-          "timing": "BEFORE",
-          "event": "UPDATE",
-          "columns": ["latest_group", "latest_requested_at", "latest_run_id"]
-        },
-        {
-          "name": "settlement_suites_update",
-          "timing": "BEFORE",
-          "event": "UPDATE",
-          "columns": [
-            "current_revision_id",
-            "description",
-            "folded_name",
-            "folder_id",
-            "id",
-            "name",
-            "organization_id",
-            "version",
-            "workspace_id"
-          ]
-        },
-        { "name": "suites_latest_revision", "timing": "AFTER", "event": "UPDATE", "columns": ["current_revision_id"] },
-        { "name": "suites_retired_workspace", "timing": "BEFORE", "event": "INSERT", "columns": [] }
-      ]
-    },
-    "workspaces": {
-      "columns": [
-        { "name": "id", "type": "text", "notNull": true, "default": null },
-        { "name": "organization_id", "type": "text", "notNull": true, "default": null },
-        { "name": "version", "type": "bigint", "notNull": true, "default": null },
-        { "name": "name", "type": "text", "notNull": true, "default": null },
-        { "name": "folded_name", "type": "text", "notNull": true, "default": null },
-        { "name": "root_folder_id", "type": "text", "notNull": true, "default": null },
-        { "name": "retired", "type": "bigint", "notNull": true, "default": "0" }
-      ],
-      "primaryKey": ["id"],
-      "unique": [["id", "organization_id"], ["organization_id", "folded_name"], ["root_folder_id"]],
-      "foreignKeys": [
-        {
-          "columns": ["root_folder_id", "organization_id", "id"],
-          "table": "folders",
-          "references": ["id", "organization_id", "workspace_id"],
-          "deferred": true
-        },
-        { "columns": ["organization_id"], "table": "organizations", "references": ["id"], "deferred": false }
-      ],
-      "indexes": [
-        { "name": "workspaces_page", "unique": false, "where": null, "columns": ["organization_id", "id"] },
-        { "name": "workspaces_visible", "unique": false, "where": "retired=0", "columns": ["organization_id", "id"] }
-      ],
-      "triggers": [
-        { "name": "retention_funding_workspaces_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "retention_funding_workspaces_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "retention_funding_workspaces_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "settlement_workspaces_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "settlement_workspaces_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "settlement_workspaces_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "workspace_active_insert", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        {
-          "name": "workspace_retire_binding",
-          "timing": "BEFORE",
-          "event": "UPDATE",
-          "columns": ["folded_name", "retired"]
-        },
-        { "name": "workspace_retired_delete", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "workspace_retired_update", "timing": "BEFORE", "event": "UPDATE", "columns": [] },
-        { "name": "workspaces_delete_marker", "timing": "BEFORE", "event": "DELETE", "columns": [] },
-        { "name": "workspaces_deleted_identity", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "workspaces_deleted_identity_update", "timing": "BEFORE", "event": "UPDATE", "columns": ["id"] },
-        { "name": "workspaces_retired_organization", "timing": "BEFORE", "event": "INSERT", "columns": [] },
-        { "name": "workspaces_root_immutable", "timing": "BEFORE", "event": "UPDATE", "columns": ["root_folder_id"] }
-      ]
+    {
+     "name": "folded_name",
+     "type": "text",
+     "notNull": true,
+     "default": null
     }
+   ],
+   "primaryKey": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "organization_id",
+     "workspace_id"
+    ],
+    [
+     "organization_id",
+     "workspace_id",
+     "parent_id",
+     "folded_name"
+    ]
+   ],
+   "foreignKeys": [
+    {
+     "columns": [
+      "parent_id",
+      "organization_id",
+      "workspace_id"
+     ],
+     "table": "folders",
+     "references": [
+      "id",
+      "organization_id",
+      "workspace_id"
+     ],
+     "deferred": false
+    },
+    {
+     "columns": [
+      "workspace_id",
+      "organization_id"
+     ],
+     "table": "workspaces",
+     "references": [
+      "id",
+      "organization_id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [
+    {
+     "name": "folders_children",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "parent_id",
+      "id"
+     ]
+    },
+    {
+     "name": "folders_one_root",
+     "unique": true,
+     "where": "parent_idisnull",
+     "columns": [
+      "organization_id",
+      "workspace_id"
+     ]
+    },
+    {
+     "name": "folders_page",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "id"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "folders_delete_marker",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "folders_deleted_identity",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "folders_deleted_identity_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": [
+      "id"
+     ]
+    },
+    {
+     "name": "folders_history_delete",
+     "timing": "AFTER",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "folders_retired_workspace",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "folders_root_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "folders_root_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_folders_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_folders_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_folders_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_folders_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_folders_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_folders_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "input_blobs": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "folder_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "sha256",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "offset",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "state",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "reason",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "create_request_id",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "seal_request_id",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "delete_request_id",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "created_at",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "published_at",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "organization_id",
+    "workspace_id",
+    "id"
+   ],
+   "unique": [
+    [
+     "organization_id",
+     "workspace_id",
+     "id",
+     "sha256",
+     "bytes"
+    ]
+   ],
+   "foreignKeys": [
+    {
+     "columns": [
+      "folder_id",
+      "organization_id",
+      "workspace_id"
+     ],
+     "table": "folders",
+     "references": [
+      "id",
+      "organization_id",
+      "workspace_id"
+     ],
+     "deferred": false
+    },
+    {
+     "columns": [
+      "workspace_id",
+      "organization_id"
+     ],
+     "table": "workspaces",
+     "references": [
+      "id",
+      "organization_id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [
+    {
+     "name": "inputs_folder",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "folder_id",
+      "id"
+     ]
+    },
+    {
+     "name": "inputs_recovery",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "state",
+      "organization_id",
+      "workspace_id",
+      "id"
+     ]
+    },
+    {
+     "name": "inputs_workspace_busy",
+     "unique": false,
+     "where": "statein'staging','publishing','deleting'",
+     "columns": [
+      "organization_id",
+      "workspace_id"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "export_input_retained",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": [
+      "state"
+     ]
+    },
+    {
+     "name": "input_blobs_retired_workspace",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "inputs_charge",
+     "timing": "AFTER",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "inputs_identity",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "inputs_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "inputs_no_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "inputs_no_replace",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "inputs_release",
+     "timing": "AFTER",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "inputs_times_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "inputs_times_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_input_blobs_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_input_blobs_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_input_blobs_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_input_blobs_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_input_blobs_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_input_blobs_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "input_shapes": {
+   "columns": [
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "input_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "sha256",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "row_count",
+     "type": "bigint",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "column_count",
+     "type": "bigint",
+     "notNull": false,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "organization_id",
+    "workspace_id",
+    "input_id"
+   ],
+   "unique": [],
+   "foreignKeys": [
+    {
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "input_id",
+      "sha256",
+      "bytes"
+     ],
+     "table": "input_blobs",
+     "references": [
+      "organization_id",
+      "workspace_id",
+      "id",
+      "sha256",
+      "bytes"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "input_shapes_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "input_shapes_no_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "input_shapes_no_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "input_usage_counts": {
+   "columns": [
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "input_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "revisions",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "organization_id",
+    "workspace_id",
+    "input_id"
+   ],
+   "unique": [],
+   "foreignKeys": [
+    {
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "input_id"
+     ],
+     "table": "input_blobs",
+     "references": [
+      "organization_id",
+      "workspace_id",
+      "id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "input_usage_counts_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "input_usage_counts_no_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "input_usage_counts_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "installation_storage_usage": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "charged_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "id"
+   ],
+   "unique": [],
+   "foreignKeys": [],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "retention_usage_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_usage_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_usage_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "usage_no_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "usage_no_replace",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    }
+   ]
+  },
+  "local_browser_session": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "session_json",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "id"
+   ],
+   "unique": [],
+   "foreignKeys": [],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "local_browser_session_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_local_browser_session_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_local_browser_session_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_local_browser_session_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_local_browser_session_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_local_browser_session_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_local_browser_session_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "namespace_deletions": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "scope_key",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "root_id",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "settings_id",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "charged_bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "id"
+   ],
+   "unique": [
+    [
+     "root_id"
+    ],
+    [
+     "settings_id"
+    ]
+   ],
+   "foreignKeys": [],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "namespace_marker_binding",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "namespace_marker_charge",
+     "timing": "AFTER",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "namespace_marker_funding",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "namespace_marker_immutable",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "namespace_marker_retained",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    }
+   ]
+  },
+  "organizations": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "slug",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "retired",
+     "type": "bigint",
+     "notNull": true,
+     "default": "0"
+    },
+    {
+     "name": "retired_slug",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "id"
+   ],
+   "unique": [
+    [
+     "slug"
+    ]
+   ],
+   "foreignKeys": [],
+   "indexes": [
+    {
+     "name": "organizations_visible",
+     "unique": false,
+     "where": "retired=0",
+     "columns": [
+      "id"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "organization_active_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "organization_retire_binding",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": [
+      "retired",
+      "retired_slug",
+      "slug"
+     ]
+    },
+    {
+     "name": "organization_retired_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "organization_retired_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "organizations_delete_marker",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "organizations_deleted_identity",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "organizations_deleted_identity_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": [
+      "id"
+     ]
+    },
+    {
+     "name": "retention_funding_organizations_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_organizations_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_organizations_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_organizations_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_organizations_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_organizations_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "receipts": {
+   "columns": [
+    {
+     "name": "scope_key",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "request_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "result_json",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "scope_key",
+    "request_id"
+   ],
+   "unique": [],
+   "foreignKeys": [],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "retention_batch_request",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_receipts_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_receipts_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_receipts_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_receipts_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_receipts_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_receipts_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "revision_input_pins": {
+   "columns": [
+    {
+     "name": "revision_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "input_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "sha256",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "bytes",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "revision_id",
+    "input_id"
+   ],
+   "unique": [],
+   "foreignKeys": [
+    {
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "input_id",
+      "sha256",
+      "bytes"
+     ],
+     "table": "input_blobs",
+     "references": [
+      "organization_id",
+      "workspace_id",
+      "id",
+      "sha256",
+      "bytes"
+     ],
+     "deferred": false
+    },
+    {
+     "columns": [
+      "revision_id",
+      "organization_id",
+      "workspace_id"
+     ],
+     "table": "suite_revisions",
+     "references": [
+      "id",
+      "organization_id",
+      "workspace_id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [
+    {
+     "name": "input_pins_usage",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "input_id",
+      "revision_id"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "input_usage_count",
+     "timing": "AFTER",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "pins_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "pins_no_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "pins_no_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_revision_input_pins_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_revision_input_pins_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_revision_input_pins_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_revision_input_pins_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_revision_input_pins_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_revision_input_pins_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "settings": {
+   "columns": [
+    {
+     "name": "scope_key",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "value_json",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "scope_key"
+   ],
+   "unique": [
+    [
+     "id"
+    ]
+   ],
+   "foreignKeys": [
+    {
+     "columns": [
+      "organization_id"
+     ],
+     "table": "organizations",
+     "references": [
+      "id"
+     ],
+     "deferred": false
+    },
+    {
+     "columns": [
+      "workspace_id",
+      "organization_id"
+     ],
+     "table": "workspaces",
+     "references": [
+      "id",
+      "organization_id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [
+    {
+     "name": "settings_namespace",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "id"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "retention_funding_settings_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_settings_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_settings_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settings_delete_marker",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settings_deleted_identity",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settings_deleted_identity_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": [
+      "id"
+     ]
+    },
+    {
+     "name": "settings_retired_organization_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settings_retired_organization_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settings_retired_organization_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settings_retired_workspace_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settings_retired_workspace_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_settings_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_settings_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_settings_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "suite_revision_run_counts": {
+   "columns": [
+    {
+     "name": "revision_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "run_count",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "revision_id"
+   ],
+   "unique": [],
+   "foreignKeys": [
+    {
+     "columns": [
+      "revision_id"
+     ],
+     "table": "suite_revisions",
+     "references": [
+      "id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "retention_funding_suite_revision_run_counts_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_suite_revision_run_counts_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_suite_revision_run_counts_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "revision_run_count_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_suite_revision_run_counts_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_suite_revision_run_counts_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
+  "suite_revisions": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "suite_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "ordinal",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "digest",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "config_json",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "input_manifest_json",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "saved_at",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "message",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "saved_by",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "suite_id",
+     "organization_id",
+     "workspace_id"
+    ],
+    [
+     "suite_id",
+     "ordinal"
+    ]
+   ],
+   "foreignKeys": [
+    {
+     "columns": [
+      "suite_id",
+      "organization_id",
+      "workspace_id"
+     ],
+     "table": "suites",
+     "references": [
+      "id",
+      "organization_id",
+      "workspace_id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [
+    {
+     "name": "revision_scoped_identity",
+     "unique": true,
+     "where": null,
+     "columns": [
+      "id",
+      "organization_id",
+      "workspace_id"
+     ]
+    },
+    {
+     "name": "revisions_page",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "suite_id",
+      "id"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "retention_funding_suite_revisions_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_suite_revisions_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_suite_revisions_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "revisions_metadata_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "revisions_no_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "revisions_no_replace",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "revisions_no_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "revisions_run_count_insert",
+     "timing": "AFTER",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_suite_revisions_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_suite_revisions_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_suite_revisions_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "suite_revisions_retired_workspace",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    }
+   ]
+  },
+  "suites": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "workspace_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "folder_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "folded_name",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "current_revision_id",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "description",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "latest_run_id",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "latest_requested_at",
+     "type": "text",
+     "notNull": true,
+     "default": "''"
+    },
+    {
+     "name": "latest_group",
+     "type": "text",
+     "notNull": true,
+     "default": "'no_revision'"
+    }
+   ],
+   "primaryKey": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "organization_id",
+     "workspace_id"
+    ],
+    [
+     "organization_id",
+     "workspace_id",
+     "folder_id",
+     "folded_name"
+    ]
+   ],
+   "foreignKeys": [
+    {
+     "columns": [
+      "folder_id",
+      "organization_id",
+      "workspace_id"
+     ],
+     "table": "folders",
+     "references": [
+      "id",
+      "organization_id",
+      "workspace_id"
+     ],
+     "deferred": false
+    },
+    {
+     "columns": [
+      "current_revision_id",
+      "id",
+      "organization_id",
+      "workspace_id"
+     ],
+     "table": "suite_revisions",
+     "references": [
+      "id",
+      "suite_id",
+      "organization_id",
+      "workspace_id"
+     ],
+     "deferred": true
+    },
+    {
+     "columns": [
+      "workspace_id",
+      "organization_id"
+     ],
+     "table": "workspaces",
+     "references": [
+      "id",
+      "organization_id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [
+    {
+     "name": "suites_history_folder",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "folder_id",
+      "id"
+     ]
+    },
+    {
+     "name": "suites_latest_folder_name",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "folder_id",
+      "latest_group",
+      "folded_name",
+      "id"
+     ]
+    },
+    {
+     "name": "suites_latest_folder_recent",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "folder_id",
+      "latest_group",
+      "latest_requested_at DESC",
+      "id DESC"
+     ]
+    },
+    {
+     "name": "suites_latest_name",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "latest_group",
+      "folded_name",
+      "id"
+     ]
+    },
+    {
+     "name": "suites_latest_recent",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "latest_group",
+      "latest_requested_at DESC",
+      "id DESC"
+     ]
+    },
+    {
+     "name": "suites_page",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "organization_id",
+      "workspace_id",
+      "id"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "retention_funding_suites_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_suites_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_suites_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_suites_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_suites_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_suites_latest",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": [
+      "latest_group",
+      "latest_requested_at",
+      "latest_run_id"
+     ]
+    },
+    {
+     "name": "settlement_suites_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": [
+      "current_revision_id",
+      "description",
+      "folded_name",
+      "folder_id",
+      "id",
+      "name",
+      "organization_id",
+      "version",
+      "workspace_id"
+     ]
+    },
+    {
+     "name": "suites_history_delete",
+     "timing": "AFTER",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "suites_latest_revision",
+     "timing": "AFTER",
+     "event": "UPDATE",
+     "columns": [
+      "current_revision_id"
+     ]
+    },
+    {
+     "name": "suites_retired_workspace",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    }
+   ]
+  },
+  "workspaces": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "organization_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "folded_name",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "root_folder_id",
+     "type": "text",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "retired",
+     "type": "bigint",
+     "notNull": true,
+     "default": "0"
+    }
+   ],
+   "primaryKey": [
+    "id"
+   ],
+   "unique": [
+    [
+     "id",
+     "organization_id"
+    ],
+    [
+     "organization_id",
+     "folded_name"
+    ],
+    [
+     "root_folder_id"
+    ]
+   ],
+   "foreignKeys": [
+    {
+     "columns": [
+      "root_folder_id",
+      "organization_id",
+      "id"
+     ],
+     "table": "folders",
+     "references": [
+      "id",
+      "organization_id",
+      "workspace_id"
+     ],
+     "deferred": true
+    },
+    {
+     "columns": [
+      "organization_id"
+     ],
+     "table": "organizations",
+     "references": [
+      "id"
+     ],
+     "deferred": false
+    }
+   ],
+   "indexes": [
+    {
+     "name": "workspaces_page",
+     "unique": false,
+     "where": null,
+     "columns": [
+      "organization_id",
+      "id"
+     ]
+    },
+    {
+     "name": "workspaces_visible",
+     "unique": false,
+     "where": "retired=0",
+     "columns": [
+      "organization_id",
+      "id"
+     ]
+    }
+   ],
+   "triggers": [
+    {
+     "name": "retention_funding_workspaces_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_workspaces_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_workspaces_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_workspaces_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_workspaces_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_workspaces_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "workspace_active_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "workspace_retire_binding",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": [
+      "folded_name",
+      "retired"
+     ]
+    },
+    {
+     "name": "workspace_retired_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "workspace_retired_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "workspaces_delete_marker",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "workspaces_deleted_identity",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "workspaces_deleted_identity_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": [
+      "id"
+     ]
+    },
+    {
+     "name": "workspaces_retired_organization",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "workspaces_root_immutable",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": [
+      "root_folder_id"
+     ]
+    }
+   ]
   }
+ }
 }

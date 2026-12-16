@@ -1,12 +1,15 @@
 import { deleteF2, ids } from './fixture.js';
+import { idsB } from './fixture-b.js';
 import { deferForeignKeys, idsC } from './fixture-c.js';
 import { CALLBACK, ORDER, abort, permit } from './outcomes.js';
 import type { TriggerCase } from './trigger-cases.js';
+import { triggerCasesCross } from './trigger-cases-cross.js';
+import { triggerCasesCustody } from './trigger-cases-custody.js';
 
 /**
- * Synthetic writes against the domain (c) triggers that a Postgres baseline without P4b's tables
- * can reach, run on SQLite (dialect-equivalence.test.ts) and on Postgres (trigger-parity.ts c).
- * The ones that need (b) rows or the evidence views are listed in `pendingAfterB`.
+ * Synthetic writes against the domain (c) triggers, run on SQLite (dialect-equivalence.test.ts)
+ * and on Postgres (trigger-parity.ts c). The cases that need (b) custody rows are in
+ * `trigger-cases-custody.ts`.
  */
 const { org, ws, f2 } = ids;
 const { att1, run1, deletion1, request1, snapshot1, token1 } = idsC;
@@ -135,7 +138,7 @@ const settlementCases: TriggerCase[] = [
 
 const gram = (term: string, entity = f2) =>
   `INSERT INTO history_name_grams(organization_id,workspace_id,kind,entity_id,term) VALUES('${org}','${ws}','folder','${entity}','${term}')`;
-const noteGram = `INSERT INTO history_note_grams(organization_id,workspace_id,run_id,term) VALUES('${org}','${ws}','${run1}','abc')`;
+const noteGram = `INSERT INTO history_note_grams(organization_id,workspace_id,run_id,term) VALUES('${org}','${ws}','${idsB.run1}','abc')`;
 
 const historyCases: TriggerCase[] = [
   { id: 'history_name_grams_insert_permit', probe: gram('zzz'), expect: permit() },
@@ -152,40 +155,26 @@ const historyCases: TriggerCase[] = [
     after: `SELECT count(*) FROM history_name_grams WHERE entity_id='${f2}'`,
     expect: permit('0'),
   },
-  { id: 'history_note_grams_insert_permit', setup: [deferForeignKeys], probe: noteGram, expect: permit() },
-  { id: 'settlement_history_note_grams_insert', setup: [deferForeignKeys], guards: { settlement: 'insert' }, probe: noteGram, expect: abort('settlement original immutable') },
-  { id: 'settlement_history_note_grams_update', setup: [deferForeignKeys, noteGram], guards: { settlement: 'insert' }, probe: "UPDATE history_note_grams SET term='abd'", expect: abort('settlement original immutable') },
-  { id: 'settlement_history_note_grams_delete', setup: [deferForeignKeys, noteGram], guards: { settlement: 'purge:runs' }, probe: 'DELETE FROM history_note_grams', expect: abort('different settlement original') },
+  { id: 'history_note_grams_insert_permit', probe: noteGram, expect: permit() },
+  { id: 'settlement_history_note_grams_insert', guards: { settlement: 'insert' }, probe: noteGram, expect: abort('settlement original immutable') },
+  { id: 'settlement_history_note_grams_update', setup: [noteGram], guards: { settlement: 'insert' }, probe: "UPDATE history_note_grams SET term='abd'", expect: abort('settlement original immutable') },
+  { id: 'settlement_history_note_grams_delete', setup: [noteGram], guards: { settlement: 'purge:runs' }, probe: 'DELETE FROM history_note_grams', expect: abort('different settlement original') },
   {
     id: 'settlement_history_note_grams_delete_phase',
-    setup: [deferForeignKeys, noteGram],
+    setup: [noteGram],
     guards: { settlement: 'purge:history_note_grams' },
     probe: 'DELETE FROM history_note_grams',
     expect: abort('different settlement original'),
     postgres: { expect: permit(), why: CALLBACK },
   },
-  { id: 'history_note_grams_delete_permit', setup: [deferForeignKeys, noteGram], probe: 'DELETE FROM history_note_grams', expect: permit() },
+  { id: 'history_note_grams_delete_permit', setup: [noteGram], probe: 'DELETE FROM history_note_grams', expect: permit() },
 ];
 
-export const triggerCasesC: readonly TriggerCase[] = [...slotCases, ...retentionCases, ...settlementCases, ...historyCases];
-
-/**
- * Domain (c) triggers with no case yet: each needs a P4b row (runs, attempts, execution records,
- * events, allocations) or the evidence views of `domainCAfterB` before it refuses or admits on
- * Postgres. The coordinator adds them once P4b is merged.
- */
-export const pendingAfterB: readonly string[] = [
-  'output_payload_insert', 'output_payload_update', 'absence_execution_output_payloads_insert', 'absence_execution_output_payloads_update',
-  'finalized_payload_update', 'output_payload_retained', 'output_slot_update', 'output_slot_retained', 'absence_execution_output_slots_insert',
-  'absence_execution_output_slots_update', 'finalized_slot_insert', 'finalized_slot_update', 'output_source_insert', 'output_source_immutable',
-  'output_source_retained', 'absence_execution_output_sources_insert', 'finalization_insert', 'finalization_apply', 'finalization_immutable',
-  'finalization_retained', 'absence_execution_output_finalizations_insert', 'absence_proof_insert', 'absence_proof_update', 'absence_proof_delete',
-  'absence_receipt_insert', 'absence_receipt_apply', 'absence_receipt_update', 'absence_receipt_delete', 'output_deletion_begin',
-  'deletion_retired_insert', 'run_pin_removal_guard', 'retention_deletion_insert', 'output_deletion_intent_update', 'output_deletion_intent_retained',
-  'output_deletion_file_insert', 'output_deletion_file_update', 'cleanup_control_file', 'output_deletion_progress', 'output_deletion_file_retained',
-  'cleanup_control_insert', 'cleanup_control_charge', 'cleanup_control_immutable', 'cleanup_control_retained', 'cleanup_ack_immutable',
-  'cleanup_ack_retained', 'backend_retired_update', 'backend_retired_delete', 'stopped_history_insert', 'stopped_history_update',
-  'stopped_history_delete', 'source_stopped_history_insert', 'source_stopped_history_update', 'source_stopped_history_delete',
-  'retention_epoch_update', 'retention_epoch_delete', 'retention_snapshot_update', 'retention_snapshot_delete', 'retention_progress_update',
-  'retention_progress_delete', 'suites_history_delete', 'history_summary_capture',
+export const triggerCasesC: readonly TriggerCase[] = [
+  ...slotCases,
+  ...retentionCases,
+  ...settlementCases,
+  ...historyCases,
+  ...triggerCasesCustody,
+  ...triggerCasesCross,
 ];

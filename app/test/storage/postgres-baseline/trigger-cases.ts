@@ -1,4 +1,5 @@
 import type { GuardName } from '../../../src/adapters/outbound/sqlite/guard-state/index.js';
+import type { FixtureRow } from './fixture-b.js';
 import { CREATED, SHA, deleteF2, folder, ids, marker, retireOrg3, retireWs2, revision, stagedInput, suite } from './fixture.js';
 
 /**
@@ -13,8 +14,8 @@ export type Outcome =
 
 export interface TriggerCase {
   id: string;
-  /** Rolled-back writes before the probe; `sqliteOnly` rows feed SQLite triggers that read domain (c) tables. */
-  setup?: readonly (string | { readonly sqliteOnly: string })[];
+  /** Rolled-back writes before the probe; `sqliteOnly` and `postgresOnly` rows run on one engine. */
+  setup?: readonly FixtureRow[];
   guards?: Partial<Record<GuardName, string>>;
   probe: string;
   /** A one-value query read after a permitted probe (AFTER-trigger effects). */

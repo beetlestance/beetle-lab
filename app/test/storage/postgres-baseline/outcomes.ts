@@ -5,7 +5,6 @@ export const permit = (after?: string): Outcome => (after === undefined ? { outc
 export const abort = (message: string): Outcome => ({ outcome: 'abort', message });
 
 export const ORDER = 'two triggers refuse: SQLite fires the newest first, Postgres fires in name order; both are conflict';
-export const AFTER_C = 'the SQLite trigger that refuses first reads domain (c) tables, so Postgres has it only in domainBAfterCSql';
 
 export const CALLBACK =
   'the SQLite callback also compares the key with the prepared original, which a bare flag lacks; Postgres reads only the phase';
