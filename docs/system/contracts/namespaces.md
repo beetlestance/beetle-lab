@@ -24,7 +24,7 @@ Owned by `app/src/adapters/outbound/sqlite/namespace-deletion` and `workspace-re
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Organisation      | Refused with `conflict` and reason `active` while any workspace is active. No workspace: removed. Only retired workspaces: retired, like a workspace, and its slug freed |
 | Folder (non-root) | Empty only: no child, suite or input; root folder refuses. Non-empty: `conflict`, reason `not_empty`                                                                     |
-| Workspace         | Retired: hidden but retained with name, root, settings, history, receipts, pins and paid storage. Unfinished work: `conflict`, reason `unfinished`                       |
+| Workspace         | Retired: hidden; pins released; name, root, settings, history and receipts kept, its storage reclaimed later. Unfinished work: `conflict`, reason `unfinished`           |
 
 ### Refusal detail
 
@@ -64,24 +64,40 @@ The read is scope-checked (wrong owner `not_found`), runs a fixed number of quer
   viewer uses its own read-only authority. SQL is the final guard.
 - Organisation lists and overviews, counts, recent activity and retention discovery
   exclude a retired organisation or workspace; private delivery, cleanup and settlement reads skip the visibility check.
-- Retirement itself frees no bytes. Reclamation (`retired-reclaim`, decision 034) has the
-  backend begin the ordinary deletion intent for eligible terminal Runs of a retired
-  workspace, at most 32 rows a turn. Files, ACK and settlement follow [retirement](retirement.md).
-  Bytes are freed only at settlement; receipts, marker, replay floors and tombstones stay.
-  Pinned, noted, retried, export-linked and legacy Runs are skipped and stay charged.
+- Retirement deletes the workspace's `run_pins` rows in its own transaction, before the
+  retired flag is set, but frees no bytes itself. Reclamation (`retired-reclaim`, decisions
+  034 and 056) then has the backend begin the ordinary deletion intent for every terminal
+  Run, pinned and noted ones included, and move every published or failed input to
+  `deleting` with a request ID derived from the input, at most 32 rows a turn. Files, ACK
+  and settlement follow [retirement](retirement.md); input maintenance removes input bytes.
+  Bytes are freed only once removal is proven; receipts, marker, replay floors, tombstones,
+  suite and revision rows and each input's metadata charge stay. Multi-attempt,
+  export-linked and unfunded Runs, which no release since the floor writes, stay guarded.
+- Migration 050 lets an input of a retired workspace reach `deleting` past its revision and
+  export pins, and releases the pins of workspaces retired before it.
+
+### Retirement preview
+
+`GET …/workspaces/{workspaceId}/retirement-preview` (`WorkspaceRetirementPreview`) answers,
+for a visible workspace, the counts of Runs, pinned Runs, noted Runs, suites, saved
+revisions and held inputs, and `reclaimableBytes`: each Run's settled charge less its
+2560-byte tombstone, plus held input bytes. One snapshot, a fixed number of indexed
+aggregates; a retired or foreign workspace is `not_found`. The web confirmation shows it
+before the user retires the workspace.
 
 ## Related
 
 - [Retirement](retirement.md), [recovery](recovery.md), [inputs](inputs.md)
 - [Decision 020: workspace retirement](../../decisions/020-workspace-retirement.md)
 - [Decision 034: retired namespace reclamation](../../decisions/034-retired-namespace-reclamation.md)
+- [Decision 056: retirement removes everything](../../decisions/056-retirement-removes-everything.md)
 
 ## Anchors
 
 | Code                                                     | Reviewed       |
 | -------------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/namespace-deletion/`   | `5a5659ba4f63` |
-| `app/src/adapters/outbound/sqlite/workspace-retirement/` | `56585f8b2161` |
+| `app/src/adapters/outbound/sqlite/namespace-deletion/`   | `40e5fd75d653` |
+| `app/src/adapters/outbound/sqlite/workspace-retirement/` | `38508a0dd69c` |
 | `app/src/application/namespace-deletion/blockers.ts`     | `b95ce22ff0a8` |
 | `app/src/adapters/inbound/http/workspace-visibility.ts`  | `89d870a75696` |
-| `app/src/adapters/outbound/sqlite/retired-reclaim/`      | `0964dacfa6a7` |
+| `app/src/adapters/outbound/sqlite/retired-reclaim/`      | `35e3aa5a1386` |

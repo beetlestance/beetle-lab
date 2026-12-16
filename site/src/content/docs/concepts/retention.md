@@ -91,8 +91,9 @@ still uses its space.
   checks every pin again itself, so a pinned run is never removed.
 - Deleting a pinned run by hand is refused. The delete dialog offers to unpin it
   first.
-- A retired workspace keeps its pins with its runs. Restored history shows each
-  run's pin state from the backup, read-only.
+- Retiring a workspace releases its pins, and its pinned runs are removed with
+  everything else in it. Restored history shows each run's pin state from the
+  backup, read-only.
 
 ## Deleting one run
 

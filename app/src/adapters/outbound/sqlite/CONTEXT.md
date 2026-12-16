@@ -28,7 +28,7 @@ Bounded FIFO bursts can exceed 5 s total while progressing; no mutation retry, e
 capacity-wait.ts: settings/export create, once, after a definite capacity refusal and the next observation (<=2 s).
 Close drains admitted FIFO work; close/abort await worker termination, including failure paths.
 run_pins (migration 033, run-pins/): receipt-first pin/unpin, terminal runs, <=256 per workspace;
-triggers fence retention frames, retirement, admitted removal and pinned-run intents; epoch advances.
+triggers fence retention frames, retirement, admitted removal and pinned-run intents; epoch advances; retirement releases its pins first, 050 frees retired inputs from pin guards (decision 056).
 Migrations are transactional; legacy rows stay unadopted and indexed.\nRun history uses one scoped read snapshot, fixed covering indexes (migration 017),\nlimit+1 time/UUID keys and a strict query-bound cursor; no native/metric reads.
 Immutable indexed pins serialize with deletion; tombstones stay charged; counts/shapes: input-metadata.md.
 execution_intents: order/identity/profile digest/budget/mode/policy 1 staging scalars.
