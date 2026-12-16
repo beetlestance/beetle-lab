@@ -1,11 +1,11 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { WorkspaceScope } from '@beetle/contracts/api';
 import type { ParentRetentionScope } from '../../../../domain/retention/index.js';
 import { scopeKey } from '../input-values.js';
 import { StorageError } from '../protocol.js';
 import { requireFact } from '../retention-accounting/facts.js';
 import { uuid } from '../output-deletion/values.js';
-export function parentPin(db: DatabaseSync, scope: ParentRetentionScope) {
+export function parentPin(db: SqlConnection, scope: ParentRetentionScope) {
   const row = db.prepare('SELECT id,version FROM settings WHERE scope_key=?').get(scopeKey(scope));
   if (!row) throw new StorageError('not_found');
   requireFact(typeof row.version === 'number' && Number.isSafeInteger(row.version) && row.version >= 1, 'unavailable');
@@ -14,7 +14,7 @@ export function parentPin(db: DatabaseSync, scope: ParentRetentionScope) {
 function workspace(row: Record<string, unknown>): WorkspaceScope {
   return { kind: 'workspace', organizationId: uuid(row.organization_id), workspaceId: uuid(row.id) };
 }
-export function horizon(db: DatabaseSync, scope: ParentRetentionScope): WorkspaceScope | null {
+export function horizon(db: SqlConnection, scope: ParentRetentionScope): WorkspaceScope | null {
   const where = scope.kind === 'organization' ? ' WHERE retired=0 AND organization_id=?' : ' WHERE retired=0';
   const args = scope.kind === 'organization' ? [scope.organizationId] : [];
   const row = db
@@ -26,7 +26,7 @@ export function horizon(db: DatabaseSync, scope: ParentRetentionScope): Workspac
 }
 /** One current workspace and one existence probe, using the namespace tuple index. */
 export function workspaceWindow(
-  db: DatabaseSync,
+  db: SqlConnection,
   scope: ParentRetentionScope,
   last: WorkspaceScope,
   after: WorkspaceScope | null,
@@ -42,7 +42,7 @@ export function workspaceWindow(
     .all(...args, last.organizationId, last.workspaceId, ...prefix)
     .map(workspace);
 }
-export function parentSnapshotHeaders(db: DatabaseSync, requestId?: string) {
+export function parentSnapshotHeaders(db: SqlConnection, requestId?: string) {
   return db
     .prepare(
       `SELECT id,organization_id,workspace_id FROM retention_snapshots${requestId ? ' WHERE request_id=?' : ''} ORDER BY id LIMIT 8`,

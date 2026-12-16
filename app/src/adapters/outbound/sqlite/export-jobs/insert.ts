@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { encodeCanonicalJson, estimateStaging } from '@beetle/contracts';
 import type { StandaloneExportAssignment } from '@beetle/contracts';
 import type { ExportJob } from '@beetle/contracts/api';
@@ -8,7 +8,7 @@ import { executionRegistryDigest } from '../execution-intents.js';
 
 /** Caller owns revision, receipt and pin checks in the same immediate transaction. */
 export function insertExport(
-  db: DatabaseSync,
+  db: SqlConnection,
   job: ExportJob,
   assignment: StandaloneExportAssignment,
   pin: ExportProfilePin,

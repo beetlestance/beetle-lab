@@ -1,12 +1,12 @@
 import type { RunHistoryJob, RetiredHistoryJob } from '../../../../ports/run-history.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { encodeCanonicalJson } from '@beetle/contracts';
 import type { BackendSettlementWrite, BackendSettlementResult } from '../../../../ports/output-settlement-metadata.js';
 import type { OutputDeletionKey } from '../../../../ports/output-deletion-metadata.js';
 import { captureBackendTombstone, backendTombstoneDigest } from '../settlement-values/index.js';
 import { StorageError } from '../protocol.js';
 /** Closed persisted scalar reply; no old row or native IO is required after compaction. */
-export function storedSettlement(db: DatabaseSync, key: OutputDeletionKey) {
+export function storedSettlement(db: SqlConnection, key: OutputDeletionKey) {
   const row = db
     .prepare(
       `SELECT run_id,attempt_id,deletion_id,organization_id,workspace_id,charged_bytes,tombstone_digest,
@@ -52,7 +52,7 @@ export function storedSettlement(db: DatabaseSync, key: OutputDeletionKey) {
     throw new StorageError('unavailable');
   }
 }
-export function replaySettlement(db: DatabaseSync, write: BackendSettlementWrite): BackendSettlementResult | null {
+export function replaySettlement(db: SqlConnection, write: BackendSettlementWrite): BackendSettlementResult | null {
   const stored = storedSettlement(db, write.key);
   if (!stored) return null;
   const { tombstone: t, result } = stored;
@@ -77,7 +77,7 @@ export function replaySettlement(db: DatabaseSync, write: BackendSettlementWrite
 }
 
 /** Scope/original-bound stale derivative job proof; no accounting or native authority. */
-export function retiredHistoryJob(db: DatabaseSync, job: RunHistoryJob): RetiredHistoryJob | null {
+export function retiredHistoryJob(db: SqlConnection, job: RunHistoryJob): RetiredHistoryJob | null {
   const row = db
     .prepare(
       'SELECT deletion_id FROM backend_retired_runs WHERE run_id=? AND attempt_id=? AND organization_id=? AND workspace_id=?',

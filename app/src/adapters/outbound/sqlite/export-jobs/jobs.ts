@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { validateApi } from '@beetle/contracts/api';
 import type { ExportJob, WorkspaceScope } from '@beetle/contracts/api';
 import type { CreateExportCommand, CancelExportCommand, ExportConfiguration } from '../../../../ports/exports.js';
@@ -22,7 +22,7 @@ export class ExportJobs {
   readonly reads: ExportReads;
   readonly configuration: ExportConfiguration;
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly suites: Suites,
     private readonly settings: Settings,
     config: { runs: RunConfiguration; exports: ExportConfiguration },

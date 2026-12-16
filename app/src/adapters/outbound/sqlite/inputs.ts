@@ -1,7 +1,7 @@
 import { inputRecord, inputColumns, inputSource } from './input-row.js';
 import { StorageError } from './protocol.js';
 import { storageFits } from '../../../domain/settings/index.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type {
   InputCommand,
   InputKey,
@@ -20,7 +20,7 @@ import type { Settings } from './settings.js';
 
 export class Inputs {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly entities: Entities,
     private readonly settings: Settings,
     private readonly now: () => string = () => new Date().toISOString(),

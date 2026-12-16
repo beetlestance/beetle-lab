@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { ExportArtifactOperation } from './output-protocol.js';
 import type { OutputFileRecord } from '../../../../ports/output-bytes.js';
 import type { ExportOutputBinding } from '../../../../domain/output-owner/index.js';
@@ -6,7 +6,7 @@ import { transitionArtifact } from '../output-artifacts/index.js';
 import { StorageError } from '../protocol.js';
 import type { ExportSources } from './source.js';
 export function advanceExportArtifact(
-  db: DatabaseSync,
+  db: SqlConnection,
   sources: ExportSources,
   operation: ExportArtifactOperation,
 ): OutputFileRecord<ExportOutputBinding> {

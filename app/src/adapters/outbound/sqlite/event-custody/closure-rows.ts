@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { EventBinding, EventClosure, EventCursorState, EventProblem } from '../../../../ports/events.js';
 import { StorageError } from '../protocol.js';
 
@@ -9,7 +9,7 @@ function natural(value: unknown): number {
 }
 
 /** Migration 049 row; corrupt values fail closed as `unavailable`. */
-export function readClosure(db: DatabaseSync, binding: EventBinding): EventClosure | null {
+export function readClosure(db: SqlConnection, binding: EventBinding): EventClosure | null {
   const row = db
     .prepare(
       `SELECT reason,durable_through,closed_through,ack_confirmed_through FROM event_closures

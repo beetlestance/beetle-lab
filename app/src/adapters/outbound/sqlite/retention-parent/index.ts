@@ -1,5 +1,5 @@
 import { requireVisibleWorkspace } from '../workspace-retirement/visibility.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { ParentRetentionPage } from '../../../../ports/retention.js';
@@ -37,7 +37,7 @@ function page(snapshot: RetentionSnapshot): ParentRetentionPage {
 /** A bounded live scan; the existing charged snapshot owns all durable parent context. */
 export class ParentRetentionSnapshots {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly runs: { get(key: RunKey): Run },
   ) {}
   preview(input: unknown): ParentRetentionPage {

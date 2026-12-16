@@ -1,0 +1,312 @@
+{
+ "server": "19.0 (Debian 19.0-2.pgdg13+1)",
+ "node": "v24.23.0",
+ "loadavg": [
+  0.76,
+  0.28,
+  0.4
+ ],
+ "at": "2026-12-16T13:02:27.859Z",
+ "results": [
+  {
+   "target": "null-helper",
+   "injectedRttMs": 0,
+   "bridgeOnly": {
+    "n": 20000,
+    "mean": 0.0049,
+    "p50": 0.0034,
+    "p99": 0.022
+   }
+  },
+  {
+   "target": "direct",
+   "injectedRttMs": 0,
+   "asyncSelect1": {
+    "n": 2000,
+    "mean": 0.0598,
+    "p50": 0.0563,
+    "p99": 0.1461
+   },
+   "asyncChild": {
+    "n": 2000,
+    "mean": 0.082,
+    "p50": 0.0755,
+    "p99": 0.1658
+   },
+   "syncSelect1": {
+    "n": 2000,
+    "mean": 0.0823,
+    "p50": 0.0768,
+    "p99": 0.2286
+   },
+   "syncChild": {
+    "n": 2000,
+    "mean": 0.1236,
+    "p50": 0.1079,
+    "p99": 0.3153
+   },
+   "walk": {
+    "nodes": 10000,
+    "queries": 10000,
+    "ms": 905.1
+   },
+   "cte": {
+    "rows": 10000,
+    "n": 5,
+    "mean": 4.8128,
+    "p50": 4.6514,
+    "p99": 5.7113
+   },
+   "ingest": {
+    "perRowMs": 11.16,
+    "setBasedMs": 0.63,
+    "statementsPerRow": 102,
+    "statementsSetBased": 1
+   },
+   "syncSelect1Porsager": {
+    "n": 2000,
+    "mean": 0.0792,
+    "p50": 0.0745,
+    "p99": 0.1968
+   },
+   "syncChildPorsager": {
+    "n": 2000,
+    "mean": 0.0782,
+    "p50": 0.0754,
+    "p99": 0.1142
+   }
+  },
+  {
+   "target": "proxy0",
+   "injectedRttMs": 0,
+   "asyncSelect1": {
+    "n": 2000,
+    "mean": 0.1047,
+    "p50": 0.0978,
+    "p99": 0.2071
+   },
+   "asyncChild": {
+    "n": 2000,
+    "mean": 0.1219,
+    "p50": 0.1137,
+    "p99": 0.2858
+   },
+   "syncSelect1": {
+    "n": 2000,
+    "mean": 0.1217,
+    "p50": 0.1139,
+    "p99": 0.3149
+   },
+   "syncChild": {
+    "n": 2000,
+    "mean": 0.1442,
+    "p50": 0.1355,
+    "p99": 0.3089
+   },
+   "walk": {
+    "nodes": 10000,
+    "queries": 10000,
+    "ms": 1283.6
+   },
+   "cte": {
+    "rows": 10000,
+    "n": 5,
+    "mean": 4.5033,
+    "p50": 4.4354,
+    "p99": 4.8748
+   },
+   "ingest": {
+    "perRowMs": 14.38,
+    "setBasedMs": 0.56,
+    "statementsPerRow": 102,
+    "statementsSetBased": 1
+   },
+   "syncSelect1Porsager": {
+    "n": 2000,
+    "mean": 0.1118,
+    "p50": 0.1048,
+    "p99": 0.2645
+   },
+   "syncChildPorsager": {
+    "n": 2000,
+    "mean": 0.1182,
+    "p50": 0.1113,
+    "p99": 0.2553
+   }
+  },
+  {
+   "target": "proxy0.2",
+   "injectedRttMs": 0.2,
+   "asyncSelect1": {
+    "n": 2000,
+    "mean": 0.3046,
+    "p50": 0.3007,
+    "p99": 0.4455
+   },
+   "asyncChild": {
+    "n": 2000,
+    "mean": 0.3309,
+    "p50": 0.3219,
+    "p99": 0.467
+   },
+   "syncSelect1": {
+    "n": 2000,
+    "mean": 0.3245,
+    "p50": 0.3164,
+    "p99": 0.5195
+   },
+   "syncChild": {
+    "n": 2000,
+    "mean": 0.3472,
+    "p50": 0.3386,
+    "p99": 0.5188
+   },
+   "walk": {
+    "nodes": 10000,
+    "queries": 10000,
+    "ms": 3476
+   },
+   "cte": {
+    "rows": 10000,
+    "n": 5,
+    "mean": 5.2477,
+    "p50": 5.2277,
+    "p99": 5.5452
+   },
+   "ingest": {
+    "perRowMs": 36.2,
+    "setBasedMs": 0.74,
+    "statementsPerRow": 102,
+    "statementsSetBased": 1
+   },
+   "syncSelect1Porsager": {
+    "n": 2000,
+    "mean": 0.3616,
+    "p50": 0.3454,
+    "p99": 0.5663
+   },
+   "syncChildPorsager": {
+    "n": 2000,
+    "mean": 0.4882,
+    "p50": 0.4506,
+    "p99": 0.9365
+   }
+  },
+  {
+   "target": "proxy1",
+   "injectedRttMs": 1,
+   "asyncSelect1": {
+    "n": 400,
+    "mean": 1.1824,
+    "p50": 1.1686,
+    "p99": 1.3768
+   },
+   "asyncChild": {
+    "n": 400,
+    "mean": 1.2269,
+    "p50": 1.1988,
+    "p99": 1.3944
+   },
+   "syncSelect1": {
+    "n": 400,
+    "mean": 1.1543,
+    "p50": 1.141,
+    "p99": 1.3036
+   },
+   "syncChild": {
+    "n": 400,
+    "mean": 1.1708,
+    "p50": 1.1513,
+    "p99": 1.4385
+   },
+   "walk": {
+    "nodes": 10000,
+    "queries": 10000,
+    "ms": 11721.9
+   },
+   "cte": {
+    "rows": 10000,
+    "n": 5,
+    "mean": 6.1639,
+    "p50": 6.0062,
+    "p99": 6.662
+   },
+   "ingest": {
+    "perRowMs": 125.01,
+    "setBasedMs": 1.68,
+    "statementsPerRow": 102,
+    "statementsSetBased": 1
+   },
+   "syncSelect1Porsager": {
+    "n": 400,
+    "mean": 1.1521,
+    "p50": 1.1315,
+    "p99": 1.3554
+   },
+   "syncChildPorsager": {
+    "n": 400,
+    "mean": 1.1527,
+    "p50": 1.1366,
+    "p99": 1.4489
+   }
+  },
+  {
+   "target": "proxy3",
+   "injectedRttMs": 3,
+   "asyncSelect1": {
+    "n": 400,
+    "mean": 3.1832,
+    "p50": 3.1497,
+    "p99": 3.5097
+   },
+   "asyncChild": {
+    "n": 400,
+    "mean": 3.2764,
+    "p50": 3.2495,
+    "p99": 3.5639
+   },
+   "syncSelect1": {
+    "n": 400,
+    "mean": 3.2644,
+    "p50": 3.2249,
+    "p99": 3.6127
+   },
+   "syncChild": {
+    "n": 400,
+    "mean": 3.2867,
+    "p50": 3.2682,
+    "p99": 3.6275
+   },
+   "walk": {
+    "nodes": 10000,
+    "queries": 10000,
+    "ms": 32373.5
+   },
+   "cte": {
+    "rows": 10000,
+    "n": 5,
+    "mean": 7.9804,
+    "p50": 7.9707,
+    "p99": 8.2215
+   },
+   "ingest": {
+    "perRowMs": 335.6,
+    "setBasedMs": 3.89,
+    "statementsPerRow": 102,
+    "statementsSetBased": 1
+   },
+   "syncSelect1Porsager": {
+    "n": 400,
+    "mean": 3.1864,
+    "p50": 3.1621,
+    "p99": 3.4343
+   },
+   "syncChildPorsager": {
+    "n": 400,
+    "mean": 3.2145,
+    "p50": 3.1695,
+    "p99": 3.9495
+   }
+  }
+ ]
+}

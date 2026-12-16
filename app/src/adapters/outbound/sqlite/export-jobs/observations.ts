@@ -1,4 +1,4 @@
-import type { SQLOutputValue, DatabaseSync } from 'node:sqlite';
+import type { SqlOutputValue, SqlConnection } from '../connection.js';
 import { captureExportResultForExpectation, encodeCanonicalJson } from '@beetle/contracts';
 import type { AttemptSnapshot } from '@beetle/contracts';
 import type { ExportJob } from '@beetle/contracts/api';
@@ -23,7 +23,7 @@ function projection(snapshot: AttemptSnapshot): { state: ExportJob['state']; rea
 }
 export class ExportObservations {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly reads: ExportReads,
     private readonly now: () => string = () => new Date().toISOString(),
   ) {}
@@ -68,7 +68,7 @@ cancellation_requested=MAX(cancellation_requested,?),version=version+1 WHERE id=
   }
 }
 
-function previousSnapshot(row: Record<string, SQLOutputValue> | undefined): AttemptSnapshot | null {
+function previousSnapshot(row: Record<string, SqlOutputValue> | undefined): AttemptSnapshot | null {
   if (row?.present === 1 && typeof row.snapshot_json !== 'string') throw new StorageError('unavailable');
   return typeof row?.snapshot_json === 'string' ? (storedJson(row.snapshot_json) as AttemptSnapshot) : null;
 }

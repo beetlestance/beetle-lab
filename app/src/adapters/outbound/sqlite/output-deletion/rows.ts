@@ -1,5 +1,5 @@
 import { requireCleanupControl, type CleanupOriginal } from '../cleanup-control/index.js';
-import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import type {
   OutputDeletionSummary,
   OutputDeletionFile,
@@ -12,15 +12,15 @@ import { lower } from '../input-values.js';
 import { binding } from './facts.js';
 import { captureStoredSummary } from './replies.js';
 import { storedFlag, storedInteger, storedUuid } from '../stored-values.js';
-export type Row = Record<string, SQLOutputValue>;
-export function parent(db: DatabaseSync, key: OutputDeletionKey): Row {
+export type Row = Record<string, SqlOutputValue>;
+export function parent(db: SqlConnection, key: OutputDeletionKey): Row {
   const row = db
     .prepare(`SELECT * FROM output_deletion_intents WHERE id=? AND run_id=? AND organization_id=? AND workspace_id=?`)
     .get(lower(key.id), lower(key.runId), lower(key.scope.organizationId), lower(key.scope.workspaceId));
   if (!row) throw new StorageError('not_found');
   return row;
 }
-export function summary(db: DatabaseSync, key: OutputDeletionKey): OutputDeletionSummary {
+export function summary(db: SqlConnection, key: OutputDeletionKey): OutputDeletionSummary {
   const row = parent(db, key);
   const counts = db
     .prepare(
@@ -69,7 +69,7 @@ export function intentOwner(row: Row): CleanupOriginal {
     workspaceId: storedUuid(row.workspace_id),
   };
 }
-export function file(db: DatabaseSync, key: OutputDeletionFileKey): OutputDeletionFile {
+export function file(db: SqlConnection, key: OutputDeletionFileKey): OutputDeletionFile {
   const intent = parent(db, key);
   const owner = intentOwner(intent);
   requireCleanupControl(db, owner);

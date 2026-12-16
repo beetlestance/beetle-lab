@@ -1,5 +1,5 @@
 import { encodeCanonicalJson } from '@beetle/contracts';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { RetentionStatusItem } from '../../../../ports/retention.js';
@@ -26,7 +26,7 @@ function blocked(member: Member): RetentionStatusItem {
   };
 }
 function settled(
-  db: DatabaseSync,
+  db: SqlConnection,
   snapshot: RetentionSnapshot,
   member: Member,
   fileCount: number,
@@ -74,7 +74,7 @@ function phase(observed: ReturnType<typeof observeOutputDeletion>): RetentionSta
   return observed.progress.kind === 'unsent' || observed.ack.kind === 'stored' ? 'settling' : 'agent_cleanup';
 }
 function observeMember(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   snapshot: RetentionSnapshot,
   member: Member,
@@ -110,7 +110,7 @@ function observeMember(
     return blocked(member);
   }
 }
-function appliedRows(db: DatabaseSync, snapshot: RetentionSnapshot, applyBody: unknown) {
+function appliedRows(db: SqlConnection, snapshot: RetentionSnapshot, applyBody: unknown) {
   requireFact(db.isTransaction && typeof applyBody === 'string', 'unavailable');
   appliedSnapshot(applyBody, snapshot);
   const rows = db
@@ -139,7 +139,7 @@ function appliedSnapshot(body: string, snapshot: RetentionSnapshot): void {
 }
 /** Every completion comes from the actual permanent settlement owner, never stored phase text. */
 export function observeAppliedPage(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   snapshot: RetentionSnapshot,
   applyBody: unknown,
@@ -154,7 +154,7 @@ export function observeAppliedPage(
   return { items, completedCount, refundedLogicalBytes, complete: completedCount === snapshot.candidates.length };
 }
 /** Expiry/discard reads only immutable permanent proofs; absent/malformed evidence is protected. */
-export function completedPageEvidence(db: DatabaseSync, snapshot: RetentionSnapshot, applyBody: unknown) {
+export function completedPageEvidence(db: SqlConnection, snapshot: RetentionSnapshot, applyBody: unknown) {
   try {
     const rows = appliedRows(db, snapshot, applyBody);
     const bindings = new Map<string, string>();

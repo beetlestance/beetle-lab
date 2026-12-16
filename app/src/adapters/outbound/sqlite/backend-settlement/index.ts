@@ -1,5 +1,5 @@
 import { captureSettlementWrite, settlementKey } from './wire.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { BackendSettlementWrite } from '../../../../ports/output-settlement-metadata.js';
@@ -14,7 +14,7 @@ import { replaySettlement, storedSettlement } from './rows.js';
 /** A standalone transaction owns FK deferral until enforced COMMIT or completed ROLLBACK. */
 export class BackendSettlements {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly runs: { get(key: RunKey): Run },
   ) {}
   read(input: OutputDeletionKey) {

@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { Run } from '@beetle/contracts/api';
 import {
   captureSettlementRequest,
@@ -22,7 +22,7 @@ import type { OriginalIds, PurgeTable } from './purge-order.js';
 function requireFact(value: unknown): asserts value {
   if (!value) throw new StorageError('conflict');
 }
-function counts(db: DatabaseSync, ids: OriginalIds) {
+function counts(db: SqlConnection, ids: OriginalIds) {
   const result = new Map<PurgeTable, number>();
   for (const [table, column, key, maximum] of purgeOrder) {
     const count = db
@@ -82,7 +82,7 @@ function agentBinding(
       }
     : { cleanupReplyDigest: null, agentTombstoneDigest: null, settlementRequestDigest: null };
 }
-function retainedEpoch(db: DatabaseSync, organizationId: string, workspaceId: string) {
+function retainedEpoch(db: SqlConnection, organizationId: string, workspaceId: string) {
   const row = db
     .prepare('SELECT epoch,charged_bytes FROM retention_workspace_epochs WHERE organization_id=? AND workspace_id=?')
     .get(organizationId, workspaceId);
@@ -98,7 +98,7 @@ function retainedEpoch(db: DatabaseSync, organizationId: string, workspaceId: st
 }
 /** Capture before any permit exists. The existing retained projection owns all cleanup evidence. */
 export function prepareBackendSettlement(
-  db: DatabaseSync,
+  db: SqlConnection,
   runs: { get(key: RunKey): Run },
   write: BackendSettlementWrite,
 ) {

@@ -3,11 +3,12 @@ import type { JobRow as Row } from './rows.js';
 import { sqlTextColumn, sqlIntegerColumn } from '../sql-columns.js';
 import { retiredHistoryJob } from '../backend-settlement/index.js';
 import { encodeCanonicalJson } from '@beetle/contracts';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { RunHistorySummary } from '@beetle/contracts/api';
 import type { RunHistoryJob, HistoryJobRetirement } from '../../../../ports/run-history.js';
 import { transaction } from '../transaction.js';
 import { StorageError } from '../protocol.js';
+import { admitHistorySummary } from './values.js';
 import { captureHistoryOperation, captureHistoryReply } from './wire.js';
 import type { HistoryOperation } from './wire.js';
 export { captureHistoryOperation, captureHistoryReply, historyOperation } from './wire.js';
@@ -45,7 +46,7 @@ function job(row: Row): RunHistoryJob {
   };
 }
 export class HistorySummaries {
-  constructor(private readonly db: DatabaseSync) {}
+  constructor(private readonly db: SqlConnection) {}
   execute(input: HistoryOperation): RunHistoryJob[] | RunHistorySummary | HistoryJobRetirement | null {
     const operation = captureHistoryOperation(input);
     return transaction(this.db, () => captureHistoryReply(operation, this.apply(operation)));
@@ -112,6 +113,7 @@ export class HistorySummaries {
       return summary;
     }
     if (row.history_summary_due_ms !== expected.expectedDueMs) throw new StorageError('conflict');
+    admitHistorySummary(text, expected.id, expected.attemptId);
     this.db.prepare('UPDATE runs SET history_summary_json=? WHERE id=?').run(text, expected.id);
     return summary;
   }

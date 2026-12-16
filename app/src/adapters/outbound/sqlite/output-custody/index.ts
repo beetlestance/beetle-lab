@@ -1,6 +1,6 @@
 import { executionArtifacts } from '@beetle/contracts';
 import { randomUUID } from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { encodeCanonicalJson } from '@beetle/contracts';
 import type { OutputAdoptRequest, OutputCustodyState } from '../../../../ports/output-custody.js';
 import { transaction } from '../transaction.js';
@@ -18,7 +18,7 @@ export { readEnvelope, requireRetainedOriginal } from './source.js';
 export { loadOutput } from './load.js';
 export class OutputCustody {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly installation: string,
   ) {}
   execute(input: OutputOperation): OutputValue {

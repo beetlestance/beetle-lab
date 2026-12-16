@@ -1,5 +1,5 @@
 import type { Run } from '@beetle/contracts/api';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { PoolUsageFacts, RunQueueFacts, UnfinishedWorkFacts } from '../../../../ports/installation-status.js';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { Settings } from '../settings.js';
@@ -80,7 +80,7 @@ function chargedRun(row: Record<string, unknown>): ChargedRun {
 /** Read-only snapshot of backend dispatch accounting; agent admission remains the final authority. */
 class InstallationStatusReads {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly settings: Settings,
     private readonly runReads: RunReads,
     private readonly capacityReason:
@@ -182,7 +182,7 @@ class InstallationStatusReads {
 }
 
 export function readInstallationStatus(
-  db: DatabaseSync,
+  db: SqlConnection,
   settings: Settings,
   runReads: RunReads,
   operation: StatusOperation,

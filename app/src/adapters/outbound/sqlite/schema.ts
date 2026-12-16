@@ -59,6 +59,7 @@ import { migration004 } from './migration004.js';
 import { migrate003 } from './migration003.js';
 import { migration002 } from './migration002.js';
 import { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import { StorageError } from './protocol.js';
 
 export const METADATA_SCHEMA_VERSION = 50;
@@ -204,7 +205,7 @@ function applyMigrations(db: DatabaseSync, version: number, onProgress: () => vo
   });
 }
 
-function registerConnection(db: DatabaseSync): void {
+function registerConnection(db: SqlConnection): void {
   registerBackendSettlement(db);
   registerStoppedHistory(db);
   registerSourceStoppedHistory(db);
@@ -240,7 +241,7 @@ export function initializeHistorical(path: string, expectedNativeIdentity?: stri
 }
 
 /** Offline copied database only. Registers real guards; never disables triggers. */
-export function scrubHistoricalCredentials(db: DatabaseSync): void {
+export function scrubHistoricalCredentials(db: SqlConnection): void {
   if (db.prepare('PRAGMA user_version').get()?.user_version !== METADATA_SCHEMA_VERSION)
     throw new StorageError('schema_newer');
   registerConnection(db);
@@ -248,7 +249,7 @@ export function scrubHistoricalCredentials(db: DatabaseSync): void {
 }
 
 /** Existing exact-schema database under both offline startup leases. No migration or repair. */
-export function prepareColdMetadataChange(db: DatabaseSync): void {
+export function prepareColdMetadataChange(db: SqlConnection): void {
   if (
     db.prepare('PRAGMA user_version').get()?.user_version !== METADATA_SCHEMA_VERSION ||
     db.prepare('PRAGMA query_only').get()?.query_only !== 0

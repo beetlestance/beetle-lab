@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import type { AttemptSnapshot } from '@beetle/contracts';
 import { encodeCanonicalJson, validate } from '@beetle/contracts';
 import { captureOutputAbsence } from '@beetle/contracts/output-source';
@@ -7,10 +7,11 @@ import type { ExportReads } from './reads.js';
 import type { ExportSources } from './source.js';
 import { sha256 } from '../input-values.js';
 import { StorageError } from '../protocol.js';
+import { admitExportAbsence } from '../output-absence/values.js';
 import { storedJson } from '../stored-values.js';
 /** Producer proof settles backend execution custody; it does not retire agent data. */
 export function settleExportAbsence(
-  db: DatabaseSync,
+  db: SqlConnection,
   sources: ExportSources,
   reads: ExportReads,
   request: Parameters<ExportArtifacts['settleAbsence']>[0],
@@ -37,6 +38,7 @@ export function settleExportAbsence(
   }
   if (['ready', 'failed', 'cancelled'].includes(job.state)) throw new StorageError('conflict');
   requireAbsentSnapshot(db, job.id, proof);
+  admitExportAbsence(canonical, digest);
   db.prepare('INSERT INTO export_absences(export_id,proof_digest,proof_json) VALUES(?,?,?)').run(
     job.id,
     digest,
@@ -49,7 +51,7 @@ export function settleExportAbsence(
   return reads.get(key);
 }
 
-function requireAbsentSnapshot(db: DatabaseSync, id: string, proof: ReturnType<typeof captureOutputAbsence>): void {
+function requireAbsentSnapshot(db: SqlConnection, id: string, proof: ReturnType<typeof captureOutputAbsence>): void {
   const snapshot = readSnapshot(db, id);
   if (
     snapshot.lastSeq !== proof.finalAgentSeq ||
@@ -61,7 +63,7 @@ function requireAbsentSnapshot(db: DatabaseSync, id: string, proof: ReturnType<t
   if (proof.admission.state !== 'rejected' && snapshot.state !== 'exited') throw new StorageError('conflict');
 }
 
-function readSnapshot(db: DatabaseSync, id: string): AttemptSnapshot {
+function readSnapshot(db: SqlConnection, id: string): AttemptSnapshot {
   const row = db.prepare('SELECT snapshot_json FROM export_jobs WHERE id=?').get(id);
   if (typeof row?.snapshot_json !== 'string') throw new StorageError('conflict');
   const snapshot = validate('AttemptSnapshot', storedJson(row.snapshot_json));

@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import {
   encodeSuiteListCursor,
   normalizeSuiteListQuery,
@@ -13,7 +13,7 @@ import { normalizedScope } from '../suites.js';
 import type { Suites } from '../suites.js';
 import { transaction } from '../transaction.js';
 import { matchingSuiteNames, prepareNameSearch } from '../run-search/index.js';
-import { latestRunHeader } from './latest-run.js';
+import { latestRunHeaders } from './latest-run.js';
 import {
   captureSuiteKey,
   compareSuiteKeys,
@@ -22,7 +22,9 @@ import {
   storedGroups,
   suiteGroupStatement,
   suiteKeyByIdSql,
+  suiteKeyColumns,
 } from './statements.js';
+import { rowsById } from '../run-search/batch.js';
 import type { SuiteAfter, SuiteKey } from './statements.js';
 export { folderSummaries } from './folders.js';
 export { suiteGroupStatement, storedGroups } from './statements.js';
@@ -44,7 +46,7 @@ function bound(input: SuiteList): {
 /** Folder-first suite page: stored latest-Run state, per-group index keysets merged in one read transaction. */
 export class SuiteListReads {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly suites: Suites,
   ) {}
   list(input: SuiteList): SuitePage {
@@ -60,11 +62,12 @@ export class SuiteListReads {
       const keys = query.name === undefined ? this.indexed(scope, query, after) : this.searched(scope, query, after);
       const selected = keys.slice(0, query.limit);
       const items = selected.map((key) => this.suites.getSuite({ scope, id: key.id }));
+      const headers = latestRunHeaders(this.db, scope, selected);
       const summaries = selected.map((key, index) => ({
         suiteId: key.id,
         engineId: items[index]!.currentRevisionId === null ? null : ('k6' as const),
         group: publicGroup(key.latest_group),
-        latestRun: latestRunHeader(this.db, scope, key),
+        latestRun: headers[index]!,
       }));
       const last = selected.at(-1);
       const requestedAt = query.order === 'name' || !last?.latest_requested_at ? null : last.latest_requested_at;
@@ -110,12 +113,20 @@ export class SuiteListReads {
     }
     return merged;
   }
-  /** At most 256 verified suite postings, each one primary-key read, then filtered and ordered in memory. */
+  /** At most 256 verified suite postings in one primary-key read, then filtered and ordered in memory. */
   private searched(scope: WorkspaceScope, query: NormalizedSuiteListQuery, after: SuiteAfter | null): SuiteKey[] {
     const groups = new Set(storedGroups(query));
     const keys: SuiteKey[] = [];
-    for (const id of matchingSuiteNames(this.db, scope, query.name!)) {
-      const key = this.key(scope, id);
+    const ids = matchingSuiteNames(this.db, scope, query.name!);
+    const rows = rowsById(
+      this.db,
+      { columns: suiteKeyColumns, table: 'suites', key: 'id', projected: 'id' },
+      scope,
+      ids,
+    );
+    for (const id of ids) {
+      const row = rows.get(id);
+      const key = row === undefined ? undefined : captureSuiteKey(row);
       if (key === undefined) throw new StorageError('unavailable');
       if (!groups.has(key.latest_group) || !follows(after, key)) continue;
       if (query.folderId !== undefined && key.folder_id !== query.folderId) continue;

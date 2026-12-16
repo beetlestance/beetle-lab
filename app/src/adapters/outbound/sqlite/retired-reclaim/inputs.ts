@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { storedUuid } from '../stored-values.js';
 import { StorageError } from '../protocol.js';
 import { reclaimIdentity } from './candidates.js';
@@ -22,7 +22,7 @@ const beginSql = `UPDATE input_blobs SET state='deleting',version=version+1,reas
  * derived from the input, so a replayed turn finds nothing left to begin. Input maintenance then
  * removes the bytes and releases the charge exactly as for an explicit delete. Returns the count.
  */
-export function reclaimRetiredInputs(db: DatabaseSync, at: ReclaimPosition, limit: number): number {
+export function reclaimRetiredInputs(db: SqlConnection, at: ReclaimPosition, limit: number): number {
   let begun = 0;
   for (const state of ['published', 'failed'] as const) {
     if (begun >= limit) break;

@@ -1,17 +1,17 @@
 import { historyKeyColumns } from './run-search/rows.js';
-import type { SQLInputValue } from 'node:sqlite';
+import type { SqlInputValue } from './connection.js';
 import { normalizeRunListQuery, runListPosition } from '@beetle/contracts/api';
 import type { RunList } from '../../../ports/runs.js';
 import { normalizedScope } from './suites.js';
 
 /** Closed SQL structure; all caller values stay bound parameters. */
-export function runListStatement(input: RunList, suiteId?: string): { sql: string; values: SQLInputValue[] } {
+export function runListStatement(input: RunList, suiteId?: string): { sql: string; values: SqlInputValue[] } {
   const { scope: owner, ...page } = input;
   const scope = normalizedScope(owner);
   const query = normalizeRunListQuery(page);
   const position = runListPosition(scope, query);
   const predicates = ['organization_id=?', 'workspace_id=?'];
-  const values: SQLInputValue[] = [scope.organizationId, scope.workspaceId];
+  const values: SqlInputValue[] = [scope.organizationId, scope.workspaceId];
   suiteId = suiteId ?? query.suiteId;
   if (suiteId !== undefined) {
     predicates.push('suite_id=?');

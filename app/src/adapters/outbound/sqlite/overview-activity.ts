@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type { OverviewBucket } from '@beetle/contracts/api';
 import type { OverviewFilter } from './overview-filter.js';
 import { StorageError } from './protocol.js';
@@ -17,7 +17,7 @@ function integer(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) throw new StorageError('unavailable');
   return value;
 }
-export function readOverviewActivity(db: DatabaseSync, filter: OverviewFilter, now: string): OverviewBucket[] {
+export function readOverviewActivity(db: SqlConnection, filter: OverviewFilter, now: string): OverviewBucket[] {
   const start = Date.parse(now) - 24 * hour;
   const from = new Date(start).toISOString();
   const rows = db.prepare(overviewActivitySql(filter)).all(start, hour, ...filter.args, from, now);

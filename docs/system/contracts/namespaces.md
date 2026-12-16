@@ -96,8 +96,8 @@ before the user retires the workspace.
 
 | Code                                                     | Reviewed       |
 | -------------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/namespace-deletion/`   | `40e5fd75d653` |
-| `app/src/adapters/outbound/sqlite/workspace-retirement/` | `38508a0dd69c` |
+| `app/src/adapters/outbound/sqlite/namespace-deletion/`   | `af4c62d2b7ef` |
+| `app/src/adapters/outbound/sqlite/workspace-retirement/` | `a4068bcb7223` |
 | `app/src/application/namespace-deletion/blockers.ts`     | `b95ce22ff0a8` |
 | `app/src/adapters/inbound/http/workspace-visibility.ts`  | `89d870a75696` |
-| `app/src/adapters/outbound/sqlite/retired-reclaim/`      | `35e3aa5a1386` |
+| `app/src/adapters/outbound/sqlite/retired-reclaim/`      | `c2d61687ab8b` |

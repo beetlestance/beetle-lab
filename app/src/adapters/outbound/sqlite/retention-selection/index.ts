@@ -1,5 +1,5 @@
 import { requireVisibleWorkspace } from '../workspace-retirement/visibility.js';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { requireSnapshotBasis } from './basis.js';
 import type { Run } from '@beetle/contracts/api';
 import type { RetentionStatusKey } from '../../../../ports/retention.js';
@@ -17,7 +17,7 @@ type Command = ReturnType<typeof capturePreviewCommand>;
 /** One immutable workspace page. Root/worker composition owns this metadata service. */
 export class WorkspaceRetentionSnapshots {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly runs: { get(key: RunKey): Run },
   ) {}
   get(key: RetentionStatusKey): RetentionSnapshot {

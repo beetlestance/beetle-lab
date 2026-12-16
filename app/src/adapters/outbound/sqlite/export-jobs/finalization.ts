@@ -1,5 +1,5 @@
 import type { StandaloneExportResult } from '@beetle/contracts';
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../connection.js';
 import { captureExportResultForExpectation } from '@beetle/contracts';
 import type { ExportJob } from '@beetle/contracts/api';
 import type { ExportExecutionStore } from '../../../../ports/exports.js';
@@ -9,7 +9,7 @@ import { sha256 } from '../input-values.js';
 import { StorageError } from '../protocol.js';
 /** Caller has fenced its transfer producer and awaited result plus settlement. */
 export function finalizeExport(
-  db: DatabaseSync,
+  db: SqlConnection,
   sources: ExportSources,
   reads: ExportReads,
   request: Parameters<ExportExecutionStore['finalize']>[0],

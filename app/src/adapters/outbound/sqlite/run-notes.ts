@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from './connection.js';
 import type { Run } from '@beetle/contracts/api';
 import type { SetRunNoteCommand } from '../../../ports/runs.js';
 import { normalizedRunNote } from '../../../application/runs/index.js';
@@ -13,7 +13,7 @@ import type { RunReads } from './run-reads.js';
  */
 export class RunNotes {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlConnection,
     private readonly reads: RunReads,
   ) {}
   set(command: SetRunNoteCommand): Run {
