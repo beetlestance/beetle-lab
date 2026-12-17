@@ -44,6 +44,16 @@ before. A stall longer than 30 s still ends the run with `artifact_incomplete`. 
 wait while the agent reports the stall (decision 042). See decision 052. The same
 change was withdrawn before 2.3.0 because of a fault in its qualification case, now fixed.
 
+### The telemetry release check repeats once when its runner slows
+
+Release qualification's `telemetry` profile failed its first arm64 attempt in 2.2.1 and 2.4.0
+although agent code had not regressed: the hosted VM got less CPU (the same 4000 requests cost the
+agent about 45% more CPU time), and only that job's rerun passed. Before each trial the profile now
+times a fixed CPU-bound calibration and reports it. If a measured trial's calibration is more than
+10% slower than the median, the attempt is inconclusive and the comparison runs once more on a
+fresh installation; a second inconclusive attempt fails the release. On a steady runner the 5%
+target is unchanged. The public report is now version 2 and keeps every attempt. See decision 062.
+
 ### Metadata can live in a PostgreSQL database you run
 
 A fresh setup with `BEETLE_DATABASE_URL` (and the store overlay) now keeps metadata in a

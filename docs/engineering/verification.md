@@ -155,7 +155,8 @@ from the same engine image; median engine wall, turnaround, CPU/memory;
 [harness](../../tools/qualification/native-application/overhead/CONTEXT.md)) and `collector`
 ([decision 060](../decisions/060-collector-qualification.md): OTLP export against a pinned collector
 with `telemetry`'s pairs and 5%, no secrets delivered, a paused or stopped collector holds no run).
-`telemetry` remains the only required overhead check (5%).
+`telemetry` remains the only required overhead check (5%); a host calibration more than 10% slow makes an
+attempt inconclusive and repeats it once ([decision 062](../decisions/062-telemetry-host-calibration.md)).
 
 Qualify Linux containers for amd64 and arm64 separately, including each engine
 image. Docker Desktop records VM limits/storage placement; macOS/Windows native

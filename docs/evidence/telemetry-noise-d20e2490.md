@@ -4,7 +4,8 @@ Read on 17 December 2026 from the published `telemetry-public.json` report artif
 release run [49050414330](https://github.com/beetlestance/beetle-lab/actions/runs/49050414330)
 (source `87c6046c`) and the 2.4.0 release run
 [49927061610](https://github.com/beetlestance/beetle-lab/actions/runs/49927061610) (source `d20e2490`).
-Nothing was rerun. This is a proposal only: the gate is unchanged and the choice is the user's.
+Nothing was rerun. The options below were a proposal; the root cause and the user's choice (option 4,
+with a calibration step) follow at the end.
 
 ## What the gate does
 
@@ -66,3 +67,41 @@ Option 1 or 2 on its own gives almost nothing at four pairs. If one failure per 
 many, options 3 and 4 together cover both kinds of failure seen so far: more pairs with a median
 absorb a burst, and the spread check catches a slow host. Option 4 alone is the cheaper change and
 would have caught both failures.
+
+## Root cause: the VM got less CPU
+
+Read on 17 December 2026 from all 28 published `telemetry-public.json` reports (12 arm64, 16 amd64).
+Only the two failures above failed: 2 of 12 arm64 jobs, 0 of 16 amd64 jobs, both on GitHub-hosted
+`ubuntu-24.04-arm`, both passing when only that job was rerun on the same commit.
+
+Agent CPU-seconds per trial (the agent container's CPU over the trial, from the external observer)
+for the identical 4000-request trial. Across all 28 reports a trial normally takes 4.1–7.8 s.
+
+| Job (artifact)                       | Trials 0–9 (s), warm-ups first                       | Highest |
+| ------------------------------------ | ---------------------------------------------------- | ------- |
+| 2.2.1 arm64, attempt 1 (16649191921) | 8.8, 7.4, 6.3, **9.1**, 7.7, 5.5, 5.6, 6.3, 6.3, 6.1 | 9.1     |
+| 2.2.1 arm64, rerun (16666752422)     | 6.5, 7.0, 5.5, 5.8, 5.8, 5.7, 5.0, 5.4, 5.7, 5.4     | 7.0     |
+| 2.4.0 arm64, attempt 1 (17056684544) | 7.6, 7.3, 5.8, 6.6, **9.5**, 8.8, 8.1, 8.6, 8.4, 7.1 | 9.5     |
+| 2.4.0 arm64, rerun (17087377424)     | 7.1, 7.7, 5.9, 6.3, 6.3, 6.1, 5.6, 5.8, 6.3, 6.0     | 7.7     |
+
+The same work cost about 45% more CPU time in the slow trials, and wall rose with it. The agent did
+not do more work; each CPU-second bought less. Hosted VMs do not report steal time, so time the
+hypervisor takes away (host contention or preemption) is charged to the guest as CPU time. That is
+consistent with every observation:
+
+- **Not concurrent work in the job.** Nothing else runs on the runner during the trials.
+- **Not the telemetry code path.** In 2.4.0 the off trials slowed as much as the on trials (off walls
+  12.3–15.8 s, agent CPU up to 8.8 s with telemetry off).
+- **Not the runner image.** The 2.2.1 failure and its passing rerun used the same image, 20261207.207.1.
+- **Not the code.** Both reruns passed on the same commit.
+
+## Chosen option
+
+The user chose option 4 with a calibration step instead of the wall spread
+([decision 062](../decisions/062-telemetry-host-calibration.md)). Before every trial the agent
+container runs a fixed CPU-bound workload (chained SHA-256 in a worker thread) and records its time.
+If a measured trial's calibration is more than 10% over the median of the eight measured
+calibrations, the attempt is inconclusive and the whole comparison is repeated once on a fresh
+installation; a clean repeat decides, and a second inconclusive attempt fails the job. A clean host
+keeps the unchanged 5% target. Calibrating the host instead of reading the walls under test means an
+intermittent regression on a steady host is still judged by the target.

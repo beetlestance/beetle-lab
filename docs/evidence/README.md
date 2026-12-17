@@ -30,7 +30,7 @@ current status; use the [backlog](../plans/backlog.md) for open work and support
 | [Slow storage at acfd88df](slow-storage-acfd88df.md)                       | Injected fsync latency and a throttled Docker Desktop disk against the Journal and metadata workers; the [harness](slow-storage-acfd88df/README.md) and raw results  |
 | [Slow-storage behaviour at acfd88df](slow-storage-behaviour-acfd88df.md)   | Methods, and each storage owner's behaviour and visibility before decisions 041 and 042                                                                              |
 | [Postgres P1 spike at c1504d8a](postgres-spike-c1504d8a/README.md)         | Statements per metadata operation, a synchronous `pg` bridge at 0.2, 1 and 3 ms, memory and drivers; the [harness](postgres-spike-c1504d8a/harness/) and raw results |
-| [Telemetry noise at d20e2490](telemetry-noise-d20e2490.md)                 | Per-pair telemetry walls from the 2.2.1 and 2.4.0 release runs and the options for a noise-robust comparison; a proposal, no gate change                             |
+| [Telemetry noise at d20e2490](telemetry-noise-d20e2490.md)                 | Telemetry walls and agent CPU-seconds in 2.2.1 and 2.4.0; root cause (VM got less CPU) and the chosen host calibration (decision 062)                                |
 
 ## Selected hosted records
 
