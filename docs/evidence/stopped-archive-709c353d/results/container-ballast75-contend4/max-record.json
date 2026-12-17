@@ -1,0 +1,53 @@
+{
+  "node": "v24.23.0",
+  "arch": "arm64",
+  "cgroupCpuMax": "100000 100000",
+  "cgroupMemoryMax": "268435456",
+  "oomKills": "0",
+  "uvThreadpool": "4",
+  "ballastMiB": 75,
+  "rssAfterBallastMiB": 103,
+  "contenders": 4,
+  "shape": {
+    "shape": "max-record",
+    "windows": 275,
+    "seriesPerWindow": 4096,
+    "dataBytes": 265000850,
+    "indexBytes": 25140,
+    "archiveBytes": 265034182,
+    "largestRowBytes": 967809,
+    "admittedBytes": 268435456
+  },
+  "repeats": [
+    {
+      "repeat": 1,
+      "failed": "deadline",
+      "agent": {
+        "wallMs": 30002,
+        "cpuMs": 7525,
+        "baselineRssMiB": 103.6,
+        "peakRssMiB": 167.1,
+        "peakHeapUsedMiB": 69.9,
+        "peakExternalMiB": 4.9,
+        "rssGrowthMiB": 63.5,
+        "loopDelayMaxMs": 295.4,
+        "loopDelayP99Ms": 292.6
+      }
+    },
+    {
+      "repeat": 2,
+      "failed": "deadline",
+      "agent": {
+        "wallMs": 30090,
+        "cpuMs": 7538,
+        "baselineRssMiB": 163.6,
+        "peakRssMiB": 167.8,
+        "peakHeapUsedMiB": 69.8,
+        "peakExternalMiB": 4.9,
+        "rssGrowthMiB": 4.2,
+        "loopDelayMaxMs": 299.6,
+        "loopDelayP99Ms": 291
+      }
+    }
+  ]
+}

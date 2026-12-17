@@ -1,0 +1,106 @@
+{
+  "node": "v24.23.0",
+  "arch": "arm64",
+  "cgroupCpuMax": "100000 100000",
+  "cgroupMemoryMax": "268435456",
+  "oomKills": "0",
+  "uvThreadpool": "4",
+  "ballastMiB": 0,
+  "rssAfterBallastMiB": 130.5,
+  "shape": {
+    "shape": "max-record",
+    "windows": 275,
+    "seriesPerWindow": 4096,
+    "dataBytes": 265000850,
+    "indexBytes": 25140,
+    "archiveBytes": 265034182,
+    "largestRowBytes": 967809,
+    "admittedBytes": 268435456
+  },
+  "repeats": [
+    {
+      "repeat": 1,
+      "historyBytes": 811138,
+      "samples": 119,
+      "agent": {
+        "wallMs": 8315,
+        "cpuMs": 8319,
+        "baselineRssMiB": 61.3,
+        "peakRssMiB": 137.1,
+        "peakHeapUsedMiB": 29.1,
+        "peakExternalMiB": 4.7,
+        "rssGrowthMiB": 75.8,
+        "loopDelayMaxMs": 72.5,
+        "loopDelayP99Ms": 59.1
+      },
+      "backend": {
+        "wallMs": 131,
+        "cpuMs": 140,
+        "baselineRssMiB": 132.8,
+        "peakRssMiB": 131.7,
+        "peakHeapUsedMiB": 17.7,
+        "peakExternalMiB": 5.6,
+        "rssGrowthMiB": 0,
+        "loopDelayMaxMs": 0,
+        "loopDelayP99Ms": 0
+      },
+      "cgroupMemoryPeakMiB": 256
+    },
+    {
+      "repeat": 2,
+      "historyBytes": 811138,
+      "samples": 119,
+      "agent": {
+        "wallMs": 8017,
+        "cpuMs": 7998,
+        "baselineRssMiB": 124.7,
+        "peakRssMiB": 148.6,
+        "peakHeapUsedMiB": 30,
+        "peakExternalMiB": 4.8,
+        "rssGrowthMiB": 23.9,
+        "loopDelayMaxMs": 60,
+        "loopDelayP99Ms": 56.2
+      },
+      "backend": {
+        "wallMs": 115,
+        "cpuMs": 120,
+        "baselineRssMiB": 141.8,
+        "peakRssMiB": 140.9,
+        "peakHeapUsedMiB": 18.2,
+        "peakExternalMiB": 5.7,
+        "rssGrowthMiB": 0,
+        "loopDelayMaxMs": 0,
+        "loopDelayP99Ms": 0
+      },
+      "cgroupMemoryPeakMiB": 256
+    },
+    {
+      "repeat": 3,
+      "historyBytes": 811138,
+      "samples": 119,
+      "agent": {
+        "wallMs": 7106,
+        "cpuMs": 7105,
+        "baselineRssMiB": 125.5,
+        "peakRssMiB": 134.2,
+        "peakHeapUsedMiB": 36.5,
+        "peakExternalMiB": 6.3,
+        "rssGrowthMiB": 8.7,
+        "loopDelayMaxMs": 61.1,
+        "loopDelayP99Ms": 54.4
+      },
+      "backend": {
+        "wallMs": 108,
+        "cpuMs": 99,
+        "baselineRssMiB": 125.3,
+        "peakRssMiB": 130.5,
+        "peakHeapUsedMiB": 18.8,
+        "peakExternalMiB": 5.7,
+        "rssGrowthMiB": 5.2,
+        "loopDelayMaxMs": 0,
+        "loopDelayP99Ms": 0
+      },
+      "cgroupMemoryPeakMiB": 256
+    }
+  ]
+}
