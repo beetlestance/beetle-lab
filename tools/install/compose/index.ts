@@ -19,6 +19,7 @@ import { canonical, digest, check } from '../src/capture.js';
 import { ComposeHome } from './home.js';
 import { ComposeGate } from './gate.js';
 import { composeImages, composeOptions, composeStores } from './options.js';
+import { composeOidcEnvironment } from './oidc.js';
 import { StoreBindingError, storeBindingHints } from '../../../app/src/bootstrap/store-binding.js';
 import { createStarterRequest } from '../starter.js';
 import { measureDaemon } from '../capacity/share.js';
@@ -128,7 +129,10 @@ export async function runComposeSetup(
     const storeMove = storeMoveArguments(args);
     if ([action, move, storeMove].some(Boolean))
       operation = { ...operation, deadline: performance.now() + UPGRADE_DEADLINE_MS };
-    const captured = composeOptions(environment);
+    const options = composeOptions(environment);
+    // Decision 058: only the upgrade's candidate backend needs the OIDC settings.
+    const oidc = action ? await composeOidcEnvironment(environment) : [];
+    const captured = { ...options, storeEnvironment: [...options.storeEnvironment, ...oidc] };
     if (storageArguments(args)) result = await checkStorageCommand(captured.home, operation);
     else {
       home = new ComposeHome(captured.home, { uid: 1000, gid: 1000 }, operation);
@@ -306,7 +310,7 @@ interface UpgradeRun {
   context: ProvisionContext;
   action: UpgradeAction;
   backendImage: string | undefined;
-  /** Decision 044: the candidate backend's BEETLE_S3_* and AWS_* entries; empty when local. */
+  /** Decisions 044 and 058: the candidate backend's BEETLE_S3_*, AWS_* and BEETLE_OIDC_* entries. */
   storeEnvironment: readonly string[];
 }
 /** The health check's candidate: the Compose agent and backend services, started by this container. */

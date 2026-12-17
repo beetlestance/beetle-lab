@@ -19,8 +19,7 @@ current reason. Common ones:
   settings and the installed pool; to allow larger runs,
   [change capacity](/guides/change-capacity/).
 
-If starting a run is refused outright, the queue limit was reached. Wait for
-queued work to finish.
+If starting a run is refused outright, the queue limit was reached. Wait for queued work to finish.
 
 ## A page says "Capacity unavailable"
 
@@ -40,12 +39,10 @@ fix the suite, which creates a new revision, and start a new run.
 
 The evidence could not decide pass or fail. Typical causes:
 
-- A `ramp-until` scenario reached its maximum load without its stop rule firing.
-  Raise the maximum or tighten the rule.
+- A `ramp-until` scenario reached its maximum load without its stop rule firing. Raise the maximum or tighten the rule.
 - Part of the result or metrics is missing. Check the warnings and diagnostics.
 
-An inconclusive run is not a failure of your service; it is a test that needs
-changing.
+An inconclusive run is not a failure of your service; it is a test that needs changing.
 
 ## Numbers look wrong
 
@@ -80,6 +77,10 @@ If the app shows everything but refuses to start runs, save suites or change
 settings with `503 upgrade_pending`, an upgrade is awaiting activation. Check it with
 `docker compose run --rm setup upgrade status`. The fence refuses new
 work until you [activate or roll back](/guides/upgrade/#check-the-new-version).
+
+## Sign-in fails or the backend refuses to start with `configuration`
+
+With network access, the sign-in screen names why a sign-in failed, and the backend log prints `Beetle Lab backend startup failed: configuration.` with a fixed hint when the `BEETLE_OIDC_*` settings are missing or invalid; [Sign in with your identity provider](/guides/sign-in-oidc/#why-sign-in-failed) lists both with what to do. API calls answer `sign_in_required` until you sign in again.
 
 ## Storage is slow
 

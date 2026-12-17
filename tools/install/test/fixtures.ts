@@ -48,3 +48,11 @@ export function fixture() {
     return { root, request, context, calls, controller };
   } };
 }
+
+/** Decision 058: synthetic OIDC settings for an online backend with network access. */
+export const syntheticOidc = {
+  BEETLE_OIDC_ISSUER: 'https://identity.example.test/realms/lab',
+  BEETLE_OIDC_CLIENT_ID: 'beetle-lab',
+  BEETLE_OIDC_CLIENT_SECRET: 'synthetic-client-secret',
+  BEETLE_OIDC_OWNER_EMAIL: 'owner@example.test',
+};

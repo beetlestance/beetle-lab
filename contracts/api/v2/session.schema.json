@@ -40,7 +40,8 @@
         "accessMode": {
           "enum": [
             "automatic",
-            "paired"
+            "paired",
+            "oidc"
           ]
         },
         "readOnly": {
@@ -54,6 +55,41 @@
           "format": "uri",
           "maxLength": 256,
           "pattern": "^https?://[^/?#@\\s]+$"
+        },
+        "account": {
+          "description": "Decision 058: only with accessMode oidc. The signed-in owner's name and email as the provider last reported them; either may be null.",
+          "type": "object",
+          "properties": {
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "email": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 254
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "email"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -67,6 +103,9 @@
         ],
         "liveOrigin": [
           "readOnly"
+        ],
+        "account": [
+          "accessMode"
         ]
       },
       "additionalProperties": false
@@ -113,6 +152,31 @@
       "type": "object",
       "properties": {},
       "required": [],
+      "additionalProperties": false
+    },
+    "OidcSignIn": {
+      "description": "Decision 058: public sign-in facts of a network installation. Browsers sign in by navigating to /api/v2/auth/oidc/start; failures return to /?sign_in=<reason>.",
+      "type": "object",
+      "properties": {
+        "provider": {
+          "description": "The issuer's host only.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "sessionHours": {
+          "const": 8
+        },
+        "owned": {
+          "description": "Whether the configured owner has signed in once.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "provider",
+        "sessionHours",
+        "owned"
+      ],
       "additionalProperties": false
     }
   }

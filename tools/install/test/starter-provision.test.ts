@@ -4,7 +4,7 @@ import { createStarterRequest } from '../starter.js';
 import { provisionFreshInstallation } from '../index.js';
 import { loadAgentConfiguration } from '../../../agent/src/bootstrap/index.js';
 import { loadBackendConfiguration } from '../../../app/src/bootstrap/configuration.js';
-import { fixture, engineId } from './fixtures.js';
+import { fixture, engineId, syntheticOidc } from './fixtures.js';
 
 const f = fixture();
 it('provisions the generated request through actual catalogue/schema, Journal and private loaders using synthetic daemon facts', async () => {
@@ -22,7 +22,7 @@ it('provisions the generated request through actual catalogue/schema, Journal an
     expect(engine.profile.maximumBudget).toEqual(request.installationValues.perRunCeilings);
     const backend = await loadBackendConfiguration({ BEETLE_CONFIG_FILE: result.paths.installation,
       BEETLE_AGENT_CONFIG_FILE: result.paths.backendAgent, BEETLE_DATA_DIR: result.paths.backendData,
-      BEETLE_EXTERNAL_ORIGIN: externalOrigin, BEETLE_ACCESS: 'network' }, f.worker());
+      BEETLE_EXTERNAL_ORIGIN: externalOrigin, BEETLE_ACCESS: 'network', ...syntheticOidc }, f.worker());
     expect(backend.application.agent?.connection?.configuration.profiles[0]?.installedIdentity).toEqual(engine.installedIdentity);
     const installed = JSON.parse(await readFile(result.paths.agent, 'utf8')) as { configuration: unknown };
     expect(installed.configuration).toEqual(request.agentPolicy);

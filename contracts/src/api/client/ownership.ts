@@ -60,7 +60,8 @@ function session(operation: ApiOperation): boolean {
     operation.name === 'openLocalBrowserSession' ||
     operation.name === 'pairBrowserSession' ||
     operation.name === 'getBrowserSession' ||
-    operation.name === 'logoutBrowserSession'
+    operation.name === 'logoutBrowserSession' ||
+    operation.name === 'getOidcSignIn'
   );
 }
 

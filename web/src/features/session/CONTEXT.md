@@ -5,6 +5,8 @@ with explicit signed-out, expired, refused and recovery presentation reasons.
 Reconnect reveals pairing for paired profiles; automatic profiles explicitly recheck.
 The persisted skin is applied without credentials; the footer names the actual host as
 Local install (loopback) or Remote install. Copy follows the Penpot Session boards.
+Decision 058: `sign_in_required` shows SignIn.tsx (provider link to /api/v2/auth/oidc/start,
+"Use another account" adds prompt=login, a reason card from ?sign_in=, removed from the URL).
 Address not allowed shows the expected address and an Open link only when the refusal
 carries a contract-checked loopback `allowedOrigin` (decision 035).
 "Beetle is not answering" rechecks once after 15 s (Retry.tsx) while it is shown.

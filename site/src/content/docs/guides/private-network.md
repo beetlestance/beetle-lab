@@ -10,10 +10,11 @@ a network you control, such as a VPN, a Tailscale tailnet or your home LAN, you 
 open the UI there through a TLS reverse proxy instead of an
 [SSH tunnel](/guides/self-hosting/#open-the-ui-through-a-tunnel).
 
-:::caution[One administrator, private network only]
-There is no password. Anyone who can reach the address gets full administrator
-access, so the private network is your only access control. Never expose the
-address to the internet, and do not share it with other people.
+:::caution[One owner, private network only]
+Network access requires you to [sign in with your identity provider](/guides/sign-in-oidc/)
+as the installation's one owner; set that up first, or the backend does not start. Keep the
+address on a private network anyway: there are no other users or roles, and it is not built
+to face the internet.
 :::
 
 An installation keeps the address it serves: starting it with a different
@@ -25,12 +26,14 @@ the steps below.
 1. Pick one hostname for this installation, such as `beetle.example.internal`, and
    get a certificate your browsers trust for it. Tailscale can issue one with
    `tailscale cert`; Caddy can use its internal certificate authority.
-2. Start the installation with network access and that address:
+2. Register an OpenID Connect client and export the `BEETLE_OIDC_*` variables
+   ([how](/guides/sign-in-oidc/)), then start the installation with network access,
+   that address and the OIDC overlay:
 
    ```sh
    export BEETLE_ACCESS=network
    export BEETLE_ORIGIN=https://beetle.example.internal
-   docker compose up --build -d
+   docker compose -f docker-compose.yml -f compose.oidc.yml up --build -d
    ```
 
    The UI port stays on the server's loopback, where a proxy on the same server
@@ -93,6 +96,7 @@ differs from `BEETLE_ORIGIN`, often by the port, or the proxy rewrote `Host`.
 | `BEETLE_ACCESS` | `local`                 | `network` allows an address or bind on another host |
 | `BEETLE_ORIGIN` | `http://127.0.0.1:PORT` | The `https://` address your browser opens           |
 | `BEETLE_BIND`   | `127.0.0.1`             | Server IPv4 address the UI port is published on     |
+| `BEETLE_OIDC_*` | unset                   | [Sign-in settings](/guides/sign-in-oidc/), required |
 
 Setup refuses an address or bind on another host without `BEETLE_ACCESS=network`
 (`network_access_required`). The local launcher, the

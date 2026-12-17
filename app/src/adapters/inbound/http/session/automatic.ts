@@ -29,10 +29,17 @@ export class AutomaticSessions {
     return this.authority.authenticate(cookie);
   }
   async grant(): Promise<Grant> {
+    return this.issue(() => this.authority.localGrant());
+  }
+  /** Decision 058: a verified OIDC sign-in replaces the stored session (one live session). */
+  async signIn(): Promise<Grant> {
+    return this.issue(() => this.authority.freshGrant());
+  }
+  private async issue(next: () => Grant): Promise<Grant> {
     this.check();
     if (this.writing) throw new ApiFault('rate_limited');
     if (this.original) await this.persist();
-    const grant = this.authority.localGrant();
+    const grant = next();
     const session = this.authority.snapshot();
     if (encodeCanonicalJson(session, 1024) !== encodeCanonicalJson(this.record.session, 1024)) {
       this.original = { expectedVersion: this.record.version, session };

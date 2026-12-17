@@ -18,5 +18,11 @@ Composition passes authorize to every protected route and owns metadata drain.
 Decision 035 (disclosure.ts): a Host/Origin refusal names a loopback origin only to a
 loopback TCP peer (direct listener) or behind the loopback-published proxy (`0.0.0.0`
 ingress); any forwarding header withholds it, none grants it.
-Focused tests: app/src/adapters/inbound/http/session and app/test/local-session.
+Decision 058 (oidc-*.ts): network access is OIDC-only. oidc-access.ts opens it (persisted
+sessions, HTTPS); oidc-client.ts wraps openid-client (lazy discovery, PKCE/state/nonce,
+optional backchannel with redirect refusal); oidc-login.ts holds pending logins (5 min,
+1,024, 10 starts/min global) behind `__Host-beetle_oidc` and same-site return_to;
+oidc-owner.ts claims by verified owner email, then admits by issuer+subject; oidc-routes.ts
+redirects with fixed reasons. The digest scope (issuer+client) separates its sessions.
+Focused tests: app/src/adapters/inbound/http/session, app/test/local-session, app/test/oidc.
 Real browser/proxy/image qualification remains separate from inject/TCP/jsdom.

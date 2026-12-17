@@ -5,6 +5,8 @@ import type { RestoredBackup } from '@beetle/contracts/api';
 import { ApiFault } from '../adapters/inbound/http/api-errors.js';
 import { apiRoutePath } from '../adapters/inbound/http/api-route.js';
 import type { LocalSessionStore } from '../ports/local-session.js';
+import type { OidcOwnerStore } from '../ports/oidc-owner.js';
+import type { OidcSettings } from '../adapters/inbound/http/session/oidc-client.js';
 import type { InputStore } from '../ports/inputs.js';
 import type { InputService } from '../ports/input-service.js';
 import type { AgentRuntime } from './agent-runtime.js';
@@ -27,6 +29,7 @@ interface HistoricalApplication {
   readonly externalOrigin: string;
   readonly localAccess?: 'paired' | 'automatic';
   readonly access?: 'local' | 'network';
+  readonly oidc?: OidcSettings;
   readonly ingress?: 'socket' | 'loopback-proxy';
   readonly historical?: HistoricalOptions;
   readonly metadata: { readonly readOnly?: true; readonly runtime: unknown };
@@ -42,7 +45,7 @@ export function captureHistorical(options: HistoricalApplication): HistoricalOpt
   }
   if (options.metadata.readOnly !== true || options.metadata.runtime !== null || options.localAccess !== 'automatic')
     throw new TypeError('Invalid historical metadata');
-  loopbackOnly(options.access);
+  loopbackOnly(options);
   if (options.agent !== undefined || options.inputsDirectory !== undefined || options.recoveryControl !== undefined)
     throw new TypeError('Historical execution unavailable');
   if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(history.historyId))
@@ -51,8 +54,10 @@ export function captureHistorical(options: HistoricalApplication): HistoricalOpt
   return history;
 }
 /** The history viewer stays loopback-only (decision 032). */
-function loopbackOnly(access: HistoricalApplication['access']): void {
-  if (access !== undefined && access !== 'local') throw new TypeError('Historical network access unavailable');
+/** A history viewer serves loopback only, so it has no OIDC sign-in either (decision 058). */
+function loopbackOnly({ access, oidc }: HistoricalApplication): void {
+  if ((access !== undefined && access !== 'local') || oidc !== undefined)
+    throw new TypeError('Historical network access unavailable');
 }
 /** Canonical UTC millisecond form of the sealed header time; an unparsable time refuses composition. */
 export function restoredBackup(backup: HistoricalOptions['backup']): RestoredBackup {
@@ -85,7 +90,7 @@ export function applicationMode(options: HistoricalApplication) {
     protect: (server: FastifyInstance) => {
       if (history) protectHistorical(server);
     },
-    session: (store: LocalSessionStore) =>
+    session: (store: LocalSessionStore, owners: OidcOwnerStore) =>
       openApplicationSession(
         options.externalOrigin,
         options.localAccess ?? 'paired',
@@ -98,7 +103,11 @@ export function applicationMode(options: HistoricalApplication) {
               ...(history.liveOrigin !== undefined ? { liveOrigin: history.liveOrigin } : {}),
             }
           : undefined,
-        { access: history ? 'local' : options.access, ingress: options.ingress },
+        {
+          access: history ? 'local' : options.access,
+          ingress: options.ingress,
+          ...(options.oidc && !history ? { oidc: { settings: options.oidc, owners } } : {}),
+        },
       ),
     inputs: (store: InputStore) => history?.openInputs(store),
     reads: (runtime: AgentRuntime | undefined) => (history ? { publishedBytes: history.bytes } : runtime),

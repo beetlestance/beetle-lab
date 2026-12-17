@@ -25,6 +25,7 @@ rereads the contract, corrects it and runs `npm run docs:stamp -- <file>`.
 | Releasing the agent's copy once the backend has finalised            | [Copy release](copy-release.md)                         |
 | Deleting organisations and folders, retiring workspaces              | [Namespaces](namespaces.md)                             |
 | Cold backup, historical restore and recovery control                 | [Recovery](recovery.md)                                 |
+| Network-access sign-in through OpenID Connect, the owner record      | [OIDC sign-in](oidc-sign-in.md)                         |
 | Capacity, reservations, resource observations, timeouts              | [Resources](resources.md)                               |
 | Opt-in OpenTelemetry export of own metrics, traces and logs          | [Telemetry export](telemetry-export.md)                 |
 | Installing, packaging, starting and identity binding                 | [Installation](installation.md)                         |

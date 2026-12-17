@@ -1,5 +1,6 @@
 import { StoreBindingError, storeBindingHints } from './store-binding.js';
 import { MetadataBindingError, metadataBindingHints } from './metadata-binding.js';
+import { OidcConfigurationError, oidcConfigurationHints } from './oidc-configuration.js';
 
 const knownCodes = new Set<unknown>([
   'configuration',
@@ -62,6 +63,9 @@ export function startupFailureMessage(error: unknown): string {
   if (store) return `Beetle Lab backend startup failed: ${store.code}. ${storeBindingHints[store.reason]}`;
   const metadata = metadataRefusal(error);
   if (metadata) return `Beetle Lab backend startup failed: ${metadata.code}. ${metadataBindingHints[metadata.reason]}`;
+  const cause: unknown = error instanceof Error ? Object.getOwnPropertyDescriptor(error, 'cause')?.value : undefined;
+  if (cause instanceof OidcConfigurationError)
+    return `Beetle Lab backend startup failed: configuration. ${oidcConfigurationHints[cause.reason]}`;
   return 'Beetle Lab backend startup failed. Check installation configuration and storage.\n';
 }
 const storeMoveMessage =
