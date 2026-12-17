@@ -7,9 +7,10 @@ process is injected into the services. At most 128 observations/120 s, three pee
 
 Reuse the existing idle/40-iteration load/post-idle and three-reader fixture.
 Discard observations crossing phase boundaries. Require at least two points per
-peer/window, and summed RSS under that service's declared memory ceiling. Linux
-RSS KiB is converted to bytes; the sum double-counts shared resident pages and is
-not unique physical memory or cgroup usage. No process ID/command is published.
+peer/window, and the largest process's RSS under that service's declared memory
+ceiling. Linux RSS KiB is converted to bytes; the sum double-counts shared resident
+pages and is not unique physical memory or cgroup usage, so it is published but not
+held to the ceiling (cgroup usage is, in load/measure.ts). No process ID/command is published.
 
 This is short RSS evidence, not a telemetry on/off comparison, retained-growth
 proof or a 30-minute qualification. Preserve misses and private full reports.

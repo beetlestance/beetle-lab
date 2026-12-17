@@ -18,11 +18,15 @@ interface Input {
   failed: () => void;
 }
 async function marker(path: string) {
-  try {
-    return record(await readDeliveryJson(path));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
-    throw error;
+  // The agent replaces the marker by rename; a read that opened the old inode retries.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return record(await readDeliveryJson(path));
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === 'ENOENT') return null;
+      if (code !== 'EREPLACED' || attempt >= 3) throw error;
+    }
   }
 }
 function active(value: Record<string, unknown> | null) {
