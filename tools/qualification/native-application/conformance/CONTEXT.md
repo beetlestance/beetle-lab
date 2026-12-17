@@ -25,6 +25,8 @@ source/architecture binding (the matrix architecture, `BEETLE_QUALIFICATION_ARCH
 `conformance` selects only finite conformance without repeating the stream.
 Engine failures retain only fixed error category/source coordinates/HTTP status, plus a run's
 closed terminal state, outcome, validation status and reason when it settled without finishing.
+A parallel case that times out at settlement also keeps each stalled run's closed state, reason,
+waiting and capacity block reason (stalled.ts); any value outside those enums is refused, never passed.
 
 `repeated-memory` runs four fixed trials; 250 ms/zero-growth targets stay strict. `repeated-memory-postgres` runs them on PostgreSQL metadata (report only).
 Its failure projection keeps closed measurements without claiming partial success.
