@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'vitest';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { initialize, transaction } from '../../src/adapters/outbound/sqlite/schema.js';
+import { initialize, METADATA_SCHEMA_VERSION, transaction } from '../../src/adapters/outbound/sqlite/schema.js';
 import { LocalSessions } from '../../src/adapters/outbound/sqlite/local-session/index.js';
 
 const roots: string[] = [];
@@ -20,7 +20,7 @@ const insert =
 it('creates the owner row at schema 52: version 1 first, then +1, never deleted, bounded columns', async () => {
   const db = await database();
   try {
-    expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(52);
+    expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(METADATA_SCHEMA_VERSION);
     expect(() => db.prepare(insert).run(2)).toThrow('oidc owner starts at version 1');
     db.prepare(insert).run(1);
     expect(() => db.exec('UPDATE oidc_owner SET version=3')).toThrow('monotonic oidc owner');

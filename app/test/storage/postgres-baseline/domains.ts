@@ -11,6 +11,7 @@ import { triggerCases } from './trigger-cases.js';
 import { triggerCasesB } from './trigger-cases-b.js';
 import { triggerCasesC } from './trigger-cases-c.js';
 import { oidcOwnerCases } from './trigger-cases-oidc.js';
+import { automationTokenCases } from './trigger-cases-automation-token.js';
 
 /**
  * The parity suite of each built baseline domain: its committed base rows (a later domain's
@@ -25,7 +26,7 @@ export interface DomainSuite {
 }
 
 export const domainSuites: readonly DomainSuite[] = [
-  { name: 'a', baseRows, cases: [...triggerCases, ...oidcOwnerCases], expressions: expressionCases },
+  { name: 'a', baseRows, cases: [...triggerCases, ...oidcOwnerCases, ...automationTokenCases], expressions: expressionCases },
   { name: 'b', baseRows: [...baseRows, ...baseRowsB], cases: triggerCasesB, expressions: expressionCasesB },
   { name: 'c', baseRows: [...baseRows, ...baseRowsB, ...baseRowsC], cases: triggerCasesC, expressions: expressionCasesC },
 ];

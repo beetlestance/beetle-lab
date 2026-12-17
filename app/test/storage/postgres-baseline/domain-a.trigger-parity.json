@@ -1,5 +1,5 @@
 {
- "baselineDigest": "ca4b389d76b6710649d313a65ec796e56802cf878c16d9360da30602dfa05d5a",
+ "baselineDigest": "94608bcdb02db2394a1307deaf50d571191f9de2bd3074a929d04e92742ec925",
  "server": "19.0 (Debian 19.0-2.pgdg13+1)",
  "cases": {
   "organization_active_insert": {
@@ -480,6 +480,50 @@
    "message": "outside settlement ownership"
   },
   "settlement_oidc_owner_insert": {
+   "outcome": "abort",
+   "message": "outside settlement ownership"
+  },
+  "automation_token_insert": {
+   "outcome": "abort",
+   "message": "automation token starts at version 1"
+  },
+  "automation_token_insert_permit": {
+   "outcome": "permit"
+  },
+  "automation_token_digest_check": {
+   "outcome": "check"
+  },
+  "automation_token_pair_check": {
+   "outcome": "check"
+  },
+  "automation_token_update": {
+   "outcome": "abort",
+   "message": "monotonic automation token"
+  },
+  "automation_token_update_id": {
+   "outcome": "abort",
+   "message": "monotonic automation token"
+  },
+  "automation_token_cleared_permit": {
+   "outcome": "permit"
+  },
+  "automation_token_retained": {
+   "outcome": "abort",
+   "message": "retained automation token"
+  },
+  "retention_funding_automation_token_insert": {
+   "outcome": "abort",
+   "message": "outside retention reservation"
+  },
+  "retention_funding_automation_token_update": {
+   "outcome": "abort",
+   "message": "outside retention reservation"
+  },
+  "settlement_automation_token_update": {
+   "outcome": "abort",
+   "message": "outside settlement ownership"
+  },
+  "settlement_automation_token_insert": {
    "outcome": "abort",
    "message": "outside settlement ownership"
   }

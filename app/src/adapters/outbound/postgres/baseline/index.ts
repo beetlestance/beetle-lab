@@ -15,6 +15,7 @@ import { installationSql } from './installation.js';
 import { inputsSql } from './inputs.js';
 import { namespacesSql } from './namespaces.js';
 import { oidcOwnerSql } from './oidc-owner.js';
+import { automationTokenSql } from './automation-token.js';
 import { outputsSql } from './outputs.js';
 import { retentionSql } from './retention.js';
 import { runsSql } from './runs.js';
@@ -22,7 +23,7 @@ import { settlementSql } from './settlement.js';
 import { suitesSql } from './suites.js';
 
 /**
- * The PostgreSQL baseline: one script that creates metadata schema 52 directly, in place of the
+ * The PostgreSQL baseline: one script that creates metadata schema 53 directly, in place of the
  * SQLite migration chain. It is the same number as `METADATA_SCHEMA_VERSION` in `sqlite/schema.ts`;
  * `app/test/storage/dialect-equivalence.test.ts` holds the two together.
  *
@@ -32,7 +33,7 @@ import { suitesSql } from './suites.js';
  * triggers that read (c) tables (`after-c.ts`), the (c) FKs to (b) parents with runs'
  * history_summary_capture (`after-b.ts`), and the closure evidence views (`evidence-views.ts`).
  */
-export const POSTGRES_BASELINE_SCHEMA_VERSION = 52;
+export const POSTGRES_BASELINE_SCHEMA_VERSION = 53;
 
 export interface BaselineDomain {
   readonly name: string;
@@ -53,6 +54,7 @@ export const baselineDomains: readonly BaselineDomain[] = [
       'local_browser_session',
       'installation_storage_usage',
       'oidc_owner',
+      'automation_token',
       'suites',
       'suite_revisions',
       'suite_revision_run_counts',
@@ -61,7 +63,7 @@ export const baselineDomains: readonly BaselineDomain[] = [
       'input_usage_counts',
       'revision_input_pins',
     ],
-    sql: namespacesSql + installationSql + oidcOwnerSql + suitesSql + inputsSql,
+    sql: namespacesSql + installationSql + oidcOwnerSql + automationTokenSql + suitesSql + inputsSql,
   },
   {
     name: 'b',

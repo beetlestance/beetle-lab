@@ -1,7 +1,97 @@
 {
- "baselineDigest": "ca4b389d76b6710649d313a65ec796e56802cf878c16d9360da30602dfa05d5a",
+ "baselineDigest": "94608bcdb02db2394a1307deaf50d571191f9de2bd3074a929d04e92742ec925",
  "server": "19.0 (Debian 19.0-2.pgdg13+1)",
  "tables": {
+  "automation_token": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "version",
+     "type": "bigint",
+     "notNull": true,
+     "default": null
+    },
+    {
+     "name": "token_sha256",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    },
+    {
+     "name": "created_at",
+     "type": "text",
+     "notNull": false,
+     "default": null
+    }
+   ],
+   "primaryKey": [
+    "id"
+   ],
+   "unique": [],
+   "foreignKeys": [],
+   "indexes": [],
+   "triggers": [
+    {
+     "name": "automation_token_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "automation_token_retained",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "automation_token_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_automation_token_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_automation_token_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "retention_funding_automation_token_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    },
+    {
+     "name": "settlement_automation_token_delete",
+     "timing": "BEFORE",
+     "event": "DELETE",
+     "columns": []
+    },
+    {
+     "name": "settlement_automation_token_insert",
+     "timing": "BEFORE",
+     "event": "INSERT",
+     "columns": []
+    },
+    {
+     "name": "settlement_automation_token_update",
+     "timing": "BEFORE",
+     "event": "UPDATE",
+     "columns": []
+    }
+   ]
+  },
   "folders": {
    "columns": [
     {

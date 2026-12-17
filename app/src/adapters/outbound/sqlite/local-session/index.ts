@@ -2,6 +2,7 @@ import { encodeCanonicalJson } from '@beetle/contracts';
 import type { SqlConnection } from '../connection.js';
 import type { LocalSessionOperation, LocalSessionRecord } from '../../../../ports/local-session.js';
 import type { OidcOwnerOperation, OidcOwnerRecord } from '../../../../ports/oidc-owner.js';
+import type { AutomationTokenOperation, AutomationTokenRecord } from '../../../../ports/automation-token.js';
 import { captureSessionRecord, captureStoredSession } from '../../../../domain/local-session/index.js';
 import { requireRule } from '../../../../domain/namespaces/index.js';
 import { boundedCopy } from '../input-values.js';
@@ -10,25 +11,44 @@ import { transaction } from '../transaction.js';
 import { storedJson } from '../stored-values.js';
 import { sqlIntegerColumn } from '../sql-columns.js';
 import {
+  OIDC_OWNER_MESSAGE_BYTES,
   captureOidcOwnerOperation,
   captureOidcOwnerReply,
   oidcOwnerOperation,
   OidcOwners,
 } from '../oidc-owner/index.js';
+import {
+  AUTOMATION_TOKEN_MESSAGE_BYTES,
+  automationTokenOperation,
+  AutomationTokens,
+  captureAutomationTokenOperation,
+  captureAutomationTokenReply,
+} from '../automation-token/index.js';
 /** Saved sessions are canonical JSON of at most 1024 bytes. */
 const SESSION_JSON_BYTES = 1024;
-/** The installation's private credential rows: the browser session and the OIDC owner (decision 058). */
-export type CredentialOperation = LocalSessionOperation | OidcOwnerOperation;
+/**
+ * The installation's private credential rows: the browser session, the OIDC owner (decision 058)
+ * and the automation token (decision 059).
+ */
+export type CredentialOperation = LocalSessionOperation | OidcOwnerOperation | AutomationTokenOperation;
+type CredentialRecord = LocalSessionRecord | OidcOwnerRecord | AutomationTokenRecord;
 export function localSessionOperation(input: unknown): input is CredentialOperation {
-  return sessionOperation(input) || oidcOwnerOperation(input);
+  return sessionOperation(input) || oidcOwnerOperation(input) || automationTokenOperation(input);
 }
-/** The metadata worker's credential operation kinds: the session row and the OIDC owner. */
+/** The metadata worker's credential operation kinds: the session row, the OIDC owner and the token. */
 export const CREDENTIAL_KINDS: readonly string[] = [
   'loadLocalSession',
   'saveLocalSession',
   'loadOidcOwner',
   'saveOidcOwner',
+  'loadAutomationToken',
+  'saveAutomationToken',
 ];
+/** The worker reply bound of one credential operation. */
+export function credentialReplyLimit(operation: CredentialOperation): number {
+  if (oidcOwnerOperation(operation)) return OIDC_OWNER_MESSAGE_BYTES;
+  return automationTokenOperation(operation) ? AUTOMATION_TOKEN_MESSAGE_BYTES : 2048;
+}
 function sessionOperation(input: unknown): input is LocalSessionOperation {
   const descriptor = input && typeof input === 'object' ? Object.getOwnPropertyDescriptor(input, 'kind') : undefined;
   return (
@@ -38,6 +58,7 @@ function sessionOperation(input: unknown): input is LocalSessionOperation {
   );
 }
 export function captureLocalSessionOperation(input: unknown): CredentialOperation {
+  if (automationTokenOperation(input)) return captureAutomationTokenOperation(input);
   return oidcOwnerOperation(input) ? captureOidcOwnerOperation(input) : captureSessionOperation(input);
 }
 function captureSessionOperation(input: unknown): LocalSessionOperation {
@@ -61,15 +82,10 @@ function captureSessionOperation(input: unknown): LocalSessionOperation {
   return { kind: value.kind, expectedVersion: value.expectedVersion, session: captureStoredSession(value.session) };
 }
 export function captureLocalSessionReply(operation: LocalSessionOperation, input: unknown): LocalSessionRecord;
-export function captureLocalSessionReply(
-  operation: CredentialOperation,
-  input: unknown,
-): LocalSessionRecord | OidcOwnerRecord;
-export function captureLocalSessionReply(
-  operation: CredentialOperation,
-  input: unknown,
-): LocalSessionRecord | OidcOwnerRecord {
+export function captureLocalSessionReply(operation: CredentialOperation, input: unknown): CredentialRecord;
+export function captureLocalSessionReply(operation: CredentialOperation, input: unknown): CredentialRecord {
   if (oidcOwnerOperation(operation)) return captureOidcOwnerReply(operation, input);
+  if (automationTokenOperation(operation)) return captureAutomationTokenReply(operation, input);
   const value = captureSessionRecord(input);
   if (operation.kind === 'saveLocalSession')
     requireRule(
@@ -81,11 +97,15 @@ export function captureLocalSessionReply(
 export class LocalSessions {
   constructor(private readonly db: SqlConnection) {}
   execute(input: LocalSessionOperation): LocalSessionRecord;
-  execute(input: CredentialOperation): LocalSessionRecord | OidcOwnerRecord;
-  execute(input: CredentialOperation): LocalSessionRecord | OidcOwnerRecord {
+  execute(input: CredentialOperation): CredentialRecord;
+  execute(input: CredentialOperation): CredentialRecord {
     const operation = captureLocalSessionOperation(input);
     if (oidcOwnerOperation(operation))
       return transaction(this.db, () => captureOidcOwnerReply(operation, new OidcOwners(this.db).execute(operation)));
+    if (automationTokenOperation(operation))
+      return transaction(this.db, () =>
+        captureAutomationTokenReply(operation, new AutomationTokens(this.db).execute(operation)),
+      );
     return transaction(this.db, () => captureLocalSessionReply(operation, this.change(operation)));
   }
   /** The stored cell is bounded in SQL before parsing; any malformed row is `unavailable`. */

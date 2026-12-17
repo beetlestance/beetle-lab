@@ -10,6 +10,7 @@ import { absentProjection, finalProjection } from '../../src/adapters/outbound/s
 import { headerGuards } from '../../src/adapters/outbound/sqlite/output-payloads/guards.js';
 import { migration051 } from '../../src/adapters/outbound/sqlite/migration051.js';
 import { migration052 } from '../../src/adapters/outbound/sqlite/migration052.js';
+import { migration053 } from '../../src/adapters/outbound/sqlite/migration053.js';
 import { migration034 } from '../../src/adapters/outbound/sqlite/migration034.js';
 import { transaction } from '../../src/adapters/outbound/sqlite/transaction.js';
 import { settlementGuards } from '../../src/adapters/outbound/sqlite/backend-settlement/guards.js';
@@ -77,6 +78,13 @@ function dropOidcOwner(db: DatabaseSync, initial: number): void {
   for (const match of migration052.matchAll(/CREATE TRIGGER ([a-z_]+)/g)) db.exec(`DROP TRIGGER ${match[1]}`);
   db.exec('DROP TABLE oidc_owner');
 }
+/** Removes exactly the migration053 objects; a created automation token can never be rewound. */
+function dropAutomationToken(db: DatabaseSync, initial: number): void {
+  if (initial < 53) return;
+  assert(!db.prepare('SELECT 1 FROM automation_token LIMIT 1').get(), 'Cannot project an automation token');
+  for (const match of migration053.matchAll(/CREATE TRIGGER ([a-z_]+)/g)) db.exec(`DROP TRIGGER ${match[1]}`);
+  db.exec('DROP TABLE automation_token');
+}
 /** Migration 048 changed no schema, only hashed a stored session cookie; a digest cannot be rewound. */
 function assertNoSessionDigest(db: DatabaseSync): void {
   assert(
@@ -84,10 +92,10 @@ function assertNoSessionDigest(db: DatabaseSync): void {
     'Cannot project a stored session digest',
   );
 }
-/** Test-only projection of synthetic schema34–52 fixtures to schema33; refuse recorded newer facts. */
+/** Test-only projection of synthetic schema34–53 fixtures to schema33; refuse recorded newer facts. */
 export function asSchema33(db: DatabaseSync): void {
   const initial = version(db);
-  assert([34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52].includes(initial), 'Cannot project fixture to schema33');
+  assert([34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53].includes(initial), 'Cannot project fixture to schema33');
   if (initial >= 48) assertNoSessionDigest(db);
   if (initial >= 39) assertNoSystemStop(db);
   if (initial >= 36) assert(!db.prepare('SELECT 1 FROM export_jobs WHERE last_agent_report_at IS NOT NULL LIMIT 1').get(),
@@ -95,6 +103,7 @@ export function asSchema33(db: DatabaseSync): void {
   if (initial >= 37) assert(!db.prepare('SELECT 1 FROM run_notes WHERE updated_at IS NOT NULL LIMIT 1').get(),
     'Cannot project recorded note edit time');
   transaction(db, () => {
+    dropAutomationToken(db, initial);
     dropOidcOwner(db, initial);
     dropCopyReleases(db, initial);
     dropOutputHistory(db, initial);
@@ -117,7 +126,7 @@ export function asSchema33(db: DatabaseSync): void {
 export function asSchema30(db: DatabaseSync): void {
   const initial = version(db);
   if (initial === 30) return;
-  assert([31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52].includes(initial), 'Cannot project fixture to schema30');
+  assert([31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53].includes(initial), 'Cannot project fixture to schema30');
   if (initial >= 48) assertNoSessionDigest(db);
   if (initial >= 33) assert(!db.prepare('SELECT 1 FROM run_pins LIMIT 1').get(), 'Cannot project fixture with run pins');
   assert(!db.prepare('SELECT 1 FROM run_notes LIMIT 1').get(), 'Cannot project fixture with run notes');
@@ -127,6 +136,7 @@ export function asSchema30(db: DatabaseSync): void {
   if (initial >= 39) assertNoSystemStop(db);
   if (initial >= 36) assert(!db.prepare('SELECT 1 FROM export_jobs WHERE last_agent_report_at IS NOT NULL LIMIT 1').get(), 'Cannot project recorded agent report time');
   transaction(db, () => {
+    dropAutomationToken(db, initial);
     dropOidcOwner(db, initial);
     dropCopyReleases(db, initial);
     dropOutputHistory(db, initial);
