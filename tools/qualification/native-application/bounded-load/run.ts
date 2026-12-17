@@ -86,6 +86,7 @@ try {
     let window = 'idle';
     const observer = observeRss(context, peers, () => window);
     let observerFailure: { error: unknown } | undefined;
+    let trialCompleted = false;
     try {
       phase = 'idle';
       trial.idle = await idle(peers, transport, client.api, (part) => {
@@ -139,18 +140,20 @@ try {
             trial.postIdlePartial = part;
           }),
         );
+      trialCompleted = true;
     } finally {
       try {
         const points = await observer.close();
         trial.rssPoints = points;
         trial.processRss = summarizeRss(points, peers);
       } catch (error) {
-        failure = parityFailure(error);
+        // A trial error stays the reported failure; the observer's is kept beside it.
+        if (trialCompleted) failure = parityFailure(error);
         trial.rssFailure = String(error instanceof Error ? error.stack : error).slice(0, 1024);
         observerFailure = { error };
       }
     }
-    if (observerFailure) throw observerFailure.error;
+    if (observerFailure && trialCompleted) throw observerFailure.error;
   }
   results.settingsAfter = await readReadyPublic((signal) => client.api.getInstallationSettings({ signal }));
   assert.deepEqual(results.settingsAfter, results.settingsBefore);

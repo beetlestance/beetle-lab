@@ -70,18 +70,21 @@ export function summarizeRss(points: readonly Point[], peers: readonly Peer[]) {
         .filter((point) => point.phase === phase)
         .map((point) => {
           const matches = point.peers.filter((row) => row.role === peer.role);
-          assert.equal(matches.length, 1);
+          assert.equal(matches.length, 1, 'RSS point lacks exactly one row for a peer');
           return matches[0]!;
         });
-      assert(rows.length >= 2);
+      assert(rows.length >= 2, 'RSS phase has fewer than two points for a peer');
       const peakSummedRssBytes = Math.max(...rows.map((row) => row.summedRssBytes));
-      assert(peakSummedRssBytes <= peer.memory);
+      const peakLargest = Math.max(...rows.map((row) => row.largestProcessRssBytes));
+      // Summed RSS counts shared pages once per process, so it can exceed the cgroup
+      // limit legitimately; cgroup usage is held under the ceiling by load/measure.ts.
+      assert(peakLargest <= peer.memory, 'Largest process RSS exceeds the peer memory ceiling');
       return {
         phase,
         role: peer.role,
         samples: rows.length,
         peakSummedRssBytes,
-        peakLargestProcessRssBytes: Math.max(...rows.map((row) => row.largestProcessRssBytes)),
+        peakLargestProcessRssBytes: peakLargest,
         peakProcesses: Math.max(...rows.map((row) => row.processes)),
         ceilingBytes: peer.memory,
       };

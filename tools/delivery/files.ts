@@ -8,6 +8,10 @@ export async function readDeliveryBytes(path: string): Promise<Buffer> {
   const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const info = await file.stat();
+    // nlink 0: the path was atomically replaced between open and stat. Still fail closed,
+    // but with a code a polling reader can retry on by re-opening the path.
+    if (info.isFile() && info.nlink === 0)
+      throw Object.assign(new Error('Delivery metadata bound: replaced while open'), { code: 'EREPLACED' });
     if (!info.isFile() || info.nlink !== 1 || info.size > maximum) throw new Error('Delivery metadata bound');
     const buffer = Buffer.alloc(maximum + 1);
     let offset = 0;
