@@ -1,9 +1,13 @@
 import pg from 'pg';
 import type { Client } from 'pg';
+import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterAll, beforeAll, it } from 'vitest';
 import { workerBundle } from '../../../tools/fixtures/worker-bundles.js';
 import { baselineSql } from '../../src/adapters/outbound/postgres/baseline/index.js';
+import { moveToPostgres } from '../../src/adapters/outbound/metadata-move/index.js';
+import { openSetupConnection } from '../../src/adapters/outbound/postgres/setup/index.js';
 import type { PostgresConnectionSettings } from '../../src/adapters/outbound/postgres/bridge-protocol.js';
 import { ownerLockKey } from '../../src/adapters/outbound/postgres/owner-lock.js';
 import type { Metadata, MetadataOptions } from '../../src/adapters/outbound/sqlite/index.js';
@@ -65,8 +69,8 @@ export async function adminClient(database?: string): Promise<Client> {
 }
 
 let databases = 0;
-/** A fresh database with the baseline applied; `extra` runs after it (for refusal cases). */
-export async function createDatabase(extra = ''): Promise<string> {
+/** A fresh database with the baseline applied; `extra` runs after it (for refusal cases). `null`: left empty. */
+export async function createDatabase(extra: string | null = ''): Promise<string> {
   const name = `beetle_conformance_${process.pid}_${Date.now().toString(36)}_${++databases}`;
   const admin = await adminClient();
   try {
@@ -74,6 +78,7 @@ export async function createDatabase(extra = ''): Promise<string> {
   } finally {
     await admin.end();
   }
+  if (extra === null) return name;
   const client = await adminClient(name);
   try {
     await client.query(baselineSql() + extra);
@@ -119,5 +124,23 @@ export function dialectFixture(dialect: Dialect) {
     const installation = options.installation ?? settingsFixture().chain.installation;
     return storage.open(path, { ...(await postgres(path, installation.id)), ...options });
   }
-  return { ...storage, open, dialect, helperUrl: () => helperUrl };
+  /**
+   * Plan P7: a store a test seeded natively as a SQLite file (finished runs, outputs, retention
+   * snapshots) becomes, on Postgres, a fresh database filled by the real metadata move; `open(path)`
+   * then opens that database. On SQLite the file is used as it is.
+   */
+  async function adopt(path: string, installationId: string): Promise<void> {
+    if (dialect === 'sqlite') return;
+    const database = await createDatabase(null);
+    named.set(path, database);
+    const source = new DatabaseSync(path, { readOnly: true });
+    const target = openSetupConnection({ helperUrl, settings: postgresSettings(database, installationId) });
+    try {
+      moveToPostgres(source, target, { installationId, operationId: randomUUID() });
+    } finally {
+      source.close();
+      await target.closed();
+    }
+  }
+  return { ...storage, open, adopt, dialect, helperUrl: () => helperUrl };
 }

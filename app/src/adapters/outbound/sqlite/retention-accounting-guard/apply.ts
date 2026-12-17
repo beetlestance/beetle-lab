@@ -66,20 +66,32 @@ function phase(db: SqlConnection, f: ApplyFrame, next: ApplyFrame['phase'], comp
   f.admitted = 0;
 }
 type Prepared = ReturnType<typeof prepareRetentionApply>;
+const postgres = (db: SqlConnection) => (db as { readonly dialect?: unknown }).dialect === 'postgres';
+/**
+ * SQLite's owner and progress triggers count each row they admit. PostgreSQL's triggers admit by
+ * the frame's phase alone and call no JavaScript (plan P7), so there the executor counts the
+ * rows it has just checked and written.
+ */
+function counted(db: SqlConnection, f: ApplyFrame, rows: number): void {
+  if (postgres(db)) f.admitted += rows;
+}
 /** Owner rows: each is checked against the frame before its multi-row INSERT runs. */
 function writeOwners(db: SqlConnection, f: ApplyFrame, p: Prepared): void {
   const count = p.children.length;
   const intents = applyRows.intents(p);
   admitRetention.owners(f, 'intent', intents);
   writeIntents(db, intents);
+  counted(db, f, intents.length);
   phase(db, f, 'files', count);
   const files = applyRows.files(p);
   admitRetention.owners(f, 'file', files);
   writeFiles(db, files);
+  counted(db, f, files.length);
   phase(db, f, 'receipts', p.files.length);
   const receipts = applyRows.receipts(p);
   admitRetention.owners(f, 'receipt', receipts);
   writeReceipts(db, receipts);
+  counted(db, f, receipts.length);
   requireFact(f.admitted === count);
 }
 /**
@@ -107,6 +119,7 @@ export function commitWorkspaceRetentionApply(
     const progress = applyRows.progress(prepared);
     admitRetention.progress(f, progress);
     writeProgress(db, progress);
+    counted(db, f, progress.length);
     phase(db, f, 'applied', count);
     admitRetention.snapshotApply(f, prepared.snapshot.id, prepared.applyBody);
     requireFact(

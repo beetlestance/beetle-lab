@@ -3,7 +3,7 @@
 `dialect*.ts` hold pure SQL helpers; `baseline/` creates metadata schema 52 (`POSTGRES_BASELINE_SCHEMA_VERSION` = `METADATA_SCHEMA_VERSION`)
 in one script ([baseline/CONTEXT.md](baseline/CONTEXT.md)): (a) namespaces, installation rows (with the OIDC owner, migration 052), suites and inputs; (b) runs, dispatch,
 execution, events and exports; (c) outputs, copy releases, settlement, retention, history and search; then `crossDomainSql`. Every SQLite
-table, index and view and 525 of 531 triggers; the 6 gram folds are written by the application on Postgres only (`grams.ts`, a no-op on SQLite).
+table, index and view and 525 of 531 triggers; the 6 gram folds are written by the application on Postgres only (`grams.ts`, a no-op on SQLite). P7: every foreign key not already deferred is `DEFERRABLE INITIALLY IMMEDIATE`, so `SET CONSTRAINTS ALL DEFERRED` (the `defer_foreign_keys` shim) defers all of them as SQLite does.
 
 Worker (P5): the SQLite metadata worker opens `PostgresConnection` (`connection.ts`) when `options.postgres`
 is set, from a bound `stores.metadata` ([metadata store](../../../../../docs/system/contracts/metadata-store.md)). P6: `marker.ts`
@@ -22,7 +22,7 @@ statement. `?` is `$n`, cast from the bound value unless Postgres infers it; NUL
 `IS [NOT] DISTINCT FROM`, `INSERT OR IGNORE` is `ON CONFLICT DO NOTHING`, `INDEXED BY` drops, `CROSS JOIN … ON` is
 `JOIN … ON`, the reserved column `offset` is quoted, two PRAGMAs are shimmed. `json_extract` is `json` in a SELECT list (read back as SQLite does), numeric beside arithmetic, else
 text; `strftime`, `unixepoch`, `typeof`, `GLOB` and boolean aggregates map to `dialect.ts`. `group_concat`,
-`printf` and `json_group_*` are refused, not guessed; `json_each` has no rewrite. Only exercised statements are proven.
+`printf` and `json_group_*` are refused, not guessed; `json_array` is SQLite's text (no spaces); `json_each` has no rewrite (no runtime statement needs one). Only exercised statements are proven.
 
 Errors (`sqlstate.ts`): 23xxx and 22P02 are `conflict` (as SQLite's 1811), 08xxx and 57P01–05 `unavailable`,
 others the internal mapping. `RAISE(ABORT, m)` is 23000 with message m. Guards: `beetle.<guard>` and `beetle.<guard>_row` by

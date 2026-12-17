@@ -139,7 +139,21 @@ export const deferredTriggers: Readonly<Record<string, string>> = {
 };
 
 /** The whole baseline, ending with the schema-number row. */
+/**
+ * Plan P7: SQLite's `PRAGMA defer_foreign_keys=ON` (backend settlement's purge, whose attempts
+ * and execution intents reference each other) defers every foreign key to COMMIT. Postgres's
+ * `SET CONSTRAINTS ALL DEFERRED` defers only deferrable ones, so every foreign key that is not
+ * already deferred becomes `DEFERRABLE INITIALLY IMMEDIATE`: checked per statement as before,
+ * deferred only where that pragma asks.
+ */
+export const deferrableForeignKeysSql = `DO $$ DECLARE c record; BEGIN
+ FOR c IN SELECT conrelid::regclass AS t, conname FROM pg_constraint
+  WHERE contype='f' AND NOT condeferrable AND connamespace=current_schema()::regnamespace ORDER BY conrelid, conname
+ LOOP EXECUTE format('ALTER TABLE %s ALTER CONSTRAINT %I DEFERRABLE INITIALLY IMMEDIATE', c.t, c.conname); END LOOP;
+END $$;
+`;
+
 export function baselineSql(): string {
   const domains = baselineDomains.map((domain) => `-- domain (${domain.name})\n${domain.sql}`).join('\n');
-  return `${commonSql}\n${domains}\n-- cross-domain\n${crossDomainSql}\nINSERT INTO beetle_meta(id,schema_version) VALUES(1,${POSTGRES_BASELINE_SCHEMA_VERSION});\n`;
+  return `${commonSql}\n${domains}\n-- cross-domain\n${crossDomainSql}\n${deferrableForeignKeysSql}INSERT INTO beetle_meta(id,schema_version) VALUES(1,${POSTGRES_BASELINE_SCHEMA_VERSION});\n`;
 }
