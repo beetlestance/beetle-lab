@@ -52,3 +52,15 @@ it('describes OIDC sign-in with fixed session hours and an account only beside a
   expect(validateApi('BrowserSession', {...view, accessMode: 'oidc', account}).ok).toBe(true);
   expect(validateApi('BrowserSession', {...view, account}).ok).toBe(false);
 });
+
+it('describes the automation token without ever returning it after creation (decision 059)', () => {
+  const createdAt = '2026-12-17T08:00:00.000Z';
+  expect(validateApi('AutomationTokenStatus', {configured: false, createdAt: null}).ok).toBe(true);
+  expect(validateApi('AutomationTokenStatus', {configured: true, createdAt}).ok).toBe(true);
+  expect(validateApi('AutomationTokenStatus', {configured: true, createdAt, token: 'a'.repeat(43)}).ok).toBe(false);
+  expect(validateApi('AutomationTokenGrant', {token: 'a'.repeat(43), createdAt}).ok).toBe(true);
+  expect(validateApi('AutomationTokenGrant', {token: 'a'.repeat(42), createdAt}).ok).toBe(false);
+  const routes = apiOperations.filter(operation => operation.path === '/api/v2/installation/automation-token')
+    .map(operation => [operation.name, operation.method]);
+  expect(routes).toEqual([['getAutomationToken', 'GET'], ['createAutomationToken', 'PUT'], ['deleteAutomationToken', 'DELETE']]);
+});

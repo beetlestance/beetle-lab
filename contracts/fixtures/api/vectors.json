@@ -415,6 +415,41 @@
     "valid": false
   },
   {
+    "path": "valid/automation-token-request.json",
+    "schema": "AutomationTokenRequest",
+    "valid": true
+  },
+  {
+    "path": "valid/automation-token-status.json",
+    "schema": "AutomationTokenStatus",
+    "valid": true
+  },
+  {
+    "path": "valid/automation-token-grant.json",
+    "schema": "AutomationTokenGrant",
+    "valid": true
+  },
+  {
+    "path": "invalid/automation-token-grant-short.json",
+    "schema": "AutomationTokenGrant",
+    "valid": false
+  },
+  {
+    "path": "valid/storage-check-request.json",
+    "schema": "StorageCheckRequest",
+    "valid": true
+  },
+  {
+    "path": "valid/storage-check.json",
+    "schema": "StorageCheck",
+    "valid": true
+  },
+  {
+    "path": "invalid/storage-check-unmeasured-values.json",
+    "schema": "StorageCheck",
+    "valid": false
+  },
+  {
     "path": "valid/suite.json",
     "schema": "Suite",
     "valid": true

@@ -52,7 +52,7 @@ function routeOwner(input: PreparedInput): SettingsScope {
 function retention(operation: ApiOperation): boolean {
   return 'request' in operation && ['RetentionPreviewRequest', 'RetentionApplyRequest'].includes(operation.request);
 }
-/** These installation-wide session DTOs have no namespace SettingsScope.
+/** These installation-wide session, credential and storage DTOs have no namespace SettingsScope.
  * Their exact local-admin scope and shapes are enforced by shipped schemas.
  */
 function session(operation: ApiOperation): boolean {
@@ -61,7 +61,11 @@ function session(operation: ApiOperation): boolean {
     operation.name === 'pairBrowserSession' ||
     operation.name === 'getBrowserSession' ||
     operation.name === 'logoutBrowserSession' ||
-    operation.name === 'getOidcSignIn'
+    operation.name === 'getOidcSignIn' ||
+    operation.name === 'getAutomationToken' ||
+    operation.name === 'createAutomationToken' ||
+    operation.name === 'deleteAutomationToken' ||
+    operation.name === 'checkInstallationStorage'
   );
 }
 

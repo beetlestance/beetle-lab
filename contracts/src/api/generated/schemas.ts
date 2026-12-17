@@ -55,6 +55,8 @@ import { schema as ApiUpgrade } from './upgrade.js';
 export const apiSchemas = freezeSchema([Common, EngineResult, StandaloneExportResult, ResultEvidence, ResultExecution, AgentEvent, EventEnvelope, WrapperEvents, SupervisorEvents, TargetRuntimeReport, TargetRuntimeUnits, ApiCapacity, ApiCommon, ApiEngineCatalogue, ApiExportJobs, ApiInputColumns, ApiInputRequests, ApiInput, ApiInstallationStatus, LiveHistoryPrefix, LiveHistory, LiveMetrics, ApiNamespaceRequests, ApiNamespace, ApiOrganizationWorkspaceSummary, ApiOverview, ApiParameters, ApiRetentionStatus, ApiRetentionTraversal, ApiRetention, ApiRevisionScript, ApiRunArtifacts, ApiRunChartHistory, ApiRunComparison, ApiRunEventStream, ApiRunEvents, ApiRunHistoryCounts, ApiRunHistory, ApiRunMetricOverview, ApiRunMetrics, ApiRunRequests, ApiRunResult, ApiRun, ApiSession, ApiSettingsOverrides, ApiSettingsValues, ApiSettings, ApiSuiteListing, ApiSuiteRequests, ApiSuite, ApiUpgrade] as const);
 export const apiMessageSchemas = freezeSchema({
   InstallationCapacity: { $ref: 'https://beetle-lab.dev/contracts/api/v2/capacity#/$defs/InstallationCapacity' },
+  StorageCheckRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/capacity#/$defs/StorageCheckRequest' },
+  StorageCheck: { $ref: 'https://beetle-lab.dev/contracts/api/v2/capacity#/$defs/StorageCheck' },
   Uuid: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid' },
   Budget: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Budget' },
   Version: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Version' },
@@ -251,6 +253,9 @@ export const apiMessageSchemas = freezeSchema({
   LogoutBrowserReceipt: { $ref: 'https://beetle-lab.dev/contracts/api/v2/session#/$defs/LogoutBrowserReceipt' },
   OpenLocalBrowserRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/session#/$defs/OpenLocalBrowserRequest' },
   OidcSignIn: { $ref: 'https://beetle-lab.dev/contracts/api/v2/session#/$defs/OidcSignIn' },
+  AutomationTokenRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/session#/$defs/AutomationTokenRequest' },
+  AutomationTokenStatus: { $ref: 'https://beetle-lab.dev/contracts/api/v2/session#/$defs/AutomationTokenStatus' },
+  AutomationTokenGrant: { $ref: 'https://beetle-lab.dev/contracts/api/v2/session#/$defs/AutomationTokenGrant' },
   BudgetOverrides: { $ref: 'https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/BudgetOverrides' },
   BudgetOverridePatch: { $ref: 'https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/BudgetOverridePatch' },
   RunDefaultOverrides: { $ref: 'https://beetle-lab.dev/contracts/api/v2/settings-overrides#/$defs/RunDefaultOverrides' },
