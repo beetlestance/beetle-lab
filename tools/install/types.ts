@@ -3,6 +3,8 @@ import type { InstallationValues } from '@beetle/contracts/api';
 import type { PoolConfiguration } from '../../agent/src/admission/index.js';
 import type { DockerTransport } from '../../agent/src/backends/docker/index.js';
 import type { ArtefactStoreSettings } from '../../app/src/bootstrap/store-binding.js';
+import type { MetadataStoreSettings } from '../../app/src/bootstrap/metadata-store.js';
+import type { PostgresMetadataLocation } from '../../app/src/adapters/outbound/postgres/setup/index.js';
 
 export interface ProvisionEngine {
   readonly manifest: EngineManifest;
@@ -47,14 +49,41 @@ export interface ProvisionContext {
    * absent or null for none. Compared with the selector's binding, never part of the digest.
    */
   readonly stores?: ArtefactStoreSettings | null;
+  /**
+   * Plan P6: the PostgreSQL metadata store this run's environment names (BEETLE_DATABASE_*),
+   * redacted, and how to reach it; absent or null for SQLite. Never part of the digest.
+   */
+  readonly metadata?: MetadataSetup | null;
   readonly agentWorkerUrl: URL;
   readonly backendWorkerUrl: URL;
   readonly signal: AbortSignal;
   readonly deadline: number;
 }
+/** The metadata database setup may use; the secrets stay inside `location`. */
+export interface MetadataSetup {
+  readonly settings: MetadataStoreSettings;
+  /** Connection settings for `installationId`'s database, reading the password and CA files now. */
+  location(installationId: string): Promise<PostgresMetadataLocation>;
+}
+/** Decision 044's condition, as setup measured it: the median round trip and the supported limit. */
+export interface MetadataStoreReport {
+  readonly kind: 'postgres';
+  readonly roundTrip: {
+    readonly medianMs: number;
+    readonly maxMs: number;
+    readonly samples: number;
+    readonly limitMs: number;
+  };
+  /** True when the median exceeds the limit: setup warns, it does not refuse. */
+  readonly slow: boolean;
+  /** True unless TLS verifies the server's name (`verify-full`): setup warns. */
+  readonly tlsOptOut: boolean;
+}
 export interface ProvisionResult {
   readonly installationId: string;
   readonly status: 'created' | 'unchanged';
+  /** Plan P6: a fresh setup with PostgreSQL metadata. */
+  readonly metadataStore?: MetadataStoreReport;
   readonly paths: Readonly<{
     installation: string;
     backendAgent: string;
@@ -77,6 +106,7 @@ export type ProvisionErrorCode =
   | 'move_blocked'
   | 'move_required'
   | 'store_move_required'
+  | 'external_store'
   | 'binding_changed'
   | 'network_access_required'
   | 'cancelled'

@@ -25,18 +25,23 @@ export { assertStoreMoveSettled, projectArtefactMoveFact, readStoreMoveRecord } 
 export type { StoreMoveRecord } from './record.js';
 
 export interface StoreMoveArguments {
+  /** Decision 049 moves artefacts; plan P6 moves metadata. */
+  readonly store: 'artefacts' | 'metadata';
   readonly to: 'external' | 'local';
   readonly operationId: string;
 }
-/** `['store', 'move', 'artefacts', '--to', external|local, '--operation-id', <uuid>]`; else not this command. */
+/** `['store', 'move', artefacts|metadata, '--to', external|local, '--operation-id', <uuid>]`; else not this command. */
 export function storeMoveArguments(args: readonly string[]): StoreMoveArguments | undefined {
   if (args[0] !== 'store') return undefined;
-  const [, move, what, toFlag, to, idFlag, operationId] = args;
-  if (args.length !== 7 || move !== 'move' || what !== 'artefacts' || toFlag !== '--to' || idFlag !== '--operation-id')
+  const [, move, store, toFlag, to, idFlag, operationId] = args;
+  const shaped = args.length === 7 && move === 'move' && toFlag === '--to' && idFlag === '--operation-id';
+  if (!shaped || !oneOf(store, ['artefacts', 'metadata']) || !oneOf(to, ['external', 'local']))
     throw new ProvisionError('invalid_input');
-  if ((to !== 'external' && to !== 'local') || !validatePrimitive('uuid', operationId).ok)
-    throw new ProvisionError('invalid_input');
-  return { to, operationId: operationId! };
+  if (!validatePrimitive('uuid', operationId).ok) throw new ProvisionError('invalid_input');
+  return { store, to, operationId: operationId! };
+}
+function oneOf<T extends string>(value: string | undefined, allowed: readonly T[]): value is T {
+  return (allowed as readonly (string | undefined)[]).includes(value);
 }
 /** Private seams for tests; production passes none and reads everything cold. */
 export interface StoreMoveSeam {
@@ -105,18 +110,18 @@ function bindingFor(input: StoreMoveInput, receipt: Receipt): ArtefactStoreBindi
 function resumed(input: StoreMoveInput, receipt: Receipt, existing: StoreMoveRecord): StoreMoveRecord | 'done' {
   if (existing.to !== input.to) throw new ProvisionError('conflict');
   if (existing.state === 'switched') return 'done';
-  const switched = bound(receipt, input.to === 'external' ? existing.binding : undefined);
+  const switched = bound(receipt, 'artefacts', input.to === 'external' ? existing.binding : undefined);
   if (!switched && JSON.stringify(bindingFor(input, receipt)) !== JSON.stringify(existing.binding))
     throw storeChanged();
   return existing;
 }
+const artefactsLocal = (receipt: Receipt) => receipt.stores?.artefacts === undefined;
 /** The record to resume, `done` for a replay of a switched move, or undefined to start one. */
 function decide(input: StoreMoveInput, receipt: Receipt, existing: StoreMoveRecord | undefined) {
   if (existing?.operationId === input.operationId && existing.state !== 'failed')
     return resumed(input, receipt, existing);
   if (existing?.state === 'copying' || existing?.state === 'switching') throw new ProvisionError('store_move_required');
-  const local = receipt.stores === undefined;
-  if (input.to === 'external' ? !local : local) throw new ProvisionError('conflict');
+  if ((input.to === 'external') !== artefactsLocal(receipt)) throw new ProvisionError('conflict');
   bindingFor(input, receipt);
   return undefined;
 }
@@ -206,8 +211,8 @@ async function copy(run: Run, record: StoreMoveRecord): Promise<StoreMoveRecord>
 /** One selector rename, then the switched fact and record; each step is skipped once done. */
 async function switchOver(run: Run, record: StoreMoveRecord): Promise<StoreMoveRecord> {
   const target = record.to === 'external' ? record.binding : undefined;
-  if (!bound(run.receipt, target)) {
-    await publishStores(step(run.input.request, run.context), run.receipt, target, record.operationId);
+  if (!bound(run.receipt, 'artefacts', target)) {
+    await publishStores(step(run.input.request, run.context), run.receipt, 'artefacts', target, record.operationId);
     run.input.seam?.step?.('renamed');
   }
   const switched = { ...record, state: 'switched' as const };

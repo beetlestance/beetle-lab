@@ -37,6 +37,7 @@ import { checkStorage, storageResult } from '../src/storage.js';
 import { storeMoveArguments } from '../store-move/index.js';
 import type { StoreMoveArguments } from '../store-move/index.js';
 import { moveStore, settleStoreMove } from './store-move.js';
+import { composeMetadata, metadataHint, reportMetadataStore } from './metadata.js';
 import { releaseIdentity } from '../src/release.js';
 const UPGRADE_DEADLINE_MS = 30 * 60_000;
 /** `[]` is ordinary setup; `['upgrade', action?]` is the offline upgrade; `['origin', …]` see origin.ts. */
@@ -55,7 +56,7 @@ const originHint =
 const moveHint =
   'Installation data now lives in a Docker volume. Stop the services, then copy this installation into it once with `docker compose run --rm setup move-data --operation-id <new uuid>`. See the upgrade guide.\n';
 const storeMoveHint =
-  'An artefact store move has not finished: rerun `docker compose run --rm --no-deps setup store move artefacts` with the same --to and --operation-id.\n';
+  'A store move has not finished: rerun `docker compose run --rm --no-deps setup store move artefacts` (or `metadata`) with the same --to and --operation-id.\n';
 const networkHint =
   'An address or bind on another host needs BEETLE_ACCESS=network and an https:// BEETLE_ORIGIN. See the self-hosting guide.\n';
 const hints: Partial<Record<string, string>> = {
@@ -69,6 +70,8 @@ const blockedHints: Partial<Record<string, string>> = {
   health_check: `The new version failed its check and was rolled back. ${restoreHint}`,
   recovery_required:
     'A step failed with no way back: `setup upgrade status` names it. Fix the cause, then run that step again.\n',
+  metadata_store:
+    'This installation keeps its metadata in PostgreSQL, and upgrading it is not supported yet. With this release still installed, move the metadata back with `setup store move metadata --to local`, upgrade, then move it again. Nothing was changed.\n',
   store_unreachable:
     'The artefact store did not answer, and the new version cannot serve without it. Run setup with `-f compose.stores.yml` and the recorded BEETLE_S3_* settings and credentials, make sure the store is up, then run `setup upgrade` again. Nothing was changed.\n',
 };
@@ -82,7 +85,7 @@ function reportUpgradeBlocked(error: UpgradeBlockedError): void {
 }
 /** Decision 044: the fixed hint of a store-binding refusal, which never repeats a setting. */
 function storeHint(error: ProvisionError): string | undefined {
-  return error.cause instanceof StoreBindingError ? storeBindingHints[error.cause.reason] : undefined;
+  return error.cause instanceof StoreBindingError ? storeBindingHints[error.cause.reason] : metadataHint(error);
 }
 function reportBindingChanged(error: BindingChangedError): void {
   process.stderr.write(`binding_changed ${error.items.join(',')}\n`);
@@ -139,6 +142,8 @@ export async function runComposeSetup(
         // Decision 040: inspect the references in .env; the request keeps the recorded ones.
         images: composeImages(captured.options),
         stores: composeStores(environment),
+        // Plan P6: BEETLE_DATABASE_*; secrets are read from their files only when setup connects.
+        metadata: composeMetadata(environment, new URL('./backend-worker.js', import.meta.url)),
       };
       result = move
         ? await moveData(captured, context, move)
@@ -209,7 +214,7 @@ async function settleHome(fresh: boolean, captured: Captured, storeMove: StoreMo
   }
   await assertMoveSettled(captured.home);
   await projectMoveFact(captured.home);
-  if (!storeMove) await settleStoreMove(captured.home);
+  await settleStoreMove(captured.home, storeMove?.store);
 }
 /** `['check-storage']` measures the data volume only; anything after it is invalid. */
 export function storageArguments(args: readonly string[]): boolean {
@@ -264,7 +269,7 @@ async function composeRequest(
   const starter = createStarterRequest(captured.options);
   const candidates = origin ? [origin.from, captured.options.externalOrigin] : undefined;
   return installedRequest(starter, context, captured.loopbackDefault, candidates, {
-    storeMove: storeMove !== undefined,
+    ...(storeMove ? { storeMove: storeMove.store } : {}),
   });
 }
 async function initialize(input: {
@@ -280,7 +285,9 @@ async function initialize(input: {
     await home.clearEmptySkeleton();
     const installed = await provisionFreshInstallation(request, context);
     await gate.ready(installed.installationId);
-    return { installationId: installed.installationId, status: 'created' };
+    reportMetadataStore(installed.metadataStore);
+    const report = installed.metadataStore ? { metadataStore: installed.metadataStore } : {};
+    return { installationId: installed.installationId, status: 'created', ...report };
   }
   const installed = await inspectReadyConfiguration(request, context).catch((error: unknown) =>
     explainUpgradeRequired(input.homePath, request.root, error),

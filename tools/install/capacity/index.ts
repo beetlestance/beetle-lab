@@ -169,8 +169,7 @@ function applyCold(
 async function perform(c: Captured, owners: Owners, input: CapacityChangeInput): Promise<CapacityChangeResult> {
   const files = (owners.files = await filesFor(c));
   const state = await readState(c, files);
-  // A pending offline upgrade owns the selector until it is activated or rolled back.
-  if (state.receipt.upgradeFence) throw new ProvisionError('upgrade_blocked');
+  refuseUnsupported(state);
   await verifyBaseline(c, files, state, input.operationId);
   check(c.context);
   if (state.receipt.generation) await validateCommittedGeneration(c, state.receipt.installationId, state.receipt);
@@ -207,6 +206,12 @@ async function perform(c: Captured, owners: Owners, input: CapacityChangeInput):
   );
   await commitCapacity(c, owners, state, input);
   return { installationId: state.receipt.installationId, operationId: input.operationId, status: 'changed' };
+}
+function refuseUnsupported(state: State): void {
+  // A pending offline upgrade owns the selector until it is activated or rolled back.
+  if (state.receipt.upgradeFence) throw new ProvisionError('upgrade_blocked');
+  // Plan P6: the cold settings change reads and writes metadata.sqlite; PostgreSQL metadata waits for P7.
+  if (state.receipt.stores?.metadata) throw new ProvisionError('external_store');
 }
 async function drain(owners: Owners, failure: unknown): Promise<void> {
   const outcomes = await Promise.allSettled([owners.files?.close(), owners.io.closeAll()]);
