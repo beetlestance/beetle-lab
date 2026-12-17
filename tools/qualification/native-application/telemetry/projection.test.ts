@@ -8,9 +8,9 @@ import {attemptDirectories,decide,projectAttempt} from './projection.js';
 let root='';
 beforeEach(async()=>{root=await mkdtemp(join(tmpdir(),'beetle-telemetry-projection-'));});
 afterEach(async()=>{await rm(root,{recursive:true,force:true});});
-async function attempt(name:string,slowIndex?:number){
+async function attempt(name:string,...slowIndices:number[]){
  const f=fixture();
- if(slowIndex!==undefined)Object.assign(f.component.results[slowIndex]!.calibration,{durationMs:460,segmentsMs:[455,460,470]});
+ for(const slowIndex of slowIndices)Object.assign(f.component.results[slowIndex]!.calibration,{durationMs:460,segmentsMs:[455,460,470]});
  const derived=comparison(f.component,f.input.results.points);f.input.results.comparison=derived;f.input.status=derived.verdict;
  const directory=join(root,name);await mkdir(directory);
  await writeFile(join(directory,'outcome-private.json'),JSON.stringify({...f.input,harnessNode:'v24.1.0'}));
@@ -19,19 +19,23 @@ async function attempt(name:string,slowIndex?:number){
  return {revision:f.expected.revision,architecture:f.expected.architecture,harnessNode:'v24.1.0'};
 }
 it('keeps the inconclusive first attempt beside the clean repeat that decides',async()=>{
- const expected=await attempt('attempt-1',6);await attempt('attempt-2');
+ const expected=await attempt('attempt-1',2,6);await attempt('attempt-2');
  const directories=await attemptDirectories(root);expect(directories).toHaveLength(2);
  const attempts=[];for(const directory of directories)attempts.push(await projectAttempt(directory,expected));
  expect(attempts.map(item=>item.verdict)).toEqual(['inconclusive','passed']);
- expect(attempts[0]!.facts!.comparison.host.slowIndices).toEqual([6]);
+ expect(attempts[0]!.facts!.comparison.host.slowIndices).toEqual([2,6]);
  expect(decide(attempts)).toEqual({attempts:2,verdicts:['inconclusive','passed'],outcome:'passed'});
 });
 it('fails twice-inconclusive, a missing repeat and an unexpected repeat',async()=>{
- const expected=await attempt('attempt-1',6);await attempt('attempt-2',9);
+ const expected=await attempt('attempt-1',2,6);await attempt('attempt-2',4,9);
  const attempts=[];for(const directory of await attemptDirectories(root))attempts.push(await projectAttempt(directory,expected));
  expect(decide(attempts).outcome).toBe('inconclusive-twice');
  expect(decide(attempts.slice(0,1)).outcome).toBe('failed');
  expect(decide([{verdict:'target-missed'},{verdict:'passed'}]).outcome).toBe('failed');
+});
+it('passes on three clean pairs beside one slowed pair (decision 062 amended)',async()=>{
+ const expected=await attempt('attempt-1',6);const projected=await projectAttempt(join(root,'attempt-1'),expected);
+ expect(projected).toMatchObject({verdict:'passed',facts:{comparison:{cleanPairs:3,host:{slowIndices:[6],hostStable:false}}}});
 });
 it('projects no evidence from a malformed attempt or an unexpected layout',async()=>{
  const expected=await attempt('attempt-1');

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { record, counter } from '../../resources/values.js';
 import { modes } from './config.js';
 import type { Point } from './observe.js';
-import { attemptVerdict, hostCheck } from './verdict.js';
+import { attemptVerdict, hostCheck, minimumCleanPairs } from './verdict.js';
 function milliseconds(value: unknown, maximum = 10000) {
   assert(typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= maximum);
   return value;
@@ -65,34 +65,42 @@ export function comparison(input: unknown, points: readonly Point[]) {
   assert.equal(report.orderlyDrained, true);
   assert(Array.isArray(report.results) && report.results.length === modes.length);
   const trials = report.results.map((value, index) => trialFacts(value, index, points));
+  const host = hostCheck(trials.map((trial) => ({ ...trial, calibrationMs: trial.calibration.durationMs })));
   const pairs = [];
   for (let index = 2; index < 10; index += 2) {
     const pair = trials.slice(index, index + 2);
     const off = pair.find((trial) => trial.mode === 'off')!;
     const on = pair.find((trial) => trial.mode === 'on')!;
     assert(off && on);
+    const indices = pair.map((trial) => trial.index);
     pairs.push({
-      indices: pair.map((trial) => trial.index),
+      indices,
       offMs: off.wallMs,
       onMs: on.wallMs,
       additionalWallPercent: (on.wallMs / off.wallMs - 1) * 100,
+      // Decision 062 (amended): a pair holding a slow-host trial is set aside, not the attempt.
+      clean: indices.every((trialIndex) => !host.slowIndices.includes(trialIndex)),
     });
   }
-  const offMs = pairs.reduce((sum, pair) => sum + pair.offMs, 0);
-  const onMs = pairs.reduce((sum, pair) => sum + pair.onMs, 0);
-  const additionalWallPercent = (onMs / offMs - 1) * 100;
-  const targetMet = additionalWallPercent <= 5;
-  const host = hostCheck(trials.map((trial) => ({ ...trial, calibrationMs: trial.calibration.durationMs })));
+  const judged = pairs.filter((pair) => pair.clean);
+  const offMs = judged.reduce((sum, pair) => sum + pair.offMs, 0);
+  const onMs = judged.reduce((sum, pair) => sum + pair.onMs, 0);
+  const enoughPairs = judged.length >= minimumCleanPairs;
+  const additionalWallPercent = enoughPairs ? (onMs / offMs - 1) * 100 : null;
+  const targetMet = additionalWallPercent !== null && additionalWallPercent <= 5;
   return {
     trials,
     pairs,
+    cleanPairs: judged.length,
+    minimumCleanPairs,
     offMs,
     onMs,
     additionalWallPercent,
     targetPercent: 5,
     targetMet,
-    aggregation: 'sum of four paired on times divided by sum of paired off times; first two trials excluded as warm-up',
+    aggregation:
+      'sum of clean paired on times divided by sum of clean paired off times; a pair with a slow-host trial is set aside; first two trials excluded as warm-up',
     host,
-    verdict: attemptVerdict(targetMet, host.hostStable),
+    verdict: attemptVerdict(targetMet, host.hostStable, enoughPairs),
   };
 }

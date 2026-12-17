@@ -64,3 +64,12 @@ milliseconds per trial.
   own facts, in place of a single `facts`.
 - A slowdown shorter than one calibration, between two calibrations, is not detected; the trials it
   touches are judged as before.
+
+## Amendment, 18 December 2026
+
+In the 3.0.0 qualification (run 50115989847) all four attempts met the target (−0.4% to +2.2%)
+yet each had one or two trials whose calibration ran 90–120% over the median, so the job failed
+`inconclusive-twice`. A slow trial now sets aside only its off/on pair. On a host with a slow trial,
+three or more clean pairs that meet the 5% target pass; fewer clean pairs, or a miss, stay
+inconclusive, so a miss is only declared on a host with no slow trial (2.4.0's first attempt, a
+uniform slowdown that flagged one trial, stays inconclusive). The target is unchanged.

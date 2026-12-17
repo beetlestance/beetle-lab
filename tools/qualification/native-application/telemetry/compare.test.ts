@@ -37,10 +37,16 @@ it('records each trial calibration and steal delta and refuses a missing or inco
  const c=fixture();c.report.results[6]!.calibration.segmentsMs=[400,400];expect(()=>comparison(c.report,c.points)).toThrow();
  const d=fixture();d.report.results[6]!.hostStealTicks=-1;expect(()=>comparison(d.report,d.points)).toThrow();
 });
-it('withholds the verdict on a slowed host but never on a slow warm-up calibration',()=>{
+it('sets aside a slowed pair, withholds the verdict below three clean pairs, never for a slow warm-up',()=>{
  const slow=[...clean];slow[7]=441;
- expect(comparison(fixture(10400,slow).report,fixture().points)).toMatchObject({targetMet:true,verdict:'inconclusive',host:{slowIndices:[7],hostStable:false}});
- expect(comparison(fixture(10600,slow).report,fixture().points)).toMatchObject({targetMet:false,verdict:'inconclusive'});
+ const one=comparison(fixture(10400,slow).report,fixture().points);
+ expect(one).toMatchObject({cleanPairs:3,targetMet:true,verdict:'passed',host:{slowIndices:[7],hostStable:false}});
+ expect(one.pairs.map(pair=>pair.clean)).toEqual([true,true,false,true]);expect(one.offMs).toBe(30000);expect(one.onMs).toBe(31200);
+ expect(comparison(fixture(10600,slow).report,fixture().points)).toMatchObject({cleanPairs:3,targetMet:false,verdict:'inconclusive'});
+ const samePair=[...clean];samePair[4]=441;samePair[5]=445;
+ expect(comparison(fixture(10400,samePair).report,fixture().points)).toMatchObject({cleanPairs:3,verdict:'passed'});
+ const twoPairs=[...clean];twoPairs[2]=441;twoPairs[6]=441;
+ expect(comparison(fixture(10400,twoPairs).report,fixture().points)).toMatchObject({cleanPairs:2,additionalWallPercent:null,targetMet:false,verdict:'inconclusive'});
  const warm=[...clean];warm[0]=900;warm[1]=800;
  expect(comparison(fixture(10600,warm).report,fixture().points)).toMatchObject({verdict:'target-missed',host:{hostStable:true}});
  expect(comparison(fixture(10400,warm).report,fixture().points)).toMatchObject({verdict:'passed'});
