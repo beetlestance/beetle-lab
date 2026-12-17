@@ -1,8 +1,8 @@
 # Postgres baseline, domain (c) (plan P4c)
 
-Rules shared by all domains are in [../CONTEXT.md](../CONTEXT.md). Domain (c) is outputs, closures, output copy releases, output
-deletion, settlement originals, history and search, and retention: 22 tables, 11 indexes and 159 triggers in `outputs.ts`,
-`closures.ts`, `copy-releases.ts`, `deletions.ts`, `settlement.ts`, `history.ts` and `retention.ts`, plus 3 triggers on (a) tables
+Rules shared by all domains are in [../CONTEXT.md](../CONTEXT.md). Domain (c) is outputs, closures, output copy releases, set-aside
+attempts, output deletion, settlement originals, history and search, and retention: 23 tables, 12 indexes and 167 triggers in `outputs.ts`,
+`closures.ts`, `copy-releases.ts`, `set-asides.ts`, `deletions.ts`, `settlement.ts`, `history.ts` and `retention.ts`, plus 3 triggers on (a) tables
 (folders/suites_history_delete, retention_batch_request). Domain (b) owns attempt_output_allocations and the export tables.
 
 Cross-domain: `after-b.ts` adds the 11 FKs from (c) tables to (b) parents (allocations, execution_records, attempts, runs,
@@ -14,7 +14,7 @@ some retention events where a table writes its own insert fence, as output_delet
 
 Copy releases: `copy-releases.ts` is SQLite migration 051 (decision 057): output_copy_releases, `pending` then `cleaned`, inserted
 only beside a finalization or absence receipt of the same attempt, Run and scope. No retention fences; settlement fences insert and
-update, and `output_copy_release_retained` refuses a delete outside `purge:output_copy_releases` for its attempt.
+update, and `output_copy_release_retained` refuses a delete outside `purge:output_copy_releases` for its attempt. `set-asides.ts` is 054 (decision 064): attempt_set_asides, immutable, both frame fences, no FK.
 
 Phases: guards `cleanup_ack`, `stopped_history` and `source_stopped_history` (flag `insert`) join retention and settlement. Callbacks
 that answered 0 with no frame open become `guardNotIn`/`guardIn` (`IS NOT 1`/`IS 1`, `phases.ts`): `retention_insert_allowed('epoch')` is
@@ -35,6 +35,6 @@ object values or the scalar). A JSON string or container compared with an intege
 orders text after numbers). A guarded `CASE … ELSE x::json` inside a subquery still raises on invalid JSON, because plpgsql binds NEW as
 constants and the planner folds the cast; `beetle_json_keys_unique` (the one unique-keys check, `boundedUniqueJson`) parses its text itself.
 
-Tests: domain `c` of `dialect-equivalence.test.ts` (on the (a) and (b) rows): 189 trigger cases, 5 documented divergences (2 counters, 3
+Tests: domain `c` of `dialect-equivalence.test.ts` (on the (a) and (b) rows): 199 trigger cases, 5 documented divergences (2 counters, 3
 refusal orders), and 44 expression cases. A `rowKeyed` case runs as `_other_row` (another row's frame, refused alike) and, on Postgres only,
 for its own row. `fixture-custody.ts` plants custody rows; `postgres-worker/guard-rows.test.ts` checks keys live; `postgres-history-grams.test.ts` grams.

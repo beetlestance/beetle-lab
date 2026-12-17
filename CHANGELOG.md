@@ -2,6 +2,18 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### One run with inconsistent records no longer stops the backend
+
+When the backend found that the stored records of one run disagreed with each other — for example
+its saved output no longer matched its receipt — it stopped, and Docker Compose restarted it only
+for it to stop again on the same run. It now sets that run aside instead: the run's page says
+**This run was set aside** with the reason and when, the API shows it as `setAside` on the run,
+background clean-up skips it and it cannot be deleted, while every other run carries on. The backend
+logs one `attempt_set_aside` line for it. A lost database connection, a disk error or any other
+storage fault still stops the backend, as before. See decision 064.
+
 ## 3.0.0 — 2026-12-17
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged. This is a

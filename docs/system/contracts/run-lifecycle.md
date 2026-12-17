@@ -174,7 +174,7 @@ stays outside the intent digest, so a replayed `requestId` returns the first rec
 | 256 pins already in the workspace        | 409 `conflict`, reason `pin_limit`           |
 | Manual delete of a pinned run            | 409 `protected_dependency`, reason `pinned`  |
 
-Reads return `pinned` and `pinnedAt`. Pin, unpin and removal admission serialize in
+Reads return `pinned` and `pinnedAt`, and `setAside` for a [set-aside](set-aside.md) attempt. Pin, unpin and removal admission serialize in
 one metadata write transaction ([storage](storage.md#atomic-operations)); historical
 mode refuses both routes with 403 and shows backup-time pins read-only.
 
@@ -210,7 +210,7 @@ ordering are in [run delivery](run-delivery.md).
 | ------------------------------------------------------- | -------------- |
 | `app/src/adapters/outbound/sqlite/runs.ts`              | `e6d9ccff7174` |
 | `app/src/adapters/outbound/sqlite/run-list-context.ts`  | `898caaf539de` |
-| `contracts/api/v2/run.schema.json`                      | `99a812cd62e6` |
+| `contracts/api/v2/run.schema.json`                      | `ec0909e1af3a` |
 | `app/src/adapters/outbound/sqlite/run-cancellations.ts` | `7c359a332c18` |
 | `app/src/adapters/outbound/sqlite/run-pins/`            | `cd3193204b85` |
 | `app/src/application/runs/pin.ts`                       | `7883e8e6d0eb` |

@@ -11,6 +11,7 @@ import { readSourceStoppedHistory, sourceStoppedHistoryCharge } from '../output-
 import { requireAbsenceCharge } from '../output-absence/stopped-history.js';
 import { OutputAbsences } from '../output-absence/index.js';
 import { StorageError } from '../protocol.js';
+import { AttemptIntegrityError } from '../attempt-set-aside/index.js';
 import { lower } from '../input-values.js';
 import { directFactRows } from './fact-rows.js';
 import type { DeletionFactRows } from './fact-rows.js';
@@ -31,6 +32,11 @@ export interface DeletionFacts {
   retainedPayloadBytes: number;
   metadataBytes: number;
   versions: readonly number[];
+}
+/** The attempt an owned binding names, as a set-aside marker records it (decision 064). */
+export function ownedAttempt(owned: EventBinding) {
+  const { attemptId, organizationId, workspaceId } = owned.key.attempt;
+  return { attemptId, runId: owned.key.runId, organizationId, workspaceId };
 }
 export function binding(db: SqlConnection, runId: string, attemptId: string): EventBinding {
   return ownedBinding(directFactRows(db).ownedRecord(runId, attemptId), runId, attemptId);
@@ -60,14 +66,7 @@ export function captureFacts(
   },
   rows: DeletionFactRows = directFactRows(db),
 ): DeletionFacts {
-  const request = command.request;
-  const run = runs.get({ scope: request.scope, id: request.runId });
-  if (
-    run.version !== request.expectedRunVersion ||
-    !['finished', 'cancelled', 'errored'].includes(run.state) ||
-    run.outcome === 'pending'
-  )
-    throw new StorageError('conflict');
+  const run = endedRun(runs, command.request, rows);
   const row = rows.record(run.activeAttemptId);
   if (!row) return unsentFacts(run, rows);
   const source = rows.source(run.activeAttemptId);
@@ -78,6 +77,22 @@ export function captureFacts(
   const verify = command.verifyHistory === true;
   if (source) return sourceFacts(db, run, owned, source, { verifyHistory: verify, reads: rows.attempts });
   return absenceFacts(db, run, owned, absent, { verifyHistory: verify, reads: rows.attempts });
+}
+/** The ended Run at the expected version; a set-aside attempt (064) is never retired, released, deleted or settled. */
+function endedRun(
+  runs: { get(key: RunKey): Run },
+  request: Pick<OutputDeletionCommand['request'], 'scope' | 'runId' | 'expectedRunVersion'>,
+  rows: DeletionFactRows,
+): Run {
+  const run = runs.get({ scope: request.scope, id: request.runId });
+  if (
+    run.version !== request.expectedRunVersion ||
+    !['finished', 'cancelled', 'errored'].includes(run.state) ||
+    run.outcome === 'pending'
+  )
+    throw new StorageError('conflict');
+  if (rows.setAside(run.activeAttemptId)) throw new StorageError('attempt_set_aside');
+  return run;
 }
 function unsentFacts(run: Run, rows: DeletionFactRows): DeletionFacts {
   if (!rows.unsent(run.activeAttemptId)) throw new StorageError('conflict');
@@ -106,7 +121,7 @@ function absenceFacts(
     proof.proofDigest !== absent.proof_digest ||
     proof.closure.finalAgentSeq !== absent.final_agent_seq
   )
-    throw new StorageError('unavailable');
+    throw new AttemptIntegrityError(ownedAttempt(owned), 'absence_mismatch');
   requireAbsenceCharge(db, proof, absent.retained_payload_bytes, verifyHistory, reads);
   return {
     retirement: {
@@ -136,7 +151,7 @@ function sourceFacts(
     output.finalAgentSeq !== receipt.final_agent_seq ||
     output.artifacts.length > 128
   )
-    throw new StorageError('unavailable');
+    throw new AttemptIntegrityError(ownedAttempt(owned), 'output_mismatch');
   if (
     output.artifacts.some(
       (artifact) =>
@@ -188,5 +203,5 @@ function requireSourceCharge(
     typeof custody.events !== 'number' ||
     charge.charged !== custody.manifest + custody.events + charge.artifacts + history
   )
-    throw new StorageError('unavailable');
+    throw new AttemptIntegrityError(ownedAttempt(owned), 'charge_mismatch');
 }

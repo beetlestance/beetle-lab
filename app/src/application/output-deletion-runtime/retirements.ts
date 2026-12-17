@@ -8,13 +8,17 @@ import { capacityRefusal, retirementPage, sameDeletion } from './values.js';
 import { check } from './step.js';
 import { copyReleaseId } from '../../domain/copy-release/index.js';
 import type { DeletionContext } from './step.js';
+import type { Quarantine } from './quarantine.js';
 /** Advisory bounded discovery only; durable metadata remains recovery authority. */
 export class Retirements {
   private cursor: string | undefined;
   private candidates: readonly OutputDeletionSummary[] = [];
   private retryAt = 0;
   private delay = 1000;
-  constructor(private readonly options: RetirementProgress) {}
+  constructor(
+    private readonly options: RetirementProgress,
+    private readonly quarantine: Quarantine,
+  ) {}
   async step(context: DeletionContext): Promise<void> {
     if (performance.now() < this.retryAt) return;
     check(context);
@@ -23,8 +27,8 @@ export class Retirements {
     const key = { id: candidate.id, runId: candidate.runId, scope: candidate.scope };
     if (!(await this.reserve(candidate))) return;
     check(context);
-    const request = captureOutputRetirementRequest(await this.options.metadata.retirementRequest(key));
-    bindRequest(request, candidate, this.options.digest);
+    const request = await this.request(candidate);
+    if (!request) return;
     check(context);
     const result = await this.options.gateway.retireOutput(request, context.signal);
     check(context);
@@ -41,8 +45,25 @@ export class Retirements {
     this.delay = 1000;
     if (reply.state === 'pending') return;
     // Keep the exact immutable reply alive until the metadata carrier actually settles.
-    await this.options.metadata.recordCleanupAck({ key, reply });
+    try {
+      await this.options.metadata.recordCleanupAck({ key, reply });
+    } catch (error) {
+      if (!this.quarantine.admit('retirement', candidate, error)) throw error;
+    }
     check(context);
+  }
+  /** The deletion's retirement request; undefined once metadata set its attempt aside (decision 064). */
+  private async request(candidate: OutputDeletionSummary): Promise<RetirementRequest | undefined> {
+    const key = { id: candidate.id, runId: candidate.runId, scope: candidate.scope };
+    let request: RetirementRequest;
+    try {
+      request = captureOutputRetirementRequest(await this.options.metadata.retirementRequest(key));
+    } catch (error) {
+      if (this.quarantine.admit('retirement', candidate, error)) return undefined;
+      throw error;
+    }
+    bindRequest(request, candidate, this.options.digest);
+    return request;
   }
   private async discover(context: DeletionContext): Promise<OutputDeletionSummary | undefined> {
     if (this.candidates.length === 0) {
@@ -57,7 +78,9 @@ export class Retirements {
     this.candidates = this.candidates.slice(1);
     return candidate;
   }
+  /** False for a capacity refusal or a deletion already set aside in this start (decision 064). */
   private async reserve(candidate: OutputDeletionSummary): Promise<boolean> {
+    if (this.quarantine.has(candidate.id)) return false;
     const key = { id: candidate.id, runId: candidate.runId, scope: candidate.scope };
     try {
       sameDeletion(await this.options.metadata.reserveControl(key), candidate);

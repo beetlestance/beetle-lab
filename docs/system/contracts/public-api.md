@@ -143,6 +143,9 @@ Codecs: `contracts/src/api/run-list.ts`, `run-search.ts`, `run-history-summary.t
   is canonical base64url (≤ 512 characters; ≤ 1024 with `suiteId` or `pinned`) encoding a versioned
   tuple of scope, limit, filters, order, search fields and the last position. Any mismatch,
   alias or old UUID-only cursor rejects before storage. A short page has no next cursor.
+- A Run (`getRun`, list items) whose attempt was set aside carries `setAside` (`reason`, `lane`,
+  `setAsideAt`; closed enums, [set-aside attempts](set-aside.md), decision 064); deleting
+  it answers 409 `conflict`.
 - Pages read one snapshot but not an immutable history: state, outcome and current-name
   membership can change between pages. Refresh starts again.
 - `name` is trimmed, NFKC-folded, lowercased and folded again: 3 or more scalars, ≤ 64 UTF-8
@@ -209,7 +212,7 @@ characters and shows at most 80 matches.
 
 | Code                                          | Reviewed       |
 | --------------------------------------------- | -------------- |
-| `contracts/api/v2/`                           | `25b936e7f4c9` |
+| `contracts/api/v2/`                           | `4165d402ba22` |
 | `contracts/src/api/client/`                   | `05e1e37e576c` |
 | `contracts/src/api/run-list.ts`               | `1c4b7b193309` |
 | `app/src/adapters/inbound/http/api-errors.ts` | `e4b9008fe937` |

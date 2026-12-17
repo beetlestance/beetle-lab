@@ -176,13 +176,13 @@ charges and keeps any earlier enqueue reservation.
 - Projection derives the request inside the deletion transaction from the committed
   row only: all files absent, exact Run version/attempt/closure, one absent record per
   ordinal (≤128), and a contiguous event range through the final sequence or a
-  [closed log's](event-recovery.md) prefix (a row count rejects a gap). Unsent refuse.
+  [closed log's](event-recovery.md) prefix (a row count rejects a gap). Unsent refuse; disagreeing facts [set it aside](set-aside.md).
 - The driver (`app/src/application/output-deletion-runtime`) is one sequential child
   alternating file progress, retirement and settlement turns, each with a fixed 30 s
   budget including discovery. Retirement discovery buffers ≤32 candidates with a
   finite cursor. `pending` defers. Transport failures, timeouts and `retry: transport`
   errors back off from 1 s, doubling to 30 s, reuse the same request and reset after a
-  validated reply; any other refusal fails the turn.
+  validated reply; `attempt_set_aside` sets the deletion aside; any other refusal fails the turn.
 - The ACK transaction re-derives the expected request (never a caller snapshot),
   captures the cleaned reply and stores one canonical body ≤4096 bytes per deletion
   (cost body + 512) through a statement-scoped permit checked by an SQL function; raw
@@ -217,4 +217,4 @@ recovery reuses only an exactly matching record and still proves absence first.
 | `agent/src/cleanup-control/`                        | `df348f0e5282` |
 | `agent/src/retirement-pipeline/`                    | `a2a575b8607e` |
 | `agent/src/transport/retirement.ts`                 | `bcb2d54734ca` |
-| `app/src/adapters/outbound/sqlite/output-deletion/` | `770a0c9fbf03` |
+| `app/src/adapters/outbound/sqlite/output-deletion/` | `c9840507245b` |

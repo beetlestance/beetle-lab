@@ -12,6 +12,7 @@ import { SemanticError } from '../../../../domain/namespaces/index.js';
 import { requireCleanupControl } from '../cleanup-control/index.js';
 import { captureFacts } from '../output-deletion/facts.js';
 import { StorageError } from '../protocol.js';
+import { AttemptIntegrityError, recordSetAside, runSetAside } from '../attempt-set-aside/index.js';
 import { sha256 } from '../input-values.js';
 import { reclaimCursor, reclaimPosition } from './cursor.js';
 import type { ReclaimPosition } from './cursor.js';
@@ -77,6 +78,7 @@ function reclaimRun(context: Context, at: ReclaimPosition, row: ReclaimRow): Out
     requestId: reclaimIdentity('request', row.id),
     expectedRunVersion: row.version,
   };
+  if (runSetAside(context.db, row.id)) return null;
   try {
     const facts = captureFacts(context.db, context.runs, { request });
     requireCleanupControl(context.db, {
@@ -86,6 +88,8 @@ function reclaimRun(context: Context, at: ReclaimPosition, row: ReclaimRow): Out
       workspaceId: scope.workspaceId,
     });
   } catch (error) {
+    // Decision 064: inconsistent records set the attempt aside in this transaction; nothing was begun for it.
+    if (error instanceof AttemptIntegrityError) recordSetAside(context.db, error, 'reclaim');
     // Same classification as retention selection: unproven custody or unfunded control waits.
     if (error instanceof StorageError || error instanceof SemanticError) return null;
     throw error;

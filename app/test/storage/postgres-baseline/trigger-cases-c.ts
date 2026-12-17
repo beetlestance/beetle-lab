@@ -5,6 +5,7 @@ import { plant } from './fixture-custody.js';
 import { CALLBACK, ORDER, abort, permit, rowKeyed } from './outcomes.js';
 import type { TriggerCase } from './trigger-cases.js';
 import { triggerCasesCopyRelease } from './trigger-cases-copy-release.js';
+import { triggerCasesSetAside } from './trigger-cases-set-aside.js';
 import { triggerCasesCross } from './trigger-cases-cross.js';
 import { triggerCasesCustody } from './trigger-cases-custody.js';
 
@@ -193,4 +194,5 @@ export const triggerCasesC: readonly TriggerCase[] = [
   ...triggerCasesCustody,
   ...triggerCasesCross,
   ...triggerCasesCopyRelease,
+  ...triggerCasesSetAside,
 ];

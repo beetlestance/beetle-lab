@@ -1,5 +1,5 @@
 {
- "baselineDigest": "ed9efd3969764654e520d7935a4c4c7e339ddacef45d6ad0f6c8ae2fbe6c5c68",
+ "baselineDigest": "591073289b6f86d5f5ed71b3a9fe5ea63250f3e0ab8bf046bb51f381c08bf50e",
  "server": "19.0 (Debian 19.0-2.pgdg13+1)",
  "cases": {
   "output_slot_insert_invalid_json": {
@@ -742,6 +742,41 @@
   },
   "output_copy_release_retained_purge": {
    "outcome": "permit"
+  },
+  "attempt_set_aside_insert_permit": {
+   "outcome": "permit",
+   "after": "charge_mismatch"
+  },
+  "attempt_set_aside_reason_check": {
+   "outcome": "check"
+  },
+  "attempt_set_aside_lane_check": {
+   "outcome": "check"
+  },
+  "attempt_set_aside_id_check": {
+   "outcome": "check"
+  },
+  "attempt_set_aside_time_check": {
+   "outcome": "check"
+  },
+  "attempt_set_aside_attempt_key": {
+   "outcome": "unique"
+  },
+  "attempt_set_aside_update": {
+   "outcome": "abort",
+   "message": "immutable set-aside attempt"
+  },
+  "attempt_set_aside_retained": {
+   "outcome": "abort",
+   "message": "retained set-aside attempt"
+  },
+  "retention_funding_attempt_set_asides_insert": {
+   "outcome": "abort",
+   "message": "outside retention reservation"
+  },
+  "settlement_attempt_set_asides_insert": {
+   "outcome": "abort",
+   "message": "outside settlement ownership"
   }
  },
  "expressions": {

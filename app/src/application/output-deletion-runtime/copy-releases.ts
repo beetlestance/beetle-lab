@@ -13,8 +13,11 @@ export const COPY_RELEASE_LIMIT = 32;
 /** A full pass that found nothing to release waits this long before walking again. */
 export const COPY_RELEASE_IDLE_MS = 30000;
 const SET_ASIDE_LIMIT = 1024;
-/** Item refusals: the Run changed, began deletion or is not funded; the next start retries it. */
-const ITEM_CODES = new Set(['conflict', 'not_found', 'capacity_unavailable']);
+/**
+ * Item refusals: the Run changed, began deletion or is not funded, and the next start retries it;
+ * or metadata set its attempt aside (decision 064), and the release scan no longer offers it.
+ */
+const ITEM_CODES = new Set(['conflict', 'not_found', 'capacity_unavailable', 'attempt_set_aside']);
 
 /**
  * Decision 057: acknowledges finalised performance attempts to the agent with the ordinary

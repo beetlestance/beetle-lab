@@ -7,7 +7,9 @@ import type { RunKey } from '../../../../ports/runs.js';
 import type { OutputDeletionKey } from '../../../../ports/output-deletion-metadata.js';
 import { closedEventsReady } from '../output-finalization/index.js';
 import { StorageError } from '../protocol.js';
-import { captureFacts } from './facts.js';
+import { AttemptIntegrityError } from '../attempt-set-aside/index.js';
+import type { SetAsideAttempt } from '../attempt-set-aside/index.js';
+import { captureFacts, ownedAttempt } from './facts.js';
 import { parent, summary, file, intentOwner } from './rows.js';
 import { captureDeletionReply } from './replies.js';
 import { releasedDeletionId } from '../output-copy-release/rows.js';
@@ -36,11 +38,12 @@ export function retirementRequest(
     facts.run.activeAttemptId !== row.attempt_id ||
     facts.versions.length !== progress.fileCount
   )
-    throw new StorageError('unavailable');
-  requireFileReceipts(db, key, progress.fileCount, row.namespace_identity);
+    throw new AttemptIntegrityError(intentAttempt(row, key), 'deletion_mismatch');
+  requireFileReceipts(db, key, progress.fileCount, row);
   const { binding, closure } = facts.retirement;
   const a = binding.key.attempt;
-  if (!retainedEvents(db, a.attemptId, binding.key.runId, closure.finalAgentSeq)) throw new StorageError('unavailable');
+  if (!retainedEvents(db, a.attemptId, binding.key.runId, closure.finalAgentSeq))
+    throw new AttemptIntegrityError(ownedAttempt(binding), 'event_history_mismatch');
   return captureOutputRetirementRequest({
     version: 1,
     purpose: 'performance',
@@ -65,11 +68,18 @@ export function retainedEvents(db: SqlConnection, attemptId: string, runId: stri
     )
     .get(end, attemptId, runId);
 }
-function requireFileReceipts(db: SqlConnection, key: OutputDeletionKey, count: number, namespace: unknown): void {
+function requireFileReceipts(db: SqlConnection, key: OutputDeletionKey, count: number, row: Row): void {
   for (let ordinal = 0; ordinal < count; ordinal++) {
     const fileKey = { ...key, ordinal };
     const current = captureDeletionReply({ kind: 'getOutputDeletionFile', key: fileKey }, file(db, fileKey));
-    if (!('phase' in current) || current.phase !== 'absent' || current.namespaceIdentity !== namespace)
-      throw new StorageError('unavailable');
+    if (!('phase' in current) || current.phase !== 'absent' || current.namespaceIdentity !== row.namespace_identity)
+      throw new AttemptIntegrityError(intentAttempt(row, key), 'deletion_mismatch');
   }
+}
+type Row = Record<string, unknown>;
+/** The deletion intent's attempt, named by its stored row under the deletion key. */
+function intentAttempt(row: Row, key: OutputDeletionKey): SetAsideAttempt {
+  if (typeof row.attempt_id !== 'string') throw new StorageError('unavailable');
+  const { organizationId, workspaceId } = key.scope;
+  return { attemptId: row.attempt_id, runId: key.runId, organizationId, workspaceId };
 }

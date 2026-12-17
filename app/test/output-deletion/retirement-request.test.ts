@@ -30,11 +30,16 @@ it.each([0,2])('projects a retained absence at final sequence %s and preserves a
  const key={scope,id:original.id,runId:f.key.runId};const request=f.store.execute({kind:'getOutputRetirementRequest',key}) as OutputRetirementRequest;
  expect(request.closure).toEqual({kind:'absence',proofDigest:f.command().proofDigest,finalAgentSeq:end});expect(request.journalAuthority).toBe(f.binding.journalAuthority);expect(f.usage()).toBe(before);
 });
-it('rejects a missing retained event even when numeric cursor and final high-water row remain',()=>{
+it('sets the attempt aside on a missing retained event even when numeric cursor and final high-water row remain',()=>{
  const f=ready(0);const {key}=begin(f);expect(f.store.execute({kind:'getOutputRetirementRequest',key})).toMatchObject({closure:{finalAgentSeq:2}});
+ expect(f.store.execute({kind:'scanOutputRetirements',query:{limit:32}})).toMatchObject({items:[{id:key.id}]});
  // Task-owned synthetic corruption: preserves the final row and every cursor counter.
  f.db.exec('DROP TRIGGER run_event_retained');f.db.prepare('DELETE FROM run_events WHERE seq=1').run();
- expect(()=>f.store.execute({kind:'getOutputRetirementRequest',key})).toThrow('unavailable');
+ // Decision 064: refused as a set-aside attempt, recorded in the same transaction, never as a storage failure.
+ expect(()=>f.store.execute({kind:'getOutputRetirementRequest',key})).toThrow('attempt_set_aside');
+ expect(f.db.prepare('SELECT attempt_id,reason,lane FROM attempt_set_asides').all()).toEqual([
+  {attempt_id:f.key.attempt.attemptId,reason:'event_history_mismatch',lane:'retirement'}]);
+ expect(f.store.execute({kind:'scanOutputRetirements',query:{limit:32}})).toMatchObject({items:[]});
 });
 it('captures only a scoped immutable key and binds worker replies before caller use',()=>{
  const f=ready(0);const {key}=begin(f);const operation={kind:'getOutputRetirementRequest' as const,key};const reply=f.store.execute(operation);

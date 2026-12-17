@@ -3,6 +3,7 @@ import { BACKEND_CLEANUP_CONTROL_BYTES } from '../../../../ports/cleanup-control
 import { cleanupControlPresent } from '../cleanup-control/index.js';
 import type { CleanupOriginal } from '../cleanup-control/index.js';
 import { unsentWitness } from './unsent.js';
+import { attemptSetAside } from '../attempt-set-aside/index.js';
 import { batchedAttemptReads, directAttemptReads } from '../attempt-reads.js';
 import type { AttemptReads } from '../attempt-reads.js';
 
@@ -10,7 +11,7 @@ type Row = Record<string, SqlOutputValue>;
 /**
  * The per-attempt rows deletion facts start from. `directFactRows` reads one attempt per
  * call, as captureFacts always did; `batchedFactRows` reads a whole retention window's
- * attempts up front, five statements in all, and answers each call from those rows; its
+ * attempts up front, six statements in all, and answers each call from those rows; its
  * `attempts` reads each custody query once for the whole window.
  */
 export interface DeletionFactRows {
@@ -21,6 +22,8 @@ export interface DeletionFactRows {
   source(attemptId: string): Row | undefined;
   absence(attemptId: string): Row | undefined;
   cleanupControl(key: CleanupOriginal): boolean;
+  /** Whether this attempt carries a set-aside marker (decision 064). */
+  setAside(attemptId: string): boolean;
   /** The custody, proof and charge reads behind each fact, batched with the rows above. */
   readonly attempts: AttemptReads;
 }
@@ -35,6 +38,7 @@ export function directFactRows(db: SqlConnection): DeletionFactRows {
     absence: (attemptId) =>
       db.prepare('SELECT * FROM execution_output_absence_finalizations WHERE attempt_id=?').get(attemptId),
     cleanupControl: (key) => cleanupControlPresent(db, key),
+    setAside: (attemptId) => attemptSetAside(db, attemptId),
     attempts: directAttemptReads(db),
   };
 }
@@ -70,6 +74,7 @@ export function batchedFactRows(db: SqlConnection, attemptIds: readonly string[]
     attempts,
     BACKEND_CLEANUP_CONTROL_BYTES,
   );
+  const asides = byAttempt(db, `SELECT attempt_id FROM attempt_set_asides WHERE attempt_id IN (${keys})`, attempts);
   const known = new Set(attempts);
   return {
     attempts: batchedAttemptReads(db, attempts),
@@ -82,6 +87,7 @@ export function batchedFactRows(db: SqlConnection, attemptIds: readonly string[]
     unsent: (attemptId) => (known.has(attemptId) ? unsent.has(attemptId) : direct.unsent(attemptId)),
     source: (attemptId) => (known.has(attemptId) ? sources.get(attemptId) : direct.source(attemptId)),
     absence: (attemptId) => (known.has(attemptId) ? absences.get(attemptId) : direct.absence(attemptId)),
+    setAside: (attemptId) => (known.has(attemptId) ? asides.has(attemptId) : direct.setAside(attemptId)),
     cleanupControl: (key) => {
       if (!known.has(key.attemptId)) return direct.cleanupControl(key);
       const row = controls.get(key.attemptId);

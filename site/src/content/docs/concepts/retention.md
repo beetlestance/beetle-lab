@@ -64,6 +64,9 @@ one at a time and links to each. Applying always happens in a workspace.
 | Runs already being cleaned up       | Their deletion is already under way                                       |
 | Runs whose size cannot be confirmed | Shown as unknown rather than guessed                                      |
 
+A run that was [set aside](/concepts/results/#a-run-that-was-set-aside) is one whose
+size cannot be confirmed, and it cannot be deleted from its page either.
+
 Completed runs that are left out still count towards the count and storage rules.
 They are kept, but they use part of the allowance. The preview lists them under
 **Never removed by this preview**, grouped by reason with their estimated size.

@@ -15,6 +15,16 @@ version** the run used, with **View script**. Below, four tabs hold the detail:
 **Diagnostics**. A figure the run did not record is left out or shown as unknown,
 never as zero.
 
+## A run that was set aside
+
+A run's page shows **This run was set aside** when Beetle Lab found that the stored records of that
+one run disagree with each other, for example its saved output no longer matches its receipt.
+Instead of stopping the backend, it leaves that run alone: its results and files stay as they are,
+background clean-up skips it, and it cannot be deleted (the API answers `409 conflict` and shows
+`setAside` on the run). Every other run keeps working. The notice names the reason, such as
+`charge_mismatch`, and when it was found; the backend log has one `attempt_set_aside` line with the
+run and attempt IDs. Keep the run and report it with that line.
+
 ## Artefacts
 
 | Artefact        | Contents                                                                  |

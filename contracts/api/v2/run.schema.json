@@ -211,7 +211,8 @@
               "type": "null"
             }
           ]
-        }
+        },
+        "setAside": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunSetAside"}
       },
       "required": [
         "id",
@@ -291,6 +292,17 @@
     },
     "RunTimestamp": {
       "$ref": "https://beetle-lab.dev/contracts/runner/v1/common#/$defs/timestamp"
+    },
+    "RunSetAside": {
+      "description": "Decision 064: the backend found this Run's active attempt's stored records inconsistent and set the attempt aside. Its outputs stay where they are; background release, deletion and settlement skip it. Missing when the attempt was never set aside.",
+      "type": "object",
+      "properties": {
+        "reason": {"enum": ["event_history_mismatch", "copy_release_mismatch", "output_mismatch", "absence_mismatch", "charge_mismatch", "deletion_mismatch"]},
+        "lane": {"enum": ["copy_release", "retirement", "reclaim", "deletion", "settlement"]},
+        "setAsideAt": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunTimestamp"}
+      },
+      "required": ["reason", "lane", "setAsideAt"],
+      "additionalProperties": false
     },
     "RunNote": {
       "type": "string",

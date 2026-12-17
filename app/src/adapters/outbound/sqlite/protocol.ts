@@ -137,6 +137,7 @@ export const STORAGE_ERROR_CODES = Object.freeze([
   'workspace_name_conflict',
   'suite_name_conflict',
   'folder_depth',
+  'attempt_set_aside',
 ] as const);
 export type ErrorCode = (typeof STORAGE_ERROR_CODES)[number];
 export class StorageError extends Error {

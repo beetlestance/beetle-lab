@@ -3,7 +3,7 @@ import { OutputByteError } from '../../ports/output-bytes.js';
 const LIMIT = 1024;
 /** File refusals that concern one recorded file and leave it in place; any other failure stays fatal. */
 const FILE_REFUSALS = new Set(['integrity', 'custody_missing']);
-export type QuarantineLane = 'files' | 'settlement';
+export type QuarantineLane = 'files' | 'retirement' | 'settlement';
 export interface QuarantinedDeletion {
   readonly id: string;
   readonly runId: string;
@@ -37,6 +37,10 @@ export class Quarantine {
   }
 }
 
+/** Metadata set the attempt aside (decision 064): an item refusal in every metadata lane. */
+export function setAsideRefusal(error: unknown): boolean {
+  return ownCode(error) === 'attempt_set_aside';
+}
 /** A native file job refused this one file; its job still settles normally. */
 export function fileRefusal(error: unknown): boolean {
   const code = ownCode(error);
@@ -44,8 +48,10 @@ export function fileRefusal(error: unknown): boolean {
 }
 function itemRefusal(lane: QuarantineLane, error: unknown, code: string | undefined): boolean {
   if (lane === 'files') return fileRefusal(error);
+  // Decision 064: metadata set the deletion's attempt aside; later scans skip it.
+  if (setAsideRefusal(error)) return true;
   // Settlement rolls back a refused purge; a failed rollback poisons the store as `unavailable`.
-  return code === 'conflict';
+  return lane === 'settlement' && code === 'conflict';
 }
 function ownCode(error: unknown): string | undefined {
   if (typeof error !== 'object' || error === null) return undefined;

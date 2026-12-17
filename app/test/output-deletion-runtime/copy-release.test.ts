@@ -147,3 +147,27 @@ it('sets aside a Run whose deletion began after discovery instead of failing', a
   expect(s.state()).toEqual([]);
   write.mockRestore();
 });
+
+it('sets an attempt with inconsistent records aside in metadata and does not offer it again (decision 064)', async () => {
+  const write = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+  const s = setup((request) => ({ ok: true, value: cleaned(request) }));
+  // Task-owned synthetic corruption: one retained event row is gone.
+  const guard = s.f.db.prepare("SELECT sql FROM sqlite_master WHERE name='run_event_retained'").get()?.sql;
+  s.f.db.exec('DROP TRIGGER run_event_retained');
+  s.f.db.prepare('DELETE FROM run_events WHERE seq=1').run();
+  s.f.db.exec(String(guard));
+  await s.step();
+  expect(s.requests).toHaveLength(0);
+  expect(s.state()).toEqual([]);
+  const marker = s.f.db.prepare('SELECT attempt_id,reason,lane FROM attempt_set_asides').all();
+  expect(marker).toEqual([{ attempt_id: s.f.key.attempt.attemptId, reason: 'event_history_mismatch', lane: 'copy_release' }]);
+  const lines = write.mock.calls.map(([line]) => String(line));
+  expect(lines.filter((line) => line.includes('"attempt_set_aside"') && line.includes('"lane":"copy_release"'))).toHaveLength(1);
+  expect(lines.some((line) => line.includes('copy_release_set_aside') && line.includes('"code":"attempt_set_aside"'))).toBe(true);
+  const page = await s.f.store.execute({ kind: 'scanOutputCopyReleases', query: { limit: 32 } } as never);
+  expect(page).toEqual({ items: [], after: null });
+  // Nor can a deletion begin: its outputs stay as they are.
+  expect(() => begin(s.f)).toThrow('attempt_set_aside');
+  expect(s.f.db.prepare('SELECT count(*) n FROM output_deletion_intents').get()).toEqual({ n: 0 });
+  write.mockRestore();
+});
