@@ -1,0 +1,107 @@
+{
+  "node": "v24.23.0",
+  "arch": "arm64",
+  "cgroupCpuMax": "100000 100000",
+  "cgroupMemoryMax": "268435456",
+  "oomKills": "0",
+  "uvThreadpool": "4",
+  "ballastMiB": 75,
+  "rssAfterBallastMiB": 104.6,
+  "contenders": 1,
+  "shape": {
+    "shape": "max-windows",
+    "windows": 65536,
+    "seriesPerWindow": 16,
+    "dataBytes": 251994465,
+    "indexBytes": 6229480,
+    "archiveBytes": 258232137,
+    "largestRowBytes": 3861,
+    "admittedBytes": 268435456
+  },
+  "repeats": [
+    {
+      "repeat": 1,
+      "historyBytes": 636690,
+      "samples": 116,
+      "agent": {
+        "wallMs": 11108,
+        "cpuMs": 5714,
+        "baselineRssMiB": 105.1,
+        "peakRssMiB": 143.2,
+        "peakHeapUsedMiB": 75.1,
+        "peakExternalMiB": 4.9,
+        "rssGrowthMiB": 38.1,
+        "loopDelayMaxMs": 78.6,
+        "loopDelayP99Ms": 59.8
+      },
+      "backend": {
+        "wallMs": 203,
+        "cpuMs": 106,
+        "baselineRssMiB": 141.9,
+        "peakRssMiB": 152.1,
+        "peakHeapUsedMiB": 57.6,
+        "peakExternalMiB": 5.1,
+        "rssGrowthMiB": 10.2,
+        "loopDelayMaxMs": 0,
+        "loopDelayP99Ms": 0
+      },
+      "cgroupMemoryPeakMiB": 256
+    },
+    {
+      "repeat": 2,
+      "historyBytes": 636690,
+      "samples": 116,
+      "agent": {
+        "wallMs": 10375,
+        "cpuMs": 5163,
+        "baselineRssMiB": 141.9,
+        "peakRssMiB": 151,
+        "peakHeapUsedMiB": 66.3,
+        "peakExternalMiB": 6.1,
+        "rssGrowthMiB": 9.1,
+        "loopDelayMaxMs": 62.4,
+        "loopDelayP99Ms": 58.6
+      },
+      "backend": {
+        "wallMs": 211,
+        "cpuMs": 114,
+        "baselineRssMiB": 142.9,
+        "peakRssMiB": 149.9,
+        "peakHeapUsedMiB": 55.5,
+        "peakExternalMiB": 5.1,
+        "rssGrowthMiB": 7,
+        "loopDelayMaxMs": 0,
+        "loopDelayP99Ms": 0
+      },
+      "cgroupMemoryPeakMiB": 256
+    },
+    {
+      "repeat": 3,
+      "historyBytes": 636690,
+      "samples": 116,
+      "agent": {
+        "wallMs": 10303,
+        "cpuMs": 5200,
+        "baselineRssMiB": 141.7,
+        "peakRssMiB": 150.1,
+        "peakHeapUsedMiB": 63.7,
+        "peakExternalMiB": 6.1,
+        "rssGrowthMiB": 8.4,
+        "loopDelayMaxMs": 68.6,
+        "loopDelayP99Ms": 58.6
+      },
+      "backend": {
+        "wallMs": 195,
+        "cpuMs": 88,
+        "baselineRssMiB": 142.2,
+        "peakRssMiB": 150.1,
+        "peakHeapUsedMiB": 54.7,
+        "peakExternalMiB": 5.1,
+        "rssGrowthMiB": 7.9,
+        "loopDelayMaxMs": 0,
+        "loopDelayP99Ms": 0
+      },
+      "cgroupMemoryPeakMiB": 256
+    }
+  ]
+}
