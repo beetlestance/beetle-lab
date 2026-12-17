@@ -182,7 +182,7 @@ describe.skipIf(!POSTGRES_URL)('PostgreSQL metadata through setup (plan P6)', ()
       metadata: { kind: 'postgres', host: metadata.settings.host, port: metadata.settings.port, database: name, installationId: e.installed.installationId },
     });
     expect(e.installed.metadataStore).toMatchObject({ kind: 'postgres', roundTrip: { samples: 20, limitMs: 1 }, tlsOptOut: true });
-    expect(await installedIn(name)).toEqual({ schema: 51, installationId: e.installed.installationId });
+    expect(await installedIn(name)).toEqual({ schema: 52, installationId: e.installed.installationId });
     expect(await code(installedRequest(e.request, e.context(metadata)))).toBe('resolved');
     expect(await code(installedRequest(e.request, e.context(null)))).toBe('binding_changed:metadata_store');
 
@@ -206,7 +206,7 @@ describe.skipIf(!POSTGRES_URL)('PostgreSQL metadata through setup (plan P6)', ()
       const e = await installation({ metadata: metadataFor(slowUrl.href) });
       expect(e.installed.metadataStore?.slow).toBe(true);
       expect(e.installed.metadataStore?.roundTrip.medianMs).toBeGreaterThan(1);
-      expect(await installedIn(name)).toMatchObject({ schema: 51 });
+      expect(await installedIn(name)).toMatchObject({ schema: 52 });
     } finally {
       proxy.child.kill();
     }
