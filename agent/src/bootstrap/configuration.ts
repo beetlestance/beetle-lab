@@ -1,4 +1,8 @@
-import { selectInstalledConfiguration } from '@beetle/contracts/installation-generation';
+import {
+  recordedSensorPolicy,
+  selectInstalledConfiguration,
+  withSensorPolicy,
+} from '@beetle/contracts/installation-generation';
 import { captureInstallationReceipt, receiptDigest } from './installation-receipt.js';
 import { constants } from 'node:fs';
 import { access, lstat, realpath } from 'node:fs/promises';
@@ -49,6 +53,9 @@ export async function readInstalledConfiguration(
       ? (JSON.parse(text) as unknown)
       : selectInstalledConfiguration(receipt.value, 'agent.json', text, receiptDigest);
   const config = installedConfiguration(selected);
+  // The selector's sensor policy (set offline by `setup capacity`) replaces the request's.
+  const sensors = recordedSensorPolicy(receipt.value);
+  if (sensors) config.configuration = withSensorPolicy(config.configuration, sensors);
   return { config, receipt };
 }
 /** Private installation files only. No env interpolation, guessed images/capacity or secret defaults. */

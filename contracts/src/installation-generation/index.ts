@@ -1,4 +1,14 @@
 import { encodeCanonicalJson, validatePrimitive } from '../index.js';
+export {
+  captureSensorPolicy,
+  recordedSensorPolicy,
+  SENSOR_POLICY_SELECTOR_VERSION,
+  SENSOR_POLICY_SOURCE,
+  sensorNames,
+  validThermalLimit,
+  withSensorPolicy,
+} from './sensor-policy.js';
+export type { SensorName, SensorPolicySelector } from './sensor-policy.js';
 export const INSTALLATION_RECEIPT_BYTES = 131072;
 export const configurationNames = ['installation.json', 'backend-agent.json', 'agent.json'] as const;
 export type ConfigurationName = (typeof configurationNames)[number];
@@ -50,9 +60,10 @@ export function captureGeneration(
 }
 /**
  * Receipt versions a reader accepts: the baseline receipt is version 1; the selector is 1 up to
- * 2.2.1 and 2 since its upgrade step, which may add a store binding (decision 044).
+ * 2.2.1, 2 since its upgrade step, which may add a store binding (decision 044), and 3 since the
+ * next, which may add a sensor policy (`sensor-policy.ts`).
  */
-export const installationReceiptVersions: readonly number[] = Object.freeze([1, 2]);
+export const installationReceiptVersions: readonly number[] = Object.freeze([1, 2, 3]);
 /** The ready receipt is the sole selector. An unfinished operation always fences startup. */
 export function selectInstalledConfiguration(
   receipt: unknown,

@@ -74,6 +74,22 @@ const selectorStoreBinding: StateStep = {
     await writePrivate(path, jsonBytes({ ...selector, version: 2 }));
   },
 };
+/**
+ * Selector 2 → 3 (Resources plan R4): version 3 may record a sensor policy (`sensors`). No
+ * earlier installation has one, so only the version changes; a store binding is kept.
+ */
+const selectorSensorPolicy: StateStep = {
+  from: 2,
+  async apply(path) {
+    const bytes = await readPrivate(path, INSTALLATION_RECEIPT_BYTES);
+    recovery(bytes !== undefined);
+    const value = parse(bytes);
+    recovery(value !== null && typeof value === 'object' && !Array.isArray(value));
+    const selector = value as Record<string, unknown>;
+    recovery(selector.version === 2 && !Object.hasOwn(selector, 'sensors'));
+    await writePrivate(path, jsonBytes({ ...selector, version: 3 }));
+  },
+};
 const backend = (name: string) => (root: string) => join(paths(root).backendData, name);
 /** Every persisted format outside the two databases that accepts only its current version. */
 export const stateFormats: readonly StateFormat[] = Object.freeze([
@@ -84,7 +100,7 @@ export const stateFormats: readonly StateFormat[] = Object.freeze([
     stage: 'installer',
     floor: 1,
     current: SELECTOR_VERSION,
-    steps: [selectorStoreBinding],
+    steps: [selectorStoreBinding, selectorSensorPolicy],
   },
   {
     id: 'baseline-receipt',

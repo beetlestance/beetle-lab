@@ -57,7 +57,7 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
   `upgradeFence` (and `imageNames` when the inspected image references differ from the recorded
   ones, [decision 040](../../decisions/040-image-references-outside-identity.md)); the numbered
   steps of every other persisted format that changed since the floor (`state`, recorded only
-  when one ran; `upgrade/state.ts`; a version 1 selector becomes version 2, [external stores](external-stores.md#binding)); Journal profile approval; metadata migration; health check;
+  when one ran; `upgrade/state.ts`; a version 1 selector becomes version 2, [external stores](external-stores.md#binding), and version 2 becomes 3, which may carry `sensors`); Journal profile approval; metadata migration; health check;
   `awaiting_activation`. Each step is recorded and idempotent; a rerun resumes. Until the
   selector rename nothing in the root has changed, so a resume before it retakes the backup.
 - **Health check.** With the leases released and the fence still set, `prepare` starts the

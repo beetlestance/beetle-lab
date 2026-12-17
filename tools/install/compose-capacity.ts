@@ -15,6 +15,8 @@ import { installedRequest } from './src/installed-request.js';
 import { canonical, digest, requireInput, capture } from './src/capture.js';
 import { ProvisionError } from './types.js';
 import { changeInstalledCapacity } from './capacity/index.js';
+import { changeSensorPolicy } from './sensors/index.js';
+import { sensorChange } from './sensors/arguments.js';
 import { filesFor, readState } from './capacity/state.js';
 import { RecoveryError } from '../recovery/offline.js';
 /** Same fixed Compose identity/options and configuration gate as initial setup. */
@@ -31,10 +33,12 @@ export async function runComposeCapacity(
   let home: ComposeHome | undefined;
   let gate: ComposeGate | undefined;
   let success = false;
-  let result: Awaited<ReturnType<typeof changeInstalledCapacity>> | undefined;
+  let result: { readonly installationId: string } | undefined;
   try {
     requireInput(argv.length === 4 && argv[2] === '--operation-id');
-    const increase = capacityTarget(argv[0], argv[1]);
+    // Resources plan R4: the sensor policy flags share this offline entry and its gate.
+    const sensors = sensorChange(argv[0], argv[1]);
+    const increase = sensors ? undefined : capacityTarget(argv[0], argv[1]);
     requireInput(validatePrimitive('uuid', argv[3]).ok);
     const captured = composeOptions(environment);
     home = new ComposeHome(captured.home, { uid: 1000, gid: 1000 }, operation);
@@ -61,10 +65,12 @@ export async function runComposeCapacity(
     } finally {
       await files.close();
     }
-    result = await changeInstalledCapacity(
-      { request, increase: await resolveTarget(increase, context), operationId: argv[3]! },
-      context,
-    );
+    result = sensors
+      ? await changeSensorPolicy({ request, change: sensors, operationId: argv[3]! }, context)
+      : await changeInstalledCapacity(
+          { request, increase: await resolveTarget(increase!, context), operationId: argv[3]! },
+          context,
+        );
     gate.matchInstallation(result.installationId);
     await gate.assertPin();
     success = true;

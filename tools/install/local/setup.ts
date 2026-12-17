@@ -18,6 +18,9 @@ function recovery(condition: unknown): asserts condition {
 /** Optional receipt fields: the installer records its release in the selector only, never the baseline. */
 const optionalFields = (receipt: unknown, selector: boolean): string[] =>
   (selector ? ['generation', 'release'] : ['generation']).filter((name) => Object.hasOwn(receipt as object, name));
+/** The selector is version 1 up to 2.2.1, then 2, then 3 (`upgrade/state.ts`); the baseline stays 1. */
+const receiptVersion = (version: unknown, selector: boolean) =>
+  version === 1 || (selector && (version === 2 || version === 3));
 function receiptDigests(raw: string, request: string, selector: boolean): Record<string, unknown> {
   const receipt: unknown = JSON.parse(raw);
   fields(receipt, [
@@ -31,9 +34,8 @@ function receiptDigests(raw: string, request: string, selector: boolean): Record
     ...optionalFields(receipt, selector),
   ]);
   if (Object.hasOwn(receipt, 'release')) recovery(validRelease(receipt.release));
-  // The selector is version 1 up to 2.2.1, then 2 (`upgrade/state.ts`); the baseline stays 1.
   recovery(
-    (receipt.version === 1 || (selector && receipt.version === 2)) &&
+    receiptVersion(receipt.version, selector) &&
       receipt.phase === 'ready' &&
       receipt.requestDigest === digest(canonical(JSON.parse(request))),
   );

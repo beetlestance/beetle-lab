@@ -29,25 +29,34 @@ it('chains every format from the floor to the current version, with steps only w
 /** Installer- or lease-stage formats whose reader is proven below to decode every version from the floor. */
 const readerDecodesFromFloor = new Set(['selector']);
 
-it('moves a floor selector to version 2, which the installer reads at every version from the floor', async () => {
+it('moves a floor selector through version 2 to 3, which the installer reads at every version from the floor', async () => {
   const e = await setup();
   const selector = stateFormats.find((format) => format.id === 'selector')!;
   const path = selector.path(e.root);
   const current = (await e.selector()) as Record<string, unknown>;
-  expect(current.version).toBe(2);
+  expect(current.version).toBe(3);
   expect(Object.hasOwn(current, 'stores')).toBe(false);
+  expect(Object.hasOwn(current, 'sensors')).toBe(false);
   const floor = { ...current, version: selector.floor };
   await writeFile(path, JSON.stringify(floor));
-  // The installer reads the floor's selector before the step runs (`readInstalled`).
+  // The installer reads the floor's selector, and version 2's, before the steps run (`readInstalled`).
   expect((await readInstalled(capture(e.request, e.context()))).receipt.version).toBe(1);
   expect(await stateBlockers(e.root)).toEqual([]);
   expect(await migrateState(e.root)).toBe(true);
-  expect(await e.selector()).toEqual({ ...floor, version: 2 });
+  expect(await e.selector()).toEqual({ ...floor, version: 3 });
   expect((await stat(path)).mode & 0o777).toBe(0o600);
-  expect((await readInstalled(capture(e.request, e.context()))).receipt.version).toBe(2);
+  expect((await readInstalled(capture(e.request, e.context()))).receipt.version).toBe(3);
   expect(await migrateState(e.root)).toBe(false);
-  // A version 1 selector never carries a binding; the step refuses one rather than keep it.
+  await writeFile(path, JSON.stringify({ ...floor, version: 2 }));
+  expect((await readInstalled(capture(e.request, e.context()))).receipt.version).toBe(2);
+  expect(await migrateState(e.root)).toBe(true);
+  expect(await e.selector()).toEqual({ ...floor, version: 3 });
+  // A version 1 selector never carries a binding, and a version 2 one never a sensor policy;
+  // each step refuses one rather than keep it.
   await writeFile(path, JSON.stringify({ ...floor, stores: { artefacts: {} } }));
+  expect(await code(migrateState(e.root))).toBe('recovery_required');
+  const sensors = { version: 1, operationId: '00000000-0000-4000-8000-0000000000c1', requiredSensors: [], thermal: null };
+  await writeFile(path, JSON.stringify({ ...floor, version: 2, sensors }));
   expect(await code(migrateState(e.root))).toBe('recovery_required');
 });
 

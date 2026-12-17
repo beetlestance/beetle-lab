@@ -100,9 +100,9 @@ async function selected(
     ...(Object.hasOwn(selector, 'stores') ? { stores: recordedStores(selector) } : {}),
   };
 }
-/** Only a version 2 selector records a binding, for its own installation (decision 044). */
+/** Only a version 2 or later selector records a binding, for its own installation (decision 044). */
 function recordedStores(selector: Record<string, unknown>): StoreBinding {
-  valid(selector.version === 2);
+  valid(selector.version === 2 || selector.version === 3);
   try {
     return captureStoreBinding(selector.stores, String(selector.installationId));
   } catch (cause) {

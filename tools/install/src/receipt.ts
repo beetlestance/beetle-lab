@@ -1,5 +1,9 @@
-import { captureGeneration, INSTALLATION_RECEIPT_BYTES } from '@beetle/contracts/installation-generation';
-import type { ConfigurationGeneration } from '@beetle/contracts/installation-generation';
+import {
+  captureGeneration,
+  INSTALLATION_RECEIPT_BYTES,
+  recordedSensorPolicy,
+} from '@beetle/contracts/installation-generation';
+import type { ConfigurationGeneration, SensorPolicySelector } from '@beetle/contracts/installation-generation';
 import { validatePrimitive } from '@beetle/contracts';
 import { ProvisionError } from '../types.js';
 import { canonical, digest, fields } from './capture.js';
@@ -16,13 +20,14 @@ import { captureStoreBinding } from '../../../app/src/bootstrap/store-binding.js
 import type { StoreBinding } from '../../../app/src/bootstrap/store-binding.js';
 
 /**
- * The selector's format version (decision 043, Rule 1): 2 may carry `stores` (decision 044);
- * the upgrade's `state` step moves a version 1 selector to it. The baseline receipt stays 1.
+ * The selector's format version (decision 043, Rule 1): 2 may carry `stores` (decision 044),
+ * 3 may also carry `sensors` (Resources plan R4); the upgrade's `state` steps move older
+ * selectors to it. The baseline receipt stays 1.
  */
-export const SELECTOR_VERSION = 2;
+export const SELECTOR_VERSION = 3;
 
 export interface Receipt {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   operationId: string;
   installationId: string;
   requestDigest: string;
@@ -38,8 +43,10 @@ export interface Receipt {
   imageNames?: RecordedImages;
   /** Release that installed or last upgraded the installation; only the selector carries it. */
   release?: string;
-  /** External store binding (decision 044); only a version 2 selector carries it, never for local stores. */
+  /** External store binding (decision 044); only a version 2 or later selector carries it, never for local stores. */
   stores?: StoreBinding;
+  /** Required sensors and thermal limit set by `setup capacity`; only a version 3 selector carries it. */
+  sensors?: SensorPolicySelector;
 }
 const optional = (value: unknown, name: string): string[] =>
   value !== null && typeof value === 'object' && Object.hasOwn(value, name) ? [name] : [];
@@ -51,8 +58,8 @@ function valid(condition: unknown): asserts condition {
   if (!condition) throw new ProvisionError('recovery_required');
 }
 const receiptVersion = (version: unknown, role: 'baseline' | 'selector') =>
-  version === 1 || (role === 'selector' && version === SELECTOR_VERSION);
-/** `baseline`: `installation.json`, always version 1; `selector`: `configuration-state.json`, 1 or 2. */
+  version === 1 || (role === 'selector' && (version === 2 || version === SELECTOR_VERSION));
+/** `baseline`: `installation.json`, always version 1; `selector`: `configuration-state.json`, 1 to 3. */
 export function captureReceipt(value: unknown, c: Captured, role: 'baseline' | 'selector'): Receipt {
   fields(value, [
     'version',
@@ -68,6 +75,7 @@ export function captureReceipt(value: unknown, c: Captured, role: 'baseline' | '
     ...optional(value, 'imageNames'),
     ...optional(value, 'release'),
     ...optional(value, 'stores'),
+    ...optional(value, 'sensors'),
   ]);
   valid(receiptVersion(value.version, role) && value.phase === 'ready');
   if (Object.hasOwn(value, 'upgradeFence'))
@@ -91,13 +99,14 @@ function selectorFields(value: Record<string, unknown>): void {
   if (Object.hasOwn(value, 'origin')) captureOriginSelector(value.origin);
   if (Object.hasOwn(value, 'imageNames')) captureRecordedImages(value.imageNames);
   if (Object.hasOwn(value, 'release')) valid(validRelease(value.release));
-  if (Object.hasOwn(value, 'stores')) {
-    valid(value.version === SELECTOR_VERSION);
-    try {
+  try {
+    if (Object.hasOwn(value, 'stores')) {
+      valid(value.version === 2 || value.version === SELECTOR_VERSION);
       captureStoreBinding(value.stores, String(value.installationId));
-    } catch (cause) {
-      throw new ProvisionError('recovery_required', { cause });
     }
+    recordedSensorPolicy(value);
+  } catch (cause) {
+    throw new ProvisionError('recovery_required', { cause });
   }
 }
 export async function readReceipt(c: Captured, files: PrivateFiles): Promise<Receipt> {
@@ -119,7 +128,8 @@ export async function readReceipt(c: Captured, files: PrivateFiles): Promise<Rec
       baseline.origin === undefined &&
         baseline.imageNames === undefined &&
         baseline.release === undefined &&
-        baseline.stores === undefined,
+        baseline.stores === undefined &&
+        baseline.sensors === undefined,
     );
     return selected;
   } catch (cause) {
