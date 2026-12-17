@@ -11,7 +11,7 @@ import type { HistoryOperation } from './run-history/index.js';
 import { exportOperation, captureExportReply } from './export-wire.js';
 import type { ExportOperation } from './export-wire.js';
 import { localSessionOperation, captureLocalSessionReply } from './local-session/index.js';
-import type { LocalSessionOperation } from '../../../ports/local-session.js';
+import type { CredentialOperation } from './local-session/index.js';
 import { deletionOperation, captureDeletionReply } from './output-deletion/index.js';
 import type { OutputDeletionOperation } from '../../../ports/output-deletion-metadata.js';
 import { captureExecutionReply } from './execution-binding/index.js';
@@ -49,7 +49,7 @@ interface Pending {
   settlement?: BackendSettlementOperation;
   history?: HistoryOperation;
   exportJob?: ExportOperation;
-  localSession?: LocalSessionOperation;
+  localSession?: CredentialOperation;
   deletion?: OutputDeletionOperation;
   resolve(value: Value): void;
   reject(error: StorageError): void;

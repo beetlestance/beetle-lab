@@ -24,6 +24,14 @@ export type SessionState =
       /** The loopback origin a refusal named for a loopback browser (decision 035). */
       allowedOrigin?: string | undefined;
     }
+  | {
+      /** Decision 058: a network installation signs its owner in through the OIDC provider. */
+      kind: 'sign-in';
+      message: string;
+      screen?: 'signed-out' | 'expired' | undefined;
+      /** The provider's host, or null when the sign-in facts could not be read. */
+      provider: string | null;
+    }
   | { kind: 'paired'; session: BrowserSession; client: ApiClient; transfers: InputTransferClient; generation: number };
 interface Epoch {
   generation: number;
@@ -42,6 +50,12 @@ const pairingFailed =
 const unreachable =
   'The page loaded but the Beetle service did not reply. It may be starting, stopped, or upgrading. Nothing is retried in the background except this check.';
 const addressDenied = 'Beetle only signs in a browser that opens it at the address it was started on.';
+const signInIntro = 'This installation signs its owner in through your identity provider.';
+const signInAgain = {
+  'signed-out':
+    'You signed out of Beetle Lab. Your provider may keep you signed in there; use another account to choose again.',
+  expired: 'Sessions last 8 hours. Sign in again; nothing you saved is lost. A form you had open is not kept.',
+};
 /** Paired cookies are gone for every tab; automatic profiles sign in again on reload, so only this tab is claimed. */
 const signedOut = {
   paired:
@@ -55,7 +69,7 @@ export class BrowserSessionGate {
   private epoch: Epoch = { generation: 0, abort: new AbortController() };
   private listeners = new Set<() => void>();
   private active = false;
-  private accessMode: 'automatic' | 'paired' = 'paired';
+  private accessMode: 'automatic' | 'paired' | 'oidc' = 'paired';
   private readonly transfers = new SessionTransferOwner(createInputTransferClient);
   constructor(private readonly options: SessionOptions) {}
   getSnapshot = () => this.state;
@@ -117,6 +131,10 @@ export class BrowserSessionGate {
     };
   }
   private ended() {
+    if (this.accessMode === 'oidc') {
+      void this.signIn(this.begin({ kind: 'checking', message: checking }), 'expired');
+      return;
+    }
     this.begin({
       kind: this.accessMode === 'automatic' ? 'unavailable' : 'unpaired',
       screen: 'expired',
@@ -167,11 +185,24 @@ export class BrowserSessionGate {
       await this.accept(epoch, result.value);
       return;
     }
+    if (result.error.protocol?.code === 'sign_in_required') {
+      await this.signIn(epoch);
+      return;
+    }
     if (automatic && localExchangeNeeded(result.error)) {
       await this.openLocal(epoch);
       return;
     }
     this.publish(rejectedSession(result.error, context));
+  }
+  /** The sign-in board: the provider named from the public facts; the browser navigates to sign in. */
+  private async signIn(epoch: Epoch, screen?: 'signed-out' | 'expired') {
+    this.accessMode = 'oidc';
+    const facts = await this.client(epoch).getOidcSignIn({ signal: epoch.abort.signal });
+    if (!this.current(epoch)) return;
+    const provider = facts.ok ? facts.value.provider : null;
+    const message = screen ? signInAgain[screen] : signInIntro;
+    this.publish({ kind: 'sign-in', message, provider, ...(screen ? { screen } : {}) });
   }
   private async openLocal(epoch: Epoch) {
     const result = await this.client(epoch, { 'X-Beetle-Local': '1' }).openLocalBrowserSession({
@@ -243,11 +274,15 @@ export class BrowserSessionGate {
   private async finishLogout(epoch: Epoch, pending: Promise<ApiClientResult<unknown>>) {
     const result = await pending;
     if (!this.current(epoch)) return;
+    if ((result.ok || result.error.status === 401) && this.accessMode === 'oidc') {
+      await this.signIn(epoch, 'signed-out');
+      return;
+    }
     if (result.ok || result.error.status === 401) {
       this.publish({
         kind: this.accessMode === 'automatic' ? 'unavailable' : 'unpaired',
         screen: 'signed-out',
-        message: signedOut[this.accessMode],
+        message: signedOut[this.accessMode === 'automatic' ? 'automatic' : 'paired'],
       });
       return;
     }

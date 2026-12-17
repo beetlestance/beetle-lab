@@ -70,6 +70,7 @@ const files: Partial<Record<keyof ApiTypes, string>> = {
   BrowserSession: 'browser-session',
   LogoutBrowserRequest: 'logout-browser-request',
   LogoutBrowserReceipt: 'logout-browser-receipt',
+  OidcSignIn: 'oidc-sign-in',
   Organization: 'organization',
   Workspace: 'workspace',
   Folder: 'folder',

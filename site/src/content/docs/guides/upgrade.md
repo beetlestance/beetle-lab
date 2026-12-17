@@ -31,6 +31,10 @@ Installations from 2.1.0 on record their release and are checked by it; older on
 
 ## Before you start
 
+:::caution[Configure OIDC before upgrading a network installation]
+From this release, `BEETLE_ACCESS=network` requires [OpenID Connect sign-in](/guides/sign-in-oidc/). Before you upgrade, register a client, export the `BEETLE_OIDC_*` variables and add `-f compose.oidc.yml` to every Compose command, the upgrade's included: its check starts the new backend, which refuses to start without them. Loopback installations need nothing.
+:::
+
 Let every run and export finish, or cancel them, then stop the services. An upload that has
 not finished does not need to: the upgrade keeps it. In **Settings › Installation › Upgrade**,
 **Check for upgrade** asks GitHub whether a newer release exists (nothing about the installation
@@ -158,13 +162,9 @@ Run the same command again. Every step is recorded and safe to repeat:
 
 - Interrupted before the fence: nothing changed. After it, or in rollback: it continues.
 - `upgrade_blocked images_moved`: images rebuilt mid-upgrade. Roll back, prepare again.
-- `recovery_required`: status names `failedStep` and `cause`. Fix the cause (stop a leftover
-  check container, restore the backup), then rerun that step: `rollback`, or `activate`.
-  `history` keeps each earlier failure, so the rollback that recovers still shows it.
+- `recovery_required`: status names `failedStep` and `cause`. Fix the cause (stop a leftover check container, restore the backup), then rerun that step: `rollback`, or `activate`. `history` keeps each earlier failure, so the rollback that recovers still shows it.
 - `recovery_required` from the previous release's `setup origin` or `setup upgrade` after a rollback by 2.2.1 or earlier, which left its receipt in place: once `status` with the newer setup says `rolled_back`, move it aside with `docker compose run --rm --no-deps --entrypoint sh setup -c 'cd "$BEETLE_COMPOSE_HOME/upgrade" && mv receipt.json receipt.rolled-back.json'`.
-- `upgrade_blocked origin_change`: an
-  [address change](/guides/private-network/#change-the-address-of-an-existing-installation)
-  is unfinished. Finish it with the same operation ID, then prepare.
+- `upgrade_blocked origin_change`: an [address change](/guides/private-network/#change-the-address-of-an-existing-installation) is unfinished. Finish it with the same operation ID, then prepare.
 - `upgrade_blocked store_unreachable`: artefacts are in [your own store](/guides/bring-your-own-stores/#upgrades), which did not answer. Bring it up, then prepare with both Compose files.
 
 `upgrade_blocked upgrade_incomplete` at startup: run prepare again. `setup upgrade status` prints the phase and steps; `"status":"none"`: no upgrade is open.

@@ -1,6 +1,8 @@
 import type { LocalSessionOptions, OriginAccess, SessionIngress } from '../adapters/inbound/http/session/index.js';
 import { createLocalSession } from '../adapters/inbound/http/session/index.js';
 import type { LocalSessionStore } from '../ports/local-session.js';
+import type { OidcOwnerStore } from '../ports/oidc-owner.js';
+import type { OidcSettings } from '../adapters/inbound/http/session/oidc-client.js';
 /** Programmatic clients retain explicit pairing unless automatic access is chosen. */
 export function captureLocalAccess(value: unknown): 'paired' | 'automatic' {
   if (value === undefined || value === 'paired') return 'paired';
@@ -19,14 +21,20 @@ export async function openApplicationSession(
   mode: 'paired' | 'automatic',
   store: LocalSessionStore,
   historical?: Pick<LocalSessionOptions, 'readOnly' | 'cookieName' | 'restoredBackup' | 'liveOrigin'>,
-  reach: { readonly access?: OriginAccess | undefined; readonly ingress?: SessionIngress | undefined } = {},
+  reach: {
+    readonly access?: OriginAccess | undefined;
+    readonly ingress?: SessionIngress | undefined;
+    readonly oidc?: { readonly settings: OidcSettings; readonly owners: OidcOwnerStore };
+  } = {},
 ) {
   const automatic = mode === 'automatic' ? { initial: await store.load(), store } : undefined;
+  const oidc = reach.oidc && { ...reach.oidc, initialOwner: await reach.oidc.owners.load() };
   return createLocalSession({
     ...historical,
     externalOrigin,
     ...(reach.access ? { access: reach.access } : {}),
     ...(reach.ingress ? { ingress: reach.ingress } : {}),
     ...(automatic ? { automatic } : {}),
+    ...(oidc ? { oidc } : {}),
   });
 }

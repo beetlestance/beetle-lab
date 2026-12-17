@@ -1,0 +1,26 @@
+# Decision 058: opt-in overlay for network access, which requires OpenID Connect sign-in.
+#   docker compose -f docker-compose.yml -f compose.oidc.yml up -d
+# It gives setup and the backend one non-internal network, `oidc`, for egress to the
+# identity provider, and passes them the OIDC settings. `control` stays internal; the agent and
+# engines never join `oidc`. Unset names stay unset in the containers. Set exactly one of
+# BEETLE_OIDC_CLIENT_SECRET and BEETLE_OIDC_CLIENT_SECRET_FILE; a secret file is a path inside
+# the containers: mount it yourself into setup and the backend, owned by 1000:1000, mode 0600.
+x-oidc-environment: &oidc-environment
+  BEETLE_OIDC_ISSUER:
+  BEETLE_OIDC_CLIENT_ID:
+  BEETLE_OIDC_CLIENT_SECRET:
+  BEETLE_OIDC_CLIENT_SECRET_FILE:
+  BEETLE_OIDC_OWNER_EMAIL:
+  BEETLE_OIDC_BACKCHANNEL_ORIGIN:
+
+services:
+  setup:
+    environment: *oidc-environment
+    networks: [targets, oidc]
+
+  backend:
+    environment: *oidc-environment
+    networks: [control, oidc]
+
+networks:
+  oidc: {driver: bridge}

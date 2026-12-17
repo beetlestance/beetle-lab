@@ -32,6 +32,7 @@ const errors = {
   upgrade_pending: [503, 'Paused for upgrade', true],
   storage_stalled: [503, 'Storage stalled', true],
   artifact_expired: [410, 'Artifact expired', false],
+  sign_in_required: [401, 'Sign-in required', false],
 } as const satisfies Record<Code, readonly [number, ApiError['message'], boolean]>;
 
 /** Transport owners may select only fixed public codes; raw messages are ignored. */

@@ -120,13 +120,18 @@ export class SyncBridge {
     return { rows: reply.rows, rowCount: reply.rowCount };
   }
 
-  /** Blocks until the helper signals; throws on the deadline or a stopped heartbeat. */
+  /**
+   * Blocks until the helper signals; throws on the deadline or a stopped heartbeat. Only `SIGNAL`
+   * set to 1 ends the wait: a wake-up alone does not, because the helper sets `SIGNAL` before it
+   * notifies, so the notify for the previous reply can land while this request is still unanswered.
+   */
   private wait(timeoutMs: number): void {
     const start = performance.now();
     let beat = Atomics.load(this.flag, HEARTBEAT);
     let beatAt = start;
     for (;;) {
-      if (Atomics.wait(this.flag, SIGNAL, 0, SLICE_MS) !== 'timed-out' || Atomics.load(this.flag, SIGNAL) === 1) return;
+      Atomics.wait(this.flag, SIGNAL, 0, SLICE_MS);
+      if (Atomics.load(this.flag, SIGNAL) === 1) return;
       const now = performance.now();
       const current = Atomics.load(this.flag, HEARTBEAT);
       if (current !== beat) [beat, beatAt] = [current, now];

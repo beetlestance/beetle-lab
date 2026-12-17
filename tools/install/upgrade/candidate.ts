@@ -30,6 +30,7 @@ export interface ComposeCandidate {
    * Decision 044: `NAME=value` entries of the store environment (BEETLE_S3_* and the AWS chain,
    * BEETLE_DATABASE_* for plan P7) for the candidate backend; empty or absent for a local installation. The candidate shares
    * this container's networks, `stores` included when `compose.stores.yml` gives it one.
+   * Decision 058 adds the BEETLE_OIDC_* entries of a network installation, the secret inline.
    */
   readonly storeEnvironment?: readonly string[];
 }

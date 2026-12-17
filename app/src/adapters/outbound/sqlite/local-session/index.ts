@@ -1,6 +1,7 @@
 import { encodeCanonicalJson } from '@beetle/contracts';
 import type { SqlConnection } from '../connection.js';
 import type { LocalSessionOperation, LocalSessionRecord } from '../../../../ports/local-session.js';
+import type { OidcOwnerOperation, OidcOwnerRecord } from '../../../../ports/oidc-owner.js';
 import { captureSessionRecord, captureStoredSession } from '../../../../domain/local-session/index.js';
 import { requireRule } from '../../../../domain/namespaces/index.js';
 import { boundedCopy } from '../input-values.js';
@@ -8,9 +9,27 @@ import { StorageError } from '../protocol.js';
 import { transaction } from '../transaction.js';
 import { storedJson } from '../stored-values.js';
 import { sqlIntegerColumn } from '../sql-columns.js';
+import {
+  captureOidcOwnerOperation,
+  captureOidcOwnerReply,
+  oidcOwnerOperation,
+  OidcOwners,
+} from '../oidc-owner/index.js';
 /** Saved sessions are canonical JSON of at most 1024 bytes. */
 const SESSION_JSON_BYTES = 1024;
-export function localSessionOperation(input: unknown): input is LocalSessionOperation {
+/** The installation's private credential rows: the browser session and the OIDC owner (decision 058). */
+export type CredentialOperation = LocalSessionOperation | OidcOwnerOperation;
+export function localSessionOperation(input: unknown): input is CredentialOperation {
+  return sessionOperation(input) || oidcOwnerOperation(input);
+}
+/** The metadata worker's credential operation kinds: the session row and the OIDC owner. */
+export const CREDENTIAL_KINDS: readonly string[] = [
+  'loadLocalSession',
+  'saveLocalSession',
+  'loadOidcOwner',
+  'saveOidcOwner',
+];
+function sessionOperation(input: unknown): input is LocalSessionOperation {
   const descriptor = input && typeof input === 'object' ? Object.getOwnPropertyDescriptor(input, 'kind') : undefined;
   return (
     !!descriptor &&
@@ -18,10 +37,13 @@ export function localSessionOperation(input: unknown): input is LocalSessionOper
     ['loadLocalSession', 'saveLocalSession'].includes(descriptor.value as string)
   );
 }
-export function captureLocalSessionOperation(input: unknown): LocalSessionOperation {
+export function captureLocalSessionOperation(input: unknown): CredentialOperation {
+  return oidcOwnerOperation(input) ? captureOidcOwnerOperation(input) : captureSessionOperation(input);
+}
+function captureSessionOperation(input: unknown): LocalSessionOperation {
   rejectRawNegativeVersion(input);
   const value = boundedCopy(input, 2048) as LocalSessionOperation & { messageId?: number };
-  requireRule(localSessionOperation(value));
+  requireRule(sessionOperation(value));
   const keys = [
     'kind',
     ...(value.kind === 'saveLocalSession' ? ['expectedVersion', 'session'] : []),
@@ -38,7 +60,16 @@ export function captureLocalSessionOperation(input: unknown): LocalSessionOperat
   );
   return { kind: value.kind, expectedVersion: value.expectedVersion, session: captureStoredSession(value.session) };
 }
-export function captureLocalSessionReply(operation: LocalSessionOperation, input: unknown): LocalSessionRecord {
+export function captureLocalSessionReply(operation: LocalSessionOperation, input: unknown): LocalSessionRecord;
+export function captureLocalSessionReply(
+  operation: CredentialOperation,
+  input: unknown,
+): LocalSessionRecord | OidcOwnerRecord;
+export function captureLocalSessionReply(
+  operation: CredentialOperation,
+  input: unknown,
+): LocalSessionRecord | OidcOwnerRecord {
+  if (oidcOwnerOperation(operation)) return captureOidcOwnerReply(operation, input);
   const value = captureSessionRecord(input);
   if (operation.kind === 'saveLocalSession')
     requireRule(
@@ -49,8 +80,12 @@ export function captureLocalSessionReply(operation: LocalSessionOperation, input
 }
 export class LocalSessions {
   constructor(private readonly db: SqlConnection) {}
-  execute(input: LocalSessionOperation): LocalSessionRecord {
+  execute(input: LocalSessionOperation): LocalSessionRecord;
+  execute(input: CredentialOperation): LocalSessionRecord | OidcOwnerRecord;
+  execute(input: CredentialOperation): LocalSessionRecord | OidcOwnerRecord {
     const operation = captureLocalSessionOperation(input);
+    if (oidcOwnerOperation(operation))
+      return transaction(this.db, () => captureOidcOwnerReply(operation, new OidcOwners(this.db).execute(operation)));
     return transaction(this.db, () => captureLocalSessionReply(operation, this.change(operation)));
   }
   /** The stored cell is bounded in SQL before parsing; any malformed row is `unavailable`. */

@@ -19,6 +19,7 @@ import type { WorkspaceOverview } from '@beetle/contracts/api';
 import type { ExportOperation, ExportValue } from './export-jobs/protocol.js';
 import type { ExportConfiguration } from '../../../ports/exports.js';
 import type { LocalSessionOperation, LocalSessionRecord } from '../../../ports/local-session.js';
+import type { OidcOwnerOperation, OidcOwnerRecord } from '../../../ports/oidc-owner.js';
 import type { OutputDeletionOperation, OutputDeletionValue } from '../../../ports/output-deletion-metadata.js';
 import type { RunExecutionSnapshot } from '../../../ports/run-live-metrics.js';
 import type {
@@ -171,6 +172,7 @@ export type Operation =
   | { kind: 'getWorkspaceOverview'; query: OverviewQuery }
   | ExportOperation
   | LocalSessionOperation
+  | OidcOwnerOperation
   | OutputDeletionOperation
   | AbsenceOperation
   | { kind: 'outputFinalize'; request: OutputFinalizationRequest }
@@ -238,6 +240,7 @@ export type Value =
   | WorkspaceOverview
   | ExportValue
   | LocalSessionRecord
+  | OidcOwnerRecord
   | OutputDeletionValue
   | PublishedArtifactRead
   | RunExecutionSnapshot

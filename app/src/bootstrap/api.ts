@@ -17,6 +17,7 @@ import { registerRuntimePoolRoutes } from '../adapters/inbound/http/runtime-pool
 import { openHistoryIndex } from './history-index.js';
 import type { RunHistoryIndexerState } from '../ports/run-history.js';
 import type { LocalSession } from '../adapters/inbound/http/session/index.js';
+import type { OidcSettings } from '../adapters/inbound/http/session/oidc-client.js';
 import { captureLocalAccess, captureOriginAccess } from './local-access.js';
 import { createRunComparisonService } from '../application/run-comparison/index.js';
 import { registerRunComparisonRoutes } from '../adapters/inbound/http/run-comparison/index.js';
@@ -53,6 +54,8 @@ export interface ApplicationOptions {
   readonly localAccess?: 'paired' | 'automatic';
   /** Decision 032: 'network' also admits one canonical HTTPS origin on another host. */
   readonly access?: 'local' | 'network';
+  /** Decision 058: the OIDC provider; required with network access, refused without it. */
+  readonly oidc?: OidcSettings;
   /** Decision 035: 'loopback-proxy' when the listener serves only the bundled frontend proxy. */
   readonly ingress?: 'socket' | 'loopback-proxy';
   readonly metadata: MetadataOptions;
@@ -109,6 +112,8 @@ class ApplicationOwner {
     const { externalOrigin, metadata: metadataOptions, inputsDirectory, agent: requestedAgent } = options;
     captureLocalAccess(options.localAccess);
     captureLocalExternalOrigin(externalOrigin, captureOriginAccess(options.access));
+    if ((options.access === 'network') !== (options.oidc !== undefined))
+      throw new TypeError('Network access requires OIDC');
     this.inputsDirectory = inputsDirectory;
     this.agent =
       requestedAgent === undefined ? undefined : captureAgentRuntime(requestedAgent, metadataOptions, inputsDirectory);
@@ -149,7 +154,7 @@ class ApplicationOwner {
       });
       this.metadata = await openMetadata({ ...this.configuredMetadata, onFailure: this.options.onStorageFailure });
       const store = this.metadata;
-      this.session = await this.mode.session(store.localSessions);
+      this.session = await this.mode.session(store.localSessions, store.oidcOwners);
       this.historicalInputs = this.mode.inputs(store.inputs);
       if (this.inputsDirectory !== undefined)
         this.inputRuntime = await openInputRuntime(this.inputsDirectory, store.inputs);

@@ -405,6 +405,16 @@
     "valid": true
   },
   {
+    "path": "valid/oidc-sign-in.json",
+    "schema": "OidcSignIn",
+    "valid": true
+  },
+  {
+    "path": "invalid/oidc-sign-in-session-hours.json",
+    "schema": "OidcSignIn",
+    "valid": false
+  },
+  {
     "path": "valid/suite.json",
     "schema": "Suite",
     "valid": true

@@ -210,7 +210,7 @@ document navigation. `/reference` remains the standalone generated API viewer.
 | `web/src/app/routes.ts`                        | `69990b61dab7` |
 | `web/src/app/queries.ts`                       | `acc724b38549` |
 | `web/src/app/navigation.ts`                    | `c389f2f34715` |
-| `web/src/app/shell/AppShell.tsx`               | `9dd709ce5a08` |
+| `web/src/app/shell/AppShell.tsx`               | `a5deb9408e20` |
 | `web/src/app/shell/WorkspaceFrame.tsx`         | `a3781568ee75` |
 | `web/src/app/scope-retention.ts`               | `9bbb1664ef80` |
 | `web/src/features/runs/timeline/read.ts`       | `cbd57b66d9b4` |

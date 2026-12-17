@@ -4,6 +4,18 @@ previous release.
 
 ## Unreleased
 
+### Network access requires sign-in with your identity provider
+
+An installation opened over a network (`BEETLE_ACCESS=network`) no longer lets anyone who
+reaches it in. Its one owner now signs in through an OpenID Connect identity provider, such as
+Keycloak or Entra ID, configured with `BEETLE_OIDC_ISSUER`, `BEETLE_OIDC_CLIENT_ID`,
+`BEETLE_OIDC_CLIENT_SECRET` (or `_FILE`) and `BEETLE_OIDC_OWNER_EMAIL`, and the new
+`compose.oidc.yml` overlay. The first sign-in with that verified email claims the installation;
+later sign-ins are recognised by the provider account. A new sign-in ends the earlier session,
+and sign-in failures show a fixed reason. Loopback installations still sign in automatically.
+**Configure OIDC before upgrading a network installation**: without it, the new backend refuses
+to start. See decision 058 and the guide "Sign in with your identity provider".
+
 ### A run survives a short stall of the agent's staging disk
 
 When the agent's staging disk stops answering, its output scans go stale. Until now that

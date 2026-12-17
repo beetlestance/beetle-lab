@@ -137,6 +137,14 @@
   gap: var(--s-12);
   margin-left: auto;
 }
+.shell-account {
+  max-width: 24ch;
+  overflow: hidden;
+  color: var(--dim);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .shell-search {
   background: var(--panel);
   font-size: var(--fs-md);

@@ -271,6 +271,15 @@
     "implementation": "implemented"
   },
   {
+    "name": "getOidcSignIn",
+    "method": "GET",
+    "path": "/api/v2/auth/oidc",
+    "response": "OidcSignIn",
+    "successStatus": 200,
+    "error": "ApiError",
+    "implementation": "implemented"
+  },
+  {
     "name": "listSuites",
     "method": "GET",
     "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites",

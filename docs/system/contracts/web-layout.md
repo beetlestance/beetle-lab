@@ -18,7 +18,7 @@ polling and bounds are in [Web UI](web-ui.md).
 ## Keyboard and motion
 
 - Tab order: skip link, brand, scope switcher, navigation, Search, skin, Sign out, then
-  page content. Every stop shows a focus ring.
+  page content. With OIDC the signed-in account's name or email precedes Sign out as text. Every stop shows a focus ring.
 - Dialogs trap focus, close on Escape and return focus to the control that opened them.
 - Cmd-K or Ctrl-K opens search; Escape closes it. The phone menu closes on Escape and
   returns focus to Menu.
@@ -52,7 +52,7 @@ accepted when its capture matches the Penpot board and the baseline has been rev
 | Code                                          | Reviewed       |
 | --------------------------------------------- | -------------- |
 | `web/src/components/primitives.css`           | `a33f5d734e5e` |
-| `web/src/app/shell/AppShell.tsx`              | `9dd709ce5a08` |
+| `web/src/app/shell/AppShell.tsx`              | `a5deb9408e20` |
 | `web/src/features/runs/result/PinControl.tsx` | `ed6f156380e4` |
 | `web/src/features/suites/FolderView.tsx`      | `1ef7daff2f66` |
 | `web/src/features/suites/NewSuite.tsx`        | `61e688c673cc` |

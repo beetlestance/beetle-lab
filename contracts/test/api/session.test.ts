@@ -29,6 +29,7 @@ it('requires explicit logout and describes auth operations without creating rout
   expect(apiOperations.filter(operation => operation.path.startsWith('/api/v2/auth/'))
     .map(operation => [operation.name, operation.method, operation.successStatus])).toEqual([
       ['openLocalBrowserSession', 'POST', 200], ['pairBrowserSession', 'POST', 200], ['getBrowserSession', 'GET', 200], ['logoutBrowserSession', 'POST', 200],
+      ['getOidcSignIn', 'GET', 200],
     ]);
 });
 
@@ -38,4 +39,16 @@ it('keeps automatic grants empty and exposes only the optional local access mode
   const view = {scope: 'local-admin', csrfToken: 'a'.repeat(43), expiresAt: '2026-11-12T08:00:00.000Z'};
   expect(validateApi('BrowserSession', {...view, accessMode: 'automatic'}).ok).toBe(true);
   expect(validateApi('BrowserSession', {...view, accessMode: 'hosted'}).ok).toBe(false);
+});
+
+it('describes OIDC sign-in with fixed session hours and an account only beside an access mode', () => {
+  const signIn = {provider: 'idp.example.test', sessionHours: 8, owned: true};
+  expect(validateApi('OidcSignIn', signIn).ok).toBe(true);
+  for (const wrong of [{sessionHours: 24}, {provider: ''}, {issuer: 'https://idp.example.test'}]) {
+    expect(validateApi('OidcSignIn', {...signIn, ...wrong}).ok).toBe(false);
+  }
+  const view = {scope: 'local-admin', csrfToken: 'a'.repeat(43), expiresAt: '2026-12-17T08:00:00.000Z'};
+  const account = {name: null, email: 'owner@example.test'};
+  expect(validateApi('BrowserSession', {...view, accessMode: 'oidc', account}).ok).toBe(true);
+  expect(validateApi('BrowserSession', {...view, account}).ok).toBe(false);
 });

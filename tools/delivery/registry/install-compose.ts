@@ -32,9 +32,15 @@ const maintenanceHeader = `# Beetle Lab maintenance file for this release. Image
 # from ghcr.io; no source checkout or build is needed. Keep it next to the installation's
 # docker-compose.yml from the same release.
 `;
-const overlayHeader = `# Beetle Lab overlay for this release, for a store you run yourself (decision 044). It
+const overlayPurpose = {
+  'compose.stores.yml': 'for a store you run yourself (decision 044)',
+  'compose.oidc.yml': 'for network access with OpenID Connect sign-in (decision 058)',
+} as const;
+type Overlay = keyof typeof overlayPurpose;
+const isOverlay = (name: string): name is Overlay => Object.hasOwn(overlayPurpose, name);
+const overlayHeader = (name: Overlay) => `# Beetle Lab overlay for this release, ${overlayPurpose[name]}. It
 # names no image. Keep it next to the installation's docker-compose.yml from the same release
-# and pass both files to every command: docker compose -f docker-compose.yml -f compose.stores.yml
+# and pass both files to every command: docker compose -f docker-compose.yml -f ${name}
 `;
 
 /** Compose files a release ships, each generated from the source file of the same name. */
@@ -43,6 +49,7 @@ export const releaseComposeFiles = [
   'compose.recovery.yml',
   'compose.history.yml',
   'compose.stores.yml',
+  'compose.oidc.yml',
 ] as const;
 export type ReleaseComposeFile = (typeof releaseComposeFiles)[number];
 const builds: Readonly<Record<ReleaseComposeFile, number>> = {
@@ -50,6 +57,7 @@ const builds: Readonly<Record<ReleaseComposeFile, number>> = {
   'compose.recovery.yml': 1,
   'compose.history.yml': 2,
   'compose.stores.yml': 0,
+  'compose.oidc.yml': 0,
 };
 
 function shapeChanged(): never {
@@ -64,7 +72,7 @@ function withoutBuildAnchor(lines: string[]): string[] {
   return [...lines.slice(0, start), ...lines.slice(end)];
 }
 function withHeader(name: ReleaseComposeFile, lines: string[]): string[] {
-  if (name === 'compose.stores.yml') return [...overlayHeader.trimEnd().split('\n'), ...lines];
+  if (isOverlay(name)) return [...overlayHeader(name).trimEnd().split('\n'), ...lines];
   if (name !== 'docker-compose.yml') return [...maintenanceHeader.trimEnd().split('\n'), ...lines];
   const first = lines.findIndex((line) => !line.startsWith('#'));
   if (first < 1 || !lines[0]!.includes('source installation')) shapeChanged();
@@ -92,8 +100,8 @@ export function releaseCompose(name: ReleaseComposeFile, source: string, plan: R
   if (lines.filter((line) => buildLine.test(line)).length !== builds[name]) shapeChanged();
   if (lines.some((line) => /^ +build:/.test(line) && !buildLine.test(line))) shapeChanged();
   let body = pinImages(lines.filter((line) => !buildLine.test(line)).join('\n'), plan);
-  // The overlay names no image: anything image-like in it is a shape this code does not know.
-  if (name === 'compose.stores.yml' && /^ +image:/m.test(body)) shapeChanged();
+  // An overlay names no image: anything image-like in it is a shape this code does not know.
+  if (isOverlay(name) && /^ +image:/m.test(body)) shapeChanged();
   if (name === 'docker-compose.yml') {
     if (!body.includes('Run Compose from the checkout')) shapeChanged();
     body = body.replace('Run Compose from the checkout', 'Run Compose from the installation directory');

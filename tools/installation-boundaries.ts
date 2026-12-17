@@ -23,6 +23,7 @@ const entrypoints = new Set([
   'app/src/bootstrap/metadata-store.js', // Plan P6: setup reads BEETLE_DATABASE_* and the secret files as the backend does.
   'app/src/adapters/outbound/postgres/setup/index.js', // Plan P6: setup creates the Postgres metadata schema.
   'app/src/adapters/outbound/metadata-move/index.js', // Plan P6: `setup store move metadata` copies and verifies.
+  'app/src/bootstrap/oidc-configuration.js', // Decision 058: the upgrade candidate's OIDC secret is read as the backend does.
 ]);
 /** Test fixtures the installer's tests share with the backend's (fake S3; plan P6's synthetic metadata). */
 const installTestFixtures = new Set(['app/test/object-store/fake-s3.js', 'app/test/storage/metadata-move-fixture.js']);
