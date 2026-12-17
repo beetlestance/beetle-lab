@@ -9,6 +9,8 @@ export const externalS3Cases = [
   'upgrade-from-floor',
   'move-to-s3',
   'move-to-local',
+  'bound-upgrade-rollback',
+  'bound-upgrade',
 ] as const;
 export type CaseName = (typeof externalS3Cases)[number];
 export type Fact = number | boolean | string | null;

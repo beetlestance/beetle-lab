@@ -6,8 +6,11 @@
  *
  * Cases, in order (values.ts): a fresh install on PostgreSQL with a run and downloads; the
  * database killed after a run is admitted, then reconciliation; a move to SQLite; a move back to
- * PostgreSQL. It writes `external-postgres-public.json` (closed facts only) and keeps failure
- * text in `failure-private.txt`. Report only in release.yml until it has passed there.
+ * PostgreSQL; the latest published release installed bound to its own database, an upgrade rolled
+ * back to it, then one activated (../external-stores/bound-upgrade.ts; BEETLE_BOUND_SOURCE_RELEASE
+ * and BEETLE_BOUND_SOURCE_DIR name it, and a release before 3.0.0 fails those cases). It writes
+ * `external-postgres-public.json` (closed facts only) and keeps failure text in
+ * `failure-private.txt`. Report only in release.yml until it has passed there.
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -17,6 +20,7 @@ import { captureBundle } from '../../../delivery/bundle.js';
 import { readDeliveryJson } from '../../../delivery/files.js';
 import { Recorder } from '../external-stores/recorder.js';
 import { profileVerdict, publicOutcome } from '../external-stores/values.js';
+import { boundPostgresCases } from './bound.js';
 import { postgresCases } from './cases.js';
 import { PostgresServer } from './database.js';
 import { dropDatabaseEnvironment } from './stack.js';
@@ -53,6 +57,8 @@ try {
     },
     record,
   );
+  assert(server, 'the PostgreSQL server never started');
+  await boundPostgresCases(images, server, record);
   record.phase = 'cleanup';
 } catch (error) {
   failed = true;
@@ -60,7 +66,7 @@ try {
 } finally {
   await record.cleanup(async () => server?.remove());
 }
-// The installation's cleanup plus the server's.
+// One cleanup per installation that started, plus the server's.
 const cleanupVerified = record.cleanupVerified(record.roots.length + 1);
 const outcome = publicOutcome(
   {

@@ -19,6 +19,8 @@ export type Variant = 'local' | 's3';
 export interface SetupReply {
   readonly status: string;
   readonly operationId?: string;
+  /** The command that starts the previous release, on a `rolled_back` result. */
+  readonly restore?: string;
   readonly to?: string;
   readonly artefacts?: number;
   readonly bytes?: number;
@@ -26,6 +28,10 @@ export interface SetupReply {
 export interface StoreStack {
   readonly f: Fixture;
   readonly prefix: string;
+  /** The override that resolves STORE_HOST to the Docker host for setup and the backend. */
+  readonly hosts: string;
+  /** The `s3` variant's settings: what an operator passes to Compose for this bucket and prefix. */
+  readonly settings: Readonly<Record<string, string>>;
   /** Compose with this variant's environment and the overlay. */
   compose(variant: Variant, ...command: string[]): string;
   /** `docker compose run --rm --no-deps setup <args>`: its last JSON line. */
@@ -58,15 +64,7 @@ export async function storeStack(images: readonly string[], server: VersityServe
     ...['--file', resolve('docker-compose.yml'), '--file', resolve('compose.stores.yml')],
     ...['--file', join(f.root, 'target.json'), '--file', hosts],
   ];
-  const s3 = {
-    BEETLE_S3_BUCKET: BUCKET,
-    BEETLE_S3_ENDPOINT: server.endpoint,
-    BEETLE_S3_REGION: 'us-east-1',
-    BEETLE_S3_PREFIX: prefix,
-    BEETLE_S3_FORCE_PATH_STYLE: 'true',
-    AWS_ACCESS_KEY_ID: server.accessKey,
-    AWS_SECRET_ACCESS_KEY: server.secretKey,
-  };
+  const s3 = s3Settings(server, prefix);
   const processes = {
     local: composeProcesses(f.context, args, f.root),
     s3: composeProcesses(f.context, args, f.root, s3),
@@ -74,6 +72,8 @@ export async function storeStack(images: readonly string[], server: VersityServe
   const stack: StoreStack = {
     f,
     prefix,
+    hosts,
+    settings: s3,
     compose: (variant, ...command) => processes[variant].compose(...command),
     setup(variant, ...setupArgs) {
       // A store move or an upgrade (backup, migration and the candidate's health check) takes minutes.
@@ -100,6 +100,19 @@ export async function storeStack(images: readonly string[], server: VersityServe
     },
   };
   return stack;
+}
+
+/** The store settings and the server's credentials, as the overlay forwards them. */
+function s3Settings(server: VersityServer, prefix: string): Record<string, string> {
+  return {
+    BEETLE_S3_BUCKET: BUCKET,
+    BEETLE_S3_ENDPOINT: server.endpoint,
+    BEETLE_S3_REGION: 'us-east-1',
+    BEETLE_S3_PREFIX: prefix,
+    BEETLE_S3_FORCE_PATH_STYLE: 'true',
+    AWS_ACCESS_KEY_ID: server.accessKey,
+    AWS_SECRET_ACCESS_KEY: server.secretKey,
+  };
 }
 
 const healthProgram =

@@ -1,7 +1,8 @@
 # External PostgreSQL qualification
 
 Release profile `external-postgres` (plan P7): `postgres.ts` takes the staged bundle and an
-output. Linux amd64 only. `.github/workflows/qualify-external-postgres.yml` runs it after every
+output, and `BEETLE_BOUND_SOURCE_RELEASE` with `BEETLE_BOUND_SOURCE_DIR` (GitHub's latest published
+release, as for external-s3). Linux amd64 only. `.github/workflows/qualify-external-postgres.yml` runs it after every
 release build, report only (`release.yml` does not make delivery wait for it) until it has
 passed there.
 
@@ -18,13 +19,17 @@ database killed right after a run is admitted, then started again: the installat
 the admitted run reach a terminal state (recorded, any of finished, cancelled, errored) and a new
 run pass, with the backend's health during the outage and its restarts recorded; `setup store
 move metadata --to local` and every artefact read from SQLite; `--to external` into a second
-empty database, every artefact read, a new run, and every run a row there. The verdict and the
-public projection are the external stores' (`../external-stores/values.ts`) with this profile's
-cases.
+empty database, every artefact read, a new run, and every run a row there. Then `bound.ts` runs
+`../external-stores/bound-upgrade.ts` on a second installation, installed by the source release on
+its own database `beetle_bound` (a source before 3.0.0, the first that binds PostgreSQL, fails
+these cases): the binding is the installation the bound schema's marker row names, and the bound
+schema must hold one `runs` row per run. After the rollback that schema is still the default one;
+after activation it is `beetle_<operation>`, the upgrade's copy, whose marker names that operation,
+and the source schema keeps its rows without the new run. The verdict and the public projection
+are the external stores' (`../external-stores/values.ts`) with this profile's cases.
 
-Not covered: the password and CA files (the URL carries the password), TLS, an upgrade (the
-first PostgreSQL release is fresh-install only; the upgrade and its forced health failure are
-covered by `tools/install/test/upgrade-postgres.test.ts`), arm64.
+Not covered: the password and CA files (the URL carries the password), TLS, the upgrade's forced
+health failure and its crash points (`tools/install/test/upgrade-postgres.test.ts`), arm64.
 
 `metadata.ts` serves `repeated-memory-postgres` (../bounded-load/CONTEXT.md): one database bound from setup
 on, and the backend's custody and copy-release rows read through `psql` in the shapes the SQLite readers return.

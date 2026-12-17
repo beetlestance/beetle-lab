@@ -53,6 +53,8 @@ export async function databaseStack(images: readonly string[]) {
   };
   return {
     f,
+    /** The override that resolves DATABASE_HOST to the Docker host for setup and the backend. */
+    hosts,
     /** The database URL the `postgres` variant passes from now on. */
     use(databaseUrl: string): void {
       url = databaseUrl;

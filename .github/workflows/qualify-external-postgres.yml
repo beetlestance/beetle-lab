@@ -14,7 +14,8 @@ jobs:
     name: qualification/external-postgres (amd64)
     if: ${{ github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
-    # Not yet measured: one installation, three restarts of the stack and two metadata moves.
+    # Not yet measured: two installations (the second from the latest release, upgraded twice), restarts
+    # of the stack and two metadata moves.
     timeout-minutes: 45
     env:
       BEETLE_QUALIFICATION_ARCHITECTURE: amd64
@@ -34,10 +35,26 @@ jobs:
       # The same digest ci.yml pins; pulled here so the profile's 60 s Docker steps never pull.
       - name: Pull the pinned PostgreSQL image
         run: docker pull --quiet postgres@sha256:ffa9a6909478743bc0d0ad74a0540bba05b2986730665aa4ad8b092ec0422553
-      - name: Install on PostgreSQL, kill the database, move to SQLite and back
+      # The bound upgrade starts from GitHub's latest published release, the source ci.yml's upgrade
+      # case uses: its own docker-compose.yml and compose.stores.yml, resolved once so both name it.
+      - name: Fetch the latest published release's Compose files for the bound upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh api repos/beetlestance/beetle-lab/releases/latest --jq .tag_name)
+          printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'
+          mkdir -p "$RUNNER_TEMP/bound-source"
+          for file in docker-compose.yml compose.stores.yml; do
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/bound-source/$file" \
+              "https://github.com/beetlestance/beetle-lab/releases/download/$tag/$file"
+          done
+          echo "BEETLE_BOUND_SOURCE_RELEASE=${tag#v}" >> "$GITHUB_ENV"
+      - name: Install on PostgreSQL, kill the database, move to SQLite and back, upgrade a bound install
         timeout-minutes: 40
         env:
           TMPDIR: ${{ runner.temp }}
+          BEETLE_BOUND_SOURCE_DIR: ${{ runner.temp }}/bound-source
         run: >-
           node --import tsx tools/qualification/native-application/external-postgres/postgres.ts
           "$RUNNER_TEMP/source-stage/images/bundle.json" "$RUNNER_TEMP/external-postgres"

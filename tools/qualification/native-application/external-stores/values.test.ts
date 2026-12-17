@@ -12,6 +12,8 @@ it('passes only when every case passed and cleanup was verified', () => {
   void _missing;
   expect(profileVerdict(partial, true)).toBe('failed');
   expect(profileVerdict({ ...all(), 'start-store-down': { ...passed, status: 'failed' } }, true)).toBe('failed');
+  // The bound upgrade is required: a failed rollback case fails the profile.
+  expect(profileVerdict({ ...all(), 'bound-upgrade-rollback': { ...passed, status: 'failed' } }, true)).toBe('failed');
 });
 
 it('keeps only short closed facts', () => {
@@ -40,6 +42,7 @@ it('projects every case in order, not_run for the ones never reached', () => {
   });
   expect(outcome.status).toBe('failed');
   expect(outcome.cases.map((entry) => entry.name)).toEqual([...externalS3Cases]);
+  expect(outcome.cases.slice(-2).map((entry) => entry.name)).toEqual(['bound-upgrade-rollback', 'bound-upgrade']);
   expect(outcome.cases[0]).toEqual({ name: 'fresh-install', status: 'passed', seconds: 1, facts: { artefacts: 8 } });
   expect(outcome.cases[1]).toEqual({ name: 'publication-outage', status: 'not_run', seconds: null, facts: {} });
   expect(publicOutcome({ ...outcomeInput(), architecture: 'arm64', sourceRevision: 'HEAD' })).toMatchObject({

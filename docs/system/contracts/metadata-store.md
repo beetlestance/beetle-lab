@@ -113,7 +113,10 @@ reading the copy, a mismatch rolled back), `app/test/storage/metadata-move-diges
 `app/test/storage/metadata-schema-copy.test.ts` (the upgrade's copy, prune, rerun, refusals) and
 `tools/install/test/upgrade-postgres.test.ts` (prepare, activate, a failed check rolled back, a
 crash after the copy, a mismatch, `store_privileges`, capacity before and after an upgrade).
-`app/test/storage/metadata-move-heap.test.ts` moves 48 receipts of 2 MB each both ways inside
+At release, the report-only profile `external-postgres`
+(`tools/qualification/native-application/external-postgres/`) also upgrades an installation the
+latest published release (3.0.0 or later) bound to PostgreSQL: rolled back, then activated onto the
+schema copy. `app/test/storage/metadata-move-heap.test.ts` moves 48 receipts of 2 MB each both ways inside
 setup's 256 MiB helper. `app/test/metadata-conformance/` runs on both dialects, among others:
 `heap.test.ts` (lists, reads, replays and the queue over 24 one-MiB revisions and their runs, inside
 the backend helper's 32 MiB), `dispatch-events.test.ts` (claims and event custody) and

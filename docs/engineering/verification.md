@@ -45,9 +45,9 @@ time/CPU within the code bounds ([stopped-run qualification](../../tools/qualifi
 
 At release, `external-s3` (amd64 only) binds the packaged images to a pinned versitygw v1.12.0 server: a fresh
 S3 install with runs, downloads and retention deletion, the server killed during publication, a backend started
-with the server down, an upgrade from the floor's Compose, and a move to S3 and back ([external-store
-qualification](../../tools/qualification/native-application/external-stores/CONTEXT.md)); `external-postgres`
-(amd64, report only until it passes) covers PostgreSQL metadata ([PostgreSQL qualification](../../tools/qualification/native-application/external-postgres/CONTEXT.md)).
+with the server down, an upgrade from the floor's Compose, a move to S3 and back, and an upgrade (rolled back,
+then activated) of an installation the latest published release bound to S3 ([external-store qualification](../../tools/qualification/native-application/external-stores/CONTEXT.md)); `external-postgres`
+(amd64, report only until it passes) covers PostgreSQL metadata, the same bound upgrade included ([PostgreSQL qualification](../../tools/qualification/native-application/external-postgres/CONTEXT.md)).
 
 ## Required lanes
 
