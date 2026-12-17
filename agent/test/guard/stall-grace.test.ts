@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { optionsCopy } from '../../src/guard/bounds.js';
 import type { OutputGuardOptions } from '../../src/guard/types.js';
 import type { OutputScanResult } from '../../src/staging/index.js';
-import { deferred, flush, known, request, setup } from './fixtures.js';
+import { deferred, flush, known, recovered, request, setup } from './fixtures.js';
 
 // Decision 052: TTL 200 ms marks a watch unmeasured; the grace of 1000 ms bounds the stall.
 const grace = { stallGraceMs: 1000 };
@@ -38,10 +38,10 @@ function stallingScanner(result: () => OutputScanResult = () => known(performanc
   };
   return { scan, state, resume };
 }
-async function measured(watches = 1) {
+async function measured(watches = 1, make: typeof request = request) {
   const scanner = stallingScanner();
   const guard = setup(scanner.scan, grace);
-  const registered = Array.from({ length: watches }, (_, index) => guard.service.watch(request(index + 1)));
+  const registered = Array.from({ length: watches }, (_, index) => guard.service.watch(make(index + 1)));
   guard.service.start();
   await flush();
   expect((await Promise.all(registered.map((watch) => watch.initial))).every((value) => value.ready)).toBe(true);
@@ -111,8 +111,8 @@ describe('output guard stall grace', () => {
     expect(stop).toHaveBeenCalledTimes(1);
     await service.close();
   });
-  it('bounds scans, timers and stop requests for 64 watches throughout the stall', async () => {
-    const { service, stop, state, resume, registered } = await measured(64);
+  it('bounds scans, timers and stop requests for 64 recovered watches throughout the stall', async () => {
+    const { service, stop, state, resume, registered } = await measured(64, recovered);
     const before = state.calls;
     const timers = vi.getTimerCount();
     state.stalled = true;

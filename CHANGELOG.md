@@ -4,6 +4,14 @@ previous release.
 
 ## Unreleased
 
+### An agent runs at most 8 tests at once
+
+One agent now runs at most 8 tests at the same time, even when its `maxConcurrent` setting allows
+more; further runs wait in the queue for a free slot instead of starting. With more at once, the
+agent's output checks could fall so far behind that a run was stopped as `artifact_incomplete`
+although nothing was wrong with it. Runs already in flight when you upgrade all finish. See
+decision 063.
+
 ### Network access requires sign-in with your identity provider
 
 An installation opened over a network (`BEETLE_ACCESS=network`) no longer lets anyone who

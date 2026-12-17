@@ -3,6 +3,7 @@ import { validate } from '@beetle/contracts';
 import { createEngineCatalog } from '../../src/catalog/index.js';
 import { CapabilityView } from '../../src/bootstrap/capabilities.js';
 import { capacityPolicyDigest } from '../../src/bootstrap/capacity-observation.js';
+import { MAX_CONCURRENT_RUNS } from '../../src/admission/index.js';
 import { configuration } from '../admission/fixtures.js';
 import { registration } from '../catalog/fixtures.js';
 import { setup, settle } from '../observation/publisher-fixtures.js';
@@ -36,6 +37,13 @@ it('projects total pool, per-run clipping, staging/concurrency and explicit prov
   const original = structuredClone(response);
   response.observation.pool.cpuMillis = 1; f.config.pool.cpuMillis = 1; f.config.maxConcurrent = 1;
   expect(await view.capabilities()).toEqual(original);
+});
+
+it('reports the concurrency admission enforces: a maxConcurrent above eight as eight (decision 063)', async () => {
+  const f = await fixture(); f.config.maxConcurrent = 64;
+  const response = await new CapabilityView(f.options).capabilities();
+  expect(validate('Capabilities', response).ok).toBe(true);
+  expect(response.observation.maxConcurrent).toBe(MAX_CONCURRENT_RUNS);
 });
 
 it('clips lease to original configured age without renewing it on reads', async () => {

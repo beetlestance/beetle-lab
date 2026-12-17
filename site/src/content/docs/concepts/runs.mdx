@@ -79,6 +79,8 @@ The agent admits a run only when its whole budget fits:
   already hold a reservation keep it until their output is settled.
 - **Isolation.** An isolated run waits until nothing else is running, and
   nothing else starts while it runs. Export jobs count too.
+- **Run slots.** One agent runs at most 8 tests at once, however much capacity
+  is free; the next waits for one to finish instead of starting.
 - **Queue limit.** The installation caps how many runs and export jobs can be
   waiting at once; beyond that, starting a run is refused with a clear reason.
 

@@ -19,18 +19,13 @@ moved.
   `/sys/class/thermal`, and the producer reported unknown there (17 December 2026), which proves only that
   unknown stays unknown.
 
-### Guard freshness on a 1-CPU agent (R5 follow-up)
+### Pace staging and collection for guard scans (R5 follow-up)
 
-The [measurement](../../evidence/guard-freshness-7e3f0534/README.md) crossed decision 7's gate, but
-neither listed step meets it at the agent's `cpus: 1`: a larger libuv pool changes nothing there, and
-the reserved-slot stand-in still measures 0.7–1.8 s. No lane was built. Choosing what to do needs a
-decision (062 or later), among:
-
-1. Two CPUs for the agent service in `compose.rewrite.yml` (measure again with `--cpus=2` first).
-2. Pacing staging copies and collection reads so they leave CPU for scans.
-3. Cheaper scans or fewer full trees per interval; 64 full trees take 1.5–1.9 s with no other load.
-4. Accept it and document the limit: a scan older than the TTL only suspends enforcement after a watch's
-   first fresh scan (decision 052), but a watch that never gets one is stopped `artifact_incomplete`.
+The [measurement](../../evidence/guard-freshness-7e3f0534/README.md) crossed decision 7's gate.
+[Decision 063](../../decisions/063-eight-runs-per-agent.md) decided it: an agent runs at most 8 tests at
+once, a second CPU and cheaper scans are rejected or deferred. Still open: pace staging copies and
+collection reads so their concurrent thread-pool tasks always leave scans a turn (oversubscribed load
+starves even 2 watches at 1 or 2 CPUs), then measure again; the cap may rise after that.
 
 ## Decisions
 

@@ -7,18 +7,19 @@ host capacity. Offline capacity changes are owned by `tools/install/capacity/`.
 
 ## One capacity authority
 
-| Rule                                                                                                                                                                                   | Enforced by                                       |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Admission is one Journal transaction across all organisations; no engine, export or build bypasses it                                                                                  | `agent/src/admission/`, `Journal.admission`       |
-| For each resource: sum(active reservations) + control reserve + headroom ≤ configured pool, bounded by runtime-reported capacity                                                       | `agent/src/admission/policy.ts`                   |
-| A job whose minimum exceeds the whole pool is rejected, never left queued                                                                                                              | `agent/src/admission/`                            |
-| A temporarily blocked job defers with a typed reason and holds no execution slot                                                                                                       | `agent/src/admission/`, `agent/src/installation/` |
-| FIFO within a class; smaller jobs may bypass for 30 s, then the queue drains for the oldest feasible job                                                                               | `agent/src/admission/`                            |
-| Timeout never sums across attempts; lowering a pool preserves retained debt and drains                                                                                                 | `agent/src/admission/`                            |
-| Raising a default never raises an installation cap; each accepted run stores its effective budget                                                                                      | settings resolver, `agent/src/admission/`         |
-| Run CPU and memory are computed at intake from the organisation cap (default: the pool), the execution policy and the suite's last three runs (decision 036)                           | `app/src/domain/settings/capacity.ts`             |
-| `isolated` runs wait until nothing else is charged, then hold the whole pool across organisations until release; `parallel` runs never start beside a charged isolated run             | `agent/src/admission/policy.ts`                   |
-| An idle or thermal preference may defer a new start (`idle_unknown`, `thermal_busy`, `thermal_unknown`) but never alters an active run; an unknown sensor never counts as idle or cool | `agent/src/admission/policy.ts`                   |
+| Rule                                                                                                                                                                                                                         | Enforced by                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Admission is one Journal transaction across all organisations; no engine, export or build bypasses it                                                                                                                        | `agent/src/admission/`, `Journal.admission`       |
+| For each resource: sum(active reservations) + control reserve + headroom ≤ configured pool, bounded by runtime-reported capacity                                                                                             | `agent/src/admission/policy.ts`                   |
+| A job whose minimum exceeds the whole pool is rejected, never left queued                                                                                                                                                    | `agent/src/admission/`                            |
+| A temporarily blocked job defers with a typed reason and holds no execution slot                                                                                                                                             | `agent/src/admission/`, `agent/src/installation/` |
+| FIFO within a class; smaller jobs may bypass for 30 s, then the queue drains for the oldest feasible job                                                                                                                     | `agent/src/admission/`                            |
+| Timeout never sums across attempts; lowering a pool preserves retained debt and drains                                                                                                                                       | `agent/src/admission/`                            |
+| Raising a default never raises an installation cap; each accepted run stores its effective budget                                                                                                                            | settings resolver, `agent/src/admission/`         |
+| Run CPU and memory are computed at intake from the organisation cap (default: the pool), the execution policy and the suite's last three runs (decision 036)                                                                 | `app/src/domain/settings/capacity.ts`             |
+| `isolated` runs wait until nothing else is charged, then hold the whole pool across organisations until release; `parallel` runs never start beside a charged isolated run                                                   | `agent/src/admission/policy.ts`                   |
+| An idle or thermal preference may defer a new start (`idle_unknown`, `thermal_busy`, `thermal_unknown`) but never alters an active run; an unknown sensor never counts as idle or cool                                       | `agent/src/admission/policy.ts`                   |
+| At most 8 runs are charged at once, whatever `maxConcurrent` allows; the next defers `concurrency` before staging. Recovered work counts but always reattaches ([decision 063](../../decisions/063-eight-runs-per-agent.md)) | `agent/src/admission/policy.ts`                   |
 
 Run budget means per-attempt CPU, memory, PID, timeout and output maxima. Pool
 budget means the installation-wide concurrent sum. CPU ceilings throttle, memory
@@ -67,6 +68,7 @@ closed `admission.reason` enum in `contracts/src/generated/`.
 | Clock model      | `local-shared-wall`: one host/VM wall clock is assumed, not proven                                    |
 | Pool             | total allowed capacity before active reservations, including staging, minus reserve and headroom once |
 | Per-run          | clipped to the pool; staging allowance = min(pool staging, per-run staging)                           |
+| Concurrency      | `maxConcurrent` is what admission enforces: min(configured, 8) (decision 063)                         |
 | Runtime controls | filtered to `cpu`, `memory`, `pids`                                                                   |
 
 `policyDigest` is lowercase SHA-256 of the UTF-8 prefix
@@ -203,9 +205,9 @@ count, increment and merge sum is overflow-checked.
 
 | Code                                          | Reviewed       |
 | --------------------------------------------- | -------------- |
-| `agent/src/admission/`                        | `50bf3477dbf7` |
+| `agent/src/admission/`                        | `fa0bad020b91` |
 | `agent/src/observation/`                      | `b58d8cec93b6` |
-| `agent/src/bootstrap/capacity-observation.ts` | `00e0adf781b6` |
+| `agent/src/bootstrap/capacity-observation.ts` | `8b5dbfed53e9` |
 | `agent/src/timeout/`                          | `b6655e6d382f` |
 | `agent/src/telemetry/`                        | `adae7a0b7973` |
 | `tools/install/capacity/`                     | `bc527647e0cc` |

@@ -56,10 +56,12 @@ export function optionsCopy(input: OutputGuardOptions): Required<OutputGuardOpti
   });
 }
 export function requestCopy(input: OutputWatchRequest): OutputWatchRequest {
-  const value = fields(input, ['key', 'plan', 'outputBytes']);
+  const value = fields(input, ['key', 'plan', 'outputBytes', 'recovered']);
   const key = copyControlScope(fields(value.key, ['organizationId', 'workspaceId', 'attemptId', 'generation']));
   if (!(value.plan instanceof RuntimePlan) || !Object.isFrozen(value.plan)) throw new GuardError('invalid_input');
-  return Object.freeze({ key, plan: value.plan, outputBytes: integer(value.outputBytes, 1) });
+  if (value.recovered !== undefined && typeof value.recovered !== 'boolean') throw new GuardError('invalid_input');
+  const recovered = value.recovered === true;
+  return Object.freeze({ key, plan: value.plan, outputBytes: integer(value.outputBytes, 1), recovered });
 }
 export function resultCopy(input: OutputScanResult): OutputScanResult {
   const value = fields(input, [

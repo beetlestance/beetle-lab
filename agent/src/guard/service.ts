@@ -1,3 +1,4 @@
+import { MAX_CONCURRENT_RUNS, MAX_RECOVERED_RUNS } from '../admission/index.js';
 import type { Operation } from '../backends/docker/index.js';
 import type { OutputScanRequest, OutputScanResult } from '../staging/index.js';
 import { identity, optionsCopy, requestCopy, resultCopy } from './bounds.js';
@@ -57,7 +58,9 @@ export class OutputGuardService implements OutputGuard {
         throw new GuardError('conflict');
       return existing;
     }
-    if (this.watches.size >= 64) throw new GuardError('capacity');
+    // Backstop for admission's cap (decision 063): only recovered work may pass eight watches.
+    if (this.watches.size >= (request.recovered ? MAX_RECOVERED_RUNS : MAX_CONCURRENT_RUNS))
+      throw new GuardError('capacity');
     const watch = new Watch(
       request,
       () => {

@@ -14,6 +14,13 @@ import { retainedFit, retainedShortfall } from './retention-policy.js';
 
 export const PROMOTION_MS = 30_000;
 export const MAX_SCAN = 100;
+/**
+ * Decision 063: the most runs one agent executes at once, whatever `maxConcurrent` allows, because
+ * each holds an output guard watch and one CPU keeps only about eight fresh. A run past it waits here.
+ */
+export const MAX_CONCURRENT_RUNS = 8;
+/** The most charged runs any earlier version admitted; recovered work up to this still reattaches. */
+export const MAX_RECOVERED_RUNS = 64;
 export function approvedProfile(candidate: Candidate, profiles: ApprovedProfile[]): ApprovedProfile | undefined {
   return profiles.find(
     (profile) =>
@@ -127,7 +134,8 @@ function capacityDecision(
   retention: DiskRetention,
 ): Decision {
   const active = snapshot.reservations.filter((item) => item.status === 'charged');
-  if (active.length >= snapshot.configuration.maxConcurrent || active.length >= 64)
+  // Recovered charges count too, so new work waits until fewer than the cap are running.
+  if (active.length >= Math.min(snapshot.configuration.maxConcurrent, MAX_CONCURRENT_RUNS))
     return { kind: 'defer', reason: 'concurrency' };
   if (active.some((item) => item.mode === 'isolated') || (candidate.mode === 'isolated' && active.length > 0)) {
     return { kind: 'defer', reason: 'isolated' };

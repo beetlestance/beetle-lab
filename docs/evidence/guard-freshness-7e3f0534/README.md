@@ -1,7 +1,7 @@
 # Output guard freshness at 7e3f0534
 
 Status: a local measurement on 17 December 2026 (15:07–15:41 IST) against source `7e3f0534`, for R5 of the
-[Resources plan](../../plans/active/resources.md#guard-freshness-on-a-1-cpu-agent-r5-follow-up). Synthetic
+[Resources plan](../../plans/active/resources.md#pace-staging-and-collection-for-guard-scans-r5-follow-up). Synthetic
 data on one laptop; nothing was pushed or run in the cloud.
 
 **Answer.** The gate is crossed. In a container limited like the agent service (1 CPU), p99 scan age
@@ -14,6 +14,11 @@ saturated watches from 1.61 s to 0.82 s) and changes nothing at 1 CPU. The reser
 collection capped below the pool, is what pool 8 under the 4-task saturating load stands in for, and
 that still measures 0.7–1.8 s. So no lane was built: the limit at 1 CPU is CPU. The choices left (a
 second CPU for the agent, paced staging and collection, cheaper scans) are in the plan.
+
+**Follow-up, 2 CPUs.** The same container with `--cpus=2` (below) does not fix it: 64 saturated
+watches still leave 24–50 never fresh, and any oversubscribed load still starves even 2 watches at pools 4
+and 8. Up to 8 watches under ordinary load stay near the gate (p99 0.70–2.02 s, most at or under 1.23 s).
+[Decision 063](../../decisions/063-eight-runs-per-agent.md) therefore caps an agent at 8 concurrent runs.
 
 ## Gate
 
@@ -76,6 +81,26 @@ Raw trials: [`results/`](results/).
 | 64      | saturate      | 50 never fresh     | 42 never fresh     | 50 never fresh     | 52 never fresh     | 52 never fresh     | 52 never fresh     |
 | 64      | oversubscribe | 64 never fresh     | 64 never fresh     | 64 never fresh     | 64 never fresh     | 64 never fresh     | 64 never fresh     |
 
+### Container, 2 CPUs
+
+`--cpus=2`, otherwise as above (256 MiB, pids 64, the pinned image), on 17 December 2026. Run 2 at pool
+16 was not recorded.
+
+| Watches | Load          | Run 1, pool 4      | Run 2, pool 4      | Run 1, pool 8      | Run 2, pool 8      | Run 1, pool 16     |
+| ------- | ------------- | ------------------ | ------------------ | ------------------ | ------------------ | ------------------ |
+| 2       | none          | 0.33 / 0.57 / 0.57 | 0.30 / 0.56 / 0.56 | 0.29 / 0.55 / 0.55 | 0.30 / 0.59 / 0.59 | 0.29 / 0.55 / 0.55 |
+| 2       | saturate      | 0.36 / 1.19 / 1.19 | 0.47 / 0.81 / 0.81 | 0.41 / 0.73 / 0.73 | 0.39 / 0.91 / 0.91 | 0.37 / 0.60 / 0.60 |
+| 2       | oversubscribe | 2 never fresh      | 2 never fresh      | 2 never fresh      | 2 never fresh      | 0.55 / 4.59 / 4.59 |
+| 8       | none          | 0.40 / 0.59 / 0.59 | 0.38 / 0.42 / 0.42 | 0.37 / 0.42 / 0.42 | 0.42 / 0.55 / 0.55 | 0.38 / 0.41 / 0.42 |
+| 8       | saturate      | 0.53 / 2.02 / 2.17 | 0.46 / 0.70 / 0.73 | 0.48 / 0.86 / 0.90 | 0.47 / 1.23 / 1.28 | 0.40 / 0.73 / 0.77 |
+| 8       | oversubscribe | 8 never fresh      | 8 never fresh      | 8 never fresh      | 8 never fresh      | 8 never fresh      |
+| 64      | none          | 0.94 / 1.39 / 1.44 | 0.99 / 1.96 / 1.99 | 1.02 / 1.19 / 1.20 | 1.00 / 1.08 / 1.09 | 1.01 / 1.19 / 1.20 |
+| 64      | saturate      | 34 never fresh     | 50 never fresh     | 48 never fresh     | 42 never fresh     | 24 never fresh     |
+| 64      | oversubscribe | 64 never fresh     | 64 never fresh     | 64 never fresh     | 64 never fresh     | 50 never fresh     |
+
+A second CPU brings 64 idle watches from about 1.3 s to about 1.0 s between scans (p50), but under load
+scans still queue behind the thread-pool tasks of staging and collection, so CPU alone is not the limit.
+
 ### macOS host, unconstrained
 
 | Watches | Load          | Pool 4             | Pool 8             | Pool 16            |
@@ -101,5 +126,5 @@ got a fresh scan it was stopped with `artifact_incomplete`, not `output_limit`.
 
 - Real disks and real staging or collection pacing: the load is page-cache copies, so these are upper bounds
   for CPU use and lower bounds for disk latency.
-- An amd64 host, a Linux host outside Docker Desktop, or a 2-CPU agent.
+- An amd64 host or a Linux host outside Docker Desktop.
 - Whether 64 concurrent runs with full output trees on one 1-CPU agent is a configuration anyone runs.
