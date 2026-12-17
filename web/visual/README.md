@@ -4,6 +4,8 @@ Full-page screenshots of every screen and state of the web app, in both skins, a
 Penpot board sizes. The specs are the case list: there is no hand-written index. Each run writes
 `dist/report.json` (Playwright's JSON reporter), which Beetle Design imports with its `playwright`
 format together with `baselines/`. A known gap is a `test.fixme(true, 'reason')` test, not a note.
+Each passing screenshot attaches its baseline, then its accessibility scan; the import archive is
+`web/visual/dist` (`report.json` and `results/`, where Playwright keeps the attachment copies).
 
 ## Run
 
