@@ -16,8 +16,8 @@ merge/ACK/release. The event helper owns durable ingest before remote ACK and
 confirmation, including positive custody during close. Output/result finalization remains separate. Missing
 receipts retain charge until matched refusal/release evidence is observed.
 
-Remote uncertainty advances fairness. A `queue_full` refusal of readOffer or ingest
-was never sent: the turn is skipped (no ACK) and retried. Other local failures or thrown operations
+Remote uncertainty advances fairness. A `queue_full` refusal of any metadata call committed
+nothing: the turn is skipped and retried (run-delivery.md "Turn failure review"). Other local failures or thrown operations
 stop scheduling, await onFailure once and remain retained for close. Callback
 failure is retained alongside the operation failure. onFailure must not await
 this runtime/composite close. close stops network mutation synchronously, aborts

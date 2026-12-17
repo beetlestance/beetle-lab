@@ -90,8 +90,8 @@ and deletion may commit first. A charged attempt stays in the reconcile lane.
 Every positive snapshot goes to `observe`. Remote failures retain charge and advance
 fairness; local validation or storage failures stop scheduling and call `onFailure`
 once (`app/test/delivery/failures.test.ts`, `fairness.test.ts`), except a `queue_full`
-refusal of the Offer read or event ingest: it was never sent, so the turn is skipped
-without ACK and retried (`busy.test.ts`). The failure's fixed codes reach the
+refusal of any metadata call: the turn is skipped and retried
+([turn failure review](#turn-failure-review)). The failure's fixed codes reach the
 `agent_runtime_failed` log line ([storage](storage.md)).
 
 ## Event custody
@@ -138,6 +138,34 @@ journal authority; acknowledged generation 1 and an output allocation are requir
 - Snapshot `lastSeq`, Offer ACK and terminal Run never imply event durability; events
   never change Run state, outcome or allocation.
 
+## Turn failure review
+
+Each delivery metadata call is one worker transaction, so a call that fails commits
+nothing. Retrying the turn is safe when a later turn repeats the remote effect already
+issued without duplicating or losing state:
+
+| Call                         | Already issued in the turn                      | A later turn                                                                                                                                                                   |
+| ---------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `scan` (dispatch, events)    | nothing                                         | Rescans; the lane cursor advances only after a valid page.                                                                                                                     |
+| `readOffer`, `load`, `close` | nothing                                         | Repeats the read or idempotent closure.                                                                                                                                        |
+| `claim`                      | nothing                                         | Reauthorises; a first claim committed whole or not at all.                                                                                                                     |
+| `getRun`                     | nothing new (any PUT or GET was observed)       | Rereads before any PUT or cancel.                                                                                                                                              |
+| `observe`                    | a positive PUT, `cancelOriginal`, GET or cancel | The claim, persisted before any PUT, is now `replay` or `acknowledged`: the reconcile lane GETs and observes the snapshot; a cancel is resent as the same generation-1 cancel. |
+| `ingest`                     | a GET (read-only on the agent)                  | GETs from the same `durableThrough`; nothing was ACKed.                                                                                                                        |
+| `confirmAck`                 | an ACK of a committed prefix                    | Sees `ackConfirmedThrough < durableThrough` and re-ACKs that prefix (monotonic).                                                                                               |
+| `recordProblem`              | a GET with matched negative evidence            | GETs again and records it.                                                                                                                                                     |
+| `confirmClosure`             | a discard ACK through `closedThrough`           | Finds the closure unconfirmed and resends the same discard ACK.                                                                                                                |
+
+Every call is therefore retry-safe after a failure that committed nothing; each class decides whether a retry can succeed:
+
+| Failure                                  | Handling                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `queue_full`                             | Skipped and retried for every call (`busy.test.ts`, `busy-calls.test.ts`), as [storage](storage.md) asks of producers. A full mailbox or large-original slot refuses before sending; the worker's read-only refusal of more than 4096 pending facts rolls back, and while it persists fresh dispatch stalls but the reconcile and event lanes still turn. |
+| `unavailable`                            | Fail-stop. Any `unavailable` reply or reply-capture failure fails the metadata client for good (`metadata-worker.ts`): every later call is refused and the client starts the storage exit itself. A delivery retry cannot succeed; the restart is the recovery. On PostgreSQL a lost connection or a serialization failure is `unavailable` too.          |
+| `owned`, `closed`                        | Fail-stop. SQLite holds an exclusive lock from startup and PostgreSQL turns a refused reconnect into `unavailable`, so `owned` cannot occur; metadata closes only after delivery drains.                                                                                                                                                                  |
+| `not_found`, `invalid_input`, `conflict` | Fail-stop. The binding came from the store's own scan; execution records are never deleted, their identity and journal authority are immutable, and only finalization clears `event_pending`, which the store already answers with the final cursor. A refusal is inconsistent stored state or a delivery bug, and a retry repeats it.                    |
+| Reply, identity and batch checks         | Fail-stop. The transport has already validated schema and attempt identity; what remains is a store fault or an agent protocol violation (an ACK outside `requested..durable`, events past a final sequence), which a retry repeats. Quarantining one attempt instead would need a new blocked reason and a migration.                                    |
+
 ## Agent scheduling and capacity polling
 
 | Loop                                                    | Rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -170,6 +198,6 @@ journal authority; acknowledged generation 1 and an output allocation are requir
 | `app/src/ports/dispatch.ts`                           | `ee1cbb6ad7dd` |
 | `app/src/ports/events.ts`                             | `2d1617cf41e5` |
 | `app/src/adapters/outbound/sqlite/dispatch-claims.ts` | `35a7b0d1d1b8` |
-| `app/src/adapters/outbound/runner/delivery/`          | `1853c87371fd` |
+| `app/src/adapters/outbound/runner/delivery/`          | `41f1383ec12d` |
 | `agent/src/scheduler/`                                | `a7374423968c` |
 | `app/src/bootstrap/runtime-poller.ts`                 | `9a32bda9fa24` |
