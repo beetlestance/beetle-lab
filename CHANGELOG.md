@@ -73,6 +73,25 @@ prefix correctly. Retention Apply and the cleanup of settled runs now work on
 PostgreSQL metadata as on SQLite. A new release profile, `external-postgres`, runs the packaged images on
 PostgreSQL (an outage mid-run and both moves); it reports only until it has passed.
 
+### The agent reports whether its host is idle and how hot it is
+
+On a Linux host whose kernel counters match the Docker daemon, the agent now measures whether
+the host is idle (daemon CPU use below 25% for three samples in a row) and the hottest thermal
+zone under `/sys/class/thermal`; elsewhere both stay unknown. The agent `/healthz` shows them as
+`sensors`. They only report by default: a run that asks to prefer an idle host now waits while
+the host is busy, as the run contract always said. `compose-capacity --require-sensors
+idle,thermal` holds new runs while a reading is unknown, and `--thermal-max-celsius 85` holds
+them while the host is hotter; both are offline changes recorded in the configuration selector,
+which moves to version 3 in `setup upgrade`.
+
+### More resource gauges over OpenTelemetry
+
+The backend exports the 256 MiB metadata floor (`beetle.disk.backend.floor`) and which low-space
+level is in force (`beetle.storage.low{level}`). The agent exports output guard freshness
+(`beetle.agent.guard.{watched,ready,oldest_scan_age}`), the age of its host observation
+(`beetle.agent.observation.{age,known}`) and the idle and thermal readings
+(`beetle.agent.sensor.{idle,thermal}`). None names a run or attempt.
+
 ## 2.4.0 — 2026-12-17
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.
