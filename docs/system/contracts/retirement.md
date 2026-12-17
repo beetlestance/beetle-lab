@@ -217,4 +217,4 @@ recovery reuses only an exactly matching record and still proves absence first.
 | `agent/src/cleanup-control/`                        | `df348f0e5282` |
 | `agent/src/retirement-pipeline/`                    | `a2a575b8607e` |
 | `agent/src/transport/retirement.ts`                 | `bcb2d54734ca` |
-| `app/src/adapters/outbound/sqlite/output-deletion/` | `c9840507245b` |
+| `app/src/adapters/outbound/sqlite/output-deletion/` | `dd9b1f024de8` |
