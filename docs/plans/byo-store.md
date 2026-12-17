@@ -139,9 +139,8 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 
 ### P6. Setup and `setup store move metadata` (L)
 
-- Fresh install with Postgres (binding, marker row, baseline) and moves both ways, verified by row counts and per-table
-  digests. Built in `feat/postgres-p6` ([contract](../system/contracts/metadata-store.md)): a 1 ms round-trip warning, not a
-  refusal; until P7, upgrade refuses `upgrade_blocked metadata_store` and a capacity change `external_store`.
+- Fresh install with Postgres and moves both ways, verified by row counts and per-table digests. Built in
+  `feat/postgres-p6` ([contract](../system/contracts/metadata-store.md)): a 1 ms round-trip warning, not a refusal.
 
 ### P7. Upgrade by schema copy, and qualification (L, plus CI)
 
@@ -151,6 +150,7 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 - New release profile `external-postgres`: a fresh install; runs with Postgres killed mid-run (exit,
   restart, reconcile); a forced health failure that rolls back; and a move SQLite → Postgres → SQLite.
   The first Postgres release is fresh-install only; the next one adds an upgrade from it.
+- Built in `feat/postgres-p7`: the upgrade by schema copy and capacity on Postgres ([contract](../system/contracts/metadata-store.md#upgrade-capacity-and-backup)).
 
 ### D. Close-out (S)
 

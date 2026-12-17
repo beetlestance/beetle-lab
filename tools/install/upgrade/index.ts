@@ -26,6 +26,7 @@ import type { RollbackSession } from './rollback.js';
 import { originChangePending } from '../origin/records.js';
 import type { UpgradeReceipt } from './receipt.js';
 import type { S3Seam } from '../../../app/src/adapters/outbound/object-store/index.js';
+import type { MetadataStepSeam } from './metadata-schema.js';
 export { UpgradeBlockedError } from '../types.js';
 export type { UpgradeReceipt, UpgradePhase } from './receipt.js';
 export type { CandidateFactory, CandidateOperation } from './check.js';
@@ -46,6 +47,8 @@ export interface UpgradeInput {
   readonly healthTiming?: HealthTiming;
   /** Private S3 fault seam for the store preflight in tests; production passes none. */
   readonly storeSeam?: S3Seam;
+  /** Private fault seam for the PostgreSQL metadata step in tests (plan P7). */
+  readonly metadataSeam?: MetadataStepSeam;
 }
 /** `context.deadline` bounds the whole operation; each configuration step still gets at most 30 s. */
 export interface UpgradeResult {
@@ -211,6 +214,7 @@ async function prepare(session: Session, existing: UpgradeReceipt | undefined): 
       limits: session.input.limits ?? defaultBackupLimits,
       operationId: randomUUID(),
       storeSeam: session.input.storeSeam,
+      metadataSeam: session.input.metadataSeam,
     },
     existing,
   );

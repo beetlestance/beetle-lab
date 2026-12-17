@@ -14,7 +14,7 @@ wedged helper, a missed deadline (statement timeout + 500 ms) or a protocol faul
 terminates it. Helper: `execArgv: []`, 32 MiB old generation; a process-wide `--max-old-space-size` or `--max-semi-space-size` (NODE_OPTIONS) overrides that, so the helper refuses to start with `heap_limit` (`unavailable`) when V8 reports a larger limit. `helper-session.ts`: TLS from `sslmode`
 (`verify-full` default, CA file), password file, `statement_timeout`, `application_name`, a session advisory
 lock (`owner-lock.ts`; held elsewhere is `owned`), and one idle reconnect that retakes the lock (inside a
-transaction, a dropped session is `unavailable`). `worker.ts` checks server ≥ 19 and `beetle_meta`: newer is
+transaction, a dropped session is `unavailable`). A binding's `schema` (plan P7, an upgrade's copy `beetle_<operation>`) is the session's `search_path`, set in the startup options. `worker.ts` checks server ≥ 19 and `beetle_meta`: newer is
 `schema_newer`, older or missing `unavailable`. Statement times feed `storage-latency.ts` as `postgres_statement`.
 
 Translator (`translate*.ts`, `sql-tokens.ts`): the adapters' SQLite text becomes Postgres text, cached per

@@ -15,12 +15,10 @@ const PREFLIGHT_TIMEOUT_MS = 10_000;
  * namespace with the candidate (`candidate.ts`), so a store it reaches is one the candidate
  * reaches. A store that does not answer is `upgrade_blocked store_unreachable`; an answer
  * without this installation's marker is `binding_changed artefact_store`, as the backend's
- * own start would refuse. A local installation makes no call. An installation whose metadata
- * is in PostgreSQL refuses `upgrade_blocked metadata_store` first: its upgrade is plan P7.
+ * own start would refuse. A local installation makes no call. PostgreSQL metadata has its own
+ * preflight (plan P7, `metadata-schema.ts`).
  */
 export async function refuseUnreachableStore(receipt: Receipt, deadline: number, seam?: S3Seam): Promise<void> {
-  // Plan P7 upgrades a PostgreSQL metadata schema by copy; until then nothing is fenced or written.
-  if (receipt.stores?.metadata) throw new UpgradeBlockedError(['metadata_store']);
   const binding = receipt.stores?.artefacts;
   if (!binding) return;
   const timeoutMs = Math.floor(Math.min(PREFLIGHT_TIMEOUT_MS, deadline - performance.now()));

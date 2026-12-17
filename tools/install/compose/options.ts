@@ -127,16 +127,22 @@ const storeNames = [
   'AWS_SESSION_TOKEN',
   'AWS_REGION',
 ] as const;
+/** Plan P7: the metadata database's names, passed when `BEETLE_DATABASE_URL` is set. */
+const databaseNames = ['BEETLE_DATABASE_URL', 'BEETLE_DATABASE_PASSWORD_FILE', 'BEETLE_DATABASE_CA_FILE'] as const;
 /**
  * Decision 044: the store environment the upgrade's candidate backend starts with, as
- * `NAME=value` entries, so it compares and reaches the bound store as the Compose backend does.
- * Empty without `BEETLE_S3_BUCKET`; a set name passes on unchanged, an empty one counts as unset.
+ * `NAME=value` entries, so it compares and reaches the bound stores as the Compose backend does:
+ * BEETLE_S3_* and the AWS chain with `BEETLE_S3_BUCKET`, BEETLE_DATABASE_* with
+ * `BEETLE_DATABASE_URL` (plan P7). A set name passes on unchanged, an empty one counts as unset.
  * Held in memory only: never printed, recorded or part of the request.
  */
 export function composeStoreEnvironment(environment: Readonly<Record<string, string | undefined>>): readonly string[] {
-  if (!environment.BEETLE_S3_BUCKET) return Object.freeze([]);
+  const names = [
+    ...(environment.BEETLE_S3_BUCKET ? storeNames : []),
+    ...(environment.BEETLE_DATABASE_URL ? databaseNames : []),
+  ];
   const entries: string[] = [];
-  for (const name of storeNames) {
+  for (const name of names) {
     const value = environment[name];
     if (!value) continue;
     if (value.length > 4096 || value.includes('\0')) throw new ProvisionError('invalid_input');

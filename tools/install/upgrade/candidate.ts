@@ -27,8 +27,8 @@ export interface ComposeCandidate {
   /** This setup container, whose network namespace the check shares; defaults to the hostname. */
   readonly self?: string;
   /**
-   * Decision 044: `NAME=value` entries of the store environment (BEETLE_S3_* and the AWS chain)
-   * for the candidate backend; empty or absent for a local installation. The candidate shares
+   * Decision 044: `NAME=value` entries of the store environment (BEETLE_S3_* and the AWS chain,
+   * BEETLE_DATABASE_* for plan P7) for the candidate backend; empty or absent for a local installation. The candidate shares
    * this container's networks, `stores` included when `compose.stores.yml` gives it one.
    */
   readonly storeEnvironment?: readonly string[];
@@ -49,6 +49,8 @@ interface Shared {
   readonly volume: string;
   readonly socket: string;
   readonly self: string;
+  /** Plan P7: this container's read-only mounts holding the metadata database's password and CA files. */
+  readonly secrets?: readonly Record<string, unknown>[];
 }
 const volume = (shared: Shared, root: string, subpath: string, readOnly = false) => ({
   Type: 'volume',
@@ -101,7 +103,11 @@ export function backendSpec(input: ComposeCandidate, shared: Shared): Record<str
       ...runtime,
       Init: true,
       NetworkMode: `container:${shared.self}`,
-      Mounts: [volume(shared, input.root, 'config', true), volume(shared, input.root, 'backend')],
+      Mounts: [
+        volume(shared, input.root, 'config', true),
+        volume(shared, input.root, 'backend'),
+        ...(shared.secrets ?? []),
+      ],
     },
   };
 }
@@ -146,18 +152,51 @@ class Daemon {
     if (started.status !== 204 && started.status !== 304) throw new ProvisionError('upgrade_blocked');
   }
 }
+type Mount = Record<string, unknown>;
+/** Absolute paths of BEETLE_DATABASE_PASSWORD_FILE and _CA_FILE among the candidate's store entries. */
+function secretFiles(input: ComposeCandidate): string[] {
+  const prefixes = ['BEETLE_DATABASE_PASSWORD_FILE=', 'BEETLE_DATABASE_CA_FILE='];
+  return (input.storeEnvironment ?? []).flatMap((entry) => {
+    const prefix = prefixes.find((name) => entry.startsWith(name));
+    return prefix ? [entry.slice(prefix.length)] : [];
+  });
+}
+/**
+ * Plan P7: the mount of this container that holds `path` (the deepest one), re-created read-only
+ * at the same target in the candidate, so the candidate reads the secret file the backend reads.
+ * The data volume and the Docker socket are never passed on; a path no mount holds is refused.
+ */
+function secretMount(mounts: readonly Mount[], path: string, home: string): Mount {
+  const holds = (mount: Mount) =>
+    typeof mount.Destination === 'string' && (path === mount.Destination || path.startsWith(`${mount.Destination}/`));
+  const found = mounts.filter(holds).sort((a, b) => String(b.Destination).length - String(a.Destination).length)[0];
+  const destination = found?.Destination;
+  if (destination === home || destination === '/var/run/docker.sock') throw new ProvisionError('inspection');
+  if (found?.Type === 'bind' && typeof found.Source === 'string')
+    return { Type: 'bind', Source: found.Source, Target: destination, ReadOnly: true };
+  if (found?.Type === 'volume' && typeof found.Name === 'string')
+    return { Type: 'volume', Source: found.Name, Target: destination, ReadOnly: true };
+  throw new ProvisionError('inspection');
+}
 /** The data volume and Docker socket this setup container was given, read from its own inspection. */
 async function sharedMounts(daemon: Daemon, input: ComposeCandidate): Promise<Shared> {
   const self = input.self ?? hostname();
   const reply = await daemon.call('GET', `${encodeURIComponent(self)}/json`);
   if (reply.status !== 200) throw new ProvisionError('inspection');
   const body = reply.body as { Id?: unknown; Mounts?: unknown };
-  const mounts = Array.isArray(body.Mounts) ? (body.Mounts as Record<string, unknown>[]) : [];
+  const mounts = Array.isArray(body.Mounts) ? (body.Mounts as Mount[]) : [];
   const data = mounts.find((mount) => mount.Destination === input.home && mount.Type === 'volume');
   const socket = mounts.find((mount) => mount.Destination === '/var/run/docker.sock' && mount.Type === 'bind');
   if (typeof body.Id !== 'string' || typeof data?.Name !== 'string' || typeof socket?.Source !== 'string')
     throw new ProvisionError('inspection');
-  return { volume: data.Name, socket: socket.Source, self: body.Id };
+  const secrets = [
+    ...new Map(
+      secretFiles(input)
+        .map((path) => secretMount(mounts, path, input.home))
+        .map((m) => [m.Target, m]),
+    ).values(),
+  ];
+  return { volume: data.Name, socket: socket.Source, self: body.Id, ...(secrets.length ? { secrets } : {}) };
 }
 function json(chunks: readonly Buffer[]): unknown {
   try {

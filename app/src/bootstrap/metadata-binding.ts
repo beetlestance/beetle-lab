@@ -32,13 +32,25 @@ export interface MetadataStoreSettings {
   readonly passwordFile: string | null;
   readonly caFile: string | null;
 }
-/** The recorded metadata binding: where, and the installation its marker row names. */
+/**
+ * The recorded metadata binding: where, and the installation its marker row names. `schema`
+ * (plan P7) is the schema an upgrade copied the metadata into, `beetle_<operation>`; absent, the
+ * session's default schema holds it, as fresh setup and a store move create it.
+ */
 export interface MetadataStoreBinding {
   readonly kind: 'postgres';
   readonly host: string;
   readonly port: number;
   readonly database: string;
   readonly installationId: string;
+  readonly schema?: string;
+}
+/** An upgrade's copy of the metadata schema: `beetle_` and the operation ID's 32 hex digits. */
+export const UPGRADE_SCHEMA_PATTERN = /^beetle_[0-9a-f]{32}$/u;
+export function upgradeSchemaName(operationId: string): string {
+  const name = `beetle_${operationId.replaceAll('-', '')}`;
+  if (!UPGRADE_SCHEMA_PATTERN.test(name)) throw new Error('Invalid upgrade operation ID');
+  return name;
 }
 export type MetadataBindingReason = 'invalid' | 'not_moved' | 'changed';
 export class MetadataBindingError extends Error {
@@ -146,9 +158,12 @@ const BINDING_KEYS = ['kind', 'host', 'port', 'database', 'installationId'];
 function exactRecord(value: unknown): Record<string, unknown> | undefined {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
   const record = value as Record<string, unknown>;
-  const exact =
-    Object.keys(record).length === BINDING_KEYS.length && BINDING_KEYS.every((key) => Object.hasOwn(record, key));
-  return exact ? record : undefined;
+  const keys = Object.hasOwn(record, 'schema') ? [...BINDING_KEYS, 'schema'] : BINDING_KEYS;
+  const exact = Object.keys(record).length === keys.length && keys.every((key) => Object.hasOwn(record, key));
+  const schema = record.schema;
+  return exact && (schema === undefined || (typeof schema === 'string' && UPGRADE_SCHEMA_PATTERN.test(schema)))
+    ? record
+    : undefined;
 }
 /** The selector's recorded `stores.metadata`, strictly; throws a plain error on anything else. */
 export function captureMetadataBinding(value: unknown, installationId: string): MetadataStoreBinding {
