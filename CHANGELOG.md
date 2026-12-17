@@ -29,7 +29,9 @@ verifies and migrates the copy in one transaction, and binds it only then; a fai
 rolls back to the untouched original, and activation keeps the previous schema until the next
 upgrade. It needs `CREATE` on the database (`upgrade_blocked store_privileges` before anything is
 written otherwise). Capacity changes write the bound schema. Backups already refuse an
-installation with an external store.
+installation with an external store. A database whose collation is not `C` now finds runs by ID
+prefix correctly. A new release profile, `external-postgres`, runs the packaged images on
+PostgreSQL (an outage mid-run and both moves); it reports only until it has passed.
 
 ## 2.4.0 — 2026-12-17
 

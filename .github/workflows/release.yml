@@ -133,6 +133,20 @@ jobs:
       source_run_id: ${{ needs.plan.outputs.run_id }}
       source_revision: ${{ needs.plan.outputs.revision }}
 
+  # Report only (plan P7): PostgreSQL metadata on amd64, one more job (22 in all). It has not yet
+  # passed in CI, so delivery does not need it; once it has, it joins the qualify matrix as a gate.
+  external-postgres:
+    name: qualification/external-postgres
+    needs: plan
+    if: ${{ needs.plan.outputs.release == 'true' }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/qualify-external-postgres.yml
+    with:
+      source_run_id: ${{ needs.plan.outputs.run_id }}
+      source_revision: ${{ needs.plan.outputs.revision }}
+
   deliver:
     name: delivery/qualified-candidates
     needs: [plan, qualify]
