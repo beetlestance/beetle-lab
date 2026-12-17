@@ -82,6 +82,7 @@ export async function postgresLocation(
         host: binding.host.replace(/^\[(.*)\]$/, '$1'),
         port: binding.port,
         database: binding.database,
+        ...(binding.schema === undefined ? {} : { schema: binding.schema }),
         user: settings.user,
         ...(password === undefined ? {} : { password }),
         sslMode: settings.sslMode,
@@ -124,5 +125,7 @@ export {
   metadataBindingHints,
   metadataStoreBinding,
   metadataStoreSettings,
+  upgradeSchemaName,
+  UPGRADE_SCHEMA_PATTERN,
 } from './metadata-binding.js';
 export type { MetadataStoreBinding, MetadataStoreSettings, MetadataBindingReason } from './metadata-binding.js';

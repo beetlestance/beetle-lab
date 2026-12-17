@@ -38,6 +38,8 @@ describe('the runtime SQL translator', () => {
     expect(sql('SELECT 1 FROM t WHERE a IS ? AND b IS NOT c AND d IS NOT NULL', ['x']).text)
       .toBe('SELECT 1 FROM t WHERE a IS NOT DISTINCT FROM $1 AND b IS DISTINCT FROM c AND d IS NOT NULL');
     expect(translate('SELECT 1 AS inProgress, x AS camelCase FROM t').text).toBe('SELECT 1 AS "inProgress", x AS "camelCase" FROM t');
+    expect(translate('SELECT a.offset FROM a CROSS JOIN b ON b.k=a.k CROSS JOIN c').text)
+      .toBe('SELECT a."offset" FROM a  JOIN b ON b.k=a.k CROSS JOIN c');
   });
 
   it('rewrites the SQLite functions the adapter calls', () => {

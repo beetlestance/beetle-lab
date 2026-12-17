@@ -1,9 +1,9 @@
-/** Times and records each external-s3 case; the first failure stops the cases after it. */
+/** Times and records each external store case; the first failure stops the cases after it. */
 import { closedFacts } from './values.js';
-import type { CaseName, CaseResults } from './values.js';
+import type { CaseName, CaseResult } from './values.js';
 
-export class Recorder {
-  readonly results: CaseResults = {};
+export class Recorder<Name extends string = CaseName> {
+  readonly results: Partial<Record<Name, CaseResult>> = {};
   readonly roots: string[] = [];
   phase = 'startup';
   /** Private failure text per case, for the job log only. */
@@ -15,7 +15,7 @@ export class Recorder {
   root(path: string): void {
     this.roots.push(path);
   }
-  async run<T>(name: CaseName, work: () => Promise<{ state: T; facts: Record<string, unknown> }>): Promise<T> {
+  async run<T>(name: Name, work: () => Promise<{ state: T; facts: Record<string, unknown> }>): Promise<T> {
     this.phase = name;
     const started = performance.now();
     const seconds = () => Math.round((performance.now() - started) / 100) / 10;

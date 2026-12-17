@@ -14,6 +14,8 @@ declare module 'pg' {
     password?: string;
     ssl?: false | { rejectUnauthorized?: boolean; ca?: string; checkServerIdentity?: () => undefined };
     application_name?: string;
+    /** Startup `options` (`-c name=value`), here only `search_path`. */
+    options?: string;
     statement_timeout?: number;
     lock_timeout?: number;
     idle_in_transaction_session_timeout?: number;

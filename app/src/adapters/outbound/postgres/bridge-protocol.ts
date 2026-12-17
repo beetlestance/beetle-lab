@@ -17,6 +17,11 @@ export interface PostgresConnectionSettings {
   readonly host: string;
   readonly port: number;
   readonly database: string;
+  /**
+   * Plan P7: the schema an upgrade copied the metadata into (`beetle_<operation>`), set as the
+   * session's `search_path` when it connects; absent keeps the role's default.
+   */
+  readonly schema?: string;
   readonly user: string;
   /** From `BEETLE_DATABASE_PASSWORD_FILE` or the URL; absent for trust or certificate auth. */
   readonly password?: string;

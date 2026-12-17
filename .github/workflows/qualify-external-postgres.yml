@@ -1,0 +1,51 @@
+name: Native external PostgreSQL metadata (report only)
+# Plan P7: the packaged images with their metadata in PostgreSQL. release.yml runs it beside the
+# qualification profiles and delivery does not wait for it until it has passed there.
+on:
+  workflow_call:
+    inputs:
+      source_run_id: { type: string, required: true }
+      source_revision: { type: string, required: true }
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    name: qualification/external-postgres (amd64)
+    if: ${{ github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    # Not yet measured: one installation, three restarts of the stack and two metadata moves.
+    timeout-minutes: 45
+    env:
+      BEETLE_QUALIFICATION_ARCHITECTURE: amd64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/docker-hub-login
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: '24', cache: npm }
+      - run: npm ci --ignore-scripts
+      - name: Reuse only the qualified native source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.source_run_id }}
+          SOURCE_REVISION: ${{ inputs.source_revision }}
+        run: node --import tsx tools/qualification/native-application/load/stage.ts "$SOURCE_RUN" "$SOURCE_REVISION" "$RUNNER_TEMP/source-stage"
+      # The same digest ci.yml pins; pulled here so the profile's 60 s Docker steps never pull.
+      - name: Pull the pinned PostgreSQL image
+        run: docker pull --quiet postgres@sha256:ffa9a6909478743bc0d0ad74a0540bba05b2986730665aa4ad8b092ec0422553
+      - name: Install on PostgreSQL, kill the database, move to SQLite and back
+        timeout-minutes: 40
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: >-
+          node --import tsx tools/qualification/native-application/external-postgres/postgres.ts
+          "$RUNNER_TEMP/source-stage/images/bundle.json" "$RUNNER_TEMP/external-postgres"
+      - name: Retain only the closed outcome
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: external-postgres-amd64
+          path: ${{ runner.temp }}/external-postgres/external-postgres-public.json
+          if-no-files-found: error
+          retention-days: 7

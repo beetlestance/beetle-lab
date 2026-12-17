@@ -210,7 +210,7 @@ persists it (`local-session/`, migrations 014 and 048). Shapes are in `contracts
 
 | Code                                                    | Reviewed       |
 | ------------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/schema.ts`            | `d5730d1dfab0` |
+| `app/src/adapters/outbound/sqlite/schema.ts`            | `48cc08e74156` |
 | `app/src/adapters/outbound/sqlite/runs.ts`              | `e6d9ccff7174` |
 | `app/src/adapters/outbound/sqlite/run-pins/`            | `cd3193204b85` |
 | `app/src/adapters/outbound/sqlite/migration033.ts`      | `fc87dbbd4a35` |

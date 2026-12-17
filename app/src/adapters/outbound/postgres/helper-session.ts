@@ -59,6 +59,7 @@ function clientConfig(settings: PostgresConnectionSettings): ClientConfig {
     ...(settings.password === undefined ? {} : { password: settings.password }),
     ssl,
     application_name: settings.applicationName,
+    ...(settings.schema === undefined ? {} : { options: `-c search_path=${searchPath(settings.schema)}` }),
     statement_timeout: settings.statementTimeoutMs,
     lock_timeout: settings.statementTimeoutMs,
     idle_in_transaction_session_timeout: settings.statementTimeoutMs * 4,
@@ -66,6 +67,12 @@ function clientConfig(settings: PostgresConnectionSettings): ClientConfig {
     keepAlive: true,
     types: { getTypeParser: parser as never },
   };
+}
+
+/** Only an upgrade's schema name reaches the startup options; anything else is a protocol fault. */
+function searchPath(schema: string): string {
+  if (!/^beetle_[0-9a-f]{32}$/.test(schema)) throw new HelperFailureError({ reason: 'protocol' });
+  return schema;
 }
 
 export class HelperFailureError extends Error {

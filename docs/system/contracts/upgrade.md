@@ -42,8 +42,10 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
   installation's must be in the same range. An installation bound to an S3 store
   ([external stores](external-stores.md#upgrade)) must then reach it and find its own marker, within
   10 s, still before the lease (`store.ts`): no answer is `upgrade_blocked store_unreachable`, an answer
-  without the marker `binding_changed artefact_store`. An installation bound to PostgreSQL metadata is
-  refused `upgrade_blocked metadata_store` there ([metadata store](metadata-store.md#upgrade-capacity-and-backup)). The fence commit records this release, and the receipt's `from`/`to` carry both. The request keeps the installation's baseline settings
+  without the marker `binding_changed artefact_store`. An installation bound to PostgreSQL metadata must
+  answer, hold its marker in the bound schema and allow `CREATE` on the database (`metadata-schema.ts`:
+  `upgrade_blocked store_unreachable`, `store_privileges`, `binding_changed metadata_store`); its metadata
+  step is the schema copy ([metadata store](metadata-store.md#upgrade-capacity-and-backup)). The fence commit records this release, and the receipt's `from`/`to` carry both. The request keeps the installation's baseline settings
   and policy ([decision 031](../../decisions/031-installed-defaults.md)). Nothing else may differ from it except the
   config schema digest of an installed identity with the same manifest, profile and catalog
   version (a compatible revision of the same schema `$id`; the Journal step approves it). Any
@@ -199,7 +201,7 @@ the storage-delay profile runs only the first).
 
 | Code                                                | Reviewed       |
 | --------------------------------------------------- | -------------- |
-| `tools/install/upgrade/`                            | `eaee77268428` |
+| `tools/install/upgrade/`                            | `19ed638476e9` |
 | `tools/install/src/selection.ts`                    | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts`                | `db61736ec29c` |
 | `app/src/bootstrap/upgrade-gate.ts`                 | `81b54018fc49` |

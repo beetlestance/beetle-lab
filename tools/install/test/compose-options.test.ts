@@ -66,3 +66,12 @@ it('hands the upgrade candidate the store environment only for an S3 store, in m
   ]);
   expect(() => composeStoreEnvironment({ ...stores, AWS_SESSION_TOKEN: 'a\0b' })).toThrow(expect.objectContaining({ code: 'invalid_input' }));
 });
+
+it('hands the upgrade candidate BEETLE_DATABASE_* when a metadata database is set (plan P7)', () => {
+  expect(composeStoreEnvironment({ BEETLE_DATABASE_PASSWORD_FILE: '/run/secrets/db' })).toEqual([]);
+  const database = { BEETLE_DATABASE_URL: 'postgres://beetle@db:5432/lab', BEETLE_DATABASE_PASSWORD_FILE: '/run/secrets/db', BEETLE_DATABASE_CA_FILE: '' };
+  expect(composeOptions({ ...environment, ...database }).storeEnvironment).toEqual([
+    'BEETLE_DATABASE_URL=postgres://beetle@db:5432/lab',
+    'BEETLE_DATABASE_PASSWORD_FILE=/run/secrets/db',
+  ]);
+});

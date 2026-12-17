@@ -1,4 +1,5 @@
 import { checkHistoricalNative } from './historical-native.js';
+import { metadataSchemaNumber, readOnlyConnection } from './cold-inspection/dialect.js';
 import { markHistorical } from './historical.js';
 import { migration032 } from './migration032.js';
 import { registerStoppedHistory } from './output-absence/stopped-history.js';
@@ -252,11 +253,9 @@ export function scrubHistoricalCredentials(db: SqlConnection): void {
 }
 
 /** Existing exact-schema database under both offline startup leases. No migration or repair. */
+/** Plan P7: the same check on either binding (SQLite pragmas, or `beetle_meta` and a writable session). */
 export function prepareColdMetadataChange(db: SqlConnection): void {
-  if (
-    db.prepare('PRAGMA user_version').get()?.user_version !== METADATA_SCHEMA_VERSION ||
-    db.prepare('PRAGMA query_only').get()?.query_only !== 0
-  )
+  if (metadataSchemaNumber(db) !== METADATA_SCHEMA_VERSION || readOnlyConnection(db))
     throw new StorageError('unavailable');
   registerConnection(db);
 }

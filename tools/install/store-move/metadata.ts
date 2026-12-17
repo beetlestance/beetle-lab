@@ -17,7 +17,8 @@ import { paths } from '../src/configuration.js';
 import { connectMetadata, metadataProvisionError, metadataReport } from '../src/metadata-store.js';
 import type { Receipt } from '../src/receipt.js';
 import { acquireLeases } from '../upgrade/quiescence.js';
-import type { ColdLeases, ColdMetadataReader } from '../upgrade/quiescence.js';
+import type { ColdLeases } from '../upgrade/quiescence.js';
+import { postgresReader } from '../upgrade/metadata-schema.js';
 import {
   assertNoLocalMetadata,
   keepSource,
@@ -116,21 +117,14 @@ function resumed(
   if (!switched && canonical(bindingFor(input, receipt)) !== canonical(existing.binding)) throw changed();
   return existing;
 }
-/** Cold reads of the bound Postgres metadata through setup's session, read-only while they run. */
-function postgresReader(db: PostgresConnection): ColdMetadataReader {
-  return (read) => {
-    db.execNative('SET default_transaction_read_only = on');
-    try {
-      return read(db);
-    } finally {
-      db.execNative('RESET default_transaction_read_only');
-    }
-  };
-}
 function combined(summary: MoveSummary): string {
   return createHash('sha256')
     .update(JSON.stringify([summary.tables, summary.marks]))
     .digest('hex');
+}
+/** Moving back reads the schema the binding names (plan P7: an upgrade's copy, when it made one). */
+function sourceSchema(run: Run): string | undefined {
+  return run.input.to === 'local' ? run.receipt.stores?.metadata?.schema : undefined;
 }
 async function copied(run: Run, db: PostgresConnection): Promise<MoveSummary> {
   const ids = { installationId: run.receipt.installationId, operationId: run.input.operationId };
@@ -177,7 +171,7 @@ async function failed(run: Run, record: MetadataMoveRecord, error: unknown): Pro
  */
 async function copy(run: Run, existing: MetadataMoveRecord | undefined) {
   const { input } = run;
-  const db = await connectMetadata(input.metadata!, run.receipt.installationId, run.context);
+  const db = await connectMetadata(input.metadata!, run.receipt.installationId, run.context, sourceSchema(run));
   try {
     await quiescent(run.c, run.receipt, {
       authority: run.leases.journalAuthority,

@@ -17,7 +17,7 @@ Rule 1 of decision 043), Journal profile approval, metadata migration; then, wit
 released, `check.ts` runs the health check (`health.ts`: probe rounds, injectable timing;
 `candidate.ts`: the Compose agent and backend from the candidate images in the setup container's
 network namespace, the backend with setup's store environment) and only a pass writes
-`awaiting_activation`; a failure rolls back automatically. Until the selector commit the root is
+`awaiting_activation`; a failure rolls back automatically. PostgreSQL metadata: `metadata-schema.ts` (P7). Until the selector commit the root is
 untouched, so a resume retakes the backup.
 
 `receipt.ts` owns the closed host receipt in the private `upgrade/` directory beside

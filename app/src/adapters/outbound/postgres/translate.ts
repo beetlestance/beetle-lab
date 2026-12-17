@@ -75,12 +75,42 @@ function distinctFrom(tokens: Token[]): Token[] {
   return out;
 }
 
+/**
+ * The adapters' lowercase column names that Postgres reserves: always a column there, since the
+ * adapters write keywords in upper case (the baseline quotes the same columns).
+ */
+const RESERVED_COLUMNS: ReadonlySet<string> = new Set(['offset']);
 /** SQLite keeps an unquoted alias's case (`AS inProgress`); Postgres folds it unless quoted. */
 function keepCase(tokens: Token[]): Token[] {
   return tokens.map((token) =>
-    token.kind === 'word' && /[a-z]/.test(token.text) && /[A-Z]/.test(token.text)
+    token.kind === 'word' &&
+    ((/[a-z]/.test(token.text) && /[A-Z]/.test(token.text)) || RESERVED_COLUMNS.has(token.text))
       ? { kind: 'ident', text: `"${token.text}"` }
       : token,
+  );
+}
+
+const JOIN_END = ['JOIN', 'WHERE', 'GROUP', 'ORDER', 'LIMIT', 'UNION', 'CROSS', 'LEFT', 'INNER', 'ON'];
+const isPunct = (token: Token, text: string): boolean => token.kind === 'punct' && token.text === text;
+/** Whether the `CROSS JOIN` at `cross` carries an `ON` before its clause ends (same depth). */
+function joinHasOn(tokens: readonly Token[], cross: number): boolean {
+  let depth = 0;
+  for (let i = significant(tokens, cross + 1) + 1; i < tokens.length; i++) {
+    const token = tokens[i]!;
+    depth += isPunct(token, '(') ? 1 : isPunct(token, ')') ? -1 : 0;
+    if (depth < 0) return false;
+    if (depth > 0) continue;
+    if (isPunct(token, ',')) return false;
+    const end = JOIN_END.find((word) => isWord(token, word));
+    if (end) return end === 'ON';
+  }
+  return false;
+}
+/** SQLite's `CROSS JOIN … ON` (a join order hint) is an inner `JOIN … ON` on Postgres. */
+function crossJoinOn(tokens: Token[]): Token[] {
+  return tokens.filter(
+    (token, i) =>
+      !(isWord(token, 'CROSS') && isWord(tokens[significant(tokens, i + 1)], 'JOIN') && joinHasOn(tokens, i)),
   );
 }
 
@@ -107,7 +137,7 @@ export function translate(sql: string): Translated {
   const inferred = inferredParams(tokens);
   let index = 0;
   const marked = tokens.map((token) => (token.kind === 'param' ? { ...token, text: paramMarker(index++) } : token));
-  const ignored = orIgnore(distinctFrom(dropIndexHints(keepCase(marked))));
+  const ignored = orIgnore(distinctFrom(dropIndexHints(crossJoinOn(keepCase(marked)))));
   const body = translateTokens(ignored.tokens).trim().replace(/;$/, '');
   return { text: `${body}${ignored.suffix}`, inferred, transaction };
 }

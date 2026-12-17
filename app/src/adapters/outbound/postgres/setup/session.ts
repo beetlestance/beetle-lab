@@ -12,8 +12,15 @@ export const SETUP_APPLICATION_NAME = 'beetle-lab-setup';
 export const SETUP_STATEMENT_TIMEOUT_MS = 120_000;
 const SETUP_HELPER_HEAP_MB = 256;
 
-/** `withinMs` caps each statement below the caller's own deadline (a fresh setup has 30 s). */
-export function openSetupConnection(location: PostgresMetadataLocation, withinMs?: number): PostgresConnection {
+/**
+ * `withinMs` caps each statement below the caller's own deadline (a fresh setup has 30 s).
+ * `schema` (plan P7) opens the session on an upgrade's schema instead of the role's default.
+ */
+export function openSetupConnection(
+  location: PostgresMetadataLocation,
+  withinMs?: number,
+  schema?: string,
+): PostgresConnection {
   const statementTimeoutMs = Math.max(
     1000,
     Math.min(SETUP_STATEMENT_TIMEOUT_MS, withinMs ?? SETUP_STATEMENT_TIMEOUT_MS),
@@ -21,7 +28,12 @@ export function openSetupConnection(location: PostgresMetadataLocation, withinMs
   return new PostgresConnection({
     helperUrl: new URL(location.helperUrl),
     heapMb: SETUP_HELPER_HEAP_MB,
-    settings: { ...location.settings, applicationName: SETUP_APPLICATION_NAME, statementTimeoutMs },
+    settings: {
+      ...location.settings,
+      ...(schema === undefined ? {} : { schema }),
+      applicationName: SETUP_APPLICATION_NAME,
+      statementTimeoutMs,
+    },
   });
 }
 

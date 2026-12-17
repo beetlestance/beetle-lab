@@ -18,6 +18,8 @@ import type { MetadataMoveSeam } from '../store-move/metadata.js';
 import { readMetadataMoveRecord } from '../store-move/metadata-record.js';
 import { keptPath } from '../store-move/metadata-files.js';
 import { refuseUnreachableStore } from '../upgrade/store.js';
+import { preflightMetadataStore } from '../upgrade/metadata-schema.js';
+import { capture } from '../src/capture.js';
 import type { Receipt } from '../src/receipt.js';
 import { openMetadata } from '../../../app/src/adapters/outbound/sqlite/index.js';
 import { MOVE_TABLES } from '../../../app/src/adapters/outbound/metadata-move/index.js';
@@ -156,13 +158,17 @@ describe('metadata store move refusals before any connection', () => {
     expect(await e.record()).toBeUndefined();
   });
 
-  it('refuses BEETLE_DATABASE_URL on a SQLite installation and upgrades of a Postgres-bound one', async () => {
+  it('refuses BEETLE_DATABASE_URL on a SQLite installation, and an upgrade while the bound database does not answer', async () => {
     const e = await installation();
     const nowhere = metadataFor('postgres://beetle@db.example.invalid/lab');
     expect(await code(installedRequest(e.request, e.context(nowhere)))).toBe('binding_changed:metadata_store');
     const receipt = await e.selector();
     const bound = { ...receipt, stores: { metadata: { kind: 'postgres' as const, host: 'db.example.invalid', port: 5432, database: 'lab', installationId: receipt.installationId } } };
-    expect(await code(refuseUnreachableStore(bound, performance.now() + 1000))).toBe('upgrade_blocked:metadata_store');
+    // Plan P7: the S3 preflight has nothing to read; the PostgreSQL one cannot reach the database.
+    expect(await code(refuseUnreachableStore(bound, performance.now() + 1000))).toBe('resolved');
+    const within = (metadata: MetadataSetup | null) => capture(e.request, { ...e.context(metadata), deadline: performance.now() + 20_000 });
+    expect(await code(preflightMetadataStore(within(nowhere), bound))).toBe('upgrade_blocked:store_unreachable');
+    expect(await code(preflightMetadataStore(within(null), bound))).toBe('binding_changed:metadata_store');
   });
 });
 

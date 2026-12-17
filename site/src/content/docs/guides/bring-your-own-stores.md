@@ -115,9 +115,16 @@ print `metadata_store_slow` with the measured median when it is higher. It is a
 warning, not a refusal; the output records it as `metadataStore.roundTrip`.
 :::
 
-`setup upgrade` and capacity changes do not support PostgreSQL metadata yet: they
-stop with `upgrade_blocked metadata_store` and `external_store`. Move the metadata
-back with `--to local`, upgrade, then move it again.
+`setup upgrade` copies the metadata into a new schema in the same database,
+`beetle_<operation>`, checks every table against the original, and only then points
+the installation at the copy. If the new version fails its check, the rollback
+points it back at the untouched original. The database user needs `CREATE` on the
+database for this, and the copy needs as much space again while both exist; without
+the privilege the upgrade stops first with `upgrade_blocked store_privileges`, and a
+database that does not answer stops it with `upgrade_blocked store_unreachable`.
+After an activation the previous schema is kept until the next upgrade, which
+removes it; the schema a fresh setup or a move created is yours to remove. Capacity
+changes write the settings in the bound schema.
 
 ## When the store does not answer
 
