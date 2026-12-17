@@ -67,9 +67,14 @@ full run count and reads as `budget_unavailable` in the run queue.
   for a run slot, instead of risking a wrongful `artifact_incomplete` stop. An installation with
   `maxConcurrent` above 8 keeps its setting; 8 is effective and shown as such.
 - An installation upgraded with more than eight runs in flight finishes them all; new runs wait.
-- Oversubscribed staging and collection can still starve even two watches; this cap does not fix that.
+- Oversubscribed staging and collection could starve even two watches; the amendment paces them.
 
-## Follow-up
+## Amendment, 17 December 2026: paced staging and collection; the cap stays 8
 
-Pace staging copies and collection reads so their concurrent thread-pool tasks always leave scans a
-turn (backlog, Resources). Measure again after that; the cap may rise then.
+Staging and collection file operations now share two of libuv's four threads (`agent/src/io-pacing/`,
+`PACED_IO_TASKS`); the guard's scans and every close are unpaced, so a scan waits behind at most two of
+them. A permit returns when its operation settles or its owner stops. Measured at 1 CPU
+([evidence](../evidence/guard-pacing-921eedb0/README.md)): oversubscribed load no longer starves 8 or 16
+watches (before: all never fresh), but p99 scan age still exceeds the 1 s gate at 8 watches
+oversubscribed (1.41–1.42 s) and at 16 under load (1.20–1.51 s); 32 oversubscribed and 64 saturated leave some never fresh.
+At one CPU the limit is CPU, as R5 found: `MAX_CONCURRENT_RUNS` stays 8; cheaper scans come next.

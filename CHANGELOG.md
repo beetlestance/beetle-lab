@@ -14,6 +14,14 @@ on its next turn, as the capacity poller and output transfers already did. Nothi
 skipped turn had written nothing, and the next one repeats the same reads and acknowledgements.
 Storage faults and inconsistent stored state still stop the backend, as before.
 
+### Heavy staging and collection no longer starve the output checks
+
+Copying a run's inputs and reading back other runs' outputs now share two of the agent's four file
+threads, so the output checks of running tests always get a turn. Before, a burst of file work could
+hold every thread long enough that a run was stopped as `artifact_incomplete` although nothing was
+wrong with it. One agent still runs at most 8 tests at once: measured at one CPU, more would still let
+the checks fall behind. See decision 063.
+
 ## 3.0.0 — 2026-12-17
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged. This is a

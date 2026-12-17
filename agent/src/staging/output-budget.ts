@@ -35,6 +35,8 @@ export function scanBudget(input: Operation): Operation {
   return { deadline, signal };
 }
 export class ScanBoundary extends Boundary {
+  /** The guard's scans are never paced: they keep the threads staging and collection leave. */
+  protected override readonly paced = false;
   private calls = 0;
   private charge(): void {
     if (++this.calls > 2048) throw new ScanFailure('bounds');

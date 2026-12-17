@@ -2,6 +2,7 @@ import { ControlReadError, CONTROL_READ_MAX_MS } from './types.js';
 import type { ControlReadBudget, ControlReadOperation, ControlReadResult, ControlReadValue } from './types.js';
 import type { ReaderPorts } from './ports.js';
 import { storageStalls } from '../../storage-stall/index.js';
+import { ioPacer } from '../../io-pacing/index.js';
 
 export function failure(error: unknown): ControlReadResult {
   return { ok: false, reason: error instanceof ControlReadError ? error.reason : 'io' };
@@ -24,6 +25,8 @@ export class Operation {
   calls = 0;
   /** This read's bound, reported to storage health for each issued file operation. */
   private windowMs = CONTROL_READ_MAX_MS;
+  /** Aborted when this read stops: its paced originals stop holding a permit. */
+  private readonly stopped = new AbortController();
   constructor(private readonly ports: ReaderPorts) {
     let finish!: (value: ControlReadResult) => void;
     let quiet!: () => void;
@@ -55,11 +58,15 @@ export class Operation {
   }
   stop(): void {
     this.closed = true;
+    this.stopped.abort();
     this.finish({ ok: false, reason: 'closed' });
   }
   async io<T>(action: () => Promise<T>): Promise<T> {
     this.check();
-    const value = await storageStalls.watch('collection', this.windowMs, action);
+    const value = await ioPacer.run(() => storageStalls.watch('collection', this.windowMs, action), {
+      admit: () => this.check(),
+      signal: this.stopped.signal,
+    });
     this.check();
     return value;
   }
@@ -83,6 +90,7 @@ export class Operation {
     let outcome: ControlReadResult;
     const abort = () => {
       this.cancelled = true;
+      this.stopped.abort();
       this.finish({ ok: false, reason: 'cancelled' });
     };
     try {
@@ -99,6 +107,7 @@ export class Operation {
       timeout = setTimeout(
         () => {
           this.expired = true;
+          this.stopped.abort();
           this.finish({ ok: false, reason: 'deadline' });
         },
         Math.max(0, budget.deadline - now),

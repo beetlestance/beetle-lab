@@ -3,6 +3,7 @@ import { encodeJson } from '@beetle/contracts';
 import type { Operation } from '../backends/docker/index.js';
 import { StagingError } from './types.js';
 import { storageStalls } from '../storage-stall/index.js';
+import { ioPacer } from '../io-pacing/index.js';
 
 export function snapshot<T>(value: T, limit: number): T {
   return freeze(JSON.parse(encodeJson(value, limit)) as T);
@@ -86,9 +87,14 @@ export class Boundary {
       this.signal.removeEventListener('abort', abort);
     }
   }
+  /** Staging shares the paced threads (decision 063); the guard's scan boundary keeps its own. */
+  protected readonly paced: boolean = true;
   /** One native file operation, timed for storage health until it settles (decision 042). */
   io<T>(issue: () => Promise<T>): Promise<T> {
-    return this.wait(() => storageStalls.watch('staging', this.windowMs, issue));
+    const watched = () => storageStalls.watch('staging', this.windowMs, issue);
+    return this.wait(() =>
+      this.paced ? ioPacer.run(watched, { admit: () => this.check(), signal: this.signal }) : watched(),
+    );
   }
   async drain(): Promise<void> {
     try {

@@ -1,0 +1,563 @@
+{
+  "environment": {
+    "node": "v24.23.0",
+    "platform": "linux",
+    "release": "7.0.14-linuxkit",
+    "cpus": 10,
+    "cpuModel": "unknown",
+    "uvThreadpoolSize": "unset (4)",
+    "pacing": "unpaced"
+  },
+  "trials": [
+    {
+      "watches": 8,
+      "load": "none",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 8,
+        "p50Ms": 50.3,
+        "p99Ms": 101.5,
+        "maxMs": 101.5
+      },
+      "scanStartToStart": {
+        "samples": 369,
+        "p50Ms": 400,
+        "p99Ms": 465.5,
+        "maxMs": 470.3
+      },
+      "sampledAge": {
+        "samples": 23919,
+        "p50Ms": 245.8,
+        "p99Ms": 452,
+        "maxMs": 497.6
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 13103104,
+        "overshootBytes": 4714496,
+        "crossingToStopMs": 374
+      },
+      "loadMiBPerSecond": 0
+    },
+    {
+      "watches": 8,
+      "load": "saturate",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 8,
+        "p50Ms": 110.8,
+        "p99Ms": 313.2,
+        "maxMs": 313.2
+      },
+      "scanStartToStart": {
+        "samples": 279,
+        "p50Ms": 523,
+        "p99Ms": 719.5,
+        "maxMs": 766.2
+      },
+      "sampledAge": {
+        "samples": 14293,
+        "p50Ms": 359.4,
+        "p99Ms": 784.7,
+        "maxMs": 909
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 9433088,
+        "overshootBytes": 1044480,
+        "crossingToStopMs": 124
+      },
+      "loadMiBPerSecond": 11173
+    },
+    {
+      "watches": 8,
+      "load": "oversubscribe",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 0,
+        "p50Ms": null,
+        "p99Ms": null,
+        "maxMs": null
+      },
+      "scanStartToStart": {
+        "samples": 0,
+        "p50Ms": null,
+        "p99Ms": null,
+        "maxMs": null
+      },
+      "sampledAge": {
+        "samples": 0,
+        "p50Ms": null,
+        "p99Ms": null,
+        "maxMs": null
+      },
+      "neverFresh": 8,
+      "otherStops": [
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete"
+      ],
+      "overshoot": {
+        "stopped": false,
+        "grownBytes": 0
+      },
+      "loadMiBPerSecond": 3794
+    },
+    {
+      "watches": 16,
+      "load": "none",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 16,
+        "p50Ms": 456.4,
+        "p99Ms": 579.8,
+        "maxMs": 579.8
+      },
+      "scanStartToStart": {
+        "samples": 571,
+        "p50Ms": 542.1,
+        "p99Ms": 588.7,
+        "maxMs": 844.4
+      },
+      "sampledAge": {
+        "samples": 48949,
+        "p50Ms": 301.4,
+        "p99Ms": 588,
+        "maxMs": 882.9
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 9170944,
+        "overshootBytes": 782336,
+        "crossingToStopMs": 53
+      },
+      "loadMiBPerSecond": 0
+    },
+    {
+      "watches": 16,
+      "load": "saturate",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 16,
+        "p50Ms": 502.6,
+        "p99Ms": 1058.1,
+        "maxMs": 1058.1
+      },
+      "scanStartToStart": {
+        "samples": 322,
+        "p50Ms": 922.3,
+        "p99Ms": 2026.4,
+        "maxMs": 2192.6
+      },
+      "sampledAge": {
+        "samples": 25520,
+        "p50Ms": 517.1,
+        "p99Ms": 1913.1,
+        "maxMs": 2308.4
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 11005952,
+        "overshootBytes": 2617344,
+        "crossingToStopMs": 320
+      },
+      "loadMiBPerSecond": 9903
+    },
+    {
+      "watches": 16,
+      "load": "oversubscribe",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 0,
+        "p50Ms": null,
+        "p99Ms": null,
+        "maxMs": null
+      },
+      "scanStartToStart": {
+        "samples": 0,
+        "p50Ms": null,
+        "p99Ms": null,
+        "maxMs": null
+      },
+      "sampledAge": {
+        "samples": 0,
+        "p50Ms": null,
+        "p99Ms": null,
+        "maxMs": null
+      },
+      "neverFresh": 16,
+      "otherStops": [
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete"
+      ],
+      "overshoot": {
+        "stopped": false,
+        "grownBytes": 0
+      },
+      "loadMiBPerSecond": 3894
+    },
+    {
+      "watches": 32,
+      "load": "none",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 32,
+        "p50Ms": 1203.9,
+        "p99Ms": 1468.2,
+        "maxMs": 1468.2
+      },
+      "scanStartToStart": {
+        "samples": 995,
+        "p50Ms": 591.6,
+        "p99Ms": 659.9,
+        "maxMs": 1517.3
+      },
+      "sampledAge": {
+        "samples": 98563,
+        "p50Ms": 326.6,
+        "p99Ms": 642.5,
+        "maxMs": 1538.1
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 8908800,
+        "overshootBytes": 520192,
+        "crossingToStopMs": 40
+      },
+      "loadMiBPerSecond": 0
+    },
+    {
+      "watches": 32,
+      "load": "saturate",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 24,
+        "p50Ms": 881.3,
+        "p99Ms": 1766.6,
+        "maxMs": 1766.6
+      },
+      "scanStartToStart": {
+        "samples": 275,
+        "p50Ms": 1390.3,
+        "p99Ms": 2921.5,
+        "maxMs": 4316.5
+      },
+      "sampledAge": {
+        "samples": 32565,
+        "p50Ms": 805.9,
+        "p99Ms": 2780.4,
+        "maxMs": 4491.5
+      },
+      "neverFresh": 8,
+      "otherStops": [
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete"
+      ],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 14938112,
+        "overshootBytes": 6549504,
+        "crossingToStopMs": 914
+      },
+      "loadMiBPerSecond": 9330
+    },
+    {
+      "watches": 32,
+      "load": "oversubscribe",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 0,
+        "p50Ms": null,
+        "p99Ms": null,
+        "maxMs": null
+      },
+      "scanStartToStart": {
+        "samples": 0,
+        "p50Ms": null,
+        "p99Ms": null,
+        "maxMs": null
+      },
+      "sampledAge": {
+        "samples": 0,
+        "p50Ms": null,
+        "p99Ms": null,
+        "maxMs": null
+      },
+      "neverFresh": 32,
+      "otherStops": [
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete"
+      ],
+      "overshoot": {
+        "stopped": false,
+        "grownBytes": 0
+      },
+      "loadMiBPerSecond": 4068
+    },
+    {
+      "watches": 64,
+      "load": "none",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 64,
+        "p50Ms": 563.5,
+        "p99Ms": 1191.4,
+        "maxMs": 1191.4
+      },
+      "scanStartToStart": {
+        "samples": 1038,
+        "p50Ms": 1150.5,
+        "p99Ms": 1236,
+        "maxMs": 1254
+      },
+      "sampledAge": {
+        "samples": 211020,
+        "p50Ms": 602.6,
+        "p99Ms": 1185.6,
+        "maxMs": 1284.1
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 21753856,
+        "overshootBytes": 13365248,
+        "crossingToStopMs": 1050
+      },
+      "loadMiBPerSecond": 0
+    },
+    {
+      "watches": 64,
+      "load": "saturate",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 28,
+        "p50Ms": 985.4,
+        "p99Ms": 1898,
+        "maxMs": 1898
+      },
+      "scanStartToStart": {
+        "samples": 294,
+        "p50Ms": 1634.2,
+        "p99Ms": 2300.4,
+        "maxMs": 2387.4
+      },
+      "sampledAge": {
+        "samples": 42283,
+        "p50Ms": 906.7,
+        "p99Ms": 2192.7,
+        "maxMs": 2491.4
+      },
+      "neverFresh": 36,
+      "otherStops": [
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete"
+      ],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 13627392,
+        "overshootBytes": 5238784,
+        "crossingToStopMs": 1203
+      },
+      "loadMiBPerSecond": 9295
+    },
+    {
+      "watches": 64,
+      "load": "oversubscribe",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 0,
+        "p50Ms": null,
+        "p99Ms": null,
+        "maxMs": null
+      },
+      "scanStartToStart": {
+        "samples": 0,
+        "p50Ms": null,
+        "p99Ms": null,
+        "maxMs": null
+      },
+      "sampledAge": {
+        "samples": 0,
+        "p50Ms": null,
+        "p99Ms": null,
+        "maxMs": null
+      },
+      "neverFresh": 64,
+      "otherStops": [
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete"
+      ],
+      "overshoot": {
+        "stopped": false,
+        "grownBytes": 0
+      },
+      "loadMiBPerSecond": 3756
+    }
+  ]
+}
