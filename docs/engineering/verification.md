@@ -150,17 +150,12 @@ repeated runs, final drain, export, cancellation and post-run idle memory. Exerc
 at least one simultaneous multi-engine case after that feature lands. Confirm
 aggregate reservation accounting and headroom under pressure, not only each cap.
 
-Stack overhead against bare k6 is a report-only measurement with no target: six ABBA
-pairs of the same exported script, run through the product and by stock k6 from the same
-engine image with the same limits, report the median per-pair engine wall, turnaround,
-engine CPU/memory and control-container CPU
-([harness](../../tools/qualification/native-application/overhead/CONTEXT.md)). The release
-runs it as `qualification/overhead` (amd64, arm64; reports kept 7 days); delivery does not need it,
-so it is not a gate; `telemetry` remains the only overhead check with a target (5%).
-
-The report-only `collector` profile ([decision 060](../decisions/060-collector-qualification.md))
-measures OTLP export against a pinned collector with `telemetry`'s pairs and 5% target, checks
-delivery without secrets, and checks that a paused or stopped collector holds no run.
+Report-only, no gate: `qualification/overhead` (amd64, arm64; six ABBA pairs, product vs stock k6
+from the same engine image; median engine wall, turnaround, CPU/memory;
+[harness](../../tools/qualification/native-application/overhead/CONTEXT.md)) and `collector`
+([decision 060](../decisions/060-collector-qualification.md): OTLP export against a pinned collector
+with `telemetry`'s pairs and 5%, no secrets delivered, a paused or stopped collector holds no run).
+`telemetry` remains the only required overhead check (5%).
 
 Qualify Linux containers for amd64 and arm64 separately, including each engine
 image. Docker Desktop records VM limits/storage placement; macOS/Windows native
