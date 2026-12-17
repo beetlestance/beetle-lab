@@ -52,7 +52,7 @@ it('upgrades populated shipped schema 37 with no row, receipt or accounting drif
       expect(
         rows(upgraded).filter(
           (entry) =>
-            !['execution_stopped_history', 'execution_source_stopped_history', 'attempt_targets', 'event_closures', 'output_copy_releases'].includes(
+            !['execution_stopped_history', 'execution_source_stopped_history', 'attempt_targets', 'event_closures', 'output_copy_releases', 'oidc_owner'].includes(
               entry.name,
             ),
         ),
@@ -80,6 +80,16 @@ it('upgrades populated shipped schema 37 with no row, receipt or accounting drif
         'output_copy_release_retained',
         'settlement_output_copy_releases_insert',
         'settlement_output_copy_releases_update',
+        'oidc_owner',
+        'oidc_owner_insert',
+        'oidc_owner_update',
+        'oidc_owner_retained',
+        'retention_funding_oidc_owner_insert',
+        'retention_funding_oidc_owner_update',
+        'retention_funding_oidc_owner_delete',
+        'settlement_oidc_owner_insert',
+        'settlement_oidc_owner_update',
+        'settlement_oidc_owner_delete',
       ];
       const current = graph(upgraded).filter(
         (row) => !String(row.name).includes('stopped_history') && !addedLater.includes(String(row.name)),
