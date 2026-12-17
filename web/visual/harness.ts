@@ -232,12 +232,24 @@ export async function capture(page: Page, name: string, options: Pick<ShotOption
       if (fullPageModes.get(page) === 'grow') await fullPageShot(page, `${name}.png`);
       else await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
     }
+    await attachBaseline(`${name}.png`);
   }
   // After the screenshot settles, so the scan can never change what was captured.
   if (a11yEnabled) {
     const scan = () => scanPage(page, name, viewports);
     await (frozen.has(page) ? withNativeTimeouts(page, scan) : scan());
   }
+}
+
+/**
+ * Attaches the baseline a passing `toHaveScreenshot` just matched, so dist/report.json (with the
+ * copy Playwright keeps under dist/results/) carries every screenshot. Beetle Design pairs each
+ * `accessibility-scan-results` attachment with the screenshot attached just before it, so the
+ * scan is always attached after this.
+ */
+async function attachBaseline(file: string): Promise<void> {
+  const info = test.info();
+  await info.attach(file, { path: info.snapshotPath(file, { kind: 'screenshot' }), contentType: 'image/png' });
 }
 
 /**
