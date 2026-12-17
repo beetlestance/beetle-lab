@@ -251,47 +251,6 @@
    "outcome": "permit",
    "after": "5"
   },
-  "oidc_owner_insert": {
-   "outcome": "abort",
-   "message": "oidc owner starts at version 1"
-  },
-  "oidc_owner_insert_permit": {
-   "outcome": "permit"
-  },
-  "oidc_owner_subject_check": {
-   "outcome": "check"
-  },
-  "oidc_owner_update": {
-   "outcome": "abort",
-   "message": "monotonic oidc owner"
-  },
-  "oidc_owner_update_id": {
-   "outcome": "abort",
-   "message": "monotonic oidc owner"
-  },
-  "oidc_owner_update_permit": {
-   "outcome": "permit"
-  },
-  "oidc_owner_retained": {
-   "outcome": "abort",
-   "message": "retained oidc owner"
-  },
-  "retention_funding_oidc_owner_insert": {
-   "outcome": "abort",
-   "message": "outside retention reservation"
-  },
-  "retention_funding_oidc_owner_update": {
-   "outcome": "abort",
-   "message": "outside retention reservation"
-  },
-  "settlement_oidc_owner_update": {
-   "outcome": "abort",
-   "message": "outside settlement ownership"
-  },
-  "settlement_oidc_owner_insert": {
-   "outcome": "abort",
-   "message": "outside settlement ownership"
-  },
   "suites_retired_workspace": {
    "outcome": "abort",
    "message": "retired workspace"
@@ -482,6 +441,47 @@
   "two_refusals_order": {
    "outcome": "abort",
    "message": "retained pin"
+  },
+  "oidc_owner_insert": {
+   "outcome": "abort",
+   "message": "oidc owner starts at version 1"
+  },
+  "oidc_owner_insert_permit": {
+   "outcome": "permit"
+  },
+  "oidc_owner_subject_check": {
+   "outcome": "check"
+  },
+  "oidc_owner_update": {
+   "outcome": "abort",
+   "message": "monotonic oidc owner"
+  },
+  "oidc_owner_update_id": {
+   "outcome": "abort",
+   "message": "monotonic oidc owner"
+  },
+  "oidc_owner_update_permit": {
+   "outcome": "permit"
+  },
+  "oidc_owner_retained": {
+   "outcome": "abort",
+   "message": "retained oidc owner"
+  },
+  "retention_funding_oidc_owner_insert": {
+   "outcome": "abort",
+   "message": "outside retention reservation"
+  },
+  "retention_funding_oidc_owner_update": {
+   "outcome": "abort",
+   "message": "outside retention reservation"
+  },
+  "settlement_oidc_owner_update": {
+   "outcome": "abort",
+   "message": "outside settlement ownership"
+  },
+  "settlement_oidc_owner_insert": {
+   "outcome": "abort",
+   "message": "outside settlement ownership"
   }
  },
  "expressions": {
