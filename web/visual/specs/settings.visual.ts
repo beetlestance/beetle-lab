@@ -1,4 +1,4 @@
-// Settings at every level (CASES.md section 8): installation, organization, workspace, field
+// Settings at every level: installation, organization, workspace, field
 // states, save conflicts and the retention preview and progress of a workspace.
 import type { Page } from '@playwright/test';
 import { capture, expect, settle, shoot, test, viewports } from '../harness.js';

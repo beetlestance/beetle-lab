@@ -1,4 +1,4 @@
-// Settings states reached by editing and saving (CASES.md sections 1 and 8): field states,
+// Settings states reached by editing and saving: field states,
 // save refusals, the save conflict, and the upgrade views and pause.
 import type { Locator, Page } from '@playwright/test';
 import { NOW, capture, type Json, expect, freeze, settle, shoot, test, thaw, viewports } from '../harness.js';

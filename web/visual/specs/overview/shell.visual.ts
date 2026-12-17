@@ -1,4 +1,4 @@
-// CASES.md section 2: shell navigation, scope menu, search overlay, engines, not-found, reference.
+// Shell navigation, scope menu, search overlay, engines, not-found, reference.
 import type { Page } from '@playwright/test';
 import { capture, expect, settle, shoot, test, viewports } from '../../harness.js';
 import type { Api } from '../../harness.js';
@@ -165,4 +165,9 @@ test('reference: public API reference page', async ({ page, api }) => {
       await expect(p.getByRole('heading', { name: 'Public API reference' })).toBeVisible();
     },
   });
+});
+
+// Known gap: the States / Controls board has no page in the app.
+test('states-controls', () => {
+  test.fixme(true, 'States / Controls board has no page in the app');
 });

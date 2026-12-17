@@ -1,4 +1,4 @@
-// Session gate screens (CASES.md section 1): shown before the app shell opens.
+// Session gate screens: shown before the app shell opens.
 import type { Page } from '@playwright/test';
 import { capture, expect, settle, shoot, test } from '../harness.js';
 import type { Api } from '../harness.js';

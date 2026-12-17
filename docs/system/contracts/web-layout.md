@@ -39,7 +39,7 @@ polling and bounds are in [Web UI](web-ui.md).
 `web/visual/` captures every screen and state in both skins at the reference sizes,
 compares them with committed baselines and scans each capture with axe (WCAG 2.2 A/AA,
 serious or critical violations fail). `web/visual/run.sh` runs it in a pinned Playwright
-container; the case lists are `web/visual/CASES.md` and `CASES-runs.md`. A screen is
+container; the specs are the case list and each run writes `web/visual/dist/report.json`. A screen is
 accepted when its capture matches the Penpot board and the baseline has been reviewed.
 
 ## Related

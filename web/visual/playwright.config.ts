@@ -18,7 +18,12 @@ export default defineConfig({
   workers: process.env.VISUAL_WORKERS ? Number(process.env.VISUAL_WORKERS) : 4,
   retries: 0,
   forbidOnly: true,
-  reporter: [['list'], ['html', { outputFolder: './dist/report', open: 'never' }]],
+  // dist/report.json is the index Beetle Design imports (format `playwright`); never hand-written.
+  reporter: [
+    ['list'],
+    ['html', { outputFolder: './dist/report', open: 'never' }],
+    ['json', { outputFile: './dist/report.json' }],
+  ],
   expect: { toHaveScreenshot: { animations: 'disabled', caret: 'hide', scale: 'css', maxDiffPixels: 0 } },
   use: {
     baseURL: `http://127.0.0.1:${port}`,

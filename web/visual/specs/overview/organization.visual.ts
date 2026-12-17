@@ -1,4 +1,4 @@
-// CASES.md section 2: the organization page, the first-run screen, `/` and the workspace directory.
+// The organization page, the first-run screen, `/` and the workspace directory.
 import type { Page } from '@playwright/test';
 import { expect, shoot, test } from '../../harness.js';
 import { ids, signedIn } from '../../world/index.js';

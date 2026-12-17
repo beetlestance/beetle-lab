@@ -1,7 +1,9 @@
 # Screenshot tests
 
 Full-page screenshots of every screen and state of the web app, in both skins, at the
-Penpot board sizes. The checklist covers [session, shell and authoring](CASES.md) and [runs, results, inputs and settings](CASES-runs.md).
+Penpot board sizes. The specs are the case list: there is no hand-written index. Each run writes
+`dist/report.json` (Playwright's JSON reporter), which Beetle Design imports with its `playwright`
+format together with `baselines/`. A known gap is a `test.fixme(true, 'reason')` test, not a note.
 
 ## Run
 
@@ -104,7 +106,9 @@ settles, so the scan never changes what was captured (`a11y.ts`):
 - The report lands in `web/visual/dist/a11y/`: `report.md` (counts by rule and impact,
   grouped details) and `report.json` (every finding: rule, impact, case, shot, skin,
   viewport, selector, contrast ratio, font size). `a11y-report.ts` merges the per-shot files
-  from `dist/a11y/raw/` after the run.
+  from `dist/a11y/raw/` after the run. Each scan is also attached to its test as
+  `accessibility-scan-results` (axe results plus readability findings, each node with a
+  `boundingRect` in screenshot pixels), so `dist/report.json` carries the findings to Beetle Design.
 - Rules are never switched off to pass. A rule in `DISABLED_RULES` needs a one-line reason,
   which the report repeats.
 
@@ -113,4 +117,3 @@ comparison, so it also runs where baselines would differ.
 
 Baselines live in `baselines/<skin>/<spec>/`. A changed screenshot is a review item:
 look at the diff in the report before accepting it with `--update-snapshots`.
-- `node web/visual/gallery.mjs <board-export-dir>` builds `web/visual/dist/gallery/index.html`: each screenshot beside its Penpot board.
