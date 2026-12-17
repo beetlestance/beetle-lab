@@ -7,6 +7,9 @@ it must wait with the agent (`dispatching`, `agent_admission`, public reason
 cannot occur) while agent `/healthz` reads `sensors.idle: false`, for four
 consecutive polls with no engine container and no target request. The burner then
 stops and the run must start within 60 s and finish passed with exactly 40 requests.
+Settlement waits up to 120 s from the start (`finished` deadline; its poll cap is
+derived from it): the fixture alone needs at least 40 s (45 s maximum) plus engine
+start and finalisation, more than the 60 s / 180-poll default allows.
 
 Load: burner.ts runs one container from the already loaded agent image (the image
 the synthetic target uses), so nothing is pulled or built. It spins worker threads
