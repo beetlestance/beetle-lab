@@ -232,7 +232,8 @@ export async function prepareStoppedObservation(
     if (error instanceof JournalError && error.code === 'queue_full') throw error;
     return undefined;
   }
-  return recoverStoppedObservation(request);
+  // An unset hook is undefined, so the node ports default applies.
+  return recoverStoppedObservation(request, options.stoppedHistoryPorts);
 }
 
 const historyOwners = new WeakMap<Journal, Promise<void>>();

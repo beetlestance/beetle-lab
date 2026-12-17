@@ -10,6 +10,7 @@ import type { Stager } from '../staging/index.js';
 import type { Supervisor } from '../supervisor/index.js';
 import type { OutputGuard } from '../guard/index.js';
 import type { TimeoutGuard, TimeoutReason } from '../timeout/index.js';
+import type { OutputPorts } from '../collection/output/index.js';
 
 import type { K6LiveApproval } from '@beetle/contracts/k6-live';
 import type { Offer } from '@beetle/contracts';
@@ -22,6 +23,11 @@ export interface InstallationOptions {
   readonly catalog: Catalog;
   readonly supervisor: Supervisor;
   readonly stoppedHistoryApproval?: StoppedHistoryApproval;
+  /**
+   * In-process hook for the stopped checkpoint read's file ports (open, stat, read). The runtime never
+   * sets it and gets the node ports; tests use it to unlink or rewrite files after a descriptor opens.
+   */
+  readonly stoppedHistoryPorts?: OutputPorts;
   readonly guard: Pick<OutputGuard, 'watch'>;
   readonly timeout: Pick<TimeoutGuard, 'watch'>;
   /** Trusted lookup of preconfigured, verified Stager services; never job-supplied paths/providers. */

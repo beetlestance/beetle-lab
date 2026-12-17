@@ -15,7 +15,15 @@ it('exits once, with a bounded log line, when the agent runtime fails', async ()
   await vi.advanceTimersByTimeAsync(500);
   expect(exit).toHaveBeenCalledTimes(1);
   expect(exit.mock.calls[0]![0]).toBeInstanceOf(AgentRuntimeFailure);
-  expect(log).toHaveBeenCalledWith(`${JSON.stringify({ component: 'backend', event: 'agent_runtime_failed', reason: 'publication_failure' })}\n`);
+  expect(log).toHaveBeenCalledWith(`${JSON.stringify({ component: 'backend', event: 'agent_runtime_failed', reason: 'publication_failure', codes: ['unknown'] })}\n`);
+});
+it('logs the failing operation\'s fixed codes with the reason', async () => {
+  const log = vi.spyOn(process.stderr, 'write').mockReturnValue(true); const exit = vi.fn();
+  const state: RuntimePollerState = { status: 'failed', sampling: false, reason: 'dispatch_failure', codes: ['not_found'] };
+  watchAgentRuntime(() => state, exit, 100);
+  await vi.advanceTimersByTimeAsync(100);
+  expect(exit).toHaveBeenCalledTimes(1);
+  expect(log).toHaveBeenCalledWith(`${JSON.stringify({ component: 'backend', event: 'agent_runtime_failed', reason: 'dispatch_failure', codes: ['not_found'] })}\n`);
 });
 it('ignores a disabled runtime, an unknown sample and a closed runtime', async () => {
   const exit = vi.fn();

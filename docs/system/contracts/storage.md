@@ -101,8 +101,8 @@ Missing data stays unknown, never zero.
   controls, metadata-only changes and admitted work go on. A stalled agent defers new offers with
   429 `budget_unavailable`, retry `transport`, before preflight; the run stays queued (release `storage-stall`, both sides).
 - The backend's agent runtime (capacity poller, run delivery, output publication) has no in-process
-  restart. When it fails the backend logs `agent_runtime_failed` with its fixed reason and takes the
-  same exit, never healthy with capacity revoked; a full mailbox skips a poll (`agent-failure.ts`).
+  restart. When it fails the backend logs `agent_runtime_failed` with its fixed reason and the failing
+  operation's fixed `codes` (`unknown` outside the fixed set), and takes the same exit, never healthy with capacity revoked; a full mailbox skips a poll (`agent-failure.ts`).
 
 ## Atomic operations
 

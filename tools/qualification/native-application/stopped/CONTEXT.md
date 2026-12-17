@@ -12,8 +12,10 @@ output-program.ts edits the stopped output root in place as the engine UID (unli
 slots, truncate data below the newest extent, flip an index digit, rewrite both slots for
 another attempt with a valid checksum, tear the newest slot); offline.ts installs an
 attempt-scoped RAISE(ABORT) trigger on the agent's history tables while the agent is down.
-No production hook exists or is added. Cases needing an in-process open hook stay
-source-only (cases.ts `sourceOnlyCases`).
+The packaged images expose no hook. Cases needing an in-process window stay source-only here
+(cases.ts `sourceOnlyCases`, each naming its test): the agent's `stoppedHistoryPorts`
+installation option opens the read's files through test ports, and the backend case withholds
+the agent's history reply while it deletes.
 
 expect.ts is the single acceptance predicate, used at run time and again by outcome.ts:
 history from exactly the newest (or, torn, the older) slot, or 404 not_found; repeat reads

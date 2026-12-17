@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { encodeK6HistoryCheckpoint, K6_HISTORY_CHECKPOINT_NAMES } from '@beetle/contracts/k6-live';
 import type { K6LiveApproval } from '@beetle/contracts/k6-live';
 import type { LiveMetricArchivePrefix } from '@beetle/contracts/api';
@@ -11,6 +11,8 @@ import { operation, scope } from './fixtures.js';
 import { allocation, recover } from '../../src/installation/recovery.js';
 import type { Journal } from '../../src/journal/index.js';
 import { JournalError } from '../../src/journal/index.js';
+import { nodePorts } from '../../src/collection/output/index.js';
+import type { OutputPorts } from '../../src/collection/output/index.js';
 
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
 const uid = (suffix: number) => `00000000-0000-4000-8000-${String(suffix).padStart(12, '0')}`;
@@ -63,6 +65,23 @@ interface ExitedOptions {
   readonly publish?: boolean;
   /** Fail every absence close before it reaches the journal worker, as a crash before the receipt would. */
   readonly withholdAbsence?: boolean;
+  /** File ports for the installation's stopped checkpoint read (`stoppedHistoryPorts`). */
+  readonly ports?: OutputPorts;
+}
+
+/** Runs `effect` once on the opened path, right after the stopped read opens a file named `name`. */
+export function afterOpen(name: string, effect: (path: string) => Promise<void>): OutputPorts & { fired(): boolean } {
+  let fired = false;
+  const open = (async (...args: Parameters<OutputPorts['open']>) => {
+    const handle = await nodePorts.open(...args);
+    const path = String(args[0]);
+    if (!fired && basename(path) === name) {
+      fired = true;
+      await effect(path);
+    }
+    return handle;
+  }) as OutputPorts['open'];
+  return { ...nodePorts, open, fired: () => fired };
 }
 
 /** Fails absence closes without committing; every other journal call reaches the real worker. */
@@ -82,7 +101,7 @@ export function outputPath(plan: ReturnType<typeof recover>): string {
 
 /** An exited, released k6 attempt plus the inputs `recoverStoppedObservation` needs for it. */
 export async function exitedAttempt(environments: Environments, options: ExitedOptions = {}) {
-  const { publish = false, withholdAbsence = false } = options;
+  const { publish = false, withholdAbsence = false, ports } = options;
   const env = await environments.setup(65_536, true);
   const config = configuration();
   config.maxTimeoutMs = 10_000;
@@ -102,6 +121,7 @@ export async function exitedAttempt(environments: Environments, options: ExitedO
   const manager = env.create({
     ...(publish ? { stoppedHistoryApproval: () => approval } : {}),
     ...(withholdAbsence ? { journal: withholdingAbsence(env.owner) } : {}),
+    ...(ports ? { stoppedHistoryPorts: ports } : {}),
   });
   await env.accepted(manager);
   if (publish) await driveWithCheckpoint(env, manager, key, approval);

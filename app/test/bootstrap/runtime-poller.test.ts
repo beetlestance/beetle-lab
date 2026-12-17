@@ -151,6 +151,7 @@ it('retains source, synchronous notification and revocation failures without rep
   handles.push(poller); await flush(); expect(poller.state().status).toBe('published');
   await vi.advanceTimersByTimeAsync(250); await flush();
   expect(notify).toHaveBeenCalledOnce(); expect(notify).toHaveBeenCalledWith('source_failure');
+  expect(poller.state()).toMatchObject({ status: 'failed', reason: 'source_failure', codes: ['unknown'] });
   expect(publish.mock.calls.map(([fact]) => fact === null)).toEqual([false, true]);
   const close = poller.close();
   await expect(close).rejects.toMatchObject({ errors: [{ errors: [original, notification] }, revocation] });

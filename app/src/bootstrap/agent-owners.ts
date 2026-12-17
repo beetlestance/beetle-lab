@@ -17,6 +17,7 @@ import type { RuntimeFailureReason, RuntimePoller, RuntimePollerState } from './
 import { createRuntimePublisher } from './runtime-publication.js';
 import type { RuntimePublisher } from './runtime-poller.js';
 import { throwCloseFailures } from './application-close.js';
+import { failureCodes } from './failure.js';
 
 export interface AgentRuntime {
   readonly liveMetrics?: RunnerLiveMetricGateway['liveMetrics'];
@@ -61,6 +62,7 @@ class AgentOwners implements AgentRuntime {
   private readonly closeGateway: RunnerGateway['close'];
   private closed = false;
   private deliveryFailed = false;
+  private deliveryCodes: readonly string[] = [];
   private outputFailure: { error: unknown } | undefined;
   private producerFailure: RuntimeFailureReason | undefined;
   private deliveryDrain: Promise<PromiseSettledResult<void>[]> | undefined;
@@ -93,7 +95,7 @@ class AgentOwners implements AgentRuntime {
       events: this.options.metadata.events,
       runs: this.options.metadata.runs,
       gateway: this.options.gateway,
-      onFailure: () => this.failDelivery(),
+      onFailure: (error) => this.failDelivery(error),
     });
     this.closeDelivery = this.delivery.close.bind(this.delivery);
     if (this.deliveryFailed || this.outputFailure) void this.stopDelivery();
@@ -145,8 +147,9 @@ class AgentOwners implements AgentRuntime {
     this.outputDrain ??= Promise.allSettled([stop(this.closeOutputs)]);
     return this.outputDrain;
   }
-  private failDelivery(): Promise<void> {
+  private failDelivery(error: unknown): Promise<void> {
     // Fence before awaiting anything: an issued publication must drain before null.
+    if (!this.deliveryFailed) this.deliveryCodes = failureCodes(error);
     this.deliveryFailed = true;
     void this.stopOutputs();
     this.revocation ??= this.revokeAfterDrain();
@@ -174,10 +177,11 @@ class AgentOwners implements AgentRuntime {
       sampling: false,
       reason: 'unavailable' as const,
     };
-    if (this.closed) return Object.freeze({ ...state, status: 'closed' });
+    if (this.closed) return Object.freeze({ status: 'closed', sampling: state.sampling, reason: state.reason });
     if (this.producerFailure) return Object.freeze({ ...state, status: 'failed', reason: this.producerFailure });
-    if (this.outputFailure) return Object.freeze({ ...state, status: 'failed', reason: 'output_failure' });
-    if (this.deliveryFailed) return Object.freeze({ ...state, status: 'failed', reason: 'dispatch_failure' });
+    const codes = this.outputFailure ? failureCodes(this.outputFailure.error) : this.deliveryCodes;
+    if (this.outputFailure) return Object.freeze({ ...state, status: 'failed', reason: 'output_failure', codes });
+    if (this.deliveryFailed) return Object.freeze({ ...state, status: 'failed', reason: 'dispatch_failure', codes });
     return state;
   }
   cleanupState(): RetentionDriverState {

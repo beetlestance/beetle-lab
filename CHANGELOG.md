@@ -16,6 +16,23 @@ and sign-in failures show a fixed reason. Loopback installations still sign in a
 **Configure OIDC before upgrading a network installation**: without it, the new backend refuses
 to start. See decision 058 and the guide "Sign in with your identity provider".
 
+### The backend no longer restarts when the agent forgets a finished run
+
+After a run's output is finalized, the agent may drop its copy of the run. If the backend's next
+event poll for that run then got "attempt not found" or an expired cursor, it tried to record the
+problem against a log that was already complete. That was refused with `not_found`, the agent
+connection stopped with `dispatch_failure` and the backend exited, so requests got 502 until Compose
+restarted it. Such a reply is now accepted without writing anything. Separately, after the agent
+reported a run's attempt released, the backend read the run again to check for a cancellation; if the
+run was finalized and deleted in that moment, the same failure followed. A released attempt has
+nothing to cancel, so that read is skipped.
+
+### `agent_runtime_failed` names the failing operation's codes
+
+When the backend's agent runtime stops, its `agent_runtime_failed` log line now carries the failing
+operation's fixed error `codes` (for example `["not_found"]`, or `unknown` for anything outside the
+fixed set) beside its `reason`. Before, the code showed up only later, in `shutdown_failed`.
+
 ### A run survives a short stall of the agent's staging disk
 
 When the agent's staging disk stops answering, its output scans go stale. Until now that

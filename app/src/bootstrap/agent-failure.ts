@@ -7,10 +7,14 @@ export class AgentRuntimeFailure extends Error {
   }
 }
 
-/** One bounded log line naming why the agent connection stopped; no payload or text. */
-export function reportAgentFailure(reason: RuntimePollerState['reason']): void {
+/**
+ * One bounded log line naming why the agent connection stopped and the failing operation's
+ * fixed error codes (`unknown` for anything outside the fixed set); no payload or text.
+ */
+export function reportAgentFailure(reason: RuntimePollerState['reason'], codes: readonly string[] = ['unknown']): void {
   try {
-    process.stderr.write(`${JSON.stringify({ component: 'backend', event: 'agent_runtime_failed', reason })}\n`);
+    const line = { component: 'backend', event: 'agent_runtime_failed', reason, codes };
+    process.stderr.write(`${JSON.stringify(line)}\n`);
   } catch {
     /* Diagnostics must not prevent the failure exit. */
   }
@@ -30,7 +34,7 @@ export function watchAgentRuntime(
     const current = state();
     if (current === 'disabled' || current.status !== 'failed') return;
     clearInterval(timer);
-    reportAgentFailure(current.reason);
+    reportAgentFailure(current.reason, current.codes);
     exit(new AgentRuntimeFailure(current.reason));
   }, intervalMs);
   timer.unref();

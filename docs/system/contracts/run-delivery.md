@@ -82,12 +82,15 @@ The current scoped Run is read before PUT; `finished`, `errored` or an
 active-attempt mismatch stops the action, while `cancelled` or cancel intent selects
 `cancelOriginal`. That read does not serialise a later cancellation commit. After a
 positive snapshot of a run with cancel intent, the runtime sends the ordinary
-generation-1 cancel and observes its reply.
+generation-1 cancel and observes its reply. An observation that releases the execution
+charge ends the action without that Run read: there is nothing to cancel, and finalization
+and deletion may commit first. A charged attempt stays in the reconcile lane.
 Every positive snapshot goes to `observe`. Remote failures retain charge and advance
 fairness; local validation or storage failures stop scheduling and call `onFailure`
 once (`app/test/delivery/failures.test.ts`, `fairness.test.ts`), except a `queue_full`
 refusal of the Offer read or event ingest: it was never sent, so the turn is skipped
-without ACK and retried (`busy.test.ts`).
+without ACK and retried (`busy.test.ts`). The failure's fixed codes reach the
+`agent_runtime_failed` log line ([storage](storage.md)).
 
 ## Event custody
 
@@ -126,17 +129,19 @@ journal authority; acknowledged generation 1 and an output allocation are requir
   covered by local `durableThrough` changes nothing; a real gap sets coverage
   `partial` permanently. Blocked attempts skip ingestion; no deletion, retry,
   release or invented stop follows. The first recorded problem stands; later
-  identical problems change no counter or evidence. Once the final sequence is
+  identical problems change no counter or evidence. A problem for an exact finalized
+  binding returns its final cursor and records nothing: the agent may forget or prune
+  the attempt once its copy is released. Once the final sequence is
   known the log closes and the Run can end ([event recovery](event-recovery.md)).
 - Snapshot `lastSeq`, Offer ACK and terminal Run never imply event durability; events
   never change Run state, outcome or allocation.
 
 ## Agent scheduling and capacity polling
 
-| Loop                                                    | Rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Agent scheduler (`agent/src/scheduler/`)                | One pass at a time, first lane rotating charged, delivery, queued. At most 64 outstanding `drive` calls, one per scoped generation; aborted calls keep their slot until settled. Charged page 100 rows, at most 64 identities; delivery and queued pages `min(32, free slots)` with independent cursors. Interval 250 ms (50 to 5000); operation budget 30 s (100 ms to 300 s). Grants no launch or release authority; close drains originals only. A charged page with a continuation, or any malformed page, fails that pass before later lanes and does not advance its cursor. Status is running or closed, the outstanding count and a last-error category (`scan`, `drive`, `clock`).                                                                                                             |
-| Capacity poller (`app/src/bootstrap/runtime-poller.ts`) | One iteration at a time, interval 250 ms (25 to 60000). Copies at most 64 KiB. After a null or refused observation, publishes null once if the last fact was accepted. Status is published, unknown, failed or closed; published is not permission to dispatch. Unexpected errors fence ticks. Only `invalid_input` or `invalid_value` on a non-null observation is a refusal. A full metadata mailbox (`queue_full`) is `busy`: nothing was published, the tick is skipped and the stored fact expires by itself. Any other error, or a refused null, is a failure (the backend then exits; see [storage](storage.md)), and a failed revocation is never reported as revoked. A reply after close neither publishes nor schedules. Status holds no credential, path, exception text or measured value. |
+| Loop                                                    | Rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent scheduler (`agent/src/scheduler/`)                | One pass at a time, first lane rotating charged, delivery, queued. At most 64 outstanding `drive` calls, one per scoped generation; aborted calls keep their slot until settled. Charged page 100 rows, at most 64 identities; delivery and queued pages `min(32, free slots)` with independent cursors. Interval 250 ms (50 to 5000); operation budget 30 s (100 ms to 300 s). Grants no launch or release authority; close drains originals only. A charged page with a continuation, or any malformed page, fails that pass before later lanes and does not advance its cursor. Status is running or closed, the outstanding count and a last-error category (`scan`, `drive`, `clock`).                                                                                                                                                                     |
+| Capacity poller (`app/src/bootstrap/runtime-poller.ts`) | One iteration at a time, interval 250 ms (25 to 60000). Copies at most 64 KiB. After a null or refused observation, publishes null once if the last fact was accepted. Status is published, unknown, failed or closed; published is not permission to dispatch. Unexpected errors fence ticks. Only `invalid_input` or `invalid_value` on a non-null observation is a refusal. A full metadata mailbox (`queue_full`) is `busy`: nothing was published, the tick is skipped and the stored fact expires by itself. Any other error, or a refused null, is a failure (the backend then exits; see [storage](storage.md)); its failed status carries only the error's fixed codes, and a failed revocation is never reported as revoked. A reply after close neither publishes nor schedules. Status holds no credential, path, exception text or measured value. |
 
 ## Shutdown and failure ordering
 
@@ -163,6 +168,6 @@ journal authority; acknowledged generation 1 and an output allocation are requir
 | `app/src/ports/dispatch.ts`                           | `ee1cbb6ad7dd` |
 | `app/src/ports/events.ts`                             | `2d1617cf41e5` |
 | `app/src/adapters/outbound/sqlite/dispatch-claims.ts` | `35a7b0d1d1b8` |
-| `app/src/adapters/outbound/runner/delivery/`          | `0188a6bb4bf2` |
+| `app/src/adapters/outbound/runner/delivery/`          | `1853c87371fd` |
 | `agent/src/scheduler/`                                | `a7374423968c` |
-| `app/src/bootstrap/runtime-poller.ts`                 | `08b4c4205c78` |
+| `app/src/bootstrap/runtime-poller.ts`                 | `9a32bda9fa24` |
