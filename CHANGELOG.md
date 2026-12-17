@@ -2,7 +2,17 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
-## Unreleased
+## 3.0.0 — 2026-12-17
+
+`setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged. This is a
+major release because of two breaking changes. Before you upgrade:
+
+- **Network installations** (`BEETLE_ACCESS=network`): configure OpenID Connect sign-in first
+  (`BEETLE_OIDC_*` and `compose.oidc.yml`). Without it the new backend refuses to start. Loopback
+  installations are unaffected.
+- **Scripts that used `automation.js`:** the client is gone. Create an automation token in
+  Settings › Installation › Automation and call the HTTP API with `curl`, or with the
+  `tools/release/api.sh` helpers.
 
 ### A busy metadata store no longer restarts the backend
 
@@ -21,18 +31,6 @@ threads, so the output checks of running tests always get a turn. Before, a burs
 hold every thread long enough that a run was stopped as `artifact_incomplete` although nothing was
 wrong with it. One agent still runs at most 8 tests at once: measured at one CPU, more would still let
 the checks fall behind. See decision 063.
-
-## 3.0.0 — 2026-12-17
-
-`setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged. This is a
-major release because of two breaking changes. Before you upgrade:
-
-- **Network installations** (`BEETLE_ACCESS=network`): configure OpenID Connect sign-in first
-  (`BEETLE_OIDC_*` and `compose.oidc.yml`). Without it the new backend refuses to start. Loopback
-  installations are unaffected.
-- **Scripts that used `automation.js`:** the client is gone. Create an automation token in
-  Settings › Installation › Automation and call the HTTP API with `curl`, or with the
-  `tools/release/api.sh` helpers.
 
 ### An agent runs at most 8 tests at once
 
