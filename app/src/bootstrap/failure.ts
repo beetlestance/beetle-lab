@@ -1,4 +1,5 @@
 import { StoreBindingError, storeBindingHints } from './store-binding.js';
+import { MetadataBindingError, metadataBindingHints } from './metadata-binding.js';
 
 const knownCodes = new Set<unknown>([
   'configuration',
@@ -59,6 +60,8 @@ export function startupFailureMessage(error: unknown): string {
   if (failureCodes(error).includes('store_move_required')) return storeMoveMessage;
   const store = storeRefusal(error);
   if (store) return `Beetle Lab backend startup failed: ${store.code}. ${storeBindingHints[store.reason]}`;
+  const metadata = metadataRefusal(error);
+  if (metadata) return `Beetle Lab backend startup failed: ${metadata.code}. ${metadataBindingHints[metadata.reason]}`;
   return 'Beetle Lab backend startup failed. Check installation configuration and storage.\n';
 }
 const storeMoveMessage =
@@ -67,6 +70,15 @@ const storeMoveMessage =
 function storeRefusal(error: unknown): StoreBindingError | undefined {
   const cause: unknown = error instanceof Error ? Object.getOwnPropertyDescriptor(error, 'cause')?.value : undefined;
   return error instanceof StoreBindingError ? error : cause instanceof StoreBindingError ? cause : undefined;
+}
+/** The metadata binding refusal (plan P5) anywhere in the first three causes. */
+function metadataRefusal(error: unknown): MetadataBindingError | undefined {
+  let current = error;
+  for (let depth = 0; depth < 3 && current instanceof Error; depth++) {
+    if (current instanceof MetadataBindingError) return current;
+    current = Object.getOwnPropertyDescriptor(current, 'cause')?.value;
+  }
+  return current instanceof MetadataBindingError ? current : undefined;
 }
 export function reportFailure(
   event: 'startup_failed' | 'shutdown_failed' | 'storage_failed' | 'agent_failed' | 'shutdown_deadline',

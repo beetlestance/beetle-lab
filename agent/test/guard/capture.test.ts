@@ -24,7 +24,7 @@ function options(): OutputGuardOptions {
 }
 it('captures only the fixed options whitelist without enumerating wide input', () => {
   const input = wide(options()); expect(optionsCopy(input.proxy).minimumFreeBytes).toBe(1);
-  expect(input.descriptors).toEqual(['root', 'minimumFreeBytes', 'intervalMs', 'ttlMs', 'sampleTimeoutMs', 'monotonicNow', 'stop']);
+  expect(input.descriptors).toEqual(['root', 'minimumFreeBytes', 'intervalMs', 'ttlMs', 'stallGraceMs', 'sampleTimeoutMs', 'monotonicNow', 'stop']);
   expect(input.getter).not.toHaveBeenCalled();
 });
 it('captures only fixed watch and scope fields without observing private properties', () => {

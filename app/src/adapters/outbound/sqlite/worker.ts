@@ -15,8 +15,12 @@ import { eventOperation, captureEventReply } from './event-custody/index.js';
 import { parentPort, workerData } from 'node:worker_threads';
 import { checkedBootstrap, checkedOperation, boundedCopy, operationReplyLimit } from './input.js';
 import { dispatchOperation, captureDispatchReply } from './dispatch-wire.js';
-import { initialize, initializeHistorical } from './schema.js';
+import { initialize, initializeHistorical, registerConnection } from './schema.js';
+import { openPostgresMetadata } from '../postgres/worker.js';
+import type { PostgresMetadataLocation } from '../postgres/worker.js';
+import type { SqlConnection } from './connection.js';
 import { Store, safeCode, settingsFields } from './store.js';
+import { StorageError } from './protocol.js';
 import type { Bootstrap, Command, Reply, Operation, Value } from './protocol.js';
 
 const port = parentPort;
@@ -52,11 +56,28 @@ function captureCustodyReply(operation: Operation, original: Value): Value {
               ? captureDispatchReply(operation, original)
               : boundedCopy(original, operationReplyLimit(operation));
 }
+interface WorkerData {
+  path: string;
+  bootstrap: Bootstrap;
+  readOnly?: true;
+  historicalIdentity?: string;
+  /** Plan P5: the metadata lives in Postgres; `path` is then unused. */
+  postgres?: PostgresMetadataLocation;
+}
+/** SQLite by default; Postgres when the composition root chose it from the store binding. */
+function openConnection(data: WorkerData, progress: () => void): SqlConnection {
+  if (!data.postgres)
+    return data.readOnly ? initializeHistorical(data.path, data.historicalIdentity) : initialize(data.path, progress);
+  if (data.readOnly) throw new StorageError('invalid_input');
+  const db = openPostgresMetadata(data.postgres, progress);
+  registerConnection(db);
+  return db;
+}
 function start(): void {
   let store: Store;
   let runtimeTtlMs: number;
   try {
-    const data = workerData as { path: string; bootstrap: Bootstrap; readOnly?: true; historicalIdentity?: string };
+    const data = workerData as WorkerData;
     validateHistoricalMode(data.readOnly, data.bootstrap.runtime);
     captureHistoricalIdentity(data.readOnly, data.historicalIdentity);
     const bootstrap = checkedBootstrap(data.bootstrap);
@@ -64,9 +85,7 @@ function start(): void {
     // Progress after the open and after each committed migration step renews the parent's
     // startup deadline, so a slow but progressing disk is not mistaken for a stall.
     const progress = () => port?.postMessage({ kind: 'progress' } satisfies Reply);
-    const db = data.readOnly
-      ? initializeHistorical(data.path, data.historicalIdentity)
-      : initialize(data.path, progress);
+    const db = openConnection(data, progress);
     try {
       store = new Store(db, bootstrap);
     } catch (error) {

@@ -21,6 +21,10 @@ vulnerabilities:
     paths: [usr/local/bin/k6]
     expired_at: 2027-01-31
     statement: k6 2.4.0 binary; fixed in Go 1.27.5, awaiting the next k6 release (E03)
+  - id: CVE-2026-97050
+    paths: [usr/local/bin/k6]
+    expired_at: 2027-01-31
+    statement: k6 2.4.0 binary; fixed in Go 1.27.5, awaiting the next k6 release (E03)
   - id: CVE-2026-97053
     paths: [usr/local/bin/k6]
     expired_at: 2027-01-31

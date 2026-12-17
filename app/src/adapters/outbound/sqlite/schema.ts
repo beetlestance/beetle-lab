@@ -207,7 +207,8 @@ function applyMigrations(db: DatabaseSync, version: number, onProgress: () => vo
   });
 }
 
-function registerConnection(db: SqlConnection): void {
+/** The guard callbacks a connection needs before the Store runs; a Postgres connection records them (P5). */
+export function registerConnection(db: SqlConnection): void {
   registerBackendSettlement(db);
   registerStoppedHistory(db);
   registerSourceStoppedHistory(db);

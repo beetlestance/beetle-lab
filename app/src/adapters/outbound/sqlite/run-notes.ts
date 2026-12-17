@@ -5,11 +5,12 @@ import { normalizedRunNote } from '../../../application/runs/index.js';
 import { nextVersion, requireRule } from '../../../domain/namespaces/index.js';
 import { readRunNote } from './run-annotations.js';
 import type { RunReads } from './run-reads.js';
+import { writeNoteGrams } from '../postgres/grams.js';
 
 /**
  * Runs inside Store's receipt transaction. The note has its own version, so lifecycle
  * transitions never conflict with an edit and an edit never changes Run.version.
- * Postings follow in the same transaction through the run_notes triggers.
+ * Postings follow in the same transaction through the run_notes triggers (on Postgres, `grams.ts`).
  */
 export class RunNotes {
   constructor(
@@ -32,6 +33,13 @@ export class RunNotes {
       this.db
         .prepare('UPDATE run_notes SET note=?,version=?,updated_at=? WHERE run_id=? AND version=?')
         .run(note, nextVersion(current.noteVersion), command.updatedAt, run.id, current.noteVersion);
+    const owner = { organizationId: run.scope.organizationId, workspaceId: run.scope.workspaceId, runId: run.id };
+    writeNoteGrams(
+      this.db,
+      owner,
+      note,
+      current.noteVersion === 0 ? { kind: 'insert' } : { kind: 'update', previous: current.note },
+    );
     return this.reads.get(key);
   }
 }

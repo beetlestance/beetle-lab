@@ -4,6 +4,7 @@ import { checkExecutionQueue } from './execution-queue.js';
 import { checkRevisionPins } from './revision-pins.js';
 import { insertExecutionIntent } from './execution-intents.js';
 import type { SqlConnection } from './connection.js';
+import { writeNoteGrams } from '../postgres/grams.js';
 import { encodeJson } from '@beetle/contracts';
 import type { Offer } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
@@ -138,6 +139,7 @@ export class Runs {
           'INSERT INTO run_notes(run_id,organization_id,workspace_id,version,note,updated_at) VALUES(?,?,?,1,?,?)',
         )
         .run(run.id, scope.organizationId, scope.workspaceId, note, command.requestedAt);
+    if (note !== null) writeNoteGrams(this.db, { ...scope, runId: run.id }, note, { kind: 'insert' });
     // The persisted snapshot stays pure intent; the response carries the fresh read annotations.
     return queuedReply(run, note);
   }

@@ -2,6 +2,19 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### A run survives a short stall of the agent's staging disk
+
+When the agent's staging disk stops answering, its output scans go stale. Until now that
+stopped every active run within 2 s, errored with `artifact_incomplete`. A run that has been
+measured at least once now keeps running for up to 30 s without a fresh scan: output limits
+cannot be measured during the stall, so they are enforced on the first fresh scan after it,
+and a run that went over its output budget meanwhile is then stopped with `output_limit` as
+before. A stall longer than 30 s still ends the run with `artifact_incomplete`. New runs still
+wait while the agent reports the stall (decision 042). See decision 052. The same
+change was withdrawn before 2.3.0 because of a fault in its qualification case, now fixed.
+
 ## 2.4.0 — 2026-12-17
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.

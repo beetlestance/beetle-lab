@@ -4,6 +4,7 @@ import { captureSuiteRow, captureRevisionRow, suiteColumns, revisionProjection }
 import type { RevisionRunCount } from './suite-row.js';
 import { normalizedScope } from './input-values.js';
 import type { SqlConnection } from './connection.js';
+import { writeNameGrams } from '../postgres/grams.js';
 import { encodeJson } from '@beetle/contracts';
 import { k6ConfigSchema } from '../execution-profiles/index.js';
 import type { Suite, SuiteRevision, WorkspaceScope, SuiteMetadataChanges } from '@beetle/contracts/api';
@@ -69,7 +70,16 @@ export class Suites {
       VALUES (?,?,?,?,?,?,?,1)`,
         )
         .run(lower(command.id), scope.organizationId, scope.workspaceId, folder, name, foldedName(name), description);
+    this.writeGrams(scope, command.id, name, previous);
     return this.getSuite({ scope, id: command.id });
+  }
+  /** History grams of the suite name (PostgreSQL only; SQLite triggers keep them). */
+  private writeGrams(scope: WorkspaceScope, id: string, name: string, previous: Suite | undefined): void {
+    const owner = { ...scope, kind: 'suite' as const, entityId: lower(id) };
+    const change = previous
+      ? { kind: 'update' as const, previous: foldedName(previous.name) }
+      : { kind: 'insert' as const };
+    writeNameGrams(this.db, owner, foldedName(name), change);
   }
   private append(command: Extract<SuiteCommand, { kind: 'createSuiteRevision' }>): SuiteRevision {
     const scope = normalizedScope(command.request.scope);
@@ -135,7 +145,10 @@ export class Suites {
           scope.workspaceId,
           suite.id,
         );
-    else
+    if (metadata) {
+      const owner = { ...scope, kind: 'suite' as const, entityId: suite.id };
+      writeNameGrams(this.db, owner, foldedName(metadata.name), { kind: 'update', previous: foldedName(suite.name) });
+    } else
       this.db
         .prepare('UPDATE suites SET current_revision_id=?,version=? WHERE id=?')
         .run(lower(command.id), version, suite.id);

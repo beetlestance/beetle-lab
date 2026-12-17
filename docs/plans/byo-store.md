@@ -119,13 +119,12 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 
 ### P4a–c. Postgres dialect and baseline schema (XL in total, each L)
 
-- New `app/src/adapters/outbound/postgres/`: a baseline at the current schema number (44 tables,
-  indexes and about 270 plpgsql triggers), and `dialect.ts` (placeholders, typed JSON accessors,
-  `GLOB` checks, `ON CONFLICT`, `bytea`). Split by domain: (a) namespaces, settings, suites, inputs,
-  session and receipts; (b) runs, dispatch, execution and events; (c) outputs, settlement, retention,
-  history and search.
-- Tests: `app/test/storage/dialect-equivalence.test.ts` compares the normalised schema of SQLite
-  after the full chain with the Postgres baseline, and the trigger parity tests run on both.
+- New `app/src/adapters/outbound/postgres/`: a baseline at schema 50 (55 tables and 517 SQLite triggers at that
+  number) and `dialect.ts`, split by domain: (a) namespaces, settings, suites, inputs, session and receipts;
+  (b) runs, dispatch, execution and events; (c) outputs, settlement, retention, history and search.
+- P4a–c built and merged in `feat/postgres-p4`, not wired ([context](../../app/src/adapters/outbound/postgres/CONTEXT.md)): all 55
+  tables, 62 indexes, 3 views and 511 of the 517 triggers; the application writes the 6 gram folds (`history-grams.ts`).
+  `dialect-equivalence.test.ts` checks the shape and runs 466 trigger cases (29 documented divergences) and 108 expression cases.
 
 ### P5. Postgres worker (L, about 2,000 lines)
 
@@ -136,6 +135,7 @@ numbers and root `package.json` dependencies are reserved through the coordinato
   from the binding.
 - Tests: a port-level conformance suite in `app/test/metadata-conformance/` runs on both dialects. It
   needs a Postgres service container in `ci.yml`, with the same fail-not-skip rule.
+- Built in `feat/postgres-p5` ([context](../../app/src/adapters/outbound/postgres/CONTEXT.md)): `pg` on a helper thread behind an Atomics bridge, SQL translated at run time, guard row keys, which the baseline triggers compare (`guardRowIs`).
 
 ### P6. Setup and `setup store move metadata` (L)
 

@@ -104,6 +104,20 @@ jobs:
       source_revision: ${{ needs.plan.outputs.revision }}
       profile: ${{ matrix.profile }}
 
+  # Report only (no target, no gate): stack overhead against bare k6 on amd64 and arm64, two more
+  # jobs beside the 17. Delivery does not need it, so a failed measurement never blocks publication.
+  overhead:
+    name: qualification/overhead
+    needs: plan
+    if: ${{ needs.plan.outputs.release == 'true' }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/qualify-overhead.yml
+    with:
+      source_run_id: ${{ needs.plan.outputs.run_id }}
+      source_revision: ${{ needs.plan.outputs.revision }}
+
   deliver:
     name: delivery/qualified-candidates
     needs: [plan, qualify]

@@ -1,7 +1,7 @@
 # Rewrite acceptance and evidence
 
 The lanes below map to the `ci.yml` jobs `ci/source`, `ci/tests` (six shards), `ci/slow-storage`,
-`ci/accessibility`, `ci/visual`, `ci/checks`, `ci/native-container`, `ci/container` and the supply-chain steps.
+`ci/postgres-baseline`, `ci/accessibility`, `ci/visual`, `ci/checks`, `ci/native-container`, `ci/container` and the supply-chain steps.
 
 `ci/visual` runs `web/visual/run.sh`: every app screen and state in both skins, in the
 pinned Playwright image on an arm64 runner, compared pixel for pixel with
@@ -11,6 +11,8 @@ locally, in the same image: `web/visual/run.sh --update-snapshots`, then review 
 ([screenshot tests](../../web/visual/README.md)). `ci/checks` requires `ci/visual`, so the
 release trust model, which requires `ci/checks` and a fully successful source run,
 covers it without its own entry in `tools/delivery/trust.ts`.
+
+`ci/postgres-baseline` regenerates the [Postgres baseline](../../app/src/adapters/outbound/postgres/CONTEXT.md) snapshots on pinned postgres:19 and fails on any diff.
 
 `ci/tests` runs three test files at once per shard and keeps test scratch in a tmpfs, so it
 never meets a slow disk. `ci/slow-storage`
@@ -30,7 +32,8 @@ step summary and the `slow-startup-<sha>` artifact (14 days). It adds about 3 mi
 release profile, because it is a unit-level fsync injection like the rest of the lane and needs no images.
 At release, `storage-delay` (amd64 and arm64) repeats a fresh install, a run and an upgrade on a
 device-mapper `delay` volume, and `storage-stall` suspends a dm device under the backend's metadata and,
-separately, under only the agent's staging during an active run
+separately, under only the agent's staging during an active run, then fills the backend's data root on a
+loop device into the reserve tier and under the floor and frees it ([decision 053](../decisions/053-backend-data-root-reserve.md))
 ([disk qualification](../../tools/qualification/native-application/disk/CONTEXT.md)).
 
 At release, `stopped-runs` (amd64 and arm64) kills the engine of nine real k6 runs on the
@@ -151,8 +154,9 @@ Stack overhead against bare k6 is a report-only measurement with no target: six 
 pairs of the same exported script, run through the product and by stock k6 from the same
 engine image with the same limits, report the median per-pair engine wall, turnaround,
 engine CPU/memory and control-container CPU
-([harness](../../tools/qualification/native-application/overhead/CONTEXT.md)). It is not
-yet a release profile; `telemetry` remains the only overhead check with a target (5%).
+([harness](../../tools/qualification/native-application/overhead/CONTEXT.md)). The release
+runs it as `qualification/overhead` (amd64, arm64; reports kept 7 days); delivery does not need it,
+so it is not a gate; `telemetry` remains the only overhead check with a target (5%).
 
 Qualify Linux containers for amd64 and arm64 separately, including each engine
 image. Docker Desktop records VM limits/storage placement; macOS/Windows native

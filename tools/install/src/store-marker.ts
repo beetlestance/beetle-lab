@@ -1,7 +1,7 @@
 import { writeS3InstallationMarker } from '../../../app/src/adapters/outbound/object-store/index.js';
 import type { S3Seam } from '../../../app/src/adapters/outbound/object-store/index.js';
 import { artefactStoreBinding, s3StoreConfig } from '../../../app/src/bootstrap/store-binding.js';
-import type { ArtefactStoreSettings, StoreBinding } from '../../../app/src/bootstrap/store-binding.js';
+import type { ArtefactBinding, ArtefactStoreSettings, StoreBinding } from '../../../app/src/bootstrap/store-binding.js';
 import { ProvisionError } from '../types.js';
 import type { ProvisionContext } from '../types.js';
 
@@ -35,7 +35,7 @@ export async function bindArtefactStore(
   context: Pick<ProvisionContext, 'deadline'>,
   seam?: S3Seam,
 ): Promise<StoreBinding> {
-  let binding: StoreBinding;
+  let binding: ArtefactBinding;
   try {
     binding = artefactStoreBinding(settings, installationId);
   } catch (cause) {

@@ -4,6 +4,7 @@ import { validateHistoricalMode } from './historical.js';
 import { checkedBootstrap } from './input.js';
 import { StorageError } from './protocol.js';
 import type { Bootstrap } from './protocol.js';
+import type { PostgresMetadataLocation } from '../postgres/worker.js';
 export interface MetadataOptions extends Bootstrap {
   readonly onFailure?: ((error: StorageError) => void) | undefined;
   readonly readOnly?: true;
@@ -11,6 +12,11 @@ export interface MetadataOptions extends Bootstrap {
   path: string;
   /** Trusted matched compiled worker entrypoint supplied by the composition root. */
   workerUrl: URL;
+  /**
+   * Plan P5: open the metadata in Postgres through the helper thread instead of `path`. The
+   * composition root sets it only from a recorded store binding; never for historical reads.
+   */
+  readonly postgres?: PostgresMetadataLocation;
   /** Includes in-flight work; maximum 64. Close has one reserved slot. */
   queueLimit?: number;
 }
@@ -23,6 +29,18 @@ function validateLocation(options: MetadataOptions): void {
     !(options.workerUrl instanceof URL) ||
     options.workerUrl.protocol !== 'file:'
   )
+    throw new StorageError('invalid_input');
+  if (options.postgres !== undefined) validatePostgres(options);
+}
+function validatePostgres(options: MetadataOptions): void {
+  const location = options.postgres;
+  let helper: URL | undefined;
+  try {
+    helper = new URL(location?.helperUrl ?? '');
+  } catch {
+    helper = undefined;
+  }
+  if (options.readOnly || helper?.protocol !== 'file:' || typeof location?.settings !== 'object')
     throw new StorageError('invalid_input');
 }
 export function validateOptions(options: MetadataOptions): Bootstrap {

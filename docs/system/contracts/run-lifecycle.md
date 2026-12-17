@@ -208,7 +208,7 @@ ordering are in [run delivery](run-delivery.md).
 
 | Code                                                    | Reviewed       |
 | ------------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/runs.ts`              | `480193c149a8` |
+| `app/src/adapters/outbound/sqlite/runs.ts`              | `e6d9ccff7174` |
 | `app/src/adapters/outbound/sqlite/run-list-context.ts`  | `898caaf539de` |
 | `contracts/api/v2/run.schema.json`                      | `99a812cd62e6` |
 | `app/src/adapters/outbound/sqlite/run-cancellations.ts` | `7c359a332c18` |

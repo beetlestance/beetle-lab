@@ -2,7 +2,7 @@
 
 Status: accepted on 16 December 2026, with every [decision](#decisions) as recommended and a 256 MiB
 floor; R1 and R2 are built under [decision 053](../../decisions/053-backend-data-root-reserve.md) (R2's
-`storage-stall` workflow wiring is pending), R3–R6 remain. Covers the
+low-space case runs as the third step of the `storage-stall` release profile), R3–R6 remain. Covers the
 Resources row of the [backlog](../backlog.md) ("described but not built"). Paths come from reading
 `6961d2b7`, plus PR #103 (`feat/run-survives-short-stall`, decision 052), which is not merged.
 

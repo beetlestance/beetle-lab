@@ -80,8 +80,8 @@ function insertRetired(db: SqlConnection, p: SettlementPermit): void {
 function purge(db: SqlConnection, p: SettlementPermit): void {
   const guards = guardState(db);
   for (const [table, column, key] of purgeOrder) {
-    guards.step('settlement', `purge:${table}`);
     const id = p.prepared.ids[key];
+    guards.step('settlement', `purge:${table}`, [id]);
     admitSettlement.purge(p, guards.flag('settlement'), table, id);
     requireFact(db.prepare(`DELETE FROM ${table} WHERE ${column}=?`).run(id).changes === p.prepared.counts.get(table));
     requireFact(!db.prepare(`SELECT 1 FROM ${table} WHERE ${column}=? LIMIT 1`).get(id));
@@ -89,14 +89,14 @@ function purge(db: SqlConnection, p: SettlementPermit): void {
 }
 function writeCounters(db: SqlConnection, p: SettlementPermit): void {
   const guards = guardState(db);
-  guards.step('settlement', 'usage');
+  guards.step('settlement', 'usage', ['1']);
   admitSettlement.usage(p, guards.flag('settlement'), p.usage[0], p.usage[1]);
   requireFact(
     db
       .prepare('UPDATE installation_storage_usage SET charged_bytes=? WHERE id=1 AND charged_bytes=?')
       .run(p.usage[1], p.usage[0]).changes === 1,
   );
-  guards.step('settlement', 'replay');
+  guards.step('settlement', 'replay', ['1']);
   const [before, after] = p.replay;
   admitSettlement.replay(p, guards.flag('settlement'), before, after);
   requireFact(
@@ -118,7 +118,7 @@ export function commitBackendSettlement(
   requireFact(registered.has(db) && db.isTransaction && guards.flag('settlement') === null);
   const prepared = prepareBackendSettlement(db, runs, write);
   const p = permit(db, prepared);
-  guards.raise('settlement', 'insert');
+  guards.raise('settlement', 'insert', [prepared.ids.run, prepared.ids.attempt, prepared.ids.deletion]);
   permits.set(db, p);
   try {
     insertRetired(db, p);

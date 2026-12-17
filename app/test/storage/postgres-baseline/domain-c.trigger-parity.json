@@ -1,0 +1,793 @@
+{
+ "baselineDigest": "1cdeb02f95bf56582d37ec0271e37a0b9f3c488175e904647ae27362ae28fb7c",
+ "server": "19.0 (Debian 19.0-2.pgdg13+1)",
+ "cases": {
+  "output_slot_insert_invalid_json": {
+   "outcome": "abort",
+   "message": "invalid output slot"
+  },
+  "output_slot_insert_empty": {
+   "outcome": "abort",
+   "message": "invalid output slot"
+  },
+  "output_slot_insert_too_long": {
+   "outcome": "abort",
+   "message": "invalid output slot"
+  },
+  "output_slot_insert_duplicate_key": {
+   "outcome": "abort",
+   "message": "invalid output slot"
+  },
+  "output_slot_insert_nested_duplicate": {
+   "outcome": "abort",
+   "message": "invalid output slot"
+  },
+  "output_slot_insert_sibling_keys": {
+   "outcome": "abort",
+   "message": "closed initial output slot"
+  },
+  "output_slot_insert_array": {
+   "outcome": "abort",
+   "message": "closed initial output slot"
+  },
+  "output_slot_insert_short": {
+   "outcome": "abort",
+   "message": "closed initial output slot"
+  },
+  "output_slot_insert_stray_key": {
+   "outcome": "abort",
+   "message": "closed initial output slot"
+  },
+  "output_slot_insert_real_version": {
+   "outcome": "abort",
+   "message": "closed initial output slot"
+  },
+  "output_slot_insert_text_offset": {
+   "outcome": "abort",
+   "message": "closed initial output slot"
+  },
+  "output_slot_insert_token_case": {
+   "outcome": "abort",
+   "message": "closed initial output slot"
+  },
+  "output_slot_insert_token_layout": {
+   "outcome": "abort",
+   "message": "closed initial output slot"
+  },
+  "output_slot_insert_published": {
+   "outcome": "abort",
+   "message": "closed initial output slot"
+  },
+  "output_slot_insert_without_manifest": {
+   "outcome": "abort",
+   "message": "closed initial output slot"
+  },
+  "retention_funding_execution_output_slots_insert": {
+   "outcome": "abort",
+   "message": "closed initial output slot"
+  },
+  "retention_storage_insert": {
+   "outcome": "abort",
+   "message": "retained retention counter"
+  },
+  "retention_storage_delete": {
+   "outcome": "abort",
+   "message": "retained retention counter"
+  },
+  "retention_storage_update": {
+   "outcome": "abort",
+   "message": "invalid retention accounting"
+  },
+  "retention_storage_update_settlement": {
+   "outcome": "abort",
+   "message": "invalid retention accounting"
+  },
+  "retention_storage_update_other_phase": {
+   "outcome": "abort",
+   "message": "invalid retention accounting"
+  },
+  "retention_storage_update_phase": {
+   "outcome": "permit",
+   "after": "1"
+  },
+  "retention_epoch_insert": {
+   "outcome": "abort",
+   "message": "epoch requires paid reservation"
+  },
+  "retention_epoch_insert_settlement": {
+   "outcome": "abort",
+   "message": "epoch requires paid reservation"
+  },
+  "retention_epoch_insert_phase_other_row": {
+   "outcome": "abort",
+   "message": "epoch requires paid reservation"
+  },
+  "retention_epoch_insert_phase": {
+   "outcome": "permit",
+   "after": "1"
+  },
+  "retention_snapshot_insert": {
+   "outcome": "abort",
+   "message": "snapshot requires paid reservation"
+  },
+  "retention_snapshot_insert_settlement": {
+   "outcome": "abort",
+   "message": "snapshot requires paid reservation"
+  },
+  "retention_snapshot_insert_phase_other_row": {
+   "outcome": "abort",
+   "message": "snapshot requires paid reservation"
+  },
+  "retention_snapshot_insert_phase": {
+   "outcome": "permit",
+   "after": "preview"
+  },
+  "retention_progress_insert": {
+   "outcome": "abort",
+   "message": "retention progress requires actual apply"
+  },
+  "retention_progress_insert_issue": {
+   "outcome": "abort",
+   "message": "retention progress requires actual apply"
+  },
+  "retention_batch_request": {
+   "outcome": "permit"
+  },
+  "backend_replay_insert": {
+   "outcome": "abort",
+   "message": "retained replay counter"
+  },
+  "backend_replay_delete": {
+   "outcome": "abort",
+   "message": "retained replay counter"
+  },
+  "backend_replay_update": {
+   "outcome": "abort",
+   "message": "replay counter requires settlement"
+  },
+  "backend_replay_update_phase": {
+   "outcome": "permit",
+   "after": "2560"
+  },
+  "retention_funding_backend_replay_storage_update": {
+   "outcome": "abort",
+   "message": "outside retention reservation"
+  },
+  "backend_retired_insert": {
+   "outcome": "abort",
+   "message": "settlement requires validated transaction"
+  },
+  "backend_retired_insert_phase_other_row": {
+   "outcome": "abort",
+   "message": "settlement requires validated transaction"
+  },
+  "backend_retired_insert_phase": {
+   "outcome": "permit",
+   "after": "1"
+  },
+  "backend_retired_insert_scope": {
+   "outcome": "abort",
+   "message": "settlement requires validated transaction"
+  },
+  "retention_funding_backend_retired_runs_insert": {
+   "outcome": "abort",
+   "message": "settlement requires validated transaction"
+  },
+  "cleanup_ack_insert": {
+   "outcome": "abort",
+   "message": "cleanup ACK requires validated transaction"
+  },
+  "cleanup_ack_insert_phase_other_row": {
+   "outcome": "abort",
+   "message": "cleanup ACK requires validated transaction"
+  },
+  "cleanup_ack_insert_phase": {
+   "outcome": "abort",
+   "message": "cleanup ACK requires committed file custody"
+  },
+  "cleanup_control_file_insert": {
+   "outcome": "abort",
+   "message": "file progress requires cleanup control"
+  },
+  "cleanup_control_deletion": {
+   "outcome": "abort",
+   "message": "deletion requires cleanup control"
+  },
+  "history_name_grams_insert_permit": {
+   "outcome": "permit"
+  },
+  "history_name_grams_term_check": {
+   "outcome": "check"
+  },
+  "retention_funding_history_name_grams_insert": {
+   "outcome": "abort",
+   "message": "outside retention reservation"
+  },
+  "settlement_history_name_grams_insert": {
+   "outcome": "abort",
+   "message": "outside settlement ownership"
+  },
+  "history_name_progress_update_permit": {
+   "outcome": "permit"
+  },
+  "retention_funding_history_name_progress_update": {
+   "outcome": "abort",
+   "message": "outside retention reservation"
+  },
+  "settlement_history_name_progress_delete": {
+   "outcome": "abort",
+   "message": "outside settlement ownership"
+  },
+  "folders_history_delete": {
+   "outcome": "permit",
+   "after": "0"
+  },
+  "history_note_grams_insert_permit": {
+   "outcome": "permit"
+  },
+  "settlement_history_note_grams_insert": {
+   "outcome": "abort",
+   "message": "settlement original immutable"
+  },
+  "settlement_history_note_grams_update": {
+   "outcome": "abort",
+   "message": "settlement original immutable"
+  },
+  "settlement_history_note_grams_delete": {
+   "outcome": "abort",
+   "message": "different settlement original"
+  },
+  "settlement_history_note_grams_delete_phase_other_row": {
+   "outcome": "abort",
+   "message": "different settlement original"
+  },
+  "settlement_history_note_grams_delete_phase": {
+   "outcome": "permit"
+  },
+  "history_note_grams_delete_permit": {
+   "outcome": "permit"
+  },
+  "output_payload_insert_identity": {
+   "outcome": "abort",
+   "message": "payload requires original identity"
+  },
+  "output_payload_insert_duplicate_key": {
+   "outcome": "abort",
+   "message": "invalid bounded unique output JSON"
+  },
+  "output_payload_update_immutable": {
+   "outcome": "abort",
+   "message": "immutable output payload"
+  },
+  "output_payload_update_duplicate_key": {
+   "outcome": "abort",
+   "message": "invalid bounded unique output JSON"
+  },
+  "absence_execution_output_payloads_insert": {
+   "outcome": "abort",
+   "message": "closed absence custody"
+  },
+  "absence_execution_output_payloads_update": {
+   "outcome": "abort",
+   "message": "closed absence custody"
+  },
+  "finalized_payload_update": {
+   "outcome": "abort",
+   "message": "finalized output custody"
+  },
+  "output_payload_retained": {
+   "outcome": "abort",
+   "message": "retained settlement original"
+  },
+  "output_payload_retained_purge_other_row": {
+   "outcome": "abort",
+   "message": "retained settlement original"
+  },
+  "output_payload_retained_purge": {
+   "outcome": "permit"
+  },
+  "output_slot_update_invalid": {
+   "outcome": "abort",
+   "message": "invalid output slot"
+  },
+  "output_slot_update_shape": {
+   "outcome": "abort",
+   "message": "closed output slot"
+  },
+  "output_slot_retained": {
+   "outcome": "abort",
+   "message": "retained settlement original"
+  },
+  "absence_execution_output_slots_insert": {
+   "outcome": "abort",
+   "message": "closed absence custody"
+  },
+  "absence_execution_output_slots_update": {
+   "outcome": "abort",
+   "message": "closed absence custody"
+  },
+  "finalized_slot_insert": {
+   "outcome": "abort",
+   "message": "finalized output custody"
+  },
+  "finalized_slot_update": {
+   "outcome": "abort",
+   "message": "finalized output custody"
+  },
+  "output_source_insert_closed": {
+   "outcome": "abort",
+   "message": "closed output closure"
+  },
+  "output_source_insert_invalid": {
+   "outcome": "abort",
+   "message": "invalid output closure"
+  },
+  "output_source_immutable": {
+   "outcome": "abort",
+   "message": "immutable output source"
+  },
+  "output_source_retained": {
+   "outcome": "abort",
+   "message": "retained settlement original"
+  },
+  "absence_execution_output_sources_insert": {
+   "outcome": "abort",
+   "message": "closed absence custody"
+  },
+  "finalization_insert_custody": {
+   "outcome": "abort",
+   "message": "finalization requires exact settled custody"
+  },
+  "finalization_immutable": {
+   "outcome": "abort",
+   "message": "immutable output finalization"
+  },
+  "finalization_retained": {
+   "outcome": "abort",
+   "message": "retained settlement original"
+  },
+  "absence_execution_output_finalizations_insert": {
+   "outcome": "abort",
+   "message": "closed absence custody"
+  },
+  "absence_proof_insert_canonical": {
+   "outcome": "abort",
+   "message": "exact canonical absence required"
+  },
+  "absence_proof_insert_source": {
+   "outcome": "abort",
+   "message": "absence excludes source custody"
+  },
+  "absence_proof_update": {
+   "outcome": "abort",
+   "message": "immutable absence"
+  },
+  "absence_proof_delete": {
+   "outcome": "abort",
+   "message": "retained settlement original"
+  },
+  "absence_receipt_insert_custody": {
+   "outcome": "abort",
+   "message": "absence requires exact settled custody"
+  },
+  "absence_receipt_insert_retained": {
+   "outcome": "abort",
+   "message": "retained absence receipt"
+  },
+  "absence_receipt_update": {
+   "outcome": "abort",
+   "message": "immutable absence receipt"
+  },
+  "absence_receipt_delete": {
+   "outcome": "abort",
+   "message": "retained settlement original"
+  },
+  "stopped_history_insert": {
+   "outcome": "abort",
+   "message": "stopped history requires exact finalized custody"
+  },
+  "stopped_history_update": {
+   "outcome": "abort",
+   "message": "immutable stopped history"
+  },
+  "stopped_history_delete": {
+   "outcome": "abort",
+   "message": "retained stopped history"
+  },
+  "source_stopped_history_insert": {
+   "outcome": "abort",
+   "message": "source stopped history requires exact finalized custody"
+  },
+  "source_stopped_history_update": {
+   "outcome": "abort",
+   "message": "immutable source stopped history"
+  },
+  "source_stopped_history_delete": {
+   "outcome": "abort",
+   "message": "retained source stopped history"
+  },
+  "stopped_history_purge_other_row": {
+   "outcome": "abort",
+   "message": "retained stopped history"
+  },
+  "stopped_history_purge": {
+   "outcome": "permit"
+  },
+  "source_stopped_history_purge_other_row": {
+   "outcome": "abort",
+   "message": "retained source stopped history"
+  },
+  "source_stopped_history_purge": {
+   "outcome": "permit"
+  },
+  "output_deletion_begin": {
+   "outcome": "abort",
+   "message": "deletion requires captured terminal original"
+  },
+  "deletion_retired_insert": {
+   "outcome": "abort",
+   "message": "retired deletion"
+  },
+  "run_pin_removal_guard": {
+   "outcome": "abort",
+   "message": "pinned run"
+  },
+  "retention_deletion_insert": {
+   "outcome": "permit",
+   "after": "2"
+  },
+  "retention_apply_intent_insert_other_row": {
+   "outcome": "abort",
+   "message": "outside retention reservation"
+  },
+  "retention_apply_intent_insert": {
+   "outcome": "permit",
+   "after": "2"
+  },
+  "output_deletion_intent_update": {
+   "outcome": "abort",
+   "message": "immutable deletion intent"
+  },
+  "output_deletion_intent_retained": {
+   "outcome": "abort",
+   "message": "retained settlement original"
+  },
+  "output_deletion_file_insert": {
+   "outcome": "abort",
+   "message": "deletion requires captured published slot"
+  },
+  "output_deletion_file_update": {
+   "outcome": "abort",
+   "message": "monotonic deletion progress"
+  },
+  "cleanup_control_file": {
+   "outcome": "abort",
+   "message": "file progress requires cleanup control"
+  },
+  "output_deletion_progress": {
+   "outcome": "permit",
+   "after": "2:1"
+  },
+  "output_deletion_file_retained": {
+   "outcome": "abort",
+   "message": "retained settlement original"
+  },
+  "cleanup_control_insert": {
+   "outcome": "abort",
+   "message": "retained cleanup original"
+  },
+  "cleanup_control_charge": {
+   "outcome": "permit",
+   "after": "65536"
+  },
+  "cleanup_control_immutable": {
+   "outcome": "abort",
+   "message": "immutable cleanup control"
+  },
+  "cleanup_control_retained": {
+   "outcome": "abort",
+   "message": "retained settlement original"
+  },
+  "cleanup_ack_immutable": {
+   "outcome": "abort",
+   "message": "immutable cleanup ACK"
+  },
+  "cleanup_ack_retained": {
+   "outcome": "abort",
+   "message": "retained settlement original"
+  },
+  "backend_retired_update": {
+   "outcome": "abort",
+   "message": "immutable retired original"
+  },
+  "backend_retired_delete": {
+   "outcome": "abort",
+   "message": "permanent retired original"
+  },
+  "retention_epoch_update": {
+   "outcome": "abort",
+   "message": "invalid retention epoch change"
+  },
+  "retention_epoch_update_permit": {
+   "outcome": "permit",
+   "after": "2"
+  },
+  "retention_epoch_delete": {
+   "outcome": "abort",
+   "message": "permanent retention epoch"
+  },
+  "retention_snapshot_update": {
+   "outcome": "abort",
+   "message": "immutable retention snapshot"
+  },
+  "retention_snapshot_delete": {
+   "outcome": "abort",
+   "message": "retained retention snapshot"
+  },
+  "retention_progress_update": {
+   "outcome": "abort",
+   "message": "retained retention progress"
+  },
+  "retention_progress_delete": {
+   "outcome": "abort",
+   "message": "retained retention progress"
+  },
+  "suites_history_delete": {
+   "outcome": "permit",
+   "after": "0"
+  },
+  "history_summary_capture": {
+   "outcome": "abort",
+   "message": "invalid history projection"
+  },
+  "absence_run_update": {
+   "outcome": "abort",
+   "message": "immutable absence projection"
+  },
+  "absence_terminal_run": {
+   "outcome": "abort",
+   "message": "absence terminal requires receipt"
+  },
+  "finalization_run": {
+   "outcome": "abort",
+   "message": "immutable terminal projection"
+  },
+  "source_terminal_run": {
+   "outcome": "abort",
+   "message": "source terminal projection requires receipt"
+  },
+  "runs_retired_insert": {
+   "outcome": "abort",
+   "message": "retired run"
+  },
+  "attempts_retired_insert": {
+   "outcome": "abort",
+   "message": "retired attempt"
+  },
+  "order_retired_insert": {
+   "outcome": "abort",
+   "message": "retired execution order"
+  },
+  "export_attempt_retired_insert": {
+   "outcome": "abort",
+   "message": "retired performance original"
+  },
+  "retention_run_insert": {
+   "outcome": "permit",
+   "after": "2"
+  },
+  "retention_run_update": {
+   "outcome": "permit",
+   "after": "2"
+  },
+  "retention_run_delete": {
+   "outcome": "permit",
+   "after": "2"
+  },
+  "run_pin_insert": {
+   "outcome": "abort",
+   "message": "run pin requires terminal run"
+  },
+  "run_pin_epoch_insert": {
+   "outcome": "permit",
+   "after": "2"
+  },
+  "run_pin_epoch_delete": {
+   "outcome": "permit",
+   "after": "2"
+  },
+  "absence_event_end": {
+   "outcome": "abort",
+   "message": "absence event end"
+  },
+  "absence_run_events_insert": {
+   "outcome": "abort",
+   "message": "closed absence custody"
+  },
+  "finalized_event_insert": {
+   "outcome": "abort",
+   "message": "finalized event custody"
+  },
+  "output_event_end": {
+   "outcome": "abort",
+   "message": "immutable output event end"
+  },
+  "absence_event_cursors_update": {
+   "outcome": "abort",
+   "message": "closed absence custody"
+  },
+  "finalized_cursor_update": {
+   "outcome": "abort",
+   "message": "finalized event custody"
+  },
+  "absence_event_cursors_insert": {
+   "outcome": "abort",
+   "message": "closed absence custody"
+  },
+  "finalized_cursor_insert": {
+   "outcome": "abort",
+   "message": "finalized event custody"
+  },
+  "event_closure_update": {
+   "outcome": "abort",
+   "message": "immutable event closure"
+  },
+  "event_closure_update_finalized": {
+   "outcome": "abort",
+   "message": "immutable event closure"
+  },
+  "cleanup_control_delivery": {
+   "outcome": "abort",
+   "message": "delivery requires cleanup control"
+  },
+  "absence_execution_update": {
+   "outcome": "abort",
+   "message": "finalized absence evidence"
+  },
+  "finalized_execution": {
+   "outcome": "abort",
+   "message": "finalized execution evidence"
+  },
+  "execution_event_pending_retained": {
+   "outcome": "abort",
+   "message": "event closure requires finalization authority"
+  },
+  "output_header_duplicate_key": {
+   "outcome": "abort",
+   "message": "invalid bounded unique header JSON"
+  },
+  "finalization_apply": {
+   "outcome": "permit",
+   "after": "finished:3"
+  },
+  "absence_receipt_apply": {
+   "outcome": "permit",
+   "after": "errored:engine_crash"
+  },
+  "output_copy_release_insert_unfinalised": {
+   "outcome": "abort",
+   "message": "copy release needs a finalised original"
+  },
+  "output_copy_release_insert_cleaned": {
+   "outcome": "abort",
+   "message": "copy release needs a finalised original"
+  },
+  "output_copy_release_insert_scope": {
+   "outcome": "abort",
+   "message": "copy release needs a finalised original"
+  },
+  "output_copy_release_insert_finalized": {
+   "outcome": "permit",
+   "after": "pending"
+  },
+  "output_copy_release_insert_absence": {
+   "outcome": "permit",
+   "after": "pending"
+  },
+  "output_copy_release_id_case": {
+   "outcome": "check"
+  },
+  "output_copy_release_id_length": {
+   "outcome": "check"
+  },
+  "output_copy_release_id_layout": {
+   "outcome": "check"
+  },
+  "output_copy_release_attempt_key": {
+   "outcome": "unique"
+  },
+  "settlement_output_copy_releases_insert": {
+   "outcome": "abort",
+   "message": "settlement original immutable"
+  },
+  "output_copy_release_update_cleaned": {
+   "outcome": "permit",
+   "after": "cleaned"
+  },
+  "output_copy_release_update_pending": {
+   "outcome": "abort",
+   "message": "immutable copy release"
+  },
+  "output_copy_release_update_reopen": {
+   "outcome": "abort",
+   "message": "immutable copy release"
+  },
+  "output_copy_release_update_again": {
+   "outcome": "abort",
+   "message": "immutable copy release"
+  },
+  "output_copy_release_update_identity": {
+   "outcome": "abort",
+   "message": "immutable copy release"
+  },
+  "output_copy_release_update_scope": {
+   "outcome": "abort",
+   "message": "immutable copy release"
+  },
+  "settlement_output_copy_releases_update": {
+   "outcome": "abort",
+   "message": "settlement original immutable"
+  },
+  "output_copy_release_retained": {
+   "outcome": "abort",
+   "message": "retained copy release"
+  },
+  "output_copy_release_retained_other_purge": {
+   "outcome": "abort",
+   "message": "retained copy release"
+  },
+  "output_copy_release_retained_purge_other_row": {
+   "outcome": "abort",
+   "message": "retained copy release"
+  },
+  "output_copy_release_retained_purge": {
+   "outcome": "permit"
+  }
+ },
+ "expressions": {
+  "json_same_integer_real": "1",
+  "json_same_integer_text": "0",
+  "json_same_true_one": "1",
+  "json_same_false_zero": "1",
+  "json_same_text_text": "1",
+  "json_same_text_other": "0",
+  "json_same_null_absent": "1",
+  "json_same_absent_absent": "1",
+  "json_same_null_text": "0",
+  "json_same_object_object": "1",
+  "json_same_array_other": "0",
+  "json_same_exponent": "1",
+  "json_same_object_other": "0",
+  "json_same_object_key_order": "0",
+  "json_same_array_array": "1",
+  "bounded_unique_flat": "1",
+  "bounded_unique_duplicate": "0",
+  "bounded_unique_nested_duplicate": "0",
+  "bounded_unique_array_duplicate": "0",
+  "bounded_unique_siblings": "1",
+  "bounded_unique_scalar": "1",
+  "bounded_unique_invalid": "0",
+  "bounded_unique_empty": "0",
+  "json_members_count_object": "3",
+  "json_members_keys_object": "a,b,c",
+  "json_members_count_empty": "0",
+  "json_members_keys_empty": null,
+  "json_members_count_nested": "1",
+  "json_members_keys_nested": "x",
+  "json_elements_sum_numbers": "3:12",
+  "json_elements_sum_mixed": "4:2",
+  "json_elements_sum_empty": "0:0",
+  "valid_json_or_null_good": "x",
+  "valid_json_or_null_bad": null,
+  "json_array_bytes_mixed": "21",
+  "json_array_bytes_control": "7",
+  "nocase_ascii": "1",
+  "nocase_differ": "0",
+  "nocase_unicode": "0",
+  "glob_release_id_uuid": "1",
+  "glob_release_id_upper": "0",
+  "glob_release_id_underscore": "0",
+  "glob_release_id_hyphens": "1",
+  "glob_release_id_empty": "1"
+ }
+}

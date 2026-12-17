@@ -6,7 +6,8 @@ binding, and what happens when the store does not answer
 comparison are `app/src/bootstrap/store-binding.ts`; the installer and the backend each run
 the comparison on their own environment. A fresh setup with `BEETLE_S3_*` publishes run and
 export artefacts to that S3-compatible store ([adapter](object-store.md)); without them
-everything stays local, unchanged. Metadata always stays local. An existing installation
+everything stays local, unchanged. Metadata stays in SQLite unless the selector binds a
+PostgreSQL database ([below](#metadata-store), plan P5; setup cannot record that binding yet). An existing installation
 changes its artefact store only with `setup store move artefacts`
 ([below](#store-move), [decision 049](../../decisions/049-artefact-store-move.md)).
 
@@ -39,7 +40,9 @@ carries a binding. Readers accept a version 1 or 2 selector (`installationReceip
 `{artefacts: {kind: 's3', bucket, endpoint, region, prefix, forcePathStyle, installationId}}`.
 An unset optional setting is `null`; `installationId` must be the selector's. Capture is strict:
 any other entry or field is `recovery_required` in setup and `configuration` in the backend.
-A `metadata` entry is reserved for PostgreSQL and is refused until a later selector version adds it.
+A `metadata` entry, `{kind: 'postgres', host, port, database, installationId}`, is captured
+as strictly by the backend ([below](#metadata-store)); setup still refuses a selector that has
+one with `recovery_required` until it learns to write and move it (plan P6).
 
 ## Start check
 
@@ -59,6 +62,17 @@ field only, because setup has already compared its own environment.
 Setup prints `binding_changed artefact_store`, and the backend exits with
 `binding_changed`, each with fixed text that names the fix and repeats no setting. There is no
 fallback to local files or to an empty database.
+
+## Metadata store
+
+`BEETLE_DATABASE_URL` (`postgres://user@host[:port]/database`, at most an `sslmode`, default
+`verify-full`) names a PostgreSQL 19 database; `BEETLE_DATABASE_PASSWORD_FILE` and `_CA_FILE` are
+absolute paths read as private files. Parsing is strict (`configuration`,
+`app/src/bootstrap/metadata-binding.ts`). Every backend start compares it with `stores.metadata`
+(`app/src/bootstrap/metadata-store.ts`): neither is SQLite; the URL without a binding is
+`binding_changed` (`not_moved`: setting it never moves SQLite data); a binding with no URL or a
+different host, port or database is `binding_changed` (`changed`); equal selects the PostgreSQL
+worker (`app/src/adapters/outbound/postgres/CONTEXT.md`). There is no fallback to SQLite.
 
 ## Fresh setup and the marker
 
@@ -188,17 +202,19 @@ setup, outages, an upgrade from the floor and the move both ways on the packaged
 
 | Code                                             | Reviewed       |
 | ------------------------------------------------ | -------------- |
-| `app/src/bootstrap/store-binding.ts`             | `9e0cb87f92f9` |
+| `app/src/bootstrap/store-binding.ts`             | `3815f1094896` |
+| `app/src/bootstrap/metadata-binding.ts`          | `962bdfd5d1a9` |
+| `app/src/bootstrap/metadata-store.ts`            | `2827867243ec` |
 | `app/src/bootstrap/installation-receipt.ts`      | `dce1eb8c08a9` |
-| `tools/install/src/receipt.ts`                   | `6ceb6da8885f` |
-| `tools/install/src/installed-request.ts`         | `00db6aea315f` |
+| `tools/install/src/receipt.ts`                   | `fdeda13ffa01` |
+| `tools/install/src/installed-request.ts`         | `6c85fe3fa342` |
 | `tools/install/upgrade/state.ts`                 | `3b3067ad8bc7` |
 | `contracts/src/installation-generation/index.ts` | `9ac39ef663cb` |
 | `compose.stores.yml`                             | `0ba278b0eba6` |
 | `app/src/bootstrap/object-store-health.ts`       | `8b9e4850e0fd` |
 | `app/src/bootstrap/storage-admission.ts`         | `b87f8498079b` |
 | `app/src/bootstrap/output-runtime/roots.ts`      | `766d7503c543` |
-| `tools/install/src/store-marker.ts`              | `02dba21d6c4a` |
+| `tools/install/src/store-marker.ts`              | `a8c799f16dfd` |
 | `tools/install/store-move/`                      | `191d1cf37a39` |
 | `app/src/bootstrap/output-runtime/move-fact.ts`  | `cbadfac777d9` |
 | `tools/install/upgrade/store.ts`                 | `039e592a9f56` |

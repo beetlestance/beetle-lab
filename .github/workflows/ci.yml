@@ -177,8 +177,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
+    # No process-wide heap flag here: NODE_OPTIONS=--max-old-space-size overrides every worker's
+    # resourceLimits, and the Postgres helper refuses to start without its own 32 MiB limit.
     env:
-      NODE_OPTIONS: --max-old-space-size=1024
       # The S3 adapter's integration test fails (never skips) with CI_STORES set and no
       # server, so every shard starts the pinned S3-compatible server below.
       CI_STORES: '1'
@@ -186,15 +187,31 @@ jobs:
       BEETLE_TEST_S3_BUCKET: beetle-test
       AWS_ACCESS_KEY_ID: beetle-test
       AWS_SECRET_ACCESS_KEY: beetle-test-secret
+      # The metadata conformance suite runs on Postgres too and fails (never skips) with
+      # CI_POSTGRES set and no server, so every shard starts the pinned PostgreSQL 19 below.
+      CI_POSTGRES: '1'
+      BEETLE_TEST_POSTGRES_URL: postgres://postgres:beetle-test-synthetic@127.0.0.1:5432/postgres?sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/docker-hub-login
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
+      # A step, not a job service: services pull before the Docker Hub login check can run.
+      - name: Start the PostgreSQL 19 test server (pinned)
+        run: |
+          set -euo pipefail
+          docker run -d --name beetle-test-postgres -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_PASSWORD=beetle-test-synthetic \
+            postgres@sha256:ffa9a6909478743bc0d0ad74a0540bba05b2986730665aa4ad8b092ec0422553 >/dev/null
+          for i in $(seq 1 60); do
+            docker exec beetle-test-postgres pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && exit 0; sleep 1
+          done
+          docker logs beetle-test-postgres; exit 1
       # versitygw (posix backend), not moto: moto neither stores nor verifies
       # x-amz-checksum-sha256, which the adapter's publish check depends on.
       - name: Start the S3-compatible test server (versitygw, pinned)
@@ -266,19 +283,66 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  postgres-baseline:
+    name: ci/postgres-baseline
+    needs: scope
+    if: ${{ needs.scope.outputs.full == 'true' }}
+    # The Postgres metadata baseline (plan P4) is tested against committed snapshots, so ci/tests
+    # needs no Postgres. This lane regenerates the shape and trigger-parity snapshots of domains
+    # a, b and c on the pinned postgres:19 image and fails on any difference: a stale snapshot, a
+    # changed Postgres result or an unexpected trigger outcome (app/src/adapters/outbound/postgres/CONTEXT.md).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PG_CONTAINER: beetle-ci-postgres-baseline
+      # postgres:19 (index digest); the snapshots record its server_version, so a new image needs new snapshots.
+      PG_IMAGE: postgres@sha256:ffa9a6909478743bc0d0ad74a0540bba05b2986730665aa4ad8b092ec0422553
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/docker-hub-login
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # The image's first-start server listens on the socket only; TCP readiness means the final server is up.
+      - name: Start PostgreSQL 19 with a synthetic password
+        run: |
+          docker run -d --name "$PG_CONTAINER" -e POSTGRES_PASSWORD=synthetic-ci-only "$PG_IMAGE"
+          for attempt in $(seq 1 60); do
+            if docker exec "$PG_CONTAINER" pg_isready -h 127.0.0.1 -U postgres -q; then exit 0; fi
+            sleep 1
+          done
+          docker logs "$PG_CONTAINER"
+          exit 1
+      - name: Regenerate the shape and trigger-parity snapshots of domains a, b and c
+        run: |
+          for domain in a b c; do
+            node --import tsx app/test/storage/postgres-baseline/describe-postgres.ts "$PG_CONTAINER" "$domain"
+            node --import tsx app/test/storage/postgres-baseline/trigger-parity.ts "$PG_CONTAINER" "$domain"
+          done
+      - name: Require the committed snapshots to match
+        run: git diff --exit-code -- app/test/storage/postgres-baseline/
+      - name: Remove the PostgreSQL container
+        if: ${{ always() }}
+        run: docker rm -f "$PG_CONTAINER" || true
+
   checks:
     name: ci/checks
     if: ${{ always() && (github.event_name == 'pull_request' || needs.scope.outputs.full == 'true') }}
-    needs: [scope, source, tests, slow-storage, accessibility, visual]
+    needs: [scope, source, tests, slow-storage, postgres-baseline, accessibility, visual]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Require successful source checks, every test shard, the slow-storage lane, the accessibility scan and the screenshots
+      - name: Require successful source checks, every test shard, the slow-storage lane, the Postgres baseline snapshots, the accessibility scan and the screenshots
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}
           SOURCE_RESULT: ${{ needs.source.result }}
           TEST_RESULT: ${{ needs.tests.result }}
           SLOW_STORAGE_RESULT: ${{ needs.slow-storage.result }}
+          POSTGRES_BASELINE_RESULT: ${{ needs.postgres-baseline.result }}
           ACCESSIBILITY_RESULT: ${{ needs.accessibility.result }}
           VISUAL_RESULT: ${{ needs.visual.result }}
         run: |
@@ -286,6 +350,7 @@ jobs:
           test "$SOURCE_RESULT" = success
           test "$TEST_RESULT" = success
           test "$SLOW_STORAGE_RESULT" = success
+          test "$POSTGRES_BASELINE_RESULT" = success
           test "$ACCESSIBILITY_RESULT" = success
           test "$VISUAL_RESULT" = success
 
@@ -294,8 +359,9 @@ jobs:
     needs: scope
     if: ${{ needs.scope.outputs.full == 'true' }}
     # Starts beside ci/source; ci/container still requires ci/checks, which requires source.
+    # The upgrade pass settles the copy release of both runs (decision 057): up to about 100 s more.
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 32
     strategy:
       fail-fast: false
       max-parallel: 2

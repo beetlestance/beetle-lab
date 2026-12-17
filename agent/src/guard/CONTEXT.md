@@ -10,8 +10,11 @@ owns each initial result, stop original and cached draining close.
 
 The service owns at most 64 registrations and two original scans. A completion
 pump rotates over registrations without a pending queue; busy retries back off.
-The independent watchdog uses registration time until the first complete sample,
-then successful scan start time. Unknown samples never renew freshness.
+The independent watchdog uses registration time and the TTL until the first complete
+sample. After it, a sample older than the TTL leaves the watch unmeasured but running:
+only `stallGraceMs` (30 s) after the last fresh scan's start does it request
+`artifact_incomplete` (decision 052). The next fresh sample still enforces both limits
+before it renews. Unknown samples never renew freshness.
 A well-formed sample budget that expires before scanner dispatch is `deadline`,
 not malformed input: it grants no scan/freshness and leaves the same TTL in force.
 
@@ -26,4 +29,5 @@ See `docs/system/contracts/outputs-collection.md` for limits and qualification r
 
 Limits: per scan 256 entries, depth 8, 2048 filesystem calls, 512-byte relative paths
 (`agent/src/staging/output-tree.ts`, `output-budget.ts`). Interval 250 ms (50–5000),
-TTL 2000 ms (100–300000, above interval), sample timeout 1000 ms (100–30000).
+TTL 2000 ms (100–300000, above interval), stall grace 30000 ms (100–300000, at least the TTL),
+sample timeout 1000 ms (100–30000).
