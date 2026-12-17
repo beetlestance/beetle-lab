@@ -139,9 +139,9 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 
 ### P6. Setup and `setup store move metadata` (L)
 
-- Fresh install with Postgres (binding, marker row, baseline). Moves in both directions, verified by
-  row counts and per-table digests (`tools/install/store-move/metadata.ts`). `sqlite/cold-inspection/`
-  and `upgrade/quiescence.ts` read through `SqlConnection`. Tests: `tools/install/test/store-move-metadata.test.ts`.
+- Fresh install with Postgres (binding, marker row, baseline) and moves both ways, verified by row counts and per-table
+  digests. Built in `feat/postgres-p6` ([contract](../system/contracts/metadata-store.md)): a 1 ms round-trip warning, not a
+  refusal; until P7, upgrade refuses `upgrade_blocked metadata_store` and a capacity change `external_store`.
 
 ### P7. Upgrade by schema copy, and qualification (L, plus CI)
 
