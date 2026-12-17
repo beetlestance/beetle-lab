@@ -59,8 +59,9 @@ export function guardOpen(guard: 'retention' | 'settlement'): string {
 
 /**
  * A guard is open in any phase but `allowed`. This replaces a SQLite callback that compared the
- * exact row with the prepared frame: Postgres sees only the phase, and P3's executors check the
- * row before writing it.
+ * exact row with the prepared frame, where no row key names the row (counters, receipts, retention
+ * files): Postgres sees only the phase, and P3's executors check the row before writing it. Rows a
+ * key names use `guardOutsideRow` (`phases.ts`).
  */
 export function guardOutside(guard: 'retention' | 'settlement', allowed: readonly string[]): string {
   return `${guardFlag(guard)} NOT IN (${allowed.map(quoteText).join(',')})`;

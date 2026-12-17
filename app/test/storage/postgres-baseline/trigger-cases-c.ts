@@ -1,7 +1,8 @@
 import { deleteF2, ids } from './fixture.js';
 import { idsB } from './fixture-b.js';
 import { deferForeignKeys, idsC } from './fixture-c.js';
-import { CALLBACK, ORDER, abort, permit } from './outcomes.js';
+import { plant } from './fixture-custody.js';
+import { CALLBACK, ORDER, abort, permit, rowKeyed } from './outcomes.js';
 import type { TriggerCase } from './trigger-cases.js';
 import { triggerCasesCopyRelease } from './trigger-cases-copy-release.js';
 import { triggerCasesCross } from './trigger-cases-cross.js';
@@ -71,16 +72,20 @@ const retentionCases: TriggerCase[] = [
   },
   { id: 'retention_epoch_insert', probe: epoch, expect: abort('epoch requires paid reservation') },
   { id: 'retention_epoch_insert_settlement', guards: { settlement: 'insert', retention: 'reserve:epoch' }, probe: epoch, expect: abort('epoch requires paid reservation') },
-  {
-    id: 'retention_epoch_insert_phase',
-    guards: { retention: 'reserve:epoch' },
-    probe: epoch,
-    after: `SELECT epoch FROM retention_workspace_epochs WHERE workspace_id='${ws}'`,
-    expect: abort('epoch requires paid reservation'),
-    postgres: { expect: permit('1'), why: CALLBACK },
-  },
+  ...rowKeyed(
+    {
+      id: 'retention_epoch_insert_phase',
+      guards: { retention: 'reserve:epoch' },
+      rows: { retention: [org, ws] },
+      probe: epoch,
+      after: `SELECT epoch FROM retention_workspace_epochs WHERE workspace_id='${ws}'`,
+      expect: permit('1'),
+    },
+    'epoch requires paid reservation',
+  ),
   { id: 'retention_snapshot_insert', probe: snapshot, expect: abort('snapshot requires paid reservation') },
   { id: 'retention_snapshot_insert_settlement', guards: { settlement: 'insert' }, probe: snapshot, expect: abort('snapshot requires paid reservation') },
+  ...rowKeyed({ id: 'retention_snapshot_insert_phase', setup: plant('epoch'), guards: { retention: 'reserve:snapshot' }, rows: { retention: [org, ws] }, probe: snapshot, after: `SELECT state FROM retention_snapshots WHERE id='${snapshot1}'`, expect: permit('preview') }, 'snapshot requires paid reservation'),
   { id: 'retention_progress_insert', probe: progress, expect: abort('retention progress requires actual apply') },
   { id: 'retention_progress_insert_issue', guards: { retention: 'apply:progress' }, probe: progress.replace("body_json) VALUES", 'body_json,issue_json) VALUES').replace("'{}')", "'{}','{}')"), expect: abort('retention progress requires actual apply') },
   { id: 'retention_batch_request', probe: `INSERT INTO receipts(scope_key,request_id,digest,result_json) VALUES('workspace:${org}:${ws}','${request1}','d','{}')`, expect: permit() },
@@ -110,14 +115,17 @@ const intent = `INSERT INTO output_deletion_intents(id,run_id,attempt_id,organiz
 
 const settlementCases: TriggerCase[] = [
   { id: 'backend_retired_insert', probe: retired, expect: abort('settlement requires validated transaction') },
-  {
-    id: 'backend_retired_insert_phase',
-    guards: { settlement: 'insert' },
-    probe: retired,
-    after: 'SELECT count(*) FROM backend_retired_runs',
-    expect: abort('settlement requires validated transaction'),
-    postgres: { expect: permit('1'), why: CALLBACK },
-  },
+  ...rowKeyed(
+    {
+      id: 'backend_retired_insert_phase',
+      guards: { settlement: 'insert' },
+      rows: { settlement: [run1, att1, deletion1] },
+      probe: retired,
+      after: 'SELECT count(*) FROM backend_retired_runs',
+      expect: permit('1'),
+    },
+    'settlement requires validated transaction',
+  ),
   {
     id: 'backend_retired_insert_scope',
     guards: { settlement: 'insert' },
@@ -126,13 +134,16 @@ const settlementCases: TriggerCase[] = [
   },
   { id: 'retention_funding_backend_retired_runs_insert', guards: { retention: 'reserve:epoch' }, probe: retired, expect: abort('outside retention reservation'), postgres: { expect: abort('settlement requires validated transaction'), why: ORDER } },
   { id: 'cleanup_ack_insert', probe: ack, expect: abort('cleanup ACK requires validated transaction') },
-  {
-    id: 'cleanup_ack_insert_phase',
-    guards: { cleanup_ack: 'insert' },
-    probe: ack,
-    expect: abort('cleanup ACK requires validated transaction'),
-    postgres: { expect: abort('cleanup ACK requires committed file custody'), why: CALLBACK },
-  },
+  ...rowKeyed(
+    {
+      id: 'cleanup_ack_insert_phase',
+      guards: { cleanup_ack: 'insert' },
+      rows: { cleanup_ack: [deletion1] },
+      probe: ack,
+      expect: abort('cleanup ACK requires committed file custody'),
+    },
+    'cleanup ACK requires validated transaction',
+  ),
   { id: 'cleanup_control_file_insert', setup: [deferForeignKeys], probe: file, expect: abort('file progress requires cleanup control') },
   { id: 'cleanup_control_deletion', setup: [deferForeignKeys], probe: intent, expect: abort('deletion requires cleanup control') },
 ];
@@ -160,14 +171,17 @@ const historyCases: TriggerCase[] = [
   { id: 'settlement_history_note_grams_insert', guards: { settlement: 'insert' }, probe: noteGram, expect: abort('settlement original immutable') },
   { id: 'settlement_history_note_grams_update', setup: [noteGram], guards: { settlement: 'insert' }, probe: "UPDATE history_note_grams SET term='abd'", expect: abort('settlement original immutable') },
   { id: 'settlement_history_note_grams_delete', setup: [noteGram], guards: { settlement: 'purge:runs' }, probe: 'DELETE FROM history_note_grams', expect: abort('different settlement original') },
-  {
-    id: 'settlement_history_note_grams_delete_phase',
-    setup: [noteGram],
-    guards: { settlement: 'purge:history_note_grams' },
-    probe: 'DELETE FROM history_note_grams',
-    expect: abort('different settlement original'),
-    postgres: { expect: permit(), why: CALLBACK },
-  },
+  ...rowKeyed(
+    {
+      id: 'settlement_history_note_grams_delete_phase',
+      setup: [noteGram],
+      guards: { settlement: 'purge:history_note_grams' },
+      rows: { settlement: [idsB.run1] },
+      probe: 'DELETE FROM history_note_grams',
+      expect: permit(),
+    },
+    'different settlement original',
+  ),
   { id: 'history_note_grams_delete_permit', setup: [noteGram], probe: 'DELETE FROM history_note_grams', expect: permit() },
 ];
 

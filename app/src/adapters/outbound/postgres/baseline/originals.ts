@@ -1,14 +1,16 @@
-import { guardFlag, quoteText } from '../dialect.js';
-import { guardOpen, guardOutside, refuse } from './common.js';
+import { purgeOrder } from '../../sqlite/backend-settlement/purge-order.js';
+import { guardFlag, guardRowIs, quoteText } from '../dialect.js';
+import { guardOpen, refuse } from './common.js';
+import { guardOutsideRow } from './phases.js';
 
 /**
  * The frame fences of a table that backend settlement purges (`purgeOrder` in
  * `sqlite/backend-settlement/purge-order.ts`). SQLite's migration 024 gave these tables other
  * messages than `frameFences`: an insert or update while settlement is open is
  * 'settlement original immutable', and a delete outside the table's own `purge:<table>` phase is
- * 'different settlement original'. `backend_settlement_delete(table, key)` also compared the key
- * with the prepared original; Postgres reads only the phase (`guardOutside`), and P3's executor
- * checks the key before deleting.
+ * 'different settlement original'. `backend_settlement_delete(table, OLD.<column>)` compared the
+ * row's purge key with the prepared original; Postgres compares it with the frame's row key, which
+ * the executor steps to that original's ID with each `purge:<table>` phase (`guardRowIs`).
  */
 export interface OriginalFences {
   /** The `retention_funding_<table>_<event>` triggers: all three, none, or only these events. */
@@ -24,9 +26,20 @@ const EVENTS: readonly RowEvent[] = ['INSERT', 'UPDATE', 'DELETE'];
 const RETENTION = 'outside retention reservation';
 const IMMUTABLE = 'settlement original immutable';
 
-/** The settlement guard is not in `purge:<table>`, including when it is clear. */
+/** The column that keys a purged table's rows: `purgeOrder`'s, as the executor deletes them. */
+function purgeKey(table: string): string {
+  const item = purgeOrder.find((entry) => entry[0] === table);
+  if (!item) throw new Error(`Not a settlement purge table: ${table}`);
+  return `OLD.${item[1]}`;
+}
+
+/**
+ * The settlement guard is not in `purge:<table>` for this row, including when it is clear:
+ * SQLite's `backend_settlement_delete(table, OLD.<column>) IS NOT 1`.
+ */
 export function outsidePurge(table: string): string {
-  return `${guardFlag('settlement')} IS DISTINCT FROM ${quoteText(`purge:${table}`)}`;
+  const phase = quoteText(`purge:${table}`);
+  return `(${guardFlag('settlement')} IS DISTINCT FROM ${phase} OR NOT ${guardRowIs('settlement', [purgeKey(table)])})`;
 }
 
 export function originalFences(table: string, fences: OriginalFences): string {
@@ -48,7 +61,7 @@ export function originalFences(table: string, fences: OriginalFences): string {
         'BEFORE DELETE',
         table,
         'different settlement original',
-        guardOutside('settlement', [`purge:${table}`]),
+        guardOutsideRow('settlement', [`purge:${table}`], [purgeKey(table)]),
       )
     : '';
   const retained = fences.retained

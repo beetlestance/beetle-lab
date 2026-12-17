@@ -8,6 +8,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { quoteText } from '../../../src/adapters/outbound/postgres/dialect.js';
+import { guardRowKey } from '../../../src/adapters/outbound/sqlite/guard-state/index.js';
 import { domainArgument } from './domains.js';
 import { baselineDigest, containerArgument, freshBaseline, psql, serverVersion } from './psql.js';
 import type { FixtureRow } from './fixture-b.js';
@@ -36,10 +37,13 @@ function caseBlock(item: TriggerCase): string {
   const guards = Object.entries(item.guards ?? {})
     .map(([guard, flag]) => `   PERFORM set_config('beetle.${guard}', ${quoteText(flag)}, true);\n`)
     .join('');
+  const rows = Object.entries(item.rows ?? {})
+    .map(([guard, key]) => `   PERFORM set_config('beetle.${guard}_row', ${quoteText(guardRowKey(key))}, true);\n`)
+    .join('');
   const after = item.after === undefined ? '' : `    EXECUTE ${dollar(item.after)} INTO v;\n`;
   return `DO $case$ DECLARE v text; BEGIN
   BEGIN
-${setup}${guards}   BEGIN
+${setup}${guards}${rows}   BEGIN
     EXECUTE ${dollar(item.probe)};
 ${after}    RAISE NOTICE 'parity %', json_build_object('id',${id},'after',v)::text;
    EXCEPTION WHEN OTHERS THEN
@@ -94,6 +98,7 @@ const mismatches = triggerCases.filter((item) => JSON.stringify(results[item.id]
 const target = new URL(`./domain-${suite.name}.trigger-parity.json`, import.meta.url);
 writeFileSync(target, `${JSON.stringify({ baselineDigest: baselineDigest(), server, cases: results, expressions }, null, 1)}\n`);
 const divergent = triggerCases.filter((item) => item.postgres).length;
-console.log(`${triggerCases.length} cases, ${triggerCases.length - mismatches.length} as expected (${divergent} documented divergences), ${mismatches.length} unexpected`);
+const only = triggerCases.filter((item) => item.postgresOnly).length;
+console.log(`${triggerCases.length} cases (${only} Postgres only), ${triggerCases.length - mismatches.length} as expected (${divergent} documented divergences), ${mismatches.length} unexpected`);
 for (const item of mismatches) console.log(`  ${item.id}: got ${JSON.stringify(results[item.id])}, expected ${JSON.stringify(expected(item, 'postgres'))}`);
 if (mismatches.length) process.exitCode = 1;

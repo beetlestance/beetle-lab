@@ -72,7 +72,8 @@ describe.each(domainSuites)('Postgres baseline, domain ($name)', (suite) => {
   });
 
   it.each(suite.cases.map((item) => [item.id, item] as const))('trigger case %s', (_id, item) => {
-    expect(sqlite[item.id]).toEqual(expected(item, 'sqlite'));
+    if (item.postgresOnly) expect(sqlite[item.id]).toBeUndefined();
+    else expect(sqlite[item.id]).toEqual(expected(item, 'sqlite'));
     expect(parity.cases[item.id]).toEqual(expected(item, 'postgres'));
   });
 

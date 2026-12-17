@@ -1,7 +1,7 @@
 import { byteLength, globMatch, jsonNumber, jsonText, jsonValid } from '../dialect.js';
 import { validJsonOrNull } from '../dialect-json.js';
 import { guardOpen, guardOutside, refuse, row } from './common.js';
-import { guardIn, guardNotIn } from './phases.js';
+import { guardInRow, guardNotIn, guardNotInRow, guardOutsideRow } from './phases.js';
 
 /**
  * Domain (c), retention: the counter row (seeded at 0 like migration 025), workspace epochs,
@@ -52,16 +52,20 @@ CREATE TABLE retention_progress (
  PRIMARY KEY(snapshot_id,ordinal), UNIQUE(snapshot_id,run_id), UNIQUE(snapshot_id,deletion_id));
 `;
 
+/** The retention frame's row key (reserve, apply and completion frames): the workspace it writes in. */
+const NEW_SCOPE = ['NEW.organization_id', 'NEW.workspace_id'];
+const OLD_SCOPE = ['OLD.organization_id', 'OLD.workspace_id'];
+
 const functions = `
 CREATE FUNCTION retention_epoch_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  IF ${guardOpen('settlement')} OR EXISTS(SELECT 1 FROM retention_workspace_epochs WHERE workspace_id=NEW.workspace_id)
-  OR ${guardNotIn('retention', ['reserve:epoch'])}
+  OR ${guardNotInRow('retention', ['reserve:epoch'], NEW_SCOPE)}
  THEN PERFORM beetle_abort('epoch requires paid reservation'); END IF;
  RETURN NEW; END $$;
 CREATE FUNCTION retention_snapshot_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  IF ${guardOpen('settlement')} OR NEW.state<>'preview'
   OR EXISTS(SELECT 1 FROM retention_snapshots WHERE id=NEW.id OR (workspace_id=NEW.workspace_id AND request_id=NEW.request_id))
-  OR ${guardNotIn('retention', ['reserve:snapshot'])}
+  OR ${guardNotInRow('retention', ['reserve:snapshot'], NEW_SCOPE)}
  THEN PERFORM beetle_abort('snapshot requires paid reservation'); END IF;
  RETURN NEW; END $$;
 CREATE FUNCTION retention_batch_request() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
@@ -88,12 +92,12 @@ const snapshotIdentity = [
 
 const snapshotMoves =
   "(OLD.state='preview' AND NEW.state='applied' AND OLD.apply_json IS NULL AND NEW.apply_json IS NOT NULL AND NEW.completed_at IS NULL" +
-  ` AND ${guardIn('retention', ['apply:applied'])})` +
+  ` AND ${guardInRow('retention', ['apply:applied'], OLD_SCOPE)})` +
   " OR (OLD.state='applied' AND NEW.state='completed' AND NEW.apply_json IS NOT DISTINCT FROM OLD.apply_json" +
-  ` AND OLD.completed_at IS NULL AND NEW.completed_at IS NOT NULL AND ${guardIn('retention', ['completion:complete'])})`;
+  ` AND OLD.completed_at IS NULL AND NEW.completed_at IS NOT NULL AND ${guardInRow('retention', ['completion:complete'], OLD_SCOPE)})`;
 
 const epochChange =
-  `${guardOutside('retention', ['apply:intents'])} OR NEW.workspace_id IS DISTINCT FROM OLD.workspace_id` +
+  `${guardOutsideRow('retention', ['apply:intents'], OLD_SCOPE)} OR NEW.workspace_id IS DISTINCT FROM OLD.workspace_id` +
   ' OR NEW.organization_id IS DISTINCT FROM OLD.organization_id OR NEW.charged_bytes IS DISTINCT FROM OLD.charged_bytes' +
   ` OR NEW.epoch IS DISTINCT FROM OLD.epoch+1 OR ${guardOutside('settlement', ['purge:runs'])}`;
 

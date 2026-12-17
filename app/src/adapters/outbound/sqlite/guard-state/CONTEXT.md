@@ -13,7 +13,8 @@ row-comparison callbacks read it. PostgreSQL (P5): `PostgresConnection.guardStat
 Row key (P5): `raise`/`step` may also name the row the frame writes, as the IDs that key it
 (run, attempt, deletion, digest, scope). `guardRowKey` joins 1–8 stored identifiers with U+001F;
 Postgres sets it as `beetle.<guard>_row`, which a trigger compares with `guardRowIs` (`concat_ws(chr(31), …)`).
-A step without a row keeps the key. It replaces SQLite's row-comparison callbacks on Postgres.
+A step without a row keeps the key. It replaces SQLite's row-comparison callbacks on Postgres
+([baseline](../../postgres/baseline/CONTEXT.md) lists the compared columns).
 
 The flag never carries prepared values. Each executor checks the exact row it is
 about to write with `expectAdmitted` (or `expectChecked` for a CHECK constraint),

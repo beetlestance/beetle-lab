@@ -1,6 +1,6 @@
 import { byteLength, globMatch, jsonText, jsonType, jsonValid } from '../dialect.js';
-import { frameFences, guardOpen, guardOutside, refuse, row } from './common.js';
-import { guardNotIn } from './phases.js';
+import { frameFences, guardOpen, refuse, row } from './common.js';
+import { guardNotInRow, guardOutsideRow } from './phases.js';
 
 /**
  * Domain (c), history and search: the name and note gram postings, the per-workspace name backfill
@@ -57,7 +57,7 @@ CREATE FUNCTION suites_history_delete() RETURNS trigger LANGUAGE plpgsql AS $$ B
   AND kind='suite' AND entity_id=OLD.id;
  RETURN NULL; END $$;
 CREATE FUNCTION stopped_history_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
- IF ${guardOpen('settlement')} OR ${guardNotIn('stopped_history', ['insert'])}
+ IF ${guardOpen('settlement')} OR ${guardNotInRow('stopped_history', ['insert'], ['NEW.attempt_id', 'NEW.proof_digest'])}
   OR NOT EXISTS(SELECT 1 FROM output_absence_evidence v JOIN execution_output_absences a USING(attempt_id)
   JOIN execution_records e USING(attempt_id)
   WHERE v.attempt_id=NEW.attempt_id AND a.proof_digest=NEW.proof_digest AND v.active_attempt_id=NEW.attempt_id
@@ -68,7 +68,7 @@ CREATE FUNCTION stopped_history_insert() RETURNS trigger LANGUAGE plpgsql AS $$ 
  THEN PERFORM beetle_abort('stopped history requires exact finalized custody'); END IF;
  RETURN NEW; END $$;
 CREATE FUNCTION source_stopped_history_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
- IF ${guardOpen('settlement')} OR ${guardNotIn('source_stopped_history', ['insert'])}
+ IF ${guardOpen('settlement')} OR ${guardNotInRow('source_stopped_history', ['insert'], ['NEW.attempt_id', 'NEW.source_digest'])}
   OR NOT EXISTS(SELECT 1 FROM output_finalization_evidence v
   WHERE v.attempt_id=NEW.attempt_id AND v.source_digest=NEW.source_digest AND v.active_attempt_id=NEW.attempt_id
   AND ${settled} AND v.header_last_seq=v.final_agent_seq AND v.artifacts_ready=1 AND v.stop_ready=1
@@ -91,7 +91,7 @@ const triggers =
     'BEFORE DELETE',
     'history_note_grams',
     'different settlement original',
-    guardOutside('settlement', ['purge:history_note_grams']),
+    guardOutsideRow('settlement', ['purge:history_note_grams'], ['OLD.run_id']),
   ) +
   refuse(
     'settlement_history_note_grams_insert',
@@ -112,7 +112,7 @@ const triggers =
     'BEFORE DELETE',
     'execution_stopped_history',
     'retained stopped history',
-    guardNotIn('settlement', ['purge:execution_stopped_history']),
+    guardNotInRow('settlement', ['purge:execution_stopped_history'], ['OLD.attempt_id']),
   ) +
   row('stopped_history_insert', 'BEFORE INSERT', 'execution_stopped_history', 'stopped_history_insert') +
   refuse('stopped_history_update', 'BEFORE UPDATE', 'execution_stopped_history', 'immutable stopped history') +
@@ -121,7 +121,7 @@ const triggers =
     'BEFORE DELETE',
     'execution_source_stopped_history',
     'retained source stopped history',
-    guardNotIn('settlement', ['purge:execution_source_stopped_history']),
+    guardNotInRow('settlement', ['purge:execution_source_stopped_history'], ['OLD.attempt_id']),
   ) +
   row(
     'source_stopped_history_insert',

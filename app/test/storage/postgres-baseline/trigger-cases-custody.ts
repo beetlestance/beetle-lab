@@ -2,7 +2,7 @@ import { idsB, cleanupControl } from './fixture-b.js';
 import { HEX_A, HEX_C, plant, rows, without } from './fixture-custody.js';
 import { ids, suite } from './fixture.js';
 import { idsC } from './fixture-c.js';
-import { abort, permit, phaseOnly } from './outcomes.js';
+import { abort, permit, rowKeyed } from './outcomes.js';
 import type { TriggerCase } from './trigger-cases.js';
 
 /**
@@ -27,7 +27,7 @@ const payloadCases: TriggerCase[] = [
   { id: 'absence_execution_output_payloads_update', setup: plant('payload', 'absence'), probe: 'UPDATE execution_output_payloads SET kind=kind', expect: CLOSED },
   { id: 'finalized_payload_update', setup: plant('payload', 'finalization'), probe: 'UPDATE execution_output_payloads SET kind=kind', expect: FINALIZED },
   { id: 'output_payload_retained', setup: plant('payload'), probe: 'DELETE FROM execution_output_payloads', expect: RETAINED },
-  phaseOnly({ id: 'output_payload_retained_purge', setup: plant('payload'), guards: { settlement: 'purge:execution_output_payloads' }, probe: 'DELETE FROM execution_output_payloads', expect: permit() }, 'different settlement original'),
+  ...rowKeyed({ id: 'output_payload_retained_purge', setup: plant('payload'), guards: { settlement: 'purge:execution_output_payloads' }, rows: { settlement: [att1] }, probe: 'DELETE FROM execution_output_payloads', expect: permit() }, 'different settlement original', 'retained settlement original'),
 ];
 
 const slotCases: TriggerCase[] = [
@@ -64,6 +64,8 @@ const closureCases: TriggerCase[] = [
   { id: 'source_stopped_history_insert', probe: rows.sourceStopped.sql, expect: abort('source stopped history requires exact finalized custody') },
   { id: 'source_stopped_history_update', setup: plant('sourceStopped'), probe: 'UPDATE execution_source_stopped_history SET bytes=bytes', expect: abort('immutable source stopped history') },
   { id: 'source_stopped_history_delete', setup: plant('sourceStopped'), probe: 'DELETE FROM execution_source_stopped_history', expect: abort('retained source stopped history') },
+  ...rowKeyed({ id: 'stopped_history_purge', setup: plant('stopped'), guards: { settlement: 'purge:execution_stopped_history' }, rows: { settlement: [att1] }, probe: 'DELETE FROM execution_stopped_history', expect: permit() }, 'retained stopped history'),
+  ...rowKeyed({ id: 'source_stopped_history_purge', setup: plant('sourceStopped'), guards: { settlement: 'purge:execution_source_stopped_history' }, rows: { settlement: [att1] }, probe: 'DELETE FROM execution_source_stopped_history', expect: permit() }, 'retained source stopped history'),
 ];
 
 const INTENTS = 'output_deletion_intents';
@@ -76,6 +78,7 @@ const deletionCases: TriggerCase[] = [
   { id: 'deletion_retired_insert', setup: [...plant('retired'), ...begin], probe: rows.intent.sql.replace(`'${idsC.deletion1}'`, `'${idsC.deletion1.toUpperCase()}'`), expect: abort('retired deletion') },
   { id: 'run_pin_removal_guard', setup: [...plant('pin'), ...begin], probe: rows.intent.sql, expect: abort('pinned run') },
   { id: 'retention_deletion_insert', setup: [...plant('epoch'), ...begin], probe: rows.intent.sql, after: `SELECT epoch FROM retention_workspace_epochs WHERE workspace_id='${ws}'`, expect: permit('2') },
+  ...rowKeyed({ id: 'retention_apply_intent_insert', setup: [...plant('epoch'), ...begin], guards: { retention: 'apply:intents' }, rows: { retention: [org, ws] }, probe: rows.intent.sql, after: `SELECT epoch FROM retention_workspace_epochs WHERE workspace_id='${ws}'`, expect: permit('2') }, 'outside retention reservation'),
   { id: 'output_deletion_intent_update', setup: plant('intent'), probe: `UPDATE output_deletion_intents SET request_id='${idsC.snapshot1}'`, expect: abort('immutable deletion intent') },
   { id: 'output_deletion_intent_retained', setup: plant('intent'), probe: 'DELETE FROM output_deletion_intents', expect: RETAINED },
   { id: 'output_deletion_file_insert', setup: [...plant('intent'), ...without(FILES, ['cleanup_control_file_insert'])], probe: rows.file.sql, expect: abort('deletion requires captured published slot') },

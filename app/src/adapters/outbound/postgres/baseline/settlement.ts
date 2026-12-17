@@ -1,7 +1,7 @@
 import { byteLength, globMatch, jsonNumber, jsonText, jsonValid } from '../dialect.js';
 import { frameFences, refuse, row } from './common.js';
 import { purgedOriginal } from './originals.js';
-import { guardNotIn } from './phases.js';
+import { guardNotIn, guardNotInRow } from './phases.js';
 
 /**
  * Domain (c), backend settlement: the cleanup control and cleanup ACK of each settled original,
@@ -59,7 +59,7 @@ CREATE FUNCTION cleanup_control_insert() RETURNS trigger LANGUAGE plpgsql AS $$ 
  THEN PERFORM beetle_abort('cleanup control capacity'); END IF;
  RETURN NEW; END $$;
 CREATE FUNCTION cleanup_ack_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
- IF EXISTS(SELECT 1 FROM backend_output_cleanup_acks WHERE deletion_id=NEW.deletion_id) OR ${guardNotIn('cleanup_ack', ['insert'])}
+ IF EXISTS(SELECT 1 FROM backend_output_cleanup_acks WHERE deletion_id=NEW.deletion_id) OR ${guardNotInRow('cleanup_ack', ['insert'], ['NEW.deletion_id'])}
  THEN PERFORM beetle_abort('cleanup ACK requires validated transaction'); END IF;
  IF NOT EXISTS(SELECT 1 FROM output_deletion_intents d JOIN backend_cleanup_controls c ON c.attempt_id=d.attempt_id
   WHERE d.id=NEW.deletion_id AND d.kind IN ('source','absence') AND d.pending_files=0
@@ -70,7 +70,7 @@ CREATE FUNCTION cleanup_ack_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGI
  RETURN NEW; END $$;
 CREATE FUNCTION backend_retired_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  IF EXISTS(SELECT 1 FROM backend_retired_runs WHERE run_id=NEW.run_id OR attempt_id=NEW.attempt_id OR deletion_id=NEW.deletion_id)
-  OR ${guardNotIn('settlement', ['insert'])}
+  OR ${guardNotInRow('settlement', ['insert'], ['NEW.run_id', 'NEW.attempt_id', 'NEW.deletion_id'])}
   OR NEW.organization_id IS DISTINCT FROM ${jsonText('NEW.tombstone_json', '$.organizationId')}
   OR NEW.workspace_id IS DISTINCT FROM ${jsonText('NEW.tombstone_json', '$.workspaceId')}
  THEN PERFORM beetle_abort('settlement requires validated transaction'); END IF;

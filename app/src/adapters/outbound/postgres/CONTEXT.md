@@ -24,14 +24,14 @@ text; `strftime`, `unixepoch`, `typeof`, `GLOB` and boolean aggregates map to `d
 `printf` and `json_group_*` are refused, not guessed; `json_each` has no rewrite. Only exercised statements are proven.
 
 Errors (`sqlstate.ts`): 23xxx and 22P02 are `conflict` (as SQLite's 1811), 08xxx and 57P01–05 `unavailable`,
-others the internal mapping. `RAISE(ABORT, m)` is 23000 with message m. Guards: `beetle.<guard>` and
-`beetle.<guard>_row` by `SET LOCAL` ([guard-state](../sqlite/guard-state/CONTEXT.md)).
+others the internal mapping. `RAISE(ABORT, m)` is 23000 with message m. Guards: `beetle.<guard>` and `beetle.<guard>_row` by
+`SET LOCAL` ([guard-state](../sqlite/guard-state/CONTEXT.md)); triggers compare row keys by `guardRowIs` ([baseline](baseline/CONTEXT.md)).
 
 Not faithful: two refusing triggers report the first in name order; AFTER row triggers run at statement end;
 OR IGNORE does not skip CHECK or NOT NULL failures; a failed statement aborts the transaction; a duplicate JSON
 key reads the last value; `COLLATE NOCASE` is `asciiLower`; `queue_order` is an identity read by `RETURNING`.
 
-Tests: `app/test/storage/postgres-worker/` (bridge, translator, session), `app/test/metadata-conformance/` (both dialects;
+Tests: `app/test/storage/postgres-worker/` (bridge, translator, session, row keys), `app/test/metadata-conformance/` (both dialects;
 needs `BEETLE_TEST_POSTGRES_URL` for a user that may CREATE DATABASE; `CI_POSTGRES=1` without it fails), `postgres-dialect.test.ts`
 and `dialect-equivalence.test.ts` with snapshots in `app/test/storage/postgres-baseline/`. `ci/postgres-baseline` (required by
 `ci/checks`) regenerates them on the pinned postgres:19 digest and fails on any diff; they record its `server_version`. Regenerate:

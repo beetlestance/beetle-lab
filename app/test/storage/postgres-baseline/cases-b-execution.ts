@@ -13,7 +13,7 @@ import {
   snapshot,
 } from './fixture-b.js';
 import type { TriggerCase } from './trigger-cases.js';
-import { ORDER, abort, permit, phaseOnly, settlementOrder } from './outcomes.js';
+import { ORDER, abort, permit, rowKeyed, settlementOrder } from './outcomes.js';
 
 /**
  * Domain (b) trigger cases for execution_records, attempt_output_allocations, event_cursors,
@@ -75,12 +75,13 @@ export const recordCases: TriggerCase[] = [
   { id: 'execution_release', probe: `UPDATE execution_records SET execution_charged=0 WHERE attempt_id='${att1}'`, expect: abort('execution release requires final admission') },
   { id: 'execution_release_permit', setup: [setSnapshot(settled)], probe: `UPDATE execution_records SET execution_charged=0 WHERE attempt_id='${att1}'`, expect: permit() },
   { id: 'execution_record_retained', probe: `DELETE FROM execution_records WHERE attempt_id='${att1}'`, expect: abort('retained settlement original') },
-  phaseOnly({
+  ...rowKeyed({
     id: 'execution_record_retained_purge',
     guards: { settlement: 'purge:execution_records' },
+    rows: { settlement: [att1] },
     probe: `DELETE FROM execution_records WHERE attempt_id='${att1}'`,
     expect: { outcome: 'foreign_key' },
-  }, 'different settlement original'),
+  }, 'different settlement original', 'retained settlement original'),
   settlementOrder('settlement_execution_records_delete', `DELETE FROM execution_records WHERE attempt_id='${att1}'`),
   { id: 'retention_funding_execution_records_insert', setup: owned2, guards: { retention: 'apply:intents' }, probe: record2, expect: abort('outside retention reservation') },
   { id: 'retention_funding_execution_records_update', guards: { retention: 'apply:intents' }, probe: updateRecord, expect: abort('outside retention reservation') },
@@ -97,7 +98,7 @@ export const recordCases: TriggerCase[] = [
   },
   { id: 'output_immutable', probe: 'UPDATE attempt_output_allocations SET version=version', expect: abort('immutable output allocation') },
   { id: 'output_retained', probe: `DELETE FROM attempt_output_allocations WHERE attempt_id='${att1}'`, expect: abort('retained settlement original') },
-  phaseOnly({ id: 'output_retained_permit', guards: { settlement: 'purge:attempt_output_allocations' }, probe: `DELETE FROM attempt_output_allocations WHERE attempt_id='${att1}'`, expect: permit() }, 'different settlement original'),
+  ...rowKeyed({ id: 'output_retained_permit', guards: { settlement: 'purge:attempt_output_allocations' }, rows: { settlement: [att1] }, probe: `DELETE FROM attempt_output_allocations WHERE attempt_id='${att1}'`, expect: permit() }, 'different settlement original', 'retained settlement original'),
   { id: 'retention_funding_attempt_output_allocations_insert', setup: [...owned2, record2], guards: { retention: 'apply:intents' }, probe: allocationInsert(att2, run2), expect: abort('outside retention reservation') },
   { id: 'settlement_attempt_output_allocations_insert', setup: [...owned2, record2], guards: { settlement: 'insert' }, probe: allocationInsert(att2, run2), expect: abort('settlement original immutable') },
 ];
@@ -114,7 +115,7 @@ export const eventCases: TriggerCase[] = [
   { id: 'event_cursor_update_durable', probe: updateCursor('durable_through=2'), expect: abort('durable event prefix requires complete append') },
   { id: 'event_cursor_update_permit', probe: updateCursor('ack_confirmed_through=1'), expect: permit() },
   { id: 'event_cursor_retained', probe: `DELETE FROM event_cursors WHERE attempt_id='${att1}'`, expect: abort('retained settlement original') },
-  phaseOnly({ id: 'event_cursor_retained_purge', guards: { settlement: 'purge:event_cursors' }, probe: `DELETE FROM event_cursors WHERE attempt_id='${att1}'`, expect: { outcome: 'foreign_key' } }, 'different settlement original'),
+  ...rowKeyed({ id: 'event_cursor_retained_purge', guards: { settlement: 'purge:event_cursors' }, rows: { settlement: [att1] }, probe: `DELETE FROM event_cursors WHERE attempt_id='${att1}'`, expect: { outcome: 'foreign_key' } }, 'different settlement original', 'retained settlement original'),
   { id: 'retention_funding_event_cursors_update', guards: { retention: 'apply:intents' }, probe: updateCursor('ack_confirmed_through=1'), expect: abort('outside retention reservation') },
   { id: 'settlement_event_cursors_update', guards: { settlement: 'insert' }, probe: updateCursor('ack_confirmed_through=1'), expect: abort('settlement original immutable') },
   { id: 'retention_funding_event_cursors_insert', setup: acked2, guards: { retention: 'apply:intents' }, probe: cursor2(), expect: abort('outside retention reservation') },
@@ -127,7 +128,7 @@ export const eventCases: TriggerCase[] = [
   },
   { id: 'run_event_immutable', probe: 'UPDATE run_events SET seq=seq', expect: abort('immutable event record') },
   { id: 'run_event_retained', probe: 'DELETE FROM run_events', expect: abort('retained settlement original') },
-  phaseOnly({ id: 'run_event_retained_permit', guards: { settlement: 'purge:run_events' }, probe: 'DELETE FROM run_events', after: 'SELECT count(*) FROM run_events', expect: permit('0') }, 'different settlement original'),
+  ...rowKeyed({ id: 'run_event_retained_permit', guards: { settlement: 'purge:run_events' }, rows: { settlement: [att1] }, probe: 'DELETE FROM run_events', after: 'SELECT count(*) FROM run_events', expect: permit('0') }, 'different settlement original', 'retained settlement original'),
   settlementOrder('settlement_run_events_delete', 'DELETE FROM run_events'),
   { id: 'retention_funding_run_events_insert', guards: { retention: 'apply:intents' }, probe: event2, expect: abort('outside retention reservation') },
   { id: 'settlement_run_events_insert', guards: { settlement: 'insert' }, probe: event2, expect: abort('settlement original immutable') },
