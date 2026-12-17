@@ -80,6 +80,8 @@ function fixtureResults(kinds: readonly string[]) {
       mode,
       warmup: index < 2,
       wallMs: mode === 'on' ? 10400 : 10000,
+      calibration: { durationMs: 400, segmentsMs: [398, 400, 403], threadCpuMs: 1201 },
+      hostStealTicks: 0,
       runtimeId: id,
       budget: { cpuMillis: 1000, memoryBytes: 536870912, pids: 128, timeoutMs: 60000, outputBytes: 8388608 },
       subscribers: Array.from({ length: 3 }, () =>

@@ -11,6 +11,7 @@ import { hasUncertainOwners, retain } from './ownership.js';
 import { diagnosis } from './diagnosis.js';
 import { privateReport } from './report.js';
 import { modes } from './config.js';
+import { calibrate, readSteal, stealDelta } from './calibration.js';
 async function atomic(path: string, value: unknown, maximum: number) {
   const temporary = path + '.next';
   await writeFile(temporary, encodeJson(value, maximum), { flag: 'wx', mode: 0o600 });
@@ -35,16 +36,28 @@ async function main() {
       atomic(join(directory, 'telemetry-startup.json'), value, 4096),
     );
     for (const [index, mode] of modes.entries()) {
+      await atomic(marker, { phase: 'calibrating', index, mode }, 512);
+      const steal = await readSteal();
+      const calibration = await calibrate();
       await atomic(marker, { phase: 'starting', index, mode }, 512);
-      const result = await runTrial({
+      const trial = await runTrial({
         assembly,
         options: loaded.runtime,
         index,
         mode,
         mark: (value) => atomic(marker, value, 512),
       });
+      const result = { ...trial, calibration, hostStealTicks: stealDelta(steal, await readSteal()) };
       results.push(result);
-      console.log(JSON.stringify({ kind: 'telemetry.completed', index, mode, wallMs: result.wallMs }));
+      console.log(
+        JSON.stringify({
+          kind: 'telemetry.completed',
+          index,
+          mode,
+          wallMs: result.wallMs,
+          calibrationMs: calibration.durationMs,
+        }),
+      );
     }
     status = 'passed';
   } catch (error) {

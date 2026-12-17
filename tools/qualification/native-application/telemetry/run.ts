@@ -164,8 +164,8 @@ try {
   const checked = comparison(report, second.value);
   results.comparison = checked;
   results.target = await oracle.counts();
-  status = checked.targetMet ? 'passed' : 'target-missed';
-  if (!checked.targetMet) process.exitCode = 1;
+  status = checked.verdict;
+  if (status !== 'passed') process.exitCode = 1;
 } catch (error) {
   process.exitCode = 1;
   results.parentFailure = diagnosis(error);
