@@ -57,7 +57,7 @@ export function retainedEvents(db: SqlConnection, attemptId: string, runId: stri
   return !!db
     .prepare(
       `SELECT 1 FROM execution_records e JOIN event_cursors c ON c.attempt_id=e.attempt_id
-  JOIN (SELECT ? AS final_agent_seq) h WHERE e.attempt_id=? AND e.run_id=? AND e.event_pending=0
+  CROSS JOIN (SELECT ? AS final_agent_seq) h WHERE e.attempt_id=? AND e.run_id=? AND e.event_pending=0
   AND c.run_id=e.run_id AND c.organization_id=e.organization_id AND c.workspace_id=e.workspace_id
   AND c.intent_digest=e.intent_digest AND c.journal_authority=e.journal_authority AND c.generation=e.acknowledged_generation
   AND (SELECT count(*) FROM run_events WHERE attempt_id=e.attempt_id AND generation=1)=c.durable_through
