@@ -46,6 +46,16 @@ port.on('message', (r) => wake({ seq: r.seq, ok: false, failure: { reason: 'sql'
   stale: `${prelude}
 wake({ seq: 0, ok: true, rows: [], rowCount: 0 });
 port.on('message', (r) => wake({ seq: r.seq + 7, ok: true, rows: [], rowCount: 0 }));`,
+  // A helper descheduled between setting SIGNAL and notifying: the first reply's notify lands
+  // while the caller already waits for the second reply, which comes later.
+  lateNotify: `${prelude}
+wake({ seq: 0, ok: true, rows: [], rowCount: 0 });
+port.on('message', (r) => {
+  if (r.kind === 'close') return wake({ seq: r.seq, ok: true, rows: [], rowCount: 0 });
+  if (r.seq === 2) return setTimeout(() => wake({ seq: r.seq, ok: true, rows: [{ seq: r.seq }], rowCount: 1 }), 400);
+  port.postMessage({ seq: r.seq, ok: true, rows: [{ seq: r.seq }], rowCount: 1 }); Atomics.store(flag, 0, 1);
+  setTimeout(() => Atomics.notify(flag, 0), 120);
+});`,
 };
 
 let root = '';
@@ -136,6 +146,13 @@ describe('the Atomics bridge', () => {
     const bridge = new SyncBridge({ helperUrl: urls.stale!, settings });
     expect(failure(() => bridge.query('SELECT 1', [], true))).toBeInstanceOf(BridgeError);
     expect(bridge.open).toBe(false);
+    await bridge.close();
+  });
+
+  it('keeps waiting through a late notify for an earlier reply', async () => {
+    const bridge = new SyncBridge({ helperUrl: urls.lateNotify!, settings });
+    expect(bridge.query('SELECT 1', [], true).rows).toEqual([{ seq: 1 }]);
+    expect(bridge.query('SELECT 2', [], true).rows).toEqual([{ seq: 2 }]);
     await bridge.close();
   });
 
