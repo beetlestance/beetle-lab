@@ -44,6 +44,8 @@ const codes = [
  */
 export function failureCode(message: string, assertion = false): string {
   if (message.startsWith('Compose ')) return 'compose';
+  // A Node file-system error names a private path after its code; only the class is kept.
+  if (/^(?:ENOENT|EEXIST|EACCES|EPERM|ENOTDIR): /.test(message)) return 'filesystem';
   return codes.find(([text]) => message.includes(text))?.[1] ?? (assertion ? 'assertion' : 'other');
 }
 

@@ -80,6 +80,22 @@ async function ready(context: string, id: string): Promise<void> {
 }
 
 /**
+ * Creates the task-owned collector folder (run.ts passes `<output>/collector`, which nothing
+ * else creates; 3.0.0 failed here with ENOENT), its export folder writable by the image's
+ * user 10001, and the read-only config file. A pre-existing folder is refused, not reused.
+ */
+export async function prepareCollectorFolder(directory: string) {
+  const out = join(directory, 'out');
+  const file = join(directory, 'config.yaml');
+  await mkdir(directory, { mode: 0o700 });
+  await mkdir(out, { mode: 0o700 });
+  // The image runs as 10001; only this task-owned folder is writable for it.
+  await chmod(out, 0o777);
+  await writeFile(file, config, { flag: 'wx', mode: 0o644 });
+  return { out, file };
+}
+
+/**
  * Runs the collector beside the stack on its control network, read-only and without
  * capabilities. It writes every received batch as one OTLP/JSON line to a task-owned folder.
  */
@@ -87,12 +103,7 @@ export async function startCollector(input: { context: string; project: string; 
   const { context, project, directory } = input;
   assert(/^beetle-qual-[a-f0-9]{8}$/.test(project));
   await docker(context, ['pull', '--quiet', collectorImage], 300000);
-  const out = join(directory, 'out');
-  const file = join(directory, 'config.yaml');
-  await mkdir(out, { mode: 0o700 });
-  // The image runs as 10001; only this task-owned folder is writable for it.
-  await chmod(out, 0o777);
-  await writeFile(file, config, { flag: 'wx', mode: 0o644 });
+  const { out, file } = await prepareCollectorFolder(directory);
   const id = await docker(context, [
     ...['run', '-d', '--pull', 'never', '--name', `${project}-collector`],
     ...['--label', `${collectorLabel}=${project}`, '--network', await controlNetwork(context, project)],
