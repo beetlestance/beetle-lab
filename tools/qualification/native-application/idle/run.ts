@@ -12,6 +12,8 @@ import { configuration } from '../../resources/lifecycle/configuration.js';
 import { parityFailure } from '../parity/failure.js';
 import { startBurner, type Burner } from './burner.js';
 import { busySensor, busyWait, quietAdmission } from './observe.js';
+/** Fixture maximum (45 s) plus start, finalisation and busy-host margin. */
+const IDLE_SETTLEMENT_DEADLINE_MS = 120_000;
 const [bundlePath, output, context = 'default', extra] = process.argv.slice(2);
 assert(
   bundlePath && output && isAbsolute(bundlePath) && isAbsolute(output) && !extra && /^v24\./.test(process.version),
@@ -69,7 +71,11 @@ try {
   burner.stop();
   results.quiet = await quietAdmission(f, client, run);
   phase = 'settlement';
-  results.completed = await finished(client.api, run, 200);
+  // The run is handed over as soon as it is active, so settlement covers the whole
+  // fixture: 40 iterations x 1000 ms (>= 40 s, maxDuration 45 s) plus engine start
+  // and finalisation on a host that was just saturated. 120 s keeps that margin;
+  // the 60 s default caps at 180 polls of 250 ms (about 47 s), too tight for that.
+  results.completed = await finished(client.api, run, 200, IDLE_SETTLEMENT_DEADLINE_MS);
   const observed = counts(f);
   results.target = observed;
   assert.deepEqual(observed, { ready: 1, work: 40, unexpected: 0 });

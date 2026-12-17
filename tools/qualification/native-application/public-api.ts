@@ -127,14 +127,20 @@ export async function waitForCapacity(app: Application): Promise<void> {
   }
   throw new Error('Actual backend/agent capacity did not become available');
 }
-export async function finished(api: ApiClient, queued: Run, status: number) {
+/** Default settlement deadline; its poll cap is three polls per second of deadline. */
+export const SETTLEMENT_DEADLINE_MS = 60_000;
+/** Polls allowed for a deadline: 3 per second, so the default keeps its 180-poll cap. */
+export const settlementPolls = (deadlineMs: number) => Math.ceil((deadlineMs * 3) / 1000);
+export async function finished(api: ApiClient, queued: Run, status: number, deadlineMs = SETTLEMENT_DEADLINE_MS) {
+  assert(Number.isInteger(deadlineMs) && deadlineMs > 0, 'Settlement deadline must be a positive integer');
   const params = {
     organizationId: queued.scope.organizationId,
     workspaceId: queued.scope.workspaceId,
     runId: queued.id,
   };
-  const deadline = Date.now() + 60_000;
-  for (let calls = 0; calls < 180 && Date.now() < deadline; calls++) {
+  const deadline = Date.now() + deadlineMs;
+  const polls = settlementPolls(deadlineMs);
+  for (let calls = 0; calls < polls && Date.now() < deadline; calls++) {
     const run = value(await api.getRun({ params }));
     if (['finished', 'cancelled', 'errored'].includes(run.state)) {
       assert.equal(run.state, 'finished');
