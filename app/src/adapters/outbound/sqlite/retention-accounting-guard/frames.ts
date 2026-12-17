@@ -15,8 +15,14 @@ export function requireIdle(db: SqlConnection): void {
   requireFact(registered.has(db) && db.isTransaction && !frames.has(db) && guards.flag('retention') === null);
   requireFact(guards.flag('settlement') === null);
 }
+/** The workspace a frame writes in, as its guard row key; expiry and clock frames span the installation. */
+function frameRow(f: Frame): readonly string[] | undefined {
+  const scope =
+    f.kind === 'reserve' || f.kind === 'completion' || f.kind === 'apply' ? f.prepared.snapshot.scope : undefined;
+  return scope ? [scope.organizationId, scope.workspaceId] : undefined;
+}
 export function enterFrame(db: SqlConnection, f: Frame): void {
-  guardState(db).raise('retention', `${f.kind}:${f.phase}`);
+  guardState(db).raise('retention', `${f.kind}:${f.phase}`, frameRow(f));
   frames.set(db, f);
 }
 export function stepFrame<F extends Frame>(db: SqlConnection, f: F, phase: F['phase']): void {

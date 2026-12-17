@@ -291,3 +291,21 @@ export function guardFlag(guard: GuardName): string {
 export function setGuardSql(guard: GuardName): string {
   return `SELECT set_config('beetle.${guard}', $1, true)`;
 }
+
+/** As `setGuardSql`, with the frame's row key (`guardRowKey`) in `beetle.<guard>_row`: one round trip. */
+export function setGuardFrameSql(guard: GuardName): string {
+  return `SELECT set_config('beetle.${guard}', $1, true), set_config('beetle.${guard}_row', $2, true)`;
+}
+
+/** The open frame's row key as plpgsql reads it: NULL when the frame names no row. */
+export function guardRow(guard: GuardName): string {
+  return `nullif(current_setting('beetle.${guard}_row', true), '')`;
+}
+
+/**
+ * True when the row a trigger sees is the one the open frame prepared: its key columns, joined as
+ * `guardRowKey` joins them, equal the frame's key. NULL-safe: a frame without a key matches no row.
+ */
+export function guardRowIs(guard: GuardName, columns: readonly string[]): string {
+  return `coalesce(${guardRow(guard)} = concat_ws(chr(31), ${columns.join(', ')}), false)`;
+}

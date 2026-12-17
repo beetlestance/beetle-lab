@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
-import { expectAdmitted, expectChecked, guardState } from '../../../src/adapters/outbound/sqlite/guard-state/index.js';
+import { expectAdmitted, expectChecked, GUARD_ROW_SEPARATOR, guardRowKey, guardState } from '../../../src/adapters/outbound/sqlite/guard-state/index.js';
 import { safeCode } from '../../../src/adapters/outbound/sqlite/safe-code.js';
 import { expectTriggerRefusal } from '../corrupt-row-fixture.js';
 
@@ -39,6 +39,28 @@ describe('GuardState (SQLite implementation)', () => {
     for (const flag of ['', 'Insert', "insert';--", 'purge:', `a${'b'.repeat(64)}`])
       expect(() => guards.step('cleanup_ack', flag)).toThrow('Invalid guard flag');
     expect(guards.flag('cleanup_ack')).toBe('insert');
+  });
+
+  it('keys the open frame to its row: kept across steps unless replaced, cleared with the flag', () => {
+    const guards = guardState(new DatabaseSync(':memory:'));
+    guards.raise('settlement', 'insert', ['run-1', 'attempt-1', 'deletion-1']);
+    expect(guards.row('settlement')).toBe(['run-1', 'attempt-1', 'deletion-1'].join(GUARD_ROW_SEPARATOR));
+    guards.step('settlement', 'purge');
+    expect(guards.row('settlement')).toBe(guardRowKey(['run-1', 'attempt-1', 'deletion-1']));
+    guards.step('settlement', 'purge', ['row-9']);
+    expect(guards.row('settlement')).toBe('row-9');
+    guards.clear('settlement');
+    expect(guards.row('settlement')).toBeNull();
+    guards.raise('retention', 'clock');
+    expect(guards.row('retention')).toBeNull();
+  });
+
+  it('refuses row keys a trigger could misread', () => {
+    for (const parts of [[], [''], ['a b'], ["x';--"], [`a${GUARD_ROW_SEPARATOR}b`], ['x'.repeat(129)], Array(9).fill('a')])
+      expect(() => guardRowKey(parts), JSON.stringify(parts)).toThrow('Invalid guard row');
+    const guards = guardState(new DatabaseSync(':memory:'));
+    expect(() => guards.raise('cleanup_ack', 'insert', ['bad key'])).toThrow('Invalid guard row');
+    expect(guards.flag('cleanup_ack')).toBeNull();
   });
 });
 

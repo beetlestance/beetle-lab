@@ -5,34 +5,51 @@ export type GuardName = 'retention' | 'settlement' | 'cleanup_ack' | 'stopped_hi
 
 /**
  * The frame flag a trigger may read: one per guard, raised only inside a fixed synchronous
- * executor and cleared in its `finally`. It says which frame and phase is open, never the
- * prepared values; the application checks those before each write (see `expectAdmitted`).
+ * executor and cleared in its `finally`. It says which frame and phase is open and, since P5,
+ * which row the frame may write (its key: the IDs that name the row, never prepared bodies); the
+ * application still checks the prepared values before each write (see `expectAdmitted`).
  *
  * SQLite (here): an in-process map that `db.function` callbacks such as
- * `backend_settlement_active()` read. PostgreSQL: `set_config('beetle.<guard>', flag, true)`
- * (that is, `SET LOCAL`), read by plpgsql triggers as `current_setting('beetle.<guard>', true)`,
- * with '' or NULL meaning clear; a rollback or commit clears it as the transaction ends.
+ * `backend_settlement_active()` read. PostgreSQL: `set_config('beetle.<guard>', flag, true)` and
+ * `set_config('beetle.<guard>_row', key, true)` (that is, `SET LOCAL`), read by plpgsql triggers
+ * through `current_setting(…, true)`, with '' or NULL meaning clear; the transaction's end clears both.
  */
 export interface GuardState {
   /** The raised flag, or null when the guard is clear. */
   flag(guard: GuardName): string | null;
+  /** The encoded row key of the open frame (`guardRowKey`), or null when it names none. */
+  row(guard: GuardName): string | null;
   /** Raises a clear guard. Callers refuse nesting with their own code first; this is the backstop. */
-  raise(guard: GuardName, flag: string): void;
-  /** Moves a raised guard to its next phase. */
-  step(guard: GuardName, flag: string): void;
+  raise(guard: GuardName, flag: string, row?: readonly string[]): void;
+  /** Moves a raised guard to its next phase; a given `row` replaces the key, else it is kept. */
+  step(guard: GuardName, flag: string, row?: readonly string[]): void;
   /** Clears the guard; always safe, so executors call it in `finally`. */
   clear(guard: GuardName): void;
 }
 
 /** Short tokens such as `reserve:snapshot` or `purge:runs`: safe as a Postgres setting value. */
 const FLAG = /^[a-z_]+(:[a-z_]+)*$/;
-const flags = new WeakMap<SqlConnection, Map<GuardName, string>>();
+/** Row key parts are stored identifiers: UUIDs, hex digests and table names. */
+const ROW_PART = /^[A-Za-z0-9_.:-]{1,128}$/;
+/** Joins key parts; triggers build the same text with `concat_ws(chr(31), …)`. */
+export const GUARD_ROW_SEPARATOR = '\u001f';
+interface Frame {
+  flag: string;
+  row: string | null;
+}
+const flags = new WeakMap<SqlConnection, Map<GuardName, Frame>>();
 
 function checked(flag: string): string {
   if (!FLAG.test(flag) || flag.length > 64) throw new Error('Invalid guard flag');
   return flag;
 }
-function table(db: SqlConnection): Map<GuardName, string> {
+/** The setting text of a row key: its parts, each a stored identifier, joined by U+001F. */
+export function guardRowKey(parts: readonly string[]): string {
+  if (parts.length < 1 || parts.length > 8 || parts.some((part) => !ROW_PART.test(part)))
+    throw new Error('Invalid guard row');
+  return parts.join(GUARD_ROW_SEPARATOR);
+}
+function table(db: SqlConnection): Map<GuardName, Frame> {
   let map = flags.get(db);
   if (!map) {
     map = new Map();
@@ -41,19 +58,32 @@ function table(db: SqlConnection): Map<GuardName, string> {
   return map;
 }
 
-/** The SQLite implementation: per connection, in process, never visible to SQL except as 0/1 or a phase. */
+/** A connection that keeps its own flags (Postgres: `SET LOCAL beetle.<guard>`, plan P5). */
+function ownState(db: SqlConnection): GuardState | undefined {
+  const own: unknown = (db as { guardState?: unknown }).guardState;
+  return own !== null && typeof own === 'object' ? (own as GuardState) : undefined;
+}
+
+/**
+ * The connection's guard flags: its own when it keeps them (Postgres), else the SQLite
+ * implementation, per connection and in process, never visible to SQL except through callbacks.
+ */
 export function guardState(db: SqlConnection): GuardState {
+  const own = ownState(db);
+  if (own) return own;
   return {
-    flag: (guard) => flags.get(db)?.get(guard) ?? null,
-    raise(guard, flag) {
+    flag: (guard) => flags.get(db)?.get(guard)?.flag ?? null,
+    row: (guard) => flags.get(db)?.get(guard)?.row ?? null,
+    raise(guard, flag, row) {
       const map = table(db);
       if (map.has(guard)) throw new Error('Guard frame already open');
-      map.set(guard, checked(flag));
+      map.set(guard, { flag: checked(flag), row: row ? guardRowKey(row) : null });
     },
-    step(guard, flag) {
-      const map = table(db);
-      if (!map.has(guard)) throw new Error('Guard frame not open');
-      map.set(guard, checked(flag));
+    step(guard, flag, row) {
+      const frame = table(db).get(guard);
+      if (!frame) throw new Error('Guard frame not open');
+      frame.flag = checked(flag);
+      if (row) frame.row = guardRowKey(row);
     },
     clear: (guard) => void flags.get(db)?.delete(guard),
   };

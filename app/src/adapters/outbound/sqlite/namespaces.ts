@@ -6,7 +6,17 @@ import type { Entities } from './entities.js';
 import { lower } from './input.js';
 import { StorageError } from './protocol.js';
 import type { Settings } from './settings.js';
+import { writeNameGrams } from '../postgres/grams.js';
 
+/** The history_name_grams owner of a folder (Postgres writes its grams, `postgres/grams.ts`). */
+function folderGramOwner(folder: Folder) {
+  return {
+    organizationId: lower(folder.scope.organizationId),
+    workspaceId: lower(folder.scope.workspaceId),
+    kind: 'folder' as const,
+    entityId: lower(folder.id),
+  };
+}
 export class Namespaces {
   constructor(
     private readonly db: SqlConnection,
@@ -65,6 +75,7 @@ export class Namespaces {
         folder.name,
         folded,
       );
+    writeNameGrams(this.db, folderGramOwner(folder), folded, { kind: 'insert' });
   }
   private organization(command: NamespaceCommand, entity: NamespaceEntity): void {
     requireRule('slug' in entity);
@@ -134,6 +145,7 @@ export class Namespaces {
           lower(entity.scope.organizationId),
           lower(entity.scope.workspaceId),
         );
+    if (command.kind !== 'createFolder') writeNameGrams(this.db, folderGramOwner(entity), folded, { kind: 'update' });
   }
   /** Same transaction as version/placement validation and the final UNIQUE guard. */
   private checkFolderName(folder: Folder, folded: string): void {

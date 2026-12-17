@@ -16,6 +16,8 @@ await build({
     health: 'app/src/bootstrap/health-check.ts',
     main: 'app/src/bootstrap/main.ts',
     worker: 'app/src/adapters/outbound/sqlite/worker.ts',
+    // Plan P5: the Postgres helper thread the metadata worker starts; the only module with `pg`.
+    'postgres-helper': 'app/src/adapters/outbound/postgres/helper.ts',
     automation: 'app/src/client/cli/main.ts',
     'otel-export': 'app/src/bootstrap/otel-export.ts',
   },
@@ -25,6 +27,8 @@ await build({
   target: 'node24',
   bundle: true,
   noExternal: [/.*/],
+  // pg's optional native binding is never installed or loaded.
+  external: ['pg-native'],
   shims: true,
   removeNodeProtocol: false,
   splitting: false,

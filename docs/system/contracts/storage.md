@@ -54,6 +54,7 @@ Missing data stays unknown, never zero.
 | Startup / stall | startup fails after 5 s without open or migration progress ([decision 041](../../decisions/041-startup-progress.md)), then 5 s without a completed reply                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Schema          | `user_version` 51 (045: header may hold an advisory `admissionWait` only while offered; 046: `attempt_targets` keeps each attempt's k6 target for dispatch, decision 036; 047: only the settlement purge of its own Run may delete a run note and its postings; 048: the stored browser session keeps only its cookie's SHA-256 digest; 049: `event_closures` closes a blocked event log, decision 055; 050: a retired workspace's inputs may reach `deleting` past revision and export pins, decision 056; 051: `output_copy_releases`, [copy release](copy-release.md), decision 057); a newer database refuses with `schema_newer` |
 
+- A bound PostgreSQL store ([external stores](external-stores.md#metadata-store)) replaces the SQLite connection inside the same worker, through a helper thread (`app/src/adapters/outbound/postgres/CONTEXT.md`).
 - No adapter opens a connection outside the worker. Write transactions are short:
   no HTTP, file publication or engine call happens inside one.
 - Migrations are transactional and ordered (`migration0NN.ts`); applied
@@ -209,8 +210,8 @@ persists it (`local-session/`, migrations 014 and 048). Shapes are in `contracts
 
 | Code                                                    | Reviewed       |
 | ------------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/schema.ts`            | `a41f1f752e5d` |
-| `app/src/adapters/outbound/sqlite/runs.ts`              | `480193c149a8` |
+| `app/src/adapters/outbound/sqlite/schema.ts`            | `d5730d1dfab0` |
+| `app/src/adapters/outbound/sqlite/runs.ts`              | `e6d9ccff7174` |
 | `app/src/adapters/outbound/sqlite/run-pins/`            | `cd3193204b85` |
 | `app/src/adapters/outbound/sqlite/migration033.ts`      | `fc87dbbd4a35` |
 | `app/src/adapters/outbound/sqlite/mutation-receipts.ts` | `6dbeee29e7e9` |
