@@ -1,6 +1,6 @@
 ---
 title: HTTP API
-description: The JSON API the UI and the automation client use, its conventions, errors and every operation.
+description: The JSON API the UI, scripts and agents use, how to authenticate, curl recipes, errors, every operation and the few host operations.
 sidebar:
   order: 5
 ---
@@ -16,20 +16,25 @@ the UI's address. The request and response shapes are JSON schemas: the app's
 operation list below is built from the same file that defines the server's
 routes.
 
-## Sign in
+## Authenticate
 
-The API accepts only a browser-style session from the installation's own address.
+Two credentials reach the API, and a request carries exactly one:
 
-- `POST /api/v2/auth/local` signs in on a default installation. On a paired
-  installation, `POST /api/v2/auth/pair` exchanges the one-time startup token,
-  which is valid for 15 minutes.
-- Either one sets an HttpOnly cookie that lasts at most 8 hours. Sign-in
-  exchanges are limited to 5 a minute.
-- Every change needs the CSRF check, and the `Host` and `Origin` must be the
-  installation's own address: loopback, or its `https://` address with network
-  access. There is no CORS.
+- **Browser session.** The UI signs in automatically on loopback (`POST /api/v2/auth/local`;
+  on a paired installation `POST /api/v2/auth/pair` with the one-time startup token), or
+  with [OpenID Connect](/guides/sign-in-oidc/) with network access. The HttpOnly cookie lasts
+  at most 8 hours; every change needs the CSRF check, and `Host` and `Origin` must be the
+  installation's own address. There is no CORS.
+- **Automation token.** Scripts, CI and agents send `Authorization: Bearer TOKEN`. Create
+  it in **Settings › Installation › Automation**; see
+  [what the token may do](/guides/automation/#what-the-token-may-do). A token request
+  needs no CSRF header, never falls back to a cookie, and answers 401 `token_invalid` for
+  a wrong token or 403 `forbidden` for a route outside its allow-list.
 
-The [automation client](/guides/automation/) handles all of this for you.
+The owner's session alone manages the token (`GET`, `PUT` and `DELETE`
+`/api/v2/installation/automation-token`; `PUT` returns the new token once) and runs the
+storage check (`POST /api/v2/installation/storage-check`, 30 timed commits on the data
+volume, one at a time).
 
 ## Check capacity without signing in
 
@@ -90,6 +95,30 @@ so a browser `EventSource` or any SSE client can follow a run as it happens.
   carry on. The events are the same ones `listRunEvents` returns, which stays the
   complete record.
 
+## Recipes
+
+Save the token's header line in a `0600` file and pass it with `-H @file`. `WS` is
+`$ORIGIN/api/v2/organizations/$ORG/workspaces/$WORKSPACE`.
+
+```sh
+T="@$HOME/.beetle-lab-token"
+curl -fsS -H "$T" "$ORIGIN/api/v2/organizations?limit=100"  # find IDs
+curl -fsS -H "$T" "$WS/suites?limit=100"
+curl -fsS -H "$T" -H 'Content-Type: application/json' --data-binary @run.json "$WS/runs"
+curl -fsS -H "$T" "$WS/runs/$RUN"  # poll until it ends
+curl -fsS -H "$T" "$WS/runs/$RUN/result"
+curl -fsS -H "$T" -H 'Content-Type: application/json' --data-binary @compare.json "$WS/comparisons"
+curl -fsS -H "$T" -H 'Content-Type: application/json' --data-binary @export.json \
+  "$WS/revisions/$REVISION/exports"  # then GET $WS/exports/$EXPORT
+curl -fsS -H "$T" "$ORIGIN/api/v2/installation/status"  # pool and limits
+```
+
+Request bodies carry `scope` (`{"kind":"workspace","organizationId":…,"workspaceId":…}`),
+and changes a `requestId` you choose; see [Automate from CI](/guides/automation/) for a
+complete run request. An export body adds `options` with `scriptTimeoutMs` (up to
+172,800,000) and `maximumBuildBytes` (up to 67,108,864). `tools/release/api.sh` in the
+checkout wraps these calls for CI.
+
 ## Errors
 
 Errors are `{code, message, retryable, requestId, fields}`. The message is fixed
@@ -98,7 +127,7 @@ for each code and never contains internal details.
 | Status   | Codes                                                                                                                |
 | -------- | -------------------------------------------------------------------------------------------------------------------- |
 | 400      | `malformed_request`                                                                                                  |
-| 401, 403 | `unpaired`, `forbidden`                                                                                              |
+| 401, 403 | `unpaired`, `token_invalid`, `forbidden`                                                                             |
 | 404      | `not_found`, including anything outside your scope                                                                   |
 | 409      | `conflict`, `cursor_expired`, `protected_dependency`                                                                 |
 | 413      | `body_limit`                                                                                                         |
@@ -114,3 +143,16 @@ for each code and never contains internal details.
 Paths are relative to `/api/v2`.
 
 <ApiOperations />
+
+## Host operations
+
+A few operations change the installation's files or images, so they run on the host
+with the services stopped, never over HTTP: [install](/start/install/),
+[upgrade](/guides/upgrade/), [change the address](/guides/private-network/#change-the-address-of-an-existing-installation),
+[raise capacity or set the sensor policy](/guides/change-capacity/), [move data into the volume](/guides/move-data-to-volume/),
+[move artefact stores](/guides/bring-your-own-stores/),
+[reconcile task folders](/guides/reconcile-task-folders/) and
+[back up and restore](/guides/backup-and-restore/). Each prints one JSON line and exits 0,
+or prints a code and exits 1; see [Troubleshooting](/reference/troubleshooting/#setup-stops-with-a-code).
+`docker compose run --rm --no-deps setup check-storage` times the data volume from the host,
+and `docker compose logs backend agent` shows the services' logs.

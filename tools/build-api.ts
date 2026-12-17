@@ -18,7 +18,6 @@ await build({
     worker: 'app/src/adapters/outbound/sqlite/worker.ts',
     // Plan P5: the Postgres helper thread the metadata worker starts; the only module with `pg`.
     'postgres-helper': 'app/src/adapters/outbound/postgres/helper.ts',
-    automation: 'app/src/client/cli/main.ts',
     'otel-export': 'app/src/bootstrap/otel-export.ts',
   },
   outDir: 'app/dist',

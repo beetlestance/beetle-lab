@@ -22,6 +22,7 @@ import type { OverviewReader, OrganizationOverviewReader } from '../../../ports/
 import type { ExportArtifacts, ExportExecutionStore, ExportStore } from '../../../ports/exports.js';
 import type { LocalSessionStore } from '../../../ports/local-session.js';
 import { oidcOwnerClient } from './oidc-owner/client.js';
+import { automationTokenClient } from './automation-token/client.js';
 import type { OutputDeletionMetadata, OutputDeletionOperation } from '../../../ports/output-deletion-metadata.js';
 import type { RunExecutionReader } from '../../../ports/run-live-metrics.js';
 import type { LiveMetricHistory } from '@beetle/contracts/api';
@@ -135,6 +136,7 @@ export class Metadata extends MetadataWorker {
       this.call({ kind: 'saveLocalSession', expectedVersion, session }) as ReturnType<LocalSessionStore['save']>,
   };
   readonly oidcOwners = oidcOwnerClient((operation) => this.call(operation)); // Decision 058
+  readonly automationTokens = automationTokenClient((operation) => this.call(operation)); // Decision 059
 
   readonly outputSettlements: OutputSettlementMetadata = {
     settle: (request) =>

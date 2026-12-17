@@ -81,7 +81,7 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
 upgrade_pending`, before body parsing, so nothing is written (the input chunk upload included);
   the exceptions are matched as Fastify registers the route (`:param`); reads continue and
   `/health/ready` reports `not_ready` with reason `upgrade_pending`, ahead of a storage stall, whose
-  refusal (`storage_stalled`, [storage](storage.md#metadata-worker)) runs in the same `onRequest` admission pattern. Capacity changes refuse with `upgrade_blocked`. Releases that predate the fence
+  refusal (`storage_stalled`, [storage](storage.md#metadata-worker)) runs in the same `onRequest` admission pattern. Capacity changes refuse with `upgrade_blocked`. Automation token writes are refused like other metadata writes; the storage check, which writes no metadata, is admitted (decision 059). Releases that predate the fence
   refuse the selector outright, because their receipt capture rejects unknown fields.
 - `activate` requires the selected configuration to match freshly inspected images, removes
   the fence and records `activated`; it is idempotent. Images that moved again refuse with
@@ -202,7 +202,7 @@ the storage-delay profile runs only the first).
 | --------------------------------------------------- | -------------- |
 | `tools/install/upgrade/`                            | `705b43f729a0` |
 | `tools/install/src/selection.ts`                    | `9567b14e41c3` |
-| `app/src/bootstrap/upgrade-fence.ts`                | `db61736ec29c` |
+| `app/src/bootstrap/upgrade-fence.ts`                | `df8414c1ad6f` |
 | `app/src/bootstrap/upgrade-gate.ts`                 | `81b54018fc49` |
 | `agent/src/journal/cold-inspection/`                | `b2d2ead5196b` |
 | `app/src/adapters/outbound/sqlite/cold-inspection/` | `05a3c0ceaad3` |

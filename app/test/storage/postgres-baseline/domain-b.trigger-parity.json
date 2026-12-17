@@ -1,5 +1,5 @@
 {
- "baselineDigest": "ca4b389d76b6710649d313a65ec796e56802cf878c16d9360da30602dfa05d5a",
+ "baselineDigest": "ed9efd3969764654e520d7935a4c4c7e339ddacef45d6ad0f6c8ae2fbe6c5c68",
  "server": "19.0 (Debian 19.0-2.pgdg13+1)",
  "cases": {
   "runs_insert_permit": {

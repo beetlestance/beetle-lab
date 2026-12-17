@@ -908,6 +908,45 @@
     "implementation": "implemented"
   },
   {
+    "name": "getAutomationToken",
+    "method": "GET",
+    "path": "/api/v2/installation/automation-token",
+    "response": "AutomationTokenStatus",
+    "successStatus": 200,
+    "error": "ApiError",
+    "implementation": "implemented"
+  },
+  {
+    "name": "createAutomationToken",
+    "method": "PUT",
+    "path": "/api/v2/installation/automation-token",
+    "response": "AutomationTokenGrant",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "AutomationTokenRequest",
+    "implementation": "implemented"
+  },
+  {
+    "name": "deleteAutomationToken",
+    "method": "DELETE",
+    "path": "/api/v2/installation/automation-token",
+    "response": "AutomationTokenStatus",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "AutomationTokenRequest",
+    "implementation": "implemented"
+  },
+  {
+    "name": "checkInstallationStorage",
+    "method": "POST",
+    "path": "/api/v2/installation/storage-check",
+    "response": "StorageCheck",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "StorageCheckRequest",
+    "implementation": "implemented"
+  },
+  {
     "name": "listEngines",
     "method": "GET",
     "path": "/api/v2/engines",

@@ -178,6 +178,64 @@
         "owned"
       ],
       "additionalProperties": false
+    },
+    "AutomationTokenRequest": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "AutomationTokenStatus": {
+      "description": "Decision 059: whether the installation's one automation token exists, and when the owner created it. The token itself is never readable after creation.",
+      "type": "object",
+      "properties": {
+        "configured": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "minLength": 24,
+              "maxLength": 24,
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "configured",
+        "createdAt"
+      ],
+      "additionalProperties": false
+    },
+    "AutomationTokenGrant": {
+      "description": "Decision 059: the new automation token, returned once. Send it as Authorization: Bearer <token>; only its SHA-256 is stored, and creating another replaces it.",
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "minLength": 43,
+          "maxLength": 43,
+          "pattern": "^[A-Za-z0-9_-]{43}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 24,
+          "maxLength": 24,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+        }
+      },
+      "required": [
+        "token",
+        "createdAt"
+      ],
+      "additionalProperties": false
     }
   }
 }

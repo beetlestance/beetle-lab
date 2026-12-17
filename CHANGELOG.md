@@ -12,6 +12,18 @@ agent's output checks could fall so far behind that a run was stopped as `artifa
 although nothing was wrong with it. Runs already in flight when you upgrade all finish. See
 decision 063.
 
+### Automate with curl and an automation token; the CLI client is gone
+
+Scripts, CI and AI agents now call the HTTP API directly with one **automation token**. Create,
+replace or delete it in Settings › Installation › Automation; the app shows it once, and the
+installation keeps only its SHA-256 digest. Send it as `Authorization: Bearer …`: it can read
+everything and start, cancel, compare and export runs, but cannot change settings, suites, inputs
+or itself. It works on loopback and with OpenID Connect sign-in. **The `automation.js` client in
+the backend image has been removed**: move pipelines to `curl`, or to the `tools/release/api.sh`
+helpers in the checkout (see the guide "Automate from CI"). The owner can also time the data volume
+over HTTP with `POST /api/v2/installation/storage-check`. The installed capacity raise stays a host
+command, as it needs the services stopped. See decision 059.
+
 ### Network access requires sign-in with your identity provider
 
 An installation opened over a network (`BEETLE_ACCESS=network`) no longer lets anyone who

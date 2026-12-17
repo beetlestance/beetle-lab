@@ -14,12 +14,11 @@ app/src/
   application/               # One use case per module
   ports/                     # Metadata, artifacts, agent, clock, identity
   adapters/inbound/http/     # Fastify resource plugins and session handling
-  client/cli/                # Optional HTTP automation client; no DB access
   adapters/outbound/sqlite/  # Storage worker, transactions and query owners
   adapters/outbound/files/   # Artifact staging/publication/reads
   adapters/outbound/object-store/ # S3 publication over local staging (not wired)
   adapters/outbound/runner/  # Private agent client and replay ingestion
-  bootstrap/                 # API/client entrypoints and dependency wiring
+  bootstrap/                 # API entrypoints and dependency wiring
 agent/src/
   admission/                 # Capacity, reservation and exclusivity rules
   supervisor/                # Attempt lifecycle, cancel and reconciliation
@@ -52,7 +51,7 @@ docs/
 Use a single locked JS workspace for app, agent, web and contract tooling. Each
 engine owns its build recipe; a future Rust/Python engine does not become a JS
 workspace dependency. Build separate frontend, backend, agent and engine images.
-The backend contains API and optional automation client, no UI/browser binary/k6.
+The backend contains the API, no CLI client, UI/browser binary or k6.
 The frontend contains static files and reverse-proxy configuration, no Node server.
 
 ## Named owners
@@ -61,7 +60,7 @@ The frontend contains static files and reverse-proxy configuration, no Node serv
 | -------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------- |
 | Namespace/settings validation          | app/src/application/settings, namespaces | Scoped repositories; one effective-settings resolver              |
 | Enqueue/cancel run                     | app/src/application/runs                 | Metadata port; explicit agent request/outbox                      |
-| Container automation client            | app/src/client/cli                       | Authenticated API only; no second metadata writer                 |
+| Automation token (decision 059)        | app/src/adapters/inbound/http/session    | Token reaches only its allow-list; curl helpers tools/release     |
 | Validate outcome eligibility/close run | app/src/domain/runs                      | Engine result plus exit/seal evidence; no metric reinterpretation |
 | Metadata transactions and pagination   | app/src/adapters/outbound/sqlite         | One worker connection owner; no engine launch                     |
 | Artifact publication and retention     | app/src/adapters/outbound/files          | Bounded file I/O; no assertion interpretation                     |

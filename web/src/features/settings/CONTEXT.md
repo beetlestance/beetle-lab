@@ -30,6 +30,6 @@ editing starts a new save. A 409 opens "Changed elsewhere" and reads the level o
 (`conflict.ts`) to show each drafted value as "yours …, now …"; Reload shows that read, keeps
 the draft, and the next save uses the new version. No "a moment ago": settings carry no save time. Parent saves invalidate descendant settings.
 Names come only from namespace data already cached; no read just for a label.
-Installation adds an Upgrade view (`?view=upgrade`, ../upgrade). Workspace retention
+Installation adds an Automation view (`?view=automation`, ../automation-token, decision 059) and an Upgrade view (`?view=upgrade`, ../upgrade). Workspace retention
 controls are in ../retention; Retire workspace is in ../namespace-deletion.
 Check: vitest run web/src/app/settings*.test.tsx web/src/features/settings.

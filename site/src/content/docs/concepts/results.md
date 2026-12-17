@@ -128,7 +128,8 @@ note, and a chart shows one chosen metric for each run.
 - Each run's chart keeps its own time axis and scale; the charts are not overlaid.
 
 A comparison states differences; it never claims two runs were equivalent. The
-automation client's `compare` command returns the same comparison as JSON.
+`compareRuns` API operation returns the same comparison as JSON, also with the
+[automation token](/guides/automation/).
 
 ## Exports
 

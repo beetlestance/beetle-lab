@@ -6,6 +6,7 @@ import { ApiFault } from '../adapters/inbound/http/api-errors.js';
 import { apiRoutePath } from '../adapters/inbound/http/api-route.js';
 import type { LocalSessionStore } from '../ports/local-session.js';
 import type { OidcOwnerStore } from '../ports/oidc-owner.js';
+import type { AutomationTokenStore } from '../ports/automation-token.js';
 import type { OidcSettings } from '../adapters/inbound/http/session/oidc-client.js';
 import type { InputStore } from '../ports/inputs.js';
 import type { InputService } from '../ports/input-service.js';
@@ -90,7 +91,7 @@ export function applicationMode(options: HistoricalApplication) {
     protect: (server: FastifyInstance) => {
       if (history) protectHistorical(server);
     },
-    session: (store: LocalSessionStore, owners: OidcOwnerStore) =>
+    session: (store: LocalSessionStore, owners: OidcOwnerStore, tokens?: AutomationTokenStore) =>
       openApplicationSession(
         options.externalOrigin,
         options.localAccess ?? 'paired',
@@ -107,6 +108,7 @@ export function applicationMode(options: HistoricalApplication) {
           access: history ? 'local' : options.access,
           ingress: options.ingress,
           ...(options.oidc && !history ? { oidc: { settings: options.oidc, owners } } : {}),
+          ...(history ? {} : { tokens }),
         },
       ),
     inputs: (store: InputStore) => history?.openInputs(store),

@@ -34,6 +34,7 @@ import { migration049 } from '../../src/adapters/outbound/sqlite/migration049.js
 import { migration050 } from '../../src/adapters/outbound/sqlite/migration050.js';
 import { migration051 } from '../../src/adapters/outbound/sqlite/migration051.js';
 import { migration052 } from '../../src/adapters/outbound/sqlite/migration052.js';
+import { migration053 } from '../../src/adapters/outbound/sqlite/migration053.js';
 import { registerBackendSettlement } from '../../src/adapters/outbound/sqlite/backend-settlement-guard/index.js';
 import { registerRetentionAccounting } from '../../src/adapters/outbound/sqlite/retention-accounting-guard/index.js';
 import { transaction } from '../../src/adapters/outbound/sqlite/transaction.js';
@@ -74,6 +75,7 @@ const later: readonly (string | ((db: DatabaseSync) => void))[] = [
   migration050,
   migration051,
   migration052,
+  migration053,
 ];
 const roots: string[] = [];
 // A signed-in automatic-profile browser before schema 48 kept its cookie in plain text.

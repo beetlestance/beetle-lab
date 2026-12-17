@@ -1,6 +1,6 @@
 # Public API
 
-The public JSON API under `/api/v2` is the only backend boundary for the web app, automation client and agents following the embedded reference.
+The public JSON API under `/api/v2` is the only backend boundary for the web app, scripts and CI with the automation token, and agents following the embedded reference.
 `contracts/src/api/` owns schemas, operation descriptors and the shared client; `app/src/adapters/inbound/http/` registers routes; SQLite metadata enforces scope and versions.
 
 ## Operation catalogue
@@ -59,6 +59,18 @@ One administrator per installation; no accounts, roles or invitations. Network a
   network access), no forwarded trust or CORS, CSRF on every mutation. A GET never
   grants access. Credentials never enter URLs, `localStorage` or public metadata. Bootstrap supplies the guard to every
   protected route; byte routes run it before reading a body.
+- Automation token ([decision 059](../../decisions/059-http-only-automation.md)): one per
+  installation, created, replaced and deleted from a session (`GET`, `PUT` and `DELETE` on
+  `/installation/automation-token`; `PUT` returns it once; only its SHA-256 is stored, migration 053).
+  A request with `Authorization` is a token request only: `Bearer` and 43 base64url characters,
+  compared in constant time; exact `Host`, a matching `Origin` if sent, no CSRF, the cookie never
+  read; otherwise 401 `token_invalid`. It reaches every GET except `getBrowserSession` and
+  `getAutomationToken`, the byte reads, and `createRun`, `cancelRun`, `compareRuns`,
+  `createExport`, `createRunExport`; any other route, a session exchange or the token routes
+  refuse it with 403 `forbidden` (`session/automation-scope.ts`).
+- Storage check: `POST /installation/storage-check` (session only) times up to 30 durable
+  commits (16 KiB appends with `fdatasync`) on the backend data root, with `setup check-storage`'s target ([decision 042](../../decisions/042-slow-and-stalling-storage.md)):
+  one at a time (429), at most 10 s, else `storage_unmeasured`; admitted under an upgrade fence.
 
 ## Capacity
 
@@ -171,26 +183,12 @@ Codecs: `contracts/src/api/run-list.ts`, `run-search.ts`, `run-history-summary.t
   never a shortened page. The client checks contiguous sequences and attempt binding
   (`run-event-ownership.ts`).
 
-## Automation client
+## Automation
 
-`app/dist/automation.js` in the backend image (entry `app/src/client/cli/main.ts`)
-uses only this API: `connect`, `pair`, `run`, `status`, `result`, `cancel`, `compare`,
-`export`, `export-status`, `export-download` ([guide](../../../site/src/content/docs/guides/automation.md)).
-
-- Request files are closed wire schemas ≤ 4 KiB with caller-owned `requestId`; mutations
-  are issued once and an unknown outcome prints the `requestId` for explicit replay.
-  Session files are exclusive, 0600, owner-only, single-link, ≤ 4 KiB, bound to endpoint and origin.
-- `--wait-ms` 1 to 3,600,000; reads every 2 s, at most 1801; never cancels or extends. `export-download` needs a
-  ready job, writes `--out` new (`O_EXCL|O_NOFOLLOW`, 0600) and removes only its own file on a size, SHA-256 or I/O failure.
-  `validate --kind <k> --request-file` checks offline; `--origin` is loopback unless `--private-network` (RFC 1918, IPv6 ULA).
-
-| Exit | Meaning                                                                                              |
-| ---- | ---------------------------------------------------------------------------------------------------- |
-| 0    | passed, acknowledged submission, successful read or ready export                                     |
-| 1, 4 | failed; cancelled (run or export)                                                                    |
-| 2    | invalid input or local file error                                                                    |
-| 3    | inconclusive, failed or unknown export, transport or invalid reply, unknown mutation outcome         |
-| 5    | still pending at the deadline, unavailable (including an unpaired or forbidden session), interrupted |
+There is no command-line client ([decision 059](../../decisions/059-http-only-automation.md)).
+Scripts and agents call this API with the automation token; `tools/release/api.sh` holds the
+curl helpers the release smoke uses, reading the token from a header file. Recipes are in
+the [automation guide](../../../site/src/content/docs/guides/automation.md).
 
 ## Embedded reference
 
@@ -211,9 +209,8 @@ characters and shows at most 80 matches.
 
 | Code                                          | Reviewed       |
 | --------------------------------------------- | -------------- |
-| `contracts/api/v2/`                           | `3eaad251fc07` |
-| `contracts/src/api/client/`                   | `b597651f0a8e` |
+| `contracts/api/v2/`                           | `25b936e7f4c9` |
+| `contracts/src/api/client/`                   | `05e1e37e576c` |
 | `contracts/src/api/run-list.ts`               | `1c4b7b193309` |
-| `app/src/adapters/inbound/http/api-errors.ts` | `50d03cb342ab` |
-| `app/src/adapters/inbound/http/session/`      | `67c422c513ee` |
-| `app/src/client/cli/`                         | `6ad28393ff6c` |
+| `app/src/adapters/inbound/http/api-errors.ts` | `e4b9008fe937` |
+| `app/src/adapters/inbound/http/session/`      | `ce46486ac8d7` |

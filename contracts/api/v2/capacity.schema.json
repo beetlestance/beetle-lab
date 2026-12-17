@@ -43,6 +43,67 @@
         "slots"
       ],
       "additionalProperties": false
+    },
+    "StorageCheckRequest": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "StorageCheck": {
+      "description": "Decision 059: one storage check on the backend's data volume, the measurement of setup check-storage (decision 042). Slow only warns; nothing is refused.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "storage_checked"
+            },
+            "commits": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 30
+            },
+            "p50Ms": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3600000
+            },
+            "p99Ms": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3600000
+            },
+            "targetMs": {
+              "const": 100
+            },
+            "slow": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "status",
+            "commits",
+            "p50Ms",
+            "p99Ms",
+            "targetMs",
+            "slow"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "storage_unmeasured"
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      ]
     }
   }
 }

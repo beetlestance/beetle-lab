@@ -7,6 +7,7 @@ const entrypoints = new Set([
   'agent/src/admission/index.js',
   'agent/src/backends/docker/index.js',
   'app/src/domain/settings/index.js', // Pure settings validation for offline capacity planning.
+  'app/src/domain/storage-probe/index.js', // Decision 059: the storage report shared with the backend storage check.
   'app/src/bootstrap/api.js',
   'app/src/bootstrap/historical.js',
   'app/src/bootstrap/configuration.js',

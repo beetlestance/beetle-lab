@@ -55,6 +55,32 @@ test('settings-installation-capacity', async ({ page, api }) => {
   await capture(page, 'settings-installation-capacity-desktop');
 });
 
+// Decision 059: the automation token, before one exists and right after creation (shown once).
+test('settings-installation-automation', async ({ page, api }) => {
+  settingsApi(api).on('getAutomationToken', { configured: false, createdAt: null });
+  await open(page, paths.installation);
+  await page.getByRole('radio', { name: 'Automation' }).click();
+  await expect(page.getByText(/^No token\./)).toBeVisible();
+  await capture(page, 'settings-installation-automation-desktop');
+});
+
+test('settings-installation-automation-created', async ({ page, api }) => {
+  settingsApi(api)
+    .on('getAutomationToken', { configured: false, createdAt: null })
+    .on('createAutomationToken', {
+      token: 'synthetic-visual-token-000000000000000000000'.slice(0, 43),
+      createdAt: '2026-12-17T08:00:00.000Z',
+    });
+  for (const viewport of both) {
+    await open(page, paths.installation, viewport);
+    await page.getByRole('radio', { name: 'Automation' }).click();
+    await page.getByRole('button', { name: 'Create token' }).click();
+    await expect(page.getByText('Copy the token now. It is shown only this once.')).toBeVisible();
+    await still(page);
+    await capture(page, `settings-installation-automation-created-${viewport}`);
+  }
+});
+
 test('settings-organization', async ({ page, api }) => {
   settingsApi(api);
   await shoot(page, paths.organization, 'settings-organization', { ready: async (p) => settle(p) });

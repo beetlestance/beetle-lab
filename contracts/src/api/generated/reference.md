@@ -92,6 +92,10 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | DELETE | /api/v2/installation/upgrade/drain | implemented | none | none | UpgradeDrainRequest | 200 | UpgradeStatus |
 | POST | /api/v2/installation/upgrade/activation | implemented | none | none | UpgradeActivationRequest | 200 | UpgradeStatus |
 | POST | /api/v2/installation/runtime-pool | implemented | none | none | RuntimePoolRequest | 200 | RuntimePoolReply |
+| GET | /api/v2/installation/automation-token | implemented | none | none | none | 200 | AutomationTokenStatus |
+| PUT | /api/v2/installation/automation-token | implemented | none | none | AutomationTokenRequest | 200 | AutomationTokenGrant |
+| DELETE | /api/v2/installation/automation-token | implemented | none | none | AutomationTokenRequest | 200 | AutomationTokenStatus |
+| POST | /api/v2/installation/storage-check | implemented | none | none | StorageCheckRequest | 200 | StorageCheck |
 | GET | /api/v2/engines | implemented | none | none | none | 200 | EngineCatalogue |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/queue | implemented | RunParams | none | none | 200 | RunQueueStatus |
 

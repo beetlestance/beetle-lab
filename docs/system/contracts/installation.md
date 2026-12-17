@@ -80,7 +80,7 @@ installation ID, `created`/`unchanged` and paths; never a credential.
 ## Compose first boot
 
 `tools/install/compose/` is the setup entrypoint for `docker compose up`; the home (default path `$PWD/.beetle`)
-is the volume root, installation in `data`. Pre-volume host data refuses `move_required` until `setup move-data`; a settled move is projected to `data/backend/move.json` ([decision 038](../../decisions/038-moved-output-removal.md)); an artefact store move that has not switched refuses other commands and the backend with `store_move_required` ([external stores](external-stores.md#store-move)), and a metadata store move other setup commands ([metadata store](metadata-store.md#store-move)). Ordinary setup and `setup check-storage` time 30 `synchronous=FULL` commits in a temporary directory under `maintenance/` (an untouched volume: its root) and only warn, `storage_slow`, above a 100 ms p99; they never refuse. The local launcher's `up` and `check-storage` run it under the deployment's `data/`; local setup removes a `.storage-probe-XXXXXX` directory left there, if it holds only probe files, before its exact-name checks.
+is the volume root, installation in `data`. Pre-volume host data refuses `move_required` until `setup move-data`; a settled move is projected to `data/backend/move.json` ([decision 038](../../decisions/038-moved-output-removal.md)); an artefact store move that has not switched refuses other commands and the backend with `store_move_required` ([external stores](external-stores.md#store-move)), and a metadata store move other setup commands ([metadata store](metadata-store.md#store-move)). Ordinary setup and `setup check-storage` time 30 `synchronous=FULL` commits in a temporary directory under `maintenance/` (an untouched volume: its root) and only warn, `storage_slow`, above a 100 ms p99; they never refuse. The local launcher's `up` and `check-storage` run it under the deployment's `data/`; local setup removes a `.storage-probe-XXXXXX` directory left there, if it holds only probe files, before its exact-name checks. The backend's session-only `POST /installation/storage-check` (decision 059) shares the constants and report in `app/src/domain/storage-probe/` but times 16 KiB appends with `fdatasync`, the cost of such a commit, under its data root.
 
 - A fresh root and every skeleton directory must be Docker-created `root:root` 0755; foreign
   ownership refuses before any mutation. Only proven empty skeleton directories are touched
@@ -212,7 +212,7 @@ request alias never becomes an environment variable name or file path
 
 | Code                                      | Reviewed       |
 | ----------------------------------------- | -------------- |
-| `tools/install/src/`                      | `5a8ea3838df3` |
+| `tools/install/src/`                      | `22f21e9a9355` |
 | `tools/install/compose/`                  | `4e351f44940b` |
 | `tools/install/starter/policy.ts`         | `87d9acf47bff` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |

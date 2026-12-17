@@ -59,7 +59,7 @@ function validateOperation(operation: Operation, types: Message[]): void {
   const names = new Set(types.map(message => message.name));
   const referenced = [operation.request, operation.response, operation.error, operation.params, operation.query];
   if (referenced.some(name => name !== undefined && !names.has(name))) throw new Error('Unknown operation schema');
-  if (!/^[a-z][A-Za-z]+$/.test(operation.name) || !['GET', 'POST', 'PATCH', 'DELETE'].includes(operation.method)) {
+  if (!/^[a-z][A-Za-z]+$/.test(operation.name) || !['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(operation.method)) {
     throw new Error('Invalid operation name or method');
   }
   if (!operation.path.startsWith('/api/v2/') || ![200, 201, 202].includes(operation.successStatus)) {

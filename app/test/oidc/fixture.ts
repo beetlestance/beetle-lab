@@ -2,6 +2,7 @@ import { afterEach } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import type { LocalSessionRecord, LocalSessionStore } from '../../src/ports/local-session.js';
 import type { OidcOwner, OidcOwnerRecord, OidcOwnerStore } from '../../src/ports/oidc-owner.js';
+import type { AutomationTokenStore } from '../../src/ports/automation-token.js';
 import { fixture } from '../../src/adapters/inbound/http/session/test-fixture.js';
 import { startProvider } from './provider.js';
 import type { Approval, ProviderMode, SyntheticProvider } from './provider.js';
@@ -51,6 +52,7 @@ export async function oidcInstallation(
     sessions?: ReturnType<typeof sessionStore>;
     owners?: ReturnType<typeof ownerStore>;
     provider?: SyntheticProvider;
+    tokens?: AutomationTokenStore;
   } = {},
 ) {
   const provider = options.provider ?? (await startProvider(options.mode));
@@ -61,6 +63,7 @@ export async function oidcInstallation(
     access: 'network',
     automatic: { initial: sessions.value(), store: sessions.store },
     oidc: { settings: provider.settings, owners: owners.store, initialOwner: owners.value() },
+    ...(options.tokens ? { automationToken: { initial: await options.tokens.load(), store: options.tokens } } : {}),
   });
   closers.push(() => f.server.close(), provider.close);
   const server: FastifyInstance = f.server;

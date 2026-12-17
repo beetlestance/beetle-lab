@@ -85,8 +85,12 @@ it('falls back to the bundled package version unless BEETLE_RELEASE names a vali
 it('permits only named exchanges that exist in the contract', () => {
   // Keyed as Fastify registers them, so parameterised exceptions such as cancelRun match.
   const key = (name: string) => `${operation(name).method} ${apiRoutePath(operation(name).path)}`;
-  expect(upgradeFenceExchanges.size).toBe(13);
+  expect(upgradeFenceExchanges.size).toBe(14);
   expect(upgradeFenceExchanges.has(key('cancelUpgradeDrain'))).toBe(true);
+  // Decision 059: the storage check writes no metadata; the automation token's writes do.
+  expect(upgradeFenceExchanges.has(key('checkInstallationStorage'))).toBe(true);
+  expect(upgradeFenceExchanges.has(key('createAutomationToken'))).toBe(false);
+  expect(upgradeFenceExchanges.has(key('deleteAutomationToken'))).toBe(false);
   expect(upgradeFenceExchanges.has(key('cancelRun'))).toBe(true);
   expect(upgradeFenceExchanges.has(key('createRun'))).toBe(false);
   expect(upgradeFenceExchanges.has(key('retryRun'))).toBe(false);

@@ -12,7 +12,7 @@ import { beetle } from '../../../package.json';
  * Offline upgrade fence. The installer sets `upgradeFence` (the upgrade operation UUID)
  * in the ready configuration selector together with the new pins and clears it only on
  * explicit activation. While it is set, or while an app drain is open, the serving backend
- * accepts reads, browser-session exchanges, cancellation, previews and the upgrade controls,
+ * accepts reads, browser-session exchanges, cancellation, previews, the storage check and the upgrade controls,
  * and refuses every other mutation before body parsing with the retryable 503 `upgrade_pending`.
  * An app drain alone also admits `deleteInput`, so the administrator can discard an upload still
  * staging; its handler refuses any other input with the same code (`inputs/json.ts`).
@@ -54,6 +54,8 @@ const permitted = new Set([
   'startUpgradeDrain',
   'cancelUpgradeDrain',
   'activateUpgrade',
+  // Decision 059: the storage check writes nothing to metadata, only a removed probe directory.
+  'checkInstallationStorage',
 ]);
 /**
  * The routes of the named API operations, keyed as Fastify registers them (`:param`), because
