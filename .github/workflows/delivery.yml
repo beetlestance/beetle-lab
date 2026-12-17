@@ -321,11 +321,43 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # Covered by the delivery/publish approval: it runs only after that approved job and the
-  # native qualification succeed in the same run, with no further gate.
+  # Every attestation delivery/publish signed must verify before the installer or the version is
+  # published: gh checks signature, transparency log, the reusable-workflow signer (delivery.yml),
+  # repository and refs/heads/main; attest.ts then requires each predicate to name this Release run,
+  # the CI run and the revision (provenance from the API and, for the indexes, anonymously from
+  # ghcr.io as OCI referrers; an SBOM per platform). Releases from 2.3.0 on are signed.
+  delivery-attestations:
+    name: delivery/attestations
+    needs: delivery-publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: qualified-published-${{ inputs.source_revision }}-${{ inputs.source_run_id }}
+          path: ${{ runner.temp }}/published
+      - name: Verify provenance and SBOM attestations for all eighteen published digests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node --import tsx tools/delivery/registry/attest.ts verify "$RUNNER_TEMP/published/publication.json"
+
+  # Covered by the delivery/publish approval: it runs only after that approved job, the native
+  # qualification and the attestation check succeed in the same run, with no further approval.
   delivery-complete:
     name: delivery/complete
-    needs: [delivery-publish, delivery-native]
+    needs: [delivery-publish, delivery-native, delivery-attestations]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -373,7 +405,7 @@ jobs:
   # Covered by the delivery/publish approval, like delivery/complete.
   delivery-promote:
     name: delivery/promote-version
-    needs: [delivery-publish, delivery-complete]
+    needs: [delivery-publish, delivery-attestations, delivery-complete]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     concurrency:

@@ -35,5 +35,6 @@ phase/producer code; raw errors/logs remain private. A diagnostic is not qualifi
 `attestation.ts` (pure) and `attest.ts` sign and check provenance/SBOMs for the eighteen
 read-back digests. GitHub stores a predicate only when its workflow, commit, builder and
 invocation fields match the signing job, so those name the Release run; the CI build and
-revision are recorded in `internalParameters.beetlestance.source`.
-`complete` and `promote` refuse attestations naming another build ([release](../../../docs/engineering/release.md#image-provenance-and-sboms)).
+revision are recorded in `internalParameters.beetlestance.source`. `attest.ts verify` is job
+`delivery/attestations`, needed by `delivery/complete` and `delivery/promote-version`; the local
+`complete` fallback skips it ([release](../../../docs/engineering/release.md#image-provenance-and-sboms)).

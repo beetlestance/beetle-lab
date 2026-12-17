@@ -238,8 +238,15 @@ export function verifyArguments(plan: RegistryPlan, target: VerificationTarget):
   ];
 }
 
+/** Key order is not part of a statement: GitHub returns predicates with their keys sorted. */
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value === null || typeof value !== 'object') return value;
+  const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return Object.fromEntries(entries.map(([key, entry]) => [key, canonical(entry)]));
+}
 function equal(left: unknown, right: unknown): boolean {
-  return JSON.stringify(left) === JSON.stringify(right);
+  return JSON.stringify(canonical(left)) === JSON.stringify(canonical(right));
 }
 function provenanceMatches(predicate: Record<string, unknown>, plan: RegistryPlan, release: PublicationRun): boolean {
   const definition = object(predicate.buildDefinition);

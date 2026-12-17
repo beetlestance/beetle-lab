@@ -34,7 +34,8 @@ step summary and the `slow-startup-<sha>` artifact (14 days). It adds about 3 mi
 release profile, because it is a unit-level fsync injection like the rest of the lane and needs no images.
 At release, `storage-delay` (amd64 and arm64) repeats a fresh install, a run and an upgrade on a
 device-mapper `delay` volume, and `storage-stall` suspends a dm device under the backend's metadata and,
-separately, under only the agent's staging during an active run
+separately, under only the agent's staging during an active run, then fills the backend's data root on a
+loop device into the reserve tier and under the floor and frees it ([decision 053](../decisions/053-backend-data-root-reserve.md))
 ([disk qualification](../../tools/qualification/native-application/disk/CONTEXT.md)).
 
 At release, `stopped-runs` (amd64 and arm64) kills the engine of nine real k6 runs on the
@@ -155,8 +156,10 @@ Stack overhead against bare k6 is a report-only measurement with no target: six 
 pairs of the same exported script, run through the product and by stock k6 from the same
 engine image with the same limits, report the median per-pair engine wall, turnaround,
 engine CPU/memory and control-container CPU
-([harness](../../tools/qualification/native-application/overhead/CONTEXT.md)). It is not
-yet a release profile; `telemetry` remains the only overhead check with a target (5%).
+([harness](../../tools/qualification/native-application/overhead/CONTEXT.md)). The release
+runs it as `qualification/overhead` (amd64 and arm64, `qualify-overhead.yml`) beside the
+profiles, keeps `overhead-ARCH` reports for 7 days, and delivery does not need it, so it is not a
+gate; `telemetry` remains the only overhead check with a target (5%).
 
 Qualify Linux containers for amd64 and arm64 separately, including each engine
 image. Docker Desktop records VM limits/storage placement; macOS/Windows native

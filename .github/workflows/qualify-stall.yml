@@ -12,8 +12,9 @@ jobs:
     name: qualification/storage-stall (${{ matrix.arch }})
     if: ${{ github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
     runs-on: ${{ matrix.runner }}
-    # The backend case takes about 3 minutes, the agent case about 8 (a 210 s run inside it).
-    timeout-minutes: 40
+    # The backend case takes about 3 minutes, the agent case about 8 (a 210 s run inside it) and
+    # the low-space case about 3; the step limits (12 + 20 + 10) plus setup stay under the job's.
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -53,10 +54,21 @@ jobs:
         run: >-
           sudo --preserve-env=TMPDIR,BEETLE_QUALIFICATION_ARCHITECTURE -- "$(command -v node)" --import tsx
           tools/qualification/native-application/disk/agent-stall.ts "$RUNNER_TEMP/source-stage/images/bundle.json" "$RUNNER_TEMP/agent-stall"
+      # Decision 053: the backend's data root on its own 1 GiB ext4 loop device with a 128 MiB
+      # reserve, filled into the reserve tier and then under the 256 MiB floor, then freed. Not a
+      # stall: progress continues, so it runs after both stall cases, on a fresh installation.
+      - name: Fill the backend's data root below the reserve and the floor, then free it
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: >-
+          sudo --preserve-env=TMPDIR,BEETLE_QUALIFICATION_ARCHITECTURE -- "$(command -v node)" --import tsx
+          tools/qualification/native-application/disk/low-space.ts "$RUNNER_TEMP/source-stage/images/bundle.json" "$RUNNER_TEMP/low-space"
       - name: Keep only the closed outcomes
         if: ${{ always() }}
         run: |
-          for record in stall/stall-public.json agent-stall/agent-stall-public.json; do
+          for record in stall/stall-public.json agent-stall/agent-stall-public.json low-space/low-space-public.json; do
             if sudo test -f "$RUNNER_TEMP/$record"; then
               sudo cp "$RUNNER_TEMP/$record" "$RUNNER_TEMP/$(basename "$record")"
               sudo chown --no-dereference -- "$(id -u):$(id -g)" "$RUNNER_TEMP/$(basename "$record")"
@@ -70,5 +82,6 @@ jobs:
           path: |
             ${{ runner.temp }}/stall-public.json
             ${{ runner.temp }}/agent-stall-public.json
+            ${{ runner.temp }}/low-space-public.json
           if-no-files-found: error
           retention-days: 7

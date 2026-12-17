@@ -94,6 +94,11 @@ it('refuses verified attestations that name another build, digest or predicate',
   const predicate = provenancePredicate(plan, sourceBuild(record, plan), release);
   const target = verificationTargets(plan)[0]!; const digest = target.digest;
   expect(verifyAttestationResults(verified(provenancePredicateType, digest, predicate), plan, target, release)).toBe(1);
+  // GitHub returns stored predicates with sorted keys (2.3.0's did); order must not matter.
+  const sorted = JSON.parse(JSON.stringify(predicate, (_key, value: unknown) => value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b))) : value)) as unknown;
+  expect(JSON.stringify(sorted)).not.toBe(JSON.stringify(predicate));
+  expect(verifyAttestationResults(verified(provenancePredicateType, digest, sorted), plan, target, release)).toBe(1);
   const rerun = {...release, attempt: 3};
   expect(verifyAttestationResults(verified(provenancePredicateType, digest, predicate), plan, target, rerun)).toBe(1);
   const other = structuredClone(predicate); other.buildDefinition.resolvedDependencies[0]!.digest.gitCommit = 'b'.repeat(40);
