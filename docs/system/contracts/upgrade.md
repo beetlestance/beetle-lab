@@ -200,7 +200,7 @@ the storage-delay profile runs only the first).
 
 | Code                                                | Reviewed       |
 | --------------------------------------------------- | -------------- |
-| `tools/install/upgrade/`                            | `657c2baa13e3` |
+| `tools/install/upgrade/`                            | `705b43f729a0` |
 | `tools/install/src/selection.ts`                    | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts`                | `db61736ec29c` |
 | `app/src/bootstrap/upgrade-gate.ts`                 | `81b54018fc49` |

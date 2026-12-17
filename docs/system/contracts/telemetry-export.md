@@ -132,7 +132,7 @@ no other route.
 | `app/src/bootstrap/otel-export.ts`                 | `854bc91b1992` |
 | `app/src/bootstrap/installation-status-source.ts`  | `6b7a9b159a53` |
 | `app/src/bootstrap/main.ts`                        | `1f3d50d3ac15` |
-| `agent/src/bootstrap/otel-export.ts`               | `253afd8e9f9c` |
+| `agent/src/bootstrap/otel-export.ts`               | `ced6d88f5b41` |
 | `agent/src/bootstrap/serve.ts`                     | `5779e27b012a` |
 | `tools/build-api.ts`                               | `f4a9e0992444` |
 | `tools/build-agent.ts`                             | `adcba4ae1d84` |
