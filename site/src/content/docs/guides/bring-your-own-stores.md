@@ -1,14 +1,15 @@
 ---
 title: Bring your own stores
-description: Keep run results and exports in an S3-compatible store you run, set it up fresh or move an existing installation there and back, and know what happens when the store does not answer.
+description: Keep run results and exports in an S3-compatible store and metadata in a PostgreSQL database you run, set them up fresh or move an existing installation there and back, and know what happens when the store does not answer.
 sidebar:
   order: 7.8
 ---
 
 By default an installation keeps everything in its Docker volume. It can instead
 publish run results and exports to an S3-compatible bucket that you run. Staging,
-metadata and uploaded inputs stay in the volume. Beetle Lab never hosts a store
-for you, and there is no PostgreSQL option yet: metadata is always local.
+metadata and uploaded inputs stay in the volume. It can also keep its metadata in
+a [PostgreSQL database](#metadata-in-postgresql) that you run. Beetle Lab never
+hosts a store for you.
 
 :::note[Which stores]
 Release qualification runs against versitygw v1.12.0
@@ -82,6 +83,41 @@ without the overlay.
   `store_move_required`.
 - `move_blocked` names what is still running or unfinished. A copy that fails its
   check stops the move without switching, and the old store stays in use.
+
+## Metadata in PostgreSQL
+
+Metadata can live in a PostgreSQL 19 database that you run, next to the
+installation. Export `BEETLE_DATABASE_URL`
+(`postgres://user@host:5432/database`, TLS with `sslmode=verify-full` by default),
+`BEETLE_DATABASE_PASSWORD_FILE` and, for a private CA, `BEETLE_DATABASE_CA_FILE`.
+The two files are paths inside the setup and backend containers: mount them
+yourself, readable only by the container's user. The overlay passes the names.
+
+A fresh setup with these set checks the server version and the user's privileges,
+then creates the schema and a marker row naming the installation in one
+transaction, and records the database. A database with other tables or another
+installation's marker stops it with `conflict`. To move an existing installation
+there, or back with `--to local`, stop the services and run:
+
+```sh
+docker compose -f docker-compose.yml -f compose.stores.yml run --rm --no-deps \
+  setup store move metadata --to external --operation-id "$(uuidgen)"
+```
+
+It copies every table in one transaction and compares row counts and a digest of
+each table before it commits; a mismatch rolls back and nothing switches. The
+local `metadata.sqlite` is kept as `metadata.sqlite.moved-<operation>`.
+
+:::caution[Round trips]
+Every request makes several database round trips, so the database must be close:
+the supported round-trip time is 1 ms or less. Setup and the move measure it and
+print `metadata_store_slow` with the measured median when it is higher. It is a
+warning, not a refusal; the output records it as `metadataStore.roundTrip`.
+:::
+
+`setup upgrade` and capacity changes do not support PostgreSQL metadata yet: they
+stop with `upgrade_blocked metadata_store` and `external_store`. Move the metadata
+back with `--to local`, upgrade, then move it again.
 
 ## When the store does not answer
 

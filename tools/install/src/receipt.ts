@@ -93,14 +93,11 @@ function selectorFields(value: Record<string, unknown>): void {
   if (Object.hasOwn(value, 'release')) valid(validRelease(value.release));
   if (Object.hasOwn(value, 'stores')) {
     valid(value.version === SELECTOR_VERSION);
-    let binding;
     try {
-      binding = captureStoreBinding(value.stores, String(value.installationId));
+      captureStoreBinding(value.stores, String(value.installationId));
     } catch (cause) {
       throw new ProvisionError('recovery_required', { cause });
     }
-    // The backend reads a Postgres metadata binding (plan P5); setup learns it in P6.
-    if (binding.metadata) throw new ProvisionError('recovery_required');
   }
 }
 export async function readReceipt(c: Captured, files: PrivateFiles): Promise<Receipt> {

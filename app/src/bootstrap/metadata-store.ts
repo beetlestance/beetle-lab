@@ -4,6 +4,7 @@ import { PrivateFileReader, nativeFiles } from './agent-config/private-file.js';
 import type { FileOperations } from './agent-config/private-file.js';
 import {
   compareMetadataBinding,
+  metadataStoreBinding,
   metadataStoreSettings,
   urlPassword,
   MetadataBindingError,
@@ -76,6 +77,7 @@ export async function postgresLocation(
     if (password === '') throw new MetadataStoreError('configuration');
     return Object.freeze({
       helperUrl: helperUrl.href,
+      installationId: binding.installationId,
       settings: Object.freeze({
         host: binding.host.replace(/^\[(.*)\]$/, '$1'),
         port: binding.port,
@@ -95,3 +97,32 @@ export async function postgresLocation(
     throw new MetadataStoreError('configuration', { cause: error });
   }
 }
+
+/**
+ * Plan P6, for setup: the connection settings of the database `settings` name, for
+ * `installationId` (a fresh setup or a move binds it; a bound one compares first).
+ */
+export function metadataLocation(
+  environment: object,
+  settings: MetadataStoreSettings,
+  installationId: string,
+  helperUrl: URL,
+  files: FileOperations = nativeFiles,
+): Promise<PostgresMetadataLocation> {
+  return postgresLocation(
+    environment,
+    { binding: metadataStoreBinding(settings, installationId), settings },
+    helperUrl,
+    files,
+  );
+}
+
+export {
+  compareMetadataBinding,
+  DATABASE_ENVIRONMENT,
+  MetadataBindingError,
+  metadataBindingHints,
+  metadataStoreBinding,
+  metadataStoreSettings,
+} from './metadata-binding.js';
+export type { MetadataStoreBinding, MetadataStoreSettings, MetadataBindingReason } from './metadata-binding.js';

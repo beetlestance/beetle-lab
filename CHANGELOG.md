@@ -15,6 +15,19 @@ before. A stall longer than 30 s still ends the run with `artifact_incomplete`. 
 wait while the agent reports the stall (decision 042). See decision 052. The same
 change was withdrawn before 2.3.0 because of a fault in its qualification case, now fixed.
 
+### Metadata can live in a PostgreSQL database you run
+
+A fresh setup with `BEETLE_DATABASE_URL` (and the store overlay) now keeps metadata in a
+PostgreSQL 19 database: setup checks the server and privileges, creates the schema and a marker
+row naming the installation in one transaction, and records the binding. An existing installation
+moves its metadata there and back with `setup store move metadata --to external|local`, offline;
+every table is copied in one transaction and checked by row count and digest before it commits,
+and a mismatch switches nothing. The supported database round-trip time is 1 ms or less: setup
+and the move measure it and print the warning `metadata_store_slow` above it, without refusing.
+`setup upgrade` and capacity changes do not support PostgreSQL metadata yet and stop with
+`upgrade_blocked metadata_store` and `external_store`; move back to local first. Backups already
+refuse an installation with an external store.
+
 ## 2.4.0 — 2026-12-17
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged.

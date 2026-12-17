@@ -13,6 +13,8 @@ await build({
     'compose-capacity': 'tools/install/compose-capacity.ts',
     'agent-worker': 'agent/src/journal/worker.ts',
     'backend-worker': 'app/src/adapters/outbound/sqlite/worker.ts',
+    // Plan P6: setup reaches a PostgreSQL metadata store through the backend's helper thread.
+    'postgres-helper': 'app/src/adapters/outbound/postgres/helper.ts',
   },
   outDir: 'tools/install/dist',
   format: ['esm'],
@@ -20,6 +22,8 @@ await build({
   target: 'node24',
   bundle: true,
   noExternal: [/.*/],
+  // pg's optional native binding is never installed or loaded.
+  external: ['pg-native'],
   shims: true,
   removeNodeProtocol: false,
   splitting: false,

@@ -10,11 +10,17 @@ import type { Captured } from '../src/capture.js';
 import { paths } from '../src/configuration.js';
 import type { Receipt } from '../src/receipt.js';
 import { dockerBlockers, inspectSchemas } from '../upgrade/quiescence.js';
+import type { ColdMetadataReader } from '../upgrade/quiescence.js';
 import { readUpgradeReceipt, terminal } from '../upgrade/receipt.js';
 
 /** Metadata and Journal blockers, cold under both leases; the reader needs this release's schema. */
-function schemaBlockers(c: Captured, receipt: Receipt, authority: string): readonly string[] {
-  const schemas = inspectSchemas(c, receipt, authority);
+function schemaBlockers(
+  c: Captured,
+  receipt: Receipt,
+  authority: string,
+  metadata?: ColdMetadataReader,
+): readonly string[] {
+  const schemas = inspectSchemas(c, receipt, authority, metadata);
   if (schemas.metadataSchema !== METADATA_SCHEMA_VERSION) throw new ProvisionError('upgrade_required');
   return schemas.blockers;
 }
@@ -26,7 +32,13 @@ function schemaBlockers(c: Captured, receipt: Receipt, authority: string): reado
 export async function quiescent(
   c: Captured,
   receipt: Receipt,
-  options: { authority: string; upgradeDirectory: string; inspect?: () => readonly string[] },
+  options: {
+    authority: string;
+    upgradeDirectory: string;
+    inspect?: () => readonly string[];
+    /** The bound metadata, when it is not the SQLite file (a metadata move from Postgres). */
+    metadata?: ColdMetadataReader;
+  },
 ): Promise<void> {
   const items: string[] = [];
   const upgrade = await readUpgradeReceipt(options.upgradeDirectory);
@@ -34,7 +46,9 @@ export async function quiescent(
   // The daemon pin is not this operation's concern; live work and a live agent are.
   const live = await dockerBlockers(c, receipt.installationId, '');
   items.push(...live.filter((item) => item !== 'docker_daemon'));
-  items.push(...(options.inspect ? options.inspect() : schemaBlockers(c, receipt, options.authority)));
+  items.push(
+    ...(options.inspect ? options.inspect() : schemaBlockers(c, receipt, options.authority, options.metadata)),
+  );
   if (items.length) throw new MoveBlockedError(items);
 }
 /** One page of published artefacts from a read-only connection, opened per page under the leases. */

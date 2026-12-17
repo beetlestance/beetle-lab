@@ -6,6 +6,7 @@ import { validatePrimitive } from '@beetle/contracts';
 import { enterContainerIdentity } from '../../agent/src/bootstrap/index.js';
 import { UnixDockerTransport } from '../../agent/src/backends/docker/index.js';
 import { composeImages, composeOptions, composeStores } from './compose/options.js';
+import { composeMetadata } from './compose/metadata.js';
 import { ComposeHome } from './compose/home.js';
 import { ComposeGate } from './compose/gate.js';
 import { settleSetup } from './compose/settlement.js';
@@ -48,6 +49,7 @@ export async function runComposeCapacity(
       // Decision 040: inspect the references in .env; the request keeps the recorded ones.
       images: composeImages(captured.options),
       stores: composeStores(environment),
+      metadata: composeMetadata(environment, new URL('./backend-worker.js', import.meta.url)),
     };
     const request = await installedRequest(createStarterRequest(captured.options), context);
     gate = new ComposeGate(home, { uid: 1000, gid: 1000 });

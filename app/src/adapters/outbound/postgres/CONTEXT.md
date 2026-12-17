@@ -6,7 +6,8 @@ execution, events and exports; (c) outputs, copy releases, settlement, retention
 table, index and view and 516 of 522 triggers; the 6 gram folds are written by the application on Postgres only (`grams.ts`, a no-op on SQLite).
 
 Worker (P5): the SQLite metadata worker opens `PostgresConnection` (`connection.ts`) when `options.postgres`
-is set, from a bound `stores.metadata` ([external stores](../../../../../docs/system/contracts/external-stores.md#metadata-store)).
+is set, from a bound `stores.metadata` ([metadata store](../../../../../docs/system/contracts/metadata-store.md)). P6: `marker.ts`
+(`beetle_installation`, checked on open), `setup/` (setup's session, privilege checks, round trips), `execNative`/`queryNative` untranslated.
 The worker stays synchronous: `bridge.ts` posts each statement to a helper thread (`helper.ts`, async `pg`) and
 blocks in `Atomics.wait` slices on a shared signal word; the helper beats a heartbeat word every 50 ms. A dead or
 wedged helper, a missed deadline (statement timeout + 500 ms) or a protocol fault breaks the bridge for good and

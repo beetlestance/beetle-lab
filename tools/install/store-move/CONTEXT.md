@@ -1,4 +1,4 @@
-# Move artefacts between local disk and S3
+# Move artefacts and metadata between local and external stores
 
 Decision 049. `moveArtefactStore` is `setup store move artefacts --to external|local
 --operation-id <uuid>`. The caller resolves the installed request without the store
@@ -22,4 +22,11 @@ that fails verification, or a conflict, records `failed` and restores the previo
 the old binding stays usable; transport failures and deadlines stay resumable. Sources are
 never deleted. `settleStoreMove` (compose) refuses other commands with `store_move_required`
 until the move switched, and reprojects the fact on ordinary setup.
-Contract: docs/system/contracts/external-stores.md. Check: tools/install/test/store-move-artefacts.test.ts.
+
+Metadata (plan P6): `metadata.ts` is `setup store move metadata`. The same gate, with
+quiescence read through the PostgreSQL session when moving back; `metadata-record.ts`
+(`<home>/store-move/metadata.json`, no backend fact); the copy and its verification run in
+one target transaction (`app/src/adapters/outbound/metadata-move/`); then one selector rename
+keeping `artefacts`, with `metadata-files.ts` keeping or placing `metadata.sqlite`.
+Contracts: docs/system/contracts/external-stores.md, metadata-store.md. Checks:
+tools/install/test/store-move-artefacts.test.ts, store-move-metadata.test.ts.
