@@ -36,17 +36,21 @@ export function metadataProvisionError(error: unknown): ProvisionError {
   return new ProvisionError('io', { cause: error });
 }
 
-/** Setup's session for `installationId`, within the operation's deadline; errors as above. */
+/**
+ * Setup's session for `installationId`, within the operation's deadline; errors as above.
+ * `schema` (plan P7) is the binding's upgrade schema, when it records one.
+ */
 export async function connectMetadata(
   metadata: MetadataSetup,
   installationId: string,
   context: Pick<ProvisionContext, 'deadline'>,
+  schema?: string,
 ): Promise<PostgresConnection> {
   try {
     const location = await metadata.location(installationId);
     const remaining = Math.floor(context.deadline - performance.now());
     if (remaining < 1000) throw new ProvisionError('deadline');
-    return openSetupConnection(location, remaining);
+    return openSetupConnection(location, remaining, schema);
   } catch (error) {
     throw metadataProvisionError(error);
   }

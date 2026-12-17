@@ -1,0 +1,5 @@
+{
+  "provider": "idp.example.test",
+  "sessionHours": 8,
+  "owned": false
+}

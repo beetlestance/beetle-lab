@@ -160,3 +160,46 @@ it('probes with a bound, authenticated loopback request and treats silence as no
   await new Promise<void>((resolve) => closed.close(() => resolve()));
   expect(await probe(port, '/healthz')).toBeNull();
 });
+
+it('mounts the metadata database secret files into the candidate backend only, read-only (plan P7)', async () => {
+  const created: Record<string, { HostConfig: { Mounts: Record<string, unknown>[] } }> = {};
+  const mounts = [
+    { Type: 'volume', Name: 'beetle-lab-data', Destination: '/srv/beetle' },
+    { Type: 'bind', Source: '/run/user/docker.sock', Destination: '/var/run/docker.sock' },
+    { Type: 'bind', Source: '/etc/beetle/db', Destination: '/run/secrets/db' },
+    { Type: 'volume', Name: 'beetle-ca', Destination: '/run/ca' },
+  ];
+  const docker = {
+    async request(request: DockerRequest): Promise<DockerReply> {
+      const path = request.path.replace('/v1.47/containers/', '');
+      if (path === `${'f'.repeat(12)}/json`) return { ok: true, status: 200, body: { Id: selfId, Mounts: mounts } };
+      if (path.startsWith('create?name=')) {
+        created[decodeURIComponent(path.split('name=')[1]!)] = request.body as never;
+        return { ok: true, status: 201, body: { Id: 'x' } };
+      }
+      return { ok: true, status: path.endsWith('/json') ? 404 : 204, body: null };
+    },
+  };
+  const storeEnvironment = [
+    'BEETLE_DATABASE_URL=postgres://beetle@db.example.invalid/lab',
+    'BEETLE_DATABASE_PASSWORD_FILE=/run/secrets/db/password',
+    'BEETLE_DATABASE_CA_FILE=/run/ca/root.pem',
+  ];
+  await composeCandidate({ ...input(docker), storeEnvironment }).start();
+  const backend = created['beetle-lab-upgrade-check']!.HostConfig.Mounts.slice(2);
+  expect(backend).toEqual([
+    { Type: 'bind', Source: '/etc/beetle/db', Target: '/run/secrets/db', ReadOnly: true },
+    { Type: 'volume', Source: 'beetle-ca', Target: '/run/ca', ReadOnly: true },
+  ]);
+  expect(created['beetle-lab-agent']!.HostConfig.Mounts.some((mount) => String(mount.Target).startsWith('/run/'))).toBe(
+    false,
+  );
+  // A secret inside the data volume, or under no mount at all, is refused before anything starts.
+  for (const path of ['/srv/beetle/password', '/nowhere/password']) {
+    const refused = composeCandidate({
+      ...input(docker),
+      storeEnvironment: [`BEETLE_DATABASE_PASSWORD_FILE=${path}`],
+    }).start();
+    await expect(refused).rejects.toMatchObject({ code: 'inspection' });
+  }
+});

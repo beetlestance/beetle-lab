@@ -164,7 +164,7 @@ List and history reads use fixed covering indexes and bounded cursors.
 ## Administrator session
 
 `app/src/adapters/inbound/http/session/` owns one administrator session; the metadata worker
-persists it (`local-session/`, migrations 014 and 048). Shapes are in `contracts/src/api/`.
+persists it (`local-session/`, migrations 014 and 048). Shapes are in `contracts/src/api/`. The network-access owner (`oidc_owner`, migration 052) is in [OIDC sign-in](oidc-sign-in.md).
 
 | Rule             | Value                                                                                                                                                                                                             |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -210,11 +210,11 @@ persists it (`local-session/`, migrations 014 and 048). Shapes are in `contracts
 
 | Code                                                    | Reviewed       |
 | ------------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/schema.ts`            | `d5730d1dfab0` |
+| `app/src/adapters/outbound/sqlite/schema.ts`            | `e2e50ccef4b1` |
 | `app/src/adapters/outbound/sqlite/runs.ts`              | `e6d9ccff7174` |
 | `app/src/adapters/outbound/sqlite/run-pins/`            | `cd3193204b85` |
 | `app/src/adapters/outbound/sqlite/migration033.ts`      | `fc87dbbd4a35` |
 | `app/src/adapters/outbound/sqlite/mutation-receipts.ts` | `6dbeee29e7e9` |
 | `app/src/domain/attempt-observation/sequence.ts`        | `a8b4b42df321` |
 | `app/src/bootstrap/private-roots.ts`                    | `f20ea87eecc9` |
-| `app/src/adapters/inbound/http/session/`                | `0e8784773e57` |
+| `app/src/adapters/inbound/http/session/`                | `67c422c513ee` |

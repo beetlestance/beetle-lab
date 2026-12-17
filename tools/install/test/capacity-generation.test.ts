@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { readFile, writeFile, rm } from 'node:fs/promises';
 import { generationDigest } from '@beetle/contracts/installation-generation';
 import type { ConfigurationGeneration } from '@beetle/contracts/installation-generation';
-import { fixture } from './fixtures.js';
+import { fixture, syntheticOidc } from './fixtures.js';
 import { provisionFreshInstallation } from '../index.js';
 import { capture, digest } from '../src/capture.js';
 import { configurations, configurationStatePath } from '../src/configuration.js';
@@ -27,7 +27,7 @@ async function setup() {
   const next = { ...receipt, generation: { ...intent, digest: generationDigest(intent, digest) } };
   const backend = () => loadBackendConfiguration({ BEETLE_CONFIG_FILE: installed.paths.installation,
     BEETLE_AGENT_CONFIG_FILE: installed.paths.backendAgent, BEETLE_DATA_DIR: installed.paths.backendData,
-    BEETLE_EXTERNAL_ORIGIN: e.request.externalOrigin, BEETLE_ACCESS: 'network' }, f.worker());
+    BEETLE_EXTERNAL_ORIGIN: e.request.externalOrigin, BEETLE_ACCESS: 'network', ...syntheticOidc }, f.worker());
   const agent = () => loadAgentConfiguration({ BEETLE_AGENT_CONFIG_FILE: installed.paths.agent }, f.worker());
   return { ...e, installed, statePath, next, backend, agent };
 }

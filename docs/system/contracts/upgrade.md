@@ -65,7 +65,8 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
   services from the candidate images, in the setup container's network namespace (its
   `extra_hosts` resolves `agent` to loopback; the backend listens on loopback only; with
   `compose.stores.yml` that namespace is on `stores`, and the backend gets setup's `BEETLE_S3_*`
-  and AWS variables when `BEETLE_S3_BUCKET` is set), labelled
+  and AWS variables when `BEETLE_S3_BUCKET` is set; a network installation's `BEETLE_OIDC_*`
+  pass through `compose/oidc.ts` with a secret file read into an inline secret), labelled
   `dev.beetle.upgrade-check`. Within 120 s it must show, in order: the backend serving behind the
   fence (`/health/ready` 503 `upgrade_pending`), the agent's `/healthz` ok and `/runner/v1/capabilities`
   200, runner protocol `1.0`, and the selector's Journal authority and installation. A stopped
@@ -199,7 +200,7 @@ the storage-delay profile runs only the first).
 
 | Code                                                | Reviewed       |
 | --------------------------------------------------- | -------------- |
-| `tools/install/upgrade/`                            | `eaee77268428` |
+| `tools/install/upgrade/`                            | `657c2baa13e3` |
 | `tools/install/src/selection.ts`                    | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts`                | `db61736ec29c` |
 | `app/src/bootstrap/upgrade-gate.ts`                 | `81b54018fc49` |

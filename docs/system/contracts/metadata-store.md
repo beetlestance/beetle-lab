@@ -73,9 +73,33 @@ settings and no `metadata.sqlite` (`conflict`).
 
 ## Upgrade, capacity and backup
 
-On a PostgreSQL binding, `setup upgrade` refuses `upgrade_blocked metadata_store` and a capacity
-change refuses `external_store`, before either writes anything: both still rewrite `metadata.sqlite` (plan P7).
-The way through is `setup store move metadata --to local`, the command, then the move back.
+`stores.metadata` may also record `schema`, `beetle_` and the upgrade's operation ID in 32 hex
+digits; the backend and setup open their sessions with it as `search_path`. Absent, the role's
+default schema holds the metadata, as fresh setup and a move create it.
+
+**Upgrade** (plan P7, `tools/install/upgrade/metadata-schema.ts`). Before the leases, setup's
+session on the bound schema must answer (`upgrade_blocked store_unreachable`), find this
+installation's marker (`binding_changed metadata_store`) and have `CREATE` on the database
+(`upgrade_blocked store_privileges`); nothing is written before these pass. The quiescence checks
+read through the same session, read-only. The metadata step copies the bound schema into
+`beetle_<operation>` in one transaction (`metadata-move/schema-copy.ts`): this installation's
+other upgrade schemas are dropped, the baseline and a marker naming the operation are created,
+every carried table is copied with `INSERT … SELECT`, identity marks follow, each table's count
+and digest and the marks are compared with the source, then the copy is migrated; only then it
+commits. A mismatch rolls everything back and is `recovery_required`, with the binding unchanged.
+Then one selector rename records `schema` (the fence stays). A rerun verifies a committed copy
+again before binding it; a bound copy must be at this release's schema. The health check's
+candidate backend gets `BEETLE_DATABASE_*` and read-only copies of the setup container's mounts
+that hold the password and CA files (`candidate.ts`). Rollback restores the sealed selector, whose
+binding names the untouched source. Activation keeps the source; the next upgrade drops it. The
+schema a fresh setup or a move created is never dropped. PostgreSQL has no metadata migration
+yet: the baseline (schema 51) is the only one it was created at, so the copy is made at the
+source's number and the migration has no step.
+
+**Capacity.** `setup` capacity changes open setup's session on the bound schema, prove the cold
+state through it (`openColdSource` with a metadata reader) and write the settings in one
+transaction, then publish the generation, resumable by operation ID as on SQLite.
+
 Cold backup refuses a selector with `stores` (`external_store`,
 [external stores](external-stores.md#backup-and-restore)).
 
@@ -85,7 +109,10 @@ With `BEETLE_TEST_POSTGRES_URL` (`CI_POSTGRES=1` fails rather than skips without
 `tools/install/test/store-move-metadata.test.ts` (fresh setup, the round-trip warning through a
 delaying proxy, both directions, rollback, resume after each step, cold inspection through the
 PostgreSQL session), `app/test/storage/metadata-move.test.ts` (both directions, the application
-reading the copy, a mismatch rolled back) and `app/test/storage/metadata-move-digest.test.ts`.
+reading the copy, a mismatch rolled back), `app/test/storage/metadata-move-digest.test.ts`,
+`app/test/storage/metadata-schema-copy.test.ts` (the upgrade's copy, prune, rerun, refusals) and
+`tools/install/test/upgrade-postgres.test.ts` (prepare, activate, a failed check rolled back, a
+crash after the copy, a mismatch, `store_privileges`, capacity before and after an upgrade).
 
 ## Related
 
@@ -95,15 +122,16 @@ reading the copy, a mismatch rolled back) and `app/test/storage/metadata-move-di
 
 | Code                                           | Reviewed       |
 | ---------------------------------------------- | -------------- |
-| `app/src/bootstrap/metadata-binding.ts`        | `962bdfd5d1a9` |
-| `app/src/bootstrap/metadata-store.ts`          | `b9dd89edb36c` |
+| `app/src/bootstrap/metadata-binding.ts`        | `be21a83e1a3b` |
+| `app/src/bootstrap/metadata-store.ts`          | `7fa0aafe393e` |
 | `app/src/adapters/outbound/postgres/marker.ts` | `5e92b18b2f0c` |
-| `app/src/adapters/outbound/postgres/setup/`    | `fd1ddd8d820b` |
-| `app/src/adapters/outbound/metadata-move/`     | `024fed9ea405` |
-| `tools/install/src/metadata-store.ts`          | `14824544aafc` |
+| `app/src/adapters/outbound/postgres/setup/`    | `ff5805bfb7cc` |
+| `app/src/adapters/outbound/metadata-move/`     | `ad35f0edaa2c` |
+| `tools/install/src/metadata-store.ts`          | `d7c0c40afe0d` |
 | `tools/install/compose/metadata.ts`            | `ba316956b6f6` |
-| `tools/install/store-move/metadata.ts`         | `810d54016e9c` |
+| `tools/install/store-move/metadata.ts`         | `ded50d09c483` |
 | `tools/install/store-move/metadata-record.ts`  | `cdb1f03b8d40` |
 | `tools/install/store-move/metadata-files.ts`   | `b61733d49a6b` |
-| `tools/install/capacity/index.ts`              | `af3631c51293` |
-| `tools/install/upgrade/store.ts`               | `c029d35c62a0` |
+| `tools/install/capacity/index.ts`              | `160950d7c24e` |
+| `tools/install/upgrade/store.ts`               | `7845e70f943b` |
+| `tools/install/upgrade/metadata-schema.ts`     | `6d9ed2cb9a05` |

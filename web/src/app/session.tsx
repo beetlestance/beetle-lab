@@ -12,6 +12,8 @@ export interface SessionAccess {
   liveOrigin?: string | undefined;
   /** Ends this browser's session; absent when App runs without a session gate. */
   signOut?: (() => void) | undefined;
+  /** Decision 058: the signed-in owner's name or email on an OIDC installation. */
+  signedInAs?: string | undefined;
 }
 
 /** Composition tests that mount App without a session gate get an ordinary writable session. */
@@ -19,13 +21,14 @@ export const writableSession: SessionAccess = Object.freeze({ readOnly: false, r
 
 export const SessionContext = createContext<SessionAccess>(writableSession);
 
-export function sessionAccess(session: BrowserSession, signOut?: () => void): SessionAccess {
+export function sessionAccess(session: BrowserSession, signOut?: () => void, signedInAs?: string): SessionAccess {
   const readOnly = session.readOnly === true;
   return {
     readOnly,
     restoredBackup: session.restoredBackup ?? null,
     ...(readOnly && session.liveOrigin ? { liveOrigin: session.liveOrigin } : {}),
     signOut,
+    ...(signedInAs ? { signedInAs } : {}),
   };
 }
 

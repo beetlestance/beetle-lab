@@ -27,7 +27,7 @@ SQLite cache 2 MiB/busy 100 ms; startup fails after 5 s without open/migration `
 Bounded FIFO bursts can exceed 5 s total while progressing; no mutation retry, except
 capacity-wait.ts: settings/export create, once, after a definite capacity refusal and the next observation (<=2 s).
 Close drains admitted FIFO work; close/abort await worker termination, including failure paths.
-run_pins (migration 033, run-pins/): receipt-first pin/unpin, terminal runs, <=256 per workspace;
+oidc_owner (migration 052, oidc-owner/, dec. 058): one CAS row, routed through the local-session credential dispatch. run_pins (migration 033, run-pins/): receipt-first pin/unpin, terminal runs, <=256 per workspace;
 triggers fence retention frames, retirement, admitted removal and pinned-run intents; epoch advances; retirement releases its pins first, 050 frees retired inputs from pin guards (decision 056). Retention apply (retention-accounting-guard/apply.ts) prepares a page set-based (retention-apply/reads.ts), writes intents, files, receipts and progress as multi-row inserts each owner trigger admits row by row in prepared order, then rechecks Begin's conditions and every row. Frame state for triggers is a guard-state/ flag; each executor checks its exact rows first, refusing as the trigger would (retention-accounting-guard/checks.ts, backend-settlement-guard/checks.ts).
 Migrations are transactional; legacy rows stay unadopted and indexed.\nRun history uses one scoped read snapshot, fixed covering indexes (migration 017),\nlimit+1 time/UUID keys and a strict query-bound cursor; no native/metric reads.
 Immutable indexed pins serialize with deletion; tombstones stay charged; counts/shapes: input-metadata.md.

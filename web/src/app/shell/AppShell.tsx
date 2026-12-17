@@ -41,7 +41,7 @@ export function AppShell({ children, onSearch }: AppShellProps) {
   const { pathname } = useLocation();
   const settingsScope = useSettingsScope(pathname);
   useRememberLocation(settingsScope);
-  const { readOnly, signOut } = useSessionAccess();
+  const { readOnly, signOut, signedInAs } = useSessionAccess();
   const { menuOpen, menuButton, setMenuOpen } = usePhoneMenu(pathname);
   return (
     <div className="shell" data-menu-open={menuOpen || undefined} data-read-only={readOnly || undefined}>
@@ -86,6 +86,7 @@ export function AppShell({ children, onSearch }: AppShellProps) {
               <kbd aria-hidden="true">⌘K</kbd>
             </button>
             <ThemeSwitch className="shell-theme" />
+            {signOut && signedInAs && <span className="shell-account">{signedInAs}</span>}
             {signOut && (
               <button type="button" className="btn btn-text btn-sm shell-sign-out" onClick={signOut}>
                 Sign out

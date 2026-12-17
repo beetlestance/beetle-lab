@@ -31,8 +31,9 @@ To use Beetle Lab from another machine, forward the port over SSH. If you are th
 only user and reach the server over a VPN or another private network, you can
 instead turn on network access and open it at an `https://` address through a
 reverse proxy ([how](/guides/private-network/)).
-Anyone who reaches that address is the administrator, so never publish it on a
-public or shared address.
+Network access requires signing in as the installation's one owner through an OpenID
+Connect identity provider ([how](/guides/sign-in-oidc/)). There are no other users or
+roles yet, so still keep the address off public and shared networks.
 
 ## Update check
 
@@ -48,8 +49,13 @@ Upgrade**. The setting applies to that browser only.
 
 ## Browser session
 
-The browser signs in automatically through the frontend; no token is printed or
-pasted.
+On loopback the browser signs in automatically through the frontend; no token is
+printed or pasted. With network access the owner signs in through their identity
+provider: the authorization code flow with PKCE, state and nonce, a 5-minute sign-in
+window, and at most 10 sign-ins started a minute. The first sign-in needs a verified
+email equal to `BEETLE_OIDC_OWNER_EMAIL`; later ones are matched by the provider
+account, not the email. Provider tokens are not kept, and a new sign-in ends the
+earlier session.
 
 - The session is an HttpOnly cookie, `SameSite=Strict`, with an 8 h absolute
   lifetime. Credentials never appear in URLs or browser storage.

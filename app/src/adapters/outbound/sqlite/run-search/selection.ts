@@ -46,6 +46,19 @@ function captureCountContext(db: SqlConnection, input: RunList, selection: Histo
   }
 }
 
+/**
+ * The first id after every id starting with `prefix` (hex digits and hyphens), in byte order and
+ * in a linguistic collation alike (plan P7: a PostgreSQL database need not use "C"): trailing
+ * hyphens dropped, then the last digit raised. A collation that ignores hyphens may let other ids
+ * into the range; the caller keeps only those that start with the prefix.
+ */
+export function prefixUpperBound(prefix: string): string {
+  const stem = prefix.replace(/-+$/u, '');
+  const last = stem.at(-1);
+  if (last === undefined) throw new StorageError('invalid_input');
+  const next = last === '9' ? 'a' : /[fF]/u.test(last) ? 'g' : String.fromCharCode(last.charCodeAt(0) + 1);
+  return stem.slice(0, -1) + next;
+}
 function prefixRows(db: SqlConnection, input: RunList): PrefixKey[] {
   const prefix = input.runIdPrefix!;
   const rows = db
@@ -53,10 +66,10 @@ function prefixRows(db: SqlConnection, input: RunList): PrefixKey[] {
       `SELECT ${prefixKeyColumns} FROM runs INDEXED BY runs_page
     WHERE organization_id=? AND workspace_id=? AND id>=? AND id<? ORDER BY runs.id LIMIT 257`,
     )
-    .all(input.scope.organizationId, input.scope.workspaceId, prefix, prefix + '~')
+    .all(input.scope.organizationId, input.scope.workspaceId, prefix, prefixUpperBound(prefix))
     .map(capturePrefixKey);
   if (rows.length > 256) throw new StorageError('search_too_broad');
-  return rows;
+  return rows.filter((row) => row.id.startsWith(prefix));
 }
 function pinnedRows(db: SqlConnection, input: RunList): PrefixKey[] {
   const rows = db

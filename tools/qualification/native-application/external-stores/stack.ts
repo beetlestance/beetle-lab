@@ -104,7 +104,8 @@ export async function storeStack(images: readonly string[], server: VersityServe
 
 const healthProgram =
   "fetch('http://127.0.0.1:4311/healthz',{signal:AbortSignal.timeout(3000)}).then(async r=>{const t=await r.text();let b={};try{b=t.length<=2048?JSON.parse(t):{}}catch{}console.log(JSON.stringify({status:r.status,stall:typeof b.stall==='string'?b.stall:null}))}).catch(()=>console.log(JSON.stringify({status:null,stall:null})));";
-function backendHealth(f: Fixture, compose: (...command: string[]) => string) {
+/** The backend's `/healthz` status and stall, read inside its container. */
+export function backendHealth(f: Fixture, compose: (...command: string[]) => string) {
   const id = compose('ps', '-q', 'backend');
   assert.match(id, /^[a-f0-9]{64}$/, 'no backend container');
   const read = f.docker.json<{ status: unknown; stall: unknown }>([

@@ -4,6 +4,18 @@ previous release.
 
 ## Unreleased
 
+### Network access requires sign-in with your identity provider
+
+An installation opened over a network (`BEETLE_ACCESS=network`) no longer lets anyone who
+reaches it in. Its one owner now signs in through an OpenID Connect identity provider, such as
+Keycloak or Entra ID, configured with `BEETLE_OIDC_ISSUER`, `BEETLE_OIDC_CLIENT_ID`,
+`BEETLE_OIDC_CLIENT_SECRET` (or `_FILE`) and `BEETLE_OIDC_OWNER_EMAIL`, and the new
+`compose.oidc.yml` overlay. The first sign-in with that verified email claims the installation;
+later sign-ins are recognised by the provider account. A new sign-in ends the earlier session,
+and sign-in failures show a fixed reason. Loopback installations still sign in automatically.
+**Configure OIDC before upgrading a network installation**: without it, the new backend refuses
+to start. See decision 058 and the guide "Sign in with your identity provider".
+
 ### A run survives a short stall of the agent's staging disk
 
 When the agent's staging disk stops answering, its output scans go stale. Until now that
@@ -24,9 +36,14 @@ moves its metadata there and back with `setup store move metadata --to external|
 every table is copied in one transaction and checked by row count and digest before it commits,
 and a mismatch switches nothing. The supported database round-trip time is 1 ms or less: setup
 and the move measure it and print the warning `metadata_store_slow` above it, without refusing.
-`setup upgrade` and capacity changes do not support PostgreSQL metadata yet and stop with
-`upgrade_blocked metadata_store` and `external_store`; move back to local first. Backups already
-refuse an installation with an external store.
+`setup upgrade` copies the metadata schema into `beetle_<operation>` in the same database,
+verifies and migrates the copy in one transaction, and binds it only then; a failed health check
+rolls back to the untouched original, and activation keeps the previous schema until the next
+upgrade. It needs `CREATE` on the database (`upgrade_blocked store_privileges` before anything is
+written otherwise). Capacity changes write the bound schema. Backups already refuse an
+installation with an external store. A database whose collation is not `C` now finds runs by ID
+prefix correctly. A new release profile, `external-postgres`, runs the packaged images on
+PostgreSQL (an outage mid-run and both moves); it reports only until it has passed.
 
 ## 2.4.0 — 2026-12-17
 

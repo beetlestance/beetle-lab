@@ -12,6 +12,9 @@ import type { SessionClocks, Grant } from './state.js';
 import type { OriginAccess } from './headers.js';
 import { originRefusal } from './disclosure.js';
 import type { SessionIngress } from './disclosure.js';
+import { openOidcAccess } from './oidc-access.js';
+import { registerSignInFacts } from './oidc-routes.js';
+import type { OidcAccessOptions } from './oidc-access.js';
 
 export type { SessionClocks } from './state.js';
 export interface LocalSessionOptions {
@@ -28,6 +31,8 @@ export interface LocalSessionOptions {
   readonly automatic?: { readonly initial: LocalSessionRecord; readonly store: LocalSessionStore };
   /** Trusted test clocks only; cryptographic randomness is never injectable. */
   readonly clocks?: SessionClocks;
+  /** Decision 058: network access signs the owner in through OIDC; needs `automatic` persistence. */
+  readonly oidc?: OidcAccessOptions;
 }
 export interface LocalSession {
   /** Secret for explicit local startup output only. Never log through HTTP. */
@@ -74,30 +79,52 @@ function checkExchange(
 /** No listener, logging, CORS, timers or global hooks. Composition must pass
  * authorize explicitly to every protected route plugin before registering it.
  */
-export function createLocalSession(options: LocalSessionOptions): LocalSession {
-  const origin = externalOrigin(options.externalOrigin, options.access);
-  const name = cookieName(options);
-  const liveOrigin = historyDestination(options, origin.origin);
-  const view = (session: object) =>
+type OidcAccess = ReturnType<typeof openOidcAccess>;
+/** The public session view: the session plus this installation's mode facts. */
+function sessionView(options: LocalSessionOptions, liveOrigin: string | undefined, oidc: OidcAccess | undefined) {
+  return (session: object) =>
     jsonObject({
       ...session,
       ...(options.readOnly ? { readOnly: true } : {}),
       ...(options.restoredBackup ? { restoredBackup: { ...options.restoredBackup } } : {}),
       ...(liveOrigin ? { liveOrigin } : {}),
-      ...(options.automatic ? { accessMode: 'automatic' } : {}),
+      ...(options.automatic ? { accessMode: oidc ? 'oidc' : 'automatic' } : {}),
+      ...(oidc?.account() ? { account: oidc.account() } : {}),
     });
-  const authority = new SessionAuthority(
-    options.clocks ?? { monotonicNow: () => performance.now(), wallNow: () => Date.now() },
-  );
+}
+/** Decision 058: with OIDC, a browser without a session must sign in rather than pair. */
+function authenticator(authority: SessionAuthority, automatic: AutomaticSessions | undefined, oidc: boolean) {
+  return (value: string | undefined, logoutReplay = false) => {
+    try {
+      return automatic ? automatic.authenticate(value, logoutReplay) : authority.authenticate(value);
+    } catch (error) {
+      throw oidc && error instanceof ApiFault && error.code === 'unpaired' ? new ApiFault('sign_in_required') : error;
+    }
+  };
+}
+export function createLocalSession(options: LocalSessionOptions): LocalSession {
+  const origin = externalOrigin(options.externalOrigin, options.access);
+  const name = cookieName(options);
+  const liveOrigin = historyDestination(options, origin.origin);
+  const clocks = options.clocks ?? { monotonicNow: () => performance.now(), wallNow: () => Date.now() };
+  const oidc = options.oidc ? openOidcAccess(options.oidc, origin, options.automatic !== undefined, clocks) : undefined;
+  const authority = new SessionAuthority(clocks, oidc?.scope);
   const automatic = options.automatic
     ? new AutomaticSessions(authority, options.automatic.store, options.automatic.initial)
     : undefined;
-  const authenticate = (value: string | undefined, logoutReplay = false) =>
-    automatic ? automatic.authenticate(value, logoutReplay) : authority.authenticate(value);
+  const view = sessionView(options, liveOrigin, oidc);
+  const authenticate = authenticator(authority, automatic, oidc !== undefined);
   const ingress = sessionIngress(options.ingress);
-  const guard = createGuard({ origin, ingress, name, authority, automatic: automatic !== undefined, authenticate });
+  const exchanges = { automatic: automatic !== undefined, oidc: oidc !== undefined };
+  const guard = createGuard({ origin, ingress, name, authority, ...exchanges, authenticate });
   const authorize = guard();
   const registerRoutes = (server: FastifyInstance): void => {
+    if (oidc)
+      oidc.register(server, {
+        signIn: () => automatic!.signIn(),
+        sessionCookie: (value) => cookie(value, origin.secure, name),
+      });
+    else registerSignInFacts(server, origin, undefined);
     server.route({
       ...routeSchema('openLocalBrowserSession'),
       onRequest: guard('local'),
@@ -148,6 +175,7 @@ export function createLocalSession(options: LocalSessionOptions): LocalSession {
     authorize,
     registerRoutes,
     close: () => {
+      oidc?.close();
       automatic?.close();
       authority.close();
     },
@@ -172,9 +200,12 @@ function admitExchange(
   exchange: 'pair' | 'local',
   headers: ReadonlyMap<string, readonly string[]>,
   authority: SessionAuthority,
-  automatic: boolean,
+  modes: { readonly automatic: boolean; readonly oidc: boolean },
 ): void {
+  const { automatic } = modes;
   checkExchange(headers, exchange === 'pair' ? 'x-beetle-pair' : 'x-beetle-local');
+  // Decision 058: an OIDC installation starts a session only from a verified sign-in.
+  if (exchange === 'local' && modes.oidc) throw new ApiFault('sign_in_required');
   if (exchange === 'local' && !automatic) throw new ApiFault('unpaired');
   if (exchange === 'pair' && automatic) throw new ApiFault('forbidden');
   try {
@@ -207,6 +238,7 @@ interface GuardOptions {
   name: string;
   authority: SessionAuthority;
   automatic: boolean;
+  oidc: boolean;
   authenticate(value: string | undefined, logoutReplay?: boolean): ReturnType<SessionAuthority['authenticate']>;
 }
 function createGuard(options: GuardOptions) {
@@ -221,7 +253,7 @@ function createGuard(options: GuardOptions) {
         throw originRefusal(error, request, headers, options.origin, options.ingress);
       }
       if (exchange) {
-        admitExchange(exchange, headers, options.authority, options.automatic);
+        admitExchange(exchange, headers, options.authority, options);
         return;
       }
       const view = options.authenticate(sessionCookie(headers, options.name), logoutReplay);

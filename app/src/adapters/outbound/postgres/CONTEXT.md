@@ -1,9 +1,9 @@
 # Postgres metadata (plans P4 and P5)
 
-`dialect*.ts` hold pure SQL helpers; `baseline/` creates metadata schema 51 (`POSTGRES_BASELINE_SCHEMA_VERSION` = `METADATA_SCHEMA_VERSION`)
-in one script ([baseline/CONTEXT.md](baseline/CONTEXT.md)): (a) namespaces, installation rows, suites and inputs; (b) runs, dispatch,
+`dialect*.ts` hold pure SQL helpers; `baseline/` creates metadata schema 52 (`POSTGRES_BASELINE_SCHEMA_VERSION` = `METADATA_SCHEMA_VERSION`)
+in one script ([baseline/CONTEXT.md](baseline/CONTEXT.md)): (a) namespaces, installation rows (with the OIDC owner, migration 052), suites and inputs; (b) runs, dispatch,
 execution, events and exports; (c) outputs, copy releases, settlement, retention, history and search; then `crossDomainSql`. Every SQLite
-table, index and view and 516 of 522 triggers; the 6 gram folds are written by the application on Postgres only (`grams.ts`, a no-op on SQLite).
+table, index and view and 525 of 531 triggers; the 6 gram folds are written by the application on Postgres only (`grams.ts`, a no-op on SQLite).
 
 Worker (P5): the SQLite metadata worker opens `PostgresConnection` (`connection.ts`) when `options.postgres`
 is set, from a bound `stores.metadata` ([metadata store](../../../../../docs/system/contracts/metadata-store.md)). P6: `marker.ts`
@@ -14,13 +14,13 @@ wedged helper, a missed deadline (statement timeout + 500 ms) or a protocol faul
 terminates it. Helper: `execArgv: []`, 32 MiB old generation; a process-wide `--max-old-space-size` or `--max-semi-space-size` (NODE_OPTIONS) overrides that, so the helper refuses to start with `heap_limit` (`unavailable`) when V8 reports a larger limit. `helper-session.ts`: TLS from `sslmode`
 (`verify-full` default, CA file), password file, `statement_timeout`, `application_name`, a session advisory
 lock (`owner-lock.ts`; held elsewhere is `owned`), and one idle reconnect that retakes the lock (inside a
-transaction, a dropped session is `unavailable`). `worker.ts` checks server ≥ 19 and `beetle_meta`: newer is
+transaction, a dropped session is `unavailable`). A binding's `schema` (plan P7, an upgrade's copy `beetle_<operation>`) is the session's `search_path`, set in the startup options. `worker.ts` checks server ≥ 19 and `beetle_meta`: newer is
 `schema_newer`, older or missing `unavailable`. Statement times feed `storage-latency.ts` as `postgres_statement`.
 
 Translator (`translate*.ts`, `sql-tokens.ts`): the adapters' SQLite text becomes Postgres text, cached per
 statement. `?` is `$n`, cast from the bound value unless Postgres infers it; NULL is inline. `IS` is
-`IS [NOT] DISTINCT FROM`, `INSERT OR IGNORE` is `ON CONFLICT DO NOTHING`, `INDEXED BY` drops, two PRAGMAs are
-shimmed. `json_extract` is `json` in a SELECT list (read back as SQLite does), numeric beside arithmetic, else
+`IS [NOT] DISTINCT FROM`, `INSERT OR IGNORE` is `ON CONFLICT DO NOTHING`, `INDEXED BY` drops, `CROSS JOIN … ON` is
+`JOIN … ON`, the reserved column `offset` is quoted, two PRAGMAs are shimmed. `json_extract` is `json` in a SELECT list (read back as SQLite does), numeric beside arithmetic, else
 text; `strftime`, `unixepoch`, `typeof`, `GLOB` and boolean aggregates map to `dialect.ts`. `group_concat`,
 `printf` and `json_group_*` are refused, not guessed; `json_each` has no rewrite. Only exercised statements are proven.
 

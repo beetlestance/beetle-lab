@@ -22,6 +22,8 @@ import { archiveUpgradeReceipt, operationDirectory, terminal, writeUpgradeReceip
 import type { UpgradeReceipt, UpgradeStep } from './receipt.js';
 import { configureJournal, migrateMetadata, publishSelector } from './steps.js';
 import { refuseUnreachableStore } from './store.js';
+import { migratePostgresMetadata, preflightMetadataStore, withColdMetadata } from './metadata-schema.js';
+import type { MetadataStepSeam } from './metadata-schema.js';
 import type { S3Seam } from '../../../app/src/adapters/outbound/object-store/index.js';
 
 export interface Installed {
@@ -49,12 +51,17 @@ export interface PrepareInput {
   readonly operationId: string;
   /** Private S3 fault seam for tests; production reads the store with the process credentials. */
   readonly storeSeam?: S3Seam | undefined;
+  /** Private fault seam for the PostgreSQL metadata step in tests (plan P7). */
+  readonly metadataSeam?: MetadataStepSeam | undefined;
 }
 type Progress = Omit<UpgradeReceipt, 'updatedAt'>;
 async function quiescent(c: Captured, installed: Installed, leases: ColdLeases) {
   const { receipt, evaluation } = installed;
   const agent = evaluation.selection.selected['agent.json'] as { installation?: { expectedDaemonId?: unknown } };
-  const schemas = inspectSchemas(c, receipt, leases.journalAuthority);
+  // Plan P7: PostgreSQL metadata is read through setup's session on the bound schema.
+  const schemas = await withColdMetadata(c, receipt, async (reader) =>
+    inspectSchemas(c, receipt, leases.journalAuthority, reader),
+  );
   const docker = await dockerBlockers(c, receipt.installationId, String(agent.installation?.expectedDaemonId));
   // Once the fence is committed the selector names the target release while migration resumes.
   const observed = receipt.upgradeFence ? {} : { metadata: schemas.metadataSchema, journal: schemas.journalSchema };
@@ -134,7 +141,9 @@ async function applySteps(input: PrepareInput, progress: Progress, installed: In
     progress = await record(input.directory, progress, 'journal');
   }
   if (!progress.steps.includes('metadata')) {
-    await migrateMetadata(input.fresh(), selector);
+    if (selector.stores?.metadata)
+      await migratePostgresMetadata(input.fresh, selector, progress.operationId, input.metadataSeam);
+    else await migrateMetadata(input.fresh(), selector);
     progress = await record(input.directory, progress, 'metadata');
   }
   return progress;
@@ -160,9 +169,11 @@ async function refuseEarly(c: Captured, installed: Installed): Promise<void> {
   if (items.length) throw new UpgradeBlockedError(items, installed.receipt.release);
 }
 /**
- * Offline upgrade preparation. Order: the store preflight (S3-bound only), leases and quiescence, durable receipt, sealed cold
- * backup, one atomic selector commit (new pins plus fence), Journal approval, metadata
- * migration; the caller then checks the candidate with the leases released (`check.ts`). Every step is idempotent; a rerun resumes from the receipt.
+ * Offline upgrade preparation. Order: the store preflights (S3 and PostgreSQL bindings only),
+ * leases and quiescence, durable receipt, sealed cold backup, one atomic selector commit (new
+ * pins plus fence), Journal approval, metadata migration (on PostgreSQL, the verified schema copy
+ * and a second rename binding it); the caller then checks the candidate with the leases released
+ * (`check.ts`). Every step is idempotent; a rerun resumes from the receipt.
  * Until the selector commit nothing in the installation has changed, so a resume before
  * that point retakes the backup instead of trusting an older one.
  */
@@ -176,6 +187,8 @@ export async function prepareUpgrade(
   await refuseEarly(c, installed);
   // Decision 044: an S3-bound installation's store answers with its marker, before the fence.
   await refuseUnreachableStore(installed.receipt, c.context.deadline, input.storeSeam);
+  // Plan P7: a PostgreSQL metadata store answers, names this installation and allows CREATE.
+  await preflightMetadataStore(c, installed.receipt);
   const leases = acquireLeases(c, installed.receipt);
   try {
     const schemas = await quiescent(c, installed, leases);

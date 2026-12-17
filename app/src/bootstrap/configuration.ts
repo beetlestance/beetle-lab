@@ -16,6 +16,8 @@ import { validateApi } from '@beetle/contracts/api';
 import { captureNativeLogDays } from '@beetle/contracts/k6-native-log';
 import type { InstallationRecord } from '../domain/settings/index.js';
 import type { ApplicationOptions } from './api.js';
+import { readOidcSettings } from './oidc-configuration.js';
+import type { OidcEnvironment } from './oidc-configuration.js';
 
 export class BootstrapError extends Error {
   constructor(
@@ -26,7 +28,8 @@ export class BootstrapError extends Error {
     this.name = 'BootstrapError';
   }
 }
-export interface BackendEnvironment {
+/** Decision 058: BEETLE_OIDC_* (oidc-configuration.ts); network access requires them. */
+export interface BackendEnvironment extends OidcEnvironment {
   readonly BEETLE_LOCAL_ACCESS?: string;
   /** `local` (default) or `network` (decision 032). */
   readonly BEETLE_ACCESS?: string;
@@ -154,6 +157,14 @@ export { ARTEFACT_MOVE_FACT_NAME, artefactMove, readMovedOutputs } from './outpu
 export function originAccessFor(origin: string): 'local' | 'network' {
   return loopbackOrigin(origin) ? 'local' : 'network';
 }
+/** Offline callers (installer, recovery) never sign anyone in, so they do not read BEETLE_OIDC_*. */
+async function oidcConfiguration(environment: BackendEnvironment, access: 'local' | 'network', origin: string) {
+  try {
+    return await readOidcSettings(environment, access, origin);
+  } catch (error) {
+    throw new BootstrapError('configuration', { cause: error });
+  }
+}
 async function agentConnection(path: string, installationId: string, receipt: unknown) {
   try {
     return await loadAgentConfiguration(path, installationId, receipt);
@@ -233,6 +244,16 @@ function fenceFor(receipt: unknown): string | null {
     throw new BootstrapError('configuration', { cause: error });
   }
 }
+function localAccessOf(environment: BackendEnvironment): 'paired' | 'automatic' {
+  const localAccess = environment.BEETLE_LOCAL_ACCESS ?? 'automatic';
+  if (localAccess !== 'paired' && localAccess !== 'automatic') throw new BootstrapError('configuration');
+  return localAccess;
+}
+function originOf(environment: BackendEnvironment) {
+  const externalOrigin = environment.BEETLE_EXTERNAL_ORIGIN;
+  if (!externalOrigin || externalOrigin.length > 2048) throw new BootstrapError('configuration');
+  return { externalOrigin, originMode: originAccess(environment.BEETLE_ACCESS, externalOrigin) };
+}
 /** Installation-owned config and private existing data root only. No guessed
  * machine capacity: actual source observations are published after startup.
  *
@@ -246,14 +267,12 @@ export async function loadBackendConfiguration(
   offline?: { readonly baseline?: true; readonly receipt?: unknown },
 ): Promise<BackendConfiguration> {
   const listen = listener(environment);
-  const localAccess = environment.BEETLE_LOCAL_ACCESS ?? 'automatic';
-  if (!['paired', 'automatic'].includes(localAccess)) throw new BootstrapError('configuration');
+  const localAccess = localAccessOf(environment);
   const config = absolute(environment.BEETLE_CONFIG_FILE);
   const agentConfig = absolute(environment.BEETLE_AGENT_CONFIG_FILE);
   const root = absolute(environment.BEETLE_DATA_DIR);
-  const externalOrigin = environment.BEETLE_EXTERNAL_ORIGIN;
-  if (!externalOrigin || externalOrigin.length > 2048) throw new BootstrapError('configuration');
-  const originMode = originAccess(environment.BEETLE_ACCESS, externalOrigin);
+  const { externalOrigin, originMode } = originOf(environment);
+  const oidc = offline ? undefined : await oidcConfiguration(environment, originMode, externalOrigin);
   const receipt = offline?.baseline
     ? { value: offline.receipt, assertCurrent: async () => undefined }
     : await captureInstallationReceipt(config, environment.BEETLE_INSTALLATION_RECEIPT_FILE).catch((error) => {
@@ -278,10 +297,11 @@ export async function loadBackendConfiguration(
       externalOrigin,
       nativeLogDays,
       access: originMode,
+      ...(oidc ? { oidc } : {}),
       ingress: listenerIngress(listen.host),
       configurationCheck: receipt.assertCurrent,
       recoveryControl: { path: join(directory, 'recovery-control.sqlite'), installationId: record.id },
-      localAccess: localAccess as 'paired' | 'automatic',
+      localAccess,
       inputsDirectory: join(directory, 'inputs'),
       upgradeControl: directory,
       agent: { connection, dataRoot: directory },

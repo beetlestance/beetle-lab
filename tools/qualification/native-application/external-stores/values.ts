@@ -1,4 +1,4 @@
-/** Pure verdict and public projection of the external-s3 profile; nothing private leaves here. */
+/** Pure verdict and public projection of the external store profiles; nothing private leaves here. */
 
 /** Every case the profile must pass, in the order it runs them. */
 export const externalS3Cases = [
@@ -36,30 +36,48 @@ export function closedFacts(input: Readonly<Record<string, unknown>>): Record<st
   }
   return facts;
 }
+/** One external store profile: its name, the server it qualifies against and its cases in order. */
+export interface StoreProfile<Name extends string> {
+  readonly profile: string;
+  readonly server: string;
+  readonly cases: readonly Name[];
+}
+export const externalS3: StoreProfile<CaseName> = {
+  profile: 'external-s3',
+  server: 'versitygw-v1.12.0-posix',
+  cases: externalS3Cases,
+};
 /** Passed only when every case passed and cleanup was verified; a missing case fails. */
-export function profileVerdict(results: CaseResults, cleanupVerified: boolean): 'passed' | 'failed' {
+export function profileVerdict<Name extends string = CaseName>(
+  results: Partial<Record<Name, CaseResult>>,
+  cleanupVerified: boolean,
+  cases: readonly Name[] = externalS3Cases as readonly string[] as readonly Name[],
+): 'passed' | 'failed' {
   if (!cleanupVerified) return 'failed';
-  return externalS3Cases.every((name) => results[name]?.status === 'passed') ? 'passed' : 'failed';
+  return cases.every((name) => results[name]?.status === 'passed') ? 'passed' : 'failed';
 }
 /** The public record: every case in order, `not_run` for one the profile never reached. */
-export function publicOutcome(input: {
-  readonly results: CaseResults;
-  readonly cleanupVerified: boolean;
-  readonly phase: string;
-  readonly sourceRevision: string;
-  readonly architecture: string;
-}) {
-  const cases = externalS3Cases.map((name) => {
+export function publicOutcome<Name extends string = CaseName>(
+  input: {
+    readonly results: Partial<Record<Name, CaseResult>>;
+    readonly cleanupVerified: boolean;
+    readonly phase: string;
+    readonly sourceRevision: string;
+    readonly architecture: string;
+  },
+  profile: StoreProfile<Name> = externalS3 as StoreProfile<string> as StoreProfile<Name>,
+) {
+  const cases = profile.cases.map((name) => {
     const result = input.results[name];
     return result
       ? { name, status: result.status, seconds: result.seconds, facts: closedFacts(result.facts) }
       : { name, status: 'not_run' as const, seconds: null, facts: {} };
   });
   return {
-    profile: 'external-s3',
-    status: profileVerdict(input.results, input.cleanupVerified),
+    profile: profile.profile,
+    status: profileVerdict(input.results, input.cleanupVerified, profile.cases),
     phase: factText.test(input.phase) ? input.phase : 'unknown',
-    server: 'versitygw-v1.12.0-posix',
+    server: profile.server,
     cleanupVerified: input.cleanupVerified,
     sourceRevision: /^[a-f0-9]{40}$/u.test(input.sourceRevision) ? input.sourceRevision : null,
     architecture: input.architecture === 'amd64' ? 'amd64' : null,

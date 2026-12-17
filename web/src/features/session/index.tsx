@@ -5,6 +5,7 @@ import { Button } from '../../components/Button.js';
 import { readAnnouncement, storeAnnouncement } from '../upgrade/announced.js';
 import { SessionScreen, sessionAddress } from './SessionScreen.js';
 import { BrowserSessionGate } from './session.js';
+import { SignIn, signInRedirect } from './SignIn.js';
 import type { SessionOptions } from './session.js';
 import './session.css';
 
@@ -12,6 +13,7 @@ import './session.css';
 export function SessionApp(options: SessionOptions) {
   const [gate] = useState(() => new BrowserSessionGate(options));
   const [address] = useState(() => sessionAddress(options.baseUrl, options.autoOpen !== false));
+  const [redirect] = useState(() => readSignInRedirect());
   const state = useSyncExternalStore(gate.subscribe, gate.getSnapshot);
   useEffect(() => {
     gate.start();
@@ -24,16 +26,40 @@ export function SessionApp(options: SessionOptions) {
         key={state.generation}
         apiClient={state.client}
         inputTransfers={state.transfers}
-        session={sessionAccess(state.session, gate.logout)}
+        session={sessionAccess(state.session, gate.logout, accountLabel(state.session.account))}
       />
     );
   return (
     <SessionScreen state={state} address={address} check={gate.reconnect} upgradeOfflineSince={upgradeOffline}>
+      {state.kind === 'sign-in' && (
+        <SignIn
+          provider={state.provider}
+          reason={state.screen ? undefined : redirect.reason}
+          returnTo={redirect.returnTo}
+        />
+      )}
       {state.kind === 'unpaired' && state.screen !== 'signed-out' && state.screen !== 'expired' && (
         <PairForm pair={gate.pair} failed={state.screen === 'pairing-failed'} />
       )}
     </SessionScreen>
   );
+}
+/**
+ * Decision 058: a failed sign-in returns to `/?sign_in=<reason>&return_to=<path>`. The reason is
+ * read once and removed from the address, so a reload does not repeat it.
+ */
+function readSignInRedirect(): ReturnType<typeof signInRedirect> {
+  const read = signInRedirect(window.location.search);
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('sign_in') || url.searchParams.has('return_to')) {
+    url.searchParams.delete('sign_in');
+    url.searchParams.delete('return_to');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }
+  return read;
+}
+function accountLabel(account: { name: string | null; email: string | null } | undefined): string | undefined {
+  return account ? (account.name ?? account.email ?? undefined) : undefined;
 }
 /**
  * Since when Beetle has been offline for an upgrade this tab saw announced, or null. The

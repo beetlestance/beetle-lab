@@ -30,24 +30,33 @@ export interface Grant {
 function secret(): string {
   return randomBytes(32).toString('base64url');
 }
-/** SHA-256 of the cookie, base64url: the only form of the cookie that persists. */
-export function cookieDigest(cookie: string): string {
-  return createHash('sha256').update(cookie, 'ascii').digest('base64url');
+/**
+ * SHA-256 of the cookie, base64url: the only form of the cookie that persists. A scope (decision
+ * 058: OIDC sessions are scoped to the issuer and client) prefixes the hashed text, so a cookie
+ * issued in one access mode or for one provider never matches a session stored by another.
+ */
+function digestBytes(cookie: string, scope: string): Buffer {
+  return createHash('sha256')
+    .update(scope ? `${scope}\n${cookie}` : cookie, 'ascii')
+    .digest();
+}
+export function cookieDigest(cookie: string, scope = ''): string {
+  return digestBytes(cookie, scope).toString('base64url');
 }
 /** Constant-time comparison of a presented cookie's digest with the session's digest. */
-function matchesDigest(actual: string | undefined, digest: string): boolean {
+function matchesDigest(actual: string | undefined, digest: string, scope: string): boolean {
   return (
     typeof actual === 'string' &&
     /^[A-Za-z0-9_-]{43}$/.test(actual) &&
-    timingSafeEqual(createHash('sha256').update(actual, 'ascii').digest(), Buffer.from(digest, 'base64url'))
+    timingSafeEqual(digestBytes(actual, scope), Buffer.from(digest, 'base64url'))
   );
 }
-function issue(now: Instant): Session {
+function issue(now: Instant, scope: string): Session {
   const cookie = secret();
   return {
     issuedAt: new Date(now.wall).toISOString(),
     secret: cookie,
-    digest: cookieDigest(cookie),
+    digest: cookieDigest(cookie, scope),
     deadline: now.monotonic + SESSION_MS,
     view: { scope: 'local-admin', expiresAt: new Date(now.wall + SESSION_MS).toISOString(), csrfToken: secret() },
   };
@@ -78,7 +87,13 @@ export class SessionAuthority {
   private attempts = 0;
   private readonly clocks: SessionClocks;
 
-  constructor(clocks: SessionClocks) {
+  /** `scope` separates the cookie digests of one access mode and provider from another's. */
+  constructor(
+    clocks: SessionClocks,
+    private readonly scope = '',
+  ) {
+    if (typeof scope !== 'string' || /[^\x20-\x7e]/.test(scope) || scope.length > 4096)
+      throw new TypeError('Invalid session scope');
     this.clocks = Object.freeze({ monotonicNow: clocks.monotonicNow, wallNow: clocks.wallNow });
     if (typeof this.clocks.monotonicNow !== 'function' || typeof this.clocks.wallNow !== 'function') {
       throw new TypeError('Session clock functions required');
@@ -133,7 +148,7 @@ export class SessionAuthority {
     if (!this.bootstrap || now.monotonic >= this.bootstrapDeadline || !equalSecret(token, this.bootstrap)) {
       throw new ApiFault('unpaired');
     }
-    const session = issue(now);
+    const session = issue(now, this.scope);
     this.bootstrap = undefined;
     this.session = session;
     return { cookie: session.secret!, view: { ...session.view } };
@@ -172,7 +187,16 @@ export class SessionAuthority {
     const now = this.now();
     let session = this.session;
     if (!session || now.monotonic >= session.deadline || session.secret === undefined)
-      this.session = session = issue(now);
+      this.session = session = issue(now, this.scope);
+    return { cookie: session.secret!, view: { ...session.view } };
+  }
+  /**
+   * Decision 058: a verified sign-in always replaces the one live session; the previous cookie
+   * stops working. Like localGrant, the owner persists it before returning the grant.
+   */
+  freshGrant(): Grant {
+    const session = issue(this.now(), this.scope);
+    this.session = session;
     return { cookie: session.secret!, view: { ...session.view } };
   }
   snapshot(): StoredBrowserSession | null {
@@ -189,7 +213,7 @@ export class SessionAuthority {
   authenticate(cookie: string | undefined): BrowserSession {
     const now = this.now();
     if (this.session && now.monotonic >= this.session.deadline) this.session = undefined;
-    if (!this.session || !matchesDigest(cookie, this.session.digest)) throw new ApiFault('unpaired');
+    if (!this.session || !matchesDigest(cookie, this.session.digest, this.scope)) throw new ApiFault('unpaired');
     // The digest proves the cookie, so a restored session can hand it out again.
     this.session.secret ??= cookie;
     return { ...this.session.view };

@@ -20,7 +20,10 @@ import {
 import { capture, canonical, digest, check, requireInput } from '../src/capture.js';
 import type { Captured } from '../src/capture.js';
 import type { ProvisionRequest, ProvisionContext } from '../types.js';
-import { ProvisionError } from '../types.js';
+import { ProvisionError, UpgradeBlockedError } from '../types.js';
+import { openBoundMetadata, postgresReader } from '../upgrade/metadata-schema.js';
+import type { PostgresConnection } from '../../../app/src/adapters/outbound/postgres/setup/index.js';
+import type { SqlConnection } from '../../../app/src/adapters/outbound/sqlite/cold-inspection/index.js';
 import { configNames, configurations, generationRequest } from '../src/configuration.js';
 import { inspect } from '../src/inspection.js';
 import { validateCommittedGeneration } from '../src/authority.js';
@@ -104,16 +107,48 @@ interface Owners {
   readonly io: RecoveryIO;
   files?: PrivateFiles;
   source?: Awaited<ReturnType<typeof openColdSource>>;
+  /** Plan P7: setup's session on the bound PostgreSQL schema, which the change writes instead. */
+  postgres?: PostgresConnection;
   cleanupUnknown: boolean;
 }
 function completed(state: State, input: CapacityChangeInput): boolean {
   return !state.pending && state.receipt.generation?.operationId === input.operationId;
 }
-async function commitCapacity(c: Captured, owners: Owners, state: State, input: CapacityChangeInput): Promise<void> {
+/** Plans (or resumes) the change, applies it in one metadata transaction, then publishes it. */
+async function applyPlanned(
+  c: Captured,
+  owners: Owners,
+  state: State,
+  input: CapacityChangeInput,
+  db: SqlConnection,
+): Promise<{ state: State; pending: PendingCapacityChange }> {
   const files = owners.files!;
   const source = owners.source!;
+  const expected = state.pending?.expectedSettings ?? readColdSettings(db, source.captured.installation);
+  const pending = await planned(c, files, state, expected, input);
+  if (state.pending) requireInput(canonical(state.pending) === canonical(pending));
+  else {
+    await publishState(c, state, pending, false);
+    state = { receipt: state.receipt, pending, absent: false };
+  }
+  const effective = await effectiveRequest(c, files, state);
+  const ceilings = {
+    pool: { ...effective.installationValues.pool },
+    perRun: { ...effective.installationValues.perRunCeilings },
+    supportedProfiles: effective.installationValues.supportedProfiles,
+  };
+  applyCold(db, { expected, operationId: input.operationId, ceilings }, input.increase, effective);
+  check(c.context);
+  return { state, pending };
+}
+async function commitCapacity(c: Captured, owners: Owners, state: State, input: CapacityChangeInput): Promise<void> {
+  if (owners.postgres) {
+    const done = await applyPlanned(c, owners, state, input, owners.postgres);
+    await publishState(c, done.state, done.pending, true);
+    return;
+  }
   const io = owners.io;
-  const custody = source.metadataCustody;
+  const custody = owners.source!.metadataCustody!;
   const database = io.acquireSync(
     () => nativeDatabase.open(custody),
     (db) => db.close(),
@@ -123,23 +158,9 @@ async function commitCapacity(c: Captured, owners: Owners, state: State, input: 
     database.value.exec(
       'PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL; PRAGMA cache_size=-2048; PRAGMA mmap_size=0;',
     );
-    const expected = state.pending?.expectedSettings ?? readColdSettings(database.value, source.captured.installation);
-    const pending = await planned(c, files, state, expected, input);
-    if (state.pending) requireInput(canonical(state.pending) === canonical(pending));
-    else {
-      await publishState(c, state, pending, false);
-      state = { receipt: state.receipt, pending, absent: false };
-    }
-    const effective = await effectiveRequest(c, files, state);
-    const ceilings = {
-      pool: { ...effective.installationValues.pool },
-      perRun: { ...effective.installationValues.perRunCeilings },
-      supportedProfiles: effective.installationValues.supportedProfiles,
-    };
-    applyCold(database.value, { expected, operationId: input.operationId, ceilings }, input.increase, effective);
-    check(c.context);
+    const done = await applyPlanned(c, owners, state, input, database.value);
     await io.close(database);
-    await publishState(c, state, pending, true);
+    await publishState(c, done.state, done.pending, true);
   } finally {
     await io.close(database);
   }
@@ -192,7 +213,15 @@ async function perform(c: Captured, owners: Owners, input: CapacityChangeInput):
       state.pending.operationId === input.operationId &&
         canonical(state.pending.increase) === canonical(input.increase),
     );
+  await openSource(c, owners, state);
+  await commitCapacity(c, owners, state, input);
+  return { installationId: state.receipt.installationId, operationId: input.operationId, status: 'changed' };
+}
+/** Both leases, the cold proof and, for local metadata, custody of `metadata.sqlite` (plan P7: or the bound schema). */
+async function openSource(c: Captured, owners: Owners, state: State): Promise<void> {
+  if (state.receipt.stores?.metadata) owners.postgres = await openPostgres(c, state);
   const source = (owners.source = await openColdSource(owners.io, sourceLayout(c.request.root), {
+    ...(owners.postgres ? { metadataReader: postgresReader(owners.postgres) } : {}),
     docker: c.context.docker,
     agentWorkerUrl: c.context.agentWorkerUrl,
     metadataWorkerUrl: c.context.backendWorkerUrl,
@@ -204,17 +233,21 @@ async function perform(c: Captured, owners: Owners, input: CapacityChangeInput):
     source.captured.installationId === state.receipt.installationId &&
       source.captured.journalAuthority === state.receipt.authority,
   );
-  await commitCapacity(c, owners, state, input);
-  return { installationId: state.receipt.installationId, operationId: input.operationId, status: 'changed' };
 }
 function refuseUnsupported(state: State): void {
   // A pending offline upgrade owns the selector until it is activated or rolled back.
   if (state.receipt.upgradeFence) throw new ProvisionError('upgrade_blocked');
-  // Plan P6: the cold settings change reads and writes metadata.sqlite; PostgreSQL metadata waits for P7.
-  if (state.receipt.stores?.metadata) throw new ProvisionError('external_store');
+}
+/** The bound database answers as the upgrade preflight requires; it is `io` here when it does not. */
+async function openPostgres(c: Captured, state: State): Promise<PostgresConnection> {
+  try {
+    return await openBoundMetadata(c, state.receipt);
+  } catch (error) {
+    throw error instanceof UpgradeBlockedError ? new ProvisionError('io', { cause: error }) : error;
+  }
 }
 async function drain(owners: Owners, failure: unknown): Promise<void> {
-  const outcomes = await Promise.allSettled([owners.files?.close(), owners.io.closeAll()]);
+  const outcomes = await Promise.allSettled([owners.files?.close(), owners.io.closeAll(), owners.postgres?.closed()]);
   if (owners.cleanupUnknown || outcomes.some((outcome) => outcome.status === 'rejected')) {
     stranded.add(owners);
     throw new ProvisionError('cleanup', { cause: failure });

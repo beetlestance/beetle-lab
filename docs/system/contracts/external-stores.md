@@ -199,8 +199,8 @@ setup, outages, an upgrade from the floor and the move both ways on the packaged
 | Code                                             | Reviewed       |
 | ------------------------------------------------ | -------------- |
 | `app/src/bootstrap/store-binding.ts`             | `3815f1094896` |
-| `app/src/bootstrap/metadata-binding.ts`          | `962bdfd5d1a9` |
-| `app/src/bootstrap/metadata-store.ts`            | `b9dd89edb36c` |
+| `app/src/bootstrap/metadata-binding.ts`          | `be21a83e1a3b` |
+| `app/src/bootstrap/metadata-store.ts`            | `7fa0aafe393e` |
 | `app/src/bootstrap/installation-receipt.ts`      | `dce1eb8c08a9` |
 | `tools/install/src/receipt.ts`                   | `6ceb6da8885f` |
 | `tools/install/src/installed-request.ts`         | `b86c56b427a7` |
@@ -211,6 +211,6 @@ setup, outages, an upgrade from the floor and the move both ways on the packaged
 | `app/src/bootstrap/storage-admission.ts`         | `b87f8498079b` |
 | `app/src/bootstrap/output-runtime/roots.ts`      | `766d7503c543` |
 | `tools/install/src/store-marker.ts`              | `a8c799f16dfd` |
-| `tools/install/store-move/`                      | `16a1839cc588` |
+| `tools/install/store-move/`                      | `3e803d4d649a` |
 | `app/src/bootstrap/output-runtime/move-fact.ts`  | `cbadfac777d9` |
-| `tools/install/upgrade/store.ts`                 | `c029d35c62a0` |
+| `tools/install/upgrade/store.ts`                 | `7845e70f943b` |

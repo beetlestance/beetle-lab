@@ -18,7 +18,7 @@ import { Overviews } from './overview.js';
 import { exportOperation } from './export-wire.js';
 import { ExportJobs, ExportClaims, ExportObservations, ExportOutputs } from './export-jobs/index.js';
 import type { ExportOperation, ExecutionOperation } from './export-jobs/index.js';
-import { LocalSessions, localSessionOperation } from './local-session/index.js';
+import { CREDENTIAL_KINDS, LocalSessions, localSessionOperation } from './local-session/index.js';
 import { OutputDeletions, deletionOperation, captureDeletionOperation } from './output-deletion/index.js';
 import type { OutputDeletionOperation } from '../../../ports/output-deletion-metadata.js';
 import { RunExecutions } from './execution-binding/index.js';
@@ -362,9 +362,7 @@ export class Store {
     )
       return this.runOperation(operation);
     if (suiteOperation(operation)) return this.suiteOperation(operation);
-    if (
-      ['getSettings', 'getSettingsIdentity', 'runtime', 'loadLocalSession', 'saveLocalSession'].includes(operation.kind)
-    )
+    if (['getSettings', 'getSettingsIdentity', 'runtime', ...CREDENTIAL_KINDS].includes(operation.kind))
       return this.installationOperation(operation);
     if (INPUT_OPERATION_KINDS.includes(operation.kind)) return this.inputOperation(operation);
     switch (operation.kind) {

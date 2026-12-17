@@ -19,6 +19,7 @@ import { canonical, digest, check } from '../src/capture.js';
 import { ComposeHome } from './home.js';
 import { ComposeGate } from './gate.js';
 import { composeImages, composeOptions, composeStores } from './options.js';
+import { composeOidcEnvironment } from './oidc.js';
 import { StoreBindingError, storeBindingHints } from '../../../app/src/bootstrap/store-binding.js';
 import { createStarterRequest } from '../starter.js';
 import { measureDaemon } from '../capacity/share.js';
@@ -70,10 +71,10 @@ const blockedHints: Partial<Record<string, string>> = {
   health_check: `The new version failed its check and was rolled back. ${restoreHint}`,
   recovery_required:
     'A step failed with no way back: `setup upgrade status` names it. Fix the cause, then run that step again.\n',
-  metadata_store:
-    'This installation keeps its metadata in PostgreSQL, and upgrading it is not supported yet. With this release still installed, move the metadata back with `setup store move metadata --to local`, upgrade, then move it again. Nothing was changed.\n',
+  store_privileges:
+    'The metadata database does not let this user create a schema, which the upgrade copies the metadata into. Grant CREATE on the database (or move the metadata back with `setup store move metadata --to local` first), then run `setup upgrade` again. Nothing was changed.\n',
   store_unreachable:
-    'The artefact store did not answer, and the new version cannot serve without it. Run setup with `-f compose.stores.yml` and the recorded BEETLE_S3_* settings and credentials, make sure the store is up, then run `setup upgrade` again. Nothing was changed.\n',
+    'A store did not answer, and the new version cannot serve without it. Run setup with `-f compose.stores.yml` and the recorded BEETLE_S3_* or BEETLE_DATABASE_* settings and credentials, make sure the store is up, then run `setup upgrade` again. Nothing was changed.\n',
 };
 function reportUpgradeBlocked(error: UpgradeBlockedError): void {
   process.stderr.write(`upgrade_blocked ${error.items.join(',')}\n`);
@@ -128,7 +129,10 @@ export async function runComposeSetup(
     const storeMove = storeMoveArguments(args);
     if ([action, move, storeMove].some(Boolean))
       operation = { ...operation, deadline: performance.now() + UPGRADE_DEADLINE_MS };
-    const captured = composeOptions(environment);
+    const options = composeOptions(environment);
+    // Decision 058: only the upgrade's candidate backend needs the OIDC settings.
+    const oidc = action ? await composeOidcEnvironment(environment) : [];
+    const captured = { ...options, storeEnvironment: [...options.storeEnvironment, ...oidc] };
     if (storageArguments(args)) result = await checkStorageCommand(captured.home, operation);
     else {
       home = new ComposeHome(captured.home, { uid: 1000, gid: 1000 }, operation);
@@ -306,7 +310,7 @@ interface UpgradeRun {
   context: ProvisionContext;
   action: UpgradeAction;
   backendImage: string | undefined;
-  /** Decision 044: the candidate backend's BEETLE_S3_* and AWS_* entries; empty when local. */
+  /** Decisions 044 and 058: the candidate backend's BEETLE_S3_*, AWS_* and BEETLE_OIDC_* entries. */
   storeEnvironment: readonly string[];
 }
 /** The health check's candidate: the Compose agent and backend services, started by this container. */

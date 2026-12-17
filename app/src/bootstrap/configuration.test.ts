@@ -101,15 +101,26 @@ it('requires absolute installation paths and explicit origin instead of ambient 
     await expect(loadBackendConfiguration(environment, worker)).rejects.toThrow('Backend startup failed');
   }
 });
+const oidcEnvironment = {
+  BEETLE_OIDC_ISSUER: 'https://identity.example.test/realms/lab',
+  BEETLE_OIDC_CLIENT_ID: 'beetle-lab',
+  BEETLE_OIDC_CLIENT_SECRET: 'synthetic-secret',
+  BEETLE_OIDC_OWNER_EMAIL: 'owner@example.test',
+};
 it('requires explicit network access for an origin on another host and HTTPS for it (decision 032)', async () => {
   const value = await fixture();
   expect((await loadBackendConfiguration(value.environment, worker)).application.access).toBe('local');
   const remote = { ...value.environment, BEETLE_EXTERNAL_ORIGIN: 'https://beetle.test:8443' };
   await expect(loadBackendConfiguration(remote, worker)).rejects.toMatchObject({ code: 'configuration' });
-  const loaded = await loadBackendConfiguration({ ...remote, BEETLE_ACCESS: 'network' }, worker);
+  // Decision 058: network access also requires OIDC.
+  await expect(loadBackendConfiguration({ ...remote, BEETLE_ACCESS: 'network' }, worker)).rejects.toMatchObject({
+    code: 'configuration',
+  });
+  const loaded = await loadBackendConfiguration({ ...remote, ...oidcEnvironment, BEETLE_ACCESS: 'network' }, worker);
   expect(loaded.application).toMatchObject({ externalOrigin: 'https://beetle.test:8443', access: 'network' });
+  expect(loaded.application.oidc?.issuer.href).toBe(oidcEnvironment.BEETLE_OIDC_ISSUER);
   for (const environment of [
-    { ...remote, BEETLE_ACCESS: 'network', BEETLE_EXTERNAL_ORIGIN: 'http://beetle.test:8443' },
+    { ...remote, ...oidcEnvironment, BEETLE_ACCESS: 'network', BEETLE_EXTERNAL_ORIGIN: 'http://beetle.test:8443' },
     { ...remote, BEETLE_ACCESS: 'public' },
     { ...value.environment, BEETLE_ACCESS: 'Network' },
   ]) {

@@ -9,6 +9,7 @@ import { settlementOperation, captureSettlementOperation } from './backend-settl
 import { historyOperation, captureHistoryOperation } from './run-history/index.js';
 import { exportOperation, captureExportOperation, exportReplyLimit, exportRequestLimit } from './export-wire.js';
 import { localSessionOperation, captureLocalSessionOperation } from './local-session/index.js';
+import { OIDC_OWNER_MESSAGE_BYTES, oidcOwnerOperation } from './oidc-owner/index.js';
 import { deletionOperation, captureDeletionOperation, deletionReplyLimit } from './output-deletion/index.js';
 import { executionOperation, captureExecutionOperation } from './execution-binding/index.js';
 import { artifactReadOperation, captureArtifactReadOperation } from './run-artifacts/index.js';
@@ -279,6 +280,8 @@ function dataProperty(value: unknown, key: string): unknown {
 const fixedMessageLimits: Partial<Record<Operation['kind'], number>> = {
   loadLocalSession: 2048,
   saveLocalSession: 2048,
+  loadOidcOwner: OIDC_OWNER_MESSAGE_BYTES,
+  saveOidcOwner: OIDC_OWNER_MESSAGE_BYTES,
   settleBackendOutput: 2304,
   readBackendSettlement: 2304,
   runPin: 4096,
@@ -352,7 +355,7 @@ export function operationReplyLimit(operation: Operation): number {
   const fixed = fixedReplyLimits[operation.kind];
   if (fixed !== undefined) return fixed;
   if (exportOperation(operation)) return exportReplyLimit(operation);
-  if (localSessionOperation(operation)) return 2048;
+  if (localSessionOperation(operation)) return oidcOwnerOperation(operation) ? OIDC_OWNER_MESSAGE_BYTES : 2048;
   if (deletionOperation(operation)) return deletionReplyLimit(operation);
   if (absenceOperation(operation) || finalizationOperation(operation)) return 4096;
   return readReplyLimit(operation);

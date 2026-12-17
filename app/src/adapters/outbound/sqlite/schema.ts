@@ -1,4 +1,5 @@
 import { checkHistoricalNative } from './historical-native.js';
+import { metadataSchemaNumber, readOnlyConnection } from './cold-inspection/dialect.js';
 import { markHistorical } from './historical.js';
 import { migration032 } from './migration032.js';
 import { registerStoppedHistory } from './output-absence/stopped-history.js';
@@ -10,6 +11,7 @@ import { migration047 } from './migration047.js';
 import { migration049 } from './migration049.js';
 import { migration050 } from './migration050.js';
 import { migration051 } from './migration051.js';
+import { migration052 } from './migration052.js';
 import { migrate048 } from './migration048.js';
 import { migration042 } from './migration042.js';
 import { registerSourceStoppedHistory } from './output-finalization/stopped-history.js';
@@ -63,7 +65,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { SqlConnection } from './connection.js';
 import { StorageError } from './protocol.js';
 
-export const METADATA_SCHEMA_VERSION = 51;
+export const METADATA_SCHEMA_VERSION = 52;
 
 // Application migration 001; independent of the agent journal schema.
 export const migration001 = `
@@ -199,6 +201,7 @@ function applyMigrations(db: DatabaseSync, version: number, onProgress: () => vo
     () => db.exec(migration049),
     () => db.exec(migration050),
     () => db.exec(migration051),
+    () => db.exec(migration052),
   ];
   steps.forEach((step, index) => {
     if (version > index) return;
@@ -252,11 +255,9 @@ export function scrubHistoricalCredentials(db: SqlConnection): void {
 }
 
 /** Existing exact-schema database under both offline startup leases. No migration or repair. */
+/** Plan P7: the same check on either binding (SQLite pragmas, or `beetle_meta` and a writable session). */
 export function prepareColdMetadataChange(db: SqlConnection): void {
-  if (
-    db.prepare('PRAGMA user_version').get()?.user_version !== METADATA_SCHEMA_VERSION ||
-    db.prepare('PRAGMA query_only').get()?.query_only !== 0
-  )
+  if (metadataSchemaNumber(db) !== METADATA_SCHEMA_VERSION || readOnlyConnection(db))
     throw new StorageError('unavailable');
   registerConnection(db);
 }

@@ -20,6 +20,8 @@ function title(state: PendingSession): string {
   switch (state.kind) {
     case 'unpaired':
       return 'Pair this browser';
+    case 'sign-in':
+      return 'Sign in to Beetle Lab';
     case 'checking':
       return 'Connecting to Beetle';
     case 'pairing':
@@ -102,6 +104,8 @@ function SessionMessage({ state }: { state: PendingSession }) {
 }
 
 function actionLabel(state: PendingSession): string | null {
+  // Sign-in is a link to the provider, not a status check.
+  if (state.kind === 'sign-in') return null;
   const screen = screenOf(state);
   // The board's Open link replaces the status check once the service names the address.
   if (screen === 'address-denied' && 'allowedOrigin' in state && state.allowedOrigin) return null;

@@ -135,3 +135,22 @@
 .session-panel > .session-open {
   justify-self: start;
 }
+/* Decision 058: the OIDC sign-in board, its reason card and links. */
+.session-sign-in {
+  display: grid;
+  gap: var(--s-12);
+}
+.session-sign-in > a {
+  justify-self: start;
+}
+.session-reason {
+  padding: var(--s-8) var(--s-12);
+  border: 1px solid var(--status-warning-line);
+  border-radius: var(--r-md);
+  background: var(--status-warning-bg);
+  color: var(--ink);
+}
+.session-reason p {
+  margin: var(--s-4) 0 0;
+  color: var(--dim);
+}

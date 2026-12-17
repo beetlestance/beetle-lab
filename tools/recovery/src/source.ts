@@ -9,6 +9,7 @@ import { inspectColdJournal, matchColdRuntime } from '../../../agent/src/journal
 import { loadBackendConfiguration } from '../../../app/src/bootstrap/configuration.js';
 import { openBackendRecovery } from '../../../app/src/bootstrap/recovery-control/index.js';
 import { inspectColdMetadata } from '../../../app/src/adapters/outbound/sqlite/cold-inspection/index.js';
+import type { SqlConnection } from '../../../app/src/adapters/outbound/sqlite/cold-inspection/index.js';
 import type { DockerTransport } from '../../../agent/src/backends/docker/index.js';
 import { directory, regular } from './files.js';
 import { relativePath, sourcePaths } from './layout.js';
@@ -24,6 +25,38 @@ export interface SourceContext {
   readonly baseline?: true;
   readonly receipt?: unknown;
   readonly expectedAgentConfigPath?: string;
+  /**
+   * Plan P7: metadata bound to PostgreSQL, read through setup's read-only session; there is no
+   * `metadata.sqlite` to hold, so the source returns no metadata custody.
+   */
+  readonly metadataReader?: <T>(read: (db: SqlConnection) => T) => T;
+}
+/** The cold metadata proof, and custody of `metadata.sqlite` when the metadata is local. */
+async function coldMetadata(io: RecoveryIO, path: string, context: SourceContext, installationId: string) {
+  if (context.metadataReader)
+    return {
+      appFacts: context.metadataReader((db) => inspectColdMetadata(db, installationId)),
+      metadataCustody: undefined,
+    };
+  await directory(io, dirname(path));
+  regular(await io.issue(() => lstat(path, { bigint: true })), Number.MAX_SAFE_INTEGER, false);
+  const metadataFile = await io.acquireFile(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  const metadataCustody = {
+    path,
+    file: metadataFile,
+    original: await io.issue(() => metadataFile.value.stat({ bigint: true })),
+    maximum: Number.MAX_SAFE_INTEGER,
+  };
+  checkDestination(metadataCustody);
+  const metadata = io.acquireSync(
+    () => new DatabaseSync(path, { readOnly: true, timeout: 100, defensive: true }),
+    (db) => db.close(),
+  );
+  checkDestination(metadataCustody);
+  metadata.value.exec('PRAGMA query_only=ON; PRAGMA cache_size=-2048; PRAGMA mmap_size=0;');
+  const appFacts = inspectColdMetadata(metadata.value, installationId);
+  await io.close(metadata);
+  return { appFacts, metadataCustody };
 }
 /** Leases are returned to the coordinator; close them only after every other owner drains. */
 export async function openColdSource(io: RecoveryIO, layout: SourceLayout, context: SourceContext) {
@@ -36,36 +69,16 @@ export async function openColdSource(io: RecoveryIO, layout: SourceLayout, conte
     agentLease = openRestoringState(installationStatePath(runtime.journal.path));
     const state = agentLease.snapshot();
     if (state.phase !== 'ready') throw new RecoveryError('not_cold');
-    for (const path of [p.metadata, runtime.journal.path]) {
-      await directory(io, dirname(path));
-      regular(await io.issue(() => lstat(path, { bigint: true })), Number.MAX_SAFE_INTEGER, false);
-    }
-    const metadataFile = await io.acquireFile(
-      p.metadata,
-      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
-    );
-    const metadataCustody = {
-      path: p.metadata,
-      file: metadataFile,
-      original: await io.issue(() => metadataFile.value.stat({ bigint: true })),
-      maximum: Number.MAX_SAFE_INTEGER,
-    };
-    checkDestination(metadataCustody);
-    const metadata = io.acquireSync(
-      () => new DatabaseSync(p.metadata, { readOnly: true, timeout: 100, defensive: true }),
-      (db) => db.close(),
-    );
-    checkDestination(metadataCustody);
+    const { appFacts, metadataCustody } = await coldMetadata(io, p.metadata, context, installationId);
+    await directory(io, dirname(runtime.journal.path));
+    regular(await io.issue(() => lstat(runtime.journal.path, { bigint: true })), Number.MAX_SAFE_INTEGER, false);
     const journal = io.acquireSync(
       () => new DatabaseSync(runtime.journal.path, { readOnly: true, timeout: 100, defensive: true }),
       (db) => db.close(),
     );
-    metadata.value.exec('PRAGMA query_only=ON; PRAGMA cache_size=-2048; PRAGMA mmap_size=0;');
     journal.value.exec('PRAGMA query_only=ON; PRAGMA cache_size=-2048; PRAGMA mmap_size=0;');
-    const appFacts = inspectColdMetadata(metadata.value, installationId);
     const agentFacts = inspectColdJournal(journal.value, state.authority);
     const physical = await inspectSourceRuntime(io, context, runtime, journal.value, installationId);
-    await io.close(metadata);
     await io.close(journal);
     const images = [
       ...new Set([
