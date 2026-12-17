@@ -7,6 +7,7 @@ import type { DaemonResources, DockerReply, Operation } from '../backends/docker
 import { readRootSpace } from '../staging/index.js';
 import { HostUsageMeter } from './host-usage.js';
 import type { HostUsage } from './host-usage.js';
+import { IdleTracker, THERMAL_SOURCE } from './sensors/index.js';
 import { ObserverError } from './types.js';
 import type { ObserverOptions, ResourceObserver } from './types.js';
 const aborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, 'aborted')!.get!;
@@ -55,6 +56,7 @@ class Observer implements ResourceObserver {
   private closing: Promise<void> | undefined;
   private highWater = 0;
   private readonly host: HostUsageMeter | undefined;
+  private readonly idle = new IdleTracker();
   constructor(private readonly options: ObserverOptions) {
     this.configured = policy(options.configuration);
     this.host = options.hostCounters ? new HostUsageMeter(options.hostCounters) : undefined;
@@ -118,6 +120,7 @@ class Observer implements ResourceObserver {
     daemon: DaemonResources,
     freeDiskBytes: number,
     hostUsage: HostUsage | null | undefined,
+    sensors: Pick<RuntimeObservation, 'idle' | 'thermal'>,
   ): RuntimeObservation {
     return {
       ...this.unknown(observedAt),
@@ -135,7 +138,24 @@ class Observer implements ResourceObserver {
       freeDiskBytes,
       controls: ['cpu', 'memory', 'pids'],
       ...(hostUsage ? { hostUsage } : {}),
+      ...sensors,
     };
+  }
+  /**
+   * Idle and thermal readings, only when host counters are configured. Both describe the daemon
+   * host only while procfs matched Docker info; otherwise they publish null, never idle or cool.
+   */
+  private async sensors(
+    daemon: DaemonResources,
+    usage: HostUsage | null | undefined,
+    observedAt: number,
+    signal: AbortSignal,
+  ): Promise<Pick<RuntimeObservation, 'idle' | 'thermal'>> {
+    if (!this.host) return {};
+    const idle = this.idle.update(daemon.cpuMillis, usage?.cpuUsedMillis, observedAt);
+    if (!this.options.thermal) return { idle };
+    const celsius = usage ? await this.options.thermal(signal).catch(() => null) : null;
+    return { idle, thermal: { source: THERMAL_SOURCE, observedAt, celsius } };
   }
   private async run(operation: Operation, abort: AbortController): Promise<RuntimeObservation> {
     const signal = operation.signal ? AbortSignal.any([operation.signal, abort.signal]) : abort.signal;
@@ -164,12 +184,15 @@ class Observer implements ResourceObserver {
       if (!daemon.ok) throw new Error();
       const hostUsage = await this.host?.measure(daemon.value, signal);
       check();
+      const sensors = await this.sensors(daemon.value, hostUsage, observedAt, signal);
+      check();
       const endedAt = wall((this.options.wallNow ?? Date.now)());
       if (endedAt < this.highWater) throw new Error();
       this.highWater = endedAt;
       check();
-      return this.known(observedAt, daemon.value, space.value.availableBytes, hostUsage);
+      return this.known(observedAt, daemon.value, space.value.availableBytes, hostUsage, sensors);
     } catch {
+      this.idle.reset();
       return this.unknown(observedAt);
     } finally {
       clearTimeout(timer);

@@ -27,13 +27,16 @@ closed `admission.reason` enum in `contracts/src/generated/`.
 
 ## Observation provenance
 
-| Resource              | Source                                      | Notes                                              |
-| --------------------- | ------------------------------------------- | -------------------------------------------------- |
-| CPU, memory           | Docker daemon/VM totals                     | Docker Desktop reports the VM, not the host        |
-| PIDs, output, staging | Configured aggregate policy                 | `physicalPidCapacity` is always null               |
-| Free staging disk     | `statfs` of the verified agent staging root | Not backend metadata/input/output capacity         |
-| Idle, thermal         | Optional sensors                            | Stale, future, missing or null never implies ready |
+| Resource              | Source                                      | Notes                                        |
+| --------------------- | ------------------------------------------- | -------------------------------------------- |
+| CPU, memory           | Docker daemon/VM totals                     | Docker Desktop reports the VM, not the host  |
+| PIDs, output, staging | Configured aggregate policy                 | `physicalPidCapacity` is always null         |
+| Free staging disk     | `statfs` of the verified agent staging root | Not backend metadata/input/output capacity   |
+| Idle                  | `procfs-cpu`: host CPU busy share           | Idle after 3 samples below 25% of daemon CPU |
+| Thermal               | `sysfs-thermal`: hottest of ≤16 zones       | Missing, partial or over 16 zones is null    |
 
+- Idle and thermal (`observation/sensors/`) are read only beside a procfs read that matches Docker info. Idle: the last three host CPU busy shares all below 25% of daemon CPU, Beetle Lab's runs counting as busy; any busy one reads `false`; an unmeasured read publishes `null` and restarts the count. Thermal: the hottest `/sys/class/thermal/thermal_zone*/temp`; none, an unreadable zone or more than 16 zones is `null`.
+  Agent `/healthz` and `AgentRuntime.status()` show both as `sensors: {idle, thermalCelsius}` (diagnostics only).
 - Configured-only ceilings include reserve and headroom, so the effective pool
   subtracts them exactly once.
 - Source labels describe provenance; they authenticate nothing.
@@ -71,18 +74,8 @@ closed `admission.reason` enum in `contracts/src/generated/`.
 `{configuration, installedIdentities}` in catalogue order. It exposes no paths
 or credentials and authenticates nothing.
 
-Backend receipt (`app/src/adapters/outbound/sqlite/`): the runtime observation
-lease is half-open, `observedAtMs ≤ now < min(expiresAtMs, observedAtMs +
-runtimeTtlMs)`, checked at caller ingress and worker dequeue. `runtimeTtlMs`
-defaults to 5000 ms (bounds 1–60000 ms). Queueing never refreshes age. Clock
-rollback revokes; a persistent source-time high-water fence requires a strictly
-later observation to restore capacity. An older observation, or a different one
-with the same source time, revokes; an identical replay keeps the original lease
-and never extends it; nothing sampled at or before the revocation point restores
-capacity (`sqlite/runtime.ts`). Malformed ingress never replaces a valid
-observation. Receivers compare installation and installed engine identities and
-retain original Offer pins; a later capability response never selects a newer
-profile.
+Backend receipt (`app/src/adapters/outbound/sqlite/`): the runtime observation lease is half-open, `observedAtMs ≤ now < min(expiresAtMs, observedAtMs + runtimeTtlMs)`, checked at caller ingress and worker dequeue. `runtimeTtlMs` defaults to 5000 ms (bounds 1–60000 ms). Queueing never refreshes age.
+Clock rollback revokes; a persistent source-time high-water fence requires a strictly later observation to restore capacity. An older observation, or a different one with the same source time, revokes; an identical replay keeps the original lease and never extends it; nothing sampled at or before the revocation point restores capacity (`sqlite/runtime.ts`). Malformed ingress never replaces a valid observation. Receivers compare installation and installed engine identities and retain original Offer pins; a later capability response never selects a newer profile.
 
 ## Installation status read
 
@@ -210,7 +203,7 @@ count, increment and merge sum is overflow-checked.
 | Code                                          | Reviewed       |
 | --------------------------------------------- | -------------- |
 | `agent/src/admission/`                        | `50bf3477dbf7` |
-| `agent/src/observation/`                      | `fab8b3cb1c87` |
+| `agent/src/observation/`                      | `b58d8cec93b6` |
 | `agent/src/bootstrap/capacity-observation.ts` | `00e0adf781b6` |
 | `agent/src/timeout/`                          | `b6655e6d382f` |
 | `agent/src/telemetry/`                        | `adae7a0b7973` |

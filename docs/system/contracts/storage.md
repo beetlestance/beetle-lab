@@ -76,7 +76,7 @@ Missing data stays unknown, never zero.
   `{"component","event":"storage_slow","operation","ms","p99Ms"}`, at most once a minute
   per worker. `worker_failed` adds `lastCompletedAgoMs` (null before the first completion)
   and `p99Ms`. Both `/healthz` replies add `storageLatency: {p99Ms}` (null with no recent
-  operation) without changing 200/503.
+  operation) without changing 200/503; the agent's adds `sensors` ([resources](resources.md#observation-provenance)).
 - Installation status adds `storageLatency.metadata` (`samples`, `p50Ms`, `p99Ms`, `maxMs`) for the
   backend worker; it names no operations and never changes agent state or admission. From a p99 of
   500 ms the app shows "Storage is slow (p99 N ms)" on Engines and Settings / Capacity. Journal

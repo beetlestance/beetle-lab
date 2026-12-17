@@ -13,7 +13,7 @@ import type { DockerTransport } from '../backends/docker/index.js';
 import type { Catalog } from '../catalog/index.js';
 import type { JournalOptions } from '../journal/index.js';
 import type { InstallationConfiguration, Providers } from '../staging/index.js';
-import type { SchedulerStatus } from '../scheduler/index.js';
+import type { RuntimeStatus } from './runtime-status.js';
 
 export interface AgentRuntimeOptions {
   readonly onStorageFailure?: (error: unknown) => void;
@@ -38,12 +38,7 @@ export interface AgentRuntime {
   readonly retirement: Pick<ProducerRetirement, 'retire' | 'status'>;
   readonly server: FastifyInstance;
   readonly initial: Promise<{ readonly ready: boolean }>;
-  status(): {
-    readonly ready: boolean;
-    readonly closed: boolean;
-    readonly retainedActors: number;
-    readonly scheduler: SchedulerStatus;
-  };
+  status(): RuntimeStatus;
   /** Failed cleanup retains journal/process ownership; never certifies remote dispatch quiescence. */
   close(): Promise<void>;
 }
