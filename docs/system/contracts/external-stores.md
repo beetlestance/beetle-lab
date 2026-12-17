@@ -2,13 +2,13 @@
 
 How an installation is bound to a store the operator runs, how every start checks that
 binding, and what happens when the store does not answer
-([decision 044](../../decisions/044-bring-your-own-store.md), proposed). The parser and the
+([decision 044](../../decisions/044-bring-your-own-store.md)). The parser and the
 comparison are `app/src/bootstrap/store-binding.ts`; the installer and the backend each run
 the comparison on their own environment. A fresh setup with `BEETLE_S3_*` publishes run and
 export artefacts to that S3-compatible store ([adapter](object-store.md)); without them
 everything stays local, unchanged. Metadata stays in SQLite unless the selector binds a
-PostgreSQL database ([metadata store](metadata-store.md)): a fresh setup with `BEETLE_DATABASE_*` binds it
-(plan P6). An existing installation changes its artefact store only with `setup store move artefacts`
+PostgreSQL database ([metadata store](metadata-store.md)): a fresh setup with `BEETLE_DATABASE_*` binds it.
+An existing installation changes its artefact store only with `setup store move artefacts`
 ([below](#store-move), [decision 049](../../decisions/049-artefact-store-move.md)), and its metadata
 store only with `setup store move metadata` ([metadata store](metadata-store.md#store-move)).
 

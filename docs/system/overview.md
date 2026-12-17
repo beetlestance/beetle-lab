@@ -66,10 +66,10 @@ dialect is not assumed to match: qualify the custom validator/response serialize
 bridge and generated output at R0. Compile only trusted shipped/installed schemas;
 user configs are data, never compiler source. Domain and transport models differ.
 
-SQLite is owned by the application through one storage worker/connection owner;
-the agent has a separate private journal, never a shared SQLite file. Database
-work must not block the HTTP event loop. Large artifacts stay on installation volumes, unless a fresh setup bound
-an operator's own S3 store ([external stores](contracts/external-stores.md)); PostgreSQL belongs to a later profile.
+SQLite is owned by the application through one storage worker/connection owner; the agent has a separate
+private journal, never a shared SQLite file. Database work must not block the HTTP event loop. Large artifacts
+stay on installation volumes and metadata in SQLite unless the installation is bound to an operator's own S3 store
+([object store](contracts/object-store.md)) or PostgreSQL 19 database ([metadata store](contracts/metadata-store.md)), never hosted by Beetle Lab ([external stores](contracts/external-stores.md)).
 
 No Redis, broker, time-series server, Kubernetes, object-store service or external
 observability server is required for an installation; an operator may add their own
@@ -150,10 +150,10 @@ mapping and documentation. No runtime marketplace or automatic plugin download.
 
 Single-host: frontend + backend + agent, SQLite/files; only frontend ingress,
 loopback by default. Users can build from source or pull matched versioned images via Compose.
-CI starts backend + agent without frontend and uses the same HTTP contract through
-a container-run client; no host app installation. Reports export on completion.
+CI starts backend + agent without frontend and calls the same HTTP contract with curl and
+the automation token (decision 059); no host app installation. Reports export on completion.
 Shared deployments need an addendum for identity, tenancy, ownership leases,
-PostgreSQL/S3 and backup/restore; their correctness is not implied by the single-host profile.
+shared stores and backup/restore; their correctness is not implied by the single-host profile.
 
 ## Deliberate exclusions
 

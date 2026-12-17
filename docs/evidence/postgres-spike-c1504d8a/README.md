@@ -1,9 +1,9 @@
 # Postgres P1 spike at c1504d8a
 
 Status: a one-day trial run on 16 December 2026 (18:02–18:30 IST) against source `c1504d8a`, for P1 of the
-[bring-your-own-store plan](../../plans/byo-store.md#p1-postgres-spike-go-or-no-go-time-boxed-to-about-one-week).
-Its recommendation is an [amendment to decision 044](../../decisions/044-bring-your-own-store.md) that awaits
-approval. Everything here is synthetic data on one laptop; nothing was pushed or run in the cloud.
+bring-your-own-store plan (`docs/plans/byo-store.md`, retired; in Git history at `e0b660ac`).
+Its recommendation became an [amendment to decision 044](../../decisions/044-bring-your-own-store.md), approved
+on 16 December 2026. Everything here is synthetic data on one laptop; nothing was pushed or run in the cloud.
 
 **Answer.** Synchronous round trips fit the backend when a networked database is within about 1 ms, but
 only once a few operations stop issuing one statement per row. The median worker operation issues 8 statements

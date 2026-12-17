@@ -1,7 +1,8 @@
 # Decision 063: An agent runs at most eight tests at once
 
 Status: accepted on 17 December 2026. It closes the R5 follow-up of the
-[Resources plan](../plans/active/resources.md) and amends the live output guard of the
+Resources plan (`docs/plans/active/resources.md`, retired; in Git history at `e0b660ac`; what
+remains is in the [backlog](../plans/backlog.md#open-work)) and amends the live output guard of the
 [outputs collection](../system/contracts/outputs-collection.md#live-output-guard) contract and
 [admission](../system/contracts/resources.md#one-capacity-authority). Behaviour:
 `agent/src/admission/policy.ts`, `agent/src/guard/service.ts`, `agent/src/installation/guard.ts`.

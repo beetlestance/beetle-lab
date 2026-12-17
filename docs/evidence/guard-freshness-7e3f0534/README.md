@@ -1,7 +1,7 @@
 # Output guard freshness at 7e3f0534
 
 Status: a local measurement on 17 December 2026 (15:07–15:41 IST) against source `7e3f0534`, for R5 of the
-[Resources plan](../../plans/active/resources.md#pace-staging-and-collection-for-guard-scans-r5-follow-up). Synthetic
+Resources plan (`docs/plans/active/resources.md`, retired; in Git history at `e0b660ac`). Synthetic
 data on one laptop; nothing was pushed or run in the cloud.
 
 **Answer.** The gate is crossed. In a container limited like the agent service (1 CPU), p99 scan age

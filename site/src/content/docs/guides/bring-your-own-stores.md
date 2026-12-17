@@ -6,15 +6,17 @@ sidebar:
 ---
 
 By default an installation keeps everything in its Docker volume. It can instead
-publish run results and exports to an S3-compatible bucket that you run. Staging,
-metadata and uploaded inputs stay in the volume. It can also keep its metadata in
-a [PostgreSQL database](#metadata-in-postgresql) that you run. Beetle Lab never
-hosts a store for you.
+publish run results and exports to an S3-compatible bucket that you run, and keep
+its metadata in a [PostgreSQL database](#metadata-in-postgresql) that you run.
+Staging, uploaded inputs and the agent's own records always stay in the volume.
+Beetle Lab never hosts a store for you.
 
 :::note[Which stores]
 Release qualification runs against versitygw v1.12.0
 (Versity's S3 gateway) on amd64 only. Other S3-compatible stores, AWS S3 included, should work
 but are compatible, not qualified: releases make no calls to paid services.
+PostgreSQL metadata is qualified against PostgreSQL 19 on amd64 by a release
+profile that reports only until it has passed in a release.
 :::
 
 ## Settings
@@ -155,11 +157,11 @@ outage: the backend stops with `binding_changed`.
 
 ## Backups
 
-Cold backup refuses an installation whose artefacts are in your store: it stops
-with `external_store` before it touches anything, because Beetle Lab cannot
-snapshot your bucket. Protect the bucket with your store's own tools. To take a
-full [backup](/guides/backup-and-restore/), move the artefacts back to local disk
-first, then back up as usual.
+Cold backup refuses an installation whose artefacts or metadata are in your
+store: it stops with `external_store` before it touches anything, because Beetle
+Lab cannot snapshot your bucket or database. Protect them with their own tools. To
+take a full [backup](/guides/backup-and-restore/), move the artefacts and the
+metadata back to local disk first, then back up as usual.
 
 ## Upgrades
 
