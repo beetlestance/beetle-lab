@@ -12,9 +12,7 @@ locally, in the same image: `web/visual/run.sh --update-snapshots`, then review 
 release trust model, which requires `ci/checks` and a fully successful source run,
 covers it without its own entry in `tools/delivery/trust.ts`.
 
-`ci/postgres-baseline` regenerates the Postgres metadata baseline's shape and trigger-parity snapshots for domains a, b and c on
-the pinned postgres:19 image and fails on any difference from the committed snapshots or an unexpected trigger outcome; `ci/checks`
-requires it ([Postgres dialect](../../app/src/adapters/outbound/postgres/CONTEXT.md)). `ci/tests` compares SQLite with the snapshots.
+`ci/postgres-baseline` regenerates the [Postgres baseline](../../app/src/adapters/outbound/postgres/CONTEXT.md) snapshots on pinned postgres:19 and fails on any diff.
 
 `ci/tests` runs three test files at once per shard and keeps test scratch in a tmpfs, so it
 never meets a slow disk. `ci/slow-storage`
@@ -157,9 +155,8 @@ pairs of the same exported script, run through the product and by stock k6 from 
 engine image with the same limits, report the median per-pair engine wall, turnaround,
 engine CPU/memory and control-container CPU
 ([harness](../../tools/qualification/native-application/overhead/CONTEXT.md)). The release
-runs it as `qualification/overhead` (amd64 and arm64, `qualify-overhead.yml`) beside the
-profiles, keeps `overhead-ARCH` reports for 7 days, and delivery does not need it, so it is not a
-gate; `telemetry` remains the only overhead check with a target (5%).
+runs it as `qualification/overhead` (amd64, arm64; reports kept 7 days); delivery does not need it,
+so it is not a gate; `telemetry` remains the only overhead check with a target (5%).
 
 Qualify Linux containers for amd64 and arm64 separately, including each engine
 image. Docker Desktop records VM limits/storage placement; macOS/Windows native

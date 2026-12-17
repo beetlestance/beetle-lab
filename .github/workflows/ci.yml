@@ -186,15 +186,31 @@ jobs:
       BEETLE_TEST_S3_BUCKET: beetle-test
       AWS_ACCESS_KEY_ID: beetle-test
       AWS_SECRET_ACCESS_KEY: beetle-test-secret
+      # The metadata conformance suite runs on Postgres too and fails (never skips) with
+      # CI_POSTGRES set and no server, so every shard starts the pinned PostgreSQL 19 below.
+      CI_POSTGRES: '1'
+      BEETLE_TEST_POSTGRES_URL: postgres://postgres:beetle-test-synthetic@127.0.0.1:5432/postgres?sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/docker-hub-login
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
+      # A step, not a job service: services pull before the Docker Hub login check can run.
+      - name: Start the PostgreSQL 19 test server (pinned)
+        run: |
+          set -euo pipefail
+          docker run -d --name beetle-test-postgres -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_PASSWORD=beetle-test-synthetic \
+            postgres@sha256:ffa9a6909478743bc0d0ad74a0540bba05b2986730665aa4ad8b092ec0422553 >/dev/null
+          for i in $(seq 1 60); do
+            docker exec beetle-test-postgres pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && exit 0; sleep 1
+          done
+          docker logs beetle-test-postgres; exit 1
       # versitygw (posix backend), not moto: moto neither stores nor verifies
       # x-amz-checksum-sha256, which the adapter's publish check depends on.
       - name: Start the S3-compatible test server (versitygw, pinned)
