@@ -53,8 +53,11 @@ it('rejects accessor inputs before observations', async () => {
 });
 it('does not refresh a successful sample with transient unknowns', async () => {
   const scan = vi.fn().mockResolvedValueOnce(known()).mockResolvedValue({ kind: 'unknown', reason: 'io' });
-  const { service, stop } = setup(scan); const watch: OutputWatch = service.watch(request()); service.start(); await flush();
+  const { service, stop } = setup(scan, { stallGraceMs: 400 }); const watch: OutputWatch = service.watch(request()); service.start(); await flush();
   expect(await watch.initial).toEqual({ ready: true }); await vi.advanceTimersByTimeAsync(200);
+  // Stale past the TTL: unmeasured but not stopped until the stall grace (decision 052) runs out.
+  expect(watch.status()).toMatchObject({ ready: true, lastKnownAt: 0 }); expect(stop).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(200);
   expect(watch.status().lastKnownAt).toBe(0); expect(watch.status().ready).toBe(false);
   expect(stop).toHaveBeenCalledTimes(1); await service.close();
 });

@@ -37,6 +37,11 @@ export interface OutputGuardOptions {
   readonly minimumFreeBytes: number;
   readonly intervalMs?: number;
   readonly ttlMs?: number;
+  /**
+   * Decision 052: after its first fresh scan, a watch whose scans go stale is unmeasured, not
+   * stopped; it is stopped with `artifact_incomplete` only once this long passes without one.
+   */
+  readonly stallGraceMs?: number;
   readonly sampleTimeoutMs?: number;
   readonly monotonicNow?: () => number;
   /** Resolving acknowledges intent only; installation retains runtime termination ownership. */

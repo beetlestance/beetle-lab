@@ -21,21 +21,28 @@ export function integer(value: unknown, minimum = 0, maximum = Number.MAX_SAFE_I
   }
   return value;
 }
+function timings(value: Record<string, unknown>) {
+  const intervalMs = integer(value.intervalMs ?? 250, 50, 5000);
+  const ttlMs = integer(value.ttlMs ?? 2000, 100, 300000);
+  // Decision 052: how long a measured watch survives without a fresh scan; never below the TTL.
+  const stallGraceMs = integer(value.stallGraceMs ?? 30000, 100, 300000);
+  const sampleTimeoutMs = integer(value.sampleTimeoutMs ?? 1000, 100, 30000);
+  if (ttlMs <= intervalMs || stallGraceMs < ttlMs) throw new GuardError('invalid_input');
+  return { intervalMs, ttlMs, stallGraceMs, sampleTimeoutMs };
+}
 export function optionsCopy(input: OutputGuardOptions): Required<OutputGuardOptions> {
   const value = fields(input, [
     'root',
     'minimumFreeBytes',
     'intervalMs',
     'ttlMs',
+    'stallGraceMs',
     'sampleTimeoutMs',
     'monotonicNow',
     'stop',
   ]);
-  const intervalMs = integer(value.intervalMs ?? 250, 50, 5000);
-  const ttlMs = integer(value.ttlMs ?? 2000, 100, 300000);
-  const sampleTimeoutMs = integer(value.sampleTimeoutMs ?? 1000, 100, 30000);
+  const timing = timings(value);
   if (
-    ttlMs <= intervalMs ||
     typeof value.stop !== 'function' ||
     (value.monotonicNow !== undefined && typeof value.monotonicNow !== 'function')
   )
@@ -43,9 +50,7 @@ export function optionsCopy(input: OutputGuardOptions): Required<OutputGuardOpti
   return Object.freeze({
     root: value.root as OutputGuardOptions['root'],
     minimumFreeBytes: integer(value.minimumFreeBytes),
-    intervalMs,
-    ttlMs,
-    sampleTimeoutMs,
+    ...timing,
     stop: value.stop as OutputGuardOptions['stop'],
     monotonicNow: (value.monotonicNow ?? (() => performance.now())) as () => number,
   });

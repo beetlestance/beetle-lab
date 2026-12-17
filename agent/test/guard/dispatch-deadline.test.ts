@@ -14,7 +14,7 @@ it('does not mistake a deferred expired sample for malformed input or renew its 
   const held = deferred<void>(); const stop = vi.fn(async () => undefined); let calls = 0;
   const read = vi.spyOn(OutputTree.prototype, 'read');
   const service = new OutputGuardService({root: fixture.options.root, minimumFreeBytes: 0,
-    intervalMs: 50, ttlMs: 200, sampleTimeoutMs: 100, monotonicNow: () => performance.now(), stop}, async (request, operation) => {
+    intervalMs: 50, ttlMs: 200, stallGraceMs: 400, sampleTimeoutMs: 100, monotonicNow: () => performance.now(), stop}, async (request, operation) => {
     if (++calls === 2) await held.promise;
     return scanOutput(fixture.options.root, request, operation);
   });
@@ -27,7 +27,9 @@ it('does not mistake a deferred expired sample for malformed input or renew its 
     vi.setSystemTime(151); held.resolve(); await flush();
     expect(read).not.toHaveBeenCalled(); expect(stop).not.toHaveBeenCalled();
     expect(watch.status()).toMatchObject({ready: true, lastKnownAt: 0});
-    vi.setSystemTime(200); expect(watch.status().ready).toBe(false);
+    // Stale past the TTL only suspends enforcement (decision 052); the grace bounds it.
+    vi.setSystemTime(200); expect(watch.status()).toMatchObject({ready: true, lastKnownAt: 0});
+    vi.setSystemTime(400); expect(watch.status().ready).toBe(false);
     await flush(); expect(stop).toHaveBeenCalledExactlyOnceWith(fixture.request.key, 'artifact_incomplete');
   } finally {held.resolve(); await service.close();}
 });
