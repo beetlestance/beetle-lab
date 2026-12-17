@@ -43,6 +43,9 @@ describe('the runtime SQL translator', () => {
   });
 
   it('rewrites the SQLite functions the adapter calls', () => {
+    expect(translate("SELECT json_array(id,n,'x') AS b FROM t").text).toBe(
+      "SELECT ('[' || concat_ws(',',coalesce(to_json(id)::text,'null'),coalesce(to_json(n)::text,'null'),coalesce(to_json('x')::text,'null')) || ']') AS b FROM t",
+    );
     expect(translate("SELECT json_extract(v,'$.a.b') AS x FROM t").text).toBe("SELECT ((v)::json #> '{a,b}') AS x FROM t");
     expect(translate("SELECT 1 FROM t WHERE json_extract(v,'$.k')='x'").text).toBe("SELECT 1 FROM t WHERE ((v)::json #>> '{k}')='x'");
     expect(translate("SELECT sum(json_extract(value,'$.bytes')) AS n FROM t").text).toContain("THEN (((value)::json #>> '{bytes}'))::numeric");

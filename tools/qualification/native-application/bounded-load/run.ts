@@ -1,4 +1,8 @@
-/** Four finite runs in one unchanged installation; no history purge or pool enlargement. */
+/**
+ * Four finite runs in one unchanged installation; no history purge or pool enlargement. A fourth
+ * argument `postgres` (plan P7, `repeated-memory-postgres`) keeps the backend's metadata in a
+ * task-owned PostgreSQL container (external-postgres/metadata.ts).
+ */
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
@@ -21,10 +25,15 @@ import { target } from './target.js';
 import { final } from './final.js';
 import { memoryFacts } from './memory.js';
 import { parityFailure } from '../parity/failure.js';
-const [bundlePath, output, context = 'default', extra] = process.argv.slice(2);
+import { postgresMetadata } from '../external-postgres/metadata.js';
+const [bundlePath, output, context = 'default', metadata, extra] = process.argv.slice(2);
 assert(bundlePath && output && isAbsolute(bundlePath) && isAbsolute(output) && !extra);
+assert(metadata === undefined || metadata === 'postgres');
 const config = await configuration();
-const { f, identities } = await candidate(bundlePath, context, 2048);
+const sqliteCandidate = await candidate(bundlePath, context, 2048);
+const identities = sqliteCandidate.identities;
+const postgres = metadata === 'postgres' ? await postgresMetadata(sqliteCandidate.f) : undefined;
+const f = postgres?.f ?? sqliteCandidate.f;
 await mkdir(output, { mode: 0o700 });
 await writeFile(
   join(output, 'owner.json'),
@@ -35,7 +44,7 @@ let installation: string | undefined;
 let phase = 'startup';
 let status = 'failed';
 let failure: ReturnType<typeof parityFailure> | undefined;
-const results: Record<string, unknown> = {};
+const results: Record<string, unknown> = { metadataStore: postgres ? 'postgres' : 'sqlite' };
 const runs: Run[] = [];
 const queue: QueueSample[] = [];
 try {
@@ -157,7 +166,7 @@ try {
   results.memory = memoryFacts(trials);
   phase = 'custody';
   stopForCustody(f);
-  results.retained = runs.map((run) => ledger(f, run, installation!));
+  results.retained = runs.map((run) => ledger(f, run, installation!, postgres?.ledger));
   phase = 'copy-release';
   results.queue = queue;
   // A closed word for the acceptance in progress, published on failure (conformance/failure.ts).
@@ -168,6 +177,8 @@ try {
     f,
     installation!,
     runs.map((run) => run.activeAttemptId),
+    undefined,
+    postgres?.releases,
   );
   results.copyRelease = released;
   results.copyReleaseCheck = 'released';
@@ -187,6 +198,7 @@ try {
   try {
     await cleanup(f, installation);
     if (installation) cleanupLiveVolumes({ id: installation, user: '1000:1000', docker: f.docker });
+    postgres?.server.remove();
     cleanupVerified = true;
   } catch {
     status = 'failed';

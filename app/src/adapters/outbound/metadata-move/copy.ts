@@ -7,8 +7,9 @@ import type { MoveTable } from './tables.js';
 
 /**
  * Pages and copies of one table (plan P6). Pages follow the primary key (`(k…) > (last…)`), at
- * most `PAGE_ROWS` rows, so neither end holds a table in memory: the largest row (a 2 MiB
- * receipt) times a page stays inside the helper's heap. The target's rows are inserted with the
+ * most `PAGE_ROWS` rows, so neither end holds a table in memory. The largest row (a 2 MiB
+ * receipt) times a page is about 100 MiB: it fits setup's 256 MiB helper, which runs the move,
+ * not the backend's 32 MiB one (metadata-move-heap.test.ts). The target's rows are inserted with the
  * same page, as one multi-row `INSERT`.
  */
 export const PAGE_ROWS = 50;

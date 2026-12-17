@@ -145,6 +145,7 @@ const rewrites: Record<string, Rewrite> = {
   JSON_TYPE: (args, raw) => jsonType(args[0]!, raw[1] ? literalPath(raw[1]) : '$'),
   JSON_ARRAY_LENGTH: (args, raw) => jsonArrayLength(args[0]!, raw[1] ? literalPath(raw[1]) : '$'),
   JSON_VALID: (args) => jsonValid(args[0]!),
+  JSON_ARRAY: (args) => jsonArray(args),
   TYPEOF: (args, raw) => typeOfArgument(args[0]!, raw[0]!),
   CHAR: (args) => `chr(${args.join(',')})`,
   STRFTIME: (args, raw) => strftime(args, raw),
@@ -155,6 +156,16 @@ const rewrites: Record<string, Rewrite> = {
   MIN: (args, raw) => (args.length > 1 ? `LEAST(${args.join(',')})` : aggregate('min', args, raw)),
   LENGTH: (args, raw) => blobLength(raw[0]!) ?? `length(${args[0]})`,
 };
+
+/**
+ * SQLite's `json_array(…)` text: no spaces, `null` for NULL (plan P7). Postgres's own
+ * `json_array` and `json_build_array` write `", "`, so a comparison with a binding the adapter
+ * encoded would never match.
+ */
+function jsonArray(args: string[]): string {
+  if (!args.length) return `'[]'`;
+  return `('[' || concat_ws(',',${args.map((arg) => `coalesce(to_json(${arg})::text,'null')`).join(',')}) || ']')`;
+}
 
 /** The one strftime format the adapter uses: a time's canonical UTC text, or NULL when it is not a time. */
 function strftime(args: string[], raw: Token[][]): string {

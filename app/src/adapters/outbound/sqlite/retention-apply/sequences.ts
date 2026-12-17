@@ -1,16 +1,29 @@
 import type { SqlConnection } from '../connection.js';
 import { requireFact } from '../retention-accounting/facts.js';
+/**
+ * Plan P7: on PostgreSQL the identity sequences stand for `sqlite_sequence` (as the metadata
+ * move's identity marks do): one row per table whose identity has issued a value, with the last
+ * value issued. Like SQLite's, a sequence never goes back, and a rolled-back insert still spends.
+ */
+const POSTGRES_SEQUENCES = `SELECT name,seq FROM (SELECT c.table_name AS name,
+ pg_sequence_last_value(pg_get_serial_sequence(c.table_name,c.column_name)) AS seq
+ FROM information_schema.columns c WHERE c.table_schema=current_schema() AND c.is_identity='YES') s
+ WHERE seq IS NOT NULL ORDER BY name LIMIT 129`;
+const postgres = (db: SqlConnection) => (db as { readonly dialect?: unknown }).dialect === 'postgres';
 /** SQLite's internal sequence table cannot have user triggers; verify it explicitly. */
 export function sequenceState(db: SqlConnection) {
-  const rows = db.prepare('SELECT name,seq FROM sqlite_sequence ORDER BY name LIMIT 129').all();
+  const rows = db
+    .prepare(postgres(db) ? POSTGRES_SEQUENCES : 'SELECT name,seq FROM sqlite_sequence ORDER BY name LIMIT 129')
+    .all();
   requireFact(rows.length <= 128, 'unavailable');
   const values = new Map<string, number>();
   for (const row of rows) {
+    const seq = typeof row.seq === 'string' && /^[0-9]{1,16}$/u.test(row.seq) ? Number(row.seq) : row.seq;
     requireFact(
-      typeof row.name === 'string' && typeof row.seq === 'number' && Number.isSafeInteger(row.seq) && row.seq >= 0,
+      typeof row.name === 'string' && typeof seq === 'number' && Number.isSafeInteger(seq) && seq >= 0,
       'unavailable',
     );
-    values.set(row.name, row.seq);
+    values.set(row.name, seq);
   }
   return values;
 }

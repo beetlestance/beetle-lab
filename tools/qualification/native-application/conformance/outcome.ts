@@ -17,6 +17,7 @@ const phases: Record<string, string> = {
   'control-rss': 'post-idle',
   // bounded-load/run.ts ends a passing run here, after custody and copy release.
   'repeated-memory': 'memory-target',
+  'repeated-memory-postgres': 'memory-target',
 };
 export function publicCase(input: unknown, id: string, revision: string, architecture: 'amd64' | 'arm64') {
   assert(/^[a-f0-9]{40}$/.test(revision) && Object.hasOwn(phases, id));
@@ -30,7 +31,7 @@ export function publicCase(input: unknown, id: string, revision: string, archite
   const facts =
     id === 'control-rss'
       ? { observation: publicShortOutcome(input, revision), processRss: publicRssFacts(row.results) }
-      : id === 'repeated-memory'
+      : id.startsWith('repeated-memory')
         ? repeatedFacts(row.results)
         : id === 'long-stream'
           ? longFacts(row.results)

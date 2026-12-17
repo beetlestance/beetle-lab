@@ -150,7 +150,7 @@ numbers and root `package.json` dependencies are reserved through the coordinato
 - New release profile `external-postgres`: a fresh install; runs with Postgres killed mid-run (exit,
   restart, reconcile); a forced health failure that rolls back; and a move SQLite → Postgres → SQLite.
   The first Postgres release is fresh-install only; the next one adds an upgrade from it.
-- Built in `feat/postgres-p7`: upgrade by schema copy, capacity, `external-postgres` report only ([contract](../system/contracts/metadata-store.md#upgrade-capacity-and-backup)).
+- Built in `feat/postgres-p7`/`-p7b`: schema-copy upgrade, capacity, conformance; `external-postgres`, `repeated-memory-postgres` report only ([contract](../system/contracts/metadata-store.md#upgrade-capacity-and-backup)).
 
 ### D. Close-out (S)
 

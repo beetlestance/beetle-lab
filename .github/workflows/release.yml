@@ -147,6 +147,21 @@ jobs:
       source_run_id: ${{ needs.plan.outputs.run_id }}
       source_revision: ${{ needs.plan.outputs.revision }}
 
+  # Report only (plan P7): repeated-memory with the backend's metadata in PostgreSQL, on amd64 and
+  # arm64. It has not yet passed in CI, so delivery does not need it.
+  repeated-memory-postgres:
+    name: qualification/repeated-memory-postgres
+    needs: plan
+    if: ${{ needs.plan.outputs.release == 'true' }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/qualify-conformance.yml
+    with:
+      source_run_id: ${{ needs.plan.outputs.run_id }}
+      source_revision: ${{ needs.plan.outputs.revision }}
+      profile: repeated-memory-postgres
+
   deliver:
     name: delivery/qualified-candidates
     needs: [plan, qualify]

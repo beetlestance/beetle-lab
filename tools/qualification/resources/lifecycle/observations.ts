@@ -96,45 +96,51 @@ export function stopForCustody(f: Fixture) {
   assert.equal(record(backend.State).Running, false);
   assert.equal(record(record(backend.Config).Labels)['com.docker.compose.project'], f.project);
 }
-export function ledger(f: Fixture, run: Run, installation: string) {
+/**
+ * The backend's ledger rows (`rows` of execution_records, `allocations`) read elsewhere: plan
+ * P7's PostgreSQL metadata (external-postgres/metadata.ts).
+ */
+export type BackendLedgerRows = (attemptId: string) => unknown;
+function sqliteLedger(f: Fixture, run: Run, installation: string): unknown {
   const program =
     "const fs=require('node:fs'),crypto=require('node:crypto');const path=process.argv[1];if(fs.statSync(path).size>16777216)process.exit(3);const hash=()=>crypto.createHash('sha256').update(fs.readFileSync(path)).digest('hex');const before=hash();const {DatabaseSync}=require('node:sqlite');const db=new DatabaseSync(process.argv[1],{readOnly:true,timeout:1000});try{db.exec('PRAGMA query_only=ON;PRAGMA busy_timeout=1000');const rows=db.prepare('SELECT execution_charged,event_pending,snapshot_json FROM execution_records WHERE attempt_id=? LIMIT 2').all(process.argv[2]);const allocations=db.prepare('SELECT charged_bytes FROM attempt_output_allocations WHERE attempt_id=? LIMIT 2').all(process.argv[2]);const text=JSON.stringify({rows,allocations});if(text.length>524288)process.exit(3);console.log(text)}finally{db.close();if(hash()!==before)process.exit(4)}";
-  const row = record(
-    f.docker.json<unknown>([
-      'run',
-      '--rm',
-      '--pull',
-      'never',
-      '--name',
-      `${f.project}-ledger-${run.id}`,
-      '--label',
-      `dev.beetle.installation=${installation}`,
-      '--network',
-      'none',
-      '--read-only',
-      '--user',
-      '1000:1000',
-      '--cpus',
-      '1',
-      '--memory',
-      '256m',
-      '--pids-limit',
-      '64',
-      '--cap-drop',
-      'ALL',
-      '--security-opt',
-      'no-new-privileges:true',
-      '--mount',
-      `type=bind,source=${join(f.home, 'data/backend')},target=${join(f.home, 'data/backend')}`,
-      '--entrypoint',
-      'node',
-      f.images.backend!,
-      '-e',
-      program,
-      join(f.home, 'data/backend/metadata.sqlite'),
-      run.activeAttemptId,
-    ]),
-  );
+  return f.docker.json<unknown>([
+    'run',
+    '--rm',
+    '--pull',
+    'never',
+    '--name',
+    `${f.project}-ledger-${run.id}`,
+    '--label',
+    `dev.beetle.installation=${installation}`,
+    '--network',
+    'none',
+    '--read-only',
+    '--user',
+    '1000:1000',
+    '--cpus',
+    '1',
+    '--memory',
+    '256m',
+    '--pids-limit',
+    '64',
+    '--cap-drop',
+    'ALL',
+    '--security-opt',
+    'no-new-privileges:true',
+    '--mount',
+    `type=bind,source=${join(f.home, 'data/backend')},target=${join(f.home, 'data/backend')}`,
+    '--entrypoint',
+    'node',
+    f.images.backend!,
+    '-e',
+    program,
+    join(f.home, 'data/backend/metadata.sqlite'),
+    run.activeAttemptId,
+  ]);
+}
+export function ledger(f: Fixture, run: Run, installation: string, backendRows?: BackendLedgerRows) {
+  const row = record(backendRows ? backendRows(run.activeAttemptId) : sqliteLedger(f, run, installation));
   assert(Array.isArray(row.rows) && row.rows.length === 1);
   assert(Array.isArray(row.allocations) && row.allocations.length === 1);
   const execution = record(row.rows[0]);

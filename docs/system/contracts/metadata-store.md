@@ -113,6 +113,12 @@ reading the copy, a mismatch rolled back), `app/test/storage/metadata-move-diges
 `app/test/storage/metadata-schema-copy.test.ts` (the upgrade's copy, prune, rerun, refusals) and
 `tools/install/test/upgrade-postgres.test.ts` (prepare, activate, a failed check rolled back, a
 crash after the copy, a mismatch, `store_privileges`, capacity before and after an upgrade).
+`app/test/storage/metadata-move-heap.test.ts` moves 48 receipts of 2 MB each both ways inside
+setup's 256 MiB helper. `app/test/metadata-conformance/` runs on both dialects, among others:
+`heap.test.ts` (lists, reads, replays and the queue over 24 one-MiB revisions and their runs, inside
+the backend helper's 32 MiB), `dispatch-events.test.ts` (claims and event custody) and
+`retention-settlement.test.ts` (the output settlement executor and a retention Apply, each seeded
+as SQLite and carried to PostgreSQL by the real move).
 
 ## Related
 
@@ -126,7 +132,7 @@ crash after the copy, a mismatch, `store_privileges`, capacity before and after 
 | `app/src/bootstrap/metadata-store.ts`          | `7fa0aafe393e` |
 | `app/src/adapters/outbound/postgres/marker.ts` | `5e92b18b2f0c` |
 | `app/src/adapters/outbound/postgres/setup/`    | `ff5805bfb7cc` |
-| `app/src/adapters/outbound/metadata-move/`     | `ad35f0edaa2c` |
+| `app/src/adapters/outbound/metadata-move/`     | `a842c32a1bef` |
 | `tools/install/src/metadata-store.ts`          | `d7c0c40afe0d` |
 | `tools/install/compose/metadata.ts`            | `ba316956b6f6` |
 | `tools/install/store-move/metadata.ts`         | `ded50d09c483` |

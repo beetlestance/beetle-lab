@@ -43,12 +43,25 @@ function helper(f: Fixture, installation: string, directory: string, args: strin
   return rows;
 }
 
+/**
+ * The backend's rows of `programs.backend` (`attemptId`, `releaseTable`, `releaseStates`,
+ * `backendTombstones`) read elsewhere: plan P7's PostgreSQL metadata (external-postgres/metadata.ts).
+ */
+export type BackendReleaseRows = (attempts: readonly string[]) => unknown[];
+
 /** One fact per attempt, in the order given; both services must already be stopped. */
-export function copyReleaseFacts(f: Fixture, installation: string, attempts: readonly string[]): CopyReleaseFact[] {
+export function copyReleaseFacts(
+  f: Fixture,
+  installation: string,
+  attempts: readonly string[],
+  backendRows?: BackendReleaseRows,
+): CopyReleaseFact[] {
   assert(attempts.length > 0 && attempts.length <= 16 && attempts.every((id) => uuid.test(id)));
   const metadata = join(f.home, 'data/backend/metadata.sqlite');
   const journal = join(f.home, 'data/agent/journal/journal.sqlite');
-  const backend = helper(f, installation, 'data/backend', [programs.backend, metadata, ...attempts]);
+  const backend = backendRows
+    ? backendRows(attempts)
+    : helper(f, installation, 'data/backend', [programs.backend, metadata, ...attempts]);
   const agent = helper(f, installation, 'data/agent/journal', [programs.agent, journal, ...attempts]);
   assert(backend.length === attempts.length && agent.length === attempts.length);
   return attempts.map((attemptId, index) => {

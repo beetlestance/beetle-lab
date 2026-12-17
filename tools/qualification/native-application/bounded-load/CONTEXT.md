@@ -1,4 +1,5 @@
 # Bounded cardinality and repeated memory
+
 Four sequential 4VU x100 iterations,150 ms waits,three reused live-reader sessions.
 Each 8 MiB output budget fits the unchanged stock pool with history retained.
 Synthetic boundedURL target:400work requests pertrial,unexpected routes refuse.
@@ -17,3 +18,6 @@ Copy release (decision 057): each createRun samples its queue (no `output_unavai
 then custody settles and checks every run's release offline (../copy-release/CONTEXT.md).
 Phases end custody -> copy-release -> memory-target; a pass is published only in `memory-target`
 (conformance/outcome.ts), and a failure names its phase plus closed copy-release counts.
+`repeated-memory-postgres` (plan P7, report only in release.yml): the same run with a fourth argument
+`postgres`; the backend's metadata is in a task-owned PostgreSQL container (../external-postgres/metadata.ts)
+and custody and copy release read the backend's rows there.
