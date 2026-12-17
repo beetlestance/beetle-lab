@@ -34,10 +34,10 @@ export function parityFailure(error: unknown) {
     settlement: settlement((error as { settlement?: unknown }).settlement),
   };
 }
-const states = ['queued', 'dispatching', 'active', 'finalizing', 'finished', 'cancelled', 'errored'];
+export const states = ['queued', 'dispatching', 'active', 'finalizing', 'finished', 'cancelled', 'errored'];
 const outcomes = ['pending', 'passed', 'failed', 'inconclusive'];
 const validations = ['pending', 'passed', 'failed'];
-const reasons = [
+export const reasons = [
   'invalid_config',
   'unsupported_capability',
   'budget_unavailable',

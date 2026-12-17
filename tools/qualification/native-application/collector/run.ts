@@ -2,7 +2,7 @@
  * Release qualification of OTLP export against a real collector: two installations of the
  * candidate on one host, one exporting to a pinned collector, compared run by run.
  */
-import assert from 'node:assert/strict';
+import assert, { AssertionError } from 'node:assert/strict';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { cleanup } from '../compose/evidence.js';
@@ -12,6 +12,7 @@ import { comparison, degradedVerdict, modes } from './aggregate.js';
 import type { DegradedTrial } from './aggregate.js';
 import { collectorImage, expectedEnvironmentName, removeCollectors, startCollector } from './collector.js';
 import { deliveryFacts } from './delivery.js';
+import type { startupSteps } from './evidence.js';
 import type { Expected } from './otlp.js';
 import type { Prepared, Stack } from './stack.js';
 import { agentCredential, Canaries, canaryRevision, openStack, prepare } from './stack.js';
@@ -30,20 +31,35 @@ let status = 'failed';
 let stacks: { off: Stack; on: Stack } | undefined;
 let collector: Awaited<ReturnType<typeof startCollector>> | undefined;
 
+function mark(step: (typeof startupSteps)[number]) {
+  results.startupStep = step;
+}
+
 async function start() {
+  mark('prepare-off');
   const off = await prepare(bundle!, output!, 'off', context);
   prepared.push(off);
+  mark('prepare-on');
   const on = await prepare(bundle!, output!, 'on', context);
   prepared.push(on);
   results.targetSourceSha256 = on.targetSourceSha256;
+  mark('up-off');
   off.f.compose('up', '-d', '--no-build');
   // The collector joins the exporting stack's control network before its services start.
+  mark('up-on-nostart');
   on.f.compose('up', '--no-start', '--no-build');
+  mark('collector');
   collector = await startCollector({ context, project: on.f.project, directory: join(output!, 'collector') });
+  mark('up-on');
   on.f.compose('up', '-d', '--no-build');
   const canaries = new Canaries();
-  stacks = { off: await openStack(off, canaries), on: await openStack(on, canaries) };
+  mark('open-off');
+  const openedOff = await openStack(off, canaries);
+  mark('open-on');
+  stacks = { off: openedOff, on: await openStack(on, canaries) };
+  mark('credential');
   canaries.add(agentCredential(on.f));
+  mark('started');
   return canaries;
 }
 
@@ -105,6 +121,8 @@ try {
   status = await execute();
 } catch (error) {
   results.failure = (error instanceof Error ? error.message : String(error)).slice(0, 512);
+  // A closed flag: node:assert messages carry expressions and values, so only the class is kept.
+  results.failureAssertion = error instanceof AssertionError;
   await writeFile(
     join(output, 'failure-private.txt'),
     String(error instanceof Error ? error.stack : error).slice(0, 16384),

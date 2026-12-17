@@ -4,6 +4,7 @@ import { record } from '../../resources/values.js';
 import { publicProvisionDiagnosis } from '../soak/provision.js';
 import { publicShortFailure } from '../load/failure.js';
 import { publicCopyRelease } from '../copy-release/values.js';
+import { publicStalled } from './stalled.js';
 const phases = [
   'startup',
   'advanced-provision',
@@ -63,6 +64,7 @@ export function publicFailure(input: unknown, id: string, revision: string, arch
     advancedFailure: null as ReturnType<typeof publicProvisionDiagnosis>,
     controlFailure: null as ReturnType<typeof publicShortFailure> | null,
     copyRelease: null as ReturnType<typeof publicCopyRelease>,
+    stalled: null as ReturnType<typeof publicStalled>,
   };
   try {
     const row = record(input);
@@ -74,6 +76,7 @@ export function publicFailure(input: unknown, id: string, revision: string, arch
     }
     if (/^(?:engine-|parallel-|idle-|long-stream$|repeated-memory(?:-postgres)?$)/.test(id))
       value.diagnosis = publicParityFailure(row.failure);
+    value.stalled = publicStalled(id, results);
     if (id === 'control-rss') value.controlFailure = publicShortFailure(row, revision);
     if (
       typeof results.advancedStage === 'string' &&

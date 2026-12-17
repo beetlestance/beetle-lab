@@ -24,6 +24,9 @@ Both use the overhead profile's 10 ms target and `telemetry`'s workload (4 VUs x
 
 `public.ts` revalidates the private outcome, recomputes every verdict and writes the closed
 `beetle-collector-qualification` report; exported data, logs and canaries stay private.
+A failure keeps a fixed phase and code (`compose` for a Compose command, `assertion` for an
+assertion without a known message, else `other`) and the closed startup step `run.ts` last
+marked (`prepare-off` ... `credential`, then `started`); messages and paths never pass.
 `cleanup.ts` removes the labelled collector, then runs `cold/cleanup.ts` for each stack.
 
 Not covered: `http/json`, gzip, sampling ratios, headers to an authenticated collector, TLS.

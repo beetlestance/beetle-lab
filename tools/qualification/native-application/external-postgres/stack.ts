@@ -15,6 +15,7 @@ import { captureContainers, cleanup } from '../compose/evidence.js';
 import { backendHealth } from '../external-stores/stack.js';
 import type { SetupReply } from '../external-stores/stack.js';
 import { DATABASE_HOST } from './database.js';
+import type { BackendState } from './restart.js';
 
 export type Variant = 'local' | 'postgres';
 export interface DatabaseReply extends SetupReply {
@@ -86,6 +87,17 @@ export async function databaseStack(images: readonly string[]) {
       const restarts = Number(f.docker.run(['inspect', '--format', '{{.RestartCount}}', id]));
       assert(Number.isSafeInteger(restarts));
       return { id, restarts };
+    },
+    /** The backend's container, restart count, running flag and health status; null without one. */
+    backendState(): BackendState | null {
+      const id = local.compose('ps', '-q', 'backend');
+      if (!/^[a-f0-9]{64}$/.test(id)) return null;
+      const format =
+        '{{.RestartCount}} {{.State.Running}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}';
+      const [restarts, running, health] = f.docker.run(['inspect', '--format', format, id]).split(' ');
+      const count = Number(restarts);
+      assert(Number.isSafeInteger(count) && /^[a-z]{1,16}$/.test(health ?? ''));
+      return { id, restarts: count, running: running === 'true', health: health! };
     },
     async close(installation: string | undefined): Promise<unknown> {
       const captured = await captureContainers(f);

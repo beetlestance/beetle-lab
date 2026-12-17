@@ -7,6 +7,19 @@ import { collectorImage } from './collector.js';
 import { services } from './otlp.js';
 export const format = 'beetle-collector-qualification';
 const phases = ['startup', 'trials', 'coverage', 'degraded', 'evidence'] as const;
+/** The startup steps in order; the last one marked is the step a startup failure stopped in (run.ts start()). */
+export const startupSteps = [
+  'prepare-off',
+  'prepare-on',
+  'up-off',
+  'up-on-nostart',
+  'collector',
+  'up-on',
+  'open-off',
+  'open-on',
+  'credential',
+  'started',
+] as const;
 /** Fixed failure codes; raw exceptions, logs, export content and API bodies are never published. */
 const codes = [
   ['Collector', 'collector'],
@@ -25,8 +38,13 @@ const codes = [
   ['readiness deadline', 'readiness'],
   ['Public API failure', 'public-api'],
 ] as const;
-export function failureCode(message: string): string {
-  return codes.find(([text]) => message.includes(text))?.[1] ?? 'other';
+/**
+ * A Compose command failure (compose/process.ts) is matched first: its message names a private
+ * diagnostics path. An assertion without a known message keeps only its class.
+ */
+export function failureCode(message: string, assertion = false): string {
+  if (message.startsWith('Compose ')) return 'compose';
+  return codes.find(([text]) => message.includes(text))?.[1] ?? (assertion ? 'assertion' : 'other');
 }
 
 function amount(value: unknown, maximum: number): number {
@@ -122,10 +140,11 @@ export function publicFacts(raw: unknown, expected: { revision: string; architec
 export function failureFacts(raw: unknown) {
   const outcome = record(raw);
   const results = outcome.results;
-  const failure = results && typeof results === 'object' ? record(results).failure : undefined;
+  const row = results && typeof results === 'object' ? record(results) : {};
   return {
     phase: phases.find((phase) => phase === outcome.phase) ?? 'unknown',
-    code: typeof failure === 'string' ? failureCode(failure) : 'unknown',
+    code: typeof row.failure === 'string' ? failureCode(row.failure, row.failureAssertion === true) : 'unknown',
+    startupStep: startupSteps.find((step) => step === row.startupStep) ?? 'unknown',
     cleanupVerified: outcome.cleanupVerified === true,
   };
 }

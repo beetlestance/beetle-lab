@@ -17,7 +17,10 @@ password is random per profile and travels only in `BEETLE_DATABASE_URL` (`sslmo
 `cases.ts`: a fresh install on PostgreSQL (marker row, a run, downloads, the run a row); the
 database killed right after a run is admitted, then started again: the installation must answer,
 the admitted run reach a terminal state (recorded, any of finished, cancelled, errored) and a new
-run pass, with the backend's health during the outage and its restarts recorded; `setup store
+run pass, with the backend's health during the outage and its restarts recorded (the backend
+may fail-stop again after the database returns: `restart.ts` waits for a healthy backend whose
+restart count holds 5 s, retries 502/503/transport/timeout reads and signs in again on 401, all
+within the case's existing deadlines; the new run is created once, never retried); `setup store
 move metadata --to local` and every artefact read from SQLite; `--to external` into a second
 empty database, every artefact read, a new run, and every run a row there. Then `bound.ts` runs
 `../external-stores/bound-upgrade.ts` on a second installation, installed by the source release on

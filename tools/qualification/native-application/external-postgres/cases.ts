@@ -9,12 +9,14 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import type { Run } from '@beetle/contracts/api';
 import { failureText, writeFailureEvidence } from '../compose/evidence.js';
-import { value } from '../public-api.js';
+import { finished } from '../public-api.js';
 import type { Recorder } from '../external-stores/recorder.js';
 import { delay } from '../external-stores/server.js';
 import { artefacts, download, runParams, session, settled, startRun, suite } from '../external-stores/runs.js';
 import type { Artefact, Client, Saved } from '../external-stores/runs.js';
 import type { PostgresServer } from './database.js';
+import { awaitStableBackend, pollAcrossRestarts } from './restart.js';
+import type { Tolerance } from './restart.js';
 import { databaseStack } from './stack.js';
 import type { DatabaseStack, Variant } from './stack.js';
 import type { PostgresCase } from './values.js';
@@ -82,9 +84,9 @@ async function databaseOutage(state: State) {
   await delay(15_000);
   const during = stack.health();
   await server.start();
-  const after = await reconnect(stack.f.origin, 180_000);
-  const killed = await terminal(after, admitted, 300_000);
-  const next = await settled(after, await startRun(after, saved), 180_000);
+  const reconnected = await reconnect(stack, performance.now() + 180_000);
+  const killed = await terminal(stack, reconnected, admitted, 300_000);
+  const { run: next, client: after } = await settledAfterRestart(stack, killed.client, saved, 180_000);
   const items = await artefacts(after, next);
   const bytes = await download(after, next, items);
   runs.push({ run: next, items });
@@ -92,7 +94,7 @@ async function databaseOutage(state: State) {
   const restarts = backend.id === before.id ? backend.restarts - before.restarts : -1;
   return {
     state,
-    facts: { healthDuring: during.status ?? 0, stall: during.stall, restarts, killedRun: killed.state, bytes },
+    facts: { healthDuring: during.status ?? 0, stall: during.stall, restarts, killedRun: killed.row.state, bytes },
   };
 }
 
@@ -142,13 +144,22 @@ async function readAll(client: Client, runs: readonly Recorded[]): Promise<numbe
   for (const entry of runs) bytes += await download(client, entry.run, entry.items);
   return bytes;
 }
+const terminalStates = ['finished', 'cancelled', 'errored'];
+/** Waits for a settled backend (restarts.ts), then retries reads and the sign-in until `deadline`. */
+function tolerance(stack: DatabaseStack, deadline: number): Tolerance<Client> {
+  return {
+    deadline,
+    stable: (until) => awaitStableBackend(() => stack.backendState(), until),
+    reconnect: (until) => reconnect(stack, until),
+  };
+}
 /** A session once the installation answers again (the backend may have exited and restarted). */
-async function reconnect(origin: string, withinMs: number): Promise<Client> {
-  const deadline = performance.now() + withinMs;
+async function reconnect(stack: DatabaseStack, deadline: number): Promise<Client> {
+  await awaitStableBackend(() => stack.backendState(), deadline);
   let last: unknown;
   while (performance.now() < deadline) {
     try {
-      return await session(origin);
+      return await session(stack.f.origin);
     } catch (error) {
       last = error;
       await delay(2000);
@@ -156,13 +167,34 @@ async function reconnect(origin: string, withinMs: number): Promise<Client> {
   }
   throw Error('The installation did not answer after PostgreSQL returned', { cause: last });
 }
-/** The run's terminal state within `withinMs`; finished, cancelled or errored all reconcile. */
-async function terminal(client: Client, run: Run, withinMs: number): Promise<Run> {
-  const deadline = performance.now() + withinMs;
-  while (performance.now() < deadline) {
-    const current = value(await client.api.getRun({ params: runParams(run) }));
-    if (['finished', 'cancelled', 'errored'].includes(current.state)) return current;
-    await delay(2000);
-  }
-  throw Error('The run admitted before the outage never reached a terminal state');
+/**
+ * The run's terminal state within `withinMs`; finished, cancelled or errored all reconcile. The
+ * backend may fail-stop again after PostgreSQL returns, so reads follow a settled backend.
+ */
+async function terminal(stack: DatabaseStack, client: Client, run: Run, withinMs: number) {
+  return pollAcrossRestarts(
+    tolerance(stack, performance.now() + withinMs),
+    client,
+    (current) => current.api.getRun({ params: runParams(run) }),
+    (current) => terminalStates.includes(current.state),
+    'The run admitted before the outage never reached a terminal state',
+  );
+}
+/**
+ * `settled(startRun())` once the backend has settled: the run is created once (no mutation retry),
+ * then polled across restarts within `withinMs` and verified passed as `settled` does. Returns
+ * the session that is current afterwards (a restart may have required a new one).
+ */
+async function settledAfterRestart(stack: DatabaseStack, client: Client, saved: Saved, withinMs: number) {
+  const bound = tolerance(stack, performance.now() + withinMs);
+  await bound.stable(bound.deadline);
+  const run = await startRun(client, saved);
+  const polled = await pollAcrossRestarts(
+    bound,
+    client,
+    (current) => current.api.getRun({ params: runParams(run) }),
+    (current) => terminalStates.includes(current.state),
+    'Run did not settle within its bound',
+  );
+  return { run: (await finished(polled.client.api, run, 200)).run, client: polled.client };
 }
