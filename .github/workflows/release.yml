@@ -4,6 +4,7 @@ name: Release
 # on main for a release commit (a plain X.Y.Z package.json version without a vX.Y.Z
 # release); for those, the nine source profiles (eight on amd64 and arm64, external-s3 on amd64 only) qualify
 # that run's preserved images and delivery follows, its publish job waiting for one approval in beetle-release.
+# The OpenTelemetry collector profile runs beside them report-only: delivery does not need it.
 on:
   workflow_run:
     workflows: [CI]
@@ -114,6 +115,20 @@ jobs:
       contents: read
       actions: read
     uses: ./.github/workflows/qualify-overhead.yml
+    with:
+      source_run_id: ${{ needs.plan.outputs.run_id }}
+      source_revision: ${{ needs.plan.outputs.revision }}
+
+  # Report-only (decision 060): not in deliver's needs until it has passed on both architectures.
+  # With overhead its two jobs bring the total to 21; the one past the account's 20 concurrent jobs queues.
+  collector:
+    name: qualification/collector
+    needs: plan
+    if: ${{ needs.plan.outputs.release == 'true' }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/qualify-collector.yml
     with:
       source_run_id: ${{ needs.plan.outputs.run_id }}
       source_revision: ${{ needs.plan.outputs.revision }}

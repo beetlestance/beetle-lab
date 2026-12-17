@@ -27,6 +27,9 @@ is a read-only archive of the rewrite's history. Nothing is dispatched by hand:
    active run (about 3 and 8 minutes; [disk qualification](../../tools/qualification/native-application/disk/CONTEXT.md)).
    The injected-latency starts (200 ms and 1 s per fsync) are not a profile: they run in `ci/slow-storage`,
    which the release commit's CI run repeats ([verification](verification.md)).
+   Beside them, `qualification/collector` runs OpenTelemetry export against a pinned collector on
+   amd64 and arm64 ([decision 060](../decisions/060-collector-qualification.md)). It is report-only:
+   delivery does not need it until it has passed on both architectures.
 4. When every profile passes on each of its architectures, `delivery/qualified-candidates` runs. Its publish job
    waits for one approval in `beetle-release`; the rest of delivery follows from it. Afterwards the published-release
    profiles `kernel-controls`, `active-recovery` and `cold-recovery` check it, each on
@@ -37,7 +40,7 @@ failed profile job on any of its architectures fails its `qualify` matrix entry,
 does not start. No delivery tool lists the profiles by name; `tools/delivery/trust.ts`
 checks the source CI run's gates and artifacts, and the approval policy checks only the
 `beetle-release` environment. The free plan runs 20 hosted jobs at once across the
-account, so the 17 qualification jobs fit; a pull request CI run (about 15 jobs) started
+account, so the 17 qualification jobs and the two report-only collector jobs fit; a pull request CI run (about 15 jobs) started
 alongside them makes the rest queue, so do not push pull requests while a release
 qualifies. The slowest profile, `long-stream`, takes about 33 minutes on either
 architecture. `stopped-runs` executed in 5.5 minutes in a local arm64 run (two one-minute
