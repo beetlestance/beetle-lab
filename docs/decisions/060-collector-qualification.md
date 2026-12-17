@@ -1,4 +1,4 @@
-# Decision 058: Qualify OpenTelemetry export against a collector, report-only first
+# Decision 060: Qualify OpenTelemetry export against a collector, report-only first
 
 Status: accepted on 17 December 2026. It builds the release qualification the
 [backlog](../plans/backlog.md) listed for [decision 045](045-opentelemetry-export.md) (metrics)

@@ -1,6 +1,6 @@
 name: Read-only OpenTelemetry collector qualification
 # Report-only until it has passed on both architectures: release.yml runs it beside the
-# qualification profiles, but delivery does not need it (decision 058).
+# qualification profiles, but delivery does not need it (decision 060).
 on:
   workflow_call:
     inputs:

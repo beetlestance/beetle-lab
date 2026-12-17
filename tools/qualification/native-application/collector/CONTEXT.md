@@ -1,6 +1,6 @@
 # OpenTelemetry export against a real collector
 
-Report-only release profile ([decision 058](../../../../docs/decisions/058-collector-qualification.md)):
+Report-only release profile ([decision 060](../../../../docs/decisions/060-collector-qualification.md)):
 the candidate's OTLP export (decisions 045 and 054) against a pinned collector.
 
 `run.ts BUNDLE OUTPUT [CONTEXT]` installs the packaged images twice with Compose

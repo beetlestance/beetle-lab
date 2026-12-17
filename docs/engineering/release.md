@@ -28,7 +28,7 @@ is a read-only archive of the rewrite's history. Nothing is dispatched by hand:
    The injected-latency starts (200 ms and 1 s per fsync) are not a profile: they run in `ci/slow-storage`,
    which the release commit's CI run repeats ([verification](verification.md)).
    Beside them, `qualification/collector` runs OpenTelemetry export against a pinned collector on
-   amd64 and arm64 ([decision 058](../decisions/058-collector-qualification.md)). It is report-only:
+   amd64 and arm64 ([decision 060](../decisions/060-collector-qualification.md)). It is report-only:
    delivery does not need it until it has passed on both architectures.
 4. When every profile passes on each of its architectures, `delivery/qualified-candidates` runs. Its publish job
    waits for one approval in `beetle-release`; the rest of delivery follows from it. Afterwards the published-release
