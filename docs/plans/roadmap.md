@@ -13,9 +13,9 @@ Ship through Docker Compose with separate frontend, backend and bounded executio
 containers. Engines are pluggable. Keep single-administrator access, durable history,
 explicit budgets and retention. Linux containers on amd64 and arm64 are targets;
 native macOS/Windows and process-mode qualification are not first-release targets.
-A runner pool, where a platform starts and scales engine containers and nothing holds the
-Docker socket, is the accepted direction for hosted execution; the Docker backend stays the
-single-host default ([decision 061](../decisions/061-runner-pool.md), [plan](active/runner-pool.md)).
+For hosted execution, the agent asks a provider (ECS, Kubernetes, later beetle-deploy) for one
+engine container per run, so nothing holds the Docker socket; the Docker provider stays the
+single-host default ([decision 061](../decisions/061-engine-providers.md), [plan](active/engine-providers.md)).
 
 Use the existing SQLite-backed metadata/journal and filesystem artifacts for the
 single-host profile. A bring-your-own S3 artefact store is built and PostgreSQL metadata
