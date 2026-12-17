@@ -217,4 +217,4 @@ Container removal requires a stopped, sealed and application-acknowledged attemp
 | `agent/src/journal/projection.ts`   | `7c77ac77f06a` |
 | `agent/src/controller/`             | `816c81b515eb` |
 | `agent/src/supervisor/time.ts`      | `da6511140095` |
-| `app/src/adapters/outbound/runner/` | `956f0a71f403` |
+| `app/src/adapters/outbound/runner/` | `4867bed41bc0` |

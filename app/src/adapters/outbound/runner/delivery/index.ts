@@ -5,7 +5,10 @@ import { discovery } from './discovery.js';
 import { eventDiscovery } from './event-discovery.js';
 import { collectEvents } from '../events/index.js';
 
-/** A refused large metadata call was never sent: nothing was read, written or acknowledged. */
+/**
+ * A metadata `queue_full` refusal changed nothing: nothing was read, written or acknowledged, so
+ * every remote effect already issued is one the reconcile, ACK or closure path repeats safely.
+ */
 class DeliveryBusy extends Error {}
 function busyAware<A extends unknown[], R>(call: (...args: A) => Promise<R>): (...args: A) => Promise<R> {
   return (...args) =>
@@ -27,21 +30,21 @@ function capture(options: DeliveryRuntimeOptions) {
     interval,
     onFailure: options.onFailure.bind(options),
     store: {
-      scan: store.scan.bind(store),
+      scan: busyAware(store.scan.bind(store)),
       readOffer: busyAware(store.readOffer.bind(store)),
-      claim: store.claim.bind(store),
-      observe: store.observe.bind(store),
+      claim: busyAware(store.claim.bind(store)),
+      observe: busyAware(store.observe.bind(store)),
     },
     events: {
-      scan: events.scan.bind(events),
-      load: events.load.bind(events),
+      scan: busyAware(events.scan.bind(events)),
+      load: busyAware(events.load.bind(events)),
       ingest: busyAware(events.ingest.bind(events)),
-      confirmAck: events.confirmAck.bind(events),
-      recordProblem: events.recordProblem.bind(events),
-      close: events.close.bind(events),
-      confirmClosure: events.confirmClosure.bind(events),
+      confirmAck: busyAware(events.confirmAck.bind(events)),
+      recordProblem: busyAware(events.recordProblem.bind(events)),
+      close: busyAware(events.close.bind(events)),
+      confirmClosure: busyAware(events.confirmClosure.bind(events)),
     },
-    runs: { getRun: runs.getRun.bind(runs) },
+    runs: { getRun: busyAware(runs.getRun.bind(runs)) },
     attempt: gateway.attempt.bind(gateway),
   };
 }
@@ -94,7 +97,7 @@ export function startDeliveryRuntime(options: DeliveryRuntimeOptions): DeliveryR
         if (!stopped && candidate) await deliver(operations, candidate.key);
       }
     } catch (error: unknown) {
-      // The metadata worker refused a large original; the next turn retries it.
+      // A full metadata mailbox refused a call (see busyAware); the next turn retries it.
       if (!(error instanceof DeliveryBusy)) await fail(error);
     } finally {
       active = undefined;

@@ -2,6 +2,18 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### A busy metadata store no longer restarts the backend
+
+Run delivery shares the metadata store's queue of 32 waiting requests with the API. When a
+busy moment filled it, delivery skipped its turn only for an Offer read or an event batch; any
+other refused request stopped the agent connection and the backend exited, answering 502 until
+Docker Compose restarted it. Every delivery request now treats a full queue as busy and retries
+on its next turn, as the capacity poller and output transfers already did. Nothing is lost: a
+skipped turn had written nothing, and the next one repeats the same reads and acknowledgements.
+Storage faults and inconsistent stored state still stop the backend, as before.
+
 ## 3.0.0 — 2026-12-17
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged. This is a
