@@ -1,0 +1,438 @@
+{
+  "environment": {
+    "node": "v24.23.0",
+    "platform": "linux",
+    "release": "7.0.14-linuxkit",
+    "cpus": 10,
+    "cpuModel": "unknown",
+    "uvThreadpoolSize": "unset (4)",
+    "pacing": {
+      "tasks": 2
+    }
+  },
+  "trials": [
+    {
+      "watches": 8,
+      "load": "none",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 8,
+        "p50Ms": 60.3,
+        "p99Ms": 126.4,
+        "maxMs": 126.4
+      },
+      "scanStartToStart": {
+        "samples": 365,
+        "p50Ms": 403.3,
+        "p99Ms": 456.4,
+        "maxMs": 470.3
+      },
+      "sampledAge": {
+        "samples": 23462,
+        "p50Ms": 251.5,
+        "p99Ms": 456.3,
+        "maxMs": 501.4
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 9170944,
+        "overshootBytes": 782336,
+        "crossingToStopMs": 58
+      },
+      "loadMiBPerSecond": 0
+    },
+    {
+      "watches": 8,
+      "load": "saturate",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 8,
+        "p50Ms": 145.1,
+        "p99Ms": 283.4,
+        "maxMs": 283.4
+      },
+      "scanStartToStart": {
+        "samples": 333,
+        "p50Ms": 423.7,
+        "p99Ms": 590.3,
+        "maxMs": 591.8
+      },
+      "sampledAge": {
+        "samples": 18451,
+        "p50Ms": 286.8,
+        "p99Ms": 602.5,
+        "maxMs": 698
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 11792384,
+        "overshootBytes": 3403776,
+        "crossingToStopMs": 316
+      },
+      "loadMiBPerSecond": 5443
+    },
+    {
+      "watches": 8,
+      "load": "oversubscribe",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 8,
+        "p50Ms": 110.3,
+        "p99Ms": 305.8,
+        "maxMs": 305.8
+      },
+      "scanStartToStart": {
+        "samples": 275,
+        "p50Ms": 418.1,
+        "p99Ms": 1423.8,
+        "maxMs": 1885.3
+      },
+      "sampledAge": {
+        "samples": 13175,
+        "p50Ms": 314.9,
+        "p99Ms": 1445.9,
+        "maxMs": 1986.1
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 10481664,
+        "overshootBytes": 2093056,
+        "crossingToStopMs": 364
+      },
+      "loadMiBPerSecond": 3059
+    },
+    {
+      "watches": 16,
+      "load": "none",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 16,
+        "p50Ms": 120.6,
+        "p99Ms": 256.3,
+        "maxMs": 256.3
+      },
+      "scanStartToStart": {
+        "samples": 658,
+        "p50Ms": 520.6,
+        "p99Ms": 576.1,
+        "maxMs": 605.7
+      },
+      "sampledAge": {
+        "samples": 50897,
+        "p50Ms": 268.1,
+        "p99Ms": 571.2,
+        "maxMs": 639.9
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 13889536,
+        "overshootBytes": 5500928,
+        "crossingToStopMs": 435
+      },
+      "loadMiBPerSecond": 0
+    },
+    {
+      "watches": 16,
+      "load": "saturate",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 16,
+        "p50Ms": 296.4,
+        "p99Ms": 619.8,
+        "maxMs": 619.8
+      },
+      "scanStartToStart": {
+        "samples": 507,
+        "p50Ms": 584.5,
+        "p99Ms": 1297.8,
+        "maxMs": 1323.8
+      },
+      "sampledAge": {
+        "samples": 31118,
+        "p50Ms": 325.3,
+        "p99Ms": 1212.3,
+        "maxMs": 1417.4
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 10743808,
+        "overshootBytes": 2355200,
+        "crossingToStopMs": 299
+      },
+      "loadMiBPerSecond": 4239
+    },
+    {
+      "watches": 16,
+      "load": "oversubscribe",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 16,
+        "p50Ms": 256.4,
+        "p99Ms": 656.1,
+        "maxMs": 656.1
+      },
+      "scanStartToStart": {
+        "samples": 428,
+        "p50Ms": 717,
+        "p99Ms": 1455.2,
+        "maxMs": 1524.9
+      },
+      "sampledAge": {
+        "samples": 26180,
+        "p50Ms": 396.2,
+        "p99Ms": 1391.1,
+        "maxMs": 1643.4
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 11005952,
+        "overshootBytes": 2617344,
+        "crossingToStopMs": 515
+      },
+      "loadMiBPerSecond": 2635
+    },
+    {
+      "watches": 32,
+      "load": "none",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 32,
+        "p50Ms": 259.8,
+        "p99Ms": 554.2,
+        "maxMs": 554.2
+      },
+      "scanStartToStart": {
+        "samples": 1073,
+        "p50Ms": 565,
+        "p99Ms": 759.9,
+        "maxMs": 772.9
+      },
+      "sampledAge": {
+        "samples": 105391,
+        "p50Ms": 317.1,
+        "p99Ms": 661.9,
+        "maxMs": 801.7
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 13103104,
+        "overshootBytes": 4714496,
+        "crossingToStopMs": 403
+      },
+      "loadMiBPerSecond": 0
+    },
+    {
+      "watches": 32,
+      "load": "saturate",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 32,
+        "p50Ms": 685.5,
+        "p99Ms": 1388.1,
+        "maxMs": 1388.1
+      },
+      "scanStartToStart": {
+        "samples": 606,
+        "p50Ms": 994.8,
+        "p99Ms": 1605.1,
+        "maxMs": 1624.3
+      },
+      "sampledAge": {
+        "samples": 63890,
+        "p50Ms": 497.9,
+        "p99Ms": 1496.5,
+        "maxMs": 1712.4
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 10481664,
+        "overshootBytes": 2093056,
+        "crossingToStopMs": 336
+      },
+      "loadMiBPerSecond": 4927
+    },
+    {
+      "watches": 32,
+      "load": "oversubscribe",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 27,
+        "p50Ms": 623.7,
+        "p99Ms": 1227.5,
+        "maxMs": 1227.5
+      },
+      "scanStartToStart": {
+        "samples": 429,
+        "p50Ms": 1118.2,
+        "p99Ms": 2122.1,
+        "maxMs": 2181.7
+      },
+      "sampledAge": {
+        "samples": 43687,
+        "p50Ms": 595.6,
+        "p99Ms": 2063.7,
+        "maxMs": 2279.9
+      },
+      "neverFresh": 5,
+      "otherStops": [
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete"
+      ],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 13103104,
+        "overshootBytes": 4714496,
+        "crossingToStopMs": 794
+      },
+      "loadMiBPerSecond": 2850
+    },
+    {
+      "watches": 64,
+      "load": "none",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 64,
+        "p50Ms": 521.1,
+        "p99Ms": 1106.5,
+        "maxMs": 1106.5
+      },
+      "scanStartToStart": {
+        "samples": 1046,
+        "p50Ms": 1142.9,
+        "p99Ms": 1227.2,
+        "maxMs": 1242.7
+      },
+      "sampledAge": {
+        "samples": 211462,
+        "p50Ms": 600.1,
+        "p99Ms": 1179,
+        "maxMs": 1271.2
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 19656704,
+        "overshootBytes": 11268096,
+        "crossingToStopMs": 920
+      },
+      "loadMiBPerSecond": 0
+    },
+    {
+      "watches": 64,
+      "load": "saturate",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 44,
+        "p50Ms": 913.9,
+        "p99Ms": 1915.3,
+        "maxMs": 1915.3
+      },
+      "scanStartToStart": {
+        "samples": 564,
+        "p50Ms": 1377.8,
+        "p99Ms": 2680.9,
+        "maxMs": 2691
+      },
+      "sampledAge": {
+        "samples": 82687,
+        "p50Ms": 690.9,
+        "p99Ms": 2483.9,
+        "maxMs": 2780
+      },
+      "neverFresh": 20,
+      "otherStops": [
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete",
+        "artifact_incomplete"
+      ],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 13103104,
+        "overshootBytes": 4714496,
+        "crossingToStopMs": 804
+      },
+      "loadMiBPerSecond": 4220
+    },
+    {
+      "watches": 64,
+      "load": "oversubscribe",
+      "seconds": 20,
+      "firstFreshScan": {
+        "samples": 64,
+        "p50Ms": 1251.5,
+        "p99Ms": 1821.2,
+        "maxMs": 1821.2
+      },
+      "scanStartToStart": {
+        "samples": 438,
+        "p50Ms": 2480.8,
+        "p99Ms": 4075.8,
+        "maxMs": 4174.1
+      },
+      "sampledAge": {
+        "samples": 108660,
+        "p50Ms": 1223.4,
+        "p99Ms": 3799.5,
+        "maxMs": 4262.4
+      },
+      "neverFresh": 0,
+      "otherStops": [],
+      "overshoot": {
+        "budgetBytes": 8388608,
+        "baselineChargedBytes": 1044480,
+        "chargedAtStopBytes": 17297408,
+        "overshootBytes": 8908800,
+        "crossingToStopMs": 1482
+      },
+      "loadMiBPerSecond": 2874
+    }
+  ]
+}

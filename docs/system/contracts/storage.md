@@ -89,7 +89,7 @@ Missing data stays unknown, never zero.
   ([decision 042](../../decisions/042-slow-and-stalling-storage.md)). Each native file operation, `fstat` of an open file included, is timed
   from issue to return against its owner's no-progress bound: output publication 300 s, deletion 30 s, history indexing 45 s, upload
   staging 30 s (`custody/stalls.ts`); agent staging 30 s and collection reads their own deadline
-  (`storage-stall/`). Past it, `/healthz` returns 503 with `stall: storage_stalled` and logs
+  (`storage-stall/`; time queued for a paced thread, `io-pacing/`, does not count). Past it, `/healthz` returns 503 with `stall: storage_stalled` and logs
   `storage_stalled` once (fixed `owner`, `forMs`), then `storage_stall_cleared`. Nothing is cancelled,
   released or retried. Output jobs, deletion and history turns measure their bound since the last
   returned operation; a turn that still expires restarts from durable metadata, not as a failure.

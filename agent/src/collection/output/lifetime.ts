@@ -2,6 +2,7 @@ import { OUTPUT_COLLECTION_MAX_MS } from './types.js';
 import type { OutputCollectionReason } from './types.js';
 import { OutputFailure } from './ports.js';
 import { storageStalls } from '../../storage-stall/index.js';
+import { ioPacer } from '../../io-pacing/index.js';
 import type { OutputIO, OutputPorts, NativeClosable } from './ports.js';
 
 interface Timing {
@@ -36,6 +37,8 @@ export class OutputLifetime<T extends { readonly ok: true }> implements OutputIO
   private state: OutputCollectionReason | undefined;
   private readonly handles = new Set<NativeClosable>();
   private readonly closes = new Map<NativeClosable, Promise<void>>();
+  /** Aborted when this collection stops: its paced originals stop holding a permit. */
+  private readonly stopped = new AbortController();
   constructor(
     private readonly ports: OutputPorts,
     private readonly release: () => void,
@@ -63,6 +66,7 @@ export class OutputLifetime<T extends { readonly ok: true }> implements OutputIO
   }
   private stop(reason: OutputCollectionReason): void {
     this.state ??= reason;
+    this.stopped.abort();
     this.finish({ ok: false, reason: this.state });
   }
   private guard(): void {
@@ -81,7 +85,11 @@ export class OutputLifetime<T extends { readonly ok: true }> implements OutputIO
   }
   async io<T>(action: () => Promise<T>): Promise<T> {
     this.check();
-    const result = await storageStalls.watch('collection', this.windowMs, action);
+    // Paced with staging (decision 063); queued time is not a stall, and a stopped read issues nothing.
+    const result = await ioPacer.run(() => storageStalls.watch('collection', this.windowMs, action), {
+      admit: () => this.check(),
+      signal: this.stopped.signal,
+    });
     this.check();
     return result;
   }
