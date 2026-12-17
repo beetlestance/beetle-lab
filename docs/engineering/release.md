@@ -22,7 +22,10 @@ is a read-only archive of the rewrite's history. Nothing is dispatched by hand:
    ([external store qualification](../../tools/qualification/native-application/external-stores/CONTEXT.md))
    runs the candidate against versitygw v1.12.0, pinned by SHA-256 as `ci.yml` pins it: a fresh
    S3 install with downloads, the server killed during publication, a backend start with it down,
-   a retention delete, an upgrade from the floor's Compose file, and a move to S3 and back. `storage-stall`
+   a retention delete, an upgrade from the floor's Compose file, a move to S3 and back, and the
+   latest published release installed bound to S3, an upgrade rolled back to it, then one activated
+   (`bound-upgrade-rollback`, `bound-upgrade`; the report-only `external-postgres` runs the same two
+   cases on PostgreSQL from the latest release, which must be 3.0.0 or later). `storage-stall`
    runs two cases in one job: the backend's metadata volume, then only the agent's staging during an
    active run (about 3 and 8 minutes; [disk qualification](../../tools/qualification/native-application/disk/CONTEXT.md)).
    `telemetry` repeats its comparison once, on a fresh installation, when its host calibration shows
@@ -48,7 +51,8 @@ alongside them makes the rest queue, so do not push pull requests while a releas
 qualifies. The slowest profile, `long-stream`, takes about 33 minutes on either
 architecture. `stopped-runs` executed in 5.5 minutes in a local arm64 run (two one-minute
 reaper waits included); its hosted time is not yet measured, and its job allows 35 minutes.
-`external-s3` has not run on a hosted runner yet; its job allows 45 minutes.
+`external-s3` took about 4.5 minutes in the 2.4.0 and 3.0.0 release runs (`upgrade-from-floor`, 83 s
+of it), before its bound upgrade, which adds one install and two prepares; its job allows 45 minutes.
 
 The release build repeats at the `main` revision because a squash merge creates a
 new commit: images and tags must name a revision that exists on `main`. A plain

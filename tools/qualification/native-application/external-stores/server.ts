@@ -8,9 +8,9 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { access, mkdir, open, readdir, stat } from 'node:fs/promises';
+import { access, mkdir, open, readFile, readdir, stat } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { S3Client } from '../../../../app/src/adapters/outbound/object-store/client.js';
 import { s3Target } from '../../../../app/src/adapters/outbound/object-store/config.js';
@@ -126,6 +126,14 @@ export class VersityServer {
       (info) => info.isFile(),
       () => false,
     );
+  }
+  /** SHA-256 of the marker object's bytes (written once, never rewritten), at most 64 KiB. */
+  async markerDigest(prefix: string): Promise<string> {
+    const path = join(this.bucketDirectory, prefix, 'beetle-installation.json');
+    assert((await stat(path)).size <= 65_536, 'marker size bound');
+    return createHash('sha256')
+      .update(await readFile(path))
+      .digest('hex');
   }
   private async answers(): Promise<boolean> {
     try {

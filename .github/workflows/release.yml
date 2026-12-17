@@ -83,7 +83,8 @@ jobs:
         # Each profile runs on amd64 and arm64 in parallel (an inner matrix), except external-s3
         # (amd64 only, plan S5): 17 jobs. Longest first: if the account's 20 concurrent jobs are
         # busy, long-stream (about 33 min) is queued first, and the short profiles (10 min or
-        # less) can wait within its time. external-s3 is not yet measured; its job allows 45 min.
+        # less) can wait within its time. external-s3 took about 5 min in the 2.4.0 run, before its
+        # bound upgrade (an install and two prepares more); its job allows 45 min.
         profile:
           [
             long-stream,

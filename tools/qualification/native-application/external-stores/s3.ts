@@ -3,12 +3,15 @@
  * a real S3-compatible server, versitygw v1.12.0, on linux amd64 only.
  *
  *   BEETLE_VERSITYGW=<binary> BEETLE_UPGRADE_FROM_COMPOSE=<floor docker-compose.yml> \
+ *   BEETLE_BOUND_SOURCE_RELEASE=<X.Y.Z> BEETLE_BOUND_SOURCE_DIR=<its docker-compose.yml and compose.stores.yml> \
  *     node --import tsx tools/qualification/native-application/external-stores/s3.ts <bundle.json> <new output>
  *
  * Cases, in order (values.ts): a fresh S3 install with a run and downloads; the store killed while
  * a run publishes, then recovery; a backend start with the store down; a retention delete; an
- * upgrade from the floor release's Compose file; a move to S3 and back to local. A missing
- * versitygw binary or floor file fails the profile; nothing is skipped. It writes
+ * upgrade from the floor release's Compose file; a move to S3 and back to local; the latest
+ * published release installed bound to S3, an upgrade rolled back to it, then one activated
+ * (bound-upgrade.ts). A missing versitygw binary, floor file or source release fails the profile;
+ * nothing is skipped. It writes
  * `external-s3-public.json` (closed facts only) and keeps failure text in `failure-private.txt`.
  */
 import assert from 'node:assert/strict';
@@ -17,6 +20,7 @@ import { access, mkdir, writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { captureBundle } from '../../../delivery/bundle.js';
 import { readDeliveryJson } from '../../../delivery/files.js';
+import { boundS3Cases } from './bound.js';
 import { freshCases } from './fresh.js';
 import { floorCases } from './moves.js';
 import { Recorder } from './recorder.js';
@@ -54,6 +58,7 @@ try {
   await server.createBucket();
   await freshCases(images, server, record);
   await floorCases(images, server, floorCompose, record);
+  await boundS3Cases(images, server, record);
   record.phase = 'cleanup';
 } catch (error) {
   failed = true;

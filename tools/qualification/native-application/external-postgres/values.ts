@@ -3,7 +3,14 @@ import type { StoreProfile } from '../external-stores/values.js';
 import { POSTGRES_IMAGE } from './database.js';
 
 /** Every case the profile must pass, in the order it runs them. */
-export const externalPostgresCases = ['fresh-install', 'database-outage', 'move-to-local', 'move-to-postgres'] as const;
+export const externalPostgresCases = [
+  'fresh-install',
+  'database-outage',
+  'move-to-local',
+  'move-to-postgres',
+  'bound-upgrade-rollback',
+  'bound-upgrade',
+] as const;
 export type PostgresCase = (typeof externalPostgresCases)[number];
 export const externalPostgres: StoreProfile<PostgresCase> = {
   profile: 'external-postgres',

@@ -7,15 +7,12 @@
  */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import type { Run } from '@beetle/contracts/api';
-import type { Fixture } from '../compose/fixture.js';
-import { composeProcesses } from '../compose/process.js';
 import { captureContainers, failureText, writeFailureEvidence } from '../compose/evidence.js';
 import type { Recorder } from './recorder.js';
 import type { VersityServer } from './server.js';
+import { releaseStack } from './source-stack.js';
+import type { ReleaseStack } from './source-stack.js';
 import { storeStack } from './stack.js';
 import type { StoreStack, Variant } from './stack.js';
 import { artefacts, download, session, settled, startRun, storeStatus, suite } from './runs.js';
@@ -41,7 +38,7 @@ export async function floorCases(
 ): Promise<void> {
   const stack = await storeStack(images, server, PREFIX);
   record.root(stack.f.root);
-  const floor = await floorStack(stack.f, floorCompose);
+  const floor = await releaseStack(stack.f, 'floor', [floorCompose]);
   let installation: string | undefined;
   try {
     const state = await record.run('upgrade-from-floor', () =>
@@ -69,8 +66,12 @@ export async function floorCases(
   }
 }
 
-type Floor = Awaited<ReturnType<typeof floorStack>>;
-async function upgradeFromFloor(stack: StoreStack, server: VersityServer, floor: Floor, own: (id: string) => void) {
+async function upgradeFromFloor(
+  stack: StoreStack,
+  server: VersityServer,
+  floor: ReleaseStack,
+  own: (id: string) => void,
+) {
   floor.pull();
   floor.compose('up', '-d', '--no-build');
   const before = await session(stack.f.origin);
@@ -144,31 +145,4 @@ async function readAll(client: Client, runs: readonly Recorded[]): Promise<numbe
   let bytes = 0;
   for (const entry of runs) bytes += await download(client, entry.run, entry.items);
   return bytes;
-}
-
-/** The same project, home and port as the candidate, served by the floor release's own file. */
-async function floorStack(f: Fixture, file: string) {
-  const envFile = join(f.root, 'floor.env');
-  const variables = { BEETLE_HOME: f.home, BEETLE_INSTANCE: f.instance, BEETLE_PORT: new URL(f.origin).port };
-  await writeFile(
-    envFile,
-    Object.entries({ ...variables, COMPOSE_PARALLEL_LIMIT: '1' })
-      .map(([key, entry]) => `${key}='${entry}'`)
-      .join('\n') + '\n',
-    { mode: 0o600 },
-  );
-  const args = ['compose', '--project-name', f.project, '--env-file', envFile, '--file', file];
-  const { compose } = composeProcesses(f.context, [...args, '--file', join(f.root, 'target.json')], f.root);
-  // Pulling six images exceeds the 60 s Compose step limit; give it its own bound.
-  const pull = () => {
-    const environment: NodeJS.ProcessEnv = { ...process.env, DOCKER_API_VERSION: '1.47' };
-    delete environment.DOCKER_HOST;
-    delete environment.DOCKER_CONTEXT;
-    execFileSync('docker', ['--context', f.context, ...args, 'pull', '--quiet'], {
-      env: environment,
-      timeout: 600_000,
-      stdio: ['ignore', 'ignore', 'pipe'],
-    });
-  };
-  return { compose, pull };
 }
