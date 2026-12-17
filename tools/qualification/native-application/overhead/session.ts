@@ -20,15 +20,18 @@ function composeFile(): string {
   return file;
 }
 
-/** The fixture's own Compose files plus this profile's target override. */
-export function withTarget(f: Fixture, override: string): Fixture {
+/**
+ * The fixture's own Compose files plus this profile's target override. `variables` reach
+ * Compose's environment, which passes the set `OTEL_*` ones through (the collector profile).
+ */
+export function withTarget(f: Fixture, override: string, variables: Readonly<Record<string, string>> = {}): Fixture {
   const files = [composeFile(), join(f.root, 'target.json'), override].flatMap((file) => ['--file', file]);
   const args = ['compose', '--project-name', f.project, '--env-file', join(f.root, 'compose.env'), ...files];
-  return { ...f, ...composeProcesses(f.context, args, f.root) };
+  return { ...f, ...composeProcesses(f.context, args, f.root, variables) };
 }
 
-export async function open(f: Fixture) {
-  const client = await automaticSession(f.origin, undefined, 2048);
+export async function open(f: Fixture, transport?: typeof fetch) {
+  const client = await automaticSession(f.origin, transport, 2048);
   const installation = await readReadyPublic((signal) => client.api.getInstallationSettings({ signal }));
   const controls = controlRoles.map((role) => {
     const id = f.compose('ps', '-q', role);

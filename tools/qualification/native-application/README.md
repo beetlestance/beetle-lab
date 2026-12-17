@@ -16,6 +16,7 @@ qualification at a user's installation or data.
 | Stalled and slow data volumes (device-mapper)              | [stall.ts](disk/stall.ts), [delay.ts](disk/delay.ts)                                                         |
 | Stopped runs: engine kills, restarts and checkpoint faults | [Stopped-run profile](stopped/CONTEXT.md)                                                                    |
 | Stack overhead against bare k6 (report-only)               | [Overhead harness](overhead/CONTEXT.md)                                                                      |
+| OpenTelemetry export against a collector (report-only)     | [Collector profile](collector/CONTEXT.md)                                                                    |
 
 ## Restored history in the browser
 
