@@ -1,8 +1,13 @@
 /**
  * Host calibration validity check and the attempt sequence (decision 062). Calibration can only
  * withhold a verdict; it never changes the 5% target, and a clean host's miss stays a miss.
+ * Amended 18 December 2026: a slow trial sets aside only its off/on pair. On a host with a slow
+ * trial, at least three clean pairs that meet the target pass; anything else stays inconclusive,
+ * so a miss is only ever declared on a host with no slow trial (a uniformly slowed host can hide
+ * from the median, as in 2.4.0's first attempt).
  */
 export const calibrationThresholdPercent = 10;
+export const minimumCleanPairs = 3;
 export const maximumAttempts = 2;
 export type AttemptVerdict = 'passed' | 'target-missed' | 'inconclusive' | 'failed';
 export type Outcome = 'passed' | 'target-missed' | 'inconclusive-twice' | 'failed';
@@ -33,9 +38,11 @@ export function hostCheck(trials: readonly Calibrated[]) {
     hostStable: slowIndices.length === 0,
   };
 }
-export function attemptVerdict(targetMet: boolean, hostStable: boolean): AttemptVerdict {
-  if (!hostStable) return 'inconclusive';
-  return targetMet ? 'passed' : 'target-missed';
+/** `judgeable`: enough clean pairs remain to judge the target. */
+export function attemptVerdict(targetMet: boolean, hostStable: boolean, judgeable = hostStable): AttemptVerdict {
+  if (!judgeable) return 'inconclusive';
+  if (targetMet) return 'passed';
+  return hostStable ? 'target-missed' : 'inconclusive';
 }
 /** Only an inconclusive first attempt is repeated, and only once. */
 export function shouldRepeat(verdicts: readonly AttemptVerdict[]) {
