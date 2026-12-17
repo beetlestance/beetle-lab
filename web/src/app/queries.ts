@@ -55,6 +55,7 @@ export const queryKeys = {
   /** Installation-wide; never scoped to a workspace. */
   installationStatus: ['installation', 'status'] as const,
   upgradeStatus: ['installation', 'upgrade'] as const,
+  automationToken: ['installation', 'automation-token'] as const,
   engineCatalogue: ['installation', 'engines'] as const,
   settings: ['settings'] as const,
   installationSettings: ['settings', 'installation'] as const,

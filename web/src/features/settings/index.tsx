@@ -15,6 +15,7 @@ import { ParentRetentionControls } from '../retention/Parent.js';
 import { RetentionControls } from '../retention/index.js';
 import { Capacity } from './Capacity.js';
 import { Upgrade } from '../upgrade/index.js';
+import { AutomationToken } from '../automation-token/index.js';
 import { settingsRead } from './intents.js';
 import type { SettingsData } from './intents.js';
 import type { DraftValue, RowFacts } from './model.js';
@@ -142,7 +143,7 @@ function SettingsView({ data, framed }: { data: SettingsData; framed: boolean })
   const { view, setView, workspace, batch, selectBatch } = useSettingsNavigation(data.scope);
   const form = useSettingsForm(data);
   const installation = 'values' in data ? data : undefined;
-  const { capacity, upgrade } = settingsPresentation(!!installation, view);
+  const { capacity, upgrade, automation } = settingsPresentation(!!installation, view);
   return (
     <section className="content-section settings-page">
       {!batch && (
@@ -154,7 +155,9 @@ function SettingsView({ data, framed }: { data: SettingsData; framed: boolean })
             </header>
           )}
           {installation && <ViewSwitch view={view} onChange={setView} />}
-          {upgrade ? <Upgrade /> : <SettingsForm data={data} name={name} capacity={!!capacity} form={form} />}
+          {upgrade && <Upgrade />}
+          {automation && <AutomationToken />}
+          {!upgrade && !automation && <SettingsForm data={data} name={name} capacity={!!capacity} form={form} />}
         </>
       )}
       {workspace && <WorkspaceRetention scope={workspace} batch={batch} selectBatch={selectBatch} />}
@@ -231,6 +234,7 @@ function ViewSwitch({ view, onChange }: { view: View; onChange: (view: View) => 
       options={[
         { value: 'limits', label: 'Run limits' },
         { value: 'capacity', label: 'Shared capacity' },
+        { value: 'automation', label: 'Automation' },
         { value: 'upgrade', label: 'Upgrade' },
       ]}
     />
