@@ -942,9 +942,9 @@
     {
       "origin": "busybox",
       "version": "1.37.0",
-      "packageVersion": "1.37.0-r34",
-      "aportsCommit": "6422f83c4def36e87e1f3dab6033284a72f85dae",
-      "recipeTree": "1ff9f01914d32dddd4e5553a31822f1be9dd4494",
+      "packageVersion": "1.37.0-r35",
+      "aportsCommit": "6886ccb041fe43c9cf0f1a76ad3d9a1f2a24785c",
+      "recipeTree": "6e7f5d47ac2d4c42813d297d4a7b9254a7bb051f",
       "remote": [
         {
           "name": "busybox-1.37.0.tar.bz2",
@@ -1001,6 +1001,9 @@
         "0001-netstat-sanitize-process-names.patch": "bc6dcd9651f02da3d848e8c848b536fe412311f7bdc66ff65912a1aa175c96c8d5336e5a4e21f8a73b76438c9d1bae444736994ec460d5645917fa46273fff88",
         "0001-tar-fix-16018-masking-of-potentially-malicious-tar-cpio-content.patch": "fa200c556a8b79506aa398e0d81eb2690726860ab15e48ba80c1680abab2a48e9093bf3c5a67dc5d8eef90a3e15e5a873a9eef1047cef0c031b233f8a211ee68",
         "0001-mount-fix-parsing-proc-mounts-with-long-lines.patch": "626078b2d05c5821e5d23e8cb35c7bb5ea8bd76b54aa49a00844ab698d4b88b7084381b30fe5ce2e3796aa5f3559db16f0cc6a949d70a8725b153f2090999889",
+        "0044-wget-control-chars-or-spaces-in-url.patch": "63a5c9072195a0279d7865becca228f79ca848aad5b19476edcbffd6da78f479e78f82c602a4706d9bae1bbb775c0adbedea2ee6deccd82b6c98d057db174bf0",
+        "0045-wget-fix-heap-overflow-on-FTP-resume-past-reported-file-size.patch": "4e275bc981a168e2d408d5bf04425ac43c403c285585cc8645dcfdc678fc2d43dad7d82e06a988ecd43a070395d1c61b82ffe5ab6be3c07054458a2b36e83c25",
+        "0046-ash-fix-stack-overflow-in-evalfun.patch": "8ee48be07346f8c4a1641127d5b4e3634ba3cbb1cdb6d8e8aaf2b0888f8f90fbad1e6340100a124c69362373ba8a4929b4863711d8488f9fe5442f2fbe6a62d9",
         "acpid.logrotate": "aa93095e20de88730f526c6f463cef711b290b9582cdbd8c1ba2bd290019150cbeaa7007c2e15f0362d5b9315dd63f60511878f0ea05e893f4fdfb4a54af3fb1",
         "busyboxconfig": "b45b8a3e3433cb271035135904aa0376d70c397f291c63cd2d4fdf4848998a1e172b21eacbddbb6edf1d2207172318fa18e90646408b2562453d3f80a55c3274",
         "busyboxconfig-extras": "2f6efba02078647137f0518284c60004bf28d29a77146d488f813c4db6971ccf6ec5157734c521516e6f3aa570c804fe3ed2c69c46a3ef8636c5f88758948eb7",
@@ -1310,7 +1313,25 @@
           "bytes": 9253,
           "mode": "100644"
         },
-        { "name": "APKBUILD", "gitBlob": "af9f7b33b5fc447a0394c1614913638fb2beb0af", "bytes": 25335, "mode": "100644" },
+        {
+          "name": "0044-wget-control-chars-or-spaces-in-url.patch",
+          "gitBlob": "95d13c0d0c3d485e2cd9dfa92388a01408bbc391",
+          "bytes": 1501,
+          "mode": "100644"
+        },
+        {
+          "name": "0045-wget-fix-heap-overflow-on-FTP-resume-past-reported-file-size.patch",
+          "gitBlob": "50119664e7b2a6b9e424d9d8e94cf78b97ab5268",
+          "bytes": 2115,
+          "mode": "100644"
+        },
+        {
+          "name": "0046-ash-fix-stack-overflow-in-evalfun.patch",
+          "gitBlob": "bb3828a17b1cc4efdaa49910c3e01935d1c143ec",
+          "bytes": 2151,
+          "mode": "100644"
+        },
+        { "name": "APKBUILD", "gitBlob": "97d2998b370d51fca25db566f676b61a613a3555", "bytes": 26142, "mode": "100644" },
         {
           "name": "acpid-poweroff.sh",
           "gitBlob": "7836c5a609795cfd99e7181416be5cf5c7f6b6fc",
