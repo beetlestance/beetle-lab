@@ -158,6 +158,10 @@ engine CPU/memory and control-container CPU
 runs it as `qualification/overhead` (amd64, arm64; reports kept 7 days); delivery does not need it,
 so it is not a gate; `telemetry` remains the only overhead check with a target (5%).
 
+The report-only `collector` profile ([decision 058](../decisions/058-collector-qualification.md))
+measures OTLP export against a pinned collector with `telemetry`'s pairs and 5% target, checks
+delivery without secrets, and checks that a paused or stopped collector holds no run.
+
 Qualify Linux containers for amd64 and arm64 separately, including each engine
 image. Docker Desktop records VM limits/storage placement; macOS/Windows native
 backends are not release targets. An architecture manifest or emulated build alone
