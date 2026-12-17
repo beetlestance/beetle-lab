@@ -25,6 +25,9 @@ is a read-only archive of the rewrite's history. Nothing is dispatched by hand:
    a retention delete, an upgrade from the floor's Compose file, and a move to S3 and back. `storage-stall`
    runs two cases in one job: the backend's metadata volume, then only the agent's staging during an
    active run (about 3 and 8 minutes; [disk qualification](../../tools/qualification/native-application/disk/CONTEXT.md)).
+   `telemetry` repeats its comparison once, on a fresh installation, when its host calibration shows
+   the runner slowed during the first attempt ([decision 062](../decisions/062-telemetry-host-calibration.md));
+   a second slowed attempt fails the job.
    The injected-latency starts (200 ms and 1 s per fsync) are not a profile: they run in `ci/slow-storage`,
    which the release commit's CI run repeats ([verification](verification.md)).
    Beside them, `qualification/collector` runs OpenTelemetry export against a pinned collector on

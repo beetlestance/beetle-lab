@@ -29,3 +29,12 @@ files/receipts/allpaidholds. Thispreserves8containerinventory
 and4livevolume boundswith10sequentialruns; notstorage-refund/productretention proof. ActualcomponentbenchmarkfirstARM,
 then needednativeplatformscope. No heavy effect before concrete source review.
 Remaining scope includes memoryanalysis, AMDlonglatencymiss,69IDaudit/newcandidate.
+Decision 062: before every trial main.ts times calibration.ts in a worker (512 untimed, then 3×4096
+chained SHA-256 rounds over a fixed 64 KiB block, known digest); records median segment, segments,
+thread CPU and /proc/stat steal (last two report-only). verdict.ts: any measured trial >10% over the
+measured median (warm-ups ignored, exactly 10% clean) is inconclusive; else unchanged 5% target.
+attempts.ts (check command) runs run.ts into attempt-1/, and only after inconclusive runs cleanup.ts
+then one fresh run.ts into attempt-2/ (own installation/pool/target: per-attempt budgets unchanged;
+600 s each, plan 1500 s). Clean repeat decides; inconclusive twice fails; failures never repeat.
+public.ts/projection.ts keep every attempt and recompute the decision (report v2). Tests: verdict,
+calibration, compare (published walls), projection, snapshot.

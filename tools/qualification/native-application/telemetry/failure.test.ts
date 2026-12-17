@@ -10,3 +10,8 @@ it('retains closed failed-phase hints without raw failures, identities or partia
  expect(JSON.stringify(f)).not.toContain('/private/synthetic');
  expect(JSON.stringify(f)).not.toContain(privateValue);expect(failureFacts(row,null,null,'b'.repeat(40))).toBeNull();
 });
+it('names a calibration failure with a closed hint only',()=>{
+ const revision='a'.repeat(40);
+ const row={sourceRevision:revision,architecture:'arm64',phase:'trials',cleanupVerified:true,results:{parentFailure:'Component reported failed drain or execution'}};
+ expect(failureFacts(row,{status:'failed',results:[],failure:'Error: Calibration deadline\n at /private/x'},undefined,revision)?.hints).toEqual(['component-failed','calibration-deadline']);
+});

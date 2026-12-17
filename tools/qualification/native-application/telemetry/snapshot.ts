@@ -140,7 +140,7 @@ export function publicSnapshot(
   const measured = points(source.points);
   const derived = comparison(component, measured);
   assert.deepEqual(source.comparison, derived);
-  assert.equal(row.status, derived.targetMet ? 'passed' : 'target-missed');
+  assert.equal(row.status, derived.verdict);
   assert.deepEqual(source.target, { ready: 10, work: 40000, unexpected: 0 });
   const baseImageIds = images(row.baseImageIds);
   const overlay = record(source.overlay);
@@ -165,7 +165,7 @@ export function publicSnapshot(
       row.harnessUid === undefined || row.harnessUid === null ? null : count(row.harnessUid, 4294967295),
     nativeContainerOS: 'linux',
     scope: 'trusted component assembly; no installed off mode or backend HTTP overhead claim',
-    measurementStatus: derived.targetMet ? 'passed' : 'target-missed',
+    measurementStatus: derived.verdict,
     baseImageIds,
     actualAgentOverlay: { id: overlayId, bundleBytes, bundleSha256: digest(bundle.sha256) },
     flags,

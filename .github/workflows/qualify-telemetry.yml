@@ -12,7 +12,9 @@ jobs:
     name: qualification/telemetry (${{ matrix.arch }})
     if: ${{ github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    # One comparison takes about 3.5 minutes; an inconclusive host calibration repeats it once
+    # (decision 062), so the bounds below allow two 10-minute attempts and their cleanups.
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -44,18 +46,20 @@ jobs:
           import {writeFileSync} from 'node:fs';
           import {join} from 'node:path';
           const root=process.env.RUNNER_TEMP;
-          writeFileSync(join(root,'telemetry-plan.json'),JSON.stringify({cwd:process.cwd(),checks:[{id:'telemetry',timeoutMs:600000,
-            argv:[process.execPath,'--import','tsx','tools/qualification/native-application/telemetry/run.ts',join(root,'source-stage/images/bundle.json'),join(root,'telemetry')]}]}),{flag:'wx',mode:0o600});
+          writeFileSync(join(root,'telemetry-plan.json'),JSON.stringify({cwd:process.cwd(),checks:[{id:'telemetry',timeoutMs:1500000,
+            argv:[process.execPath,'--import','tsx','tools/qualification/native-application/telemetry/attempts.ts',join(root,'source-stage/images/bundle.json'),join(root,'telemetry')]}]}),{flag:'wx',mode:0o600});
           JS
           sudo --preserve-env=TMPDIR,BEETLE_QUALIFICATION_ARCHITECTURE -- "$(command -v node)" --import tsx tools/check-runner/cli.ts "$RUNNER_TEMP/telemetry-plan.json" "$RUNNER_TEMP/telemetry-checks"
       - name: Independently remove only task-owned resources and aliases
         id: cleanup
         if: ${{ always() }}
-        timeout-minutes: 4
+        timeout-minutes: 8
         run: |
-          if sudo test -f "$RUNNER_TEMP/telemetry/owner.json"; then
-            sudo -- "$(command -v node)" --import tsx tools/qualification/native-application/telemetry/cleanup.ts "$RUNNER_TEMP/telemetry"
-          fi
+          for attempt in 1 2; do
+            if sudo test -f "$RUNNER_TEMP/telemetry/attempt-$attempt/owner.json"; then
+              sudo -- "$(command -v node)" --import tsx tools/qualification/native-application/telemetry/cleanup.ts "$RUNNER_TEMP/telemetry/attempt-$attempt"
+            fi
+          done
       - name: Project only validated closed measurements
         if: ${{ always() }}
         env:

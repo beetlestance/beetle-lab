@@ -10,6 +10,8 @@ const hints = [
   ['invalid_json', 'report-json'],
   ['Qualification telemetry assembly failed', 'assembly-startup'],
   ['Qualification telemetry bootstrap failed', 'identity-bootstrap'],
+  ['Calibration deadline', 'calibration-deadline'],
+  ['Calibration worker exited', 'calibration-worker'],
 ] as const;
 function componentFacts(input: unknown) {
   const component = input ? record(input) : null;
