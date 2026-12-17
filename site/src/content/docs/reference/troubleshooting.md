@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: What to do when a run waits, errors, ends inconclusive, an automation call reports an unknown outcome, storage is too slow, or setup stops with an upgrade code.
+description: What to do when a run waits, errors, ends inconclusive, an automation call is refused or its outcome is unknown, storage is too slow, or setup stops with an upgrade code.
 sidebar:
   order: 2
 ---
@@ -25,8 +25,8 @@ If starting a run is refused outright, the queue limit was reached. Wait for que
 
 The backend could not take the request right now: too many large reads at once,
 or no fresh capacity reading from the agent. Pages retry by themselves first;
-**Retry loading** asks once more. If it keeps coming back, run
-`docker compose ps` and `docker compose logs backend agent`. A backend that lost
+**Retry loading** asks once more. If it keeps coming back, read
+`docker compose logs backend agent`. A backend that lost
 its agent connection logs `agent_runtime_failed` and restarts by itself.
 
 ## A run errored with `invalid_config`
@@ -58,12 +58,16 @@ Cancel is recorded immediately, then the engine is asked to stop and given 5 s
 before it is forced. The run turns `cancelled` only after the engine exits and its
 output is safe. If the run was already finishing, it ends with its real outcome.
 
-## The automation client says `outcome_unknown`
+## A start or cancel reply was lost
 
-The reply to a `run` or `cancel` was lost, so the client cannot tell whether the
-change happened. Run the same request file again, with the same `requestId`. The
-server returns the original receipt instead of acting twice. A new ID could start
-a second run. See [Automate from CI](/guides/automation/).
+Send the same request file again, with the same `requestId`: the server returns the
+original receipt instead of acting twice, while a new ID could start a second run.
+
+## The API answers `token_invalid` or `forbidden`
+
+`401 token_invalid`: the automation token is wrong, replaced or deleted; create one in
+**Settings › Installation › Automation**. `403 forbidden`: the token may not make that
+change ([what it may do](/guides/automation/#what-the-token-may-do)); do it in the app.
 
 ## The UI says read-only
 
@@ -103,19 +107,15 @@ recovers", a new run, export, upload or retention apply gets 503 `storage_stalle
 agent keeps runs queued. Running work, reads and cancelling go on. Once the disk answers it logs
 `storage_stall_cleared` and takes new work again.
 
-Measure the data volume, even while the services run. With the [launcher](/start/install/#launcher-for-a-separate-directory), use the second command:
-
-```sh
-docker compose run --rm --no-deps setup check-storage
-./deploy/local/beetle check-storage --directory "$HOME/.beetle-lab"
-```
-
-Each times 30 durable commits in a temporary directory on the data's storage, removes it and
-prints, for example, `{"status":"storage_checked","commits":30,"p50Ms":2.6,"p99Ms":7.1,"targetMs":100,"slow":false}`.
-With 30 commits, p99 is the slowest one; above 100 ms it also prints `storage_slow`. Fewer than 30
-commits means it stopped at its 4 s limit. Run it a few times: one slow commit can be noise, a high
-p50 is not. Setup and the launcher's `up` run the same check on every start and only warn. The fix
-is faster storage: a local SSD, not NFS, SMB or a burst-credit cloud disk. [Back up](/guides/backup-and-restore/) before you move it.
+Measure the data volume, even while the services run, from the host:
+`docker compose run --rm --no-deps setup check-storage` (or `./deploy/local/beetle check-storage` for the
+[launcher](/start/install/#launcher-for-a-separate-directory)). The owner's session can run the same check over HTTP
+with `POST /api/v2/installation/storage-check`. Each times 30 durable commits in a temporary directory on the data's
+storage, removes it and reports, for example,
+`{"status":"storage_checked","commits":30,"p50Ms":2.6,"p99Ms":7.1,"targetMs":100,"slow":false}`. With 30 commits,
+p99 is the slowest one; above 100 ms it is `slow`. Fewer than 30 commits means it stopped at its 4 s limit. Run it a
+few times: one slow commit can be noise, a high p50 is not. Setup and the launcher's `up` run it on every start and
+only warn. The fix is faster storage: a local SSD, not NFS, SMB or a burst-credit cloud disk; [back up](/guides/backup-and-restore/) first.
 
 ## Setup stops with a code
 

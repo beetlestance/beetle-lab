@@ -67,8 +67,13 @@ earlier session.
 - Sign-in attempts are limited to 5 per minute. Signing out revokes the session
   before it replies.
 
-A **paired** mode for CI clients uses a single-use startup token that expires
-after 15 minutes instead of automatic sign-in.
+A **paired** mode (`BEETLE_LOCAL_ACCESS=paired`) replaces automatic sign-in with a
+single-use startup token that expires after 15 minutes.
+
+Scripts, CI and agents use the **automation token** instead: one bearer token the
+owner creates, replaces or deletes in the app, kept only as a SHA-256 digest. It can
+read, and start, cancel, compare and export runs, but cannot change settings, suites,
+inputs or itself; see [Automate from CI](/guides/automation/#what-the-token-may-do).
 
 ## The Docker socket
 

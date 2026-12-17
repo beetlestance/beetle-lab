@@ -53,8 +53,8 @@ with the same compiler the engine uses, so it cannot fall out of date.
 The skill keeps the agent inside the same rules as the app:
 
 - It tests only the targets you name, with the budget you allow.
-- It uses only the public API. It never reads the agent's credential, calls Docker
-  directly or works around a refusal.
+- It uses only the public HTTP API with `curl`. It never reads the installation's own
+  credentials, calls Docker directly or works around a refusal.
 - It never puts a credential in a configuration. Secrets stay references that the
   installation resolves.
 - It never deletes runs or results unless you ask, and never shrinks a run's output
@@ -66,8 +66,12 @@ The skill keeps the agent inside the same rules as the app:
 ## Before you start
 
 - The agent needs to reach the installation's address from where it runs.
-- Sessions use the same local sign-in as the browser. On a
-  [paired installation](/guides/automation/#paired-installations) you give the agent
-  the pairing token yourself.
+- Give it the [automation token](/guides/automation/#create-the-token) as a header file it
+  can read, such as `~/.beetle-lab-token` with mode `0600`, and tell it the path. The agent
+  passes the file to `curl` with `-H @file` and never prints the token.
+- The token can start, cancel, compare and export runs and read everything. It cannot create
+  suites, revisions or inputs. On a loopback installation the agent saves those through the
+  same automatic local sign-in as the browser; with [OpenID Connect
+  sign-in](/guides/sign-in-oidc/) you create the suite in the app and the agent runs it.
 - For pipelines that only start a saved suite and fail the build, the
-  [automation client](/guides/automation/) is simpler and needs no agent.
+  [curl recipes](/guides/automation/) are simpler and need no agent.

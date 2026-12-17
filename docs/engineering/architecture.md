@@ -51,7 +51,7 @@ docs/
 Use a single locked JS workspace for app, agent, web and contract tooling. Each
 engine owns its build recipe; a future Rust/Python engine does not become a JS
 workspace dependency. Build separate frontend, backend, agent and engine images.
-The backend contains API and optional automation client, no UI/browser binary/k6.
+The backend contains the API, no CLI client, UI/browser binary or k6.
 The frontend contains static files and reverse-proxy configuration, no Node server.
 
 ## Named owners

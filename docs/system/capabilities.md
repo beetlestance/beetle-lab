@@ -37,8 +37,9 @@ measurements live in [evidence](../evidence/README.md).
   any release at or above the floor (043), with a sealed backup and rollback until activation; the app drains work before it and activates after it,
   explains the pause (`upgrade_pending`) and shows release, its floor, schema, unfinished work and backup size. Downgrade and mutable restore are not claimed.
 - Opt-in HTTPS access for one administrator over a private network (decision 032) and an
-  offline `setup origin` address change (decision 033); the automation client is loopback unless
-  `--private-network` admits an RFC 1918 or IPv6 unique-local origin.
+  offline `setup origin` address change (decision 033). Automation is HTTP only (decision 059): one
+  owner-managed bearer token, stored as a SHA-256 digest, reads and starts, cancels, compares and
+  exports runs; the owner's session also runs the data-volume storage check over HTTP.
 - All installation data lives in one Docker volume; `setup move-data` moves an older host folder
   into it once (decision 037), and deleting moved runs removes their copied outputs (038).
   The agent removes settled engine containers from its Journal facts (039). Image references
@@ -55,4 +56,4 @@ The Docker host trust boundary is recorded in
 
 | Code                | Reviewed       |
 | ------------------- | -------------- |
-| `contracts/api/v2/` | `3eaad251fc07` |
+| `contracts/api/v2/` | `25b936e7f4c9` |

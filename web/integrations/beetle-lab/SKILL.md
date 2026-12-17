@@ -16,15 +16,15 @@ the target, workspace and resource budget the user asked for.
 2. Download `/reference/public-api.json` (operations, schemas) and `/reference/k6-config.json`
    (the suite schema). Keep them on disk; extract only the operations and `$ref`
    definitions you need. Use only operations marked `implementation: implemented`.
-3. Open a session with a cookie jar: POST `{}` to `openLocalBrowserSession` (`/api/v2/auth/local`)
-   with `Content-Type: application/json`, `X-Beetle-Local: 1` and `Origin` set to the origin.
-   Send the returned CSRF value as `X-Beetle-CSRF` on every change. A paired installation
-   needs the user's pairing token; never guess one. Never print cookies or CSRF values.
+3. Ask for the user's automation token file (one `Authorization: Bearer …` line, mode 600, from Settings › Installation ›
+   Automation); send it as `curl -H @FILE` and never print it. It may read and `createRun`, `cancelRun`, `compareRuns`,
+   `createExport`, `createRunExport`; else 403. To save suites, revisions or inputs on loopback, POST `{}` to `/api/v2/auth/local`
+   with a cookie jar, `X-Beetle-Local: 1` and `Origin`, sending its CSRF value as `X-Beetle-CSRF`; with OIDC the user saves suites in the app.
 4. `listOrganizations`, then `listWorkspaces`; use the workspace the user names.
    Every scoped body carries `"scope": {"kind": "workspace", "organizationId": …, "workspaceId": …}`.
 
-Use only `/api/v2`. Never read the agent credential, call Docker or `/runner/v1`,
-or work around a refusal. A 401 or 403 is an access problem to report.
+Use only `/api/v2`. Never print cookies or CSRF values, read the agent credential, call Docker or
+`/runner/v1`, or work around a refusal. A 401 (`token_invalid`) or 403 is an access problem to report.
 
 ## Worked example
 
@@ -151,22 +151,22 @@ pool-sized tests one at a time.
 
 ## What an outcome means
 
-| You see | Meaning | Do |
-| --- | --- | --- |
-| `outcome: passed` / `failed` | The run met / did not meet its pass rules | Report each failed SLO or check with its value |
-| `inconclusive` | Not enough evidence to judge, or `ramp-until` reached `maxRate` | Say why; for a ramp raise `maxRate` |
-| `reason: invalid_config` | The engine rejected the saved config | Fix it and save a new revision |
-| `output_limit` | The run wrote more than `outputBytes` | Raise `outputBytes`, or free retained output first |
-| `memory_limit` | k6 outgrew the memory Beetle sized; the next run uses the whole capacity | Lower `maxVUs`, or ask for more organisation capacity |
-| `timeout` | The time limit was too short for the plan | Raise `timeoutMs` |
-| `budget_unavailable` | The budget does not fit settings or the pool | Read settings and installation status |
-| `clock_integrity` | The host clock jumped, so timing cannot be trusted | Run again; report it if it repeats |
-| `artifact_incomplete`, `execution_lost` | Results are partial | Keep the partial figures marked as partial |
-| Queue `output_unavailable` | Waiting for output space in the pool | See the budget section; do not shrink the run |
-| `dropped_iterations` above 0 | Too few VUs, or k6 short of CPU: a test problem, not a service one | Check CPU (below), then raise `preAllocatedVUs` |
-| k6 short of CPU | `listRunEvents` `resource.summary` `cpuMillis` grew at 90%+ of the budget for most of the load; latency is overstated | Report it as a test problem; rerun with a lower rate, or ask for more organisation capacity |
-| Required check failures with 2xx responses | The service answered, but with the wrong body or headers | Check the assertion and the response |
-| `http_req_failed` above 0 | Requests k6 counted as failed: transport errors or error statuses | Report them by endpoint |
+| You see                                    | Meaning                                                                                                               | Do                                                                                          |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `outcome: passed` / `failed`               | The run met / did not meet its pass rules                                                                             | Report each failed SLO or check with its value                                              |
+| `inconclusive`                             | Not enough evidence to judge, or `ramp-until` reached `maxRate`                                                       | Say why; for a ramp raise `maxRate`                                                         |
+| `reason: invalid_config`                   | The engine rejected the saved config                                                                                  | Fix it and save a new revision                                                              |
+| `output_limit`                             | The run wrote more than `outputBytes`                                                                                 | Raise `outputBytes`, or free retained output first                                          |
+| `memory_limit`                             | k6 outgrew the memory Beetle sized; the next run uses the whole capacity                                              | Lower `maxVUs`, or ask for more organisation capacity                                       |
+| `timeout`                                  | The time limit was too short for the plan                                                                             | Raise `timeoutMs`                                                                           |
+| `budget_unavailable`                       | The budget does not fit settings or the pool                                                                          | Read settings and installation status                                                       |
+| `clock_integrity`                          | The host clock jumped, so timing cannot be trusted                                                                    | Run again; report it if it repeats                                                          |
+| `artifact_incomplete`, `execution_lost`    | Results are partial                                                                                                   | Keep the partial figures marked as partial                                                  |
+| Queue `output_unavailable`                 | Waiting for output space in the pool                                                                                  | See the budget section; do not shrink the run                                               |
+| `dropped_iterations` above 0               | Too few VUs, or k6 short of CPU: a test problem, not a service one                                                    | Check CPU (below), then raise `preAllocatedVUs`                                             |
+| k6 short of CPU                            | `listRunEvents` `resource.summary` `cpuMillis` grew at 90%+ of the budget for most of the load; latency is overstated | Report it as a test problem; rerun with a lower rate, or ask for more organisation capacity |
+| Required check failures with 2xx responses | The service answered, but with the wrong body or headers                                                              | Check the assertion and the response                                                        |
+| `http_req_failed` above 0                  | Requests k6 counted as failed: transport errors or error statuses                                                     | Report them by endpoint                                                                     |
 
 Queued or accepted is not passed. Keep missing metrics and partial coverage visible.
 

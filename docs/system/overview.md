@@ -36,7 +36,7 @@ Long deferred export/generation work runs as a separately admitted task.
 ```text
 Browser ---- Frontend static server / API proxy
                               |
-                     private Backend API <---- container automation client
+                     private Backend API <---- curl with the automation token
                          |           |
                   SQLite metadata   artifact volumes
                          |
@@ -52,7 +52,7 @@ Browser ---- Frontend static server / API proxy
 
 ## Technology choices
 
-TypeScript strict mode for backend, agent, automation client and UI. Node.js
+TypeScript strict mode for backend, agent and UI. Node.js
 supported LTS and Fastify for backend/agent HTTP adapters. Fastify's schema-based
 validation/serialization and scoped route plugins fit the contract boundaries.
 Framework types stay in inbound adapters. Benchmark performance is not the reason
@@ -80,7 +80,7 @@ outbox plus a reconciling dispatcher is sufficient for the single application/ag
 
 ```text
 inbound HTTP -> application use cases -> domain + narrow ports
-container automation client -> authenticated backend HTTP API
+automation (curl, token) -> authenticated backend HTTP API
 outbound adapters -> ports + domain
 composition roots -> wire implementations
 web -> generated contracts + owned view/query modules
