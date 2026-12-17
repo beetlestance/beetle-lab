@@ -1,8 +1,8 @@
-# Engineering exception E03 (docs/engineering/exceptions.md). Applies only to the vulnerability
-# gate in scripts/supply-chain.sh; scan reports and SBOMs still list every finding.
+# Engineering exceptions E03 and E04 (docs/engineering/exceptions.md). They apply only to the
+# vulnerability gate in scripts/supply-chain.sh; scan reports and SBOMs still list every finding.
 # Upstream k6 2.4.0 (grafana/k6 image) was built with Go 1.27.3 and golang.org/x/net v0.62.0.
 # k6's main branch already carries both fixes (grafana/k6 #6752 Go 1.27.5, #6780 x/net v0.64.0).
-# Remove this file and E03 when the engine moves to the next k6 2.x release; expiry makes the
+# Remove the E03 entries when the engine moves to the next k6 2.x release; expiry makes the
 # gate fail again on its own if that has not happened.
 vulnerabilities:
   - id: CVE-2026-97044
@@ -29,3 +29,14 @@ vulnerabilities:
     paths: [usr/local/bin/k6]
     expired_at: 2027-01-31
     statement: k6 2.4.0 binary; fixed in Go 1.27.5, awaiting the next k6 release (E03)
+  # Engineering exception E04: the frontend image on arm64 only. Alpine 3.24's aarch64 index
+  # still has busybox 1.37.0-r32 (amd64 already pins r34 with the fix); the purls below match
+  # only the aarch64 r32 packages, so a newer revision or amd64 is never covered. Remove E04
+  # when web/Dockerfile's arm64 pin moves to r33 or later.
+  - id: CVE-2026-38754
+    purls:
+      - pkg:apk/alpine/busybox@1.37.0-r32?arch=aarch64&distro=3.24.4
+      - pkg:apk/alpine/busybox-binsh@1.37.0-r32?arch=aarch64&distro=3.24.4
+      - pkg:apk/alpine/ssl_client@1.37.0-r32?arch=aarch64&distro=3.24.4
+    expired_at: 2027-01-31
+    statement: busybox 1.37.0-r32 on aarch64; the fixed revision is not yet in Alpine 3.24's aarch64 index (E04)
