@@ -46,6 +46,6 @@ the harness's own defects; running it report-only first produces the evidence wi
 
 ## Consequences
 
-- 19 qualification jobs run per release, within the account's 20 concurrent jobs.
+- 21 qualification jobs run per release with the overhead profile (also report-only); the one past the account's 20 concurrent jobs queues.
 - The collector image is pulled from Docker Hub by digest on each run.
 - Not covered: `http/json`, compression, sampling ratios, collector authentication and TLS.
