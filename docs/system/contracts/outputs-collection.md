@@ -217,4 +217,4 @@ numbers are per-start checks only ([decision 029](../../decisions/029-durable-st
 | `agent/src/transport/sources.ts`                     | `0ca4d454eaf0` |
 | `app/src/ports/output-bytes.ts`                      | `f8a8d871b74b` |
 | `app/src/adapters/outbound/sqlite/output-artifacts/` | `74c570e8aa31` |
-| `agent/src/guard/`                                   | `b66e7eb93cae` |
+| `agent/src/guard/`                                   | `67577a4124f2` |

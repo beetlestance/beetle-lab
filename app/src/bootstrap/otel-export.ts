@@ -8,6 +8,7 @@ import type { InstallationStatus } from '@beetle/contracts/api';
 import type { OtelSignals } from '@beetle/contracts/otel-export';
 import { startTelemetry } from '@beetle/contracts/otel-export/sdk';
 import type { GaugeDescriptor, GaugeReading, TelemetryExport } from '@beetle/contracts/otel-export/sdk';
+import { METADATA_FLOOR_BYTES } from './metadata-floor.js';
 
 type Quantity = InstallationStatus['host']['cpuCores'];
 type Field = readonly [
@@ -39,6 +40,7 @@ const fields: readonly Field[] = [
   ['beetle.disk.backend.total', 'By', 'Size of the backend data disk', (s) => measured(s.disk.backendTotalBytes)],
   ['beetle.disk.staging.free', 'By', 'Free bytes on the agent staging disk', (s) => measured(s.disk.stagingFreeBytes)],
   ['beetle.storage.reserve', 'By', 'Free-space reserve kept for storage', (s) => s.disk.freeSpaceReserveBytes],
+  ['beetle.disk.backend.floor', 'By', 'Free space kept for metadata below the reserve', () => METADATA_FLOOR_BYTES],
   ['beetle.storage.allocation', 'By', 'Storage allocation for run outputs', (s) => s.disk.storageAllocationBytes],
   ['beetle.storage.charged', 'By', 'Storage charged to run outputs', (s) => s.disk.storageChargedBytes],
   ['beetle.storage.stalled', '1', '1 while new work is refused for a storage stall', (s) => (s.storageStall ? 1 : 0)],
@@ -51,21 +53,30 @@ const fields: readonly Field[] = [
 ];
 const LATENCY = 'beetle.storage.metadata.latency';
 const AGENT_STATE = 'beetle.agent.state';
+const STORAGE_LOW = 'beetle.storage.low';
 
 export const backendGauges: readonly GaugeDescriptor[] = [
   ...fields.map(([name, unit, description]) => ({ name, unit, description })),
   { name: LATENCY, unit: 'ms', description: 'Metadata operation time over the last five minutes, by quantile' },
   { name: AGENT_STATE, unit: '1', description: '1 for the agent state the backend last saw' },
+  { name: STORAGE_LOW, unit: '1', description: '1 for the low-space level the backend data disk is at, by level' },
 ];
 
 /** Maps one status snapshot to gauge readings; pure. */
 export function backendReadings(status: InstallationStatus): GaugeReading[] {
   const readings: GaugeReading[] = [{ name: AGENT_STATE, value: 1, attributes: { state: status.agent.state } }];
+  // Decision 053: both levels every collection, so a series reads 0 rather than vanishing.
+  for (const level of ['reserve', 'floor'] as const)
+    readings.push({ name: STORAGE_LOW, value: status.storageLow === level ? 1 : 0, attributes: { level } });
   for (const [name, , , read] of fields) {
     const value = read(status);
     if (value !== null) readings.push({ name, value });
   }
+  return [...readings, ...latencyReadings(status)];
+}
+function latencyReadings(status: InstallationStatus): GaugeReading[] {
   const latency = status.storageLatency?.metadata;
+  const readings: GaugeReading[] = [];
   for (const [quantile, value] of [
     ['p50', latency?.p50Ms],
     ['p99', latency?.p99Ms],

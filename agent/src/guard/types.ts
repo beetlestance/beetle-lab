@@ -25,6 +25,8 @@ export interface OutputGuardStatus {
   readonly running: boolean;
   readonly closed: boolean;
   readonly watched: number;
+  /** Milliseconds since the stalest open watch's last fresh scan start (or registration); null with none. */
+  readonly oldestScanAgeMs: number | null;
 }
 export interface OutputGuard {
   start(): void;

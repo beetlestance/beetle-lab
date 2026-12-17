@@ -17,6 +17,8 @@ only `stallGraceMs` (30 s) after the last fresh scan's start does it request
 before it renews. Unknown samples never renew freshness.
 A well-formed sample budget that expires before scanner dispatch is `deadline`,
 not malformed input: it grants no scan/freshness and leaves the same TTL in force.
+`status().oldestScanAgeMs` is the stalest open watch's age since its last fresh scan start
+(or registration), exported as `beetle.agent.guard.oldest_scan_age`; null with none.
 
 Close fences callbacks and drains original scan/stop promises. Failed scanner
 cleanup or stop rejection retains the registration and refuses clean shutdown.

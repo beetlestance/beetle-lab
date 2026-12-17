@@ -49,6 +49,20 @@ async function measured(watches = 1) {
 }
 
 describe('output guard stall grace', () => {
+  it('reports the oldest scan age: null with no watch, growing through a stall, renewed by a fresh scan', async () => {
+    const empty = setup(stallingScanner().scan, grace);
+    expect(empty.service.status().oldestScanAgeMs).toBeNull();
+    await empty.service.close();
+    const { service, state, resume } = await measured(2);
+    expect(service.status().oldestScanAgeMs).toBeLessThan(100);
+    state.stalled = true;
+    await vi.advanceTimersByTimeAsync(700);
+    expect(service.status().oldestScanAgeMs).toBeGreaterThanOrEqual(650);
+    resume();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(service.status().oldestScanAgeMs).toBeLessThan(150);
+    await service.close();
+  });
   it('keeps a measured run through a stall shorter than the grace and renews on the first fresh scan', async () => {
     const { service, stop, state, resume, registered } = await measured();
     const [watch] = registered;

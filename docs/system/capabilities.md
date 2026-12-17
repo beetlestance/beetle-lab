@@ -27,6 +27,12 @@ measurements live in [evidence](../evidence/README.md).
   metadata, pool usage, backend storage latency with a "Storage is slow" notice; a file stall refuses new work with a "Storage is stalled" banner, an unreachable external artefact store with "The artefact store is unreachable", low data-root space with "Disk space is low"; backend free space is sampled by the backend itself, decision 053) and run queue position and capacity or isolation reasons. Host CPU use and available memory
   are measured from the daemon host's kernel when it matches Docker info, else not measured; the pool the daemon could hold is shown beside the installed pool, and Settings raises the CPU/memory runtime pool live up to it.
   An engine catalogue (installed k6 and the engines still to come), `/health/ready`, an unauthenticated rate-limited `GET /api/v2/capacity` (accepting, reason, free or full slots; decision 047; an unreachable artefact store is a reason, decision 051; low space is `storage_low`, decision 053), and the upgrade status with drain and activation controls.
+- Agent host readings, reporting by default: idle (daemon CPU share below 25% for three samples) and
+  the hottest thermal zone, measured from the daemon host's kernel on Linux and unknown elsewhere,
+  on the agent `/healthz`. An offline `compose-capacity --require-sensors` or
+  `--thermal-max-celsius` makes admission wait on them; a run that prefers an idle host waits while
+  the host is busy. OpenTelemetry gauges cover these readings, guard freshness, observation age, the
+  backend metadata floor and the low-space level ([resources](contracts/resources.md)).
 - Cold backup and fresh read-only historical restoration. Offline forward upgrade in one step from
   any release at or above the floor (043), with a sealed backup and rollback until activation; the app drains work before it and activates after it,
   explains the pause (`upgrade_pending`) and shows release, its floor, schema, unfinished work and backup size. Downgrade and mutable restore are not claimed.

@@ -58,6 +58,17 @@ it('maps the installation status snapshot to declared gauges, measured values on
     { name: 'beetle.storage.metadata.latency', value: 9, attributes: { quantile: 'max' } },
   ]);
   expect(readings).toContainEqual({ name: 'beetle.agent.state', value: 1, attributes: { state: 'ready' } });
+  expect(value('beetle.disk.backend.floor')).toEqual([256 * 1024 * 1024]);
+  expect(readings.filter((reading) => reading.name === 'beetle.storage.low')).toEqual([
+    { name: 'beetle.storage.low', value: 0, attributes: { level: 'reserve' } },
+    { name: 'beetle.storage.low', value: 0, attributes: { level: 'floor' } },
+  ]);
+});
+
+it.each(['reserve', 'floor'] as const)('reports the %s low-space level as 1 and the other as 0', (level) => {
+  const readings = backendReadings({ ...status, storageLow: level }).filter((reading) => reading.name === 'beetle.storage.low');
+  expect(readings).toContainEqual({ name: 'beetle.storage.low', value: 1, attributes: { level } });
+  expect(readings.filter((reading) => reading.value === 1)).toHaveLength(1);
 });
 
 it('reports a storage stall and omits latency the snapshot does not carry', () => {

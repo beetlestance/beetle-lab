@@ -83,7 +83,20 @@ export class OutputGuardService implements OutputGuard {
         !this.closed &&
         !this.clockFailed &&
         [...this.watches.values()].every((watch) => !watch.closed && !watch.stopped && watch.lastKnownAt !== null),
+      oldestScanAgeMs: this.oldestScanAge(),
     };
+  }
+  private oldestScanAge(): number | null {
+    const open = [...this.watches.values()].filter((watch) => !watch.closed && !watch.stopped);
+    if (open.length === 0) return null;
+    const now = this.now();
+    if (now === null) return null;
+    let oldest = 0;
+    for (const watch of open) {
+      const since = watch.lastKnownAt ?? watch.registeredAt;
+      if (since !== null) oldest = Math.max(oldest, now - since);
+    }
+    return oldest;
   }
   close(): Promise<void> {
     if (this.closing) return this.closing;

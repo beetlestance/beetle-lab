@@ -13,8 +13,8 @@ import { encodeJson } from '@beetle/contracts';
 import { type PoolConfiguration, addResources } from '../admission/index.js';
 import { openJournal, type Journal } from '../journal/index.js';
 import { InstallationStateError, openServingState, type ServingState } from '../installation-state/index.js';
+import type { Stager } from '../staging/index.js';
 import {
-  Stager,
   verifyInstallation,
   stagingVolume,
   NamespaceBinding,
@@ -49,6 +49,7 @@ import { AgentRuntimeError, type AgentRuntime, type AgentRuntimeOptions, type Re
 import { reconcileHandle } from './reconcile-handle.js';
 import { CapabilityHealth } from './capability-health.js';
 import { runtimeStatus, sensorStatus } from './runtime-status.js';
+import { createStagers } from './runtime-stagers.js';
 type Mode = 'serve' | 'reconcile';
 let owner: RuntimeOwner | undefined;
 /** One retained owner covers initialization, service originals and failed cleanup. */
@@ -212,7 +213,7 @@ class RuntimeOwner {
       installationId: options.installation.installationId,
       backendFactory: () => new DockerBackend(transport),
     }));
-    this.createStagers(options, root);
+    createStagers(this.stagers, options, root, journal, gate);
     const overhead = addResources(configuration.controlReserve, configuration.headroom);
     this.output = createOutputGuard({
       root,
@@ -297,25 +298,14 @@ class RuntimeOwner {
         throw new AgentHttpError(503, 'budget_unavailable', 'transport');
     });
   }
-  private createStagers(options: AgentRuntimeOptions, root: VerifiedRoot): void {
-    const journal = this.journal!;
-    const gate = this.gate!;
-    for (const engine of options.catalog.engines)
-      this.stagers.set(
-        engine,
-        new Stager({
-          root,
-          journal,
-          gate,
-          profile: engine.profile,
-          manifest: engine.manifest,
-          validation: engine.validation,
-          providers: options.providers,
-        }),
-      );
-  }
   private status() {
-    return runtimeStatus(this.closed, this.publisher, this.supervisor!.size, this.scheduler!.status());
+    return runtimeStatus({
+      closed: this.closed,
+      publisher: this.publisher,
+      guard: this.output,
+      retainedActors: this.supervisor!.size,
+      scheduler: this.scheduler!.status(),
+    });
   }
   close(): Promise<void> {
     if (this.closing) return this.closing;
