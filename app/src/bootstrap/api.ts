@@ -38,6 +38,8 @@ import { createApiServer } from '../adapters/inbound/http/api-errors.js';
 import { configureSchemaCompilers } from '../adapters/inbound/http/schema-compilers.js';
 import { workspaceVisibility } from '../adapters/inbound/http/workspace-visibility.js';
 import { captureLocalExternalOrigin } from '../adapters/inbound/http/session/index.js';
+import { storageChecker } from '../adapters/inbound/http/installation-status/storage-check.js';
+import { probeDataRoot } from '../adapters/outbound/storage-probe/index.js';
 import { openMetadata } from '../adapters/outbound/sqlite/index.js';
 import type { Metadata, MetadataOptions, RuntimeObservation } from '../adapters/outbound/sqlite/index.js';
 import { metadataErrorOptions } from './metadata-errors.js';
@@ -185,6 +187,7 @@ class ApplicationOwner {
         nowMs: () => Date.now(),
         upgrade: upgradeFacts(this.options),
         gate,
+        storageCheck: storageChecker(this.agent && probeDataRoot.bind(undefined, this.agent.dataRoot)),
       });
       registerRuntimePoolRoutes(this.server, store, () => this.agentRuntime?.runtimePool ?? null, publicAuthorize);
       const inputs = readInputs(this.historicalInputs, this.inputRuntime);

@@ -11,6 +11,7 @@ import type { AgentStatusView, InstallationStatusReader } from '../../../../port
 import { registerApiOperation } from '../api-route.js';
 import { registerCapacityRoute } from './capacity.js';
 import type { FixedWindow } from './capacity.js';
+import type { StorageCheck } from '@beetle/contracts/api';
 
 export interface InstallationStatusRouteOptions {
   readonly reader: InstallationStatusReader;
@@ -22,6 +23,8 @@ export interface InstallationStatusRouteOptions {
   readonly gate: UpgradeControls;
   /** Tests may supply a window; production uses the decision 047 default. */
   readonly capacityWindow?: FixedWindow;
+  /** Decision 059: the owner's storage check (`storage-check.ts`); unmeasured when absent. */
+  readonly storageCheck?: () => Promise<StorageCheck>;
 }
 
 /**
@@ -70,6 +73,11 @@ export function registerInstallationStatusRoutes(
       await dependencies.gate.activate(body.operationId);
       return upgradeStatus();
     });
+    registerApiOperation(
+      scoped,
+      'checkInstallationStorage',
+      dependencies.storageCheck ?? (async () => ({ status: 'storage_unmeasured' as const })),
+    );
     registerApiOperation(scoped, 'getRunQueue', ({ params }) =>
       getRunQueue(
         {

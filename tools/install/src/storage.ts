@@ -4,24 +4,25 @@ import { performance } from 'node:perf_hooks';
 import { DatabaseSync } from 'node:sqlite';
 import { ProvisionError } from '../types.js';
 import { check } from './capture.js';
+import {
+  STORAGE_BUDGET_MS,
+  STORAGE_COMMIT_BYTES,
+  STORAGE_COMMITS,
+  STORAGE_PROBE_PREFIX,
+  storageReport,
+} from '../../../app/src/domain/storage-probe/index.js';
+import type { StorageReport } from '../../../app/src/domain/storage-probe/index.js';
+/** The report and its constants are shared with the backend storage check (decision 059). */
+export {
+  STORAGE_BUDGET_MS,
+  STORAGE_COMMITS,
+  STORAGE_P99_TARGET_MS,
+  STORAGE_PROBE_PREFIX,
+  storageReport,
+  storageResult,
+} from '../../../app/src/domain/storage-probe/index.js';
+export type { StorageReport } from '../../../app/src/domain/storage-probe/index.js';
 
-/**
- * Storage target for the data volume: the slowest durable commit at or under 100 ms.
- * At about 100 ms per fsync, queued Journal writes take seconds and approach the backend's
- * 5 s runner calls; a disk limited to 20 write IOPS measured p50 97 ms / p99 584 ms. Setup only warns: laptop and VM disks vary too much for a hard limit.
- */
-export const STORAGE_P99_TARGET_MS = 100;
-export const STORAGE_COMMITS = 30;
-/** Bounds the probe inside setup's 30 s deadline; a disk that needs longer is reported slow. */
-export const STORAGE_BUDGET_MS = 4000;
-
-export interface StorageReport {
-  readonly commits: number;
-  readonly p50Ms: number;
-  readonly p99Ms: number;
-  readonly targetMs: number;
-  readonly slow: boolean;
-}
 interface Operation {
   readonly signal: AbortSignal;
   readonly deadline: number;
@@ -37,7 +38,7 @@ export const sqliteCommitProbe: CommitProbe = async (directory, operation) => {
   try {
     db.exec('PRAGMA journal_mode=WAL;PRAGMA synchronous=FULL;CREATE TABLE probe(value BLOB)');
     const insert = db.prepare('INSERT INTO probe VALUES (?)');
-    const value = new Uint8Array(16_384).fill(7);
+    const value = new Uint8Array(STORAGE_COMMIT_BYTES).fill(7);
     const started = performance.now();
     while (samples.length < STORAGE_COMMITS && performance.now() - started < STORAGE_BUDGET_MS) {
       check(operation);
@@ -51,23 +52,6 @@ export const sqliteCommitProbe: CommitProbe = async (directory, operation) => {
   return samples;
 };
 
-const rank = (sorted: readonly number[], fraction: number): number =>
-  sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(fraction * sorted.length) - 1))] ?? 0;
-const round = (value: number): number => Math.round(value * 10) / 10;
-
-/** Nearest-rank percentiles; a probe cut short by its budget is always slow. */
-export function storageReport(samples: readonly number[]): StorageReport {
-  const sorted = [...samples].sort((a, b) => a - b);
-  const p99Ms = round(rank(sorted, 0.99));
-  return {
-    commits: sorted.length,
-    p50Ms: round(rank(sorted, 0.5)),
-    p99Ms,
-    targetMs: STORAGE_P99_TARGET_MS,
-    slow: sorted.length < STORAGE_COMMITS || p99Ms > STORAGE_P99_TARGET_MS,
-  };
-}
-
 /** Fixed warning lines for standard error; empty when the volume meets the target. */
 export function storageWarning(report: StorageReport): string {
   if (!report.slow) return '';
@@ -78,8 +62,6 @@ export function storageWarning(report: StorageReport): string {
   );
 }
 
-/** Prefix of the probe's temporary directory; local setup removes one an interrupted probe left. */
-export const STORAGE_PROBE_PREFIX = '.storage-probe-';
 /** The only files the SQLite probe creates in its directory. */
 export const STORAGE_PROBE_FILES: readonly string[] = [
   'probe.sqlite',
@@ -87,11 +69,6 @@ export const STORAGE_PROBE_FILES: readonly string[] = [
   'probe.sqlite-shm',
   'probe.sqlite-journal',
 ];
-
-/** The one-line JSON result of every `check-storage` command. */
-export function storageResult(report: StorageReport | undefined) {
-  return report ? { status: 'storage_checked', ...report } : { status: 'storage_unmeasured' };
-}
 
 /**
  * Probes the data volume in a private temporary directory under `parent`, removed afterwards.
