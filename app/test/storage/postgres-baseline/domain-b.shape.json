@@ -1,5 +1,5 @@
 {
- "baselineDigest": "94608bcdb02db2394a1307deaf50d571191f9de2bd3074a929d04e92742ec925",
+ "baselineDigest": "ed9efd3969764654e520d7935a4c4c7e339ddacef45d6ad0f6c8ae2fbe6c5c68",
  "server": "19.0 (Debian 19.0-2.pgdg13+1)",
  "tables": {
   "attempt_output_allocations": {
