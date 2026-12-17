@@ -132,7 +132,7 @@ as SQLite and carried to PostgreSQL by the real move).
 | `app/src/bootstrap/metadata-store.ts`          | `7fa0aafe393e` |
 | `app/src/adapters/outbound/postgres/marker.ts` | `5e92b18b2f0c` |
 | `app/src/adapters/outbound/postgres/setup/`    | `ff5805bfb7cc` |
-| `app/src/adapters/outbound/metadata-move/`     | `ad35f0edaa2c` |
+| `app/src/adapters/outbound/metadata-move/`     | `a842c32a1bef` |
 | `tools/install/src/metadata-store.ts`          | `d7c0c40afe0d` |
 | `tools/install/compose/metadata.ts`            | `ba316956b6f6` |
 | `tools/install/store-move/metadata.ts`         | `ded50d09c483` |
