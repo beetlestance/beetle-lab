@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { offlineAgentFixture } from './agent-fixture.js';
 import { initializeBackendRecovery } from '../../src/bootstrap/recovery-control/index.js';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import type { ChildProcessByStdio } from 'node:child_process';
 import type { Readable } from 'node:stream';
 import { createServer } from 'node:net';
@@ -38,6 +38,26 @@ function startup(child: Child, termination: Promise<Exit>): Promise<void> {
     void termination.then(() => reject(new Error('Backend exited before startup')));
   });
 }
+/** Decision 059: the owner creates a token, tools/release/api.sh reads with it, a session route refuses it. */
+async function automationToken(origin: string, cookie: string, csrf: string): Promise<void> {
+  const headers = { origin, cookie, 'x-beetle-csrf': csrf, 'content-type': 'application/json' };
+  const url = origin + '/api/v2/installation/automation-token';
+  const created = await fetch(url, { method: 'PUT', headers, body: '{}', signal: AbortSignal.timeout(3000) });
+  if (created.status !== 200) throw new Error('Automation token status');
+  const { token } = await created.json() as { token: string };
+  const root = await mkdtemp(join(tmpdir(), 'beetle-smoke-token-'));
+  try {
+    const file = join(root, 'token');
+    await writeFile(file, `Authorization: Bearer ${token}\n`, { mode: 0o600 });
+    const api = (path: string) => new Promise<number>(resolve => execFile('sh', ['tools/release/api.sh', 'get', path],
+      { env: { PATH: process.env.PATH ?? '', BEETLE_ORIGIN: origin, BEETLE_TOKEN_FILE: file }, timeout: 10_000 },
+      error => resolve(error ? Number(error.code) : 0)));
+    if (await api('/api/v2/organizations?limit=100') !== 0) throw new Error('Automation token read');
+    if (await api('/api/v2/auth/session') !== 22) throw new Error('Automation token reached a session route');
+  } finally { await rm(root, { recursive: true, force: true }); }
+  const removed = await fetch(url, { method: 'DELETE', headers, body: '{}', signal: AbortSignal.timeout(3000) });
+  if (removed.status !== 200) throw new Error('Automation token delete status');
+}
 async function exchange(origin: string): Promise<void> {
   const headers = { origin, 'content-type': 'application/json', 'x-beetle-local': '1' };
   const pair = await fetch(origin + '/api/v2/auth/local', { method: 'POST', headers,
@@ -51,6 +71,7 @@ async function exchange(origin: string): Promise<void> {
   await page.body?.cancel();
   await authorSuites(origin, cookie, view.csrfToken);
   await authorInputs(origin, cookie, view.csrfToken);
+  await automationToken(origin, cookie, view.csrfToken);
   const logout = await fetch(origin + '/api/v2/auth/logout', { method: 'POST',
     headers: { ...headers, cookie, 'x-beetle-csrf': view.csrfToken }, body: '{}', signal: AbortSignal.timeout(3000) });
   if (logout.status !== 200) throw new Error('Logout status');
