@@ -1,7 +1,7 @@
 import { idsB } from './fixture-b.js';
 import { idsC } from './fixture-c.js';
 import { plant, rows } from './fixture-custody.js';
-import { abort, permit, phaseOnly } from './outcomes.js';
+import { abort, permit, rowKeyed } from './outcomes.js';
 import type { TriggerCase } from './trigger-cases.js';
 
 /**
@@ -44,8 +44,8 @@ const updateCases: TriggerCase[] = [
 const deleteCases: TriggerCase[] = [
   { id: 'output_copy_release_retained', setup: plant('finalization', 'copyRelease'), probe: remove, expect: RETAINED },
   { id: 'output_copy_release_retained_other_purge', setup: plant('finalization', 'copyRelease'), guards: { settlement: 'purge:runs' }, probe: remove, expect: RETAINED },
-  phaseOnly(
-    { id: 'output_copy_release_retained_purge', setup: plant('finalization', 'copyRelease'), guards: { settlement: 'purge:output_copy_releases' }, probe: remove, expect: permit() },
+  ...rowKeyed(
+    { id: 'output_copy_release_retained_purge', setup: plant('finalization', 'copyRelease'), guards: { settlement: 'purge:output_copy_releases' }, rows: { settlement: [att1] }, probe: remove, expect: permit() },
     'retained copy release',
   ),
 ];

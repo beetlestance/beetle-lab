@@ -2,6 +2,7 @@ import { byteLength, globMatch, jsonNumber, jsonText } from '../dialect.js';
 import { asciiLower, jsonArrayBytes } from '../dialect-json.js';
 import { guardOutside, refuse, row } from './common.js';
 import { originalFences } from './originals.js';
+import { guardOutsideRow } from './phases.js';
 
 /**
  * Domain (c), output deletion: one deletion intent per settled Run and its per-artifact file
@@ -9,8 +10,10 @@ import { originalFences } from './originals.js';
  * The intents' FKs to runs and attempts are in `crossDomainSql` (`after-b.ts`).
  *
  * SQLite admitted the apply frame's intent and file inserts through
- * `retention_owner_write_allowed('intent'|'file', …)`; Postgres admits the `apply:intents` and
- * `apply:files` phases, and the apply executor checks each prepared row first.
+ * `retention_owner_write_allowed('intent'|'file', …)`; Postgres admits an intent only in the
+ * `apply:intents` phase of the frame keyed by its workspace (`guardOutsideRow`) and a file in the
+ * `apply:files` phase (a file row has no scope columns), and the apply executor checks each
+ * prepared row first.
  */
 const hex64 = (column: string) => `(length(${column})=64 AND ${globMatch(column, '*[^0-9a-f]*', true)})`;
 
@@ -169,14 +172,8 @@ CREATE FUNCTION output_deletion_progress() RETURNS trigger LANGUAGE plpgsql AS $
 
 const INTENTS = 'output_deletion_intents';
 const FILES = 'output_deletion_files';
-const ownerFence = (table: string, phase: string) =>
-  refuse(
-    `retention_funding_${table}_insert`,
-    'BEFORE INSERT',
-    table,
-    'outside retention reservation',
-    guardOutside('retention', [phase]),
-  );
+const ownerFence = (table: string, condition: string) =>
+  refuse(`retention_funding_${table}_insert`, 'BEFORE INSERT', table, 'outside retention reservation', condition);
 
 /** Purged like `purgedOriginal`, but the retention insert fence is `ownerFence`. */
 const ownedOriginal = (table: string, retainedName: string) =>
@@ -193,7 +190,7 @@ const triggers =
   ownedOriginal(INTENTS, 'output_deletion_intent_retained') +
   row('output_deletion_intent_update', 'BEFORE UPDATE', INTENTS, 'output_deletion_intent_update') +
   row('retention_deletion_insert', 'AFTER INSERT', INTENTS, 'retention_deletion_insert') +
-  ownerFence(INTENTS, 'apply:intents') +
+  ownerFence(INTENTS, guardOutsideRow('retention', ['apply:intents'], ['NEW.organization_id', 'NEW.workspace_id'])) +
   row('run_pin_removal_guard', 'BEFORE INSERT', INTENTS, 'run_pin_removal_guard') +
   row('cleanup_control_file', 'BEFORE UPDATE', FILES, 'cleanup_control_file') +
   row('cleanup_control_file_insert', 'BEFORE INSERT', FILES, 'cleanup_control_file') +
@@ -201,6 +198,6 @@ const triggers =
   ownedOriginal(FILES, 'output_deletion_file_retained') +
   row('output_deletion_file_update', 'BEFORE UPDATE', FILES, 'output_deletion_file_update') +
   row('output_deletion_progress', 'AFTER UPDATE', FILES, 'output_deletion_progress') +
-  ownerFence(FILES, 'apply:files');
+  ownerFence(FILES, guardOutside('retention', ['apply:files']));
 
 export const deletionsSql = tables + intentFunctions + fileFunctions + triggers;

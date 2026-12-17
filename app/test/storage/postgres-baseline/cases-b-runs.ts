@@ -14,7 +14,7 @@ import {
   runInsert,
 } from './fixture-b.js';
 import type { TriggerCase } from './trigger-cases.js';
-import { abort, permit, phaseOnly, settlementOrder } from './outcomes.js';
+import { abort, permit, rowKeyed, settlementOrder } from './outcomes.js';
 
 /**
  * Domain (b) trigger cases for runs, run_pins, run_notes, attempts, execution_orders,
@@ -69,7 +69,7 @@ export const runCases: TriggerCase[] = [
   { id: 'settlement_runs_insert', guards: { settlement: 'insert' }, probe: runInsert(fresh, fresh2, LATEST), expect: abort('settlement original immutable') },
   { id: 'settlement_runs_update', guards: { settlement: 'purge:runs' }, probe: updateRun2, expect: abort('settlement original immutable') },
   { id: 'settlement_runs_delete', setup: [erroredRun], guards: { settlement: 'purge:attempts' }, probe: deleteFresh, expect: abort('different settlement original') },
-  phaseOnly({ id: 'settlement_runs_delete_permit', setup: [erroredRun], guards: { settlement: 'purge:runs' }, probe: deleteFresh, after: latest, expect: permit(run2) }, 'different settlement original'),
+  ...rowKeyed({ id: 'settlement_runs_delete_permit', setup: [erroredRun], guards: { settlement: 'purge:runs' }, rows: { settlement: [fresh] }, probe: deleteFresh, after: latest, expect: permit(run2) }, 'different settlement original'),
   { id: 'run_pin_update', setup: [finishRun2, pin], probe: 'UPDATE run_pins SET pinned_at=pinned_at', expect: abort('immutable run pin') },
   { id: 'run_pin_delete_permit', setup: [finishRun2, pin], probe: 'DELETE FROM run_pins', expect: permit() },
   { id: 'run_pin_delete', setup: [finishRun2, pin], guards: { retention: 'apply:intents' }, probe: 'DELETE FROM run_pins', expect: abort('retained run pin') },
@@ -78,7 +78,7 @@ export const runCases: TriggerCase[] = [
   { id: 'run_notes_next', setup: [note(1)], probe: 'UPDATE run_notes SET version=3', expect: abort('run note version') },
   { id: 'run_notes_next_permit', setup: [note(1)], probe: `UPDATE run_notes SET version=2,updated_at='${LATER}'`, expect: permit() },
   { id: 'run_notes_retained', setup: [note(1)], probe: 'DELETE FROM run_notes', expect: abort('retained run note') },
-  phaseOnly({ id: 'run_notes_retained_permit', setup: [note(1)], guards: { settlement: 'purge:run_notes' }, probe: 'DELETE FROM run_notes', expect: permit() }, 'retained run note'),
+  ...rowKeyed({ id: 'run_notes_retained_permit', setup: [note(1)], guards: { settlement: 'purge:run_notes' }, rows: { settlement: [run1] }, probe: 'DELETE FROM run_notes', expect: permit() }, 'retained run note'),
   { id: 'settlement_run_notes_insert', guards: { settlement: 'insert' }, probe: note(1), expect: abort('settlement original immutable') },
   { id: 'settlement_run_notes_update', setup: [note(1)], guards: { settlement: 'usage' }, probe: 'UPDATE run_notes SET version=2', expect: abort('settlement original immutable') },
 ];
@@ -111,12 +111,12 @@ export const attemptCases: TriggerCase[] = [
   { id: 'settlement_attempts_insert', guards: { settlement: 'insert' }, probe: freshAttempt, expect: abort('settlement original immutable') },
   { id: 'settlement_attempts_update', guards: { settlement: 'insert' }, probe: updateAtt1, expect: abort('settlement original immutable') },
   { id: 'settlement_attempts_delete', setup: [finishRun2], guards: { settlement: 'purge:runs' }, probe: deleteAtt2, expect: abort('different settlement original') },
-  phaseOnly({ id: 'settlement_attempts_delete_permit', setup: [finishRun2], guards: { settlement: 'purge:attempts' }, probe: deleteAtt2, expect: permit() }, 'different settlement original'),
+  ...rowKeyed({ id: 'settlement_attempts_delete_permit', setup: [finishRun2], guards: { settlement: 'purge:attempts' }, rows: { settlement: [att2] }, probe: deleteAtt2, expect: permit() }, 'different settlement original'),
   { id: 'execution_order_insert_permit', probe: orderInsert(fresh), after: `SELECT purpose FROM execution_orders WHERE attempt_id='${fresh}'`, expect: permit('performance') },
   { id: 'execution_order_no_replace', probe: orderInsert(att2), expect: abort('retained execution order') },
   { id: 'execution_order_immutable', probe: 'UPDATE execution_orders SET purpose=purpose', expect: abort('immutable execution order') },
   { id: 'execution_order_retained', probe: `DELETE FROM execution_orders WHERE attempt_id='${att2}'`, expect: abort('retained settlement original') },
-  phaseOnly({ id: 'execution_order_retained_permit', guards: { settlement: 'purge:execution_orders' }, probe: `DELETE FROM execution_orders WHERE attempt_id='${att2}'`, expect: permit() }, 'different settlement original'),
+  ...rowKeyed({ id: 'execution_order_retained_permit', guards: { settlement: 'purge:execution_orders' }, rows: { settlement: [att2] }, probe: `DELETE FROM execution_orders WHERE attempt_id='${att2}'`, expect: permit() }, 'different settlement original', 'retained settlement original'),
   settlementOrder('settlement_execution_orders_delete', `DELETE FROM execution_orders WHERE attempt_id='${att2}'`),
   { id: 'retention_funding_execution_orders_insert', guards: { retention: 'apply:intents' }, probe: orderInsert(fresh), expect: abort('outside retention reservation') },
   { id: 'settlement_execution_orders_insert', guards: { settlement: 'insert' }, probe: orderInsert(fresh), expect: abort('settlement original immutable') },
@@ -177,5 +177,5 @@ export const outboxCases: TriggerCase[] = [
   { id: 'settlement_dispatch_outbox_insert', setup: [intent2], guards: { settlement: 'insert' }, probe: outbox2, expect: abort('settlement original immutable') },
   { id: 'settlement_dispatch_outbox_update', guards: { settlement: 'insert' }, probe: updateOutbox1, expect: abort('settlement original immutable') },
   { id: 'settlement_dispatch_outbox_delete', guards: { settlement: 'purge:runs' }, probe: deleteOutbox1, expect: abort('different settlement original') },
-  phaseOnly({ id: 'settlement_dispatch_outbox_delete_permit', guards: { settlement: 'purge:dispatch_outbox' }, probe: deleteOutbox1, expect: permit() }, 'different settlement original'),
+  ...rowKeyed({ id: 'settlement_dispatch_outbox_delete_permit', guards: { settlement: 'purge:dispatch_outbox' }, rows: { settlement: [att1] }, probe: deleteOutbox1, expect: permit() }, 'different settlement original'),
 ];

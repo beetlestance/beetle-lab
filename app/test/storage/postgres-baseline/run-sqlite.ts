@@ -38,7 +38,7 @@ export function sqliteRows(rows: readonly FixtureRow[]): string[] {
   return rows.flatMap((item) => (typeof item === 'string' ? [item] : 'sqliteOnly' in item ? [item.sqliteOnly] : []));
 }
 
-/** Runs each case in its own rolled-back transaction on a migrated database holding `rows`. */
+/** Runs each case but the `postgresOnly` ones in its own rolled-back transaction on a migrated database holding `rows`. */
 export function runSqliteCases(
   db: DatabaseSync,
   cases: readonly TriggerCase[],
@@ -47,12 +47,12 @@ export function runSqliteCases(
   db.exec(`BEGIN; ${sqliteRows(rows).join(';\n')}; COMMIT;`);
   const guards = guardState(db);
   const results: Record<string, Outcome> = {};
-  for (const item of cases) {
+  for (const item of cases.filter((entry) => !entry.postgresOnly)) {
     const raised = Object.entries(item.guards ?? {}) as [GuardName, string][];
     db.exec('BEGIN');
     try {
       for (const statement of sqliteRows(item.setup ?? [])) db.exec(statement);
-      for (const [guard, flag] of raised) guards.raise(guard, flag);
+      for (const [guard, flag] of raised) guards.raise(guard, flag, item.rows?.[guard]);
       results[item.id] = probe(db, item);
     } finally {
       for (const [guard] of raised) guards.clear(guard);

@@ -17,12 +17,16 @@ export interface TriggerCase {
   /** Rolled-back writes before the probe; `sqliteOnly` and `postgresOnly` rows run on one engine. */
   setup?: readonly FixtureRow[];
   guards?: Partial<Record<GuardName, string>>;
+  /** The open frame's row key per guard (P5 `GuardState.row`): the IDs that name the row it writes. */
+  rows?: Partial<Record<GuardName, readonly string[]>>;
   probe: string;
   /** A one-value query read after a permitted probe (AFTER-trigger effects). */
   after?: string;
   expect: Outcome;
   /** Where Postgres differs by design: its outcome and the reason. */
   postgres?: { expect: Outcome; why: string };
+  /** Run on Postgres only, for this reason; its SQLite counterpart is another case (`rowKeyed`). */
+  postgresOnly?: string;
 }
 
 const permit = (after?: string): Outcome => (after === undefined ? { outcome: 'permit' } : { outcome: 'permit', after });
@@ -30,7 +34,7 @@ const abort = (message: string): Outcome => ({ outcome: 'abort', message });
 const check: Outcome = { outcome: 'check' };
 const { org, org2, org3, org4, ws, ws2, ws3, root, f1, f2, suite: s1, suite2, suite3, input1, input2 } = ids;
 const usage = 'SELECT charged_bytes FROM installation_storage_usage WHERE id=1';
-const CALLBACK = 'the SQLite callback also compares the prepared row, which a bare flag lacks; Postgres reads only the phase';
+const CALLBACK = 'the SQLite callback also compares the prepared row, which no row key names (a receipt has no workspace columns, a counter is row 1); Postgres reads only the phase';
 const orgInsert = (orgId: string, extra = '', values = '') =>
   `INSERT INTO organizations(id,version,name,slug${extra}) VALUES('${orgId}',1,'O','slug-${orgId.slice(-4)}'${values})`;
 const settingsInsert = (scope: string, settingsId: string, kind: string, o: string | null, w: string | null) =>
@@ -135,11 +139,11 @@ const suiteCases: TriggerCase[] = [
   { id: 'settlement_suites_update', guards: { settlement: 'purge:runs' }, probe: `UPDATE suites SET name='x' WHERE id='${s1}'`, expect: abort('outside settlement ownership') },
   { id: 'settlement_suites_latest', guards: { settlement: 'insert' }, probe: `UPDATE suites SET latest_group='no_runs' WHERE id='${s1}'`, expect: abort('outside settlement ownership') },
   {
-    id: 'settlement_suites_latest_phase',
+    id: 'settlement_suites_latest_other_row',
     guards: { settlement: 'purge:runs' },
+    rows: { settlement: [ids.fresh] },
     probe: `UPDATE suites SET latest_group='no_runs' WHERE id='${s1}'`,
     expect: abort('outside settlement ownership'),
-    postgres: { expect: permit(), why: CALLBACK },
   },
   { id: 'retention_funding_suites_insert', guards: { retention: 'expiry:delete' }, probe: suite(ids.fresh, ws, root, 'new'), expect: abort('outside retention reservation') },
   { id: 'revisions_metadata_insert', probe: `INSERT INTO suite_revisions(id,suite_id,organization_id,workspace_id,ordinal,digest,config_json,input_manifest_json,saved_at) VALUES('${ids.fresh}','${s1}','${org}','${ws}',2,'d','{}','[]','${CREATED}')`, expect: abort('revision metadata is recorded together') },

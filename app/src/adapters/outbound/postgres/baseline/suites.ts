@@ -1,5 +1,6 @@
 import { byteLength } from '../dialect.js';
-import { frameFences, guardOpen, guardOutside, refuse, row } from './common.js';
+import { frameFences, guardOpen, refuse, row } from './common.js';
+import { guardOutsideRow } from './phases.js';
 
 /**
  * Domain (a), suites: suites, suite_revisions and suite_revision_run_counts. The run-count rows
@@ -65,8 +66,8 @@ const SETTLEMENT = 'outside settlement ownership';
 
 /**
  * settlement_suites_latest: SQLite asked backend_settlement_delete('runs', OLD.latest_run_id),
- * that is, the Run purge of the prepared original. Postgres admits the purge:runs phase; the Run
- * delete that causes this update is itself checked against the prepared Run first.
+ * that is, the Run purge of the prepared original. Postgres admits the purge:runs phase of the
+ * frame whose row key is that Run (`guardOutsideRow`).
  */
 const suiteTriggers =
   refuse(
@@ -74,7 +75,7 @@ const suiteTriggers =
     'BEFORE UPDATE OF latest_run_id,latest_requested_at,latest_group',
     'suites',
     SETTLEMENT,
-    guardOutside('settlement', ['purge:runs']),
+    guardOutsideRow('settlement', ['purge:runs'], ['OLD.latest_run_id']),
   ) +
   refuse(
     'settlement_suites_update',
