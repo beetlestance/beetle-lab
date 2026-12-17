@@ -38,6 +38,11 @@ it('retains a measured failure for positive growth or latency rather than relaxi
  expect(memoryFacts(within.trials).met).toBe(true);
  const cold=fixture();cold.trials[0]!.loaded.apiP95Ms=400;cold.trials[0]!.loaded.endpoints[1]!.p95Ms=400;expect(memoryFacts(cold.trials).met).toBe(true);expect(memoryFacts(cold.trials).latencyScope).toBe('after-warm-up');
 });
+it('accepts summed RSS above the 256 MiB ceiling: it is published, not gated (largest process is)',()=>{
+ const shared=fixture();for(const value of shared.trials){for(const point of value.rssPoints)for(const peer of point.peers)if(peer.role!=='frontend'){peer.processes=6;peer.summedRssBytes=480*1048576;peer.largestProcessRssBytes=180*1048576;}
+  value.processRss=summarizeRss(value.rssPoints,roles.map(role=>({role,id:'',memory:role==='frontend'?67108864:268435456})));}
+ const value=memoryFacts(shared.trials);expect(value.met).toBe(true);expect(value.growth.every(row=>row.finalMedianRssBytes===480*1048576)).toBe(true);
+});
 it('refuses short, sparse, malformed or inconsistent observations',()=>{
  const short=fixture();short.trials[0]!.rssPoints.splice(20);expect(()=>memoryFacts(short.trials)).toThrow();
  const windows=fixture();windows.trials[0]!.postIdleWindows.pop();expect(()=>memoryFacts(windows.trials)).toThrow();

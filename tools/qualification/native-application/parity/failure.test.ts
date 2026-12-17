@@ -46,5 +46,7 @@ it('locates long-stream and repeated-memory failures with the stream run settlem
  expect(value.diagnosis).toEqual({code:'assertion',site:{file:'soak-window',line:24,column:9},publicStatus:null,settlement:{state:'errored',outcome:'inconclusive',validationStatus:'pending',reason:'engine_crash'}});
  const numeric=new AssertionError({message:canary});numeric.stack='AssertionError: '+canary+'\n at numericEvidence (/private/native-application/bounded-load/numeric.ts:49:3)';
  expect(publicFailure({...row,phase:'final',failure:parityFailure(numeric)},'repeated-memory',revision, 'amd64').diagnosis?.site).toEqual({file:'bounded-load-numeric',line:49,column:3});
+ const memory=new AssertionError({message:canary});memory.stack='AssertionError: '+canary+'\n at tail (/private/native-application/bounded-load/memory.ts:29:9)\n at memoryFacts (/private/native-application/bounded-load/run.ts:167:20)';
+ expect(publicFailure({...row,phase:'memory-facts',failure:parityFailure(memory)},'repeated-memory',revision, 'amd64').diagnosis?.site).toEqual({file:'bounded-load-memory',line:29,column:9});
  expect(JSON.stringify(value)).not.toContain(canary);
 });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { record } from '../../resources/values.js';
 import { array, bounded, count, terminal } from '../conformance/values.js';
-import { publicRssFacts } from '../rss/public.js';
+import { SUMMED_RSS_WIRE_BOUND_BYTES, publicRssFacts } from '../rss/public.js';
 const roles = ['backend', 'agent'];
 /** Summed RSS swings about ±5 MiB between hosted runs from garbage-collection timing alone. */
 const GROWTH_LIMIT_BYTES = 8 * 1024 * 1024;
@@ -26,7 +26,7 @@ function tail(input: unknown) {
       last.map((point) => {
         const peer = (point.peers as unknown[]).map(record).find((row) => row.role === role);
         assert(peer);
-        return count(peer.summedRssBytes, 268435456);
+        return count(peer.summedRssBytes, SUMMED_RSS_WIRE_BOUND_BYTES);
       }),
     ),
     samples: last.length,

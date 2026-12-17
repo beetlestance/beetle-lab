@@ -166,6 +166,7 @@ try {
     assert.equal(row.State.StartedAt, peer.startedAt);
   }
   results.unchangedInstallation = true;
+  phase = 'memory-facts';
   results.memory = memoryFacts(trials);
   phase = 'custody';
   stopForCustody(f);
@@ -190,6 +191,8 @@ try {
   assert((results.memory as ReturnType<typeof memoryFacts>).met, 'Repeated memory or latency acceptance target missed');
   status = 'passed';
 } catch (error) {
+  // An observer failure recorded after a completed trial stays primary; any other error gets its site.
+  failure ??= parityFailure(error);
   process.exitCode = 1;
   await writeFile(
     join(output, 'failure-private.txt'),
