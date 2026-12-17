@@ -3,6 +3,7 @@ import { StorageLatency } from '../sqlite/storage-latency.js';
 import { POSTGRES_BASELINE_SCHEMA_VERSION } from './baseline/index.js';
 import type { PostgresConnectionSettings } from './bridge-protocol.js';
 import { PostgresConnection } from './connection.js';
+import { readMarker } from './marker.js';
 
 /**
  * Opens the metadata connection on Postgres inside the metadata worker (plan P5, decision 044).
@@ -16,6 +17,8 @@ export interface PostgresMetadataLocation {
   readonly settings: PostgresConnectionSettings;
   /** The bundled helper, `postgres-helper.js`, beside the metadata worker. */
   readonly helperUrl: string;
+  /** The bound installation: its marker row must name it (P6), else `conflict`. */
+  readonly installationId?: string;
 }
 
 /** PostgreSQL 19 or later (decision 044's support matrix). */
@@ -39,6 +42,11 @@ export function checkSchema(db: PostgresConnection): void {
   if (version < POSTGRES_BASELINE_SCHEMA_VERSION) throw new StorageError('unavailable');
 }
 
+/** Decision 044: the database setup created for this installation, by its marker row. */
+export function checkMarker(db: PostgresConnection, installationId: string): void {
+  if (readMarker((sql) => db.queryNative(sql))?.installationId !== installationId) throw new StorageError('conflict');
+}
+
 export function openPostgresMetadata(location: PostgresMetadataLocation, onProgress: () => void): PostgresConnection {
   onProgress();
   const db = new PostgresConnection(
@@ -48,6 +56,7 @@ export function openPostgresMetadata(location: PostgresMetadataLocation, onProgr
   try {
     onProgress();
     checkSchema(db);
+    if (location.installationId !== undefined) checkMarker(db, location.installationId);
     return db;
   } catch (error) {
     db.close();

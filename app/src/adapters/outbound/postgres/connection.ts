@@ -87,6 +87,19 @@ export class PostgresConnection implements SqlConnection {
     this.track(translated);
   }
 
+  /**
+   * Postgres text as written, past the translator (plan P6): setup's baseline script, catalog
+   * reads and the store move's copy. Transactions still open and end through `exec`.
+   */
+  execNative(sql: string): void {
+    this.round(() => this.bridge.exec(sql, !this.transactionOpen));
+  }
+
+  /** One native statement with `$n` parameters (numbers, bigints and text); rows as `prepare` reads them. */
+  queryNative(sql: string, values: readonly (string | number | bigint | null)[] = []): SqlRow[] {
+    return this.round(() => this.bridge.query(sql, values, !this.transactionOpen)).rows.map(row);
+  }
+
   close(): void {
     void this.bridge.close().catch(() => undefined);
   }

@@ -87,6 +87,7 @@ describe('the bound store connection settings', () => {
     const location = await postgresLocation(environment, selected, new URL('file:///synthetic/postgres-helper.js'));
     expect(location).toEqual({
       helperUrl: 'file:///synthetic/postgres-helper.js',
+      installationId,
       settings: {
         host: 'db.example.internal', port: 6543, database: 'lab', user: 'beetle', password: 'synthetic-secret', sslMode: 'verify-full',
         ca: '-----BEGIN CERTIFICATE-----\nsynthetic\n', applicationName: 'beetle-lab-backend', statementTimeoutMs: 4000,
