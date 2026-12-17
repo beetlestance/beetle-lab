@@ -1,6 +1,8 @@
 # Read-only source conformance qualification
 
 Select engine/request/admission cases or the30-minute stream, on amd64 and arm64.
+Finite cases: three engine profiles, `requests-data`, `parallel-shared`/`isolated` and
+`idle-busy-host` (a `preferIdle` run on a busy host; [idle](../idle/CONTEXT.md)).
 Reuse the verified required-gate source archive; never rebuild or publish images.
 Each profile has its own owned installation and independent cleanup. Normal CI
 and the existing short-control profile retain their defaults.

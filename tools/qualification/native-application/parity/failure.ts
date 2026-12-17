@@ -9,6 +9,9 @@ const files = [
   'parallel-author',
   'parallel-observe',
   'parallel-reads',
+  'idle-run',
+  'idle-observe',
+  'idle-burner',
   'soak-run',
   'soak-advanced',
   'soak-window',
@@ -17,12 +20,12 @@ const files = [
   'bounded-load-final',
   'bounded-load-numeric',
 ];
-/** Engine, parallel, long-stream and repeated-memory cases: no raw message, stack, assertion values or submitted data may leave the runner. */
+/** Engine, parallel, idle, long-stream and repeated-memory cases: no raw message, stack, assertion values or submitted data may leave the runner. */
 export function parityFailure(error: unknown) {
   const known = nativeFailure(error);
   if (!(error instanceof Error)) return known;
   const match =
-    /native-application\/(parity\/(?:run|result|counters|config|target)|parallel\/(?:run|author|observe|reads)|soak\/(?:run|advanced|window|final)|bounded-load\/(?:run|final|numeric))\.(?:ts|js):(\d{1,4}):(\d{1,4})\b/.exec(
+    /native-application\/(parity\/(?:run|result|counters|config|target)|parallel\/(?:run|author|observe|reads)|idle\/(?:run|observe|burner)|soak\/(?:run|advanced|window|final)|bounded-load\/(?:run|final|numeric))\.(?:ts|js):(\d{1,4}):(\d{1,4})\b/.exec(
       error.stack ?? '',
     );
   return {

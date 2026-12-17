@@ -29,5 +29,7 @@ export function sourceCases(kind: string) {
       args: ['default', profile],
       timeoutMs: 600000,
     })),
+    // A preferIdle run on a host kept busy by a bounded burner container (idle/CONTEXT.md).
+    { id: 'idle-busy-host', script: 'idle/run.ts', args: [] as string[], timeoutMs: 600000 },
   ];
 }

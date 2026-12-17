@@ -13,6 +13,7 @@ const phases: Record<string, string> = {
   'requests-data': 'malformed-response',
   'parallel-shared': 'settlement',
   'parallel-isolated': 'settlement',
+  'idle-busy-host': 'settlement',
   'long-stream': 'post-idle',
   'control-rss': 'post-idle',
   // bounded-load/run.ts ends a passing run here, after custody and copy release.

@@ -38,6 +38,7 @@ closed `admission.reason` enum in `contracts/src/generated/`.
 
 - Idle and thermal (`observation/sensors/`) are read only beside a procfs read that matches Docker info. Idle: the last three host CPU busy shares all below 25% of daemon CPU, Beetle Lab's runs counting as busy; any busy one reads `false`; an unmeasured read publishes `null` and restarts the count. Thermal: the hottest `/sys/class/thermal/thermal_zone*/temp`; none, an unreadable zone or more than 16 zones is `null`.
   Agent `/healthz` and `AgentRuntime.status()` show both as `sensors: {idle, thermalCelsius}` (diagnostics only).
+  Release `conformance` case `idle-busy-host` qualifies idle: a `preferIdle` run waits `host_busy` (`runtime_busy`) while a bounded burner container keeps the host busy, then starts once it stops ([idle](../../../tools/qualification/native-application/idle/CONTEXT.md)).
 - Configured-only ceilings include reserve and headroom, so the effective pool
   subtracts them exactly once.
 - Source labels describe provenance; they authenticate nothing.

@@ -49,8 +49,8 @@ it('cannot accept short fresh coverage, absent artifacts or missing post-idle sa
  const duplicate = longFixture(); duplicate.results.final.artifacts[0]!.kind = 'metric-index'; expect(() => publicCase(duplicate, 'long-stream', revision, 'amd64')).toThrow();
  const post = longFixture(); post.results.postIdle.peers = []; expect(() => publicCase(post, 'long-stream', revision, 'amd64')).toThrow();
 });
-it('declares exactly six finite cases or one36-minute stream and rejects unknown profiles', () => {
- expect(sourceCases('conformance')).toHaveLength(6); expect(sourceCases('long-stream')[0]!.timeoutMs).toBe(2160000);
+it('declares exactly seven finite cases or one36-minute stream and rejects unknown profiles', () => {
+ expect(sourceCases('conformance')).toHaveLength(7); expect(sourceCases('long-stream')[0]!.timeoutMs).toBe(2160000);
  expect(() => sourceCases('anything')).toThrow();
 });
 it('rejects unobserved placeholders and inconsistent CPU facts', () => {
@@ -70,4 +70,24 @@ it('retains a target miss as failed evidence with bounded latency facts', () => 
  const source = {...base(), status: 'target-missed', phase: 'post-idle', results: {loaded: {apiP95Ms: 300}, private: canary}};
  const value = publicFailure(source, 'control-rss', revision, 'amd64'); expect(value).toMatchObject({status: 'failed', evidenceAvailable: true, cleanupVerified: true});
  expect(value.controlFailure!.windows[1]!.p95Ms).toBe(300); expect(JSON.stringify(value)).not.toContain(canary);
+});
+function idleFixture() {
+ return {...base(), phase: 'settlement', results: {burner: {workers: 2, daemonCpus: 4}, busySensor: {busyAfterMs: 900},
+ busyWait: {state: 'dispatching', waiting: 'agent_admission', reason: 'host_busy', idle: false, heldPolls: 4, polls: 9},
+ quiet: {admittedAfterMs: 2500, idleSeenBeforeStart: true}, completed: {run: terminal(), result: {private: canary}},
+ target: {ready: 1, work: 40, unexpected: 0}, clientRequests: 120}};
+}
+it('projects the busy-host idle case: host_busy wait, quiet admission and a passed run, nothing private', () => {
+ const result = publicCase(idleFixture(), 'idle-busy-host', revision, 'amd64');
+ expect(result.facts).toMatchObject({busyWait: 'host_busy', burnedCpus: 2, heldPolls: 4, admittedAfterMs: 2500, targetRequests: 40});
+ expect(JSON.stringify(result)).not.toContain(canary);
+});
+it('rejects an idle case that never showed host_busy, never read busy or issued the wrong work', () => {
+ const reason = idleFixture(); reason.results.busyWait.reason = 'budget_unavailable';
+ const sensor = idleFixture(); (sensor.results.busyWait as {idle: unknown}).idle = null;
+ const work = idleFixture(); work.results.target.work = 39;
+ const slow = idleFixture(); slow.results.quiet.admittedAfterMs = 60001;
+ for (const wrong of [reason, sensor, work, slow]) expect(() => publicCase(wrong, 'idle-busy-host', revision, 'amd64')).toThrow();
+ const failed = {...idleFixture(), status: 'failed', phase: 'busy-wait'};
+ expect(publicFailure(failed, 'idle-busy-host', revision, 'amd64')).toMatchObject({phase: 'busy-wait', evidenceAvailable: true});
 });
