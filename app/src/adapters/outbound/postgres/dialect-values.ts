@@ -1,0 +1,29 @@
+/**
+ * More SQLite-to-PostgreSQL expression helpers, added with domain (b) (plan P4b). Pure, like
+ * `dialect.ts`, whose JSON helpers these build on; the rules are in `postgres/CONTEXT.md`.
+ */
+import { jsonText, jsonValue } from './dialect.js';
+
+/**
+ * SQLite `json_extract` compared with a text literal, where a number or boolean never equals
+ * text: the string at `path`; for any other non-null JSON value a `chr(1)`-prefixed marker that
+ * equals no literal (so `= 'x'` is false and `NOT IN (...)` true, as in SQLite); NULL when absent
+ * or JSON null. Compare with a TEXT column through `jsonText`, which SQLite's affinity matches.
+ */
+export function jsonString(document: string, path: string): string {
+  const value = jsonValue(document, path);
+  return `(CASE json_typeof(${value}) WHEN 'string' THEN ${jsonText(document, path)} WHEN 'null' THEN NULL ELSE chr(1)||json_typeof(${value}) END)`;
+}
+
+/**
+ * SQLite `text IS strftime('%Y-%m-%dT%H:%M:%fZ', text)`: a valid UTC time written exactly in that
+ * form, milliseconds included. Never raises on bad input.
+ */
+export function isCanonicalTimestamp(text: string): string {
+  return (
+    `(${text} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$' ` +
+    `AND pg_input_is_valid(${text},'timestamp') ` +
+    `AND to_char((CASE WHEN pg_input_is_valid(${text},'timestamp') THEN ${text} END)::timestamp,` +
+    `'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')=${text})`
+  );
+}

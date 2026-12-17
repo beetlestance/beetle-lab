@@ -1,0 +1,498 @@
+{
+ "baselineDigest": "241daf9adc2794140d36ef54df7ff2b0bda848362e69a1b23a41500d5fa8f272",
+ "server": "19.0 (Debian 19.0-2.pgdg13+1)",
+ "cases": {
+  "organization_active_insert": {
+   "outcome": "abort",
+   "message": "invalid active organization"
+  },
+  "organization_insert_permit": {
+   "outcome": "permit"
+  },
+  "organization_retire_binding": {
+   "outcome": "abort",
+   "message": "organization retirement requires marker"
+  },
+  "organization_retired_update": {
+   "outcome": "abort",
+   "message": "retained organization"
+  },
+  "organization_retired_delete": {
+   "outcome": "abort",
+   "message": "retained organization"
+  },
+  "organizations_delete_marker": {
+   "outcome": "abort",
+   "message": "namespace deletion marker required"
+  },
+  "organizations_deleted_identity": {
+   "outcome": "abort",
+   "message": "deleted namespace identity"
+  },
+  "organizations_deleted_identity_update": {
+   "outcome": "abort",
+   "message": "deleted namespace identity"
+  },
+  "workspace_active_insert": {
+   "outcome": "abort",
+   "message": "invalid active workspace"
+  },
+  "workspace_retire_binding": {
+   "outcome": "abort",
+   "message": "workspace retirement requires marker"
+  },
+  "workspace_retired_update": {
+   "outcome": "abort",
+   "message": "retained workspace"
+  },
+  "workspace_retired_delete": {
+   "outcome": "abort",
+   "message": "retained workspace"
+  },
+  "workspaces_delete_marker": {
+   "outcome": "abort",
+   "message": "namespace deletion marker required"
+  },
+  "workspaces_deleted_identity": {
+   "outcome": "abort",
+   "message": "deleted namespace identity"
+  },
+  "workspaces_retired_organization": {
+   "outcome": "abort",
+   "message": "retired organization"
+  },
+  "workspaces_root_immutable": {
+   "outcome": "abort",
+   "message": "root identity immutable"
+  },
+  "folders_root_insert": {
+   "outcome": "abort",
+   "message": "root invariant"
+  },
+  "folders_root_update": {
+   "outcome": "abort",
+   "message": "root invariant"
+  },
+  "folders_retired_workspace": {
+   "outcome": "abort",
+   "message": "retired workspace"
+  },
+  "folders_delete_marker": {
+   "outcome": "abort",
+   "message": "namespace deletion marker required"
+  },
+  "folders_deleted_identity": {
+   "outcome": "abort",
+   "message": "deleted namespace identity"
+  },
+  "folders_deleted_identity_update": {
+   "outcome": "abort",
+   "message": "deleted namespace identity"
+  },
+  "folder_insert_permit": {
+   "outcome": "permit"
+  },
+  "namespace_marker_binding_folder_not_empty": {
+   "outcome": "abort",
+   "message": "namespace not empty"
+  },
+  "namespace_marker_binding_organization_not_empty": {
+   "outcome": "abort",
+   "message": "namespace not empty"
+  },
+  "namespace_marker_binding_workspace_busy": {
+   "outcome": "abort",
+   "message": "workspace has unfinished work"
+  },
+  "namespace_marker_binding": {
+   "outcome": "abort",
+   "message": "namespace marker binding"
+  },
+  "namespace_marker_funding": {
+   "outcome": "abort",
+   "message": "namespace marker capacity"
+  },
+  "namespace_marker_funding_fraction": {
+   "outcome": "abort",
+   "message": "namespace marker capacity"
+  },
+  "namespace_marker_funding_text": {
+   "outcome": "abort",
+   "message": "namespace marker capacity"
+  },
+  "namespace_marker_funding_whole_real": {
+   "outcome": "permit",
+   "after": "133144"
+  },
+  "namespace_marker_charge_folder": {
+   "outcome": "permit",
+   "after": "0"
+  },
+  "namespace_marker_charge_workspace": {
+   "outcome": "permit",
+   "after": "1"
+  },
+  "namespace_marker_charge_organization": {
+   "outcome": "permit",
+   "after": "0"
+  },
+  "namespace_marker_charge_retires_organization": {
+   "outcome": "permit",
+   "after": "1"
+  },
+  "namespace_marker_immutable": {
+   "outcome": "abort",
+   "message": "retained namespace identity"
+  },
+  "namespace_marker_retained": {
+   "outcome": "abort",
+   "message": "retained namespace identity"
+  },
+  "settings_delete_marker": {
+   "outcome": "abort",
+   "message": "namespace deletion marker required"
+  },
+  "settings_deleted_identity": {
+   "outcome": "abort",
+   "message": "deleted namespace identity"
+  },
+  "settings_deleted_identity_update": {
+   "outcome": "abort",
+   "message": "deleted namespace identity"
+  },
+  "settings_retired_organization_insert": {
+   "outcome": "abort",
+   "message": "retired organization"
+  },
+  "settings_retired_organization_update": {
+   "outcome": "abort",
+   "message": "retained organization settings"
+  },
+  "settings_retired_organization_delete": {
+   "outcome": "abort",
+   "message": "retained organization settings"
+  },
+  "settings_retired_workspace_update": {
+   "outcome": "abort",
+   "message": "retained workspace settings"
+  },
+  "settings_retired_workspace_delete": {
+   "outcome": "abort",
+   "message": "retained workspace settings"
+  },
+  "settings_update_permit": {
+   "outcome": "permit"
+  },
+  "settings_scope_check": {
+   "outcome": "check"
+  },
+  "receipts_insert_permit": {
+   "outcome": "permit"
+  },
+  "receipts_unique": {
+   "outcome": "unique"
+  },
+  "retention_funding_receipts_insert": {
+   "outcome": "abort",
+   "message": "outside retention reservation"
+  },
+  "retention_funding_receipts_insert_phase": {
+   "outcome": "permit"
+  },
+  "retention_funding_receipts_update": {
+   "outcome": "abort",
+   "message": "outside retention reservation"
+  },
+  "settlement_receipts_insert": {
+   "outcome": "abort",
+   "message": "outside settlement ownership"
+  },
+  "settlement_receipts_delete": {
+   "outcome": "abort",
+   "message": "outside settlement ownership"
+  },
+  "local_browser_session_update": {
+   "outcome": "abort",
+   "message": "monotonic local credential"
+  },
+  "local_browser_session_update_permit": {
+   "outcome": "permit"
+  },
+  "local_browser_session_json_check": {
+   "outcome": "check"
+  },
+  "retention_funding_local_browser_session_update": {
+   "outcome": "abort",
+   "message": "outside retention reservation"
+  },
+  "usage_no_delete": {
+   "outcome": "abort",
+   "message": "retained usage"
+  },
+  "usage_no_replace": {
+   "outcome": "abort",
+   "message": "retained usage"
+  },
+  "retention_usage_update": {
+   "outcome": "abort",
+   "message": "different retention charge"
+  },
+  "retention_usage_update_phase": {
+   "outcome": "permit"
+  },
+  "settlement_usage_update": {
+   "outcome": "abort",
+   "message": "different settlement credit"
+  },
+  "settlement_usage_update_phase": {
+   "outcome": "permit"
+  },
+  "usage_permit": {
+   "outcome": "permit",
+   "after": "5"
+  },
+  "suites_retired_workspace": {
+   "outcome": "abort",
+   "message": "retired workspace"
+  },
+  "suites_insert_permit": {
+   "outcome": "permit",
+   "after": "no_revision"
+  },
+  "suites_latest_revision": {
+   "outcome": "permit",
+   "after": "no_runs"
+  },
+  "suites_latest_group_check": {
+   "outcome": "check"
+  },
+  "settlement_suites_update": {
+   "outcome": "abort",
+   "message": "outside settlement ownership"
+  },
+  "settlement_suites_latest": {
+   "outcome": "abort",
+   "message": "outside settlement ownership"
+  },
+  "settlement_suites_latest_phase": {
+   "outcome": "permit"
+  },
+  "retention_funding_suites_insert": {
+   "outcome": "abort",
+   "message": "outside retention reservation"
+  },
+  "revisions_metadata_insert": {
+   "outcome": "abort",
+   "message": "revision metadata is recorded together"
+  },
+  "revisions_no_update": {
+   "outcome": "abort",
+   "message": "immutable revision"
+  },
+  "revisions_no_delete": {
+   "outcome": "abort",
+   "message": "immutable revision"
+  },
+  "revisions_no_replace": {
+   "outcome": "abort",
+   "message": "immutable revision"
+  },
+  "suite_revisions_retired_workspace": {
+   "outcome": "abort",
+   "message": "retired workspace"
+  },
+  "revisions_run_count_insert": {
+   "outcome": "permit",
+   "after": "0"
+  },
+  "revision_run_count_delete": {
+   "outcome": "abort",
+   "message": "retained revision run count"
+  },
+  "settlement_suite_revision_run_counts_insert": {
+   "outcome": "abort",
+   "message": "outside settlement ownership"
+  },
+  "settlement_suite_revision_run_counts_update": {
+   "outcome": "abort",
+   "message": "outside settlement ownership"
+  },
+  "settlement_suite_revision_run_counts_update_permit": {
+   "outcome": "permit"
+  },
+  "inputs_insert": {
+   "outcome": "abort",
+   "message": "invalid initial input"
+  },
+  "inputs_times_insert": {
+   "outcome": "abort",
+   "message": "input times"
+  },
+  "inputs_no_replace": {
+   "outcome": "abort",
+   "message": "immutable input"
+  },
+  "input_blobs_retired_workspace": {
+   "outcome": "abort",
+   "message": "retired workspace"
+  },
+  "inputs_insert_unsafe_charge": {
+   "outcome": "abort",
+   "message": "unsafe charge"
+  },
+  "inputs_charge": {
+   "outcome": "permit",
+   "after": "196644"
+  },
+  "inputs_sha256_check": {
+   "outcome": "check"
+  },
+  "inputs_identity_immutable": {
+   "outcome": "abort",
+   "message": "immutable input"
+  },
+  "inputs_identity_version": {
+   "outcome": "abort",
+   "message": "input version"
+  },
+  "inputs_identity_transition": {
+   "outcome": "abort",
+   "message": "input transition"
+  },
+  "inputs_identity_retained_pin": {
+   "outcome": "abort",
+   "message": "retained pin"
+  },
+  "inputs_identity_progress": {
+   "outcome": "permit"
+  },
+  "inputs_offset_literal_fraction": {
+   "outcome": "permit"
+  },
+  "inputs_times_update": {
+   "outcome": "abort",
+   "message": "input times"
+  },
+  "inputs_no_delete": {
+   "outcome": "abort",
+   "message": "retained input"
+  },
+  "inputs_release": {
+   "outcome": "permit",
+   "after": "131084"
+  },
+  "settlement_input_blobs_update": {
+   "outcome": "abort",
+   "message": "outside settlement ownership"
+  },
+  "input_shapes_insert_unpublished": {
+   "outcome": "abort",
+   "message": "input shape"
+  },
+  "input_shapes_insert_duplicate": {
+   "outcome": "abort",
+   "message": "input shape"
+  },
+  "input_shapes_no_update": {
+   "outcome": "abort",
+   "message": "immutable input shape"
+  },
+  "input_shapes_no_delete": {
+   "outcome": "abort",
+   "message": "immutable input shape"
+  },
+  "input_usage_counts_insert": {
+   "outcome": "abort",
+   "message": "input usage count"
+  },
+  "input_usage_counts_update": {
+   "outcome": "abort",
+   "message": "input usage count"
+  },
+  "input_usage_counts_no_delete": {
+   "outcome": "abort",
+   "message": "input usage count"
+  },
+  "pins_insert_unpublished": {
+   "outcome": "abort",
+   "message": "unpublished pin"
+  },
+  "pins_insert_duplicate": {
+   "outcome": "abort",
+   "message": "immutable pin"
+  },
+  "pins_no_update": {
+   "outcome": "abort",
+   "message": "immutable pin"
+  },
+  "pins_no_delete": {
+   "outcome": "abort",
+   "message": "retained pin"
+  },
+  "input_usage_count": {
+   "outcome": "permit",
+   "after": "2"
+  },
+  "retention_funding_folders_update": {
+   "outcome": "abort",
+   "message": "outside retention reservation"
+  },
+  "two_refusals_order": {
+   "outcome": "abort",
+   "message": "retained pin"
+  }
+ },
+ "expressions": {
+  "json_type_integer": "integer",
+  "json_whole_integer": "1",
+  "json_array_length_integer": "0",
+  "json_type_real": "real",
+  "json_whole_real": "0",
+  "json_array_length_real": "0",
+  "json_type_whole_real": "real",
+  "json_whole_whole_real": "1",
+  "json_array_length_whole_real": "0",
+  "json_type_exponent": "real",
+  "json_whole_exponent": "1",
+  "json_array_length_exponent": "0",
+  "json_type_negative": "integer",
+  "json_whole_negative": "1",
+  "json_array_length_negative": "0",
+  "json_type_text": "text",
+  "json_whole_text": "0",
+  "json_array_length_text": "0",
+  "json_type_true": "true",
+  "json_whole_true": "1",
+  "json_array_length_true": "0",
+  "json_type_false": "false",
+  "json_whole_false": "1",
+  "json_array_length_false": "0",
+  "json_type_null": "null",
+  "json_whole_null": "0",
+  "json_array_length_null": "0",
+  "json_type_array": "array",
+  "json_whole_array": "0",
+  "json_array_length_array": "3",
+  "json_type_object": "object",
+  "json_whole_object": "0",
+  "json_array_length_object": "0",
+  "json_type_absent": null,
+  "json_whole_absent": "0",
+  "json_array_length_absent": null,
+  "json_text_string": "x y",
+  "json_text_nested": "deep",
+  "json_text_index": "q",
+  "json_valid_good": "1",
+  "json_valid_bad": "0",
+  "byte_length_ascii": "3",
+  "byte_length_utf8": "5",
+  "glob_not_lower_hex": "1",
+  "glob_prefix_lower_hex": "1",
+  "glob_not_upper_hex": "0",
+  "glob_prefix_upper_hex": "0",
+  "glob_not_not_hex": "0",
+  "glob_prefix_not_hex": "0",
+  "glob_not_empty": "1",
+  "glob_prefix_empty": "0"
+ }
+}
