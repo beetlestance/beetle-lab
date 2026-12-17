@@ -25,3 +25,6 @@ cases.
 Not covered: the password and CA files (the URL carries the password), TLS, an upgrade (the
 first PostgreSQL release is fresh-install only; the upgrade and its forced health failure are
 covered by `tools/install/test/upgrade-postgres.test.ts`), arm64.
+
+`metadata.ts` serves `repeated-memory-postgres` (../bounded-load/CONTEXT.md): one database bound from setup
+on, and the backend's custody and copy-release rows read through `psql` in the shapes the SQLite readers return.

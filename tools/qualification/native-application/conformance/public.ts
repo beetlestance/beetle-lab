@@ -29,7 +29,7 @@ for (const row of selected) {
   let raw: unknown;
   try {
     const path = join(root, row.id, 'outcome-private.json');
-    raw = await (['long-stream', 'rss', 'repeated-memory'].includes(kind)
+    raw = await (['long-stream', 'rss', 'repeated-memory', 'repeated-memory-postgres'].includes(kind)
       ? readLongReport(path)
       : readDeliveryJson(path));
     const value = publicCase(raw, row.id, revision, architecture);

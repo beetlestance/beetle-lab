@@ -5,6 +5,7 @@
  */
 import type { Fixture } from '../compose/fixture.js';
 import { copyReleaseFacts } from './offline.js';
+import type { BackendReleaseRows } from './offline.js';
 import { allReleased } from './values.js';
 import type { CopyReleaseFact } from './values.js';
 
@@ -21,15 +22,16 @@ export async function settleReleases(
   installation: string,
   attempts: readonly string[],
   options: SettleOptions = { rounds: 4, intervalMs: 20000 },
+  backendRows?: BackendReleaseRows,
 ): Promise<{ facts: CopyReleaseFact[]; reads: number }> {
   f.compose('stop', 'backend', 'agent');
-  let facts = copyReleaseFacts(f, installation, attempts);
+  let facts = copyReleaseFacts(f, installation, attempts, backendRows);
   let reads = 1;
   while (!allReleased(facts) && reads <= options.rounds) {
     f.compose('start', 'agent', 'backend');
     await sleep(options.intervalMs);
     f.compose('stop', 'backend', 'agent');
-    facts = copyReleaseFacts(f, installation, attempts);
+    facts = copyReleaseFacts(f, installation, attempts, backendRows);
     reads++;
   }
   return { facts, reads };

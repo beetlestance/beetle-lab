@@ -63,6 +63,15 @@ export class PostgresServer {
     assert(Number.isSafeInteger(rows), 'row count');
     return rows;
   }
+  /** A bounded read-only query's rows as JSON, for the offline custody checks. */
+  rows(database: string, select: string, maximumBytes = 65_536): unknown[] {
+    assert(/^SELECT /u.test(select) && !select.includes(';'), 'one SELECT');
+    const text = this.sql(database, `SELECT coalesce(json_agg(r), '[]'::json) FROM (${select}) r`);
+    assert(Buffer.byteLength(text) <= maximumBytes, 'query result bound');
+    const rows = JSON.parse(text) as unknown;
+    assert(Array.isArray(rows));
+    return rows;
+  }
   /** Removes the container and its anonymous data volume. */
   remove(): void {
     if (this.created) this.docker.run(['rm', '--force', '--volumes', this.name]);

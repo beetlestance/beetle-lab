@@ -1,6 +1,16 @@
 export function sourceCases(kind: string) {
   if (kind === 'repeated-memory')
     return [{ id: 'repeated-memory', script: 'bounded-load/run.ts', args: [] as string[], timeoutMs: 600000 }];
+  // Plan P7, report only in release.yml: the same trials with the backend's metadata in PostgreSQL.
+  if (kind === 'repeated-memory-postgres')
+    return [
+      {
+        id: 'repeated-memory-postgres',
+        script: 'bounded-load/run.ts',
+        args: ['default', 'postgres'],
+        timeoutMs: 600000,
+      },
+    ];
   if (kind === 'rss') return [{ id: 'control-rss', script: 'rss/run.ts', args: [] as string[], timeoutMs: 600000 }];
   if (kind === 'long-stream')
     return [{ id: 'long-stream', script: 'soak/run.ts', args: [] as string[], timeoutMs: 2160000 }];
