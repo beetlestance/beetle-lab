@@ -28,6 +28,9 @@ const phases = [
   'overflow',
   'isolated-queue',
   'settlement',
+  'busy-sensor',
+  'busy-wait',
+  'quiet-admission',
 ];
 function partialMemory(input: unknown) {
   try {
@@ -69,7 +72,7 @@ export function publicFailure(input: unknown, id: string, revision: string, arch
       value.memory = partialMemory(results.trials);
       value.copyRelease = publicCopyRelease(results);
     }
-    if (/^(?:engine-|parallel-|long-stream$|repeated-memory(?:-postgres)?$)/.test(id))
+    if (/^(?:engine-|parallel-|idle-|long-stream$|repeated-memory(?:-postgres)?$)/.test(id))
       value.diagnosis = publicParityFailure(row.failure);
     if (id === 'control-rss') value.controlFailure = publicShortFailure(row, revision);
     if (

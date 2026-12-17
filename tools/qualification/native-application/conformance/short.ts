@@ -66,9 +66,31 @@ function parallel(input: unknown, profile: string) {
     clientRequests: count(row.clientRequests, 1024),
   };
 }
+/** Busy host: the run waited `host_busy` with the sensor busy, then started once it went quiet. */
+function idle(input: unknown) {
+  const row = record(input);
+  const wait = record(row.busyWait);
+  assert.equal(wait.state, 'dispatching');
+  assert.equal(wait.waiting, 'agent_admission');
+  assert.equal(wait.reason, 'host_busy');
+  assert.equal(wait.idle, false);
+  const quiet = record(row.quiet);
+  assert.deepEqual(row.target, { ready: 1, work: 40, unexpected: 0 });
+  return {
+    run: terminal(record(row.completed).run, 'passed'),
+    burnedCpus: count(record(row.burner).workers, 128),
+    busyWait: 'host_busy',
+    heldPolls: count(wait.heldPolls, 1000),
+    admittedAfterMs: count(quiet.admittedAfterMs, 60000),
+    idleSeenBeforeStart: quiet.idleSeenBeforeStart === true,
+    targetRequests: 40,
+    clientRequests: count(row.clientRequests, 1024),
+  };
+}
 export function shortFacts(id: string, input: unknown) {
   if (id.startsWith('engine-')) return { cases: engine(input, id.slice(7)) };
   if (id === 'requests-data') return requests(input);
+  if (id === 'idle-busy-host') return idle(input);
   assert(id.startsWith('parallel-'));
   return parallel(input, id.slice(9));
 }

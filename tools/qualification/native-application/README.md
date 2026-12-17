@@ -7,7 +7,7 @@ qualification at a user's installation or data.
 | Scope                                                      | Maintained entrypoints                                                                                       |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | Packaged source/pull installation                          | [Compose fixture](compose/CONTEXT.md)                                                                        |
-| Native executors, requests and shared/isolated admission   | [Conformance cases](conformance/cases.ts)                                                                    |
+| Native executors, requests, parallel and idle admission    | [Conformance cases](conformance/cases.ts), [idle](idle/CONTEXT.md)                                           |
 | Long stream/final drain and RSS                            | [Conformance plan](conformance/plan.ts), [soak](soak/run.ts), [RSS](rss/run.ts)                              |
 | Active crash/cancel/recovery                               | [Lifecycle execution](../resources/lifecycle/execution.ts), [active proof](../resources/lifecycle/active.ts) |
 | Cold history/restart/restore                               | [Cold execution](cold/execute.ts), [history](cold/history.ts)                                                |

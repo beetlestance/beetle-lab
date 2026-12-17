@@ -134,7 +134,7 @@ New engine/generation/shared-profile features get separate IDs and acceptance se
 | V20 | Move folder to descendant/other workspace      | Reject cycle/cross-workspace move without partial mutation                                |
 | V21 | Settings edited during active attempts         | Accepted snapshots unchanged; lower ceilings drain safely; no silent purge                |
 | V22 | Org A and B request parallel runs              | Concurrent admission within shared budget; overflow queues; isolated mode locks correctly |
-| V24 | Idle/thermal policy with stale/missing sensors | Source/freshness/unknown shown; no invented thermal readiness                             |
+| V24 | Idle/thermal policy with stale/missing sensors | Source/freshness/unknown shown; no invented thermal readiness; busy host defers idle run  |
 | V23 | Fastify schema/compiler bridge and response    | 2020-12 fixtures validated; no silent request mutation or leaked fields                   |
 
 Use fake engine fixtures for deterministic failure coverage; run real engine
