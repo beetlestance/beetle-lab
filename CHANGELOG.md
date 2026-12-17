@@ -4,6 +4,14 @@ previous release.
 
 ## Unreleased
 
+### An agent runs at most 8 tests at once
+
+One agent now runs at most 8 tests at the same time, even when its `maxConcurrent` setting allows
+more; further runs wait in the queue for a free slot instead of starting. With more at once, the
+agent's output checks could fall so far behind that a run was stopped as `artifact_incomplete`
+although nothing was wrong with it. Runs already in flight when you upgrade all finish. See
+decision 063.
+
 ### Network access requires sign-in with your identity provider
 
 An installation opened over a network (`BEETLE_ACCESS=network`) no longer lets anyone who
@@ -72,6 +80,25 @@ installation with an external store. A database whose collation is not `C` now f
 prefix correctly. Retention Apply and the cleanup of settled runs now work on
 PostgreSQL metadata as on SQLite. A new release profile, `external-postgres`, runs the packaged images on
 PostgreSQL (an outage mid-run and both moves); it reports only until it has passed.
+
+### The agent reports whether its host is idle and how hot it is
+
+On a Linux host whose kernel counters match the Docker daemon, the agent now measures whether
+the host is idle (daemon CPU use below 25% for three samples in a row) and the hottest thermal
+zone under `/sys/class/thermal`; elsewhere both stay unknown. The agent `/healthz` shows them as
+`sensors`. They only report by default: a run that asks to prefer an idle host now waits while
+the host is busy, as the run contract always said. `compose-capacity --require-sensors
+idle,thermal` holds new runs while a reading is unknown, and `--thermal-max-celsius 85` holds
+them while the host is hotter; both are offline changes recorded in the configuration selector,
+which moves to version 3 in `setup upgrade`.
+
+### More resource gauges over OpenTelemetry
+
+The backend exports the 256 MiB metadata floor (`beetle.disk.backend.floor`) and which low-space
+level is in force (`beetle.storage.low{level}`). The agent exports output guard freshness
+(`beetle.agent.guard.{watched,ready,oldest_scan_age}`), the age of its host observation
+(`beetle.agent.observation.{age,known}`) and the idle and thermal readings
+(`beetle.agent.sensor.{idle,thermal}`). None names a run or attempt.
 
 ## 2.4.0 — 2026-12-17
 

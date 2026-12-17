@@ -7,19 +7,21 @@ export type StorageLatency = () => { readonly p99Ms: number | null };
 export type StorageStall = () => 'storage_stalled' | null;
 /** Staging and collection share this process monitor. */
 export const fileStall: StorageStall = () => (storageStalls.stalled() ? 'storage_stalled' : null);
+/** Idle and thermal readings of the published frame, diagnostics only; null when unmeasured. */
+export type HealthSensors = () => { readonly idle: boolean | null; readonly thermalCelsius: number | null } | null;
 /**
  * Private component health, with no database command, authentication or user payload.
  * Ready storage is not enough: an agent that has been unable to offer capacity for a
  * while (`capabilities`, a fixed reason code) is reported unavailable too, as is a stalled
  * staging or collection file operation (`stall: storage_stalled`) until it returns; nothing
- * exits for a stall. Storage latency is diagnostics only: it never changes the status code.
+ * exits for a stall. Storage latency and sensors are diagnostics only: they never change the status code.
  */
 export function registerStorageHealth(
   server: FastifyInstance,
   status: () => StorageStatus,
   capabilities: () => string | null = () => null,
   latency: StorageLatency = () => ({ p99Ms: null }),
-  stall: StorageStall = fileStall,
+  { stall = fileStall, sensors = () => null }: { stall?: StorageStall; sensors?: HealthSensors } = {},
 ): void {
   server.get('/healthz', async (_request, reply) => {
     const storage = status();
@@ -35,6 +37,15 @@ export function registerStorageHealth(
         storageLatency: { p99Ms: latency().p99Ms },
         ...(gap ? { capabilities: gap } : {}),
         ...(stalled ? { stall: stalled } : {}),
+        ...readSensors(sensors),
       });
   });
+}
+function readSensors(sensors: HealthSensors) {
+  try {
+    const value = sensors();
+    return value ? { sensors: { idle: value.idle, thermalCelsius: value.thermalCelsius } } : {};
+  } catch {
+    return {};
+  }
 }

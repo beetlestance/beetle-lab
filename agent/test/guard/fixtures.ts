@@ -14,6 +14,8 @@ export function request(index = 1) {
   return { key: { organizationId: input.offer.organizationId, workspaceId: input.offer.workspaceId,
     attemptId: input.offer.attemptId, generation: index }, plan, outputBytes: input.offer.budget.outputBytes };
 }
+/** Work with a create claim reattaching after restart (decision 063): admitted up to 64. */
+export const recovered = (index = 1) => ({ ...request(index), recovered: true });
 export const known = (startedAt = 0): OutputScanResult => ({ kind: 'known', startedAt,
   logicalBytes: 0, allocatedBytes: 0, chargedBytes: 0, freeBytes: 10000 });
 export function deferred<T>() {

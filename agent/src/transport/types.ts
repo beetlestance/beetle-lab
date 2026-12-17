@@ -1,4 +1,5 @@
 import type { HistoryRead } from '../supervisor/index.js';
+import type { HealthSensors } from './storage-health.js';
 import type { StorageSettlement } from '../storage-settlement/index.js';
 import type { RetirementPipeline } from '../retirement-pipeline/index.js';
 import type { Scope } from '../admission/index.js';
@@ -20,6 +21,8 @@ export interface AgentHttpOptions {
   readonly health?: () => 'ready' | 'closing' | 'unavailable';
   /** A lasting reason the agent cannot offer capacity; `/healthz` reports it as unavailable. */
   readonly capabilityGap?: () => string | null;
+  /** Idle and thermal readings `/healthz` shows; diagnostics only. */
+  readonly sensors?: HealthSensors;
   readonly settlement?: Pick<StorageSettlement, 'settle'>;
   /** Explicit trusted pipeline; raw receipt rows cannot service this route. */
   readonly cleanup?: Pick<RetirementPipeline, 'tick'>;

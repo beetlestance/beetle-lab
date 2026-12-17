@@ -8,7 +8,9 @@ filesystem scanner through its constructor seam.
 control protocol helper, and retains immutable RuntimePlan handles. `watch.ts`
 owns each initial result, stop original and cached draining close.
 
-The service owns at most 64 registrations and two original scans. A completion
+The service owns two original scans and refuses a new registration once 8 exist
+(`MAX_CONCURRENT_RUNS`, admission's run cap: a backstop the launch path defers on);
+`recovered` work with a create claim reattaches up to 64 (decision 063). A completion
 pump rotates over registrations without a pending queue; busy retries back off.
 The independent watchdog uses registration time and the TTL until the first complete
 sample. After it, a sample older than the TTL leaves the watch unmeasured but running:
@@ -17,6 +19,8 @@ only `stallGraceMs` (30 s) after the last fresh scan's start does it request
 before it renews. Unknown samples never renew freshness.
 A well-formed sample budget that expires before scanner dispatch is `deadline`,
 not malformed input: it grants no scan/freshness and leaves the same TTL in force.
+`status().oldestScanAgeMs` is the stalest open watch's age since its last fresh scan start
+(or registration), exported as `beetle.agent.guard.oldest_scan_age`; null with none.
 
 Close fences callbacks and drains original scan/stop promises. Failed scanner
 cleanup or stop rejection retains the registration and refuses clean shutdown.

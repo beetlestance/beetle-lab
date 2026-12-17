@@ -115,7 +115,7 @@ it('refuses guard callbacks re-entering the read', async () => {
   let inspect = false;
   const current: ReturnType<typeof fixture> = fixture({ output: { status: () => {
     if (inspect) nested = current.publisher.snapshot();
-    return { ready: true, running: true, closed: false, watched: 0 };
+    return { ready: true, running: true, closed: false, watched: 0, oldestScanAgeMs: null };
   } } });
   current.publisher.start(); await settle(); inspect = true;
   expect(current.publisher.snapshot()).not.toBeNull(); expect(nested).toBeNull();

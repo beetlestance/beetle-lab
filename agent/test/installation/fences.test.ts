@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { AdmissionCommand, AdmissionValue } from '../../src/admission/index.js';
+import { MAX_CONCURRENT_RUNS } from '../../src/admission/index.js';
 import { configuration, observation } from '../admission/fixtures.js';
 import { fixture, operation, scope, deferred } from './fixtures.js';
 const f = fixture();
@@ -66,7 +67,7 @@ describe('installation fences and bounded intake', () => {
     await expect(manager.enqueue({ ...e.offer, intentDigest: 'f'.repeat(64) })).rejects.toMatchObject({ code: 'conflict' });
     await expect(manager.drive({ ...scope(e.offer), workspaceId: f.job(2).organizationId }, operation())).rejects.toMatchObject({ code: 'not_found' });
   });
-  it('retains 64 rejected-cleanup owners and blocks a 65th without releasing charge', async () => {
+  it('retains eight rejected-cleanup owners; a ninth waits uncharged without releasing their charge', async () => {
     const e = await f.setup(); const config = configuration();
     config.maxTimeoutMs = e.offer.budget.timeoutMs;
     config.maxConcurrent = 64;
@@ -77,15 +78,21 @@ describe('installation fences and bounded intake', () => {
     await e.owner.admission({ kind: 'observe', observation: observe }); e.time.advance(1);
     const manager = e.create({ stagerFor: () => ({ prepare: () => ({
       result: Promise.resolve({ ok: false, reason: 'provider' }), quiesced: Promise.reject(new Error('synthetic original cleanup')) }) }) });
-    for (let i = 1; i <= 64; i++) {
+    for (let i = 1; i <= MAX_CONCURRENT_RUNS; i++) {
       const offer = { ...e.offer, attemptId: f.job(i).attemptId,
         budget: { ...e.offer.budget, cpuMillis: 100, memoryBytes: 100, pids: 1, outputBytes: 1 } };
       await e.accepted(manager, offer);
       await expect(manager.drive(scope(offer), operation())).rejects.toMatchObject({ reason: 'cleanup' });
       expect((await manager.inspect(scope(offer))).allocation?.status).toBe('charged');
     }
-    const offer = { ...e.offer, attemptId: f.job(65).attemptId }; await e.accepted(manager, offer);
-    await expect(manager.drive(scope(offer), operation())).rejects.toMatchObject({ reason: 'capacity' });
+    // Decision 063: the run cap, not the 64-owner bound (ownership.test.ts), now stops the next one.
+    const offer = { ...e.offer, attemptId: f.job(MAX_CONCURRENT_RUNS + 1).attemptId }; await e.accepted(manager, offer);
+    expect(await manager.drive(scope(offer), operation())).toEqual({ kind: 'deferred', reason: 'concurrency' });
+    expect((await manager.inspect(scope(offer))).allocation).toBeNull();
+    for (let i = 1; i <= MAX_CONCURRENT_RUNS; i++) {
+      const held = { ...e.offer, attemptId: f.job(i).attemptId };
+      expect((await manager.inspect(scope(held))).allocation?.status).toBe('charged');
+    }
     await expect(manager.close()).rejects.toMatchObject({ reason: 'cleanup' });
   });
 });

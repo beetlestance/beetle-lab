@@ -30,9 +30,10 @@ it.each([true])('keeps private routes authenticated when journal fails; observer
     const healthy = await runtime.server.inject({ url: '/healthz' });
     expect(healthy.statusCode).toBe(200);
     expect(healthy.json()).toMatchObject({ status: 'ok', storage: 'ready' });
-    // Latency is diagnostics beside the status, never a Journal command or path.
-    expect(Object.keys(healthy.json())).toEqual(['status', 'storage', 'storageLatency']);
+    // Latency and sensors are diagnostics beside the status, never a Journal command or path.
+    expect(Object.keys(healthy.json())).toEqual(['status', 'storage', 'storageLatency', 'sensors']);
     expect(Object.keys(healthy.json().storageLatency)).toEqual(['p99Ms']);
+    expect(Object.keys(healthy.json().sensors)).toEqual(['idle', 'thermalCelsius']);
     expect((await runtime.server.inject({ url: '/healthz', method: 'HEAD' })).body).toBe('');
     expect((await runtime.server.inject({ url: '/runner/v1/capabilities' })).statusCode).toBe(401);
     expect((await runtime.server.inject({ url: '/healthz', method: 'POST' })).statusCode).toBe(401);

@@ -2,6 +2,7 @@ import type { PoolConfiguration, RuntimeObservation } from '../admission/index.j
 import type { DockerTransport, Operation } from '../backends/docker/index.js';
 import type { VerifiedRoot } from '../staging/index.js';
 import type { HostCounterSource } from './host-usage.js';
+import type { ThermalSource } from './sensors/index.js';
 
 export interface ObserverOptions {
   readonly root: VerifiedRoot;
@@ -10,6 +11,8 @@ export interface ObserverOptions {
   readonly wallNow?: () => number;
   /** Kernel counters for host use; absent means host use is never measured. */
   readonly hostCounters?: HostCounterSource;
+  /** Hottest thermal zone; read only beside matching host counters, absent means never measured. */
+  readonly thermal?: ThermalSource;
 }
 export interface ResourceObserver {
   /** One original at a time. Operational failures return an explicitly unknown sample. */

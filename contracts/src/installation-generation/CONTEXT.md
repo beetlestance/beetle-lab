@@ -11,3 +11,6 @@ The baseline provision request remains unchanged; generation selection is explic
 Optional increase metadata binds capacity kind and amount into new generation
 digests. Strict capture rejects unknown kinds/unsafe bytes. Old generations keep
 their existing digest; maintenance restricts metadata-free replay to memory.
+
+`sensor-policy.ts` captures the selector's optional `sensors` field (version 3 only): the
+required sensors and thermal limit that replace the request's agent policy when selected.

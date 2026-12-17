@@ -159,6 +159,8 @@ async function controllerStep(
   const plan = await planFor(context, entry, offer, current, budget);
   if ('kind' in plan) return plan;
   const ready = await ensureOutputWatch(context, entry, current, budget);
+  // A watch still closing after its run's release can briefly fill the guard (decision 063).
+  if (ready === 'capacity') return { kind: 'deferred', reason: 'concurrency' };
   if (unstartedWithoutWatch(entry, current, ready)) return abort(context, entry);
   if (!entry.controller) {
     context.guard(entry, budget);

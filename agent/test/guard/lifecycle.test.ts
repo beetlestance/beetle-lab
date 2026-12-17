@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { OutputGuardService } from '../../src/guard/service.js';
 import type { OutputWatch } from '../../src/guard/types.js';
 import type { OutputScanResult } from '../../src/staging/index.js';
-import { deferred, flush, known, request, setup } from './fixtures.js';
+import { MAX_CONCURRENT_RUNS, MAX_RECOVERED_RUNS } from '../../src/admission/index.js';
+import { deferred, flush, known, recovered, request, setup } from './fixtures.js';
 
 beforeEach(() => { vi.useFakeTimers(); vi.spyOn(performance, 'now').mockImplementation(() => Date.now()); vi.setSystemTime(0); });
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
@@ -27,12 +28,19 @@ it('owns stop originals before a reentrant close and waits for acknowledgement',
   const close = watch.close().then(() => { closed = true; }); await flush(); expect(closed).toBe(false);
   held.resolve(); await close; await service.close();
 });
-it('retains 64 uncertain registrations until held originals drain', async () => {
+it('retains eight uncertain registrations until held originals drain', async () => {
   const held = deferred<OutputScanResult>(); const { service } = setup(vi.fn(() => held.promise));
-  const watches = Array.from({ length: 64 }, (_, index) => service.watch(request(index + 1)));
+  const watches = Array.from({ length: MAX_CONCURRENT_RUNS }, (_, index) => service.watch(request(index + 1)));
   service.start(); await flush(); const first = watches[0]!.close();
-  expect(() => service.watch(request(65))).toThrow('capacity'); held.resolve(known()); await first;
-  const next = service.watch(request(65)); await next.close(); await service.close();
+  expect(() => service.watch(request(MAX_CONCURRENT_RUNS + 1))).toThrow('capacity'); held.resolve(known()); await first;
+  const next = service.watch(request(MAX_CONCURRENT_RUNS + 1)); await next.close(); await service.close();
+});
+it('retains 64 uncertain recovered registrations until held originals drain', async () => {
+  const held = deferred<OutputScanResult>(); const { service } = setup(vi.fn(() => held.promise));
+  const watches = Array.from({ length: MAX_RECOVERED_RUNS }, (_, index) => service.watch(recovered(index + 1)));
+  service.start(); await flush(); const first = watches[0]!.close();
+  expect(() => service.watch(recovered(MAX_RECOVERED_RUNS + 1))).toThrow('capacity'); held.resolve(known()); await first;
+  const next = service.watch(recovered(MAX_RECOVERED_RUNS + 1)); await next.close(); await service.close();
 });
 it('does not inspect result getters or spin on rejected scanners', async () => {
   const getter = vi.fn(() => 'known'); const hostile = Object.defineProperty({}, 'kind', { get: getter });

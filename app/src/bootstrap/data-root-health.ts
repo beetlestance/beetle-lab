@@ -9,8 +9,8 @@ export interface DataRootTiming {
   readonly staleAfterMs: number;
 }
 const TIMING: DataRootTiming = Object.freeze({ periodMs: 5000, staleAfterMs: 15_000 });
-/** Decision 053: free space kept for metadata, collection and settlement of admitted work. */
-export const METADATA_FLOOR_BYTES = 256 * 1024 * 1024;
+import { METADATA_FLOOR_BYTES } from './metadata-floor.js';
+export { METADATA_FLOOR_BYTES };
 /**
  * `reserve`: free space at or below the pool reserve plus the floor, so new work is refused.
  * `floor`: at or below the floor, so metadata-growing changes are refused as well.

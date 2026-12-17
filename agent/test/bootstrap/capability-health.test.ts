@@ -24,7 +24,7 @@ function setup(timeout: Pick<TimeoutGuard, 'status'>, publisherReady = true) {
         lastKnownAt: null,
       }),
     },
-    guards: [{ status: () => ({ ready: true, running: true, closed: false, watched: 0 }) }, timeout],
+    guards: [{ status: () => ({ ready: true, running: true, closed: false, watched: 0, oldestScanAgeMs: null }) }, timeout],
     now: () => now,
     write: (line) => lines.push(line),
     intervalMs: 60_000,

@@ -65,8 +65,9 @@ it('binds the measured daemon totals of a share change into the generation diges
  const changed={...generation,increase:{resource:'share',daemon:{cpuMillis:8000,memoryBytes:12526305280}}};
  expect(()=>captureGeneration(changed,installationId,f.receipt.requestDigest,digest)).toThrow();
 });
-it.each([[1, true], [2, true], [0, false], [3, false], ['2', false]] as const)('reads a selector of format version %s: %s', (version, accepted) => {
-  // Version 2 is the selector since its upgrade step, which may carry a store binding (decision 044).
+it.each([[1, true], [2, true], [3, true], [0, false], [4, false], ['2', false]] as const)('reads a selector of format version %s: %s', (version, accepted) => {
+  // Version 2 is the selector since its upgrade step, which may carry a store binding (decision 044);
+  // version 3 since the next, which may carry a sensor policy.
   const f = fixture(); const select = () => selectInstalledConfiguration({ ...f.receipt, version }, 'installation.json', f.baseline, digest);
   if (accepted) expect(select()).toEqual({ id: installationId, values: { memoryBytes: 1024 } });
   else expect(select).toThrow();

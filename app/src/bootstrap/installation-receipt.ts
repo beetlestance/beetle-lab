@@ -37,12 +37,12 @@ export async function captureInstallationReceipt(configPath: string, receiptPath
 }
 /**
  * The selector's recorded store binding (decision 044), or undefined for a local installation.
- * Only selector version 2 may carry one; anything malformed is refused, never ignored.
+ * Only selector version 2 or later may carry one; anything malformed is refused, never ignored.
  */
 export function recordedStores(receipt: unknown, installationId: string): StoreBinding | undefined {
   if (receipt === null || typeof receipt !== 'object' || Array.isArray(receipt)) return undefined;
   if (!Object.hasOwn(receipt, 'stores')) return undefined;
   const value = receipt as Record<string, unknown>;
-  if (value.version !== 2) throw new Error('Store binding requires selector version 2');
+  if (value.version !== 2 && value.version !== 3) throw new Error('Store binding requires selector version 2');
   return captureStoreBinding(value.stores, installationId);
 }

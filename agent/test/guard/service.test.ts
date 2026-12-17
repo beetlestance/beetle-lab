@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GuardError } from '../../src/guard/types.js';
 import type { OutputScanResult } from '../../src/staging/index.js';
-import { deferred, flush, known, request, setup } from './fixtures.js';
+import { deferred, flush, known, recovered, request, setup } from './fixtures.js';
 
 beforeEach(() => { vi.useFakeTimers(); vi.spyOn(performance, 'now').mockImplementation(() => Date.now()); vi.setSystemTime(0); });
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
@@ -13,15 +13,26 @@ describe('output guard service', () => {
     expect(service.status().ready).toBe(true); await service.close();
     expect(watch.status().ready).toBe(false);
   });
-  it('fills two slots and pumps all 64 watches without interval delay', async () => {
+  it('fills two slots and pumps all 64 recovered watches without interval delay', async () => {
     const first = deferred<OutputScanResult>(); const second = deferred<OutputScanResult>();
     const scan = vi.fn().mockImplementationOnce(() => first.promise).mockImplementationOnce(() => second.promise)
       .mockImplementation(async () => known());
-    const { service } = setup(scan); const watches = Array.from({ length: 64 }, (_, index) => service.watch(request(index + 1)));
+    const { service } = setup(scan); const watches = Array.from({ length: 64 }, (_, index) => service.watch(recovered(index + 1)));
+    expect(() => service.watch(recovered(65))).toThrow(GuardError);
     expect(() => service.watch(request(65))).toThrow(GuardError);
     service.start(); await flush(); expect(scan).toHaveBeenCalledTimes(2);
     first.resolve(known()); await flush(); expect(scan).toHaveBeenCalledTimes(64);
     second.resolve(known()); await flush(); expect((await Promise.all(watches.map(watch => watch.initial))).every(value => value.ready)).toBe(true);
+    await service.close();
+  });
+  it('refuses a new watch at eight, counting recovered ones, while recovered work still reattaches', async () => {
+    const { service } = setup();
+    for (let index = 1; index <= 6; index++) service.watch(recovered(index));
+    service.watch(request(7)); service.watch(request(8));
+    expect(() => service.watch(request(9))).toThrow(expect.objectContaining({ reason: 'capacity' }));
+    for (let index = 9; index <= 12; index++) service.watch(recovered(index));
+    expect(service.status().watched).toBe(12);
+    expect(() => service.watch(request(13))).toThrow(expect.objectContaining({ reason: 'capacity' }));
     await service.close();
   });
   it('expires initial readiness independently of held scans and drains originals', async () => {

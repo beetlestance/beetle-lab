@@ -46,6 +46,7 @@ settings, inherited from installation to organisation to workspace; see
 | Limit                                                    | Value                          |
 | -------------------------------------------------------- | ------------------------------ |
 | Attempts per run                                         | 1; there is no automatic retry |
+| Runs executing at once on one agent                      | 8; more wait for a free slot   |
 | Grace after a cancel before the engine is forced to stop | 5 s                            |
 | Live metric refresh                                      | about every 2 s                |
 | Live snapshot shown as current                           | up to 10 s old                 |

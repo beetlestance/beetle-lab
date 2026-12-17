@@ -60,16 +60,17 @@ one). One batch callback reads an existing producer per collection; if the previ
 read is still pending the collection reports nothing. A gauge with no value in a
 snapshot (unknown, not measured or null) reports nothing rather than zero.
 
-| Service | Source                                                                           | Gauges                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend | `Application.installationStatus()`, the same snapshot as `getInstallationStatus` | `beetle.pool.slots.{used,runs,exports,configured,effective}`, `beetle.pool.{cpu,memory}.{reserved,limit}`, `beetle.queue.{runs,exports}`, `beetle.host.cpu.{cores,used}`, `beetle.host.memory.{total,available}`, `beetle.disk.backend.{free,total}`, `beetle.disk.staging.free`, `beetle.storage.{reserve,allocation,charged,stalled}`, `beetle.storage.metadata.samples`, `beetle.storage.metadata.latency{quantile}`, `beetle.agent.state{state}` |
-| Agent   | `AgentRuntime.status()`                                                          | `beetle.agent.ready`, `beetle.agent.actors.retained`, `beetle.agent.scheduler.{running,outstanding}`, `beetle.agent.scheduler.last_error{kind}`                                                                                                                                                                                                                                                                                                      |
+| Service | Source                                                                           | Gauges                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend | `Application.installationStatus()`, the same snapshot as `getInstallationStatus` | `beetle.pool.slots.{used,runs,exports,configured,effective}`, `beetle.pool.{cpu,memory}.{reserved,limit}`, `beetle.queue.{runs,exports}`, `beetle.host.cpu.{cores,used}`, `beetle.host.memory.{total,available}`, `beetle.disk.backend.{free,total}`, `beetle.disk.staging.free`, `beetle.storage.{reserve,allocation,charged,stalled}`, `beetle.disk.backend.floor` (the fixed 256 MiB metadata floor), `beetle.storage.low{level}` (`reserve` and `floor`: 1 while that level is in force, else 0), `beetle.storage.metadata.samples`, `beetle.storage.metadata.latency{quantile}`, `beetle.agent.state{state}` |
+| Agent   | `AgentRuntime.status()`                                                          | `beetle.agent.ready`, `beetle.agent.actors.retained`, `beetle.agent.scheduler.{running,outstanding}`, `beetle.agent.scheduler.last_error{kind}`, `beetle.agent.guard.{watched,ready,oldest_scan_age}` (ms since the oldest watch's last fresh scan, or its registration before one), `beetle.agent.observation.{age,known}` (ms since the published frame was observed), `beetle.agent.sensor.idle` (1 idle, 0 busy; absent when unknown), `beetle.agent.sensor.thermal` (°C; absent when unknown)                                                                                                                |
 
 The resource carries `service.name` (`OTEL_SERVICE_NAME`, else `service.name` from
 `OTEL_RESOURCE_ATTRIBUTES`, else `beetle-lab-backend` or `beetle-lab-agent`),
 `service.namespace` (default `beetle-lab`), `service.version` and `beetle.component`,
 plus the other resource attributes; traces and logs carry the same resource. No metric
-names an organisation, workspace, run or suite.
+names an organisation, workspace, run, attempt or suite: guard and sensor gauges are
+aggregates.
 
 ## Traces
 
@@ -128,10 +129,10 @@ no other route.
 | `app/src/adapters/inbound/http/request-tracing.ts` | `d5c1b42f7f0b` |
 | `app/src/adapters/outbound/runner/native.ts`       | `0409f627c71c` |
 | `agent/src/transport/request-tracing.ts`           | `b3dbb46d5441` |
-| `app/src/bootstrap/otel-export.ts`                 | `c88744207005` |
+| `app/src/bootstrap/otel-export.ts`                 | `854bc91b1992` |
 | `app/src/bootstrap/installation-status-source.ts`  | `6b7a9b159a53` |
 | `app/src/bootstrap/main.ts`                        | `1f3d50d3ac15` |
-| `agent/src/bootstrap/otel-export.ts`               | `ed3f65eda156` |
+| `agent/src/bootstrap/otel-export.ts`               | `ced6d88f5b41` |
 | `agent/src/bootstrap/serve.ts`                     | `5779e27b012a` |
 | `tools/build-api.ts`                               | `f4a9e0992444` |
 | `tools/build-agent.ts`                             | `adcba4ae1d84` |

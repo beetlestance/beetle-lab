@@ -30,14 +30,15 @@ unset, as Compose passes it. Parsing is strict and refuses with `configuration` 
 
 ## Binding
 
-The selector (`config/configuration-state.json`) has format version 2 since this release; the
-upgrade's `state` step moves a version 1 selector to it (`tools/install/upgrade/state.ts`,
-[decision 043](../../decisions/043-upgrade-floor.md) Rule 1) and changes nothing else. Fresh
-setup writes version 2. The baseline receipt `installation.json` stays version 1 and never
-carries a binding. Readers accept a version 1 or 2 selector (`installationReceiptVersions` in
+The selector (`config/configuration-state.json`) has format version 2 since 2.3, and 3 since the
+sensor policy ([resources](resources.md#offline-capacity-change)); the upgrade's `state` steps move
+an older selector up (`tools/install/upgrade/state.ts`,
+[decision 043](../../decisions/043-upgrade-floor.md) Rule 1) and change nothing else. Fresh
+setup writes version 3. The baseline receipt `installation.json` stays version 1 and never
+carries a binding. Readers accept a version 1 to 3 selector (`installationReceiptVersions` in
 `contracts/src/installation-generation/`).
 
-`stores` is absent while every store is local. When present (version 2 only):
+`stores` is absent while every store is local. When present (version 2 or 3):
 `{artefacts: {kind: 's3', bucket, endpoint, region, prefix, forcePathStyle, installationId}}`.
 An unset optional setting is `null`; `installationId` must be the selector's. Capture is strict:
 any other entry or field is `recovery_required` in setup and `configuration` in the backend.
@@ -201,11 +202,11 @@ setup, outages, an upgrade from the floor and the move both ways on the packaged
 | `app/src/bootstrap/store-binding.ts`             | `3815f1094896` |
 | `app/src/bootstrap/metadata-binding.ts`          | `be21a83e1a3b` |
 | `app/src/bootstrap/metadata-store.ts`            | `7fa0aafe393e` |
-| `app/src/bootstrap/installation-receipt.ts`      | `dce1eb8c08a9` |
-| `tools/install/src/receipt.ts`                   | `6ceb6da8885f` |
-| `tools/install/src/installed-request.ts`         | `b86c56b427a7` |
-| `tools/install/upgrade/state.ts`                 | `3b3067ad8bc7` |
-| `contracts/src/installation-generation/index.ts` | `9ac39ef663cb` |
+| `app/src/bootstrap/installation-receipt.ts`      | `2b3aa63d60c0` |
+| `tools/install/src/receipt.ts`                   | `ef49e4fd5d6e` |
+| `tools/install/src/installed-request.ts`         | `62a6b263783f` |
+| `tools/install/upgrade/state.ts`                 | `a86fcf83f85e` |
+| `contracts/src/installation-generation/index.ts` | `5d92b42419a6` |
 | `compose.stores.yml`                             | `71b346926fad` |
 | `app/src/bootstrap/object-store-health.ts`       | `8b9e4850e0fd` |
 | `app/src/bootstrap/storage-admission.ts`         | `b87f8498079b` |

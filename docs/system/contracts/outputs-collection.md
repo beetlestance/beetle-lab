@@ -31,7 +31,7 @@ count, each entry charging max(size, blocks × 512). Exceeding the attempt budge
 at or below the reserve requests `output_limit` for every watch; clock failure or rollback requests `artifact_incomplete`.
 A stale scan only suspends a measured watch's enforcement: 30 s without a fresh scan requests `artifact_incomplete`, and
 the next fresh scan enforces both limits first ([decision 052](../../decisions/052-runs-survive-a-short-stall.md)). An incomplete scan is unknown, never a
-partial total. One stop request per watch, never retried. A fresh launch waits for the first complete scan; recovered work attaches before reconciliation and never restages. A watch close proves no exit.
+partial total. One stop request per watch, never retried. A fresh launch waits for the first complete scan; recovered work attaches before reconciliation and never restages. A watch close proves no exit. A new launch's watch is refused once 8 are registered, admission's run cap, and the launch then defers `concurrency` unstarted; recovered work reattaches up to 64 ([decision 063](../../decisions/063-eight-runs-per-agent.md)).
 
 ## Control intake and collection
 
@@ -217,4 +217,4 @@ numbers are per-start checks only ([decision 029](../../decisions/029-durable-st
 | `agent/src/transport/sources.ts`                     | `0ca4d454eaf0` |
 | `app/src/ports/output-bytes.ts`                      | `f8a8d871b74b` |
 | `app/src/adapters/outbound/sqlite/output-artifacts/` | `74c570e8aa31` |
-| `agent/src/guard/`                                   | `b66e7eb93cae` |
+| `agent/src/guard/`                                   | `1f25f7d4a3d6` |

@@ -285,7 +285,9 @@ function createTransportServer(options: AgentHttpOptions): FastifyInstance {
   server.server.maxConnections = HTTP_LIMITS.sockets;
   registerRequestTracing(server);
   const latency = () => ({ p99Ms: options.journal.storageLatency?.().p99Ms ?? null });
-  if (options.health) registerStorageHealth(server, options.health, options.capabilityGap, latency);
+  const sensors = options.sensors;
+  if (options.health)
+    registerStorageHealth(server, options.health, options.capabilityGap, latency, sensors ? { sensors } : {});
 
   return server;
 }

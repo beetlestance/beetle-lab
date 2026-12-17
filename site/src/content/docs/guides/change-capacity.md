@@ -60,6 +60,27 @@ the control reserve and headroom free, and sets the runtime pool and the per-run
 ceilings to what remains. New installations already start this way. Each organisation
 can then lower its own cap in **Settings**.
 
+## Wait for an idle or cool host
+
+Runs with **Prefer idle capacity** wait while the host is busy: it counts as idle
+after three samples below a quarter of its CPU, with Beetle's own runs counting as
+busy. Active runs are never stopped. Two settings, each with a new operation ID,
+make new runs wait for the host's sensors:
+
+```sh
+docker compose run --rm --no-deps --entrypoint node setup \
+  /beetle/install/compose-capacity.js --thermal-max-celsius 85 \
+  --operation-id YOUR_OPERATION_UUID
+```
+
+- `--thermal-max-celsius 85` holds new runs while the hottest thermal zone is
+  above 85 °C; `none` removes the limit.
+- `--require-sensors idle,thermal` (or `idle`, `thermal`, `none`) holds new runs
+  while a required sensor cannot be read, instead of starting them unmeasured.
+  Virtual machines and Docker Desktop usually have no thermal zones, so a required
+  `thermal` there keeps every run queued; check `ls /sys/class/thermal` on the
+  Docker host first.
+
 ## Advanced installations
 
 An installation provisioned from a request file uses that original request:

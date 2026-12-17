@@ -63,8 +63,10 @@ it('upgrades an installation in the floor release’s state in one prepare, keep
   const selector = await e.selector();
   expect(selector).toMatchObject({ release: releaseIdentity.release, installationId: before.installation });
   expect(Object.hasOwn(selector, 'upgradeFence')).toBe(false);
-  // The `state` step moved the selector to version 2; the stores stay local, so it has no binding.
-  expect(selector.version).toBe(2);
+  // The `state` steps moved the selector through version 2 to 3; the stores stay local and no
+  // sensor policy was set, so it has neither a binding nor a policy.
+  expect(selector.version).toBe(3);
   expect(Object.hasOwn(selector, 'stores')).toBe(false);
+  expect(Object.hasOwn(selector, 'sensors')).toBe(false);
   expect(e.userVersion()).toBe(releaseIdentity.schemas.metadata);
 });

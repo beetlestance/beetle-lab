@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { admissionFixture, configuration, now, observation, scope } from './fixtures.js';
+import { MAX_CONCURRENT_RUNS } from '../../src/admission/index.js';
 
 const f = admissionFixture();
 describe('freshness and honest optional sensors', () => {
@@ -109,22 +110,22 @@ describe('bounded FIFO bypass and durable promotion', () => {
     expect(await f.admit(journal, f.job(101, 100))).toEqual({ kind: 'defer', reason: 'scan_window' });
     await expect(journal.admission({ kind: 'reservations', limit: 101 })).rejects.toMatchObject({ code: 'invalid_input' });
   }, 15_000);
-  it('caps charged reservations at 64 and paginates retained reservations', async () => {
+  it('caps charged reservations at eight even when maxConcurrent allows 64, and paginates them', async () => {
     const journal = await f.configured(); const config = configuration();
     config.pool = { cpuMillis: 100_000, memoryBytes: 100_000, pids: 1000, outputBytes: 100_000, stagingBytes: 16_000_000 };
     config.perRun = config.pool; config.maxConcurrent = 64;
     await journal.admission({ kind: 'configure', configuration: config });
     await journal.admission({ kind: 'observe', observation: { ...observation(now + 1), capacity: config.pool, freeDiskBytes: 32_000_000 } });
-    for (let id = 1; id <= 65; id++) {
+    for (let id = 1; id <= MAX_CONCURRENT_RUNS + 1; id++) {
       const offer = f.job(id, 100); offer.budget.memoryBytes = 100; offer.budget.pids = 1;
       await f.enqueue(journal, offer, now + 1);
       const result = await f.admit(journal, offer, now + 1);
-      if (id <= 64) expect(result).toMatchObject({ status: 'charged' });
+      if (id <= MAX_CONCURRENT_RUNS) expect(result).toMatchObject({ status: 'charged' });
       else expect(result).toEqual({ kind: 'defer', reason: 'concurrency' });
     }
-    const page = await journal.admission({ kind: 'reservations', limit: 10 });
+    const page = await journal.admission({ kind: 'reservations', limit: 5 });
     if (!('reservations' in page) || !page.cursor) throw new Error('expected page');
-    expect(page.reservations).toHaveLength(10);
+    expect(page.reservations).toHaveLength(5);
     expect(await journal.admission({ kind: 'reservations', limit: 100, cursor: page.cursor })).toMatchObject({ reservations: expect.any(Array) });
     await expect(journal.admission({ kind: 'configure', configuration: { ...config, maxConcurrent: 65 } })).rejects.toMatchObject({ code: 'invalid_input' });
   });

@@ -7,6 +7,11 @@ export interface OutputWatchRequest {
   readonly key: Scope;
   readonly plan: RuntimePlan;
   readonly outputBytes: number;
+  /**
+   * Work that already holds a create claim (decision 063). It reattaches up to the 64 runs earlier
+   * versions admitted; any other watch is refused once eight are registered.
+   */
+  readonly recovered?: boolean;
 }
 export interface OutputWatchStatus {
   readonly ready: boolean;
@@ -25,6 +30,8 @@ export interface OutputGuardStatus {
   readonly running: boolean;
   readonly closed: boolean;
   readonly watched: number;
+  /** Milliseconds since the stalest open watch's last fresh scan start (or registration); null with none. */
+  readonly oldestScanAgeMs: number | null;
 }
 export interface OutputGuard {
   start(): void;

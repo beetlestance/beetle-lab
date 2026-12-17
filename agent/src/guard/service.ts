@@ -1,3 +1,4 @@
+import { MAX_CONCURRENT_RUNS, MAX_RECOVERED_RUNS } from '../admission/index.js';
 import type { Operation } from '../backends/docker/index.js';
 import type { OutputScanRequest, OutputScanResult } from '../staging/index.js';
 import { identity, optionsCopy, requestCopy, resultCopy } from './bounds.js';
@@ -57,7 +58,9 @@ export class OutputGuardService implements OutputGuard {
         throw new GuardError('conflict');
       return existing;
     }
-    if (this.watches.size >= 64) throw new GuardError('capacity');
+    // Backstop for admission's cap (decision 063): only recovered work may pass eight watches.
+    if (this.watches.size >= (request.recovered ? MAX_RECOVERED_RUNS : MAX_CONCURRENT_RUNS))
+      throw new GuardError('capacity');
     const watch = new Watch(
       request,
       () => {
@@ -83,7 +86,20 @@ export class OutputGuardService implements OutputGuard {
         !this.closed &&
         !this.clockFailed &&
         [...this.watches.values()].every((watch) => !watch.closed && !watch.stopped && watch.lastKnownAt !== null),
+      oldestScanAgeMs: this.oldestScanAge(),
     };
+  }
+  private oldestScanAge(): number | null {
+    const open = [...this.watches.values()].filter((watch) => !watch.closed && !watch.stopped);
+    if (open.length === 0) return null;
+    const now = this.now();
+    if (now === null) return null;
+    let oldest = 0;
+    for (const watch of open) {
+      const since = watch.lastKnownAt ?? watch.registeredAt;
+      if (since !== null) oldest = Math.max(oldest, now - since);
+    }
+    return oldest;
   }
   close(): Promise<void> {
     if (this.closing) return this.closing;
