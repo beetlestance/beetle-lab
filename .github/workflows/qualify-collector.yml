@@ -1,0 +1,75 @@
+name: Read-only OpenTelemetry collector qualification
+# Report-only until it has passed on both architectures: release.yml runs it beside the
+# qualification profiles, but delivery does not need it (decision 058).
+on:
+  workflow_call:
+    inputs:
+      source_run_id: {type: string, required: true}
+      source_revision: {type: string, required: true}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    name: qualification/collector (${{ matrix.arch }})
+    if: ${{ github.event_name == 'workflow_run' && github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, arch: amd64}
+          - {runner: ubuntu-24.04-arm, arch: arm64}
+    env:
+      BEETLE_QUALIFICATION_ARCHITECTURE: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/docker-hub-login
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: {node-version: '24', cache: npm}
+      - run: npm ci --ignore-scripts
+      - name: Reuse only the qualified native source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.source_run_id }}
+          SOURCE_REVISION: ${{ inputs.source_revision }}
+        run: node --import tsx tools/qualification/native-application/load/stage.ts "$SOURCE_RUN" "$SOURCE_REVISION" "$RUNNER_TEMP/source-stage"
+      - name: Compare export on and off against the pinned collector
+        id: execution
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          node --input-type=module <<'JS'
+          import {writeFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          const root=process.env.RUNNER_TEMP;
+          writeFileSync(join(root,'collector-plan.json'),JSON.stringify({cwd:process.cwd(),checks:[{id:'collector',timeoutMs:1800000,
+            argv:[process.execPath,'--import','tsx','tools/qualification/native-application/collector/run.ts',join(root,'source-stage/images/bundle.json'),join(root,'collector')]}]}),{flag:'wx',mode:0o600});
+          JS
+          node --import tsx tools/check-runner/cli.ts "$RUNNER_TEMP/collector-plan.json" "$RUNNER_TEMP/collector-checks"
+      - name: Independently remove only the collector and owned installations
+        id: cleanup
+        if: ${{ always() }}
+        timeout-minutes: 6
+        run: |
+          if [ -d "$RUNNER_TEMP/collector" ]; then
+            node --import tsx tools/qualification/native-application/collector/cleanup.ts "$RUNNER_TEMP/collector"
+          fi
+      - name: Project only validated closed facts
+        if: ${{ always() }}
+        env:
+          SOURCE_REVISION: ${{ inputs.source_revision }}
+          BEETLE_COLLECTOR_EXECUTION: ${{ steps.execution.outcome }}
+          BEETLE_COLLECTOR_CLEANUP: ${{ steps.cleanup.outcome }}
+        run: node --import tsx tools/qualification/native-application/collector/public.ts "$RUNNER_TEMP/collector" "$SOURCE_REVISION" "$RUNNER_TEMP/collector-public.json"
+      - name: Retain only the closed report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: collector-${{ matrix.arch }}
+          path: ${{ runner.temp }}/collector-public.json
+          if-no-files-found: error
+          retention-days: 7
