@@ -7,9 +7,10 @@ comparison are `app/src/bootstrap/store-binding.ts`; the installer and the backe
 the comparison on their own environment. A fresh setup with `BEETLE_S3_*` publishes run and
 export artefacts to that S3-compatible store ([adapter](object-store.md)); without them
 everything stays local, unchanged. Metadata stays in SQLite unless the selector binds a
-PostgreSQL database ([below](#metadata-store), plan P5; setup cannot record that binding yet). An existing installation
-changes its artefact store only with `setup store move artefacts`
-([below](#store-move), [decision 049](../../decisions/049-artefact-store-move.md)).
+PostgreSQL database ([metadata store](metadata-store.md)): a fresh setup with `BEETLE_DATABASE_*` binds it
+(plan P6). An existing installation changes its artefact store only with `setup store move artefacts`
+([below](#store-move), [decision 049](../../decisions/049-artefact-store-move.md)), and its metadata
+store only with `setup store move metadata` ([metadata store](metadata-store.md#store-move)).
 
 ## Environment
 
@@ -41,8 +42,8 @@ carries a binding. Readers accept a version 1 or 2 selector (`installationReceip
 An unset optional setting is `null`; `installationId` must be the selector's. Capture is strict:
 any other entry or field is `recovery_required` in setup and `configuration` in the backend.
 A `metadata` entry, `{kind: 'postgres', host, port, database, installationId}`, is captured
-as strictly by the backend ([below](#metadata-store)); setup still refuses a selector that has
-one with `recovery_required` until it learns to write and move it (plan P6).
+as strictly by setup and the backend ([metadata store](metadata-store.md)); a selector rename that records or
+removes one keeps the `artefacts` entry, and the reverse.
 
 ## Start check
 
@@ -65,14 +66,8 @@ fallback to local files or to an empty database.
 
 ## Metadata store
 
-`BEETLE_DATABASE_URL` (`postgres://user@host[:port]/database`, at most an `sslmode`, default
-`verify-full`) names a PostgreSQL 19 database; `BEETLE_DATABASE_PASSWORD_FILE` and `_CA_FILE` are
-absolute paths read as private files. Parsing is strict (`configuration`,
-`app/src/bootstrap/metadata-binding.ts`). Every backend start compares it with `stores.metadata`
-(`app/src/bootstrap/metadata-store.ts`): neither is SQLite; the URL without a binding is
-`binding_changed` (`not_moved`: setting it never moves SQLite data); a binding with no URL or a
-different host, port or database is `binding_changed` (`changed`); equal selects the PostgreSQL
-worker (`app/src/adapters/outbound/postgres/CONTEXT.md`). There is no fallback to SQLite.
+`BEETLE_DATABASE_*` and `stores.metadata`, the marker row, fresh setup on PostgreSQL, the round-trip
+warning and `setup store move metadata` are in [Metadata store](metadata-store.md).
 
 ## Fresh setup and the marker
 
@@ -156,7 +151,8 @@ from that same `storeStatus`, after the upgrade fence, a file stall and low spac
 Cold backup refuses an installation whose selector has `stores` with `external_store`, before any
 lease or destination (`tools/recovery/src/stores.ts`): setup cannot snapshot someone else's
 bucket, and an archive of local metadata alone would name objects it does not hold. The way back
-is `setup store move artefacts --to local`, then a backup; the moved files are ordinary local
+is `setup store move artefacts --to local` (and `setup store move metadata --to local` for a
+PostgreSQL binding, which is refused the same way), then a backup; the moved files are ordinary local
 artefacts to it. Restore reads only archives, and no archive of an external installation exists.
 
 ## Upgrade
@@ -196,7 +192,7 @@ setup, outages, an upgrade from the floor and the move both ways on the packaged
 
 ## Related
 
-- [Installation](installation.md#installation-layout), [Upgrade](upgrade.md), [Storage](storage.md)
+- [Installation](installation.md#installation-layout), [Upgrade](upgrade.md), [Storage](storage.md), [Metadata store](metadata-store.md)
 
 ## Anchors
 
@@ -204,17 +200,17 @@ setup, outages, an upgrade from the floor and the move both ways on the packaged
 | ------------------------------------------------ | -------------- |
 | `app/src/bootstrap/store-binding.ts`             | `3815f1094896` |
 | `app/src/bootstrap/metadata-binding.ts`          | `962bdfd5d1a9` |
-| `app/src/bootstrap/metadata-store.ts`            | `2827867243ec` |
+| `app/src/bootstrap/metadata-store.ts`            | `b9dd89edb36c` |
 | `app/src/bootstrap/installation-receipt.ts`      | `dce1eb8c08a9` |
-| `tools/install/src/receipt.ts`                   | `fdeda13ffa01` |
-| `tools/install/src/installed-request.ts`         | `6c85fe3fa342` |
+| `tools/install/src/receipt.ts`                   | `6ceb6da8885f` |
+| `tools/install/src/installed-request.ts`         | `b86c56b427a7` |
 | `tools/install/upgrade/state.ts`                 | `3b3067ad8bc7` |
 | `contracts/src/installation-generation/index.ts` | `9ac39ef663cb` |
-| `compose.stores.yml`                             | `0ba278b0eba6` |
+| `compose.stores.yml`                             | `71b346926fad` |
 | `app/src/bootstrap/object-store-health.ts`       | `8b9e4850e0fd` |
 | `app/src/bootstrap/storage-admission.ts`         | `b87f8498079b` |
 | `app/src/bootstrap/output-runtime/roots.ts`      | `766d7503c543` |
 | `tools/install/src/store-marker.ts`              | `a8c799f16dfd` |
-| `tools/install/store-move/`                      | `191d1cf37a39` |
+| `tools/install/store-move/`                      | `16a1839cc588` |
 | `app/src/bootstrap/output-runtime/move-fact.ts`  | `cbadfac777d9` |
-| `tools/install/upgrade/store.ts`                 | `039e592a9f56` |
+| `tools/install/upgrade/store.ts`                 | `c029d35c62a0` |

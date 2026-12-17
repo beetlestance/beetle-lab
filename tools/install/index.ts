@@ -13,6 +13,8 @@ import type { Receipt } from './src/receipt.js';
 import { evaluate } from './src/selection.js';
 import { releaseIdentity } from './src/release.js';
 import { bindArtefactStore } from './src/store-marker.js';
+import { bindMetadataStore } from './src/metadata-store.js';
+import type { StoreBinding } from '../../app/src/bootstrap/store-binding.js';
 export { ProvisionError } from './types.js';
 export type { ProvisionRequest, ProvisionContext, ProvisionResult, ProvisionErrorCode } from './types.js';
 
@@ -29,12 +31,24 @@ async function journalFiles(c: Captured, files: PrivateFiles, fresh: boolean): P
     for (const suffix of ['-wal', '-shm', '.authority.sqlite-journal']) await files.metadata(journal + suffix, true);
   }
 }
+/**
+ * Decision 044: the stores' markers first, so a store that refuses leaves nothing local behind:
+ * the S3 marker object, then (plan P6) the metadata database's baseline and marker row.
+ */
+async function bindStores(c: Captured, installationId: string) {
+  const settings = c.context.stores;
+  const artefacts = settings ? await bindArtefactStore(settings, installationId, c.context) : undefined;
+  const metadata = c.context.metadata
+    ? await bindMetadataStore(c.context.metadata, installationId, c.context)
+    : undefined;
+  const stores: StoreBinding | undefined =
+    artefacts || metadata ? { ...artefacts, ...(metadata ? { metadata: metadata.binding } : {}) } : undefined;
+  return { stores, metadata };
+}
 async function create(c: Captured, files: PrivateFiles): Promise<ProvisionResult> {
   const installationId = randomUUID();
   const operationId = randomUUID();
-  // Decision 044: the store's marker first, so an unreachable store leaves nothing behind.
-  const settings = c.context.stores;
-  const stores = settings ? await bindArtefactStore(settings, installationId, c.context) : undefined;
+  const { stores, metadata } = await bindStores(c, installationId);
   check(c.context);
   const receipt: Receipt = {
     version: 1,
@@ -76,7 +90,12 @@ async function create(c: Captured, files: PrivateFiles): Promise<ProvisionResult
     }),
   );
   await files.ready(receipt, operationId);
-  return Object.freeze({ installationId, status: 'created', paths: paths(c.request.root) });
+  return Object.freeze({
+    installationId,
+    status: 'created',
+    paths: paths(c.request.root),
+    ...(metadata ? { metadataStore: metadata.report } : {}),
+  });
 }
 async function verifiedConfiguration(c: Captured, files: PrivateFiles): Promise<Receipt> {
   await layout(c, files, false);

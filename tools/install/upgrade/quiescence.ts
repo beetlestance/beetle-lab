@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import type { SqlConnection } from '../../../app/src/adapters/outbound/sqlite/cold-inspection/index.js';
 import { installationStatePath } from '../../../agent/src/bootstrap/index.js';
 import { openRestoringState, InstallationStateError } from '../../../agent/src/installation-state/index.js';
 import { inspectColdJournalForUpgrade } from '../../../agent/src/journal/cold-inspection/index.js';
@@ -49,6 +50,12 @@ export function acquireLeases(c: Captured, receipt: Receipt): ColdLeases {
     throw new ProvisionError('recovery_required', { cause: error });
   }
 }
+/**
+ * Plan P6: a cold read of the installation's metadata through `SqlConnection`, on whichever
+ * binding it has: the SQLite file read-only (the default), or setup's read-only session on the
+ * bound Postgres database (`store-move/metadata.ts`).
+ */
+export type ColdMetadataReader = <T>(read: (db: SqlConnection) => T) => T;
 function readOnly<T>(path: string, read: (db: DatabaseSync) => T): T {
   const db = new DatabaseSync(path, { readOnly: true, timeout: 100, defensive: true });
   try {
@@ -77,12 +84,16 @@ export interface ColdSchemas {
   readonly blockers: readonly string[];
 }
 /** Read-only schema and terminal-state facts under both leases; never migrates or repairs. */
-export function inspectSchemas(c: Captured, receipt: Receipt, authority: string): ColdSchemas {
+export function inspectSchemas(
+  c: Captured,
+  receipt: Receipt,
+  authority: string,
+  metadataReader?: ColdMetadataReader,
+): ColdSchemas {
   const p = paths(c.request.root);
+  const sqlite: ColdMetadataReader = (read) => readOnly(join(p.backendData, 'metadata.sqlite'), read);
   try {
-    const metadata = readOnly(join(p.backendData, 'metadata.sqlite'), (db) =>
-      inspectColdMetadataForUpgrade(db, receipt.installationId),
-    );
+    const metadata = (metadataReader ?? sqlite)((db) => inspectColdMetadataForUpgrade(db, receipt.installationId));
     const journal = readOnly(join(p.agentJournal, 'journal.sqlite'), (db) =>
       inspectColdJournalForUpgrade(db, authority),
     );

@@ -15,6 +15,7 @@ import { captureRecordedImages, combinations, requestImages, validReference, wit
 import type { RecordedImages } from './image-names.js';
 import type { ImageNames } from '../types.js';
 import { captureStoreBinding, compareStoreBinding } from '../../../app/src/bootstrap/store-binding.js';
+import { compareMetadataBinding } from '../../../app/src/bootstrap/metadata-store.js';
 import type { StoreBinding } from '../../../app/src/bootstrap/store-binding.js';
 
 const absent = (error: unknown) => error instanceof Error && 'code' in error && error.code === 'ENOENT';
@@ -102,28 +103,35 @@ async function selected(
 /** Only a version 2 selector records a binding, for its own installation (decision 044). */
 function recordedStores(selector: Record<string, unknown>): StoreBinding {
   valid(selector.version === 2);
-  let binding: StoreBinding;
   try {
-    binding = captureStoreBinding(selector.stores, String(selector.installationId));
+    return captureStoreBinding(selector.stores, String(selector.installationId));
   } catch (cause) {
     throw new ProvisionError('recovery_required', { cause });
   }
-  // The backend reads a Postgres metadata binding (plan P5); setup learns it in P6.
-  if (binding.metadata) throw new ProvisionError('recovery_required');
-  return binding;
 }
 /**
  * Decision 044: the BEETLE_S3_* environment must name the recorded artefact store exactly. A
  * store named for an installation that keeps its artefacts locally, a changed setting or a
  * dropped one refuses as `binding_changed artefact_store`; nothing is re-pinned.
  */
-function storesChecked(baseline: Baseline, context: ProvisionContext): void {
-  try {
-    compareStoreBinding(context.stores ?? null, baseline.stores);
-  } catch (cause) {
-    throw new BindingChangedError(['artefact_store'], { cause });
+function storesChecked(baseline: Baseline, context: ProvisionContext, moving: StoreMove | undefined): void {
+  if (moving !== 'artefacts') {
+    try {
+      compareStoreBinding(context.stores ?? null, baseline.stores);
+    } catch (cause) {
+      throw new BindingChangedError(['artefact_store'], { cause });
+    }
+  }
+  // Plan P6: BEETLE_DATABASE_* must name the recorded database, or be unset for SQLite.
+  if (moving !== 'metadata') {
+    try {
+      compareMetadataBinding(context.metadata?.settings ?? null, baseline.stores?.metadata);
+    } catch (cause) {
+      throw new BindingChangedError(['metadata_store'], { cause });
+    }
   }
 }
+type StoreMove = 'artefacts' | 'metadata';
 function record(value: unknown): Record<string, unknown> {
   valid(value !== null && typeof value === 'object' && !Array.isArray(value));
   return value as Record<string, unknown>;
@@ -153,15 +161,15 @@ function changedBindings(request: ProvisionRequest, agent: unknown, backendAgent
  * Recorded bindings that differ are refused by name (`binding_changed`), never re-pinned.
  * `formerOrigin` is the origin the installation would have recorded before decision 032 (the
  * loopback port); an installation set up with it refuses a changed origin as `external_origin`.
- * `storeMove` leaves the store comparison to the artefact move, the one command that may run
- * with `BEETLE_S3_*` set before `stores` records it (decision 049).
+ * `storeMove` leaves that store's comparison to its move, the one command that may run with
+ * `BEETLE_S3_*` (decision 049) or `BEETLE_DATABASE_*` (plan P6) set before `stores` records it.
  */
 export async function installedRequest(
   request: ProvisionRequest,
   context: ProvisionContext,
   formerOrigin?: string,
   originCandidates?: readonly string[],
-  options: { readonly storeMove?: boolean } = {},
+  options: { readonly storeMove?: StoreMove } = {},
 ): Promise<ProvisionRequest> {
   // Upgrade actions carry a longer overall deadline; each configuration step gets at most 30 s.
   const step = { ...context, deadline: Math.min(context.deadline, performance.now() + 30_000) };
@@ -174,8 +182,8 @@ export async function installedRequest(
     await files.close();
   }
   if (!baseline) return c.request;
-  // Decision 049: `setup store move artefacts` compares the environment with the binding itself.
-  if (!options.storeMove) storesChecked(baseline, step);
+  // Decisions 049 and P6: a store move compares the environment with that store's binding itself.
+  storesChecked(baseline, step, options.storeMove);
   try {
     const origins = originOptions(c.request, baseline, formerOrigin, originCandidates);
     const request = await recordedImages(pinned(c.request, baseline, step), baseline, step, origins);

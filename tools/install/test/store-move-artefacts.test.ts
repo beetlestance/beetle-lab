@@ -195,12 +195,18 @@ async function external(e: Setup) {
 it('parses only the exact store move arguments', () => {
   expect(storeMoveArguments([])).toBeUndefined();
   expect(storeMoveArguments(['store', 'move', 'artefacts', '--to', 'local', '--operation-id', ops.first])).toEqual({
+    store: 'artefacts',
     to: 'local',
+    operationId: ops.first,
+  });
+  expect(storeMoveArguments(['store', 'move', 'metadata', '--to', 'external', '--operation-id', ops.first])).toEqual({
+    store: 'metadata',
+    to: 'external',
     operationId: ops.first,
   });
   for (const args of [
     ['store'],
-    ['store', 'move', 'metadata', '--to', 'local', '--operation-id', ops.first],
+    ['store', 'move', 'inputs', '--to', 'local', '--operation-id', ops.first],
     ['store', 'move', 'artefacts', '--to', 's3', '--operation-id', ops.first],
     ['store', 'move', 'artefacts', '--to', 'local', '--operation-id', 'x'],
     ['store', 'move', 'artefacts', '--operation-id', ops.first, '--to', 'local'],

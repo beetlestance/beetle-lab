@@ -4,7 +4,7 @@ import { isAbsolute, normalize } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { encodeCanonicalJson, validate } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
-import type { ProvisionContext, ProvisionRequest } from '../types.js';
+import type { MetadataSetup, ProvisionContext, ProvisionRequest } from '../types.js';
 import { ProvisionError } from '../types.js';
 import { captureNames } from './image-names.js';
 
@@ -104,6 +104,8 @@ export function capture(request: ProvisionRequest, context: ProvisionContext): C
     if (images) requireInput((images.export !== undefined) === Boolean(r.exportEngine));
     // Decision 044: the redacted artefact store settings, outside the digest; checked when bound.
     const stores = captureStores(context.stores);
+    // Plan P6: the metadata database's redacted settings and its connector, outside the digest.
+    const metadata = captureMetadata(context.metadata);
     return {
       request: r,
       requestDigest: digest(json),
@@ -115,11 +117,18 @@ export function capture(request: ProvisionRequest, context: ProvisionContext): C
         backendWorkerUrl,
         ...(images ? { images } : {}),
         ...(stores ? { stores } : {}),
+        ...(metadata ? { metadata } : {}),
       },
     };
   } catch (cause) {
     throw new ProvisionError('invalid_input', { cause });
   }
+}
+function captureMetadata(value: ProvisionContext['metadata']): MetadataSetup | undefined {
+  if (value === undefined || value === null) return undefined;
+  requireInput(typeof value.location === 'function' && value.settings?.kind === 'postgres');
+  const location = value.location.bind(value);
+  return Object.freeze({ settings: Object.freeze(structuredClone(value.settings)), location });
 }
 export function check(context: Pick<ProvisionContext, 'signal' | 'deadline'>): void {
   if (context.signal.aborted) throw new ProvisionError('cancelled');

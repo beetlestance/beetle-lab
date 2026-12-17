@@ -1,6 +1,7 @@
 import type { SqlConnection } from '../connection.js';
 import { METADATA_SCHEMA_VERSION } from '../schema.js';
 import { StorageError } from '../protocol.js';
+import { metadataSchemaNumber, readOnlyConnection } from './dialect.js';
 const named = [
   ['runs', "SELECT 1 FROM runs WHERE state NOT IN ('finished','cancelled','errored') LIMIT 1"],
   [
@@ -28,8 +29,8 @@ const CARRIED_ACROSS_UPGRADE: ReadonlySet<string> = new Set(['input_uploads']);
 export const METADATA_UPGRADE_SOURCE_VERSION = 29;
 export { METADATA_SCHEMA_VERSION };
 function installationSchema(db: SqlConnection, installationId: string): number {
-  if (db.prepare('PRAGMA query_only').get()?.query_only !== 1) throw new StorageError('unavailable');
-  const schema = Number(db.prepare('PRAGMA user_version').get()?.user_version);
+  if (!readOnlyConnection(db)) throw new StorageError('unavailable');
+  const schema = metadataSchemaNumber(db);
   const row = db
     .prepare(
       "SELECT CASE WHEN length(CAST(id AS BLOB))=36 THEN id END id FROM settings WHERE scope_key='installation' LIMIT 2",
@@ -38,10 +39,12 @@ function installationSchema(db: SqlConnection, installationId: string): number {
   if (row.length !== 1 || row[0]?.id !== installationId) throw new StorageError('conflict');
   return schema;
 }
-/** Offline caller owns both startup leases and the read-only connection. No repair/refund. */
+/**
+ * Offline caller owns both startup leases and the read-only connection, on either binding
+ * (`dialect.ts`). No repair/refund.
+ */
 export function inspectColdMetadata(db: SqlConnection, installationId: string) {
-  if (db.prepare('PRAGMA query_only').get()?.query_only !== 1) throw new StorageError('unavailable');
-  if (db.prepare('PRAGMA user_version').get()?.user_version !== METADATA_SCHEMA_VERSION)
+  if (!readOnlyConnection(db) || metadataSchemaNumber(db) !== METADATA_SCHEMA_VERSION)
     throw new StorageError('unavailable');
   installationSchema(db, installationId);
   for (const [, sql] of named) if (db.prepare(sql).get()) throw new StorageError('conflict');
@@ -76,3 +79,5 @@ export {
   applyColdOutputPoolChange,
   applyColdShareChange,
 } from './capacity.js';
+/** The connection cold readers take on either metadata binding (plan P6). */
+export type { SqlConnection } from '../connection.js';
