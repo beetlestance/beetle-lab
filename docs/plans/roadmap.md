@@ -10,8 +10,10 @@ Historical task estimates and execution reports are indexed in
 ## Accepted direction
 
 Ship through Docker Compose with separate frontend, backend and bounded execution
-containers. Engines are pluggable. Keep single-administrator access, durable history,
-explicit budgets and retention. Linux containers on amd64 and arm64 are targets;
+containers. Engines are pluggable. Keep single-administrator access (OpenID Connect sign-in
+over a network, [decision 058](../decisions/058-oidc-owner-for-network-access.md); automation over
+HTTP with one owner token, [decision 059](../decisions/059-http-only-automation.md); both built),
+durable history, explicit budgets and retention. Linux containers on amd64 and arm64 are targets;
 native macOS/Windows and process-mode qualification are not first-release targets.
 
 Use the existing SQLite-backed metadata/journal and filesystem artifacts for the
@@ -27,11 +29,11 @@ R0–R4 (primitives, execution, the k6 path, UI and API, supported installation 
 qualification) shipped as [2.0.1](../evidence/release-2.0.1.md); their remaining gaps
 are in the [backlog](backlog.md).
 
-| Phase | Scope                                                           |
-| ----- | --------------------------------------------------------------- |
-| R5    | Additional engines such as Playwright and mutation adapters     |
-| R6    | Test-case authoring and generation with reviewable outputs      |
-| R7    | Optional shared storage, remote agents and hosted authorisation |
+| Phase | Scope                                                               |
+| ----- | ------------------------------------------------------------------- |
+| R5    | Additional engines such as Playwright and mutation adapters         |
+| R6    | Test-case authoring and generation with reviewable outputs          |
+| R7    | Optional shared storage, remote agents and multi-user authorisation |
 
 ## Ownership and scope
 
