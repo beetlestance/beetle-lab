@@ -78,8 +78,11 @@ async function observe(result: ClientResult<AttemptSnapshot>, receipt: Receipt):
   if (!result.ok) return;
   const { operations, key, authority, client } = receipt;
   // Positive originals remain in our custody even after synchronous close.
-  await operations.store.observe({ key, journalAuthority: authority, snapshot: result.value });
-  if (operations.stopped()) return;
+  const observed = await operations.store.observe({ key, journalAuthority: authority, snapshot: result.value });
+  // A released (or rejected) attempt has nothing to cancel, and once its charge is released output
+  // finalization and then deletion may commit before the Run read below. A still-charged attempt
+  // stays in the reconcile lane, so its cancellation is never lost by stopping here.
+  if (operations.stopped() || observed.executionCharged !== true) return;
   const run = await currentRun(operations, key);
   if (operations.stopped() || !(run.cancellationRequested || run.state === 'cancelled')) return;
   const attempt = key.attempt;

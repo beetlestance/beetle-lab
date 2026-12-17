@@ -49,3 +49,17 @@ it('cancels an existing positive receipt without creating a fresh refusal', asyn
   expect(f.client.cancelOriginal).not.toHaveBeenCalled(); expect(f.client.offer).not.toHaveBeenCalled();
   expect(f.store.observe).toHaveBeenCalledTimes(2);
 });
+
+// Once the observation releases the execution charge, output finalization and deletion may commit
+// before a Run read; reading it then was refused with not_found and stopped the runtime.
+it('does not read the Run or cancel after an observation releases the execution charge', async () => {
+  const f = fixture(); f.claim('acknowledged'); f.client.snapshot.mockResolvedValue(positive());
+  f.store.observe.mockImplementation(async request => {
+    f.calls.push('observe'); f.getRun.mockRejectedValue(Object.assign(new Error('Synthetic deleted run'), { code: 'not_found' }));
+    return { run: f.run, snapshot: request.snapshot as AttemptSnapshot, executionCharged: false, runChanged: false };
+  });
+  f.run.cancellationRequested = true;
+  const runtime = f.start(); await tick(); await runtime.close();
+  expect(f.onFailure).not.toHaveBeenCalled(); expect(f.getRun).not.toHaveBeenCalled();
+  expect(f.client.cancel).not.toHaveBeenCalled(); expect(f.store.observe).toHaveBeenCalled();
+});

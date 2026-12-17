@@ -179,7 +179,17 @@ export class EventCustody {
   }
   recordProblem(request: EventProblemRequest): EventCursorState {
     problemRequest(request);
-    return transaction(this.db, () => this.problem(request));
+    return transaction(this.db, () => this.finalizedProblem(request) ?? this.problem(request));
+  }
+  /**
+   * A finalized log already holds and has ACKed every event through the final sequence (or is
+   * closed over its prefix), and the agent may forget or prune the attempt once told its copy is
+   * released (decision 057). A problem delivery observed after that commit records nothing.
+   */
+  private finalizedProblem(request: EventProblemRequest): EventCursorState | null {
+    const finalized = closedCursor(this.db, request.binding);
+    if (finalized && request.after > finalized.durableThrough) throw new StorageError('invalid_input');
+    return finalized;
   }
   private problem(request: EventProblemRequest): EventCursorState {
     ensureCursor(this.db, request.binding);

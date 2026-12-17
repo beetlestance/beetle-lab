@@ -13,6 +13,9 @@ Unknown SQL/serialization failures propagate as unavailable; no ACK is sent here
 Finalization alone clears event_pending, so load and ingest of an exact finalized
 binding read its final cursor (ingest accepts only an empty batch at the final seq) instead
 of refusing it: delivery may have discovered the original before finalization committed.
+A problem (`missing_receipt`, `cursor_expired`, …) recorded for an exact finalized binding returns
+that cursor and writes nothing: the log is complete, and the agent may forget or prune the attempt
+once its copy is released.
 
 Closure (`closure.ts`, decision 055): `close` records one immutable `event_closures` row for a
 blocked cursor once the adopted source or absence proof fixes the final sequence, and logs a
