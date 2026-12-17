@@ -103,3 +103,8 @@ test('keeps verified target observations through a responsive breakpoint', async
   await expect(page.getByText('Reading verified target observations…')).toHaveCount(0);
   expect(targetReads).toHaveLength(1);
 });
+
+// Known gap: the Penpot board is design commentary; the app has no such note.
+test('note-result-vs-live', () => {
+  test.fixme(true, 'Note / Run result vs Live run is design commentary; the app has no such note');
+});

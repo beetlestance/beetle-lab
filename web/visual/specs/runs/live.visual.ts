@@ -106,3 +106,8 @@ test('live-run-finalizing', async ({ page, api }) => {
   await freeze(page);
   await capture(page, 'live-run-finalizing-desktop');
 });
+
+// Known gap: the Penpot board is design commentary; the app has no such note.
+test('note-live-vs-result', () => {
+  test.fixme(true, 'Note / Live run vs Run result is design commentary; the app has no such note');
+});

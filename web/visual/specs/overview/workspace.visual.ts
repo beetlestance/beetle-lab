@@ -1,4 +1,4 @@
-// CASES.md section 2: the workspace dashboard (overview, idle, empty, loading, error, search).
+// The workspace dashboard (overview, idle, empty, loading, error, search).
 import type { Page } from '@playwright/test';
 import { capture, expect, settle, shoot, test, viewports } from '../../harness.js';
 import {

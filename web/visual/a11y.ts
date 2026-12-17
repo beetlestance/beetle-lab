@@ -2,12 +2,19 @@
 // included) plus a readability check for small text. Runs after the screenshot settles, so
 // it never changes pixels. Serious and critical axe violations fail the case; everything
 // is written to dist/a11y/raw/ and merged into dist/a11y/report.{json,md} by a11y-report.ts.
+// Each scan is also attached to its test as `accessibility-scan-results` (the axe results, with
+// readability findings as extra violations and each node's `boundingRect` in screenshot pixels),
+// which the JSON reporter carries into dist/report.json for Beetle Design's Playwright import.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 import { readabilityProbe } from './a11y-readability.js';
 import type { TextSample } from './a11y-readability.js';
+
+type AxeResults = Awaited<ReturnType<AxeBuilder['analyze']>>;
+type Result = AxeResults['violations'][number];
+type NodeResult = Result['nodes'][number];
 
 export const A11Y_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] as const;
 /** Rules switched off, each with the reason the report repeats. Empty: nothing is suppressed. */
@@ -52,11 +59,7 @@ function contrastOf(nodeAny: readonly { data?: unknown }[]): ContrastData {
   return data ?? {};
 }
 
-async function axeFindings(page: Page, where: Where): Promise<Finding[]> {
-  const builder = new AxeBuilder({ page }).withTags([...A11Y_TAGS]);
-  const disabled = Object.keys(DISABLED_RULES);
-  if (disabled.length) builder.disableRules(disabled);
-  const result = await builder.analyze();
+function axeFindings(result: AxeResults, where: Where): Finding[] {
   return result.violations.flatMap((violation) =>
     violation.nodes.map((node) => {
       const contrast = contrastOf(node.any);
@@ -71,6 +74,84 @@ async function axeFindings(page: Page, where: Where): Promise<Finding[]> {
       };
     }),
   );
+}
+
+async function runAxe(page: Page): Promise<AxeResults> {
+  const builder = new AxeBuilder({ page }).withTags([...A11Y_TAGS]);
+  const disabled = Object.keys(DISABLED_RULES);
+  if (disabled.length) builder.disableRules(disabled);
+  return builder.analyze();
+}
+
+interface BoundingRect {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * The node's box in document pixels, which are screenshot pixels: full-page captures start at
+ * the top and `scale: 'css'` keeps one CSS pixel per image pixel. Shadow-DOM and frame targets
+ * (nested selectors) get no box; their finding keeps its selector.
+ */
+async function boundingRect(page: Page, target: NodeResult['target']): Promise<BoundingRect | undefined> {
+  const [selector] = target;
+  if (target.length !== 1 || typeof selector !== 'string') return undefined;
+  const box = await page
+    .locator(selector)
+    .first()
+    .boundingBox({ timeout: 1000 })
+    .catch(() => null);
+  if (!box) return undefined;
+  const scroll = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
+  return { left: box.x + scroll.x, top: box.y + scroll.y, width: box.width, height: box.height };
+}
+
+async function withRects(page: Page, violations: readonly Result[]): Promise<Result[]> {
+  const out: Result[] = [];
+  for (const violation of violations) {
+    const nodes: NodeResult[] = [];
+    for (const node of violation.nodes) {
+      const rect = await boundingRect(page, node.target);
+      nodes.push(rect ? ({ ...node, boundingRect: rect } as NodeResult) : node);
+    }
+    out.push({ ...violation, nodes });
+  }
+  return out;
+}
+
+/** Readability findings in axe's violation shape, so the attachment carries them too. */
+function readabilityViolations(findings: readonly Finding[]): Result[] {
+  const rules = [...new Set(findings.map((finding) => finding.rule))];
+  return rules.map((rule) => {
+    const own = findings.filter((finding) => finding.rule === rule);
+    const help = rule === 'readability-min-size' ? 'Text is at least 12px' : 'Body text is at least 14px';
+    const nodes = own.map((finding) => ({
+      target: [finding.selector],
+      html: '',
+      impact: finding.impact,
+      failureSummary: finding.summary,
+      any: [],
+      all: [],
+      none: [],
+    }));
+    return {
+      id: rule,
+      impact: own[0]?.impact,
+      help,
+      description: help,
+      helpUrl: '',
+      tags: ['beetle-readability'],
+      nodes,
+    } as Result;
+  });
+}
+
+async function attachScan(page: Page, info: TestInfo, shot: string, result: AxeResults, readability: Finding[]) {
+  const violations = await withRects(page, [...result.violations, ...readabilityViolations(readability)]);
+  const body = { ...result, passes: [], inapplicable: [], incomplete: [], violations, shot };
+  await info.attach('accessibility-scan-results', { body: JSON.stringify(body), contentType: 'application/json' });
 }
 
 function readabilityFindings(samples: readonly TextSample[], where: Where): Finding[] {
@@ -115,7 +196,10 @@ export async function scanPage(
     viewport: viewportName(page, known),
   };
   const samples = await page.evaluate(readabilityProbe);
-  const findings = [...(await axeFindings(page, where)), ...readabilityFindings(samples, where)];
+  const result = await runAxe(page);
+  const readability = readabilityFindings(samples, where);
+  const findings = [...axeFindings(result, where), ...readability];
+  await attachScan(page, info, shot, result, readability);
   mkdirSync(RAW_DIR, { recursive: true });
   writeFileSync(rawFile(where, info.testId), JSON.stringify(findings, null, 1));
   const gated = findings.filter((finding) => GATED_IMPACTS.includes(finding.impact));
