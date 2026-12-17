@@ -53,12 +53,13 @@ export class SyncBridge {
     const { port1, port2 } = new MessageChannel();
     this.port = port1;
     this.deadAfterMs = options.deadAfterMs ?? 2000;
+    const heapMb = options.heapMb ?? 32;
     this.worker = new Worker(options.helperUrl, {
-      workerData: { port: port2, signal: this.signal, settings: options.settings },
+      workerData: { port: port2, signal: this.signal, settings: options.settings, heapMb },
       transferList: [port2],
       // A plain bundle: no inherited loader flags, whose hooks would wait on this blocked thread.
       execArgv: [],
-      resourceLimits: { maxOldGenerationSizeMb: options.heapMb ?? 32, maxYoungGenerationSizeMb: 4 },
+      resourceLimits: { maxOldGenerationSizeMb: heapMb, maxYoungGenerationSizeMb: 4 },
     });
     // These run only when the worker's own loop turns; the heartbeat covers a blocked wait.
     this.worker.on('error', () => this.break());

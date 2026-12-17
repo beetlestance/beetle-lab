@@ -44,7 +44,15 @@ export type HelperRequest =
   | { readonly kind: 'close'; readonly seq: number };
 
 /** Why a request failed: a SQLSTATE from the server, or a fixed bridge reason. */
-export type HelperFailureReason = 'sql' | 'connection' | 'owned' | 'reconnect_refused' | 'protocol';
+export type HelperFailureReason = 'sql' | 'connection' | 'owned' | 'reconnect_refused' | 'protocol' | 'heap_limit';
+
+/**
+ * Headroom over the old-generation cap that the helper's whole heap limit may show (the young
+ * generation and V8's own reserve: 32 MiB old and 4 MiB young report 38 MiB). A process-wide
+ * `--max-old-space-size` or `--max-semi-space-size` (NODE_OPTIONS) overrides a worker's
+ * `resourceLimits`; the helper then refuses to start with `heap_limit` instead of running uncapped.
+ */
+export const HELPER_HEAP_HEADROOM_MB = 8;
 
 export interface HelperFailure {
   readonly reason: HelperFailureReason;

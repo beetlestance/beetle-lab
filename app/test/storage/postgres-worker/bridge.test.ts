@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { setFlagsFromString } from 'node:v8';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BridgeError, SyncBridge } from '../../../src/adapters/outbound/postgres/bridge.js';
 import type { PostgresConnectionSettings } from '../../../src/adapters/outbound/postgres/bridge-protocol.js';
@@ -102,6 +103,17 @@ describe('the Atomics bridge', () => {
     const connection = new PostgresConnection({ helperUrl: urls.hungry!, settings: { ...settings, statementTimeoutMs: 20000 }, heapMb: 16, deadAfterMs: 500 });
     expect(failure(() => connection.prepare('SELECT 1').all())).toMatchObject({ code: 'unavailable' });
     await connection.closed();
+  });
+
+  it('refuses to start the real helper when a process-wide heap flag overrides its limit', () => {
+    // NODE_OPTIONS=--max-old-space-size replaces every worker's resourceLimits; 0 restores the default.
+    setFlagsFromString('--max-old-space-size=1024');
+    try {
+      expect(failure(() => new SyncBridge({ helperUrl: realHelper, settings }))).toMatchObject({ failure: { reason: 'heap_limit' } });
+    } finally {
+      setFlagsFromString('--max-old-space-size=0');
+    }
+    expect(failure(() => new SyncBridge({ helperUrl: realHelper, settings }))).toMatchObject({ failure: { reason: 'connection' } });
   });
 
   it('maps a refused start to owned and a missing helper to unavailable', () => {

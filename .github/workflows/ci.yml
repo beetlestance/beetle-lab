@@ -177,8 +177,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
+    # No process-wide heap flag here: NODE_OPTIONS=--max-old-space-size overrides every worker's
+    # resourceLimits, and the Postgres helper refuses to start without its own 32 MiB limit.
     env:
-      NODE_OPTIONS: --max-old-space-size=1024
       # The S3 adapter's integration test fails (never skips) with CI_STORES set and no
       # server, so every shard starts the pinned S3-compatible server below.
       CI_STORES: '1'
