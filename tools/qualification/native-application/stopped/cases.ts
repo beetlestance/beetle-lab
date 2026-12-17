@@ -61,24 +61,30 @@ export const stoppedCases: readonly StoppedCase[] = Object.freeze([
 
 export const stoppedCaseIds = stoppedCases.map((item) => item.id);
 
-/** Cases that stay source-only, with the reason they cannot be injected from outside the packaged images. */
+/**
+ * Cases that stay source-only, with the reason they cannot be injected from outside the packaged images
+ * and the in-process test that covers them instead.
+ */
 export const sourceOnlyCases = Object.freeze([
   {
     contractCase: 'deletion-during-read',
     seam: 'archive, slot or root unlinked after the agent opens its descriptor',
     reason:
-      'the read holds its descriptors for milliseconds inside the agent; forcing the interleaving needs a port hook in production code',
+      'the read holds its descriptors for milliseconds inside the agent; the in-process stoppedHistoryPorts hook forces the interleaving',
+    test: 'agent/test/installation/stopped-history-open-read.test.ts',
   },
   {
     contractCase: 'deletion-during-read',
     seam: 'run deletion while the backend waits for the history fetch',
     reason:
       'the pending-history window inside one backend finalisation cannot be held open from outside; the packaged case deletes after the receipt',
+    test: 'app/test/output-runtime/history-deletion.test.ts',
   },
   {
     contractCase: 'stop-during-checkpoint-write',
     seam: 'slot rewritten while the agent is reading it',
     reason: 'needs the same in-process open hook as above',
+    test: 'agent/test/installation/stopped-history-open-read.test.ts',
   },
 ] as const);
 
