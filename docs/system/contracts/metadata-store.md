@@ -2,8 +2,8 @@
 
 How an installation keeps its metadata in a PostgreSQL database the operator runs instead of
 `data/backend/metadata.sqlite`: the binding and its start check, the marker row, fresh setup,
-the round-trip warning and `setup store move metadata` (plan P6,
-[decision 044](../../decisions/044-bring-your-own-store.md)). The selector, the overlay and the
+the round-trip warning and `setup store move metadata`
+([decision 044](../../decisions/044-bring-your-own-store.md)). The selector, the overlay and the
 artefact store are in [external stores](external-stores.md).
 
 ## Binding and start check
@@ -77,7 +77,7 @@ settings and no `metadata.sqlite` (`conflict`).
 digits; the backend and setup open their sessions with it as `search_path`. Absent, the role's
 default schema holds the metadata, as fresh setup and a move create it.
 
-**Upgrade** (plan P7, `tools/install/upgrade/metadata-schema.ts`). Before the leases, setup's
+**Upgrade** (`tools/install/upgrade/metadata-schema.ts`). Before the leases, setup's
 session on the bound schema must answer (`upgrade_blocked store_unreachable`), find this
 installation's marker (`binding_changed metadata_store`) and have `CREATE` on the database
 (`upgrade_blocked store_privileges`); nothing is written before these pass. The quiescence checks

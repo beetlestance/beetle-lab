@@ -33,6 +33,14 @@ measurements live in [evidence](../evidence/README.md).
   `--thermal-max-celsius` makes admission wait on them; a run that prefers an idle host waits while
   the host is busy. OpenTelemetry gauges cover these readings, guard freshness, observation age, the
   backend metadata floor and the low-space level ([resources](contracts/resources.md)).
+- Bring-your-own stores ([decision 044](../decisions/044-bring-your-own-store.md)): published run and
+  export artefacts in an operator's S3-compatible bucket ([object store](contracts/object-store.md)) and
+  metadata in an operator's PostgreSQL 19 database ([metadata store](contracts/metadata-store.md)), each
+  bound at a fresh setup or by an offline, resumable `setup store move artefacts|metadata` both ways
+  (decision 049). Every start checks the binding and the store's marker
+  ([external stores](contracts/external-stores.md)); an unreachable bucket pauses new work instead of
+  failing it, and an upgrade on PostgreSQL migrates a schema copy it can roll back. Beetle Lab never
+  hosts a store; backup refuses an installation bound to one (`external_store`).
 - Cold backup and fresh read-only historical restoration. Offline forward upgrade in one step from
   any release at or above the floor (043), with a sealed backup and rollback until activation; the app drains work before it and activates after it,
   explains the pause (`upgrade_pending`) and shows release, its floor, schema, unfinished work and backup size. Downgrade and mutable restore are not claimed.

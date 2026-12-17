@@ -15,9 +15,9 @@ explicit budgets and retention. Linux containers on amd64 and arm64 are targets;
 native macOS/Windows and process-mode qualification are not first-release targets.
 
 Use the existing SQLite-backed metadata/journal and filesystem artifacts for the
-single-host profile. A bring-your-own S3 artefact store is built and PostgreSQL metadata
-is in progress ([decision 044](../decisions/044-bring-your-own-store.md),
-[plan](byo-store.md)); shared multi-instance storage and multi-user IAM are later design work.
+single-host profile, or an operator's own S3 artefact store and PostgreSQL metadata
+([decision 044](../decisions/044-bring-your-own-store.md), built); shared multi-instance
+storage and multi-user IAM are later design work.
 No legacy application data migration is required. Preserve existing rewrite data
 when implementing supported resource or installation changes.
 
