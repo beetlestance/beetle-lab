@@ -15,6 +15,10 @@ import type { SessionIngress } from './disclosure.js';
 import { openOidcAccess } from './oidc-access.js';
 import { registerSignInFacts } from './oidc-routes.js';
 import type { OidcAccessOptions } from './oidc-access.js';
+import { AutomationTokens } from './automation-token.js';
+import { automationRoute } from './automation-scope.js';
+import { registerAutomationTokenRoutes } from './automation-token-routes.js';
+import type { AutomationTokenRecord, AutomationTokenStore } from '../../../../ports/automation-token.js';
 
 export type { SessionClocks } from './state.js';
 export interface LocalSessionOptions {
@@ -33,6 +37,8 @@ export interface LocalSessionOptions {
   readonly clocks?: SessionClocks;
   /** Decision 058: network access signs the owner in through OIDC; needs `automatic` persistence. */
   readonly oidc?: OidcAccessOptions;
+  /** Decision 059: the owner-managed automation token; absent, an `Authorization` header is refused. */
+  readonly automationToken?: { readonly initial?: AutomationTokenRecord; readonly store: AutomationTokenStore };
 }
 export interface LocalSession {
   /** Secret for explicit local startup output only. Never log through HTTP. */
@@ -116,7 +122,8 @@ export function createLocalSession(options: LocalSessionOptions): LocalSession {
   const authenticate = authenticator(authority, automatic, oidc !== undefined);
   const ingress = sessionIngress(options.ingress);
   const exchanges = { automatic: automatic !== undefined, oidc: oidc !== undefined };
-  const guard = createGuard({ origin, ingress, name, authority, ...exchanges, authenticate });
+  const tokens = openTokens(options.automationToken, clocks);
+  const guard = createGuard({ origin, ingress, name, authority, ...exchanges, authenticate, tokens });
   const authorize = guard();
   const registerRoutes = (server: FastifyInstance): void => {
     if (oidc)
@@ -169,17 +176,17 @@ export function createLocalSession(options: LocalSessionOptions): LocalSession {
         return reply.header('Set-Cookie', cookie('', origin.secure, name, true)).send(jsonObject({ loggedOut: true }));
       },
     });
+    registerAutomationTokenRoutes(server, authorize, tokens);
   };
   return Object.freeze({
     bootstrapToken: authority.bootstrapToken,
     authorize,
     registerRoutes,
-    close: () => {
-      oidc?.close();
-      automatic?.close();
-      authority.close();
-    },
+    close: () => [tokens, oidc, automatic, authority].forEach((owner) => owner?.close()),
   });
+}
+function openTokens(token: LocalSessionOptions['automationToken'], clocks: SessionClocks) {
+  return token && new AutomationTokens(token.store, token.initial, clocks.wallNow);
 }
 
 export { externalOrigin as captureLocalExternalOrigin, loopbackOrigin } from './headers.js';
@@ -240,6 +247,29 @@ interface GuardOptions {
   automatic: boolean;
   oidc: boolean;
   authenticate(value: string | undefined, logoutReplay?: boolean): ReturnType<SessionAuthority['authenticate']>;
+  tokens: AutomationTokens | undefined;
+}
+/**
+ * Decision 059: a request that carries `Authorization` is an automation token request and nothing
+ * else; its cookie is never read. It needs no Origin or CSRF (no ambient credential), keeps the
+ * exact Host and a matching Origin when one is sent, and reaches only the allow-listed routes.
+ */
+async function admitToken(request: FastifyRequest, headers: Headers, options: GuardOptions): Promise<void> {
+  await (options.tokens ?? refusedTokens).authenticate(singleHeader(headers, 'authorization'));
+  if (!automationRoute(request.method, request.routeOptions.url)) throw new ApiFault('forbidden');
+}
+const refusedTokens = {
+  authenticate: async () => {
+    throw new ApiFault('token_invalid');
+  },
+};
+type Headers = ReadonlyMap<string, readonly string[]>;
+function checkRequestOrigin(request: FastifyRequest, headers: Headers, options: GuardOptions, mutation: boolean) {
+  try {
+    checkOrigin(headers, options.origin, mutation);
+  } catch (error) {
+    throw originRefusal(error, request, headers, options.origin, options.ingress);
+  }
 }
 function createGuard(options: GuardOptions) {
   return (exchange?: 'pair' | 'local', logoutReplay = false): onRequestAsyncHookHandler =>
@@ -247,10 +277,12 @@ function createGuard(options: GuardOptions) {
       reply.header('Cache-Control', 'no-store');
       const headers = requestHeaders(request);
       const mutation = request.method !== 'GET' && request.method !== 'HEAD';
-      try {
-        checkOrigin(headers, options.origin, mutation);
-      } catch (error) {
-        throw originRefusal(error, request, headers, options.origin, options.ingress);
+      const token = headers.has('authorization');
+      checkRequestOrigin(request, headers, options, mutation && !token);
+      if (token) {
+        // Session exchanges never take a token, and a token never opens a session.
+        if (exchange) throw new ApiFault('forbidden');
+        return admitToken(request, headers, options);
       }
       if (exchange) {
         admitExchange(exchange, headers, options.authority, options);

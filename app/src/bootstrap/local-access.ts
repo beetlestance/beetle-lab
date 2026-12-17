@@ -2,6 +2,7 @@ import type { LocalSessionOptions, OriginAccess, SessionIngress } from '../adapt
 import { createLocalSession } from '../adapters/inbound/http/session/index.js';
 import type { LocalSessionStore } from '../ports/local-session.js';
 import type { OidcOwnerStore } from '../ports/oidc-owner.js';
+import type { AutomationTokenStore } from '../ports/automation-token.js';
 import type { OidcSettings } from '../adapters/inbound/http/session/oidc-client.js';
 /** Programmatic clients retain explicit pairing unless automatic access is chosen. */
 export function captureLocalAccess(value: unknown): 'paired' | 'automatic' {
@@ -25,6 +26,8 @@ export async function openApplicationSession(
     readonly access?: OriginAccess | undefined;
     readonly ingress?: SessionIngress | undefined;
     readonly oidc?: { readonly settings: OidcSettings; readonly owners: OidcOwnerStore };
+    /** Decision 059: the owner-managed automation token; a history viewer has none. */
+    readonly tokens?: AutomationTokenStore | undefined;
   } = {},
 ) {
   const automatic = mode === 'automatic' ? { initial: await store.load(), store } : undefined;
@@ -36,5 +39,7 @@ export async function openApplicationSession(
     ...(reach.ingress ? { ingress: reach.ingress } : {}),
     ...(automatic ? { automatic } : {}),
     ...(oidc ? { oidc } : {}),
+    // Decision 059: read on first use, so opening the session issues no metadata operation.
+    ...(reach.tokens ? { automationToken: { store: reach.tokens } } : {}),
   });
 }

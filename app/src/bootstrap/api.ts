@@ -154,7 +154,7 @@ class ApplicationOwner {
       });
       this.metadata = await openMetadata({ ...this.configuredMetadata, onFailure: this.options.onStorageFailure });
       const store = this.metadata;
-      this.session = await this.mode.session(store.localSessions, store.oidcOwners);
+      this.session = await this.mode.session(store.localSessions, store.oidcOwners, store.automationTokens);
       this.historicalInputs = this.mode.inputs(store.inputs);
       if (this.inputsDirectory !== undefined)
         this.inputRuntime = await openInputRuntime(this.inputsDirectory, store.inputs);

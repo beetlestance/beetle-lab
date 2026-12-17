@@ -24,5 +24,11 @@ optional backchannel with redirect refusal); oidc-login.ts holds pending logins 
 1,024, 10 starts/min global) behind `__Host-beetle_oidc` and same-site return_to;
 oidc-owner.ts claims by verified owner email, then admits by issuer+subject; oidc-routes.ts
 redirects with fixed reasons. The digest scope (issuer+client) separates its sessions.
+Decision 059 (automation-*.ts): one owner-managed token, SHA-256 stored (migration 053), read
+on first use. A request with `Authorization` is a token request only: `Bearer` + 43 base64url,
+constant-time digest compare, exact Host, matching Origin if sent, no CSRF, cookie never read;
+automation-scope.ts allow-lists reads (not session/token views) plus createRun, cancelRun,
+compareRuns, createExport, createRunExport; anything else 403. Exchanges refuse a token.
+GET/PUT/DELETE installation/automation-token are session-only; PUT returns the plaintext once.
 Focused tests: app/src/adapters/inbound/http/session, app/test/local-session, app/test/oidc.
 Real browser/proxy/image qualification remains separate from inject/TCP/jsdom.

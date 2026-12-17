@@ -75,6 +75,9 @@ const admission = {
   cancelUpgradeDrain: 'admitted',
   activateUpgrade: 'admitted',
   requestRuntimePool: 'refused',
+  createAutomationToken: 'refused',
+  deleteAutomationToken: 'refused',
+  checkInstallationStorage: 'admitted',
 } as const;
 type Path = keyof typeof admission;
 

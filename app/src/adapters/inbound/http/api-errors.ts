@@ -33,6 +33,7 @@ const errors = {
   storage_stalled: [503, 'Storage stalled', true],
   artifact_expired: [410, 'Artifact expired', false],
   sign_in_required: [401, 'Sign-in required', false],
+  token_invalid: [401, 'Automation token invalid', false],
 } as const satisfies Record<Code, readonly [number, ApiError['message'], boolean]>;
 
 /** Transport owners may select only fixed public codes; raw messages are ignored. */
