@@ -10,7 +10,9 @@ Discard observations crossing phase boundaries. Require at least two points per
 peer/window, and the largest process's RSS under that service's declared memory
 ceiling. Linux RSS KiB is converted to bytes; the sum double-counts shared resident
 pages and is not unique physical memory or cgroup usage, so it is published but not
-held to the ceiling (cgroup usage is, in load/measure.ts). No process ID/command is published.
+held to the ceiling (cgroup usage is, in load/measure.ts). public.ts and
+bounded-load/memory.ts bound it only on the wire (`SUMMED_RSS_WIRE_BOUND_BYTES`, 128
+processes x 256 MiB, and at most processes x largest), never by a ceiling. No process ID/command is published.
 
 This is short RSS evidence, not a telemetry on/off comparison, retained-growth
 proof or a 30-minute qualification. Preserve misses and private full reports.

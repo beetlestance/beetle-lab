@@ -16,6 +16,7 @@ const phases = [
   'discovery-reached',
   'discovery-exhausted',
   'loaded',
+  'memory-facts',
   'custody',
   'copy-release',
   'memory-target',
