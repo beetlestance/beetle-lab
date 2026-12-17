@@ -26,8 +26,12 @@ it('fences failure immediately, drains an already-issued positive publication, t
   f.metadata.updateRuntime.mockImplementationOnce(() => held.promise);
   const runtime = await openAgentOwners(f); await flush();
   expect(f.metadata.updateRuntime).toHaveBeenCalledTimes(1);
-  const failure = new Error('Synthetic dispatch failure'); const notification = f.fail(failure);
-  expect(runtime.state()).toMatchObject({ status: 'failed', reason: 'dispatch_failure' });
+  const failure = Object.assign(new Error('Synthetic dispatch failure'), { code: 'not_found' });
+  const notification = f.fail(failure);
+  expect(runtime.state()).toMatchObject({ status: 'failed', reason: 'dispatch_failure', codes: ['not_found'] });
+  // A later failure notification does not replace the first operation's codes.
+  void f.options()!.onFailure(new Error('Synthetic later failure')).catch(() => undefined);
+  expect(runtime.state().codes).toEqual(['not_found']);
   await flush(); await vi.advanceTimersByTimeAsync(2000);
   expect(f.metadata.updateRuntime).toHaveBeenCalledTimes(1); expect(f.source.sample).toHaveBeenCalledOnce();
   held.resolve(null); await notification; await flush();

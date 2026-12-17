@@ -1,6 +1,7 @@
 import { encodeJson } from '@beetle/contracts';
 import { immutableSnapshot } from '../domain/namespaces/index.js';
 import type { CapacitySource, RuntimeObservation } from '../ports/runtime.js';
+import { failureCodes } from './failure.js';
 
 export type RuntimeFailureReason = 'source_failure' | 'publication_failure';
 /** `busy`: the store refused before accepting anything; try again next tick. */
@@ -10,6 +11,8 @@ export interface RuntimePollerState {
   readonly sampling: boolean;
   readonly reason:
     'unavailable' | 'observation_rejected' | RuntimeFailureReason | 'dispatch_failure' | 'output_failure' | null;
+  /** Only when failed: the failing operation's fixed error codes, never its text. */
+  readonly codes?: readonly string[];
 }
 export interface RuntimePoller {
   state(): RuntimePollerState;
@@ -35,6 +38,7 @@ class Poller implements RuntimePoller {
   private closed = false;
   private known = false;
   private failure: { error: unknown } | undefined;
+  private codes: readonly string[] = [];
   private reason: RuntimePollerState['reason'] = 'unavailable';
   constructor(options: RuntimePollerOptions) {
     const interval = options.intervalMs ?? 250;
@@ -98,6 +102,7 @@ class Poller implements RuntimePoller {
   }
   private async fail(error: unknown, reason: RuntimeFailureReason): Promise<void> {
     this.failure = { error };
+    this.codes = failureCodes(error);
     this.reason = reason;
     try {
       this.notifyFailure?.(reason);
@@ -124,7 +129,9 @@ class Poller implements RuntimePoller {
   }
   state(): RuntimePollerState {
     const status = this.closed ? 'closed' : this.failure ? 'failed' : this.known ? 'published' : 'unknown';
-    return Object.freeze({ status, sampling: this.active !== undefined, reason: this.reason });
+    const sampling = this.active !== undefined;
+    if (status === 'failed') return Object.freeze({ status, sampling, reason: this.reason, codes: this.codes });
+    return Object.freeze({ status, sampling, reason: this.reason });
   }
   close(): Promise<void> {
     if (this.closing) return this.closing;
