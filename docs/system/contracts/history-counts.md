@@ -34,7 +34,8 @@ An error hides cached counts and mutable names until an explicit successful retr
 
 Page keys and counts share one captured search selection. Existing budgets remain:
 256 suite/folder candidates, 256 verified note matches, 257 prefix reads with an
-explicit overflow refusal, and at most 256 pins. Suite and note matches are
+explicit overflow refusal (counted before ids that a linguistic collation lets into the
+prefix range are dropped), and at most 256 pins. Suite and note matches are
 unioned without double-counting. All caller values stay bound SQL parameters.
 Reads are set-based, so a search costs a few dozen statements whatever its size: one
 read verifies each kind of candidate, folder expansion reads one tree level per
@@ -67,7 +68,7 @@ refusals hide cached rows.
 
 | Code                                            | Reviewed       |
 | ----------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/run-search/`  | `aa092d519cdf` |
+| `app/src/adapters/outbound/sqlite/run-search/`  | `9289db3e0721` |
 | `app/src/adapters/outbound/sqlite/run-reads.ts` | `980f6f4cf034` |
 | `contracts/src/api/run-list-page.ts`            | `dd72ba836665` |
 | `contracts/src/api/client/input.ts`             | `c762f1c76820` |

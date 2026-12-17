@@ -19,8 +19,8 @@ transaction, a dropped session is `unavailable`). A binding's `schema` (plan P7,
 
 Translator (`translate*.ts`, `sql-tokens.ts`): the adapters' SQLite text becomes Postgres text, cached per
 statement. `?` is `$n`, cast from the bound value unless Postgres infers it; NULL is inline. `IS` is
-`IS [NOT] DISTINCT FROM`, `INSERT OR IGNORE` is `ON CONFLICT DO NOTHING`, `INDEXED BY` drops, two PRAGMAs are
-shimmed. `json_extract` is `json` in a SELECT list (read back as SQLite does), numeric beside arithmetic, else
+`IS [NOT] DISTINCT FROM`, `INSERT OR IGNORE` is `ON CONFLICT DO NOTHING`, `INDEXED BY` drops, `CROSS JOIN … ON` is
+`JOIN … ON`, the reserved column `offset` is quoted, two PRAGMAs are shimmed. `json_extract` is `json` in a SELECT list (read back as SQLite does), numeric beside arithmetic, else
 text; `strftime`, `unixepoch`, `typeof`, `GLOB` and boolean aggregates map to `dialect.ts`. `group_concat`,
 `printf` and `json_group_*` are refused, not guessed; `json_each` has no rewrite. Only exercised statements are proven.
 
