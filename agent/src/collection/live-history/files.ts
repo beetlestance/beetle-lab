@@ -3,12 +3,13 @@ import type { BigIntStats } from 'node:fs';
 import type { FileHandle } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { LiveMetricArchivePrefix } from '@beetle/contracts/api';
+import type { ArchiveLane, RangeSource } from '@beetle/contracts/stopped-archive';
 import { OutputFailure } from '../output/index.js';
 import type { OutputIO, OutputPorts } from '../output/index.js';
 import { exactRoot, sameEntry } from './stopped-identity.js';
 import type { CollectionRootIdentity } from '../root/index.js';
 
-export type Lane = 'data' | 'index' | 'target';
+export type Lane = ArchiveLane;
 interface Entry {
   path: string;
   stat: BigIntStats;
@@ -20,7 +21,7 @@ function identity(left: BigIntStats, right: BigIntStats): boolean {
   return left.dev === right.dev && left.ino === right.ino;
 }
 /** Active files may append. Identity, ownership and minimum captured size may not change. */
-export class PrefixFiles {
+export class PrefixFiles implements RangeSource {
   private root: Entry | undefined;
   private readonly files = new Map<Lane, Entry>();
   constructor(
@@ -98,7 +99,22 @@ export class PrefixFiles {
       }
     }
   }
-  async read(lane: Lane, buffer: Buffer, position: number): Promise<number> {
+  /** Native facts of each opened extent file, as captured when it was opened. */
+  facts(): { lane: Lane; relativePath: string; bytes: number; stat: BigIntStats }[] {
+    const prefix = this.options.prefix;
+    const extents: Record<Lane, { relativePath: string; bytes: number } | undefined> = {
+      data: prefix.data,
+      index: prefix.index,
+      target: prefix.target?.data,
+    };
+    return [...this.files].map(([lane, entry]) => ({
+      lane,
+      relativePath: extents[lane]!.relativePath,
+      bytes: extents[lane]!.bytes,
+      stat: entry.stat,
+    }));
+  }
+  async read(lane: Lane, buffer: Uint8Array, position: number): Promise<number> {
     const file = this.files.get(lane);
     if (!file || !Number.isSafeInteger(position) || position < 0 || position >= file.minimum)
       throw new OutputFailure('invalid_options');

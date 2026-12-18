@@ -617,7 +617,7 @@
     "name": "getRunStoppedHistory",
     "method": "GET",
     "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/metrics/stopped-history",
-    "response": "LiveMetricHistory",
+    "response": "RunStoppedHistory",
     "successStatus": 200,
     "error": "ApiError",
     "params": "RunAttemptParams",

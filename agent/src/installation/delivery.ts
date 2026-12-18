@@ -7,7 +7,7 @@ import type { Journal, OutputDeliveryClosure } from '../journal/index.js';
 import type { Entry } from './entry.js';
 import type { Operation } from '../backends/docker/index.js';
 import { eligibleStoppedSource } from '../journal/stopped-history-value.js';
-import { prepareStoppedObservation, withStoppedHistoryOwner } from './stopped-history.js';
+import { prepareStoppedArchive, withStoppedHistoryOwner } from './stopped-history.js';
 import type { InstallationOptions } from './types.js';
 import { InstallationError } from './types.js';
 
@@ -75,7 +75,7 @@ async function closeWithHistory(options: InstallationOptions, entry: Entry, oper
   return withStoppedHistoryOwner(journal, operation, async () => {
     const snapshot = await journal.get(entry.key);
     try {
-      const observation = await prepareStoppedObservation(options, entry, snapshot, operation, source);
+      const observation = await prepareStoppedArchive(options, entry, snapshot, operation, source);
       return await (observation
         ? journal.closeOutputDelivery(receipt, observation.json)
         : journal.closeOutputDelivery(receipt));

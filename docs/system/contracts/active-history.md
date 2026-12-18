@@ -84,43 +84,38 @@ attempt, producer epoch, metric subset and sampled coverage. The report describe
 the last retained window. CSV preserves actual window timestamps, source ordinals,
 gaps, missing values and zeroes. Final artifacts remain a separate sealed path.
 
-## Internal stopped checkpoint read
+## Internal stopped checkpoint hold
 
-The native owner can also verify a stopped k6 checkpoint when a caller supplies
+The agent no longer scans a stopped checkpoint. When a caller supplies
 independent launch approval, the exact stopped output root identity and the
-admitted byte limit. It opens only the two fixed 4 KiB slots, picks the newest
-complete approved prefix and scans the referenced extent. The shared range lease
-excludes cleanup until actual close. Stopped roots and files must keep their
-full native signature through the final named checks. The prepared output root
-must stay exclusive after stop. Partial bytes beyond
-the selected extent are ignored. The active history and sealed-result gates
-apply independently.
+admitted byte limit, the native owner opens only the two fixed 4 KiB slots,
+picks the newest complete approved prefix and returns the identity of its data,
+index and target extents. It parses no record and hashes nothing. The shared
+range lease excludes cleanup until actual close. Stopped roots and files must keep
+their full native signature through the final named checks. The prepared output
+root must stay exclusive after stop. Bytes beyond the selected extents are ignored.
 
-The agent commits the sampled observation alongside the original absence
-receipt. The authenticated runner route `GET …/source/absence/history` uses the
-same source credits as the absence route. It returns the exact committed proof
-and either an observation with its canonical byte count and digest or
-`observation: null`. An uncommitted proof returns `source_pending`. The agent and
-backend gateway verify scope, journal authority, digest and wire bounds. The
-payload budget is 2 MiB, plus the bounded proof and envelope. The route performs
-no native archive read.
+The agent commits a _stopped archive hold_ alongside the original absence receipt
+or the delivery closure: `held` with scope, producer epoch, subset, prefix, root
+identity and each file's lane, size and native identity, or `missing` when the stop
+was eligible and nothing was usable. A hold lasts 15 minutes ([decision 073](../../decisions.md#073-raw-stopped-files-may-leave-the-agent-under-a-hold-for-the-worker-only)).
+The hold JSON is at most 32 KiB. Rows written by earlier releases hold a finished history
+and stay readable; they are purged at settlement as before.
 
-For an incomplete verified source without either metric archive, the agent can
-also commit an observation alongside the delivery closure. The runner route
-`GET …/source/history` shares the same credits and size bounds. It returns the
-immutable source and manifest digests, final event sequence and matching intent
-digest, with the observation or `null`. Before delivery it returns
-`source_pending`, or `source_absent` when an absence receipt has been committed.
-Source-backed finalisation adopts it only after matching the retained source,
-manifest, sequence, settled header, all output slots and full event ACK.
-The stopped-history read accepts either matching finalisation receipt.
+The authenticated runner routes `GET …/source/absence/history` and
+`GET …/source/history` share the source credits and return the hold under the key
+`hold` (or `observation: null` for a legacy row), with the same proof, digest and
+`source_pending` / `source_absent` rules. The route
+`GET /runner/v1/attempts/:id/source/stopped-archive?lane&offset&length` serves one range
+of a held file, base64 in JSON, at most 1 MiB. It shares the 2 source credits, rechecks the frozen file
+identity before and after the read, and refuses with `source_unavailable` when the hold has
+expired, is `missing`, or a file changed. The [chart worker](chart-worker.md) verifies the
+bytes and builds the history; the scan itself lives in `contracts/src/stopped-archive`.
 
 The backend waits for the exact released snapshot and full event acknowledgement
-before fetching a stopped observation. It compares the companion proof to the
-retained proof and commits available history in the same transaction as finalisation.
-History consumes only payload bytes still available after events and provisional
-result custody. The refund and eventual deletion credit include every retained
-history byte. The installed agent and backend use matching release images.
+before fetching the hold. It compares the companion proof to the retained proof and
+commits the hold with a chart job in the finalisation transaction. The installed agent and
+backend use matching release images.
 
 ## Anchors
 

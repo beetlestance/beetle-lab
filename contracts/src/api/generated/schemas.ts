@@ -124,6 +124,7 @@ export const apiMessageSchemas = freezeSchema({
   LiveTargetArchivePrefix: { $ref: 'https://beetle-lab.dev/contracts/api/v2/live-history-prefix#/$defs/LiveTargetArchivePrefix' },
   LiveMetricHistorySample: { $ref: 'https://beetle-lab.dev/contracts/api/v2/live-history#/$defs/LiveMetricHistorySample' },
   LiveMetricHistory: { $ref: 'https://beetle-lab.dev/contracts/api/v2/live-history#/$defs/LiveMetricHistory' },
+  RunStoppedHistory: { $ref: 'https://beetle-lab.dev/contracts/api/v2/live-history#/$defs/RunStoppedHistory' },
   LiveTargetHistorySample: { $ref: 'https://beetle-lab.dev/contracts/api/v2/live-history#/$defs/LiveTargetHistorySample' },
   LiveMetricSelection: { $ref: 'https://beetle-lab.dev/contracts/api/v2/live-metrics#/$defs/LiveMetricSelection' },
   LiveMetricScope: { $ref: 'https://beetle-lab.dev/contracts/api/v2/live-metrics#/$defs/LiveMetricScope' },

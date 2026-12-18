@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { LiveMetricHistory, RunMetricOverview } from '@beetle/contracts/api';
+import type { LiveMetricHistory, RunMetricOverview, RunStoppedHistory } from '@beetle/contracts/api';
 import { SegmentedFilter } from '../../../components/SegmentedFilter.js';
 import { Button } from '../../../components/Button.js';
 import { MetricWindows } from '../charts/MetricWindows.js';
@@ -16,6 +16,21 @@ import { emptyHistory } from '../live/history.js';
 import type { RunPlan } from '../live/plan.js';
 import type { ResultReads } from './useResultReads.js';
 import { ResultEndpoints } from './Overview.js';
+
+/** The rebuilt history, once the chart worker has finished it. */
+export function readyHistory(value: RunStoppedHistory | null | undefined): LiveMetricHistory | null {
+  return value?.state === 'ready' ? value.history : null;
+}
+
+const failureText: Record<Extract<RunStoppedHistory, { state: 'failed' }>['reason'], string> = {
+  timeout: 'Rebuilding the chart took longer than its time limit, so no chart was recovered for this run.',
+  limit:
+    'The recorded data was too large to rebuild the chart with the space it is allowed, so no chart was recovered.',
+  malformed: 'The recorded data did not pass its checks, so no chart was recovered for this run.',
+  queue_full: 'Too many charts were waiting to be rebuilt, so this run was skipped.',
+  missing: 'The recorded data was no longer available when the chart was to be rebuilt.',
+  interrupted: 'Rebuilding the chart was cut short by a restart, so no chart was recovered for this run.',
+};
 
 export function recoveredHistoryState(reads: ResultReads) {
   if (!reads.chartHistory.isSuccess || reads.chartHistory.data.reason !== 'not_recorded') return;
@@ -42,7 +57,7 @@ export function stoppedMeasurementsAbsent(reads: ResultReads): boolean {
 
 export function resultSections(reads: ResultReads, showTarget: boolean, recordedTarget: boolean) {
   const recovered = recoveredHistoryState(reads);
-  const target = !recordedTarget && Boolean(recovered?.data?.targetSamples?.length);
+  const target = !recordedTarget && Boolean(readyHistory(recovered?.data)?.targetSamples?.length);
   return {
     recoveredCharts: Boolean(recovered),
     recoveredTarget: target,
@@ -71,8 +86,12 @@ export function RecoveredHistory({
             Retry history
           </Button>
         </p>
-      ) : query.data ? (
-        <RecoveredCharts data={query.data} plan={plan} phone={phone} showTarget={showTarget} />
+      ) : query.data?.state === 'ready' ? (
+        <RecoveredCharts data={query.data.history} plan={plan} phone={phone} showTarget={showTarget} />
+      ) : query.data?.state === 'failed' ? (
+        <p role="status">{failureText[query.data.reason]}</p>
+      ) : query.data?.state === 'pending' ? (
+        <p role="status">Chart being rebuilt from the recorded data. This page updates when it is ready.</p>
       ) : (
         <p role="status">Reading recovered history…</p>
       )}
@@ -156,7 +175,7 @@ export function ResultEndpointEvidence({
   archiveMissing: boolean;
   recovered: ReturnType<typeof recoveredHistoryState>;
 }) {
-  const data = !overview && recovered?.isSuccess ? recovered.data : undefined;
+  const data = !overview && recovered?.isSuccess ? readyHistory(recovered.data) : undefined;
   const figures = data ? liveFigures({ ...data.samples.at(-1)!, subset: data.subset }, plan) : null;
   if (figures?.endpoints.some((row) => row.p95 !== null || (row.requests ?? 0) > 0))
     return (

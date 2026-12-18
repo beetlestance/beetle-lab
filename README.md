@@ -47,7 +47,7 @@ SHA-256 digests, and any two runs of a suite can be compared side by side.
 ## Quick start
 
 You need Docker with Docker Compose, running Linux containers on amd64 or arm64, and at
-least 3 CPUs and 1 GiB of memory for Docker. See the full
+least 4 CPUs and 1 GiB of memory for Docker. See the full
 [requirements](https://www.beetlestance.com/lab/docs/start/install/#requirements).
 
 ```sh

@@ -9,6 +9,7 @@ import { StorageError } from '../protocol.js';
 import { directAttemptReads } from '../attempt-reads.js';
 import type { AttemptQuery, AttemptReads } from '../attempt-reads.js';
 import { expectAdmitted, guardState } from '../guard-state/index.js';
+import { enqueueChartJob } from '../chart-jobs/index.js';
 
 type Permit = StoppedObservation & { attemptId: string; sourceDigest: string };
 /** attempt_id, source_digest, canonical_json, digest, bytes: the row as the trigger sees it. */
@@ -44,7 +45,10 @@ export function registerSourceStoppedHistory(db: SqlConnection): void {
   );
 }
 
-/** Insert before the sole finalization receipt within the same SQLite transaction. */
+/**
+ * The agent's hold joins the chart worker's queue in the finalisation transaction (decision 065).
+ * Nothing here reads or charges the raw files; the old observation tables stay readable below.
+ */
 export function retainSourceStoppedHistory(
   db: SqlConnection,
   request: OutputFinalizationRequest,
@@ -52,42 +56,20 @@ export function retainSourceStoppedHistory(
 ): 'fetch' | 'done' {
   const history = request.stoppedHistory;
   if (history === undefined) return 'done';
-  if (history === 'fetch') return eligible(row) && remainingBytes(row) > 0 ? 'fetch' : 'done';
+  if (history === 'fetch') return eligible(row) ? 'fetch' : 'done';
   if (!eligible(row) || row.final_agent_seq !== history.finalAgentSeq) throw new StorageError('invalid_input');
-  const observation = history.observation;
-  if (observation === null) return 'done';
-  if (observation.bytes <= remainingBytes(row)) insert(db, request, observation);
+  if (history.observation !== null)
+    enqueueChartJob(db, {
+      binding: request.binding,
+      path: 'source',
+      observation: history.observation,
+      nowMs: Date.now(),
+    });
   return 'done';
 }
 
 function eligible(row: Record<string, SqlOutputValue>): boolean {
   return row.history_ready === 1 && (row.state === 'errored' || row.state === 'cancelled');
-}
-
-function remainingBytes(row: Record<string, SqlOutputValue>): number {
-  if (typeof row.retained_payload_bytes !== 'number' || typeof row.maximum_payload_bytes !== 'number')
-    throw new StorageError('unavailable');
-  return row.maximum_payload_bytes - row.retained_payload_bytes;
-}
-
-function insert(db: SqlConnection, request: OutputFinalizationRequest, observation: StoppedObservation): void {
-  const guards = guardState(db);
-  if (!db.isTransaction || guards.flag('source_stopped_history') !== null) throw new StorageError('unavailable');
-  const { sourceDigest } = request;
-  const { attemptId } = request.binding.key.attempt;
-  const permit = { ...observation, attemptId, sourceDigest };
-  const values = [attemptId, sourceDigest, observation.json, observation.digest, observation.bytes] as const;
-  admitSourceStoppedHistory(permit, values);
-  guards.raise('source_stopped_history', 'insert', [attemptId, sourceDigest]);
-  originals.set(db, permit);
-  try {
-    db.prepare(
-      'INSERT INTO execution_source_stopped_history(attempt_id,source_digest,canonical_json,digest,bytes) VALUES(?,?,?,?,?)',
-    ).run(...values);
-  } finally {
-    originals.delete(db);
-    guards.clear('source_stopped_history');
-  }
 }
 
 export function readSourceStoppedHistory(

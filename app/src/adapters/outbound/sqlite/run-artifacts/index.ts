@@ -1,7 +1,7 @@
 import { executionArtifacts } from '@beetle/contracts';
 import type { SqlConnection, SqlOutputValue } from '../connection.js';
 import { captureRunArtifactCursor, encodeRunArtifactCursor } from '@beetle/contracts/api';
-import type { LiveMetricHistory, Run, RunArtifactPage } from '@beetle/contracts/api';
+import type { RunStoppedHistory, Run, RunArtifactPage } from '@beetle/contracts/api';
 import type { RunAttemptReadKey } from '../../../../ports/run-artifacts.js';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { PublishedArtifactRead } from '../../../../ports/run-artifacts.js';
@@ -21,6 +21,13 @@ type Row = Record<string, SqlOutputValue>;
 function requireEvidence(condition: unknown): asserts condition {
   if (!condition) throw new StorageError('unavailable');
 }
+/** The chart worker's state for the attempt: waiting or running, rebuilt, or failed with one reason. */
+function chartState(job: Row): unknown {
+  if (job.state === 'queued' || job.state === 'running') return { state: 'pending' };
+  if (job.state === 'failed') return { state: 'failed', reason: job.reason };
+  requireEvidence(typeof job.history_json === 'string');
+  return { state: 'ready', history: JSON.parse(job.history_json) as unknown };
+}
 function matches(row: Row, binding: EventBinding): void {
   const a = binding.key.attempt;
   requireEvidence(
@@ -39,7 +46,7 @@ export class RunArtifacts {
     private readonly db: SqlConnection,
     private readonly runs: { get(key: RunKey): Run },
   ) {}
-  execute(input: ArtifactReadOperation): RunArtifactPage | PublishedArtifactRead | LiveMetricHistory {
+  execute(input: ArtifactReadOperation): RunArtifactPage | PublishedArtifactRead | RunStoppedHistory {
     const operation = captureArtifactReadOperation(input);
     return transaction(this.db, () => {
       const value =
@@ -104,13 +111,18 @@ export class RunArtifacts {
       .prepare('SELECT * FROM execution_output_absence_finalizations WHERE attempt_id=?')
       .get(key.attemptId);
     requireEvidence(!(sourceReceipt && absenceReceipt));
+    const job = this.db
+      .prepare('SELECT state,reason,history_json FROM execution_stopped_chart_jobs WHERE attempt_id=?')
+      .get(key.attemptId);
+    if (job) return chartState(job);
+    // A history an earlier release stored with the finalisation.
     const observation = sourceReceipt
       ? this.sourceStoppedHistory(binding, sourceReceipt)
       : absenceReceipt
         ? this.absenceStoppedHistory(binding, absenceReceipt)
         : null;
     if (!observation) throw new StorageError('not_found');
-    return JSON.parse(observation.json) as unknown;
+    return { state: 'ready', history: JSON.parse(observation.json) as unknown };
   }
   private sourceStoppedHistory(binding: EventBinding, receipt: Row) {
     matches(receipt, binding);

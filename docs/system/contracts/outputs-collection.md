@@ -60,14 +60,14 @@ intake and a committed collection intent.
 
 ## Native output custody
 
-| Owner                                                                                           | Limit                                                                                                      |
-| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Output-native registry (`agent/src/collection/native-custody`)                                  | 4 lifetimes: collection ≤ 2, range ≤ 2, cleanup ≤ 2 borrowed from free credits                             |
-| Advisory prefix history ([native owner](../../../agent/src/collection/live-history/CONTEXT.md)) | shares range credits; metric/target samples grant no source, publication or release authority              |
-| Agent source routes                                                                             | 2 source originals including stopped history, each with one of 32 request slots reserved before body parse |
-| Backend runner client                                                                           | source calls use at most 2 of the 8 ordinary gateway credits                                               |
-| Backend byte store (`app/src/adapters/outbound/files/outputs`)                                  | 2 jobs, one original per upload token                                                                      |
-| Transfer owner / output runtime / downloads                                                     | 2 run transfers / 2 active bindings / 1 HTTP download, no queues                                           |
+| Owner                                                                                           | Limit                                                                                                                           |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Output-native registry (`agent/src/collection/native-custody`)                                  | 4 lifetimes: collection ≤ 2, range ≤ 2, cleanup ≤ 2 borrowed from free credits                                                  |
+| Advisory prefix history ([native owner](../../../agent/src/collection/live-history/CONTEXT.md)) | shares range credits; the stopped hold names extents only and grants no source, publication or release authority                |
+| Agent source routes                                                                             | 2 source originals including the stopped hold and its range reads, each with one of 32 request slots reserved before body parse |
+| Backend runner client                                                                           | source calls use at most 2 of the 8 ordinary gateway credits                                                                    |
+| Backend byte store (`app/src/adapters/outbound/files/outputs`)                                  | 2 jobs, one original per upload token                                                                                           |
+| Transfer owner / output runtime / downloads                                                     | 2 run transfers / 2 active bindings / 1 HTTP download, no queues                                                                |
 
 - Capacity is reserved before input capture; refusal issues no filesystem call. Readers overlap;
   cleanup excludes any owner bound to an equal, ancestor or descendant directory and any unbound one.
@@ -197,7 +197,7 @@ Agent disk holds (`agent/src/journal/disk-retention`, Journal 011): one immutabl
 original records output and staging bytes plus 512 metadata bytes. Release and abort move both into
 retained totals once; only [settlement](outputs-settlement.md#settlement) removes a hold. `DiskRetention`
 reports held count (≤ 4096) and output, staging, replay and cleanup bytes. Admission fits active +
-candidate + retained disk (a delivered source as min(P, verified + late stopped history); none once a [copy release](copy-release.md) commits its cleanup receipt); only active
+candidate + retained disk (a delivered source as min(P, verified); none once a [copy release](copy-release.md) commits its cleanup receipt); only active
 work counts for CPU, RAM, PIDs and isolation. Full holds defer `retention_capacity`, disk `budget_unavailable`.
 
 The staging namespace (`agent/src/staging-namespace`, Journal 016) binds durable root facts and exact nonce-marker bytes; device/inode

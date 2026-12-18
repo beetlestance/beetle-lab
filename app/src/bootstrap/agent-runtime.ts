@@ -130,6 +130,7 @@ export async function openAgentRuntime(
           dataRoot,
           ...outputMetadata,
           gateway: outputGateway,
+          chartJobs: metadata.chartJobs,
           freeSpaceReserveBytes,
           onFailure,
           exports: { executions: metadata.exportExecutions, outputs: metadata.exportOutputs, gateway },

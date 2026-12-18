@@ -18,6 +18,7 @@ A Run's attempt is released when all of these hold, read in one metadata transac
 | A cleanup control row exists and the Run's active attempt is this attempt | `backend_cleanup_controls`, `runs`                              |
 | No deletion intent exists and no release for the attempt is cleaned       | `output_deletion_intents`, `output_copy_releases`               |
 | The attempt was not set aside (decision 064)                              | `attempt_set_asides`                                            |
+| No [chart job](chart-worker.md) for the attempt is queued or running      | `execution_stopped_chart_jobs`                                  |
 
 Runs finalised before the upgrade qualify the same way; the scanner finds them, so the migration
 backfills nothing.
@@ -77,7 +78,7 @@ still count toward the agent's 4096-hold ceiling.
 
 | Code                                                           | Reviewed       |
 | -------------------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/output-copy-release/`        | `e80c295f2c94` |
+| `app/src/adapters/outbound/sqlite/output-copy-release/`        | `pending`      |
 | `app/src/application/output-deletion-runtime/copy-releases.ts` | `4ccf02c7ce61` |
 | `app/src/domain/copy-release/`                                 | `7abb41a0a35d` |
 | `agent/src/journal/disk-retention/facts.ts`                    | `pending`      |

@@ -4,10 +4,9 @@ Open product work only. Current behaviour is in [capabilities](../system/capabil
 
 ## Open work
 
-| Area         | Gap                                                                                                                                                                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Stopped runs | Build the chart worker ([decision 065](../decisions.md#065-a-worker-container-rebuilds-a-stopped-runs-chart), [plan](active/stopped-run-chart-worker.md)). Until then the agent's 30 s stopped read can miss its deadline under CPU contention and the run keeps no stopped history. |
-| Inputs on S3 | With S3 as the store, inputs should live in S3 with nothing on local disk, fetched by remote agents. Built with the remote-agent work (R7).                                                                                                                                          |
+| Area         | Gap                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inputs on S3 | With S3 as the store, inputs should live in S3 with nothing on local disk, fetched by remote agents. Built with the remote-agent work (R7). |
 
 ## Described but not built
 

@@ -1,4 +1,4 @@
-import { captureStoredStoppedObservation } from '@beetle/contracts/output-source';
+import { captureStoredStoppedHold } from '@beetle/contracts/output-source';
 import { encodeCanonicalJson, runnerSchemas } from '@beetle/contracts';
 import { captureEventBinding } from '../../../../domain/events/index.js';
 import { requireRule } from '../../../../domain/namespaces/index.js';
@@ -74,7 +74,7 @@ function captureHistory(
     observation:
       value.observation === null
         ? null
-        : captureStoredStoppedObservation(
+        : captureStoredStoppedHold(
             value.observation,
             { ...binding.key.attempt, journalAuthority: binding.journalAuthority },
             sha256,

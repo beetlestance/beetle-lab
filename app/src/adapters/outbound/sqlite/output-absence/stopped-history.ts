@@ -9,6 +9,7 @@ import { AttemptIntegrityError } from '../attempt-set-aside/refusal.js';
 import { directAttemptReads } from '../attempt-reads.js';
 import type { AttemptQuery, AttemptReads } from '../attempt-reads.js';
 import { expectAdmitted, guardState } from '../guard-state/index.js';
+import { enqueueChartJob } from '../chart-jobs/index.js';
 
 type Permit = StoppedObservation & { attempt: string; proofDigest: string };
 /** attempt_id, proof_digest, canonical_json, digest, bytes: the row as the trigger sees it. */
@@ -50,33 +51,13 @@ export function eligibleStoppedHistory(proof: OutputAbsenceState, row: Row): boo
   );
 }
 
+/** The agent's hold joins the chart worker's queue in the finalisation transaction (decision 065). */
 export function retainStoppedHistory(
   db: SqlConnection,
   proof: OutputAbsenceState,
-  row: Row,
   observation: StoppedObservation,
-): number {
-  if (!eligibleStoppedHistory(proof, row)) return 0;
-  if (typeof row.retained_payload_bytes !== 'number' || typeof row.maximum_payload_bytes !== 'number')
-    throw new StorageError('unavailable');
-  if (observation.bytes > row.maximum_payload_bytes - row.retained_payload_bytes) return 0;
-  const guards = guardState(db);
-  if (!db.isTransaction || guards.flag('stopped_history') !== null) throw new StorageError('unavailable');
-  const attempt = proof.binding.key.attempt.attemptId;
-  const permit = { ...observation, attempt, proofDigest: proof.proofDigest };
-  const values = [attempt, proof.proofDigest, observation.json, observation.digest, observation.bytes] as const;
-  admitStoppedHistory(permit, values);
-  guards.raise('stopped_history', 'insert', [attempt, proof.proofDigest]);
-  originals.set(db, permit);
-  try {
-    db.prepare(
-      'INSERT INTO execution_stopped_history(attempt_id,proof_digest,canonical_json,digest,bytes) VALUES(?,?,?,?,?)',
-    ).run(...values);
-    return observation.bytes;
-  } finally {
-    originals.delete(db);
-    guards.clear('stopped_history');
-  }
+): void {
+  enqueueChartJob(db, { binding: proof.binding, path: 'absence', observation, nowMs: Date.now() });
 }
 
 /** Callers already own the scoped, validated absence proof in the same read. */

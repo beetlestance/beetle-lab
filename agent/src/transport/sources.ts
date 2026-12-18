@@ -7,18 +7,21 @@ import type { RequestIdentity } from './request-identity.js';
 import type { RequestWork } from './work.js';
 import { chunkRequest, sendChunk, sendSource } from './source-json.js';
 import { readAbsence, readStoppedClosure, sendAbsence } from './absence.js';
+import { readStoppedRange } from './stopped-archive.js';
 import { snapshotBody } from './json.js';
 
 const path = '/runner/v1/attempts/:attemptId/source';
 const historyPath = `${path}/absence/history`;
 const deliveryHistoryPath = `${path}/history`;
+const archivePath = `${path}/stopped-archive`;
 export function sourceRoute(request: FastifyRequest): boolean {
   return (
     request.routeOptions.url === path ||
     request.routeOptions.url === `${path}/chunk` ||
     request.routeOptions.url === `${path}/absence` ||
     request.routeOptions.url === historyPath ||
-    request.routeOptions.url === deliveryHistoryPath
+    request.routeOptions.url === deliveryHistoryPath ||
+    request.routeOptions.url === archivePath
   );
 }
 function reader(outputs: OutputSourceReader | undefined): OutputSourceReader {
@@ -82,6 +85,11 @@ export function registerSources(
       return reply.type('application/json; charset=utf-8').send(json);
     });
   }
+  server.get(archivePath, bodyless, async (request, reply) => {
+    const scope = identity.key(request);
+    const json = await operations.source(request, (budget) => readStoppedRange(services, scope, request, budget));
+    return reply.type('application/json; charset=utf-8').send(json);
+  });
   server.post(`${path}/chunk`, { bodyLimit: SOURCE_CHUNK_REQUEST_BYTES }, async (request, reply) => {
     const scope = identity.key(request);
     const body = chunkRequest(request.body);

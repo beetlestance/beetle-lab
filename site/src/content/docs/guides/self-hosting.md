@@ -24,9 +24,9 @@ Remote Docker daemons over TCP or SSH are not supported. Run the commands on the
 server itself.
 
 A fresh install measures Docker and gives runs the machine share: the CPUs and
-memory Docker has, less 2.1 CPUs and 576 MiB for the backend, agent and frontend
+memory Docker has, less 3.1 CPUs and 832 MiB for the backend, agent, frontend and chart worker
 and a small headroom (0.25 CPU, 128 MiB). Two runs can execute at a time. Give
-Docker at least 3 CPUs and 1 GiB; 4 or more CPUs leave room for realistic loads.
+Docker at least 4 CPUs and 1 GiB; 6 or more CPUs leave room for realistic loads.
 On a smaller share the default run budget shrinks to fit it.
 [Change capacity](/guides/change-capacity/) explains how an older installation
 moves to the machine share.

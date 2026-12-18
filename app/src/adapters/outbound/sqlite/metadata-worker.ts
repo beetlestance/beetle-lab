@@ -33,6 +33,8 @@ import type { CancelRunCommand, RunPinCommand } from '../../../ports/runs.js';
 import { checkedRunPinReceipt } from '../../../application/runs/index.js';
 import { captureCancelRunReply } from './run-cancellation-reply.js';
 import { Worker } from 'node:worker_threads';
+import type { ChartJobStore } from '../../../ports/chart-jobs.js';
+import { chartJobClient } from './chart-jobs/index.js';
 import { checkedOperation, largeLane, operationReplyLimit, boundedCopy } from './input.js';
 import { dispatchOperation, captureDispatchReply } from './dispatch-wire.js';
 import type { DispatchOperation } from './dispatch-wire.js';
@@ -151,6 +153,8 @@ export abstract class MetadataWorker {
     this.fail('unavailable', 'abort');
     await this.terminate();
   }
+
+  readonly chartJobs: ChartJobStore = chartJobClient((operation) => this.call(operation));
 
   protected call(operation: Operation): Promise<Value> {
     if (this.closing) return Promise.reject(new StorageError('closed'));

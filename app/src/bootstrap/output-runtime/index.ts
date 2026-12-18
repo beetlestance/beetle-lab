@@ -14,6 +14,8 @@ import { OutputScheduler } from './scheduler.js';
 import { openOutputFiles } from './roots.js';
 import type { ExternalOutputStore, OutputFiles } from './roots.js';
 import { requireValue } from './validation.js';
+import { startChartQueue } from '../chart-worker/queue.js';
+import { join } from 'node:path';
 
 function capabilities({ absences, observations, gateway }: OutputRuntimeOptions): void {
   requireValue(
@@ -27,8 +29,18 @@ function capabilities({ absences, observations, gateway }: OutputRuntimeOptions)
 }
 /** Capture installation inputs and bind externally owned methods before native awaits. */
 function capture(options: OutputRuntimeOptions): OutputRuntimeOptions {
-  const { dataRoot, outputs, finalizations, absences, observations, runs, gateway, freeSpaceReserveBytes, onFailure } =
-    options;
+  const {
+    dataRoot,
+    chartJobs,
+    outputs,
+    finalizations,
+    absences,
+    observations,
+    runs,
+    gateway,
+    freeSpaceReserveBytes,
+    onFailure,
+  } = options;
   const intervalMs = options.intervalMs ?? 250;
   requireValue(typeof dataRoot === 'string' && typeof onFailure === 'function');
   requireValue(Number.isSafeInteger(freeSpaceReserveBytes) && freeSpaceReserveBytes >= 0);
@@ -37,6 +49,15 @@ function capture(options: OutputRuntimeOptions): OutputRuntimeOptions {
   const attempt = gateway.attempt.bind(gateway);
   return Object.freeze({
     dataRoot,
+    ...(chartJobs
+      ? {
+          chartJobs: Object.freeze({
+            claim: chartJobs.claim.bind(chartJobs),
+            finish: chartJobs.finish.bind(chartJobs),
+            recover: chartJobs.recover.bind(chartJobs),
+          }),
+        }
+      : {}),
     freeSpaceReserveBytes,
     intervalMs,
     onFailure,
@@ -104,6 +125,18 @@ export async function openOutputRuntime(
         }),
       );
     ownDeletions(captured, owner, files);
+    if (captured.chartJobs)
+      owner.own(
+        startChartQueue({
+          store: captured.chartJobs,
+          output: captured.gateway.output,
+          spool: join(captured.dataRoot, 'chart-work'),
+          freeSpaceReserveBytes: captured.freeSpaceReserveBytes,
+          onFailure: async (error) => {
+            owner.failedChild(error);
+          },
+        }),
+      );
     const publishedBytes = readGuard(files, owner, store);
     owner.start();
     return Object.freeze({ publishedBytes, state: () => owner.state(), close: () => owner.close() });

@@ -23,6 +23,7 @@ rereads the contract, corrects it and runs `npm run docs:stamp -- <file>`.
 | Finalising, settling, adopting and deleting outputs                  | [Outputs settlement](outputs-settlement.md)             |
 | Removing retained output                                             | [Retirement](retirement.md)                             |
 | Releasing the agent's copy once the backend has finalised            | [Copy release](copy-release.md)                         |
+| Rebuilding a stopped run's chart from held raw files                 | [Chart worker](chart-worker.md)                         |
 | Setting aside one attempt whose stored records disagree              | [Set-aside attempts](set-aside.md)                      |
 | Deleting organisations and folders, retiring workspaces              | [Namespaces](namespaces.md)                             |
 | Cold backup, historical restore and recovery control                 | [Recovery](recovery.md)                                 |

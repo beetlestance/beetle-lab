@@ -5,13 +5,18 @@ import {
   runArtifactPageMatches,
   captureRunArtifactCursor,
 } from '@beetle/contracts/api';
-import type { LiveMetricHistory, RunArtifactPage } from '@beetle/contracts/api';
+import type { RunArtifactPage, RunStoppedHistory } from '@beetle/contracts/api';
 import type { OutputFileRecord } from '../../../../ports/output-bytes.js';
 import { captureEventBinding } from '../../../../domain/events/index.js';
 import { requireRule } from '../../../../domain/namespaces/index.js';
 import { decodeArtifact } from '../output-custody/index.js';
 import { boundedCopy, lower, sha256 } from '../input-values.js';
-import type { PublishedArtifactRead, RunArtifactKey, RunArtifactListQuery } from '../../../../ports/run-artifacts.js';
+import type {
+  PublishedArtifactRead,
+  RunArtifactKey,
+  RunArtifactListQuery,
+  RunAttemptReadKey,
+} from '../../../../ports/run-artifacts.js';
 import type { EventBinding } from '../../../../ports/events.js';
 import type { Operation } from '../protocol.js';
 export type ArtifactReadOperation = Extract<
@@ -62,7 +67,7 @@ function captureList(base: Omit<RunArtifactListQuery, 'limit'>, query: RunArtifa
 export function captureArtifactReadReply(
   operation: ArtifactReadOperation,
   input: unknown,
-): RunArtifactPage | PublishedArtifactRead | LiveMetricHistory {
+): RunArtifactPage | PublishedArtifactRead | RunStoppedHistory {
   if (operation.kind === 'listRunArtifacts') {
     const checked = validateApi('RunArtifactPage', boundedCopy(input, 73728));
     requireRule(checked.ok);
@@ -70,15 +75,7 @@ export function captureArtifactReadReply(
     return checked.value;
   }
   if (operation.kind === 'getRunStoppedHistory') {
-    const value = captureLiveMetricHistory(input, sha256);
-    requireRule(
-      liveMetricScopeMatches(value.scope, {
-        ...operation.key.scope,
-        attemptId: operation.key.attemptId,
-        generation: 1,
-      }),
-    );
-    return value;
+    return captureStoppedHistory(input, operation.key);
   }
   const value = boundedCopy(input, 4096) as PublishedArtifactRead;
   requireRule(
@@ -120,4 +117,15 @@ function captureHeader(copy: ArtifactReadOperation & { messageId?: number }): vo
   const field = copy.kind === 'listRunArtifacts' ? 'query' : 'key';
   requireRule(Object.keys(copy).every((k) => ['kind', field, 'messageId'].includes(k)));
   if (Object.hasOwn(copy, 'messageId')) requireRule(Number.isSafeInteger(copy.messageId) && copy.messageId! > 0);
+}
+
+/** A chart state, with the history it carries checked against this exact attempt. */
+function captureStoppedHistory(input: unknown, key: RunAttemptReadKey): RunStoppedHistory {
+  const checked = validateApi('RunStoppedHistory', boundedCopy(input, 2_097_152 + 1024));
+  requireRule(checked.ok);
+  const value = checked.value;
+  if (value.state !== 'ready') return value;
+  const history = captureLiveMetricHistory(value.history, sha256);
+  requireRule(liveMetricScopeMatches(history.scope, { ...key.scope, attemptId: key.attemptId, generation: 1 }));
+  return { state: 'ready', history };
 }

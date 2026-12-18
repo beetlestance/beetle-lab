@@ -97,6 +97,12 @@ services:
     cpus: 1
     mem_limit: 256m
     pids_limit: 64
+    healthcheck:
+      test: [CMD, node, /beetle/backend/health.js]
+      interval: 15s
+      timeout: 3s
+      start_period: 30s
+      retries: 3
     environment:
       BEETLE_CONFIG_FILE: ${BEETLE_ROOT}/config/installation.json
       BEETLE_AGENT_CONFIG_FILE: ${BEETLE_ROOT}/config/backend-agent.json
@@ -113,6 +119,34 @@ services:
         bind:
           create_host_path: false
     networks: [control]
+
+  # Decision 073: rebuilds stopped-run charts from held raw files; no network, one shared folder.
+  chart-worker:
+    <<: *runtime
+    image: ${BEETLE_BACKEND_IMAGE:?Set the backend image reference}
+    user: "${BEETLE_UID}:${BEETLE_GID}"
+    entrypoint: [node, /beetle/backend/chart-worker.js]
+    network_mode: none
+    cpus: 1
+    mem_limit: 256m
+    pids_limit: 32
+    healthcheck:
+      test: [CMD, node, /beetle/backend/chart-worker.js, --health]
+      interval: 15s
+      timeout: 3s
+      start_period: 30s
+      retries: 3
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      BEETLE_CHART_WORK_DIR: ${BEETLE_ROOT}/backend/chart-work
+    volumes:
+      - type: bind
+        source: ${BEETLE_ROOT}/backend/chart-work
+        target: ${BEETLE_ROOT}/backend/chart-work
+        bind:
+          create_host_path: false
 
   agent:
     <<: *runtime

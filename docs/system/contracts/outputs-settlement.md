@@ -114,7 +114,7 @@ pending; corrupt or contradictory evidence fails. It requires, in order:
 
 A `stop_evidence` wait refreshes the scope-bound snapshot after the agent closes delivery.
 The first durable stop leaves the exit witness intact. Completed execution passes validation.
-Sealed `invalid_config` fails it. The refund is P − (C + M + A + H), including [verified stopped history](active-history.md#internal-stopped-checkpoint-read).
+Sealed `invalid_config` fails it. The refund is P − (C + M + A + H), excluding stopped history: the agent holds only a [hold](active-history.md#internal-stopped-checkpoint-hold) and the [chart worker](chart-worker.md) result is not charged.
 One receipt projects the Run and fences events, cursors, slots and snapshots.
 
 ## Source-free closure

@@ -263,6 +263,8 @@ Set the attempt aside. A per-attempt integrity refusal raises `AttemptIntegrityE
 
 The agent ships, it does not rebuild. For a stopped run the agent delivers the raw partial metric files with the run's output. A worker container next to the backend rebuilds the chart. It verifies the archive and builds the stopped run's chart history under its own queue, CPU and memory limits, so the work neither competes with the agent's guard nor blocks the backend's request handling.
 
+Custody changes in [decision 073](#073-raw-stopped-files-may-leave-the-agent-under-a-hold-for-the-worker-only).
+
 ## 066. Admission counts each run's estimated CPU
 
 Estimate from the input. Each run's CPU need is estimated from its input (VUs or arrival rate, duration and script) using the measured stack cost, not bare k6 figures, plus the guard's cost for one more watch. Admit against the agent's CPUs. A run whose estimate does not fit beside the runs already admitted waits in the queue until it does;
@@ -290,3 +292,9 @@ No self-upgrade in place. The app never pulls images, rewrites deployment files 
 ## 072. The repeated-memory baseline is trial 1
 
 Growth is measured from trial 1 to trial 3.
+
+## 073. Raw stopped files may leave the agent under a hold, for the worker only
+
+A hold, not a publication. [Results](system/contracts/results.md#sealed-artefact-set) keeps partial files on the agent: no manifest names them and only a published manifest authorises reads. Decision 065 needs the worker to read the stopped run's partial metric files, so one narrow exception is allowed. When a run stops, the agent freezes the newest approved prefix as a stopped archive hold: the files' identity, sizes and an expiry 15 minutes ahead. The backend reads that held byte range, 1 MiB per request, and only for the chart worker, which writes them to a private spool and never serves or publishes them. The agent refuses the read once the hold expires or a file's identity changes.
+
+Failures are reasons, not retries. The worker's result is a chart history or one reason: `timeout`, `limit`, `malformed`, `queue_full`, `missing` or `interrupted` (the backend restarted while the job ran). A queued job whose hold has expired records `missing`; holds do not wait for the queue. The agent no longer rebuilds a history itself. Observations stored before the upgrade stay readable.

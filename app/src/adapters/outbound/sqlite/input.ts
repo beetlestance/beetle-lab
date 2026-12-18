@@ -9,14 +9,14 @@ import { settlementOperation, captureSettlementOperation } from './backend-settl
 import { historyOperation, captureHistoryOperation } from './run-history/index.js';
 import { exportOperation, captureExportOperation, exportReplyLimit, exportRequestLimit } from './export-wire.js';
 import { localSessionOperation, captureLocalSessionOperation, credentialReplyLimit } from './local-session/index.js';
-import { OIDC_OWNER_MESSAGE_BYTES } from './oidc-owner/index.js';
-import { AUTOMATION_TOKEN_MESSAGE_BYTES } from './automation-token/index.js';
 import { deletionOperation, captureDeletionOperation, deletionReplyLimit } from './output-deletion/index.js';
 import { executionOperation, captureExecutionOperation } from './execution-binding/index.js';
 import { artifactReadOperation, captureArtifactReadOperation } from './run-artifacts/index.js';
 import { runEventsOperation, captureRunEventsOperation } from './run-events/index.js';
 import { hasStoppedHistoryPayload, STOPPED_HISTORY_RPC_BYTES } from './stopped-history-rpc.js';
 import { absenceOperation, captureAbsenceOperation } from './output-absence/index.js';
+import { captureChartJobOperation, chartJobOperation } from './chart-jobs/index.js';
+import { fixedMessageLimits, fixedReplyLimits } from './fixed-limits.js';
 import { finalizationOperation, captureFinalizationOperation } from './output-finalization/index.js';
 import { resultOperation, captureResultOperation } from './run-results/index.js';
 import { artifactOperation } from './output-artifacts/index.js';
@@ -37,7 +37,6 @@ export { MAX_MESSAGE_BYTES, boundedCopy, checkedScope, uuid, sha256, lower, scop
 import { validateApi } from '@beetle/contracts/api';
 import { prepareNamespaceCommand } from '../../../application/namespaces/index.js';
 import { prepareSettingsCommand } from '../../../application/settings/index.js';
-import { ORGANIZATION_OVERVIEW_BYTES } from '../../../application/organization-overview/index.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import { StorageError } from './protocol.js';
 import type { Bootstrap, EntityKey, ListQuery, Operation, RuntimeObservation } from './protocol.js';
@@ -199,7 +198,15 @@ function checkedDeferredOperation(input: Operation, runtimeTtlMs: number): Opera
     }
   }
   if (absenceOperation(input)) return checkedAbsenceOperation(input);
+  if (chartJobOperation(input)) return checkedChartJobOperation(input);
   return checkedOutputOperation(input, runtimeTtlMs);
+}
+function checkedChartJobOperation(input: Operation): Operation {
+  try {
+    return captureChartJobOperation(input);
+  } catch {
+    throw new StorageError('invalid_input');
+  }
 }
 function checkedAbsenceOperation(input: Operation): Operation {
   try {
@@ -278,20 +285,6 @@ function dataProperty(value: unknown, key: string): unknown {
   const descriptor = Object.getOwnPropertyDescriptor(value, key);
   return descriptor && 'value' in descriptor ? descriptor.value : undefined;
 }
-const fixedMessageLimits: Partial<Record<Operation['kind'], number>> = {
-  loadLocalSession: 2048,
-  saveLocalSession: 2048,
-  loadOidcOwner: OIDC_OWNER_MESSAGE_BYTES,
-  saveOidcOwner: OIDC_OWNER_MESSAGE_BYTES,
-  loadAutomationToken: AUTOMATION_TOKEN_MESSAGE_BYTES,
-  saveAutomationToken: AUTOMATION_TOKEN_MESSAGE_BYTES,
-  settleBackendOutput: 2304,
-  readBackendSettlement: 2304,
-  runPin: 4096,
-  clearRunSetAside: 2048,
-  getNamespaceBlockers: 2048,
-  getWorkspaceRetirementPreview: 1024,
-};
 export function operationMessageLimit(operation: Operation): number {
   if (dataProperty(operation, 'kind') === 'deleteNamespace') return 4096;
   if (retentionOperation(operation)) return 12288;
@@ -340,22 +333,6 @@ export function largeLane(operation: Operation): 'background' | 'interactive' | 
 export function largeOperation(operation: Operation): boolean {
   return largeLane(operation) !== undefined;
 }
-const fixedReplyLimits: Partial<Record<Operation['kind'], number>> = {
-  getOrganizationOverview: ORGANIZATION_OVERVIEW_BYTES,
-  deleteNamespace: 2048,
-  getNamespaceBlockers: 16384,
-  getWorkspaceRetirementPreview: 1024,
-  historySummary: 16384,
-  getWorkspaceOverview: 32768,
-  getPoolUsage: 4096,
-  getUnfinishedWork: 1024,
-  getMetadataUpgradePath: 64,
-  getRunQueue: 16384,
-  settleBackendOutput: 1536,
-  readBackendSettlement: 1536,
-  runPin: 2048,
-  clearRunSetAside: 2048,
-};
 export function operationReplyLimit(operation: Operation): number {
   if (retentionOperation(operation)) return retentionReplyLimit(operation);
   const fixed = fixedReplyLimits[operation.kind];

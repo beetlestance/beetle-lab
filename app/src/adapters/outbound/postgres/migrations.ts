@@ -2,6 +2,7 @@ import { POSTGRES_BASELINE_SCHEMA_VERSION } from './baseline/index.js';
 import type { PostgresConnection } from './connection.js';
 import { setAsideClearancesSql } from './baseline/set-asides.js';
 import { outputHeaderFunctionReplaceSql } from './baseline/after-c.js';
+import { chartJobsSql } from './baseline/chart-jobs.js';
 import { step054Sql } from './steps/step054.js';
 
 /**
@@ -35,6 +36,8 @@ export const postgresMigrations: readonly PostgresMigration[] = [
   // SQLite migration 057 (decision 064): set-aside clearances; the marker's delete now needs one.
   // The baseline's own clearance script, created after the old unconditional refusal is dropped.
   { to: 57, sql: `DROP TRIGGER attempt_set_aside_retained ON attempt_set_asides;\n${setAsideClearancesSql}` },
+  // SQLite migration 058 (decisions 065 and 073): the stopped-run chart worker's queue and results.
+  { to: 58, sql: chartJobsSql },
 ];
 
 export class PostgresMigrationError extends Error {

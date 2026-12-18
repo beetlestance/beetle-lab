@@ -4,7 +4,7 @@ import { k6RequestsPerSecond } from '@beetle/contracts/k6-history';
 import type { useRecordedCharts } from './RecordedCharts.js';
 import type { ResultReads } from './useResultReads.js';
 import { MetricSummary, OverviewStatus } from './Overview.js';
-import { recoveredHistoryState, stoppedMeasurementsAbsent } from './RecoveredHistory.js';
+import { readyHistory, recoveredHistoryState, stoppedMeasurementsAbsent } from './RecoveredHistory.js';
 import { SummaryTiles } from './Sections.js';
 import { formatNumber, formatPercent } from '../../run-results/format.js';
 
@@ -60,7 +60,7 @@ function onlyRecoveredMeasurements(reads: ResultReads): boolean {
     reads.overview.data.availability === 'not_recorded' &&
     reads.summaryStatus === 'ready' &&
     reads.summary?.availability === 'not_recorded' &&
-    Boolean(history?.isSuccess && history.data)
+    Boolean(history?.isSuccess && readyHistory(history.data))
   );
 }
 

@@ -13,6 +13,7 @@ import type { RunReader } from './runs.js';
 import type { RunnerRetirementGateway } from './runner-retirement.js';
 import type { SetAsideClearanceFeed } from './runs.js';
 import type { OutputDeletionMetadata } from './output-deletion-metadata.js';
+import type { ChartJobStore } from './chart-jobs.js';
 
 export interface OutputRuntimeState {
   readonly status: 'running' | 'failed' | 'closed';
@@ -62,6 +63,8 @@ export interface OutputRuntimeOptions {
     readonly outputs: ExportArtifacts;
     readonly gateway: Pick<RunnerExportGateway, 'exportAttempt' | 'output'>;
   };
+  /** The stopped-run chart worker's queue (decision 065); absent, stopped holds are never fetched. */
+  readonly chartJobs?: ChartJobStore;
   readonly dataRoot: string;
   readonly outputs: OutputArtifactStore;
   readonly finalizations: OutputFinalizations;

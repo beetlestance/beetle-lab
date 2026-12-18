@@ -26,6 +26,10 @@ All target bytes/nodes are reserved before metric selection. Response stays with
 2 MiB / 65536 JSON nodes. Metric pressure removes actual interior windows while
 preserving first/final and marking sampled; <= 900 windows, never averaged p95.
 Public access still requires the existing scoped backend and protected HTTP route.
+The record scan, line, target and sample code lives in `contracts/src/stopped-archive/` (decision 065) and
+runs in the backend's chart worker. `readStoppedArchive` here only decodes the two checkpoint slots under the
+range lease and returns the data, index and target file identities for a stopped archive hold; it parses and
+hashes nothing. `PrefixFiles` implements the scan's `RangeSource`.
 Contract: docs/system/contracts/active-history.md.
 Focused checks: agent/test/live-history and agent/test/supervisor/live-history.test.ts.
 

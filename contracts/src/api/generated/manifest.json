@@ -21,7 +21,7 @@
     "api/v2/input.schema.json": "f514537351425f79cb013907cd830c812465d369b7dea14788bbf75fd49578fd",
     "api/v2/installation-status.schema.json": "90562f08d3efa5902b15c5fc45d6d5ff98043f064e59167f2742f00623dbaa24",
     "api/v2/live-history-prefix.schema.json": "1259a6c0577d108662da27fb6371f689c412f8ee4fdd2b20a04c64ede4b6afeb",
-    "api/v2/live-history.schema.json": "203c0ea5e418e7e625fa6e6f3e426c2d808b91f26c27ffaeb1881de0b9cf6114",
+    "api/v2/live-history.schema.json": "9a79659380a50512cd9ffdf96a1f1310252bdf01699c39b91a2c6628cd7afde5",
     "api/v2/live-metrics.schema.json": "23b7630d07f3c8594d22bff683ade727db6038ccec23f521e2b0118f7a2fd658",
     "api/v2/namespace-requests.schema.json": "6a913fb93f867d4c311d60a2613b11d712b1a70a20442ae6a9262fffcd9ece42",
     "api/v2/namespace.schema.json": "94d72fb07657458cc7b883c79525864341326dd96b20faf39c0dad9372c69122",
@@ -53,7 +53,7 @@
     "api/v2/suite.schema.json": "5124e1b8a2c85bb5107af81743bcf1d3a153cd5d4bd0f0c4345a01b15da353b5",
     "api/v2/upgrade.schema.json": "0daaa02500d71a95ae142021c2a10a188d58cd2070a60a02f17016a5c015834f"
   },
-  "operationsSha256": "7a4914f289f36e4d2b66d44faef4356f8fa7e4443ff501e74d3e056bedc5d77f",
+  "operationsSha256": "b0ce47ac21d32a771cd05b1508415eefeaee8f869dc5525cf17c16d0c1221315",
   "outputs": [
     "capacity.inference.ts",
     "capacity.ts",

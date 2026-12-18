@@ -1,5 +1,5 @@
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
-import type { LiveMetricHistory } from '@beetle/contracts/api';
+import type { RunStoppedHistory } from '@beetle/contracts/api';
 import type { RunAttemptReadKey } from '../../../../ports/run-artifacts.js';
 import type { RunMetricsService } from '../../../../ports/run-metrics.js';
 import { registerApiOperation } from '../api-route.js';
@@ -8,7 +8,7 @@ import { chartHistoryCache, latencyAttributionCache } from './cache-policy.js';
 interface Options {
   service: RunMetricsService;
   authorize: onRequestAsyncHookHandler;
-  stoppedHistory?: (key: RunAttemptReadKey) => Promise<LiveMetricHistory>;
+  stoppedHistory?: (key: RunAttemptReadKey) => Promise<RunStoppedHistory>;
 }
 /** JSON routes retain their request lifetime through service and transport work. */
 export function registerRunMetricRoutes(server: FastifyInstance, options: Options): { close(): Promise<void> } {

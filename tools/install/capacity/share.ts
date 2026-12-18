@@ -7,7 +7,7 @@ const MiB = 1_048_576;
 /** Decision 036: computed per-run caps are rounded to these steps and never go below one. */
 export const SHARE_STEP = Object.freeze({ cpuMillis: 250, memoryBytes: 64 * MiB });
 /** The shipped control containers' hard caps (frontend, backend, agent), kept out of the share. */
-export const SHIPPED_CONTROL_RESERVE = Object.freeze({ cpuMillis: 2100, memoryBytes: 576 * MiB });
+export const SHIPPED_CONTROL_RESERVE = Object.freeze({ cpuMillis: 3100, memoryBytes: 832 * MiB });
 
 export interface DaemonTotals {
   readonly cpuMillis: number;
