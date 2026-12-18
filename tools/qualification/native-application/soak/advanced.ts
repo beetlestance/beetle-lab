@@ -7,6 +7,11 @@ import type { ProvisionRequest } from '../../../install/types.js';
 import { starterPolicy } from '../../../install/starter/policy.js';
 import { starterExport } from '../../../install/starter/export.js';
 import { longPolicy } from './policy.js';
+import type { DaemonTotals } from '../../../install/capacity/share.js';
+/** The policy an advanced install writes; long-stream's by default (copy-release/pool-policy.ts too). */
+export type AdvancedPolicy = (
+  daemon: DaemonTotals,
+) => Pick<ProvisionRequest, 'installationValues' | 'agentPolicy' | 'engine'>;
 import { provisionCommand } from './provision.js';
 import { completedSetup } from './setup.js';
 /** Packaged bootstrap establishes an owned parent; the public advanced CLI owns fresh child data. */
@@ -15,6 +20,7 @@ export async function advanced(
   owner: string,
   context = 'default',
   progress: (stage: string) => void = () => undefined,
+  policy: AdvancedPolicy = longPolicy,
 ) {
   progress('bootstrap');
   f.compose('up', '-d', '--no-build', 'setup');
@@ -22,7 +28,7 @@ export async function advanced(
   const home = join(f.home, 'long-profile');
   const requestPath = join(f.home, 'long-request.json');
   const base = advancedBase(f, owner);
-  const request = advancedRequest(f, home);
+  const request = advancedRequest(f, home, policy);
   progress('write-request');
   f.docker.run(
     [
@@ -112,10 +118,10 @@ function advancedBase(f: Fixture, owner: string): string[] {
   ];
   return base;
 }
-function advancedRequest(f: Fixture, home: string): ProvisionRequest {
+function advancedRequest(f: Fixture, home: string, policyFor: AdvancedPolicy): ProvisionRequest {
   const { cpus, memoryBytes } = f.environment;
   assert(cpus !== null && memoryBytes !== null, 'Docker daemon totals are required to size the pool');
-  const policy = longPolicy({ cpuMillis: cpus * 1000, memoryBytes });
+  const policy = policyFor({ cpuMillis: cpus * 1000, memoryBytes });
   const request: ProvisionRequest = {
     ...policy,
     root: join(home, 'data'),

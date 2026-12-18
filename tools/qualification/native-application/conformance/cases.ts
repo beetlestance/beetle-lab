@@ -11,6 +11,9 @@ export function sourceCases(kind: string) {
         timeoutMs: 600000,
       },
     ];
+  // Decision 069, report only in release.yml: three runs on a one-run output pool.
+  if (kind === 'copy-release')
+    return [{ id: 'copy-release-pool', script: 'copy-release/pool-run.ts', args: [] as string[], timeoutMs: 900000 }];
   if (kind === 'rss') return [{ id: 'control-rss', script: 'rss/run.ts', args: [] as string[], timeoutMs: 600000 }];
   if (kind === 'long-stream')
     return [{ id: 'long-stream', script: 'soak/run.ts', args: [] as string[], timeoutMs: 2160000 }];

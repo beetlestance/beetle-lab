@@ -1,6 +1,7 @@
 # Decision 069: A release case proves copy release under a small pool
 
-Status: accepted on 18 December 2026; not built. A follow-up to
+Status: accepted on 18 December 2026; built on 18 December 2026 as the report-only
+`copy-release` profile (see Consequences for the pool it uses). A follow-up to
 [decision 057](057-finalised-copy-release.md); it adds a report-only release case to the
 [release](../engineering/release.md) qualification. Behaviour under test:
 [copy release](../system/contracts/copy-release.md).
@@ -36,3 +37,8 @@ second purpose into a memory profile.
 - The case's profile placement, pool size and timeouts are set when it is built; the release job
   list and its count change with it.
 - Copy release is release-proven once the case has passed and is required.
+- As built, the pool is one run's 8 MiB output budget, not two. Admission charges a sealed copy only
+  its verified bytes plus 2 MiB of late history, so a two-budget pool would admit run 3 with neither
+  copy released; with one budget each run, run 3 included, waits for every earlier copy. The case
+  recomputes each copy's unreleased charge from the Journal and fails if any would have fit beside
+  its successor ([copy-release qualification](../../tools/qualification/native-application/copy-release/CONTEXT.md)).

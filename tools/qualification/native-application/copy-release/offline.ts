@@ -28,7 +28,8 @@ const one=(sql,a)=>db.prepare(sql).get(a).n;const rows=attempts.map(a=>({attempt
 const text=JSON.stringify(rows);if(text.length>65536)process.exit(3);console.log(text)}finally{db.close()}`,
 } as const;
 
-function helper(f: Fixture, installation: string, directory: string, args: string[]): unknown[] {
+/** One capped read of `directory` under the home; the program prints at most 64 KiB of JSON. */
+export function offlineJson(f: Fixture, installation: string, directory: string, args: string[]): unknown {
   const path = join(f.home, directory);
   const text = f.docker.run([
     ...['run', '--rm', '--pull', 'never', '--network', 'none', '--read-only', '--user', '1000:1000'],
@@ -38,7 +39,11 @@ function helper(f: Fixture, installation: string, directory: string, args: strin
     ...[f.images.backend!, '-e', ...args],
   ]);
   assert(Buffer.byteLength(text) <= 65536);
-  const rows = JSON.parse(text) as unknown;
+  return JSON.parse(text) as unknown;
+}
+
+function helper(f: Fixture, installation: string, directory: string, args: string[]): unknown[] {
+  const rows = offlineJson(f, installation, directory, args);
   assert(Array.isArray(rows));
   return rows;
 }

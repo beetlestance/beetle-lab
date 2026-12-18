@@ -39,6 +39,13 @@ the previous release. `setup upgrade` results and `status` say which path was ta
 (`metadataPath`: `schema_copy` or `in_place`) and whether a rollback returns the metadata
 (`metadataRollback`: `automatic` or `operator_backup`). See decision 067.
 
+### A release case for copy release under a small pool
+
+Each release now runs a report-only `qualification/copy-release` case on amd64 and arm64: three runs
+in sequence on an agent whose output pool holds one run's output, so run 3 can start only after the
+first two runs' copies are released. Delivery does not wait for it; it becomes required after one
+release in which it passes on both. `repeated-memory` is unchanged. See decision 069.
+
 ## 3.0.0 — 2026-12-17
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged. This is a

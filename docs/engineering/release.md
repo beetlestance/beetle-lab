@@ -35,7 +35,11 @@ is a read-only archive of the rewrite's history. Nothing is dispatched by hand:
    which the release commit's CI run repeats ([verification](verification.md)).
    Beside them, `qualification/collector` runs OpenTelemetry export against a pinned collector on
    amd64 and arm64 ([decision 060](../decisions/060-collector-qualification.md)). It is report-only:
-   delivery does not need it until it has passed on both architectures.
+   delivery does not need it until it has passed on both architectures. `qualification/copy-release`
+   is report-only the same way: three runs on amd64 and arm64 against an agent output pool of one
+   run's budget, so run 3 starts only after copies 1 and 2 are released
+   ([decision 069](../decisions/069-copy-release-release-case.md)); it becomes required after one
+   release in which it passes on both.
 4. When every profile passes on each of its architectures, `delivery/qualified-candidates` runs. Its publish job
    waits for one approval in `beetle-release`; the rest of delivery follows from it. Afterwards the published-release
    profiles `kernel-controls`, `active-recovery` and `cold-recovery` check it, each on

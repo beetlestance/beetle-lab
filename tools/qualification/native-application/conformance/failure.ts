@@ -5,6 +5,7 @@ import { publicProvisionDiagnosis } from '../soak/provision.js';
 import { publicShortFailure } from '../load/failure.js';
 import { publicCopyRelease } from '../copy-release/values.js';
 import { publicStalled } from './stalled.js';
+import { publicPoolCase } from '../copy-release/pool-values.js';
 const phases = [
   'startup',
   'advanced-provision',
@@ -20,6 +21,8 @@ const phases = [
   'custody',
   'copy-release',
   'memory-target',
+  'runs',
+  'pool-verdict',
   'final',
   'slo',
   'assertion',
@@ -51,6 +54,10 @@ function sourceBound(row: Record<string, unknown>, revision: string, architectur
     (row.status === 'passed' || row.status === 'failed' || row.status === 'target-missed')
   );
 }
+const stages = ['bootstrap', 'write-request', 'socket-group', 'provision', 'compose-override'];
+function advancedStage(input: unknown): string {
+  return typeof input === 'string' && stages.includes(input) ? input : 'unavailable';
+}
 /** Closed failure facts only; no raw exception, path, API body or claimed partial pass. */
 export function publicFailure(input: unknown, id: string, revision: string, architecture: 'amd64' | 'arm64') {
   const value = {
@@ -66,6 +73,7 @@ export function publicFailure(input: unknown, id: string, revision: string, arch
     controlFailure: null as ReturnType<typeof publicShortFailure> | null,
     copyRelease: null as ReturnType<typeof publicCopyRelease>,
     stalled: null as ReturnType<typeof publicStalled>,
+    pool: null as ReturnType<typeof publicPoolCase>,
   };
   try {
     const row = record(input);
@@ -75,15 +83,12 @@ export function publicFailure(input: unknown, id: string, revision: string, arch
       value.memory = partialMemory(results.trials);
       value.copyRelease = publicCopyRelease(results);
     }
-    if (/^(?:engine-|parallel-|idle-|long-stream$|repeated-memory(?:-postgres)?$)/.test(id))
+    if (id === 'copy-release-pool') value.pool = publicPoolCase(results);
+    if (/^(?:engine-|parallel-|idle-|long-stream$|repeated-memory(?:-postgres)?$|copy-release-pool$)/.test(id))
       value.diagnosis = publicParityFailure(row.failure);
     value.stalled = publicStalled(id, results);
     if (id === 'control-rss') value.controlFailure = publicShortFailure(row, revision);
-    if (
-      typeof results.advancedStage === 'string' &&
-      ['bootstrap', 'write-request', 'socket-group', 'provision', 'compose-override'].includes(results.advancedStage)
-    )
-      value.advancedStage = results.advancedStage;
+    value.advancedStage = advancedStage(results.advancedStage);
     value.advancedFailure = publicProvisionDiagnosis(results.advancedFailure);
     value.evidenceAvailable = true;
     value.cleanupVerified = row.cleanupVerified === true;

@@ -30,3 +30,4 @@ waiting and capacity block reason (stalled.ts); any value outside those enums is
 
 `repeated-memory` runs four fixed trials; 250 ms/zero-growth targets stay strict. `repeated-memory-postgres` runs them on PostgreSQL metadata (report only).
 Its failure projection keeps closed measurements without claiming partial success.
+`copy-release` runs one case, `copy-release-pool` (../copy-release/CONTEXT.md, decision 069; report only).
