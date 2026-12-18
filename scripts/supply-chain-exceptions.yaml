@@ -40,3 +40,17 @@ vulnerabilities:
       - pkg:apk/alpine/ssl_client@1.37.0-r32?arch=aarch64&distro=3.24.4
     expired_at: 2027-01-31
     statement: busybox 1.37.0-r32 on aarch64; the fixed revision is not yet in Alpine 3.24's aarch64 index (E04)
+  # Engineering exception E05: arm64 images only. CVE-2026-124747 (busybox wget FTP resume) is
+  # fixed in 1.38.0-r12+ and 1.37.0-r35, which amd64 pins; Alpine 3.25's aarch64 index still has
+  # only 1.38.0-r9 and 3.24's only 1.37.0-r32. The purls match only those aarch64 revisions, so a
+  # newer revision or amd64 is never covered. Remove E05 when both arm64 pins move to fixed ones.
+  - id: CVE-2026-124747
+    purls:
+      - pkg:apk/alpine/busybox@1.38.0-r9?arch=aarch64&distro=3.25.0
+      - pkg:apk/alpine/busybox-binsh@1.38.0-r9?arch=aarch64&distro=3.25.0
+      - pkg:apk/alpine/ssl_client@1.38.0-r9?arch=aarch64&distro=3.25.0
+      - pkg:apk/alpine/busybox@1.37.0-r32?arch=aarch64&distro=3.24.4
+      - pkg:apk/alpine/busybox-binsh@1.37.0-r32?arch=aarch64&distro=3.24.4
+      - pkg:apk/alpine/ssl_client@1.37.0-r32?arch=aarch64&distro=3.24.4
+    expired_at: 2027-01-31
+    statement: busybox on aarch64; the fixed revisions are not yet in Alpine 3.24 or 3.25's aarch64 index (E05)
