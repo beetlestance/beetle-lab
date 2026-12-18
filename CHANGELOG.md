@@ -2,6 +2,15 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### Cheaper output guard scans
+
+Each guard scan still measures every file every 250 ms, but replays a directory's listing while the
+directory is unchanged and has been quiet for 2 s, and takes one stat per file instead of a directory
+read and two stats. Limits, interval and stop bounds are unchanged; a changed or busy directory is
+walked in full as before, and every listing is refreshed at least every 2 s.
+
 ## 3.2.0 — 2026-12-18
 
 ### Upgrades migrate on start

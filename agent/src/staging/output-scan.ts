@@ -2,6 +2,7 @@ import { performance } from 'node:perf_hooks';
 import type { Operation } from '../backends/docker/index.js';
 import { outputAuthority } from './output-authority.js';
 import { ScanBoundary, scanBudget, ScanFailure, ScanLimit } from './output-budget.js';
+import { outputCache } from './output-cache.js';
 import { OutputTree, scanFiles } from './output-tree.js';
 import type { ScanFiles } from './output-tree.js';
 import { StagingError } from './types.js';
@@ -45,7 +46,8 @@ export async function scanOutputWithFiles(
   try {
     const budget = scanBudget(operation);
     boundary = new ScanBoundary(budget);
-    tree = new OutputTree(outputAuthority(root, input), boundary, files);
+    const authority = outputAuthority(root, input);
+    tree = new OutputTree(authority, boundary, files, outputCache(authority.directory));
     result = { kind: 'known', startedAt, ...(await tree.read()) };
   } catch (error) {
     result = error instanceof ScanLimit ? { kind: 'limit', startedAt, reason: error.reason } : failure(error);
