@@ -46,14 +46,17 @@ done
 awk -F'\t' '$5 != ""' "$packages" | cut -f4,5 | sed 's/-dirty$//' | sort -u > "$work/origins.tsv"
 echo "Collecting $(wc -l < "$work/origins.tsv") Alpine recipes from $(sort -u -k1,1 "$packages" | wc -l) image inventories."
 
+# Recipes come from the GitHub mirror of aports: gitlab.alpinelinux.org refuses CI runners (HTTP 418).
+# A shallow, blob-less fetch per commit downloads only the trees and the one recipe's files.
+git init -q "$work/aports"
+git -C "$work/aports" remote add origin https://github.com/alpinelinux/aports.git
 while IFS=$'\t' read -r origin commit; do
   target="$work/tree/alpine/$origin-${commit:0:12}"
+  git -C "$work/aports" fetch -q --depth 1 --filter=blob:none origin "$commit"
   for section in main community; do
-    archive="https://gitlab.alpinelinux.org/alpine/aports/-/archive/$commit/aports.tar.gz?path=$section/$origin"
-    rm -rf "$work/recipe" && mkdir -p "$work/recipe"
-    if curl -fsSL --retry 3 "$archive" | tar -xz -C "$work/recipe" --strip-components=3 2> /dev/null \
-      && [ -f "$work/recipe/APKBUILD" ]; then
-      mv "$work/recipe" "$target"
+    mkdir -p "$target"
+    if git -C "$work/aports" archive "$commit" "$section/$origin" 2> /dev/null \
+      | tar -x -C "$target" --strip-components=2 && [ -f "$target/APKBUILD" ]; then
       break
     fi
   done

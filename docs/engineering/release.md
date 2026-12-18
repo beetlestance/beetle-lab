@@ -32,7 +32,8 @@ Images are `ghcr.io/beetlestance/beetle-lab`, tagged `X.Y.Z-ROLE`, `X.Y-ROLE` an
 release assets are `docker-compose.yml` (every service, maintenance ones behind profiles)
 and `env.example` (the sample settings), then `sources.tar.gz`: the Alpine recipes and
 upstream sources for every package in every image, and the k6 source. The GPL and AGPL
-require it; if `release/sources` fails, rerun that job.
+require it. If `release/sources` fails, fix the cause on `main`, then run the Release workflow by hand with
+`sources` set to the version; that runs only `release/sources`.
 
 If a run fails after approval, fix the cause on `main` and push again; a version is
 published once, when `vX.Y.Z` is created.

@@ -8,6 +8,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      sources:
+        description: Only collect and attach sources.tar.gz to this existing release version (X.Y.Z)
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -195,13 +200,14 @@ jobs:
   sources:
     name: release/sources
     needs: [plan, publish]
+    if: always() && (needs.publish.result == 'success' || inputs.sources != '')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
       contents: write
       packages: read
     env:
-      VERSION: ${{ needs.plan.outputs.version }}
+      VERSION: ${{ inputs.sources || needs.plan.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
