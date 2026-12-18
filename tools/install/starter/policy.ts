@@ -8,6 +8,12 @@ const MiB = 1_048_576;
 const reserve = { cpuMillis: 250, memoryBytes: 128 * MiB, pids: 16, outputBytes: 0, stagingBytes: 0 };
 const controlReserve = { cpuMillis: 3100, memoryBytes: 832 * MiB, pids: 192, outputBytes: 0, stagingBytes: 0 };
 const starterShare = { cpuMillis: 2000, memoryBytes: 1024 * MiB };
+/**
+ * What one run reserves by default. Measured on local Docker, a k6 run peaked at 43 PIDs and wrote
+ * about 1 MiB in 3 minutes (5.7 KiB/s, about 1.7 MiB over the 5-minute limit), so these leave
+ * headroom and the pool fits several runs. The per-run ceilings below stay at 128 PIDs and 64 MiB.
+ */
+const runReservation = { pids: 64, outputBytes: 16 * MiB };
 
 /**
  * Shipped editable policy. With measured Docker totals (decision 036) the CPU and memory
@@ -22,20 +28,19 @@ export function starterPolicy(
   const share = measured ? { ...measured } : { ...starterShare };
   // On a small host (below about 3.35 CPUs or 1.2 GiB) the share is under the shipped default;
   // the default then becomes the share, so settings still validate against the ceilings.
-  const budget = {
+  const ceiling = {
     cpuMillis: Math.min(1000, share.cpuMillis),
     memoryBytes: Math.min(512 * MiB, share.memoryBytes),
-    pids: 128,
-    timeoutMs: 300_000,
-    outputBytes: 64 * MiB,
+    ...{ pids: 128, timeoutMs: 300_000, outputBytes: 64 * MiB },
   };
-  const ceilings = measured ? { ...budget, ...share } : { ...budget };
+  const budget = { ...ceiling, ...runReservation };
+  const ceilings = measured ? { ...ceiling, ...share } : { ...ceiling };
   return {
     installationValues: {
       pool: {
         ...share,
-        pids: 256,
-        outputBytes: 128 * MiB,
+        pids: 512,
+        outputBytes: 256 * MiB,
         concurrency: 64,
         storageBytes: 2048 * MiB,
         freeSpaceReserveBytes: 256 * MiB,
@@ -46,7 +51,7 @@ export function starterPolicy(
       retention: { mode: 'manual' },
     },
     agentPolicy: {
-      pool: { ...share, pids: 256, outputBytes: 128 * MiB, stagingBytes: 128 * MiB },
+      pool: { ...share, pids: 512, outputBytes: 256 * MiB, stagingBytes: 128 * MiB },
       perRun: {
         cpuMillis: ceilings.cpuMillis,
         memoryBytes: ceilings.memoryBytes,

@@ -4,6 +4,15 @@ previous release.
 
 ## Unreleased
 
+### Measured defaults for run concurrency
+
+A run's default reservation is now 64 PIDs and 16 MiB of output, down from 128 PIDs and 64 MiB; the
+pool is 512 PIDs and 256 MiB of output, up from 256 PIDs and 128 MiB. A new installation therefore fits
+eight runs by PIDs and sixteen by output, where it fitted two. The per-run ceilings stay at 128 PIDs and
+64 MiB, so a test that needs more can still ask for it. The numbers come from k6 runs on local Docker: a
+run peaked at 43 PIDs and wrote about 1 MiB in 3 minutes. The agent's CPU cost for watching one run's
+output is now counted as 75 m instead of 125 m (measured 50 to 55 m), so 13 runs fit one agent instead of 8. Existing installations keep the pool and defaults they were set up with.
+
 ### Cheaper output guard scans
 
 Each guard scan still measures every file every 250 ms, but replays a directory's listing while the

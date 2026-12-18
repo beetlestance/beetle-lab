@@ -1,12 +1,13 @@
 import type { Candidate } from './types.js';
 
 /**
- * Decision 066: the agent CPU one more run's output guard watch costs. A full 256-entry tree scan
- * takes about 22 ms of CPU at the agent's one CPU (64 idle watches: 1.14–1.42 s between scans,
- * docs/evidence/guard-freshness-7e3f0534 and guard-pacing-921eedb0); at the guard's 250 ms interval
- * that is 89 millicores, rounded up to 125 to cover the run's share of staging and collection.
+ * Decision 066: the agent CPU one more run's output guard watch costs, measured on local Docker
+ * (10 CPUs, agent at `cpus: 1`, 4-VU runs, one request each): the agent used 115 m idle and added
+ * 55, 52 and 50 m per run at 8, 12 and 16 concurrent runs (555, 734 and 918 m in all), with the
+ * oldest scan never older than 684 ms against the 2 s freshness TTL. The worst figure, 55 m, plus
+ * 30% headroom is 72 m, rounded up to 75.
  */
-export const GUARD_WATCH_CPU_MILLIS = 125;
+export const GUARD_WATCH_CPU_MILLIS = 75;
 /** The agent service's own CPU limit (`cpus: 1` in docker-compose.yml and compose.rewrite.yml). */
 export const AGENT_CPU_MILLIS = 1000;
 
