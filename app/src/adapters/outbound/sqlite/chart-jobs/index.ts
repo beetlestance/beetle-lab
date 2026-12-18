@@ -1,6 +1,7 @@
 import { captureStoredStoppedObservation } from '@beetle/contracts/output-source';
 import { CHART_JOB_REASONS, CHART_JOB_WAITING } from '../../../../ports/chart-jobs.js';
 import type { ChartJobResult, ChartJobReason, ChartJobStore, ClaimedChartJob } from '../../../../ports/chart-jobs.js';
+import type { ChartJobOperation } from './operations.js';
 import type { EventBinding } from '../../../../ports/events.js';
 import type { StoppedObservation } from '@beetle/contracts/output-source';
 import { captureEventBinding } from '../../../../domain/events/index.js';
@@ -11,10 +12,6 @@ import { StorageError } from '../protocol.js';
 import { transaction } from '../transaction.js';
 
 const iso = (ms: number) => new Date(ms).toISOString();
-export type ChartJobOperation =
-  | { kind: 'claimChartJob'; nowMs: number }
-  | { kind: 'finishChartJob'; attemptId: string; nowMs: number; result: ChartJobResult }
-  | { kind: 'recoverChartJobs'; nowMs: number };
 const kinds = ['claimChartJob', 'finishChartJob', 'recoverChartJobs'];
 export function chartJobOperation(input: unknown): input is ChartJobOperation {
   if (!input || typeof input !== 'object') return false;

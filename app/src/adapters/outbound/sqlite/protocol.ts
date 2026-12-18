@@ -36,7 +36,7 @@ import type {
 } from '../../../ports/run-artifacts.js';
 import type { RunEventsQuery } from '../../../ports/run-events.js';
 import type { AbsenceOperation } from './output-absence/operations.js';
-import type { ChartJobOperation } from './chart-jobs/index.js';
+import type { ChartJobOperation } from './chart-jobs/operations.js';
 import type { ClaimedChartJob } from '../../../ports/chart-jobs.js';
 import type { OutputAbsenceState, OutputAbsenceFinalizationReply } from '../../../ports/output-absence.js';
 import type { OutputFinalizationRequest, OutputFinalizationReply } from '../../../ports/output-finalization.js';
