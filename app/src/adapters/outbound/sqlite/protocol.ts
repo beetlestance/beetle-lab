@@ -36,6 +36,8 @@ import type {
 } from '../../../ports/run-artifacts.js';
 import type { RunEventsQuery } from '../../../ports/run-events.js';
 import type { AbsenceOperation } from './output-absence/operations.js';
+import type { ChartJobOperation } from './chart-jobs/index.js';
+import type { ClaimedChartJob } from '../../../ports/chart-jobs.js';
 import type { OutputAbsenceState, OutputAbsenceFinalizationReply } from '../../../ports/output-absence.js';
 import type { OutputFinalizationRequest, OutputFinalizationReply } from '../../../ports/output-finalization.js';
 import type { OutputArtifactClaim, OutputArtifactProgress } from '../../../ports/output-artifacts.js';
@@ -81,6 +83,7 @@ import type {
   RunEventPage,
   RunArtifactPage,
   LiveMetricHistory,
+  RunStoppedHistory,
 } from '@beetle/contracts/api';
 import type {
   InputCommand,
@@ -183,6 +186,7 @@ export type Operation =
   | AutomationTokenOperation
   | OutputDeletionOperation
   | AbsenceOperation
+  | ChartJobOperation
   | { kind: 'outputFinalize'; request: OutputFinalizationRequest }
   | { kind: 'outputClaimArtifact' | 'outputBeginPublication'; request: OutputArtifactClaim }
   | { kind: 'outputRecordProgress' | 'outputRecordPublication'; request: OutputArtifactProgress }
@@ -256,6 +260,8 @@ export type Value =
   | RunExecutionSnapshot
   | OutputAbsenceState
   | OutputAbsenceFinalizationReply
+  | ClaimedChartJob
+  | number
   | OutputFinalizationReply
   | OutputFileRecord
   | OutputCustodyState
@@ -281,6 +287,7 @@ export type Value =
   | MetadataUpgradeFacts
   | RunArtifactPage
   | LiveMetricHistory
+  | RunStoppedHistory
   | InputRecord
   | InputReceipt
   | InputPage

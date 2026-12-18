@@ -10,6 +10,7 @@ function data(object: unknown, key: string): unknown {
 
 export function hasStoppedHistoryPayload(input: unknown): boolean {
   const kind = data(input, 'kind');
+  if (kind === 'finishChartJob') return true;
   if (kind !== 'absenceFinalize' && kind !== 'outputFinalize') return false;
   const history = data(data(input, 'request'), 'stoppedHistory');
   return typeof history === 'object' && history !== null;

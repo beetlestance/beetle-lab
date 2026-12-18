@@ -1,3 +1,4 @@
+import { decodeLiveMetricHistory, encodeLiveMetricHistory, LIVE_HISTORY_BYTES } from '../api/live-history.js';
 import { captureStoppedHold, STOPPED_HOLD_BYTES } from '../stopped-archive/hold.js';
 import type { LiveMetricHash } from '../api/live-metrics.js';
 import { encodeCanonicalJson } from '../json.js';
@@ -74,7 +75,7 @@ function holdText(input: unknown, expected: AbsenceIdentity): string {
 
 function encodeObservation(input: StoppedObservation | null, expected: AbsenceIdentity, hash: LiveMetricHash): string {
   if (input === null) return 'null';
-  const { json, digest, bytes } = captureStoredStoppedObservation(input, expected, hash);
+  const { json, digest, bytes } = captureStoredStoppedHold(input, expected, hash);
   return `{"bytes":${bytes},"digest":"${digest}","hold":${json}}`;
 }
 
@@ -142,7 +143,26 @@ export function encodeStoppedDeliveryHistory(
   return `{"delivery":${proof},"intentDigest":"${expected.intentDigest}","observation":${encodeObservation(input.observation, expected, hash)}}`;
 }
 
+/** A history an earlier release stored, or a worker built: canonical, scoped to this attempt, digest-checked. */
 export function captureStoredStoppedObservation(
+  input: unknown,
+  expected: AbsenceIdentity,
+  hash: LiveMetricHash,
+): StoppedObservation {
+  fields(input, ['json', 'digest', 'bytes']);
+  const text = field(input, 'json');
+  if (typeof text !== 'string' || text.length > LIVE_HISTORY_BYTES) throw rejected();
+  const bytes = new TextEncoder().encode(text);
+  const value = decodeLiveMetricHistory(bytes, hash);
+  if (new TextDecoder().decode(encodeLiveMetricHistory(value, hash, expected)) !== text) throw rejected();
+  const digest = hash(text);
+  if (!/^[a-f0-9]{64}$/.test(digest) || digest !== field(input, 'digest') || bytes.length !== field(input, 'bytes'))
+    throw rejected();
+  return { json: text, digest, bytes: bytes.length };
+}
+
+/** A stopped archive hold the agent committed with its closure (decision 073). */
+export function captureStoredStoppedHold(
   input: unknown,
   expected: AbsenceIdentity,
   hash: LiveMetricHash,

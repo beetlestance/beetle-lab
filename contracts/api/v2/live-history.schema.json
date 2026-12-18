@@ -87,6 +87,61 @@
       ],
       "additionalProperties": false
     },
+    "RunStoppedHistory": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "pending"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "ready"
+            },
+            "history": {
+              "$ref": "https://beetle-lab.dev/contracts/api/v2/live-history#/$defs/LiveMetricHistory"
+            }
+          },
+          "required": [
+            "state",
+            "history"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "failed"
+            },
+            "reason": {
+              "enum": [
+                "timeout",
+                "limit",
+                "malformed",
+                "queue_full",
+                "missing",
+                "interrupted"
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
     "LiveTargetHistorySample": {
       "$ref": "https://beetle-lab.dev/contracts/runner/v1/target-runtime-report#/$defs/sample"
     }

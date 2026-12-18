@@ -35,6 +35,7 @@ export {
   captureStoppedDeliveryHistory,
   captureStoppedHistoryClosure,
   captureStoredStoppedObservation,
+  captureStoredStoppedHold,
   encodeStoppedDeliveryHistory,
   encodeStoppedHistoryClosure,
   STOPPED_HISTORY_ENVELOPE_BYTES,

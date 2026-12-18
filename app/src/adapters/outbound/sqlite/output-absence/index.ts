@@ -124,8 +124,8 @@ export class OutputAbsences {
     requireRetention(row.retained_payload_bytes, row.maximum_payload_bytes);
     if (request.stoppedHistory === 'fetch' && eligibleStoppedHistory(proof, row))
       return { kind: 'pending', reason: 'history' };
-    if (request.stoppedHistory && request.stoppedHistory !== 'fetch')
-      retainStoppedHistory(this.db, proof, row, request.stoppedHistory);
+    if (request.stoppedHistory && request.stoppedHistory !== 'fetch' && eligibleStoppedHistory(proof, row))
+      retainStoppedHistory(this.db, proof, request.stoppedHistory);
     this.db
       .prepare(
         `INSERT INTO execution_output_absence_finalizations SELECT attempt_id,run_id,organization_id,workspace_id,

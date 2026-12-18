@@ -17,6 +17,7 @@ import { namespacesSql } from './namespaces.js';
 import { oidcOwnerSql } from './oidc-owner.js';
 import { automationTokenSql } from './automation-token.js';
 import { outputsSql } from './outputs.js';
+import { chartJobsSql } from './chart-jobs.js';
 import { retentionSql } from './retention.js';
 import { runsSql } from './runs.js';
 import { settlementSql } from './settlement.js';
@@ -24,7 +25,7 @@ import { setAsidesSql } from './set-asides.js';
 import { suitesSql } from './suites.js';
 
 /**
- * The PostgreSQL baseline: one script that creates metadata schema 57 directly, in place of the
+ * The PostgreSQL baseline: one script that creates metadata schema 58 directly, in place of the
  * SQLite migration chain. It is the same number as `METADATA_SCHEMA_VERSION` in `sqlite/schema.ts`;
  * `app/test/storage/dialect-equivalence.test.ts` holds the two together.
  *
@@ -34,7 +35,7 @@ import { suitesSql } from './suites.js';
  * triggers that read (c) tables (`after-c.ts`), the (c) FKs to (b) parents with runs'
  * history_summary_capture (`after-b.ts`), and the closure evidence views (`evidence-views.ts`).
  */
-export const POSTGRES_BASELINE_SCHEMA_VERSION = 57;
+export const POSTGRES_BASELINE_SCHEMA_VERSION = 58;
 
 export interface BaselineDomain {
   readonly name: string;
@@ -114,6 +115,7 @@ export const baselineDomains: readonly BaselineDomain[] = [
       'history_note_grams',
       'execution_stopped_history',
       'execution_source_stopped_history',
+      'execution_stopped_chart_jobs',
       'retention_storage',
       'retention_workspace_epochs',
       'retention_snapshots',
@@ -127,6 +129,7 @@ export const baselineDomains: readonly BaselineDomain[] = [
       deletionsSql +
       settlementSql +
       historySql +
+      chartJobsSql +
       retentionSql,
   },
 ];

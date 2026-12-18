@@ -21,7 +21,10 @@ import { storedUuid } from '../stored-values.js';
 export { releasedDeletionId, agentDeletionId } from './rows.js';
 type Runs = { get(key: RunKey): Run };
 
-/** Finalised, released performance originals with no deletion intent, no cleaned release, not set aside (064). */
+/**
+ * Finalised, released performance originals with no deletion intent, no cleaned release, not set aside
+ * (064), and no chart job still waiting for the agent's files (decision 073).
+ */
 const eligible = `e.execution_charged=0 AND e.event_pending=0
  AND (EXISTS(SELECT 1 FROM execution_output_finalizations f WHERE f.attempt_id=e.attempt_id)
   OR EXISTS(SELECT 1 FROM execution_output_absence_finalizations f WHERE f.attempt_id=e.attempt_id))
@@ -30,7 +33,8 @@ const eligible = `e.execution_charged=0 AND e.event_pending=0
  AND EXISTS(SELECT 1 FROM runs r WHERE r.id=e.run_id AND r.active_attempt_id=e.attempt_id)
  AND NOT EXISTS(SELECT 1 FROM output_deletion_intents d WHERE d.run_id=e.run_id)
  AND NOT EXISTS(SELECT 1 FROM output_copy_releases x WHERE x.attempt_id=e.attempt_id AND x.state='cleaned')
- AND NOT EXISTS(SELECT 1 FROM attempt_set_asides s WHERE s.attempt_id=e.attempt_id)`;
+ AND NOT EXISTS(SELECT 1 FROM attempt_set_asides s WHERE s.attempt_id=e.attempt_id)
+ AND NOT EXISTS(SELECT 1 FROM execution_stopped_chart_jobs j WHERE j.attempt_id=e.attempt_id AND j.state IN ('queued','running'))`;
 
 function attemptOf(key: OutputCopyReleaseKey) {
   const { attemptId, runId, scope } = key;

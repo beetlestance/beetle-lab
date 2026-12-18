@@ -37,7 +37,7 @@ import type { DispatchStore } from '../../../ports/dispatch.js';
 import type { InstallationStatusReader, MetadataUpgradeFacts } from '../../../ports/installation-status.js';
 import type { InputStore } from '../../../ports/inputs.js';
 import type { SuiteStore, SuiteReader } from '../../../ports/suites.js';
-import type { LiveMetricHistory, SettingsScope, WorkspaceRetirementPreview } from '@beetle/contracts/api';
+import type { RunStoppedHistory, SettingsScope, WorkspaceRetirementPreview } from '@beetle/contracts/api';
 import type { NamespaceStore, NamespaceEntity } from '../../../ports/namespaces.js';
 import type { SettingsStore } from '../../../ports/settings.js';
 import type { SettingsIdentity } from '../../../ports/settings-reader.js';
@@ -236,7 +236,7 @@ export class Metadata extends MetadataWorker {
   };
 
   readonly stoppedHistory = (key: RunAttemptReadKey) =>
-    this.call({ kind: 'getRunStoppedHistory', key }) as Promise<LiveMetricHistory>;
+    this.call({ kind: 'getRunStoppedHistory', key }) as Promise<RunStoppedHistory>;
   readonly runArtifacts: RunArtifactsReader = {
     listRunArtifacts: (query) =>
       this.call({ kind: 'listRunArtifacts', query }) as ReturnType<RunArtifactsReader['listRunArtifacts']>,

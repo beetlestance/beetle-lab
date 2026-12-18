@@ -1,5 +1,5 @@
 import { encodeCanonicalJson, runnerSchemas } from '@beetle/contracts';
-import { captureOutputAbsence, captureStoredStoppedObservation } from '@beetle/contracts/output-source';
+import { captureOutputAbsence, captureStoredStoppedHold } from '@beetle/contracts/output-source';
 import { captureEventBinding } from '../../../../domain/events/index.js';
 import { requireRule } from '../../../../domain/namespaces/index.js';
 import type { EventBinding } from '../../../../ports/events.js';
@@ -71,7 +71,7 @@ export function captureAbsenceOperation(input: unknown): AbsenceOperation {
   const captured =
     history === undefined || history === 'fetch'
       ? history
-      : captureStoredStoppedObservation(
+      : captureStoredStoppedHold(
           history,
           { ...binding.key.attempt, journalAuthority: binding.journalAuthority },
           sha256,

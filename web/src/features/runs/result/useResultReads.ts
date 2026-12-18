@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { liveMetricScopeMatches } from '@beetle/contracts/api';
-import type { Run, RunChartHistory } from '@beetle/contracts/api';
+import type { Run, RunChartHistory, RunStoppedHistory } from '@beetle/contracts/api';
 import { ApiFailure, readResult, useApi } from '../../../app/api.js';
 import { queryKeys } from '../../../app/queries.js';
 import { resultView } from '../../run-results/index.js';
@@ -95,20 +95,25 @@ function useStoppedHistory(run: Run, chartHistory: UseQueryResult<RunChartHistor
   const { organizationId, workspaceId } = run.scope;
   const params = { organizationId, workspaceId };
   const attempt = run.activeAttemptId.toLowerCase();
-  return useQuery({
+  return useQuery<RunStoppedHistory | null>({
     queryKey: [...queryKeys.run(organizationId, workspaceId, run.id), 'stopped-history', attempt],
     enabled:
       (run.state === 'cancelled' || run.state === 'errored') &&
       chartHistory.isSuccess &&
       chartHistory.data.reason === 'not_recorded',
     refetchOnReconnect: false,
+    // The chart worker rebuilds the history after the stop; ask again while it is waiting or running.
+    refetchInterval: (query) => (query.state.data?.state === 'pending' ? 3000 : false),
     queryFn: async ({ signal }) => {
       const reply = await api.getRunStoppedHistory({
         params: { ...params, runId: run.id, attemptId: run.activeAttemptId },
         signal,
       });
       if (reply.ok) {
-        if (!liveMetricScopeMatches(reply.value.scope, { ...params, attemptId: attempt, generation: 1 }))
+        if (
+          reply.value.state === 'ready' &&
+          !liveMetricScopeMatches(reply.value.history.scope, { ...params, attemptId: attempt, generation: 1 })
+        )
           throw new ApiFailure({ kind: 'response' });
         return reply.value;
       }

@@ -10,8 +10,8 @@ import type { ArchiveLane } from './types.js';
 
 /** How long the agent serves a stopped archive after the stop (decision 073). */
 export const STOPPED_HOLD_MS = 15 * 60 * 1000;
-/** The most a hold document can weigh; it names three files, not their bytes. */
-export const STOPPED_HOLD_BYTES = 16384;
+/** The most a hold document can weigh; three file names and the approved metric subset. */
+export const STOPPED_HOLD_BYTES = 32768;
 /** The most one range read returns. */
 export const STOPPED_RANGE_BYTES = 1_048_576;
 

@@ -15,6 +15,7 @@ import { nativeCall } from './native.js';
 import { chunkReply, envelopeReply } from './source-replies.js';
 import type { Connection } from './transport.js';
 import { absence, stoppedDeliveryHistory, stoppedHistory } from './absence.js';
+import { stoppedArchiveRange } from './stopped-archive.js';
 
 function requestBody(
   input: SourceChunkRequest,
@@ -56,6 +57,7 @@ export function createSourceClient(
     absence: (signal) => absence(connection, identity, signal),
     stoppedDeliveryHistory: (signal) => stoppedDeliveryHistory(connection, identity, signal),
     stoppedHistory: (signal) => stoppedHistory(connection, identity, signal),
+    stoppedArchiveRange: (request, signal) => stoppedArchiveRange(connection, identity, request, signal),
     source: (signal) =>
       connection.credits.run('source', signal, async (original) => {
         if (identity.generation !== 1) return { ok: false, error: { kind: 'request' } };

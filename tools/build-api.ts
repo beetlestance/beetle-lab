@@ -19,6 +19,10 @@ await build({
     // Plan P5: the Postgres helper thread the metadata worker starts; the only module with `pg`.
     'postgres-helper': 'app/src/adapters/outbound/postgres/helper.ts',
     'otel-export': 'app/src/bootstrap/otel-export.ts',
+    // Decision 065: the chart worker container runs the backend image with this entrypoint, and
+    // starts the child once per job.
+    'chart-worker': 'app/src/bootstrap/chart-worker/main.ts',
+    'chart-job': 'app/src/bootstrap/chart-worker/job.ts',
   },
   outDir: 'app/dist',
   format: ['esm'],

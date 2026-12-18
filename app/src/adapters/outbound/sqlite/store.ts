@@ -40,6 +40,7 @@ import { DispatchObservations } from './dispatch-observations.js';
 import { dispatchOperation, type DispatchOperation } from './dispatch-wire.js';
 import { RunReads } from './run-reads.js';
 import { readInstallationStatus, statusOperation } from './installation-status/index.js';
+import { ChartJobs, chartJobOperation } from './chart-jobs/index.js';
 import { Inputs } from './inputs.js';
 import { InputReads } from './input-reads.js';
 import { INPUT_OPERATION_KINDS } from './input-validation.js';
@@ -247,10 +248,9 @@ export class Store {
     }
   }
   private deletion(operation: OutputDeletionOperation): Value {
-    const captured = captureDeletionOperation(operation);
-    return captured.kind === 'beginOutputDeletion'
-      ? transaction(this.db, () => beginOutputDeletionWithReceipt(this.db, this.deletions, captured.command))
-      : this.deletions.execute(captured);
+    const c = captureDeletionOperation(operation);
+    if (c.kind !== 'beginOutputDeletion') return this.deletions.execute(c);
+    return transaction(this.db, () => beginOutputDeletionWithReceipt(this.db, this.deletions, c.command));
   }
   execute(operation: Operation): Value {
     return setAsideRefusals(this.db, operation, () => this.route(operation));
@@ -291,6 +291,7 @@ export class Store {
     }
   }
   private executeOutput(operation: Operation): Value {
+    if (chartJobOperation(operation)) return new ChartJobs(this.db).execute(operation);
     if (operation.kind === 'deleteNamespace') return deleteNamespaceRows(this.db, operation.command, this.entities);
     if (operation.kind === 'getNamespaceBlockers') return readNamespaceBlockers(this.db, operation.query);
     if (operation.kind === 'getWorkspaceRetirementPreview') return readRetirementPreview(this.db, operation);
@@ -305,9 +306,8 @@ export class Store {
     return this.executeLegacy(operation);
   }
   private settlement(operation: Operation): Value {
-    const checked = captureSettlementOperation(operation);
-    if (checked.kind === 'settleBackendOutput') return this.settlements.settle(checked.request);
-    return this.settlements.read(checked.key);
+    const c = captureSettlementOperation(operation);
+    return c.kind === 'settleBackendOutput' ? this.settlements.settle(c.request) : this.settlements.read(c.key);
   }
   private runRead(operation: Operation): Value {
     if (operation.kind === 'getRunEvents') return this.runEvents.get(operation.query);
