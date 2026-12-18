@@ -73,6 +73,7 @@ export {
   captureLiveMetricSubset,
   liveMetricSubsetText,
   liveMetricScopeMatches,
+  liveMetricArchivePrefixMatches,
   captureLiveMetricSnapshot,
   encodeLiveMetricSnapshot,
   decodeLiveMetricSnapshot,

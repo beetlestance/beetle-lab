@@ -2,13 +2,14 @@ import { createHash } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { basename, dirname } from 'node:path';
 import type { BigIntStats } from 'node:fs';
-import { encodeLiveMetricHistory } from '@beetle/contracts/api';
+import { encodeStoppedHold, STOPPED_HOLD_MS } from '@beetle/contracts/stopped-archive';
+import type { StoppedHold } from '@beetle/contracts/stopped-archive';
 import { encodeCanonicalJson } from '@beetle/contracts';
 import type { PrivateSource } from '../output-source/index.js';
 import { eligibleStoppedSource } from '../journal/stopped-history-value.js';
 import type { Journal } from '../journal/index.js';
 import type { AttemptSnapshot, Offer } from '@beetle/contracts';
-import { readStoppedHistory } from '../collection/live-history/index.js';
+import { readStoppedArchive } from '../collection/live-history/index.js';
 import { nodePorts } from '../collection/output/index.js';
 import type { OutputPorts } from '../collection/output/index.js';
 import { snapshotRootIdentity } from '../collection/root/index.js';
@@ -150,41 +151,50 @@ function matchesTask(input: Request, intent: TaskNamespaceIntent, path: string):
   );
 }
 
-/** Called only after installation retirement settles the actual producer and read owners. */
-export async function recoverStoppedObservation(
+/**
+ * Called only after installation retirement settles the actual producer and read owners. Returns
+ * the stopped archive hold (decision 073): the extents the worker will fetch, or `missing` when
+ * the stop was eligible but left nothing usable. The agent reads no record and builds no chart.
+ */
+export async function recoverStoppedArchive(
   input: Request,
   ports: OutputPorts = nodePorts,
 ): Promise<StoppedObservation | undefined> {
   if (!stoppedExit(input.snapshot, input.reservation, input.source) || !stoppedScopeMatches(input)) return undefined;
-  const read = await openRecovery(input, ports);
-  if (!read) return undefined;
-  const result = await read.result;
+  const approval = safeApproval(input);
+  if (!approval) return undefined;
+  const heldAtMs = Date.now();
+  const base = { version: 1 as const, scope: approval.scope, heldAtMs, expiresAtMs: heldAtMs + STOPPED_HOLD_MS };
+  const hold = (await openHold(input, ports, approval, base)) ?? { ...base, status: 'missing' as const };
   try {
-    await read.close();
-  } catch {
-    throw new InstallationError('cleanup');
-  }
-  if (!result.ok) {
-    if (result.reason === 'busy') throw new JournalError('queue_full');
-    return undefined;
-  }
-  try {
-    const json = new TextDecoder().decode(encodeLiveMetricHistory(result.value, hash, input.launch.key));
+    const json = encodeStoppedHold(hold, approval.scope);
     return { json, digest: hash(json), bytes: Buffer.byteLength(json) };
   } catch {
     return undefined;
   }
 }
 
-async function openRecovery(input: Request, ports: OutputPorts) {
+function safeApproval(input: Request) {
   try {
     checkBudget(input.operation);
-    const approval = input.approval(input.offer, input.launch);
-    if (!approval) return undefined;
+    return input.approval(input.offer, input.launch);
+  } catch {
+    return undefined;
+  }
+}
+
+async function openHold(
+  input: Request,
+  ports: OutputPorts,
+  approval: NonNullable<ReturnType<StoppedHistoryApproval>>,
+  base: Pick<StoppedHold, 'version' | 'scope' | 'heldAtMs' | 'expiresAtMs'>,
+): Promise<StoppedHold | undefined> {
+  let read: ReturnType<typeof readStoppedArchive> | undefined;
+  try {
     const root = await captureRoot(input, ports);
     if (!root) return undefined;
     const deadline = Math.min(input.operation.deadline, ports.now() + 30_000);
-    return readStoppedHistory(
+    read = readStoppedArchive(
       {
         approval,
         root,
@@ -196,12 +206,23 @@ async function openRecovery(input: Request, ports: OutputPorts) {
     );
   } catch (error) {
     if (error instanceof JournalError && error.code === 'queue_full') throw error;
-    // Checkpoint evidence is optional. Closure can still preserve the existing result.
+    // The archive is optional. Closure can still preserve the existing result.
     return undefined;
   }
+  const result = await read.result;
+  try {
+    await read.close();
+  } catch {
+    throw new InstallationError('cleanup');
+  }
+  if (!result.ok) {
+    if (result.reason === 'busy') throw new JournalError('queue_full');
+    return undefined;
+  }
+  return { ...base, status: 'held', ...result.value };
 }
 
-export async function prepareStoppedObservation(
+export async function prepareStoppedArchive(
   options: InstallationOptions,
   entry: Entry,
   snapshot: AttemptSnapshot,
@@ -233,7 +254,7 @@ export async function prepareStoppedObservation(
     return undefined;
   }
   // An unset hook is undefined, so the node ports default applies.
-  return recoverStoppedObservation(request, options.stoppedHistoryPorts);
+  return recoverStoppedArchive(request, options.stoppedHistoryPorts);
 }
 
 const historyOwners = new WeakMap<Journal, Promise<void>>();

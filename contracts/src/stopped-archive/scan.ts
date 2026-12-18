@@ -1,17 +1,15 @@
+import { captureMetricWindow, metricSeriesIdentity, projectMetricSeries } from '../metrics/index.js';
+import { liveMetricScopeMatches, validateApi } from '../api/index.js';
+import type { LiveMetricHistory } from '../api/index.js';
+import { ArchiveScanError } from './types.js';
+import type { ArchiveHost, ArchiveScanOptions } from './types.js';
 import { HistorySamples } from './samples.js';
-import { captureMetricWindow, metricSeriesIdentity, projectMetricSeries } from '@beetle/contracts/metrics';
-import { liveMetricScopeMatches, validateApi } from '@beetle/contracts/api';
-import type { LiveMetricHistory } from '@beetle/contracts/api';
-import { OutputFailure } from '../output/index.js';
-import type { OutputIO } from '../output/index.js';
-import type { CapturedOptions } from './options.js';
-import type { PrefixFiles } from './files.js';
 import { PrefixLines } from './lines.js';
 import { fields, required } from './records.js';
 import { targetSamples } from './target.js';
 export type PrefixHistory = LiveMetricHistory;
 
-function header(input: unknown, lane: 'data' | 'index', options: CapturedOptions): void {
+function header(input: unknown, lane: 'data' | 'index', options: ArchiveScanOptions): void {
   const value = fields(input, ['format', 'version', 'scope', 'dataArtifactId']);
   const scope = validateApi('LiveMetricScope', value.scope);
   if (
@@ -22,12 +20,12 @@ function header(input: unknown, lane: 'data' | 'index', options: CapturedOptions
     typeof value.dataArtifactId !== 'string' ||
     value.dataArtifactId.toLowerCase() !== options.prefix.data.artifactId.toLowerCase()
   )
-    throw new OutputFailure('integrity');
+    throw new ArchiveScanError('integrity');
 }
 /** Both prefix hashes and all records are verified, even when only 900 windows are retained. */
-export async function scan(files: PrefixFiles, options: CapturedOptions, owner: OutputIO): Promise<PrefixHistory> {
-  const data = new PrefixLines(files, 'data', options.prefix.data);
-  const index = new PrefixLines(files, 'index', options.prefix.index);
+export async function scan(host: ArchiveHost, options: ArchiveScanOptions): Promise<PrefixHistory> {
+  const data = new PrefixLines(host.source, host.hasher, 'data', options.prefix.data);
+  const index = new PrefixLines(host.source, host.hasher, 'index', options.prefix.index);
   header((await required(data, 1024)).value, 'data', options);
   header((await required(index, 1024)).value, 'index', options);
   const selected = new Map(options.subset.selected.map((row) => [metricSeriesIdentity(row), row.ordinal]));
@@ -40,14 +38,14 @@ export async function scan(files: PrefixFiles, options: CapturedOptions, owner: 
     sampled: options.prefix.windows > 900,
     samples: [],
   };
-  if (options.prefix.target) result.targetSamples = await targetSamples(files, options, owner);
+  if (options.prefix.target) result.targetSamples = await targetSamples(host, options);
   const limit = Math.min(900, options.prefix.windows);
   let next = 1;
   let previousEnd = -1;
   const samples = new HistorySamples(result);
   let selectedCount = 0;
   for (let sequence = 1; sequence <= options.prefix.windows; sequence++) {
-    owner.check();
+    host.check();
     const row = await required(data, 1048576);
     const position = (await required(index, 256)).value;
     const window = checkedWindow(row, position, sequence, previousEnd);
@@ -67,10 +65,10 @@ export async function scan(files: PrefixFiles, options: CapturedOptions, owner: 
     }
   }
   if (previousEnd !== options.prefix.endTimeMs || (await data.next(256)) || (await index.next(256)))
-    throw new OutputFailure('integrity');
+    throw new ArchiveScanError('integrity');
   data.verify();
   index.verify();
-  owner.check();
+  host.check();
   result.samples = samples.values();
   result.sampled = result.samples.length < options.prefix.windows;
   return result;
@@ -84,7 +82,7 @@ function checkedWindow(
 ) {
   const position = fields(input, ['sequence', 'startTimeMs', 'endTimeMs', 'offset', 'length']);
   const record = fields(row.value, ['kind', 'sequence', 'window']);
-  if (record.kind !== 'window' || record.sequence !== sequence) throw new OutputFailure('integrity');
+  if (record.kind !== 'window' || record.sequence !== sequence) throw new ArchiveScanError('integrity');
   const window = windowValue(record.window);
   if (
     position.sequence !== sequence ||
@@ -94,13 +92,13 @@ function checkedWindow(
     position.endTimeMs !== window.endTimeMs ||
     window.startTimeMs < previousEnd
   )
-    throw new OutputFailure('integrity');
+    throw new ArchiveScanError('integrity');
   return window;
 }
 function windowValue(input: unknown) {
   try {
     return captureMetricWindow(input);
   } catch {
-    throw new OutputFailure('integrity');
+    throw new ArchiveScanError('integrity');
   }
 }

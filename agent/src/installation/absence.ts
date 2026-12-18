@@ -6,7 +6,7 @@ import type { Entry } from './entry.js';
 import type { DriveProgress } from './types.js';
 import { InstallationError } from './types.js';
 import type { InstallationOptions } from './types.js';
-import { prepareStoppedObservation, withStoppedHistoryOwner } from './stopped-history.js';
+import { prepareStoppedArchive, withStoppedHistoryOwner } from './stopped-history.js';
 
 /** Only validated durable admission facts select this retirement path. */
 export function absenceProgress(snapshot: AttemptSnapshot | null): DriveProgress | null {
@@ -73,7 +73,7 @@ async function closeWithHistory(
   if (!options.stoppedHistoryApproval || !snapshot.exitEvidence) return journal.closeOutputAbsence(entry.key);
   return withStoppedHistoryOwner(journal, operation, async () => {
     try {
-      const history = await prepareStoppedObservation(options, entry, snapshot, operation);
+      const history = await prepareStoppedArchive(options, entry, snapshot, operation);
       return await (history
         ? journal.closeOutputAbsence(entry.key, history.json)
         : journal.closeOutputAbsence(entry.key));
