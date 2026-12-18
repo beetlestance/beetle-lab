@@ -20,6 +20,9 @@ Use the existing SQLite-backed metadata/journal and filesystem artifacts for the
 single-host profile, or an operator's own S3 artefact store and PostgreSQL metadata
 ([decision 044](../decisions/044-bring-your-own-store.md), built); shared multi-instance
 storage and multi-user IAM are later design work.
+For hosted execution, the agent asks a provider (ECS or Kubernetes) for one engine container per
+run, so nothing holds the Docker socket; the Docker provider stays the single-host default
+([decision 061](../decisions/061-engine-providers.md), [plan](active/engine-providers.md)).
 No legacy application data migration is required. Preserve existing rewrite data
 when implementing supported resource or installation changes.
 
