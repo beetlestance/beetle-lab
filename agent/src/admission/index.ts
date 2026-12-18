@@ -7,8 +7,7 @@ export {
   approvedProfile,
   decideAdmission,
   validateCandidate,
-  MAX_CONCURRENT_RUNS,
-  MAX_RECOVERED_RUNS,
+  MAX_GUARD_WATCHES,
   MAX_SCAN,
   PROMOTION_MS,
 } from './policy.js';

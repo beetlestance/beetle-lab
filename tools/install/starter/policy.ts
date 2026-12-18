@@ -36,7 +36,7 @@ export function starterPolicy(
         ...share,
         pids: 256,
         outputBytes: 128 * MiB,
-        concurrency: 2,
+        concurrency: 64,
         storageBytes: 2048 * MiB,
         freeSpaceReserveBytes: 256 * MiB,
       },
@@ -56,7 +56,7 @@ export function starterPolicy(
       },
       controlReserve: { ...controlReserve },
       headroom: { ...reserve },
-      maxConcurrent: 2,
+      maxConcurrent: 64, // no count limit of its own; the resource queues decide (decision 063)
       maxTimeoutMs: 300_000,
       observationTtlMs: 1000,
       requiredSensors: [],

@@ -11,6 +11,12 @@ directory is unchanged and has been quiet for 2 s, and takes one stat per file i
 read and two stats. Limits, interval and stop bounds are unchanged; a changed or busy directory is
 walked in full as before, and every listing is refreshed at least every 2 s.
 
+### No fixed limit of eight runs per agent
+
+An agent no longer stops at eight tests. The CPU queue decides: a run starts when its CPU fits the
+host beside the runs already going and its output watch fits the agent's own CPU; otherwise it
+shows **Waiting for CPU**. The configured `maxConcurrent` (at most 64) still applies. See decision 063.
+
 ## 3.2.0 — 2026-12-18
 
 ### Upgrades migrate on start

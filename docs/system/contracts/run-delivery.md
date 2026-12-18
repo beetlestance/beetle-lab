@@ -43,8 +43,8 @@ and the snapshot carries it as advisory `admissionWait`; the queue reads it from
   binding must match the original exactly. Accepted defaults are not re-resolved.
 - Logical CPU, memory, PID, output, staging cost and one concurrency unit are
   charged once at first claim. At most 64 active charges; inconsistent sums fail.
-  The agent reports `maxConcurrent` as at most 8 and admits no more, so a run past
-  that waits ([decision 063](../../decisions.md#063-an-agent-runs-at-most-eight-tests-at-once)).
+  The agent reports `maxConcurrent` as configured; below it the CPU queue decides,
+  and a run that does not fit waits ([decision 063](../../decisions.md#063-the-cpu-queue-not-a-fixed-count-limits-an-agents-runs)).
 - Lowered limits drain existing work; they never kill it. Unknown capacity blocks
   new claims, never observation or replay.
 - Isolation is installation-wide across organisations and export jobs. An active
