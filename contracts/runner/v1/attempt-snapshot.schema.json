@@ -59,7 +59,8 @@
         "output_unavailable",
         "staging_unavailable",
         "disk_unavailable",
-        "host_busy"
+        "host_busy",
+        "cpu_unavailable"
       ]
     },
     "exitEvidence": {

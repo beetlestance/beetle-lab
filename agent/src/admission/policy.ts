@@ -11,6 +11,7 @@ import { supportedStaging } from './staging.js';
 import { captureDiskRetention, DISK_HOLD_LIMIT } from './retention.js';
 import type { DiskRetention } from './retention.js';
 import { retainedFit, retainedShortfall } from './retention-policy.js';
+import { agentCpuFits } from './cpu-estimate.js';
 
 export const PROMOTION_MS = 30_000;
 export const MAX_SCAN = 100;
@@ -137,6 +138,8 @@ function capacityDecision(
   // Recovered charges count too, so new work waits until fewer than the cap are running.
   if (active.length >= Math.min(snapshot.configuration.maxConcurrent, MAX_CONCURRENT_RUNS))
     return { kind: 'defer', reason: 'concurrency' };
+  // Decision 066: one more guard watch must fit the agent's CPUs; 8 stays the upper bound above.
+  if (!agentCpuFits(active, candidate)) return { kind: 'defer', reason: 'cpu_unavailable' };
   if (active.some((item) => item.mode === 'isolated') || (candidate.mode === 'isolated' && active.length > 0)) {
     return { kind: 'defer', reason: 'isolated' };
   }
@@ -145,11 +148,15 @@ function capacityDecision(
   if (fair.kind !== 'admit') return fair;
   if (retention.heldCount >= DISK_HOLD_LIMIT) return { kind: 'defer', reason: 'retention_capacity' };
   const short = retainedShortfall(candidate.resources, used, pool, retention);
-  // Output is named apart: retained results, not running work, usually fill it.
-  if (short !== null)
-    return { kind: 'defer', reason: short === 'outputBytes' ? 'output_unavailable' : 'budget_unavailable' };
+  // Output is named apart: retained results, not running work, usually fill it. CPU is named apart
+  // so the queue shows a wait for CPU distinctly from memory or PIDs (decision 066).
+  if (short !== null) return { kind: 'defer', reason: shortfallReason[short] ?? 'budget_unavailable' };
   return nativeDiskDecision(used, candidate.resources, freeDiskBytes, retention.cleanupBytes);
 }
+const shortfallReason: Partial<Record<keyof Resources, string>> = {
+  cpuMillis: 'cpu_unavailable',
+  outputBytes: 'output_unavailable',
+};
 function nativeDiskDecision(
   used: Resources,
   candidate: Resources,

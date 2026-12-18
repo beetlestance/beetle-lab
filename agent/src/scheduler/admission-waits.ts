@@ -16,6 +16,7 @@ const waits: Readonly<Record<string, AdmissionWait>> = {
   pending_full: 'earlier_attempt',
   retention_capacity: 'retention_capacity',
   budget_unavailable: 'budget_unavailable',
+  cpu_unavailable: 'cpu_unavailable',
   output_unavailable: 'output_unavailable',
   staging_busy: 'staging_unavailable',
   disk_unavailable: 'disk_unavailable',

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { observation, scope, seed, settingsFixture, uuid } from '../storage/fixture.js';
 import { append, createSuite } from '../storage/suites-fixture.js';
 import { runCommand, runOptions, runRequest } from '../storage/runs-fixture.js';
+import { snapshotFor } from '../storage/execution-foundation-fixtures.js';
 import { DIALECTS, dialectFixture, requirePostgresInCi } from './dialects.js';
 
 // Plan P7: dispatch admission, the run queue, history by run ID prefix and the local session on
@@ -62,6 +63,23 @@ describe.each(DIALECTS)('dispatch, run queue and session conform on %s', (dialec
       code: 'invalid_value',
     });
     expect((await metadata.runs.listRuns({ scope, limit: 100 })).items).toHaveLength(1);
+  });
+
+  it('shows the agent\'s wait for CPU in the run queue (decision 066)', async () => {
+    const metadata = await fixture.open(undefined, runOptions());
+    await seed(metadata);
+    const revision = await append(metadata, await createSuite(metadata));
+    await metadata.updateRuntime(observation(live()));
+    const run = await metadata.runs.execute(runCommand(revision.id));
+    const key = (await metadata.dispatch.scan({ lane: 'queued', limit: 1 })).items[0]!.key;
+    await metadata.dispatch.claim(key);
+    const journalAuthority = '33333333-3333-4333-8333-333333333333';
+    const offered = { state: 'offered' as const, lastSeq: 0, admission: { state: 'queued' as const } };
+    await metadata.dispatch.observe({ journalAuthority, key, snapshot: snapshotFor(key, { ...offered, admissionWait: 'cpu_unavailable' }) });
+    expect(await metadata.installationStatus.runQueue({ scope, id: run.id })).toMatchObject({
+      waiting: 'agent_admission',
+      capacityBlockReason: 'cpu_unavailable',
+    });
   });
 
   it('finds runs by id prefix in byte order, whatever the database collation', async () => {

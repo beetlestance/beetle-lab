@@ -18,6 +18,7 @@ const reasons: Readonly<Record<AgentWait, Reason>> = {
   staging_unavailable: 'staging_unavailable',
   disk_unavailable: 'disk_unavailable',
   host_busy: 'host_busy',
+  cpu_unavailable: 'cpu_unavailable',
 };
 
 // SQLite extracts only the bounded advisory field; the observed snapshot stays unparsed here.

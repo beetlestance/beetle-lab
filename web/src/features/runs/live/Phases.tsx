@@ -66,6 +66,7 @@ const capacityReasons: Record<NonNullable<RunQueueStatus['capacityBlockReason']>
   earlier_run: 'Waiting for an earlier run to be admitted first.',
   host_busy: 'Waiting for the agent host to be idle or cool enough to start.',
   clock_rollback: 'Waiting for the agent host clock to catch up with its last recorded time.',
+  cpu_unavailable: 'Waiting for CPU: the runs already admitted leave too little for this one.',
 };
 
 function waitLabel(queue: RunQueueStatus): string {

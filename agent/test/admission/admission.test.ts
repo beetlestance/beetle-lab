@@ -12,7 +12,7 @@ describe('one global transactional pool', () => {
     await Promise.all([f.enqueue(journal, a), f.enqueue(journal, b)]);
     const outcomes = await Promise.all([f.admit(journal, a), f.admit(journal, b)]);
     expect(outcomes.filter(item => 'status' in item)).toHaveLength(1);
-    expect(reason(outcomes[1]!)).toEqual({ kind: 'defer', reason: 'budget_unavailable' });
+    expect(reason(outcomes[1]!)).toEqual({ kind: 'defer', reason: 'cpu_unavailable' });
     expect(await journal.get(scope(a))).toMatchObject({ state: 'admitted', lastSeq: 1 });
     const events = await journal.readEvents(scope(a), 0);
     expect(events.events).toMatchObject([{ kind: 'admitted', seq: 1, payload: { budget: a.budget } }]);
@@ -39,7 +39,7 @@ describe('one global transactional pool', () => {
     const changed = configuration(); changed.pool.cpuMillis = 2000;
     await journal.admission({ kind: 'configure', configuration: changed });
     await f.enqueue(journal, b);
-    expect(await f.admit(journal, b)).toEqual({ kind: 'defer', reason: 'budget_unavailable' });
+    expect(await f.admit(journal, b)).toEqual({ kind: 'defer', reason: 'cpu_unavailable' });
     expect(await f.admit(journal, a)).toEqual(reservation);
     expect((await journal.readOffer(scope(a))).budget.cpuMillis).toBe(3000);
   });

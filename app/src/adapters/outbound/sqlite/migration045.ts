@@ -10,7 +10,7 @@ const waits =
  * a known text value, only while the attempt is still offered. It grants and charges nothing.
  * Frozen copy of the migration 039 header trigger plus this one property.
  */
-const headerWithWait = headerUpdate
+export const headerWithWait = headerUpdate
   .replace("'cancelRequested','systemStopReason'", "'cancelRequested','admissionWait','systemStopReason'")
   .replace(
     ' SELECT CASE WHEN NEW.result_observed<',

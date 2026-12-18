@@ -18,6 +18,7 @@ const blocks = [
   'earlier_run',
   'host_busy',
   'clock_rollback',
+  'cpu_unavailable',
 ];
 type Facts = { state: string; reason: string | null; waiting: string; capacityBlockReason: string | null };
 function object(input: unknown): Record<string, unknown> | null {

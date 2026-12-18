@@ -199,5 +199,5 @@ Every call is therefore retry-safe after a failure that committed nothing; each 
 | `app/src/ports/events.ts`                             | `2d1617cf41e5` |
 | `app/src/adapters/outbound/sqlite/dispatch-claims.ts` | `35a7b0d1d1b8` |
 | `app/src/adapters/outbound/runner/delivery/`          | `41f1383ec12d` |
-| `agent/src/scheduler/`                                | `a7374423968c` |
+| `agent/src/scheduler/`                                | `23f750075f72` |
 | `app/src/bootstrap/runtime-poller.ts`                 | `9a32bda9fa24` |

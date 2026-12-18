@@ -21,6 +21,9 @@ host capacity. Offline capacity changes are owned by `tools/install/capacity/`.
 | An idle or thermal preference may defer a new start (`idle_unknown`, `thermal_busy`, `thermal_unknown`) but never alters an active run; an unknown sensor never counts as idle or cool                                       | `agent/src/admission/policy.ts`                   |
 | At most 8 runs are charged at once, whatever `maxConcurrent` allows; the next defers `concurrency` before staging. Recovered work counts but always reattaches ([decision 063](../../decisions/063-eight-runs-per-agent.md)) | `agent/src/admission/policy.ts`                   |
 
+- CPU estimate ([decision 066](../../decisions/066-cpu-aware-admission.md), `agent/src/admission/cpu-estimate.ts`), each part admitted beside the charged runs, recovered ones included; a shortfall defers `cpu_unavailable` (not `budget_unavailable`, which stays memory and PIDs), reported as advisory `admissionWait` and shown as `capacityBlockReason: cpu_unavailable` (metadata migration 055). Engine: the run's CPU limit (`budget.cpuMillis`, enforced as `NanoCpus`) against the pool's CPU; VUs and arrival rate do not lower it, since CPU per VU depends on target latency and script (3.0.0: about 1.4 ms of k6 CPU per request at a 10 ms responder).
+- Agent: `GUARD_WATCH_CPU_MILLIS` = 125 m per run against `AGENT_CPU_MILLIS` = 1000 m (compose `cpus: 1`). A full 256-entry guard scan costs about 22 ms at one CPU (64 idle watches 1.14–1.42 s apart, [freshness](../../evidence/guard-freshness-7e3f0534/README.md), [pacing](../../evidence/guard-pacing-921eedb0/README.md)): 89 m every 250 ms, rounded up for staging and collection. Eight fit exactly, so `MAX_CONCURRENT_RUNS` binds first; release measurements must check for runs short of CPU before either constant or the cap moves.
+
 Run budget means per-attempt CPU, memory, PID, timeout and output maxima. Pool
 budget means the installation-wide concurrent sum. CPU ceilings throttle, memory
 ceilings may OOM-stop and deadlines stop. Admission rejection reasons are the
@@ -93,7 +96,7 @@ neither contacts the agent nor grants dispatch. [Engine metadata](engine-metadat
 - Pool usage mirrors backend dispatch accounting (charged runs and exports, ≤ 64); agent admission
   stays final. Queue position counts uncancelled queued runs and exports ahead by `queue_order`.
   Holders are named only within the workspace; others are counted. `capacityBlockReason` is individual fit only; null never grants dispatch.
-  While `waiting` is `agent_admission` it is the agent's latest reported deferral (advisory `admissionWait`, e.g. `output_unavailable` when retained results fill the output pool), or null if none reported.
+  While `waiting` is `agent_admission` it is the agent's latest reported deferral (advisory `admissionWait`, e.g. `output_unavailable` when retained results fill the output pool, `cpu_unavailable` when the runs already charged leave too little CPU), or null if none reported.
 
 ## Timeout watchdog
 
@@ -206,7 +209,7 @@ count, increment and merge sum is overflow-checked.
 
 | Code                                          | Reviewed       |
 | --------------------------------------------- | -------------- |
-| `agent/src/admission/`                        | `fa0bad020b91` |
+| `agent/src/admission/`                        | `79d3b9eefc28` |
 | `agent/src/observation/`                      | `b58d8cec93b6` |
 | `agent/src/bootstrap/capacity-observation.ts` | `8b5dbfed53e9` |
 | `agent/src/timeout/`                          | `b6655e6d382f` |

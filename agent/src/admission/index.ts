@@ -13,6 +13,8 @@ export {
   PROMOTION_MS,
 } from './policy.js';
 
+export { agentCpuFits, estimateCpu, AGENT_CPU_MILLIS, GUARD_WATCH_CPU_MILLIS } from './cpu-estimate.js';
+export type { CpuEstimate } from './cpu-estimate.js';
 export { DISK_HOLD_LIMIT, DISK_HOLD_METADATA_BYTES, MAX_DISK_TOTAL, captureDiskRetention } from './retention.js';
 export type { DiskRetention, AdmissionDecider } from './retention.js';
 export {

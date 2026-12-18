@@ -47,7 +47,11 @@ it.each([
   expect(cancel.request).toHaveBeenCalledOnce();
 });
 
-it('names the agent\'s reported wait once the run is with the agent', async () => {
+it.each([
+  ['output_unavailable', /Waiting for output space on the agent/],
+  // Decision 066: a wait for CPU reads apart from the pool-wide memory or PIDs wait.
+  ['cpu_unavailable', /^Waiting for CPU: the runs already admitted leave too little for this one\.$/],
+])('names the agent\'s reported %s wait once the run is with the agent', async (reason, text) => {
   const run = liveRun({ state: 'queued', startedAt: null });
   const fixture = routesFor(
     () => run,
@@ -59,7 +63,7 @@ it('names the agent\'s reported wait once the run is with the agent', async () =
             runId: run.id,
             state: 'queued',
             waiting: 'agent_admission',
-            capacityBlockReason: 'output_unavailable',
+            capacityBlockReason: reason,
             position: null,
             holders: [],
             otherWorkspaceRuns: 0,
@@ -69,6 +73,7 @@ it('names the agent\'s reported wait once the run is with the agent', async () =
   );
   const cancel = { pending: false, unknown: false, accepted: false, message: null, request: vi.fn(async () => undefined) };
   mountLive(fixture.client, { run, cancel });
-  expect(await screen.findAllByText(/Waiting for output space on the agent/)).not.toHaveLength(0);
+  expect(await screen.findAllByText(text)).not.toHaveLength(0);
   expect(screen.queryByText('Sent to the agent and waiting for admission.')).not.toBeInTheDocument();
+  expect(screen.queryByText('Waiting for enough capacity in the execution pool.')).not.toBeInTheDocument();
 });

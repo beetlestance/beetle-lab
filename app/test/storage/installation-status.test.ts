@@ -94,6 +94,12 @@ it('names the agent\'s reported wait for a dispatching run, and nothing it has n
   f.observations.observe({ key, journalAuthority: f.runtime.journalAuthority,
     snapshot: snapshotFor(key, { ...offered, admissionWait: 'earlier_attempt' }) });
   expect(read().capacityBlockReason).toBe('earlier_run');
+  // Decision 066: a wait for CPU reaches the public queue as its own reason, not budget_unavailable.
+  f.observations.observe({ key, journalAuthority: f.runtime.journalAuthority,
+    snapshot: snapshotFor(key, { ...offered, admissionWait: 'cpu_unavailable' }) });
+  const cpu = read();
+  expect(cpu).toMatchObject({ waiting: 'agent_admission', capacityBlockReason: 'cpu_unavailable' });
+  expect(validateApi('RunQueueStatus', { scope: own, generatedAt: new Date(0).toISOString(), ...cpu }).ok).toBe(true);
   f.observations.observe({ key, journalAuthority: f.runtime.journalAuthority, snapshot: snapshotFor(key, offered) });
   expect(read().capacityBlockReason).toBeNull();
   const raw = (patch: string) => () => f.db.prepare(

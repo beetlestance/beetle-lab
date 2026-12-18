@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import type { AttemptSnapshot } from '@beetle/contracts';
+import { validate } from '@beetle/contracts';
 import { AdmissionWaits } from '../../src/scheduler/index.js';
 import { fixture, key } from './fixtures.js';
 
@@ -25,6 +26,14 @@ it('names the latest deferral of an offered attempt and forgets it once admissio
   waits.record(key(1), { kind: 'deferred', reason: 'staging_busy' });
   waits.record(key(1), { kind: 'released', collection: 'finished' });
   expect(waits.annotate(offered(1)).admissionWait).toBeUndefined();
+});
+
+it('reports a wait for CPU as its own contract value (decision 066)', () => {
+  const waits = new AdmissionWaits();
+  waits.record(key(1), { kind: 'deferred', reason: 'cpu_unavailable' });
+  const snapshot = waits.annotate(offered(1));
+  expect(snapshot.admissionWait).toBe('cpu_unavailable');
+  expect(validate('AttemptSnapshot', snapshot).ok).toBe(true);
 });
 
 it('stays bounded, evicting the oldest wait first', () => {

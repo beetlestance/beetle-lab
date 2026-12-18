@@ -1,6 +1,6 @@
 # Decision 066: Admission counts each run's estimated CPU
 
-Status: accepted on 18 December 2026; not built. It extends [decision 063](063-eight-runs-per-agent.md)
+Status: accepted on 18 December 2026; built on 18 December 2026 (see Built below). It extends [decision 063](063-eight-runs-per-agent.md)
 and its amendment, and [admission](../system/contracts/resources.md#one-capacity-authority).
 
 ## Context
@@ -48,3 +48,11 @@ image and limits) put that stack cost at:
 - The estimate model, its calibration runs and the queue reason's name are set by the plan.
 - Under-estimates show up as runs failing for lack of CPU, which release measurements must check
   before the cap can move.
+
+## Built, 18 December 2026
+
+The [CPU estimate](../system/contracts/resources.md#one-capacity-authority) is the run's declared CPU limit
+against the runtime pool plus 125 m per guard watch against the agent's 1000 m
+(`agent/src/admission/cpu-estimate.ts`). VUs and arrival rate do not lower it until calibration runs
+back a per-VU figure. A run short of either waits `cpu_unavailable`, shown in the run queue
+(metadata migration 055). At one agent CPU eight watches fit exactly, so the cap binds first.

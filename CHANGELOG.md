@@ -25,6 +25,14 @@ finished runs now carry `Cache-Control: private, max-age=31536000, immutable`, s
 its own copy; replies for runs still in progress stay `no-store`. Installations on local files are
 unchanged. See decision 068.
 
+### The run queue says when a run is waiting for CPU
+
+A run that waited because the runs already admitted left too little CPU showed the same
+"waiting for enough capacity" message as one short of memory or PIDs. It now shows
+**Waiting for CPU**, and the run queue API reports `capacityBlockReason: cpu_unavailable`. Admission
+also counts each run's output guard against the agent's own CPU; an agent still runs at most eight
+tests at once. The backend's metadata schema moves to 55. See decision 066.
+
 ### One run with inconsistent records no longer stops the backend
 
 When the backend found that the stored records of one run disagreed with each other — for example

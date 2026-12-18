@@ -1,5 +1,5 @@
 {
- "baselineDigest": "591073289b6f86d5f5ed71b3a9fe5ea63250f3e0ab8bf046bb51f381c08bf50e",
+ "baselineDigest": "6c93b789a547727074094c92858477e21ced30c1dd05a080f375dc005fc7181c",
  "server": "19.0 (Debian 19.0-2.pgdg13+1)",
  "tables": {
   "automation_token": {

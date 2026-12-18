@@ -265,9 +265,10 @@ const O = 'OLD.snapshot_json';
 const HEADER_KEYS =
   "('protocolVersion','organizationId','workspaceId','attemptId','generation','intentDigest','state','phase','lastSeq'," +
   "'retainedStartSeq','cancelRequested','admissionWait','systemStopReason','exitEvidence','admission')";
+// SQLite migrations 045 and 055 (decision 066: `cpu_unavailable`).
 const WAITS =
   "('capacity_unknown','clock_rollback','concurrency','isolated','earlier_attempt','retention_capacity'," +
-  "'budget_unavailable','output_unavailable','staging_unavailable','disk_unavailable','host_busy')";
+  "'budget_unavailable','output_unavailable','staging_unavailable','disk_unavailable','host_busy','cpu_unavailable')";
 
 const outputHeader = `
 CREATE FUNCTION output_header_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
