@@ -30,8 +30,8 @@ refuse symlinks, special files, multiply linked files and duplicate identities; 
 count, each entry charging max(size, blocks × 512). Exceeding the attempt budget stops that watch; non-root free space
 at or below the reserve requests `output_limit` for every watch; clock failure or rollback requests `artifact_incomplete`.
 A stale scan only suspends a measured watch's enforcement: 30 s without a fresh scan requests `artifact_incomplete`, and
-the next fresh scan enforces both limits first ([decision 052](../../decisions/052-runs-survive-a-short-stall.md)). An incomplete scan is unknown, never a
-partial total. One stop request per watch, never retried. A fresh launch waits for the first complete scan; recovered work attaches before reconciliation and never restages. A watch close proves no exit. A new launch's watch is refused once 8 are registered, admission's run cap, and the launch then defers `concurrency` unstarted; recovered work reattaches up to 64 ([decision 063](../../decisions/063-eight-runs-per-agent.md)). Staging and collection file operations share two of libuv's four threads (`agent/src/io-pacing/`); scans and closes are unpaced, so a scan waits behind at most two of them, and a permit returns when its operation settles or its owner stops (decision 063, amended).
+the next fresh scan enforces both limits first ([decision 052](../../decisions.md#052-a-run-survives-a-short-stall-of-the-agents-staging-disk)). An incomplete scan is unknown, never a
+partial total. One stop request per watch, never retried. A fresh launch waits for the first complete scan; recovered work attaches before reconciliation and never restages. A watch close proves no exit. A new launch's watch is refused once 8 are registered, admission's run cap, and the launch then defers `concurrency` unstarted; recovered work reattaches up to 64 ([decision 063](../../decisions.md#063-an-agent-runs-at-most-eight-tests-at-once)). Staging and collection file operations share two of libuv's four threads (`agent/src/io-pacing/`); scans and closes are unpaced, so a scan waits behind at most two of them, and a permit returns when its operation settles or its owner stops (decision 063, amended).
 
 ## Control intake and collection
 
@@ -56,7 +56,7 @@ intake and a committed collection intent.
   (0–67108864) and root identity (directory ≤ 4096 bytes, uid; device, inode, `modifiedNs`,
   `changedNs` as decimal strings), only after every read and close succeeds and the final
   cancellation and deadline fences pass. It is an observation, not authentication.
-- `k6-diagnostics.json` is an ordinary declared artifact: ≤ 256 enum records in 32768 bytes, no native text. `k6-native-log.txt` is too: raw stderr ≤ 65536 bytes, age-gated at read ([decision 046](../../decisions/046-raw-k6-log-retention.md)).
+- `k6-diagnostics.json` is an ordinary declared artifact: ≤ 256 enum records in 32768 bytes, no native text. `k6-native-log.txt` is too: raw stderr ≤ 65536 bytes, age-gated at read ([decision 046](../../decisions.md#046-raw-k6-stderr-is-kept-as-a-bounded-artefact-and-served-for-90-days)).
 
 ## Native output custody
 
@@ -150,7 +150,7 @@ and an interrupted first initialisation fails startup unless it proves no output
   compares any overlap and writes the suffix. Per-operation deadline ≤ 300000 ms since the last native return.
 - Publication is a no-overwrite hard link, verified two-alias custody, then staging unlink: one inode
   charged once. Receipts need full length, SHA-256, flushes and post-close checks; a changed file is never
-  rehashed into one. Reads accept a moved inode once size, owner, 0600, one link and SHA-256 hold ([029](../../decisions/029-durable-staging-identity.md)).
+  rehashed into one. Reads accept a moved inode once size, owner, 0600, one link and SHA-256 hold ([029](../../decisions.md#029-durable-staging-identity-per-start-physical-checks)).
 
 | Writer transition   | Precondition                               | Effect                                      |
 | ------------------- | ------------------------------------------ | ------------------------------------------- |
@@ -201,12 +201,12 @@ candidate + retained disk (a delivered source as min(P, verified + late stopped 
 work counts for CPU, RAM, PIDs and isolation. Full holds defer `retention_capacity`, disk `budget_unavailable`.
 
 The staging namespace (`agent/src/staging-namespace`, Journal 016) binds durable root facts and exact nonce-marker bytes; device/inode
-numbers are per-start checks only ([decision 029](../../decisions/029-durable-staging-identity.md)). Task directories commit before provider writes.
+numbers are per-start checks only ([decision 029](../../decisions.md#029-durable-staging-identity-per-start-physical-checks)). Task directories commit before provider writes.
 
 ## Related
 
 - [Output settlement](outputs-settlement.md) and [retirement](retirement.md)
-- Decisions [006](../../decisions/006-agent-staging.md), [009](../../decisions/009-result-seal.md), [027 collection recovery](../../decisions/027-conservative-collection-recovery.md), [028 native diagnostics](../../decisions/028-enum-only-native-diagnostics.md), [029 staging identity](../../decisions/029-durable-staging-identity.md)
+- Decisions [006](../../decisions.md#006-agent-staging-paths-and-pre-write-accounting), [009](../../decisions.md#009-engine-result-content-seal), [027 collection recovery](../../decisions.md#027-conservative-output-collection-recovery), [028 native diagnostics](../../decisions.md#028-enum-only-native-diagnostic-history), [029 staging identity](../../decisions.md#029-durable-staging-identity-per-start-physical-checks)
 
 ## Anchors
 

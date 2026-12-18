@@ -205,8 +205,8 @@ use published inputs rather than inline configuration.
 ## Related
 
 - [Public API](public-api.md): authentication, scoping and receipts.
-- [Retirement](retirement.md), [Decision 006: agent staging](../../decisions/006-agent-staging.md)
-- [Decision 018: Docker host trust boundary](../../decisions/018-docker-host-trust-boundary.md)
+- [Retirement](retirement.md), [Decision 006: agent staging](../../decisions.md#006-agent-staging-paths-and-pre-write-accounting)
+- [Decision 018: Docker host trust boundary](../../decisions.md#018-the-agent-is-trusted-with-docker-host-control)
 
 ## Anchors
 

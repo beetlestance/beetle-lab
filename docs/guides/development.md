@@ -56,7 +56,7 @@ The backend samples its own storage independently and retains original source ex
 
 Backend defaults to loopback port 4311. `BEETLE_LISTEN_PORT` selects 1–65535;
 `BEETLE_LISTEN_HOST=0.0.0.0` is reserved for the private backend container network behind the
-bundled frontend proxy; refusal hints rely on it ([decision 035](../decisions/035-loopback-origin-hint.md)).
+bundled frontend proxy; refusal hints rely on it ([decision 035](../decisions.md#035-a-refusal-names-a-loopback-origin-to-a-loopback-peer-only)).
 The externally visible origin must remain canonical loopback in this release.
 The data directory must exist, belong to the backend user and have mode 0700.
 Config must be regular, single-linked, 32 KiB or smaller and not group/other writable.
@@ -67,43 +67,3 @@ The workspace Inputs view supports one browser-selected file up to 8 MiB, explic
 after interruption, and verified download from selected current published status.
 Upload drafts remain in memory and retire on workspace/session departure; partial
 backend inputs can remain for explicit inspection/deletion.
-
-## Check the built entrypoint
-
-After building, `npm run smoke:api` starts an owned backend on a temporary loopback
-port with disposable synthetic storage. It checks pairing, namespace access, full-size
-suite revision save/read/replay, private config plus an explicit unavailable agent
-HTTP fixture, metadata edits, a two-chunk input upload,
-publication, terminated chunked download, deletion, logout
-and SIGTERM cleanup; it never starts k6 or contacts a target. It requires permission
-to bind that loopback port. CI runs build and smoke after the main verification gate.
-`npm run smoke:input-controls` additionally drives the real frontend session and
-upload controller through lost create/chunk/seal acknowledgements, exact replay,
-committed-offset resume and verified empty/nonempty downloads. It uses the same
-compiled backend and its own disposable installation.
-These checks do not qualify browser cookies, container controls or either Linux architecture.
-
-## Real Docker agent qualification
-
-After building the agent and k6 recipes locally, run the isolated qualification:
-
-```sh
-docker build -f agent/Dockerfile -t beetle-lab-agent:dev .
-docker build -f engines/k6/Dockerfile -t beetle-lab-k6:dev .
-npm run smoke:agent:docker -- beetle-lab-agent:dev beetle-lab-k6:dev 200 default
-npm run smoke:agent:docker -- beetle-lab-agent:dev beetle-lab-k6:dev 500 default
-```
-
-Use `desktop-linux` instead of `default` when that is the Docker Desktop
-context. The context must use a Unix endpoint; image/daemon architectures must match
-amd64 or arm64. This exercise expects the daemon socket at `/var/run/docker.sock`
-on its Linux host/VM and permission to create/remove its own containers/network.
-It is a developer qualification command, separate from normal product installation.
-
-The command uses fresh private temporary files, an internal HTTP target, bounded
-containers and the real installed agent path. It checks pass/fail, seals, artifacts,
-durable reservation release, clean agent exit and owned-resource removal. Exit 0
-means the qualification passed, including the expected failed-test outcome for 500.
-It prints the private evidence directory and retains it for inspection; it never
-publishes images or removes unrelated resources. It does not establish resource
-stress, restart recovery, Compose or the complete application workflow.

@@ -1,8 +1,8 @@
 # Telemetry export
 
 The backend and the agent can send their own metrics, traces and logs to an operator's
-OpenTelemetry collector over OTLP ([decision 045](../../decisions/045-opentelemetry-export.md)
-for metrics, [decision 054](../../decisions/054-otel-traces-and-logs.md) for traces and logs).
+OpenTelemetry collector over OTLP ([decision 045](../../decisions.md#045-opt-in-opentelemetry-export-of-beetle-labs-own-metrics)
+for metrics, [decision 054](../../decisions.md#054-opt-in-opentelemetry-traces-and-logs) for traces and logs).
 Export is opt-in through the standard `OTEL_*` environment and is off by default.
 
 ## Selection

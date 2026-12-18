@@ -89,9 +89,9 @@ before the user retires the workspace.
 ## Related
 
 - [Retirement](retirement.md), [recovery](recovery.md), [inputs](inputs.md)
-- [Decision 020: workspace retirement](../../decisions/020-workspace-retirement.md)
-- [Decision 034: retired namespace reclamation](../../decisions/034-retired-namespace-reclamation.md)
-- [Decision 056: retirement removes everything](../../decisions/056-retirement-removes-everything.md)
+- [Decision 020: workspace retirement](../../decisions.md#020-deleting-a-used-workspace-retires-it)
+- [Decision 034: retired namespace reclamation](../../decisions.md#034-retired-namespaces-reclaim-through-ordinary-output-deletion)
+- [Decision 056: retirement removes everything](../../decisions.md#056-retiring-a-workspace-removes-everything-it-holds)
 
 ## Anchors
 

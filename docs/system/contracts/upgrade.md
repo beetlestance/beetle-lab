@@ -27,7 +27,7 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
   as after a restart. A migration that changes `input_blobs` converts such rows. Each blocker is named:
   `upgrade_blocked engine_containers,runs`. A pending [origin change](origin-change.md) is
   `upgrade_blocked origin_change`; the selector's `origin` field is carried unchanged. Release
-  identity ([decision 043](../../decisions/043-upgrade-floor.md)): the installer ships the root
+  identity ([decision 043](../../decisions.md#043-upgrade-from-an-oldest-supported-release)): the installer ships the root
   `package.json` `version` and its floor `beetle.upgradesFrom`, the oldest release it upgrades
   from (`tools/install/src/release.ts`); the selector's `release` names the release that
   installed or last prepared it. A recorded release below the floor or above this one (semver
@@ -45,12 +45,12 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
   without the marker `binding_changed artefact_store`. An installation bound to PostgreSQL metadata
   must likewise reach the database and find its marker in the bound schema (`store_unreachable`,
   `binding_changed metadata_store`); its metadata step migrates a schema copy with `CREATE` on the
-  database and the bound schema in place without it ([metadata store](metadata-store.md#upgrade-capacity-and-backup), [decision 067](../../decisions/067-in-place-postgres-upgrade.md)). The fence commit records this release, and the receipt's `from`/`to` carry both. The request keeps the installation's baseline settings
-  and policy ([decision 031](../../decisions/031-installed-defaults.md)). Nothing else may differ from it except the
+  database and the bound schema in place without it ([metadata store](metadata-store.md#upgrade-capacity-and-backup), [decision 067](../../decisions.md#067-without-create-a-postgresql-upgrade-migrates-in-place)). The fence commit records this release, and the receipt's `from`/`to` carry both. The request keeps the installation's baseline settings
+  and policy ([decision 031](../../decisions.md#031-installed-settings-outlive-shipped-defaults)). Nothing else may differ from it except the
   config schema digest of an installed identity with the same manifest, profile and catalog
   version (a compatible revision of the same schema `$id`; the Journal step approves it). Any
   other difference is `recovery_required`.
-- **Free space** ([decision 071](../../decisions/071-upgrade-by-image-tags.md)). With the leases held and no fence yet, before the receipt, `space.ts` sizes the copy as `backup.ts` would (the data root and the extra files, within its limits) and `statfs`es the upgrade directory (its parent before the first operation): the volume must hold the copy plus a margin of 10 % of it, at least 256 MiB (`app/src/domain/upgrade-checks/`); a resumed operation's earlier `backup` and `backup.partial` count as free. Short is `upgrade_blocked insufficient_space`, nothing written; stderr names the bytes needed and available.
+- **Free space** ([decision 071](../../decisions.md#071-the-app-prepares-an-upgrade-the-operator-changes-the-image-tags)). With the leases held and no fence yet, before the receipt, `space.ts` sizes the copy as `backup.ts` would (the data root and the extra files, within its limits) and `statfs`es the upgrade directory (its parent before the first operation): the volume must hold the copy plus a margin of 10 % of it, at least 256 MiB (`app/src/domain/upgrade-checks/`); a resumed operation's earlier `backup` and `backup.partial` count as free. Short is `upgrade_blocked insufficient_space`, nothing written; stderr names the bytes needed and available.
 - Order: durable receipt `backing_up` (old and new image pins and schema versions) in
   `<home>/upgrade/receipt.json`; a cold copy of the whole root plus `bootstrap.sqlite`
   (copied as evidence, never restored: after installation nothing writes it, since setup's gate
@@ -58,7 +58,7 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
   subpaths of the volume), sealed by the SHA-256 of its manifest (path, kind, mode, size, SHA-256 per entry), then
   `applying`; one atomic selector rename that sets the new pins as a generation together with
   `upgradeFence` (and `imageNames` when the inspected image references differ from the recorded
-  ones, [decision 040](../../decisions/040-image-references-outside-identity.md)); the numbered
+  ones, [decision 040](../../decisions.md#040-image-references-locate-images-image-ids-identify-them)); the numbered
   steps of every other persisted format that changed since the floor (`state`, recorded only
   when one ran; `upgrade/state.ts`; a version 1 selector becomes version 2, [external stores](external-stores.md#binding), and version 2 becomes 3, which may carry `sensors`); Journal profile approval; metadata migration; health check;
   `awaiting_activation`. Each step is recorded and idempotent; a rerun resumes. Until the
@@ -123,7 +123,7 @@ upgrade_pending`, before body parsing, so nothing is written (the input chunk up
   select. Ordinary setup refused with `upgrade_required` after a rollback prints that command.
 - `GET /api/v2/installation/upgrade` (`getUpgradeStatus`, read-only) reports the running
   release (a valid `BEETLE_RELEASE`, else the backend package version bundled at build time) and metadata schema, the phase (`open`, `draining`, `fenced` or
-  `activated`, with the operation UUID when not open), `releases.floor` (the oldest release it upgrades from in one step, `beetle.upgradesFrom` from the bundled root `package.json`, as `setup upgrade status` reports it; null when the build carries none; [decision 043](../../decisions/043-upgrade-floor.md)), unfinished runs, exports, uploads and removals,
+  `activated`, with the operation UUID when not open), `releases.floor` (the oldest release it upgrades from in one step, `beetle.upgradesFrom` from the bundled root `package.json`, as `setup upgrade status` reports it; null when the build carries none; [decision 043](../../decisions.md#043-upgrade-from-an-oldest-supported-release)), unfinished runs, exports, uploads and removals,
   and the backup's lower bound (charged storage) against fresh agent free space, else unknown.
   `preChecks` (decision 071) names what the upgrade would otherwise fail on, before anything stops: `space` passes when that free space holds the lower bound plus the margin above, refuses `insufficient_space` below it, and is unknown, never pass, while free space is unknown; `metadata` is the metadata step's path read from the store (`installation-status/upgrade-path.ts`: `sealed_copy` on SQLite; on PostgreSQL `schema_copy` with `CREATE` on the database, else `in_place`) with `rollback` `automatic` or `operator_backup`, unknown when the store fails to answer. Neither refuses the drain; the host repeats the space check on the whole root. A newer release's floor is the browser's check ([Web UI](web-ui.md#release-notices)).
   The host phase and steps stay with `upgrade status`; `host` reports the host's record of the
@@ -190,14 +190,14 @@ byte under the real gate across prepare, the check and rollback), `tools/install
 `app/test/application/installation-status.test.ts`,
 `app/test/storage/upgrade-schema029.test.ts`, `app/test/storage/upgrade-carried-inputs.test.ts`,
 `tools/install/test/upgrade-state.test.ts` (formats outside the databases), and the chain from the floor
-([decision 043](../../decisions/043-upgrade-floor.md)): `app/test/storage/upgrade-chain.test.ts` (populated metadata
+([decision 043](../../decisions.md#043-upgrade-from-an-oldest-supported-release)): `app/test/storage/upgrade-chain.test.ts` (populated metadata
 from every schema 29 to current), `agent/test/journal/upgrade-chain.test.ts` (the Journal from 26) and
 `tools/install/test/upgrade-floor.test.ts` (an installation in the floor's state).
 Every CI container run upgrades the latest published release to the candidate images end to end,
 with a run before and after, a prepare rolled back and the previous release started again with
 `restore` (same installation, its run readable), the health check passed and activation in the app
 (`tools/qualification/native-application/compose/upgrade.ts`), then the same pass again from the
-floor release's published file when it differs ([decision 043](../../decisions/043-upgrade-floor.md);
+floor release's published file when it differs ([decision 043](../../decisions.md#043-upgrade-from-an-oldest-supported-release);
 the storage-delay profile runs only the first).
 
 ## Related

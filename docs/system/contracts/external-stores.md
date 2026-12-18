@@ -2,14 +2,14 @@
 
 How an installation is bound to a store the operator runs, how every start checks that
 binding, and what happens when the store does not answer
-([decision 044](../../decisions/044-bring-your-own-store.md)). The parser and the
+([decision 044](../../decisions.md#044-bring-your-own-postgres-and-s3)). The parser and the
 comparison are `app/src/bootstrap/store-binding.ts`; the installer and the backend each run
 the comparison on their own environment. A fresh setup with `BEETLE_S3_*` publishes run and
 export artefacts to that S3-compatible store ([adapter](object-store.md)); without them
 everything stays local, unchanged. Metadata stays in SQLite unless the selector binds a
 PostgreSQL database ([metadata store](metadata-store.md)): a fresh setup with `BEETLE_DATABASE_*` binds it.
 An existing installation changes its artefact store only with `setup store move artefacts`
-([below](#store-move), [decision 049](../../decisions/049-artefact-store-move.md)), and its metadata
+([below](#store-move), [decision 049](../../decisions.md#049-moving-published-artefacts-between-local-disk-and-s3)), and its metadata
 store only with `setup store move metadata` ([metadata store](metadata-store.md#store-move)).
 
 ## Environment
@@ -33,7 +33,7 @@ unset, as Compose passes it. Parsing is strict and refuses with `configuration` 
 The selector (`config/configuration-state.json`) has format version 2 since 2.3, and 3 since the
 sensor policy ([resources](resources.md#offline-capacity-change)); the upgrade's `state` steps move
 an older selector up (`tools/install/upgrade/state.ts`,
-[decision 043](../../decisions/043-upgrade-floor.md) Rule 1) and change nothing else. Fresh
+[decision 043](../../decisions.md#043-upgrade-from-an-oldest-supported-release) Rule 1) and change nothing else. Fresh
 setup writes version 3. The baseline receipt `installation.json` stays version 1 and never
 carries a binding. Readers accept a version 1 to 3 selector (`installationReceiptVersions` in
 `contracts/src/installation-generation/`).
@@ -115,7 +115,7 @@ installationId, operationId, to, artefacts, bytes}`, exit 0.
   an object the move copied by its move metadata, `Last-Modified` at or before `movedAt`, its
   length, and a single-part checksum or one pinned full SHA-256 read
   ([adapter](object-store.md#invariants)); local removal takes the later of `move.json` and
-  `artefact-move.json` as its bound ([decision 038](../../decisions/038-moved-output-removal.md)).
+  `artefact-move.json` as its bound ([decision 038](../../decisions.md#038-outputs-copied-by-the-data-move-may-be-removed)).
   Retention removes only the copy in the bound store; the source copy stays for the operator.
 
 ## Failure modes
@@ -146,7 +146,7 @@ from a receipt proven by HEAD 404. `getInstallationStatus` carries `storeStatus`
 artefact store is unreachable; new runs are paused until it answers" while it says so.
 `getInstallationCapacity` answers `accepting: false` with `reason` `object_store_unreachable`
 from that same `storeStatus`, after the upgrade fence, a file stall and low space
-([decisions 051 and 053](../../decisions/051-capacity-names-the-store.md)).
+([decisions 051 and 053](../../decisions.md#051-capacity-names-an-unreachable-artefact-store)).
 
 ## Backup and restore
 

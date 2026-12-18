@@ -132,7 +132,7 @@ statements and assert index use with no full scan.
 
 - [Revision history](revision-listing.md), [Public API](public-api.md), [Authoring metadata](authoring.md),
   [Outputs settlement](outputs-settlement.md)
-- Decision [021: bounded history search](../../decisions/021-bounded-history-search.md)
+- Decision [021: bounded history search](../../decisions.md#021-bounded-trigram-history-search)
 
 ## Anchors
 

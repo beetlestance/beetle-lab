@@ -6,7 +6,7 @@ Wire behaviour is owned by the [contracts](contracts/README.md), not repeated he
 ## Product boundary
 
 A self-hosted testing workbench and headless CI client. The first rewrite release
-reimplements the k6 capabilities in [the inventory](../evidence/legacy-features.md).
+reimplements the k6 capabilities in the inventory.
 Future engines may use any language behind a versioned runner contract.
 
 Normal installation uses Dockerfiles/Compose or pulled images, targeting
@@ -107,7 +107,7 @@ small composition roots rather than importing application storage.
 Network timeout means unknown submission status, not permission to create another
 attempt. Reconcile by immutable ID. Cancel and finalization use persisted state
 transitions. Never retry test side effects automatically after uncertain execution.
-The [validation boundary](../decisions/007-admitted-validation.md) separates cheap
+The [validation boundary](../decisions.md#007-preflight-before-enqueue-semantic-validation-under-admission) separates cheap
 preflight from heavy semantic work inside the admitted engine.
 
 ## Resource and observability principles

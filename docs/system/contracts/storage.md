@@ -51,7 +51,7 @@ Missing data stays unknown, never zero.
 | Pragmas         | `synchronous=FULL`, `foreign_keys=ON`, cache 2 MiB, busy timeout 100 ms, `locking_mode=EXCLUSIVE`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Queue           | default 32, maximum 64 including in-flight work; close keeps one slot. At most two large originals (suites, run result/events/artifact reads, Offers, event batches, output sources); post-run producers (delivery, event ingest, output and export custody, stopped-history finalization) hold one of them at most, so they never refuse a read alone. A refusal is an immediate retryable `queue_full`; producers skip that turn and retry on the next (`input.ts` `largeLane`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Worker heap     | ≤ 128 MiB                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Startup / stall | startup fails after 5 s without open or migration progress ([decision 041](../../decisions/041-startup-progress.md)), then 5 s without a completed reply                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Startup / stall | startup fails after 5 s without open or migration progress ([decision 041](../../decisions.md#041-startup-and-migrations-fail-on-5-s-without-progress)), then 5 s without a completed reply                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Schema          | `user_version` 57 (045: header may hold an advisory `admissionWait` only while offered; 046: `attempt_targets` keeps each attempt's k6 target for dispatch, decision 036; 047: only the settlement purge of its own Run may delete a run note and its postings; 048: the stored browser session keeps only its cookie's SHA-256 digest; 049: `event_closures` closes a blocked event log, decision 055; 050: a retired workspace's inputs may reach `deleting` past revision and export pins, decision 056; 051: `output_copy_releases`, [copy release](copy-release.md), decision 057; 052: `oidc_owner`, decision 058; 053: `automation_token` keeps only the token's SHA-256 digest, decision 059; 054: `attempt_set_asides`, [set-aside attempts](set-aside.md), decision 064; 055: the advisory `admissionWait` may be `cpu_unavailable`, decision 066; 057: `attempt_set_aside_clearances`, a marker is deleted only beside its clearance, decision 064); a newer database refuses with `schema_newer` |
 
 - A bound PostgreSQL store ([external stores](external-stores.md#metadata-store)) replaces the SQLite connection inside the same worker, through a helper thread (`app/src/adapters/outbound/postgres/CONTEXT.md`).
@@ -86,7 +86,7 @@ Missing data stays unknown, never zero.
   `capabilities_unavailable`, then `capabilities_restored`, and each survived wall-clock rollback
   logs `clock_rollback` (`bootstrap/capability-health.ts`).
 - File I/O outside the databases reports a stall through health and never exits for it
-  ([decision 042](../../decisions/042-slow-and-stalling-storage.md)). Each native file operation, `fstat` of an open file included, is timed
+  ([decision 042](../../decisions.md#042-slow-and-stalling-storage)). Each native file operation, `fstat` of an open file included, is timed
   from issue to return against its owner's no-progress bound: output publication 300 s, deletion 30 s, history indexing 45 s, upload
   staging 30 s (`custody/stalls.ts`); agent staging 30 s and collection reads their own deadline
   (`storage-stall/`; time queued for a paced thread, `io-pacing/`, does not count). Past it, `/healthz` returns 503 with `stall: storage_stalled` and logs
@@ -142,9 +142,9 @@ List and history reads use fixed covering indexes and bounded cursors.
 ## Retention and space
 
 - Default retention is `manual`. Age, count or storage retention is opt-in per
-  organisation or workspace, previewed and applied explicitly. The raw k6 log alone is age-gated at read, never deleted early ([decision 046](../../decisions/046-raw-k6-log-retention.md)).
+  organisation or workspace, previewed and applied explicitly. The raw k6 log alone is age-gated at read, never deleted early ([decision 046](../../decisions.md#046-raw-k6-stderr-is-kept-as-a-bounded-artefact-and-served-for-90-days)).
 - Active outputs reserve bytes. Insufficient storage blocks new admission; it never enables deletion. The bounded janitor excludes active and pinned results.
-  Low space ([decision 053](../../decisions/053-backend-data-root-reserve.md), `bootstrap/data-root-health.ts`, `storage-admission.ts`): the backend's own data-root sample (5 s; unknown after 15 s, never low) at or below the pool reserve plus a fixed 256 MiB floor sets status `storageLow: "reserve"`, capacity and `/health/ready` reason `storage_low` (`/healthz` stays 200), and refuses `createRun`, `retryRun`, `createExport`, `createRunExport` and `createInput` with the retryable 503 `capacity_unavailable` before the body; at or below the floor (`"floor"`) also `createSuite`, `createSuiteRevision`, `createFolder` and upload chunks. Reads, cancellation, deletion, sealing, retention apply and admitted work go on.
+  Low space ([decision 053](../../decisions.md#053-the-backend-watches-its-own-data-root-and-keeps-a-metadata-floor), `bootstrap/data-root-health.ts`, `storage-admission.ts`): the backend's own data-root sample (5 s; unknown after 15 s, never low) at or below the pool reserve plus a fixed 256 MiB floor sets status `storageLow: "reserve"`, capacity and `/health/ready` reason `storage_low` (`/healthz` stays 200), and refuses `createRun`, `retryRun`, `createExport`, `createRunExport` and `createInput` with the retryable 503 `capacity_unavailable` before the body; at or below the floor (`"floor"`) also `createSuite`, `createSuiteRevision`, `createFolder` and upload chunks. Reads, cancellation, deletion, sealing, retention apply and admitted work go on.
 - Retention selection is owned by [settlement](outputs-settlement.md#retention-selection).
   Parent previews walk one workspace per turn with a captured horizon and never
   combine budgets. `driverState` is advisory: `running` is loop availability, not
@@ -152,13 +152,13 @@ List and history reads use fixed covering indexes and bounded cursors.
 - Run pins (≤ 256 per workspace, terminal runs only) exclude a run from selection
   and from manual delete. A run already admitted for removal cannot be pinned
   (`cleanup_in_progress`). Retiring a workspace releases its pins, and its pinned
-  Runs are reclaimed with the rest ([decision 056](../../decisions/056-retirement-removes-everything.md)). Restored
+  Runs are reclaimed with the rest ([decision 056](../../decisions.md#056-retiring-a-workspace-removes-everything-it-holds)). Restored
   history shows pins read-only. Pin rows are not charged to workspace storage.
   Pinned runs still count toward the count and storage limits, so when the pinned
   group alone exceeds one the preview warns that the limit is out of reach until
   runs are unpinned; Apply refuses a batch that a pin change affects.
 - Backups and restore follow
-  [decision 016](../../decisions/016-historical-restore.md); a copied live
+  [decision 016](../../decisions.md#016-first-release-restoration-is-historical-and-isolated); a copied live
   database file is never treated as a backup.
 
 ## Administrator session
@@ -183,7 +183,7 @@ persists it (`local-session/`, migrations 014 and 048). Shapes are in `contracts
 - A Host/Origin refusal adds `allowedOrigin` only for a loopback origin, no forwarding
   header and a loopback peer: the TCP peer on a direct listener, or the loopback-published
   proxy topology on the `0.0.0.0` container listener
-  ([decision 035](../../decisions/035-loopback-origin-hint.md), `disclosure.ts`).
+  ([decision 035](../../decisions.md#035-a-refusal-names-a-loopback-origin-to-a-loopback-peer-only), `disclosure.ts`).
 - Automatic profile (`POST /api/v2/auth/local`, `{}` with `X-Beetle-Local: 1`)
   refuses pairing (`403 forbidden`) and prints no token; paired profile refuses
   the automatic exchange (`401 unpaired`). Invalid, consumed or expired pairing
@@ -202,8 +202,8 @@ persists it (`local-session/`, migrations 014 and 048). Shapes are in `contracts
 
 - [Overview](../overview.md)
 - [Installation](installation.md), [Resources](resources.md)
-- [Decision 015: automatic local access](../../decisions/015-automatic-local-access.md)
-- [Decision 035: loopback origin hint](../../decisions/035-loopback-origin-hint.md)
+- [Decision 015: automatic local access](../../decisions.md#015-automatic-administrator-browser-access)
+- [Decision 035: loopback origin hint](../../decisions.md#035-a-refusal-names-a-loopback-origin-to-a-loopback-peer-only)
 - [Backup and restore guide](../../../site/src/content/docs/guides/backup-and-restore.md)
 
 ## Anchors

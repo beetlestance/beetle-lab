@@ -2,7 +2,7 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
-## Unreleased
+## 3.1.0 — 2026-12-18
 
 ### The owner can clear a set-aside run once its records agree again
 
@@ -13,13 +13,6 @@ marker removed, and a permanent `attempt_set_aside_clearances` row records the m
 the actor. Otherwise the answer is 409 `conflict` with the current reason and nothing changes. The
 route is `POST …/runs/{runId}/set-aside-clearance`; it takes the browser session and CSRF only, the
 automation token is refused, and the upgrade fence refuses it like other writes. Metadata schema 57.
-
-### Slow-disk starts must be explained by their delay
-
-`ci/slow-storage` already starts a fresh and an upgraded metadata database and Journal at 200 ms and
-1 s per fsync. Each start now also fails the lane when it takes more than 10 s beyond its injected
-waits (delayed fsyncs × delay), so a hidden wait, retry or restart loop that still ends in success is
-caught. Hosted runs on recent commits spent under 1 s beyond those waits.
 
 ### The upgrade checks free space, and the Upgrade screen names what would stop it
 
@@ -33,15 +26,6 @@ release's floor, read once from GitHub with the same privacy as the release chec
 "Upgrade to F or later first" when this installation is below it. `getUpgradeStatus` carries the
 space and metadata checks as `preChecks`. Upgrading by changing image tags, with the new version
 migrating on start, is not built yet.
-
-### The stack-overhead report now judges its limits
-
-The release job `qualification/overhead` now checks decision 070's four limits on its medians,
-product against bare k6, per architecture: run duration at most 10% longer, start to result at most
-10 s longer, k6 CPU at most 2.3 times, and the product's k6 peak memory at most 128 MiB. Its report
-(`beetle-stack-overhead` version 2) lists each measured median, the limit and whether it was met,
-and the job fails when one is not met or cannot be measured. It stays report-only for this release:
-delivery does not wait for it. See decision 070.
 
 ### Charts of finished runs open faster with an S3 artefact store
 
@@ -97,13 +81,6 @@ the metadata: back up the database before you upgrade, and to go back restore th
 the previous release. `setup upgrade` results and `status` say which path was taken
 (`metadataPath`: `schema_copy` or `in_place`) and whether a rollback returns the metadata
 (`metadataRollback`: `automatic` or `operator_backup`). See decision 067.
-
-### A release case for copy release under a small pool
-
-Each release now runs a report-only `qualification/copy-release` case on amd64 and arm64: three runs
-in sequence on an agent whose output pool holds one run's output, so run 3 can start only after the
-first two runs' copies are released. Delivery does not wait for it; it becomes required after one
-release in which it passes on both. `repeated-memory` is unchanged. See decision 069.
 
 ## 3.0.0 — 2026-12-17
 
@@ -273,7 +250,7 @@ how many with notes), suites and saved revisions, inputs and the storage to be f
 the new `GET …/workspaces/{workspaceId}/retirement-preview`. Before, pinned and noted runs and
 all inputs of a retired workspace stayed charged for good. Metadata migration 050 releases the
 pins of workspaces retired earlier, so their contents are reclaimed after the upgrade
-([decision 056](docs/decisions/056-retirement-removes-everything.md)).
+([decision 056](docs/decisions.md#056-retiring-a-workspace-removes-everything-it-holds)).
 
 ### Finished runs no longer fill the agent's storage
 
@@ -284,7 +261,7 @@ run was deleted and counted it against its output pool, so with manual retention
 eventually made new runs wait with `output_unavailable`. Runs that finished before the upgrade
 are released the same way after it. A released run still occupies one of the agent's 4096 hold
 slots until it is deleted. Standalone export output is unchanged
-([decision 057](docs/decisions/057-finalised-copy-release.md)).
+([decision 057](docs/decisions.md#057-the-backend-releases-the-agents-copy-once-finalised)).
 
 ## 2.3.0 — 2026-12-14
 
@@ -314,7 +291,7 @@ than 15 seconds old shows as unknown, never as a stale number.
 ### OpenTelemetry export adds traces and logs
 
 With an OTLP endpoint set, the backend and agent now also send traces and logs
-([decision 054](docs/decisions/054-otel-traces-and-logs.md)). Each API request, each
+([decision 054](docs/decisions.md#054-opt-in-opentelemetry-traces-and-logs)). Each API request, each
 backend-to-agent call and each agent request is one span named by its method and route; a
 backend call and the agent's span for it share a trace through `traceparent`, and agent spans
 name their run phase (`dispatch`, `collection`, `finalization` and so on). Spans carry only the
@@ -481,7 +458,7 @@ downloaded for only 90 days after the run was requested, or for as long as the r
 is pinned. After that the download answers `410 artifact_expired`. Set
 `BEETLE_K6_RAW_LOG_DAYS` (0 to 365,000) to change the window; `0` turns downloads
 off. The file is removed with its run, and stays in backups until then. Runs from
-earlier releases have no raw log. No migration; [decision 046](docs/decisions/046-raw-k6-log-retention.md).
+earlier releases have no raw log. No migration; [decision 046](docs/decisions.md#046-raw-k6-stderr-is-kept-as-a-bounded-artefact-and-served-for-90-days).
 
 ### Reads while a run finishes
 
@@ -532,7 +509,7 @@ last live window it checked and returns it, marked `final: true`, until the resu
 arrive. The live screen, the run's live metrics section and the overview card show those
 figures under **Run finished: collecting results** and stop polling. A cancelled run, or
 an agent restarted after k6 exited, still reports live metrics as unavailable
-([decision 048](docs/decisions/048-final-live-frame.md)).
+([decision 048](docs/decisions.md#048-the-last-live-frame-stays-readable-marked-final-while-a-run-collects)).
 
 API: `LiveMetricSnapshot` has a new optional field, `final` (always `true` when present).
 A client that rejects unknown fields must accept it.

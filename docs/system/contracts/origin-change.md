@@ -3,14 +3,14 @@
 How a ready Compose installation moves to another browser origin without losing state.
 `tools/install/origin/` owns the operation and its host-side records; the installed-request
 resolver (`tools/install/src/installed-request.ts`) owns how every later start proves the
-original fingerprint ([decision 033](../../decisions/033-origin-change-selector.md)).
+original fingerprint ([decision 033](../../decisions.md#033-an-origin-change-is-a-selector-field-not-a-new-fingerprint)).
 
 ## Command
 
 `docker compose run --rm setup origin --from <current origin> --operation-id <uuid>` changes
 the origin to `BEETLE_ORIGIN` (the loopback default when unset). The target passes the same
 checks as every start: one canonical origin, HTTPS unless loopback, `BEETLE_ACCESS=network`
-for a non-loopback origin or bind, an IPv4 bind ([decision 032](../../decisions/032-private-network-access.md)).
+for a non-loopback origin or bind, an IPv4 bind ([decision 032](../../decisions.md#032-one-administrator-may-reach-an-installation-over-a-private-network)).
 A fresh home refuses with `invalid_input`; the advanced request-file installer has no
 origin command.
 
@@ -44,7 +44,7 @@ canonical valid origins that differ. The baseline receipt never carries the fiel
   (else `binding_changed external_origin`) and proves the digest with `baseline`. The backend reads only
   `BEETLE_EXTERNAL_ORIGIN`; its Host, Origin and CSRF checks are unchanged. Setup gates every
   start, so the backend does not reread the field. Browsers keep state per origin: the new
-  origin starts a new automatic-access session ([decision 015](../../decisions/015-automatic-local-access.md)); there is no pairing step.
+  origin starts a new automatic-access session ([decision 015](../../decisions.md#015-automatic-administrator-browser-access)); there is no pairing step.
 - Capacity changes and upgrades carry the field unchanged. Upgrade `prepare` refuses with
   `upgrade_blocked origin_change` while an origin entry is pending. An upgrade rollback
   restores the selector as it was at `prepare`, which is the current origin because origin

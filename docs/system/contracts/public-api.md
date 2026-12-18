@@ -28,7 +28,7 @@ The public JSON API under `/api/v2` is the only backend boundary for the web app
 ### Errors
 
 `ApiError` is `{code, message, retryable, requestId, fields}` with a fixed message per code
-(`api-errors.ts`); raw exceptions, config and environment values never appear, except a Host/Origin `forbidden` may add `allowedOrigin`, a loopback origin, for a loopback peer ([decision 035](../../decisions/035-loopback-origin-hint.md)). Only `conflict` and
+(`api-errors.ts`); raw exceptions, config and environment values never appear, except a Host/Origin `forbidden` may add `allowedOrigin`, a loopback origin, for a loopback peer ([decision 035](../../decisions.md#035-a-refusal-names-a-loopback-origin-to-a-loopback-peer-only)). Only `conflict` and
 `protected_dependency` add a fixed `reason` (`active`, `pinned`, `pin_limit`, `cleanup_in_progress`; [run pinning](run-lifecycle.md#pinning); `unfinished`, `not_empty`; a refused `clearRunSetAside` adds `not_set_aside` or the failing check's `*_mismatch` reason, [set-aside clearing](set-aside.md#clearing)); Folder fields: [refusals](namespaces.md#mutation-refusals); namespace deletes add bounded `blockers` ([refusal detail](namespaces.md#refusal-detail)); input delete adds bounded `dependencies` ([input metadata](input-metadata.md)). `no-store`.
 
 | Status        | Codes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -59,7 +59,7 @@ One administrator per installation; no accounts, roles or invitations. Network a
   network access), no forwarded trust or CORS, CSRF on every mutation. A GET never
   grants access. Credentials never enter URLs, `localStorage` or public metadata. Bootstrap supplies the guard to every
   protected route; byte routes run it before reading a body.
-- Automation token ([decision 059](../../decisions/059-http-only-automation.md)): one per
+- Automation token ([decision 059](../../decisions.md#059-automation-is-http-only-with-one-owner-managed-token)): one per
   installation, created, replaced and deleted from a session (`GET`, `PUT` and `DELETE` on
   `/installation/automation-token`; `PUT` returns it once; only its SHA-256 is stored, migration 053).
   A request with `Authorization` is a token request only: `Bearer` and 43 base64url characters,
@@ -69,12 +69,12 @@ One administrator per installation; no accounts, roles or invitations. Network a
   `createExport`, `createRunExport`; any other route, a session exchange or the token routes
   refuse it with 403 `forbidden` (`session/automation-scope.ts`).
 - Storage check: `POST /installation/storage-check` (session only) times up to 30 durable
-  commits (16 KiB appends with `fdatasync`) on the backend data root, with `setup check-storage`'s target ([decision 042](../../decisions/042-slow-and-stalling-storage.md)):
+  commits (16 KiB appends with `fdatasync`) on the backend data root, with `setup check-storage`'s target ([decision 042](../../decisions.md#042-slow-and-stalling-storage)):
   one at a time (429), at most 10 s, else `storage_unmeasured`; admitted under an upgrade fence.
 
 ## Capacity
 
-`GET /capacity` (`getInstallationCapacity`, [decision 047](../../decisions/047-capacity-event-stream-and-run-retry.md)) is the one JSON route without a session or Host/Origin check; replies are `no-store`. It projects one `getInstallationStatus` read and the upgrade gate (`application/installation-status/capacity.ts`) into `accepting`, `reason` (the first of `upgrade_pending` while draining or fenced, `storage_stalled`, `storage_low` while status carries `storageLow` ([decision 053](../../decisions/053-backend-data-root-reserve.md)), `object_store_unreachable` while `storeStatus.artefacts` is `unreachable` ([decision 051](../../decisions/051-capacity-names-the-store.md)), `agent_unavailable` unless the agent is `ready`; else null; `accepting` is true exactly when it is null) and `slots`: `free` with a ready agent, a known effective slot count above use and no queued run; `unknown` without a ready agent or effective count; else `full`. No identifier, count, timestamp or measurement. A backend-wide fixed window admits 60 reads a minute; the rest get 429 `rate_limited` before any storage read. The bundled frontend proxy serves it with the rest of `/api/v2`.
+`GET /capacity` (`getInstallationCapacity`, [decision 047](../../decisions.md#047-public-capacity-a-resumable-run-event-stream-and-run-retry)) is the one JSON route without a session or Host/Origin check; replies are `no-store`. It projects one `getInstallationStatus` read and the upgrade gate (`application/installation-status/capacity.ts`) into `accepting`, `reason` (the first of `upgrade_pending` while draining or fenced, `storage_stalled`, `storage_low` while status carries `storageLow` ([decision 053](../../decisions.md#053-the-backend-watches-its-own-data-root-and-keeps-a-metadata-floor)), `object_store_unreachable` while `storeStatus.artefacts` is `unreachable` ([decision 051](../../decisions.md#051-capacity-names-an-unreachable-artefact-store)), `agent_unavailable` unless the agent is `ready`; else null; `accepting` is true exactly when it is null) and `slots`: `free` with a ready agent, a known effective slot count above use and no queued run; `unknown` without a ready agent or effective count; else `full`. No identifier, count, timestamp or measurement. A backend-wide fixed window admits 60 reads a minute; the rest get 429 `rate_limited` before any storage read. The bundled frontend proxy serves it with the rest of `/api/v2`.
 
 ## Hierarchy and scoping
 
@@ -188,7 +188,7 @@ Codecs: `contracts/src/api/run-list.ts`, `run-search.ts`, `run-history-summary.t
 
 ## Automation
 
-There is no command-line client ([decision 059](../../decisions/059-http-only-automation.md)).
+There is no command-line client ([decision 059](../../decisions.md#059-automation-is-http-only-with-one-owner-managed-token)).
 Scripts and agents call this API with the automation token; `tools/release/api.sh` holds the
 curl helpers the release smoke uses, reading the token from a header file. Recipes are in
 the [automation guide](../../../site/src/content/docs/guides/automation.md).
@@ -206,7 +206,7 @@ characters and shows at most 80 matches.
 ## Related
 
 - [Result presentation](result-presentation.md), [Engine metadata](engine-metadata.md), [Active history](active-history.md), [Inputs](inputs.md), [Web UI](web-ui.md), [Run lifecycle](run-lifecycle.md), [Resources](resources.md)
-- Decisions [007: admitted validation](../../decisions/007-admitted-validation.md), [015: automatic local access](../../decisions/015-automatic-local-access.md), [021: bounded history search](../../decisions/021-bounded-history-search.md)
+- Decisions [007: admitted validation](../../decisions.md#007-preflight-before-enqueue-semantic-validation-under-admission), [015: automatic local access](../../decisions.md#015-automatic-administrator-browser-access), [021: bounded history search](../../decisions.md#021-bounded-trigram-history-search)
 
 ## Anchors
 

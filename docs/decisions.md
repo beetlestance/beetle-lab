@@ -1,0 +1,292 @@
+# Decisions
+
+What each accepted decision settled, in brief. The full records were folded into this page
+on 18 December 2026 and remain in Git history.
+
+## 001. Clean rewrite with isolated execution
+
+Reimplement beetle-lab as a small TypeScript control application, separate execution agent and language-independent engine wrappers.
+
+## 002. MIT license and optional README credit
+
+Keep beetle-lab and the rewrite under the standard MIT license.
+
+## 003. Temporary toolchain glob dependency override
+
+Accepted: 2026-11-07. Owner: rewrite coordinator. Review at dependency upgrades.
+
+## 004. Runtime-neutral k6 execution plan
+
+The compiler and k6 runtime need the same compiled plan types and deterministic selection semantics. Copying selectors into generated scripts would create a second implementation; importing the Node validation/generation adapter into k6 would couple incompatible runtimes.
+
+## 005. Native k6 response memory
+
+Existing body-substring and JSON assertions require response content. Stock k6 v2.2 buffers decoded text/binary responses before returning them to JavaScript. Its request parameters expose response type and timeout, not a pre-buffer body limit. Request parameters, upstream response reader.
+
+## 006. Agent staging paths and pre-write accounting
+
+Retain the closed bind-only Docker profile for the first release.
+
+## 007. Preflight before enqueue; semantic validation under admission
+
+The application preflights bounded JSON against the installed schema, approved manifest/image/schema identities, capabilities, settings/budget bounds and scoped sealed input/opaque-secret metadata.
+
+## 008. Native measurement boundary and build ownership
+
+The owned runtime emits `beetle_measure_started` as an untagged counter sample of value 1 after successful readiness and a final deadline check. Readiness-disabled runs emit the same marker. The setup runtime instance consumes prepare once; failure cannot be retried by calling it again. Normal VU instances receive the validated setup deadline and do not perform readiness themselves.
+
+## 009. Engine result content seal
+
+The digest preimage is UTF-8 bytes of `beetle-lab.engine-result.v1` followed by LF, then canonical JSON of the complete EngineResult with only `seal.sha256` omitted. `seal.sealedAt` remains covered, as do scope, generation, observations, thresholds, assertion counts and artifact identities/digests. Do not hash a digest into itself or omit the whole seal object, which would leave its timestamp unbound.
+
+## 010. Readiness and measurement metric scope
+
+Keep native k6 counter-rate evaluation and discovery early abort.
+
+## 011. K6 outcome evidence
+
+Unknown child ownership, incomplete stop confirmation or outstanding issued work is not sealable.
+
+## 012. Redesign the UI after functional completion
+
+Finish the current functional rewrite plan before starting a separate UI audit and redesign plan.
+
+## 013. Bounded live mailbox custody
+
+The live snapshot writer cannot safely replace/delete child names in the engine's shared writable output root. Directory descriptors pin a directory but do not make child identity checks and rename/unlink conditional. Review identified a foreign file race; the unintegrated adapter draft was retained privately and retired.
+
+## 014. Live metric approval authority
+
+A frame's subset digest proves consistency, not permission to choose descriptors or an epoch. Generic readers require trusted expected scope/epoch/subset; never learn approval from the first frame or an image's self-declared output.
+
+## 015. Automatic administrator browser access
+
+One installation has one trusted administrator. Requiring that user to find startup logs, paste a token and restart the backend after expiry adds setup friction. Use an automatic same-origin browser exchange when the frontend publishes only on loopback. Keep the current exact Host/Origin, custom-header JSON exchange, CSRF, HttpOnly/SameSite cookie and no-CORS boundaries. A GET never mints a credential.
+
+## 016. First-release restoration is historical and isolated
+
+A cold backup still requires both real offline leases, current logical/native quiescence and a bounded consistent snapshot of metadata, journal, inputs and artifacts. An intact active-delivery restart preserves its original authority.
+
+## 017. Documentation structure and delivery
+
+Organise `docs/` by the question each folder answers, with one owner per fact:
+
+## 018. The agent is trusted with Docker host control
+
+Keep the trusted-agent model for single-host, single-administrator installations.
+
+## 019. Frontend stack and engine SDK packaging
+
+The browser application is React with Vite, React Router for navigation and TanStack Query as the single owner of server state. Simple transitions use CSS. Small feature components and a few owned accessible primitives;
+
+## 020. Deleting a used workspace retires it
+
+DELETE on a workspace that holds saved suites, published inputs or terminal history retires it rather than refusing or cascading.
+
+## 021. Bounded trigram history search
+
+Run history search offers two explicit modes, current-name substring and run UUID prefix, served by workspace-scoped trigram postings maintained by SQLite triggers.
+
+## 022. Admission evidence is a separate snapshot fact
+
+`AttemptSnapshot.admission` carries the agent journal's admission state (`queued`, `charged`, `rejected`, `released`) as a fact independent of the event sequence.
+
+## 023. Cancelling an unacknowledged original by fresh refusal
+
+Backend cancellation is monotonic intent with no expected version.
+
+## 024. A known journal refusal defers the original launch; it is not a retry
+
+When the bounded journal worker refuses a large Offer read before issuing it (`JournalError(queue_full)`), the attempt controller returns `{kind:'deferred', reason:'journal_busy'}` and keeps one Boolean marking the caller's explicit launch as still pending.
+
+## 025. Standalone export is a distinct admitted purpose
+
+Generating a portable k6 script is its own job type, not a performance Run and not a backend task.
+
+## 026. Live metric freshness is measured once and carried as a monotonic budget
+
+Only the agent compares a live frame's UTC timestamps with a wall clock.
+
+## 027. Conservative output collection recovery
+
+The agent persists an immutable collection intent before it runs the output collector.
+
+## 028. Enum-only native diagnostic history
+
+The k6 diagnostics artifact keeps only ordered fixed records:
+
+## 029. Durable staging identity, per-start physical checks
+
+The installed staging namespace keeps its recorded identity (`namespaceIdentity`, the intent, the root digest and the marker record) unchanged for the life of the installation. Durable facts. , compared across starts: Physical facts. , checked only within one start:
+
+## 030. Reconciling task folders after a renumbered root
+
+A prepared task whose recorded folder facts went stale (the installed root was renumbered between starts) can be reconciled. replays the attempt's stored retirement request through producer and runtime retirement, so the original runtime is proven absent by ID and name on the bound daemon (a same-name container refuses);
+
+## 031. Installed settings outlive shipped defaults
+
+An existing Compose installation keeps the settings (`installationValues`) and admission policy (`agentPolicy`) it was provisioned with.
+
+## 032. One administrator may reach an installation over a private network
+
+A Compose installation may serve its UI to one trusted administrator over a private network they control, such as a VPN, a tailnet or a home LAN, behind a TLS reverse proxy. `BEETLE_ACCESS=network` is required whenever the browser origin (`BEETLE_ORIGIN`) or the host bind address (`BEETLE_BIND`) is not loopback. The origin must be one canonical `https://` origin.
+
+## 033. An origin change is a selector field, not a new fingerprint
+
+An existing Compose installation may change its browser origin with an explicit offline command, `setup origin --from <current> --operation-id <uuid>`, taking the new origin from `BEETLE_ORIGIN`. Services must be stopped, both startup leases held, and no upgrade or capacity change may be unfinished. `--from` is a compare-and-set guard.
+
+## 034. Retired namespaces reclaim through ordinary output deletion
+
+The backend itself begins the ordinary output deletion intent for each eligible terminal Run of a retired workspace. The output deletion runtime gains a fourth lane, used only when settlement is configured. The walk is a keyset over `workspaces_page`, then `runs_page` inside a retired workspace.
+
+## 035. A refusal names a loopback origin to a loopback peer only
+
+A `403 forbidden` raised by the session guard's Host/Origin check (wrong Host, wrong or foreign Origin, `Sec-Fetch-Site: The configured origin is a loopback origin (`localhost`, `127.0.0.0/8`, `[::1]`). No forwarding header is present (`Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Real-IP`, `Via`).
+
+## 036. Organisation capacity replaces per-run budgets
+
+Capacity is set the way Docker sets it: Isolated. the whole organisation cap. Parallel, with history. sized from the same suite's last three completed runs, using the measured k6 CPU rate and peak memory already recorded since commit 014aeeef:
+
+## 037. Installation data lives in a Docker volume
+
+All of a Compose installation's data moves from the host folder `.beetle/` into one local-driver named volume, `beetle-<instance>-data`: Same paths inside. Setup, backend and agent mount the volume at the absolute path they use today (`$BEETLE_HOME` and its subpaths), so configuration files, receipts and recorded staging paths keep their values.
+
+## 038. Outputs copied by the data move may be removed
+
+A published output file that the settled data move copied into the volume may be removed by its deletion intent, although its recorded identity no longer matches. The fact. On every ordinary setup, upgrade or origin run, setup projects the settled `move/record.json` into the backend data root as `data/backend/move.json`:
+
+## 039. Released runtimes are removed from Journal facts
+
+A released attempt's engine container and live mailbox volume are named and authorised by Journal facts alone, so neither depends on the installed catalog. Identity. The stored reservation's `runtimeId` and `specDigest`, the attempt key, the intent digest and the installation ID give the runtime name (`runtimeName`) and the seven exact `dev.beetle.*` labels.
+
+## 040. Image references locate images; image IDs identify them
+
+An existing Compose installation may run with image references (`BEETLE_AGENT_IMAGE`, `BEETLE_ENGINE_IMAGE`, `BEETLE_EXPORT_IMAGE`) other than the ones it was set up with. The receipt's request digest is unchanged. The recorded references are, in order:
+
+## 041. Startup and migrations fail on 5 s without progress
+
+The agent Journal and the backend metadata database fail startup after 5 s without progress, not after 5 s in total. Progress. Each database worker posts a `progress` message once the file is open, once it holds the lock, once WAL is set up, and after each committed migration step. One transaction per Journal step. Journal migrations commit one step at a time, in order, as metadata migrations already did.
+
+## 042. Slow and stalling storage
+
+Slow is not stalled. 5 s without progress stays the stall bound, at run time (037) and at startup (041). Latency is diagnostics only. Each database worker times its operations and reports p50, p99 and max; Journal latency stays in the agent. It is in the agent's logs and `/healthz`, not in installation status or the app.
+
+## 043. Upgrade from an oldest-supported release
+
+A floor, not a predecessor. Each release declares the oldest release it upgrades from, and that release's schemas (`beetle.upgradesFrom`, `beetle.upgradesFromSchemas`). The floor rises only on purpose. : when old migrations are pruned, or when a step genuinely cannot be skipped. The flow does not change. Backup, then forward migration, then the start behind the fence, the health check and activation.
+
+## 044. Bring your own Postgres and S3
+
+Connect, don't host. Beetle Lab never ships, starts or manages Postgres, S3 or Grafana; The environment says where; the installation records what. `BEETLE_DATABASE_URL` selects PostgreSQL 19 or later for the backend metadata. In scope. `metadata.sqlite`, and the published output tree (run and export artefacts, which retention deletes).
+
+## 045. Opt-in OpenTelemetry export of Beetle Lab's own metrics
+
+Connect, do not host. Beetle Lab sends its own metrics to the user's collector over OTLP. Standard settings only. Export turns on when `OTEL_EXPORTER_OTLP_ENDPOINT` or `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` is set, and reads the standard `OTEL_*` variables for headers, protocol, compression, timeouts, interval, service name and resource attributes.
+
+## 046. Raw k6 stderr is kept as a bounded artefact and served for 90 days
+
+What. The wrapper tees stderr into `k6-native-log.txt` (kind `k6-native-log`), byte for byte. Where. It is an ordinary declared, sealed artefact. Expiry. The backend decides at read time.
+
+## 047. Public capacity, a resumable run event stream, and run retry
+
+`GET /api/v2/capacity` needs no session. It answers `accepting` (boolean), a fixed `reason` (`upgrade_pending`, `storage_stalled`, `agent_unavailable` or null, in that order) and `slots` (`free`, `full`, `unknown`). `GET …/runs/{runId}/events/stream` is a server-sent-events view of `listRunEvents`. Same session guard, same scoped reader, page bounds and `runEventPageMatches` validation;
+
+## 048. The last live frame stays readable, marked final, while a run collects
+
+When the engine exits on its own, the agent stops reading the live mailbox but keeps the last frame it verified while the engine ran.
+
+## 049. Moving published artefacts between local disk and S3
+
+`setup store move artefacts --to external|local --operation-id <uuid>` copies every published artefact (run output slots and export artefacts) to the other store, verifies each copy, then switches the binding with one selector rename.
+
+## 050. A retry is a new Run with the same inputs
+
+Retrying a Run creates a new Run from the original Run's immutable inputs:
+
+## 051. Capacity names an unreachable artefact store
+
+A fourth reason. `GET /api/v2/capacity` answers `reason` `object_store_unreachable`, with `accepting` false, while the bound external artefact store does not answer. One source. It is projected from the same `getInstallationStatus` read as the rest of capacity: Nothing else changes. The refusal a new run meets stays the retryable 503 `storage_unavailable`;
+
+## 052. A run survives a short stall of the agent's staging disk
+
+Stale is unmeasured, not stopped. Once a watch has had a fresh output scan, a scan older than the 2 s TTL no longer stops the run. A bounded grace of 30 s. A watch stays alive until 30 s pass without a fresh scan, counted from the last fresh scan's start. Recovery enforces first. The first fresh scan after the stall checks the attempt budget and the free-space reserve before it renews freshness, so a limit…
+
+## 053. The backend watches its own data root and keeps a metadata floor
+
+Its own sample. The backend reads `statfs` of its data root (`<root>/backend`, pinned by handle) every 5 s on its own timer, not only beside a valid agent capabilities frame. A fixed 256 MiB metadata floor. An internal constant, not a setting, kept for the metadata database, collection and settlement of admitted work. Two tiers, measured from free space. The pool's free-space reserve…
+
+## 054. Opt-in OpenTelemetry traces and logs
+
+Same switch, standard settings. Traces turn on with `OTEL_EXPORTER_OTLP_ENDPOINT` or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, logs with that base or `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT`. A small, fixed set of spans. One server span per public API request and per private agent request, and one client span per backend-to-agent call, which sends a W3C `traceparent` so the agent's span joins the backend's trace.
+
+## 055. A blocked event log closes on its own
+
+Close, never reopen. Once the final agent sequence is known (an adopted output source or absence proof), the delivery loop records an immutable closure (migration 049, `event_closures`): Discard ACK. The closure is the committed authority to acknowledge the final sequence to the agent, so it prunes events the backend never stored.
+
+## 056. Retiring a workspace removes everything it holds
+
+Everything goes. After retirement the reclaim sweep offers every terminal Run of the workspace, pinned and noted ones included, and every published or failed input, revision-pinned ones included. Pins are released by retirement itself. The retirement transaction deletes the workspace's `run_pins` rows before it sets the retired flag, so migration 033's `run_pin_delete` guard still holds unchanged, and a refused…
+
+## 057. The backend releases the agent's copy once finalised
+
+Explicit acknowledgement. After a performance Run's output is finalised (source or absence receipt, execution closed) and no deletion has begun, the backend sends the agent the existing output-retirement request. Deterministic ID. The request's `deletionId` is a UUID derived from the attempt ID, so restarts and replays send the same request.
+
+## 058. Network access requires OpenID Connect sign-in as the owner
+
+An installation with `BEETLE_ACCESS=network` admits a browser only after an OpenID Connect sign-in as its one owner. Network access needs `BEETLE_OIDC_ISSUER` (HTTPS), `BEETLE_OIDC_CLIENT_ID`, exactly one of `BEETLE_OIDC_CLIENT_SECRET` and `BEETLE_OIDC_CLIENT_SECRET_FILE`, and `BEETLE_OIDC_OWNER_EMAIL`. The flow is the authorization code flow of a confidential client with PKCE (S256), state and nonce, scope…
+
+## 059. Automation is HTTP only, with one owner-managed token
+
+Scripts, CI and AI agents call the public HTTP API with `curl` and one automation token. One token per installation, in `automation_token` (migration 053; The token is managed only by the owner's browser session, cookie and CSRF:
+
+## 060. Qualify OpenTelemetry export against a collector, report-only first
+
+A real collector, pinned. The profile exports to `otel/opentelemetry-collector` 0.167.0, pinned by its multi-architecture index digest, which writes every batch to a file. Two installations, one host. One candidate installation exports and one does not; The existing target, not a new one. The cost gate is the `telemetry` profile's:
+
+## 061. Engine containers come from a provider
+
+One provider port, one container per run. As Jenkins cloud plugins do for build agents, the agent asks a provider for one engine container of a given size, runs the job and throws it away. First-party providers. `docker` is today's backend (`agent/src/backends/docker/`) and stays the local default. Least privilege is the platform's. The `ecs` role may only `ecs:RunTask`, `StopTask`, `DescribeTasks` and…
+
+## 062. A host calibration check before the telemetry verdict
+
+Calibrate before every trial. Before each of the ten trials, warm-ups included, the agent container runs a fixed CPU-bound workload in a worker thread: A slowed host withholds the verdict. When any measured (non-warm-up) trial's calibration is more than 10% over the median of the eight measured calibrations, the attempt is `inconclusive`, whatever its walls say.
+
+## 063. An agent runs at most eight tests at once
+
+Eight runs at once per agent. , whatever `maxConcurrent` allows (`MAX_CONCURRENT_RUNS`). The agent reports what it enforces. : `CapacityObservation.maxConcurrent` is min(configured, 8), so the backend does not offer runs that would only wait. Recovered work always reattaches. Work holding a create claim registers as `recovered` and the guard takes it up to 64, the most charged runs an earlier version could leave.
+
+## 064. One inconsistent attempt is set aside, not a backend stop
+
+Set the attempt aside. A per-attempt integrity refusal raises `AttemptIntegrityError`, never a plain `unavailable`. Skip it everywhere. The copy-release, retirement and settlement scans exclude a set-aside attempt, reclamation skips its Run, and each lane sets the item aside for the rest of its start. Show it. `Run.setAside` carries `reason`, `lane` and `setAsideAt` (closed enums);
+
+## 065. A worker container rebuilds a stopped run's chart
+
+The agent ships, it does not rebuild. For a stopped run the agent delivers the raw partial metric files with the run's output. A worker container next to the backend rebuilds the chart. It verifies the archive and builds the stopped run's chart history under its own queue, CPU and memory limits, so the work neither competes with the agent's guard nor blocks the backend's request handling.
+
+## 066. Admission counts each run's estimated CPU
+
+Estimate from the input. Each run's CPU need is estimated from its input (VUs or arrival rate, duration and script) using the measured stack cost, not bare k6 figures, plus the guard's cost for one more watch. Admit against the agent's CPUs. A run whose estimate does not fit beside the runs already admitted waits in the queue until it does;
+
+## 067. Without CREATE, a PostgreSQL upgrade migrates in place
+
+Keep the schema copy when `CREATE` is granted. Nothing changes there, automatic rollback included. Without `CREATE`, migrate in place in one transaction. The numbered metadata steps run on the bound schema inside a single transaction, so a failure leaves the old schema exactly as it was. Going back means restoring your own backup. After an in-place upgrade the old schema no longer exists, so rollback cannot…
+
+## 068. A disposable disk cache for chart reads from S3
+
+A bounded disk cache in the backend. The backend keeps recently read published metric objects on its own disk, bounded to about 512 MiB and evicting least recently used entries. Digest-checked. An entry is keyed by the object's recorded SHA-256 and served only when its bytes still match it, so a damaged or stale entry is a miss, never a wrong chart.
+
+## 069. A release case proves copy release under a small pool
+
+A new release case, not a change to `repeated-memory`. It gives the agent an output pool that holds only two runs' outputs and starts three runs in sequence. Run 3 starts only after copies 1 and 2 are released. The case passes when run 3 is admitted after the backend has released the first two copies, and fails if it is admitted earlier (the pool was not small enough to prove anything) or never (release did not…
+
+## 070. Limits for the stack's overhead against bare k6
+
+The four limits above apply to the medians. the harness already computes; The 3.0.0 runs are the baseline. Their reports are kept as the reference the limits were set from, and later reports show the change against them. Report-only for one release, then required. The next release reports pass or fail without blocking delivery;
+
+## 071. The app prepares an upgrade; the operator changes the image tags
+
+No self-upgrade in place. The app never pulls images, rewrites deployment files or restarts its own services. The app notifies. It shows that a newer release is available, as the release check does now. The app prepares. Preparing an upgrade drains the installation and runs the pre-checks the upgrade would otherwise fail on, before anything stops:
+
+## 072. The repeated-memory baseline is trial 1
+
+Growth is measured from trial 1 to trial 3.

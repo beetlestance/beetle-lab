@@ -1,7 +1,7 @@
 # Run retry
 
 A retry is a new Run made from an ended Run's recorded inputs
-([decision 050](../../decisions/050-retry-is-a-new-run.md)). The source Run is read, never
+([decision 050](../../decisions.md#050-a-retry-is-a-new-run-with-the-same-inputs)). The source Run is read, never
 written: its state, outcome, version, attempt, outputs, pins and history stay as they were, and
 every one-attempt invariant of the [run lifecycle](run-lifecycle.md) holds for both Runs.
 Nothing retries automatically.

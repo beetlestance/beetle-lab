@@ -2,7 +2,7 @@
 
 An S3-compatible implementation of the backend's two artefact ports, `OutputByteStore` and
 `OutputDeletionStore` ([outputs collection](outputs-collection.md#backend-artifact-files),
-[outputs settlement](outputs-settlement.md)), for [decision 044](../../decisions/044-bring-your-own-store.md).
+[outputs settlement](outputs-settlement.md)), for [decision 044](../../decisions.md#044-bring-your-own-postgres-and-s3).
 The output runtime selects it when the selector records an artefact store binding
 ([external stores](external-stores.md)); otherwise installations publish to local files. Its
 callers see the same port, codes and receipts as the local store, plus `unavailable`.
@@ -38,7 +38,7 @@ network. Opening the adapter makes no network call; an unreachable store surface
   identity slots, so no metadata migration is needed.
 - **Reads** recompute the identity from HEAD, then stream ranged GETs under `If-Match` on that ETag;
   a replaced object is 412 and fails. Full-object reads also check SHA-256.
-- **Read cache** ([decision 068](../../decisions/068-chart-read-cache.md)). The output runtime gives
+- **Read cache** ([decision 068](../../decisions.md#068-a-disposable-disk-cache-for-chart-reads-from-s3)). The output runtime gives
   the adapter `<data>/backend/chart-cache/` (`S3OutputOptions.cache`). A whole-object read of at most
   32 MiB is served from an entry named by the record's SHA-256, with no store request, only after the
   file hashes to that name; the file is hashed once before any byte reaches the caller (a mismatch or
@@ -49,12 +49,12 @@ network. Opening the adapter makes no network call; an unreachable store surface
   already filling reads from the store only (the staging half already admits one read per token).
   Entries are evicted least recently used first above 512 MiB. A fill is refused, and every entry
   given back, when it would leave free space at or below the pool reserve plus the 256 MiB metadata
-  floor ([decision 053](../../decisions/053-backend-data-root-reserve.md)'s reserve tier). Removal of an
+  floor ([decision 053](../../decisions.md#053-the-backend-watches-its-own-data-root-and-keeps-a-metadata-floor)'s reserve tier). Removal of an
   object drops its entry; a fill dropped while it runs never lands. Ranged reads always go to the
   store. The cache holds no state of record: it is re-indexed at start (anything but a 64-hex regular
   file within the bound is removed), may be deleted at any time, is not in backups, upgrade copies or
   moves, and a backend on local files removes it at start.
-- **Moved objects** ([decision 049](../../decisions/049-artefact-store-move.md)). An object that
+- **Moved objects** ([decision 049](../../decisions.md#049-moving-published-artefacts-between-local-disk-and-s3)). An object that
   `setup store move artefacts` copied from local disk keeps its local published identity, so the
   identity check alone fails it. When the backend fact records a switched move into this store
   (`S3OutputOptions.moved`), reads, removal plans and removal accept such an object only if its

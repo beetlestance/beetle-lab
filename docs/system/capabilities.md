@@ -1,7 +1,7 @@
 # Capabilities
 
 What the rewrite provides today. Open gaps live in the [backlog](../plans/backlog.md);
-measurements live in [evidence](../evidence/README.md).
+measurements live in evidence.
 
 - Docker Compose starts separate frontend, backend, agent and k6 engine containers.
 - Administrator browser sessions (OpenID Connect sign-in for network access, decision 058), organisations/workspaces, suites and inputs with immutable bytes (renamable once published);
@@ -11,7 +11,7 @@ measurements live in [evidence](../evidence/README.md).
 - Revision authoring saves suite details and config atomically; Run setup edits
   secret binding references and file/inline/range datasets. Verified input column
   discovery supplies the request value palette.
-- Run/cancel, retry of an ended run as a new Run with its recorded inputs ([decision 050](../decisions/050-retry-is-a-new-run.md)), persisted results, metric history, comparison, reports and exports. Each run keeps up to 64 KiB of raw k6 stderr, served for 90 days (configurable) or while pinned (decision 046).
+- Run/cancel, retry of an ended run as a new Run with its recorded inputs ([decision 050](../decisions.md#050-a-retry-is-a-new-run-with-the-same-inputs)), persisted results, metric history, comparison, reports and exports. Each run keeps up to 64 KiB of raw k6 stderr, served for 90 days (configurable) or while pinned (decision 046).
 - A stopped (cancelled or errored) run keeps the observations it verified before the stop: recovered
   live windows are settled within the remaining output budget and shown on its result
   ([active history](contracts/active-history.md)); sampled windows never stand in for whole-run figures.
@@ -33,7 +33,7 @@ measurements live in [evidence](../evidence/README.md).
   `--thermal-max-celsius` makes admission wait on them; a run that prefers an idle host waits while
   the host is busy. OpenTelemetry gauges cover these readings, guard freshness, observation age, the
   backend metadata floor and the low-space level ([resources](contracts/resources.md)).
-- Bring-your-own stores ([decision 044](../decisions/044-bring-your-own-store.md)): published run and
+- Bring-your-own stores ([decision 044](../decisions.md#044-bring-your-own-postgres-and-s3)): published run and
   export artefacts in an operator's S3-compatible bucket ([object store](contracts/object-store.md)) and
   metadata in an operator's PostgreSQL 19 database ([metadata store](contracts/metadata-store.md)), each
   bound at a fresh setup or by an offline, resumable `setup store move artefacts|metadata` both ways
@@ -59,7 +59,7 @@ No replacement default image was promoted. Use source Compose; the old single-im
 `:latest` is not the supported rewrite installation recipe.
 
 The Docker host trust boundary is recorded in
-[decision 018](../decisions/018-docker-host-trust-boundary.md).
+[decision 018](../decisions.md#018-the-agent-is-trusted-with-docker-host-control).
 
 ## Anchors
 

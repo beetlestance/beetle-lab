@@ -1,7 +1,7 @@
 # OIDC sign-in
 
 With `BEETLE_ACCESS=network`, the one owner signs in through an OpenID Connect provider
-([decision 058](../../decisions/058-oidc-owner-for-network-access.md)); loopback access keeps
+([decision 058](../../decisions.md#058-network-access-requires-openid-connect-sign-in-as-the-owner)); loopback access keeps
 automatic access. The session itself (cookie, CSRF, lifetime, CAS persistence) is the
 [administrator session](storage.md#administrator-session); this page covers what OIDC adds.
 

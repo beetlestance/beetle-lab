@@ -1,7 +1,7 @@
 # Set-aside attempts
 
 When one attempt's stored records disagree with each other, the backend sets that attempt aside
-instead of stopping ([decision 064](../../decisions/064-set-aside-inconsistent-attempt.md)). Copy
+instead of stopping ([decision 064](../../decisions.md#064-one-inconsistent-attempt-is-set-aside-not-a-backend-stop)). Copy
 release, retirement, reclamation, deletion, retention Apply and settlement skip it; every other Run carries on. Real
 storage faults still stop the backend, as the [metadata worker](storage.md#metadata-worker) describes.
 

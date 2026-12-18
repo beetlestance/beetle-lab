@@ -152,14 +152,14 @@ jobs:
           pattern: digest-*
           merge-multiple: true
           path: ${{ runner.temp }}/digest
-      - name: Tag each role's two-architecture index as X.Y.Z-role
+      - name: Tag each role's two-architecture index as X.Y.Z-role, X.Y-role and latest-role
         run: |
           set -euo pipefail
           printf '{' > "$RUNNER_TEMP/indexes.json"
           sep=
           for role in frontend backend agent installer engine export; do
             tag="$REPOSITORY:$VERSION-$role"
-            docker buildx imagetools create -t "$tag" \
+            docker buildx imagetools create -t "$tag" -t "$REPOSITORY:${VERSION%.*}-$role" -t "$REPOSITORY:latest-$role" \
               "$REPOSITORY@$(cat "$RUNNER_TEMP/digest/$role-amd64")" \
               "$REPOSITORY@$(cat "$RUNNER_TEMP/digest/$role-arm64")"
             digest=$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest}}' | jq -r .digest)

@@ -153,7 +153,7 @@ unchanged and that a late failure rolls back to the exact schema 030.
 ## Related
 
 - [Public API](public-api.md), [Run lifecycle](run-lifecycle.md), [Run delivery](run-delivery.md)
-- Decision [021: bounded history search](../../decisions/021-bounded-history-search.md)
+- Decision [021: bounded history search](../../decisions.md#021-bounded-trigram-history-search)
 
 ## Anchors
 

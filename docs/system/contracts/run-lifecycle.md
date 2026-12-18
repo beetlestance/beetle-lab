@@ -24,7 +24,7 @@ facts. Wire shapes live in `contracts/api/v2/` and `contracts/runner/v1/`.
   overflow aborts the whole transaction.
 - `validationStatus` starts `pending`. Structural preflight at enqueue is not engine
   validation; semantic validation runs under agent admission
-  ([decision 007](../../decisions/007-admitted-validation.md)).
+  ([decision 007](../../decisions.md#007-preflight-before-enqueue-semantic-validation-under-admission)).
 
 ## Intake
 
@@ -199,9 +199,9 @@ ordering are in [run delivery](run-delivery.md).
 ## Related
 
 - [Run delivery](run-delivery.md)
-- [Decision 007: admitted validation](../../decisions/007-admitted-validation.md)
-- [Decision 009: result seal](../../decisions/009-result-seal.md)
-- [Decision 022: admission evidence](../../decisions/022-admission-evidence-snapshot.md), [023: cancelling an unacknowledged original](../../decisions/023-cancel-unacknowledged-original.md)
+- [Decision 007: admitted validation](../../decisions.md#007-preflight-before-enqueue-semantic-validation-under-admission)
+- [Decision 009: result seal](../../decisions.md#009-engine-result-content-seal)
+- [Decision 022: admission evidence](../../decisions.md#022-admission-evidence-is-a-separate-snapshot-fact), [023: cancelling an unacknowledged original](../../decisions.md#023-cancelling-an-unacknowledged-original-by-fresh-refusal)
 - [System overview](../overview.md)
 
 ## Anchors

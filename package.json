@@ -1,6 +1,6 @@
 {
   "name": "beetle-lab",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Local container-based testing workbench with isolated k6 engines.",
   "private": true,
   "beetle": {
@@ -21,10 +21,8 @@
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p web/tsconfig.json --noEmit && tsc -p engines/k6/tsconfig.runtime.json --noEmit",
     "lint": "node --import tsx tools/lint.ts",
     "check:architecture": "node --import tsx tools/check-architecture.ts",
-    "check:docs": "node --import tsx tools/check-docs.ts",
     "check:site-docs": "node --import tsx tools/check-site-docs.ts",
     "check:status-colours": "node --import tsx tools/check-status-colours.ts",
-    "docs:stamp": "node --import tsx tools/stamp-docs.ts",
     "generate:contracts": "node --import tsx contracts/scripts/generate.ts",
     "check:contracts": "node --import tsx contracts/scripts/generate.ts --check",
     "generate:api": "node --import tsx contracts/scripts/generate-api.ts",

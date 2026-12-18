@@ -4,7 +4,7 @@ Cross-module behaviour that types cannot express: who owns each side of a
 boundary, the invariants both sides rely on, limits, ordering and failure
 handling. Request and response shapes live in the generated contracts under
 `contracts/`; module internals live in each module's `CONTEXT.md`; the reasons
-behind choices are in [decisions](../../decisions/).
+behind choices are in [decisions](../../decisions.md).
 
 Change a contract in the same commit as the code it describes. Each contract ends
 with an **Anchors** table naming that code and the hash it was last reviewed

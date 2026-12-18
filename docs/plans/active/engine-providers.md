@@ -1,7 +1,7 @@
 # Engine providers: one container per run from Docker, ECS or Kubernetes
 
 Status: direction accepted by the user on 17 December 2026 as
-[decision 061](../../decisions/061-engine-providers.md) (proposed); nothing is built. EP1 starts once
+[decision 061](../../decisions.md#061-engine-containers-come-from-a-provider) (proposed); nothing is built. EP1 starts once
 open questions 1–3 are answered. Paths come from reading `522f4233`.
 
 ## Goal
@@ -19,7 +19,7 @@ where a platform hands out containers instead of a Docker socket.
   agent starts as root with only `SETUID`/`SETGID` and drops to 1000:1000 plus the socket group
   ([installation](../../system/contracts/installation.md#trust-boundary-and-topology)).
 - **Staged roots are a shared volume.** Staging writes `<stagingRoot>/<runtimeName>/{input,output,secrets}`
-  (`agent/src/staging/`), mounted into the engine as volume subpaths ([decision 037](../../decisions/037-installation-data-volume.md)).
+  (`agent/src/staging/`), mounted into the engine as volume subpaths ([decision 037](../../decisions.md#037-installation-data-lives-in-a-docker-volume)).
   Collection (`agent/src/collection/`) and the output guard (`agent/src/guard/service.ts`) read the
   output folder in place; `agent/src/output-transfer/` serves it to the backend.
 - **Live frames come through Docker.** The agent reads the wrapper's mailbox file from a per-attempt

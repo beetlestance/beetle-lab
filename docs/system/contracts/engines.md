@@ -70,7 +70,7 @@ or semantic compilation. In order:
    omitted field must amend this projection (`agent/src/catalog/offer.ts`).
 
 The copy is never returned or persisted; admission decides the original budget.
-Success means "pending admitted validation" ([decision 007](../../decisions/007-admitted-validation.md)).
+Success means "pending admitted validation" ([decision 007](../../decisions.md#007-preflight-before-enqueue-semantic-validation-under-admission)).
 Failures are fixed `CatalogError` reasons; HTTP maps `unapproved_engine` to 422
 `unsupported_capability` and other catalogue failures to 422 `invalid_config`.
 
@@ -82,7 +82,7 @@ a missing old pin keeps the uncertain execution charged for reconciliation.
 
 The stager (`agent/src/staging/`) writes under `<stagingRoot>/<runtimeName>/` only
 after the matching charged reservation exists, within the
-[staging allowances](../../decisions/006-agent-staging.md).
+[staging allowances](../../decisions.md#006-agent-staging-paths-and-pre-write-accounting).
 
 | Mount                         | Content                                                                                                         |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -99,7 +99,7 @@ after the matching charged reservation exists, within the
 - Readers verify hashes, byte lengths, ownership and cross-file identity before
   executing; schema validity alone does not establish these bindings.
 - The Docker adapter mounts input and secrets read-only (recursive binds, or volume
-  subpaths under [decision 037](../../decisions/037-installation-data-volume.md)); job config is staged, never a Docker flag.
+  subpaths under [decision 037](../../decisions.md#037-installation-data-lives-in-a-docker-volume)); job config is staged, never a Docker flag.
 
 ## Wrapper phases
 
@@ -109,7 +109,7 @@ after the matching charged reservation exists, within the
 | `prepare`  | `build`                                | Bundle `suite.js` (≤ 64 MiB, plan data ≤ 24 MiB) with pinned esbuild                                             |
 | `execute`  | `wrapper/process`, `wrapper/execution` | One native k6 process; starts only after the readiness marker                                                    |
 | `collect`  | `wrapper/execution`, `report`          | Native summary (≤ 1 MiB), numeric evidence, reports (≤ 512 KiB)                                                  |
-| `seal`     | `wrapper/result`                       | Result seal per [decision 009](../../decisions/009-result-seal.md)                                               |
+| `seal`     | `wrapper/result`                       | Result seal per [decision 009](../../decisions.md#009-engine-result-content-seal)                                |
 
 - Each phase runs once. Validation completes before readiness or target load;
   validation OOM or timeout is an execution failure, not invalid configuration.
@@ -129,15 +129,15 @@ after the matching charged reservation exists, within the
 
 ## k6 module boundaries
 
-| Module                 | Owns                                                                        | Must not                                                                                              |
-| ---------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `engines/k6/plan/`     | Pure plan types, deterministic selection, metric admission (≤ 200 tag maps) | Import Node, runtime or compiler values ([decision 004](../../decisions/004-engine-plan-boundary.md)) |
-| `engines/k6/compiler/` | `validateLoadPlan` and pure `compileLoadPlan`                               | Filesystem, clock, network, process                                                                   |
-| `engines/k6/runtime/`  | Per-VU request runtime, readiness marker `beetle_measure_started`           | Raw error text in results                                                                             |
-| `engines/k6/build/`    | The only bundler call; `suite.js` emission                                  | Secret values                                                                                         |
-| `engines/k6/export/`   | Standalone script export over the same builder                              | Secret resolution; rejects declared secrets                                                           |
-| `engines/k6/report/`   | Text and CSV reports from mapped results                                    | I/O, outcome inference                                                                                |
-| `engines/k6/wrapper/`  | Lifecycle, control journal, staged input, native process, collection        | Agent journal, Docker                                                                                 |
+| Module                 | Owns                                                                        | Must not                                                                                                           |
+| ---------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `engines/k6/plan/`     | Pure plan types, deterministic selection, metric admission (≤ 200 tag maps) | Import Node, runtime or compiler values ([decision 004](../../decisions.md#004-runtime-neutral-k6-execution-plan)) |
+| `engines/k6/compiler/` | `validateLoadPlan` and pure `compileLoadPlan`                               | Filesystem, clock, network, process                                                                                |
+| `engines/k6/runtime/`  | Per-VU request runtime, readiness marker `beetle_measure_started`           | Raw error text in results                                                                                          |
+| `engines/k6/build/`    | The only bundler call; `suite.js` emission                                  | Secret values                                                                                                      |
+| `engines/k6/export/`   | Standalone script export over the same builder                              | Secret resolution; rejects declared secrets                                                                        |
+| `engines/k6/report/`   | Text and CSV reports from mapped results                                    | I/O, outcome inference                                                                                             |
+| `engines/k6/wrapper/`  | Lifecycle, control journal, staged input, native process, collection        | Agent journal, Docker                                                                                              |
 
 Config compilation, metric aggregation, report rendering and script export share
 one pure compiler; no module duplicates compiler or selection logic.
@@ -149,7 +149,7 @@ one pure compiler; no module duplicates compiler or selection logic.
 | Load plan       | 1–64 scenarios, 1–128 stages each, ≤ 128 SLO rules, ≤ 1 MiB JSON                                                                                |
 | Durations       | Workload and offset ≤ 24 h, grace ≤ 1 h, execution ≤ 48 h                                                                                       |
 | Load            | VUs ≤ 100 000; rates ≤ 1 000 000; iterations ≤ 1e9                                                                                              |
-| Body processing | 1 MiB default, 8 MiB maximum, after native buffering (not a download cap; see [decision 005](../../decisions/005-native-k6-response-memory.md)) |
+| Body processing | 1 MiB default, 8 MiB maximum, after native buffering (not a download cap; see [decision 005](../../decisions.md#005-native-k6-response-memory)) |
 | Native series   | ≤ 4600 per metric                                                                                                                               |
 | Redirects       | Disabled                                                                                                                                        |
 
@@ -162,16 +162,16 @@ A passed result needs completed execution with a known integer exit, complete
 evidence, zero failed or unknown required assertions and passing SLOs. A discovery
 result passes only when its expected abort rule was reached. Exit 0 alone is never
 a pass, and exit codes do not prove OOM. Missing or duplicate readiness markers make
-evidence incomplete. Details: [decision 011](../../decisions/011-k6-outcome-evidence.md),
-[decision 008](../../decisions/008-measurement-boundary.md) and
-[decision 010](../../decisions/010-readiness-metric-isolation.md).
+evidence incomplete. Details: [decision 011](../../decisions.md#011-k6-outcome-evidence),
+[decision 008](../../decisions.md#008-native-measurement-boundary-and-build-ownership) and
+[decision 010](../../decisions.md#010-readiness-and-measurement-metric-scope).
 
 ## Related
 
 - [Execution protocol](execution-protocol.md)
-- [Decision 004: engine plan boundary](../../decisions/004-engine-plan-boundary.md)
-- [Decision 006: agent staging](../../decisions/006-agent-staging.md)
-- [Decision 007: admitted validation](../../decisions/007-admitted-validation.md)
+- [Decision 004: engine plan boundary](../../decisions.md#004-runtime-neutral-k6-execution-plan)
+- [Decision 006: agent staging](../../decisions.md#006-agent-staging-paths-and-pre-write-accounting)
+- [Decision 007: admitted validation](../../decisions.md#007-preflight-before-enqueue-semantic-validation-under-admission)
 
 An installed k6 image declaring `BEETLE_K6_EXIT_PROTOCOL_V1=1` reserves Docker
 exit 74 for the wrapper's structured output-limit signal. The supervisor binds

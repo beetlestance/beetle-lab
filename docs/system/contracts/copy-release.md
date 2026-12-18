@@ -1,7 +1,7 @@
 # Copy release
 
 Once the backend has finalised a performance Run's output, it tells the agent so, and the agent
-deletes its staging and output copy ([decision 057](../../decisions/057-finalised-copy-release.md)).
+deletes its staging and output copy ([decision 057](../../decisions.md#057-the-backend-releases-the-agents-copy-once-finalised)).
 The release reuses the existing [retirement](retirement.md) request: no new route, no protocol
 field and no Journal migration. Settlement, deletion and tombstones are in
 [outputs settlement](outputs-settlement.md).
