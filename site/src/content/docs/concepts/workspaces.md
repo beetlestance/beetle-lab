@@ -122,7 +122,9 @@ keeps the values it started with.
 ### When settings apply
 
 A suite revision and a single run can also set their own processes, time limit
-and output, within the same ceilings; CPU and memory they send are ignored. The final values are fixed when the run is accepted. Changing settings
+and output, within the same ceilings. A run that names CPU and memory (through the API, or when
+re-running a saved revision) gets them as asked, within the organisation's cap; otherwise Beetle
+sizes them from the suite's recent runs, or uses the workspace default for a suite with no history. The final values are fixed when the run is accepted. Changing settings
 later never alters a run that is already queued or finished.
 
 ## Deleting

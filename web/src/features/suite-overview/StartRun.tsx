@@ -10,7 +10,7 @@ import { Dialog } from '../../components/Dialog.js';
 import { Checkbox, Select, TextInput } from '../../components/Fields.js';
 import { QueryState } from '../../components/QueryState.js';
 import type { RunValues } from '../execution-request/index.js';
-import { captureRequest, initialValues } from '../execution-request/index.js';
+import { captureRequest, initialValues, sizedByBeetle } from '../execution-request/index.js';
 import { useSubmission } from '../runs/useSubmission.js';
 import { targetOf } from './details.js';
 import { BudgetFacts, BudgetFields, budgetErrors, Preview, RevisionSelect, useBudgetDraft } from './StartFields.js';
@@ -100,7 +100,9 @@ function StartForm({
     if (locked || !revision.data || overBudget) return;
     try {
       const run = { ...values, budget: draft.budget };
-      const body = captureRequest({ revision: revision.data, settings, values: run, requestId: crypto.randomUUID() });
+      const body = sizedByBeetle(
+        captureRequest({ revision: revision.data, settings, values: run, requestId: crypto.randomUUID() }),
+      );
       if (note.trim()) body.note = note;
       setError(null);
       void submit.send(body);

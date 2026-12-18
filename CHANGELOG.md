@@ -2,6 +2,15 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### A run gets the CPU and memory it asks for
+
+A run request that names CPU and memory, through the API or when re-running a saved revision, now
+gets them, within the organisation's cap and the per-run ceilings; they used to be ignored. A new
+suite with no history gets the workspace run default instead of the organisation's whole cap, so
+several new suites run side by side instead of waiting for each other. See decision 036.
+
 ## 3.3.0 — 2026-12-18
 
 ### Measured defaults for run concurrency

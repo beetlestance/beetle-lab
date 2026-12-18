@@ -61,3 +61,8 @@ export function captureRequest(input: {
     executionPolicy: { mode: values.mode, preferIdle: values.preferIdle },
   };
 }
+/** The request without CPU and memory, for forms that leave them to Beetle's sizing (decision 036). */
+export function sizedByBeetle(request: CreateRunRequest & { budget: Budget }): CreateRunRequest {
+  const { pids, timeoutMs, outputBytes } = request.budget;
+  return { ...request, budget: { pids, timeoutMs, outputBytes } };
+}
