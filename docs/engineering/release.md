@@ -27,8 +27,8 @@ no `vX.Y.Z` release exists yet. Any other push ends at `release/plan`.
 
 Images are `ghcr.io/beetlestance/beetle-lab`, tagged `X.Y.Z-ROLE`, `X.Y-ROLE` and
 `latest-ROLE`, where ROLE is frontend, backend, agent, installer, engine or export. The
-release assets are `docker-compose.yml`, the maintenance and overlay Compose files and
-`beetle-lab.env`.
+release assets are `docker-compose.yml` (every service, maintenance ones behind profiles)
+and `env.example` (the sample settings).
 
 If a run fails after approval, fix the cause on `main` and push again; a version is
 published once, when `vX.Y.Z` is created.

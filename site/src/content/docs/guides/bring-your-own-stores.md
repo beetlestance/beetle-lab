@@ -15,14 +15,12 @@ Beetle Lab never hosts a store for you.
 Release qualification runs against versitygw v1.12.0
 (Versity's S3 gateway) on amd64 only. Other S3-compatible stores, AWS S3 included, should work
 but are compatible, not qualified: releases make no calls to paid services.
-PostgreSQL metadata is qualified against PostgreSQL 19 on amd64 by a release
-profile that reports only until it has passed in a release.
+PostgreSQL metadata targets PostgreSQL 19.
 :::
 
 ## Settings
 
-Set these in the shell for every Compose command on the installation, and pass
-the store overlay with the Compose file:
+Set these in `.env` next to `docker-compose.yml`:
 
 | Variable                     | Required | Purpose                                                                            |
 | ---------------------------- | -------- | ---------------------------------------------------------------------------------- |
@@ -32,16 +30,17 @@ the store overlay with the Compose file:
 | `BEETLE_S3_PREFIX`           | no       | Key prefix inside the bucket, such as `beetle/lab`                                 |
 | `BEETLE_S3_FORCE_PATH_STYLE` | no       | `true` for stores that need path-style addresses, and for a bucket name with a `.` |
 
-Credentials come only from the standard AWS variables (`AWS_ACCESS_KEY_ID`,
-`AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `AWS_REGION`). The installation
-never records them.
+Any S3-compatible store works: MinIO, RustFS, Garage, Ceph, Cloudflare R2 or AWS S3. For a
+self-hosted store set `BEETLE_S3_ENDPOINT` and usually `BEETLE_S3_FORCE_PATH_STYLE=true`.
+Credentials use the standard S3 variable names every S3 client reads, whoever runs the store:
+`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` hold your store's access and secret key
+(`AWS_SESSION_TOKEN` only for temporary AWS credentials). The installation never records them.
 
-Each release publishes `compose.stores.yml` next to its `docker-compose.yml`;
-in a checkout it is in the repository root. Put it next to the Compose file and
-add it to **every** command, for example:
+Set the store variables in `.env` (see the commented block in `.env.example`) and
+`BEETLE_BACKEND_INTERNAL_ONLY=false`, so the backend can reach the store, then:
 
 ```sh
-docker compose -f docker-compose.yml -f compose.stores.yml up -d
+docker compose up -d
 ```
 
 The overlay gives only setup and the backend a network to reach the store. The
@@ -69,15 +68,15 @@ operation ID:
 
 ```sh
 docker compose stop backend agent
-docker compose -f docker-compose.yml -f compose.stores.yml run --rm --no-deps \
+docker compose run --rm --no-deps \
   setup store move artefacts --to external --operation-id "$(uuidgen)"
 ```
 
 It copies every artefact, checks each copy, and only then switches the
 installation to the bucket. It prints one JSON line with `"status":"moved"`. Then
-start with both files. To bring the artefacts back to the volume, run the same
-command with `--to local` and the recorded settings still exported, then start
-without the overlay.
+start as usual. To bring the artefacts back to the volume, run the same
+command with `--to local` and the recorded settings still in `.env`, then remove them
+from `.env` and start.
 
 - The source copies are kept. Delete them yourself once you no longer need them.
 - An interrupted move resumes: run it again with the same `--to` and
@@ -102,7 +101,7 @@ installation's marker stops it with `conflict`. To move an existing installation
 there, or back with `--to local`, stop the services and run:
 
 ```sh
-docker compose -f docker-compose.yml -f compose.stores.yml run --rm --no-deps \
+docker compose run --rm --no-deps \
   setup store move metadata --to external --operation-id "$(uuidgen)"
 ```
 

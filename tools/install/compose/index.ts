@@ -80,7 +80,7 @@ const blockedHints: Partial<Record<string, string>> = {
   recovery_required:
     'A step failed with no way back: `setup upgrade status` names it. Fix the cause, then run that step again.\n',
   store_unreachable:
-    'A store did not answer, and the new version cannot serve without it. Run setup with `-f compose.stores.yml` and the recorded BEETLE_S3_* or BEETLE_DATABASE_* settings and credentials, make sure the store is up, then run `setup upgrade` again. Nothing was changed.\n',
+    'A store did not answer, and the new version cannot serve without it. Set the recorded BEETLE_S3_* or BEETLE_DATABASE_* settings in .env and credentials, make sure the store is up, then run `setup upgrade` again. Nothing was changed.\n',
   insufficient_space:
     "The data volume cannot hold the upgrade's safe copy of the data root. Free space (earlier upgrades' `upgrade/<operation>/` folders are yours to remove) or grow the volume, then run `setup upgrade` again. Nothing was changed.\n",
 };

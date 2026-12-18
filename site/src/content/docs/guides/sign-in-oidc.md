@@ -1,6 +1,6 @@
 ---
 title: Sign in with your identity provider
-description: Network access requires OpenID Connect sign-in as the installation's owner. Register a client, set five variables and add the OIDC overlay.
+description: Network access requires OpenID Connect sign-in as the installation's owner. Register a client, set five variables in `.env`.
 sidebar:
   order: 7.6
 ---
@@ -37,20 +37,20 @@ Set exactly one of the two secret variables. A secret file must be a regular fil
 1 KiB, not a link, owned by `1000:1000` with mode `0600`, mounted into both `setup` and
 `backend` at the same path.
 
-Add the OIDC overlay to every Compose command. It gives the backend and setup a network with
-egress to your provider, which the internal `control` network cannot reach:
+Set them in `.env` next to `docker-compose.yml` (the commented block in `.env.example`), with
+`BEETLE_BACKEND_INTERNAL_ONLY=false` so the backend can reach your provider:
 
 ```sh
-export BEETLE_ACCESS=network
-export BEETLE_ORIGIN=https://beetle.example.internal
-export BEETLE_OIDC_ISSUER=https://id.example.internal/realms/lab
-export BEETLE_OIDC_CLIENT_ID=beetle-lab
-export BEETLE_OIDC_CLIENT_SECRET_FILE=/run/secrets/beetle-oidc
-export BEETLE_OIDC_OWNER_EMAIL=owner@example.internal
-docker compose -f docker-compose.yml -f compose.oidc.yml up -d
+BEETLE_ACCESS=network
+BEETLE_ORIGIN=https://beetle.example.internal
+BEETLE_OIDC_ISSUER=https://id.example.internal/realms/lab
+BEETLE_OIDC_CLIENT_ID=beetle-lab
+BEETLE_OIDC_CLIENT_SECRET_FILE=/run/secrets/beetle-oidc
+BEETLE_OIDC_OWNER_EMAIL=owner@example.internal
+BEETLE_BACKEND_INTERNAL_ONLY=false
 ```
 
-With the [store overlay](/guides/bring-your-own-stores/) too, pass all three files.
+Then run `docker compose up -d`.
 
 If the provider's public address is not reachable from the server, for example because it
 resolves to a public load balancer, set `BEETLE_OIDC_BACKCHANNEL_ORIGIN` to an origin the
@@ -77,14 +77,14 @@ provider keeps you signed in and gives nobody else access.
 
 The UI names the reason; the provider's own messages are never shown.
 
-| Message                                | What to do                                                                                                                                      |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Too many sign-ins at once              | More than 10 sign-ins started in a minute. Wait a minute and try again                                                                          |
-| The identity provider is not answering | The backend could not reach the provider, or could not save the sign-in. Check the overlay, DNS and `BEETLE_OIDC_BACKCHANNEL_ORIGIN`            |
-| The sign-in expired                    | More than 5 minutes passed, or the browser lost the sign-in cookie. Start again                                                                 |
-| The sign-in could not be verified      | The provider's answer did not check out, or its token endpoint did not answer. Check the client ID, secret, redirect URI and the server's clock |
-| Your email is not verified             | Verify your email at the provider, or have its administrator mark it verified                                                                   |
-| This account cannot open Beetle Lab    | This account is not the installation's owner                                                                                                    |
+| Message                                | What to do                                                                                                                                                    |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Too many sign-ins at once              | More than 10 sign-ins started in a minute. Wait a minute and try again                                                                                        |
+| The identity provider is not answering | The backend could not reach the provider, or could not save the sign-in. Check `BEETLE_BACKEND_INTERNAL_ONLY=false`, DNS and `BEETLE_OIDC_BACKCHANNEL_ORIGIN` |
+| The sign-in expired                    | More than 5 minutes passed, or the browser lost the sign-in cookie. Start again                                                                               |
+| The sign-in could not be verified      | The provider's answer did not check out, or its token endpoint did not answer. Check the client ID, secret, redirect URI and the server's clock               |
+| Your email is not verified             | Verify your email at the provider, or have its administrator mark it verified                                                                                 |
+| This account cannot open Beetle Lab    | This account is not the installation's owner                                                                                                                  |
 
 ## Change the owner
 

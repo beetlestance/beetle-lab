@@ -24,18 +24,9 @@ then back up as below. Protect the bucket itself with your store's own tools.
 :::
 
 Run every command from the installation directory. Backup, restore and the history
-viewer use two maintenance Compose files that ship with each release. Download them
-from the release you installed, next to its `docker-compose.yml`, replacing `2.0.2`
-with your version:
-
-```sh
-curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v2.0.2/compose.recovery.yml
-curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v2.0.2/compose.history.yml
-```
-
-A source checkout already has both files; build their images first with
-`docker compose -f compose.recovery.yml build` and
-`docker compose -f compose.history.yml build`.
+viewer are services in the same `docker-compose.yml`; they start only when you name
+them. From a source checkout, build their images first with
+`docker compose build recovery history history-backend`.
 
 The installation lives in the Docker volume `beetle-<instance>-data`, mounted in
 the maintenance containers at `BEETLE_HOME`. The examples assume `BEETLE_HOME` is
@@ -58,7 +49,7 @@ services or repairs unfinished work for you.
 Create a private request file as the installation's runtime user:
 
 ```sh
-docker compose -f compose.recovery.yml run --rm --no-deps --entrypoint sh recovery \
+docker compose run --rm --no-deps --entrypoint sh recovery \
   -c 'umask 077; mkdir -p "$BEETLE_RECOVERY_HOME/maintenance"; cat > "$BEETLE_RECOVERY_HOME/maintenance/backup-request.json"' <<'JSON'
 {"version":1,"command":"backup","source":"/srv/beetle/data","destination":"/srv/beetle/maintenance/backup-001","limits":{"maximumBytes":1073741824,"maximumEntries":10000},"timeoutMs":600000}
 JSON
@@ -69,7 +60,7 @@ The destination must not exist yet and must be outside the data directory.
 ## 3. Run the backup
 
 ```sh
-docker compose -f compose.recovery.yml run --rm --no-deps backup \
+docker compose run --rm --no-deps backup \
   --request /srv/beetle/maintenance/backup-request.json
 ```
 
@@ -112,7 +103,7 @@ operation ID that you keep:
 Restore does not need Docker access:
 
 ```sh
-docker compose -f compose.recovery.yml run --rm --no-deps recovery \
+docker compose run --rm --no-deps recovery \
   --request /srv/beetle/maintenance/restore-request.json
 ```
 
@@ -128,7 +119,7 @@ Run the history viewer as the same user that restored the data:
 
 ```sh
 BEETLE_HISTORY_NAME=history-001 \
-  docker compose -f compose.history.yml up -d
+  docker compose up -d history
 ```
 
 Open <http://127.0.0.1:4568>. The viewer is a separate Compose project with its
@@ -147,5 +138,5 @@ than rebuilt from old observations.
 | `BEETLE_HISTORY_MAXIMUM_BYTES`, `_MAXIMUM_ENTRIES`, `_TIMEOUT_MS` | `1073741824`, `10000`, `600000` | Startup limits                                                                                                      |
 
 Stop it with the same environment and
-`docker compose -f compose.history.yml down`. Do not move a restored directory;
+`docker compose rm -sf history history-backend`. Do not move a restored directory;
 to view history somewhere else, restore the archive again at the new path.

@@ -66,8 +66,8 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
 - **Health check.** With the leases released and the fence still set, `prepare` starts the
   candidate (`check.ts`, `health.ts`; Compose: `candidate.ts`) as the Compose agent and backend
   services from the candidate images, in the setup container's network namespace (its
-  `extra_hosts` resolves `agent` to loopback; the backend listens on loopback only; with
-  `compose.stores.yml` that namespace is on `stores`, and the backend gets setup's `BEETLE_S3_*`
+  `extra_hosts` resolves `agent` to loopback; the backend listens on loopback only; that
+  namespace has a route out through `targets`, and the backend gets setup's `BEETLE_S3_*`
   and AWS variables when `BEETLE_S3_BUCKET` is set; a network installation's `BEETLE_OIDC_*`
   pass through `compose/oidc.ts` with a secret file read into an inline secret), labelled
   `dev.beetle.upgrade-check`. Within 120 s it must show, in order: the backend serving behind the
