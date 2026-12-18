@@ -145,7 +145,11 @@ export function publicShortOutcome(input: unknown, expectedRevision: string) {
   assert(Array.isArray(loaded.readers) && loaded.readers.length === 3);
   const readers = loaded.readers.map((value) => {
     const row = record(value);
-    return { frames: integer(row.frames, 128, 2), unavailable: integer(row.unavailable, 512) };
+    const unavailable = integer(row.unavailable, 512);
+    const early = integer(row.early, 512);
+    const late = integer(row.late, 512);
+    assert(early + late <= unavailable);
+    return { frames: integer(row.frames, 128, 2), unavailable, finals: integer(row.finals, 512), early, late };
   });
   const live = windows.find((row) => row.kind === 'loaded')!.latency.endpoints.find((row) => row.endpoint === 'live')!;
   assert(readers.reduce((sum, row) => sum + row.frames, 0) <= live.successful);

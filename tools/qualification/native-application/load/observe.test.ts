@@ -16,7 +16,7 @@ const window = (sequence: number, final?: true): ApiClientResult<LiveMetricSnaps
 });
 const refused = (status: number): ApiClientResult<LiveMetricSnapshot> =>
   ({ ok: false, error: { kind: 'protocol', status } }) as ApiClientResult<LiveMetricSnapshot>;
-const tally = (): LiveTally => ({ frames: 0, unavailable: 0, finals: 0 });
+const tally = (): LiveTally => ({ frames: 0, unavailable: 0, finals: 0, early: 0, late: 0 });
 it('counts a final-frame 200 as a successful read, not as unavailable (decision 048)', () => {
   const reader = tally();
   tallyLiveReply(reader, window(1));
@@ -31,8 +31,18 @@ it('still counts a real 503 or 429 as unavailable, before or after the final fra
   tallyLiveReply(reader, refused(503));
   tallyLiveReply(reader, window(1, true));
   tallyLiveReply(reader, refused(429));
-  expect(reader).toMatchObject({ frames: 1, unavailable: 2, finals: 1 });
+  expect(reader).toMatchObject({ frames: 1, unavailable: 2, finals: 1, early: 0, late: 1 });
   expect(() => tallyLiveReply(reader, refused(500))).toThrow();
+});
+it('splits unavailable reads into before the first frame, between frames and after the final frame', () => {
+  const reader = tally();
+  tallyLiveReply(reader, refused(503));
+  tallyLiveReply(reader, refused(503));
+  tallyLiveReply(reader, window(1));
+  tallyLiveReply(reader, refused(429));
+  tallyLiveReply(reader, window(2, true));
+  tallyLiveReply(reader, refused(503));
+  expect(reader).toMatchObject({ unavailable: 4, early: 2, late: 1 });
 });
 it('counts a final frame that carries a newer window as a new frame', () => {
   const reader = tally();

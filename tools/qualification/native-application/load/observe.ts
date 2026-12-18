@@ -28,16 +28,30 @@ type Checkpoint = (input: {
   calls: readonly Call[];
   readFailures: number;
   lastState?: string | null;
-  readers?: readonly { frames: number; unavailable: number; finals: number }[];
+  readers?: readonly PublicTally[];
 }) => void;
-/** One reader's live tally: frames counts new windows; finals counts final-frame reads. */
+/**
+ * One reader's live tally: frames counts new windows; finals counts final-frame reads.
+ * Unavailable reads split by when they happened: before the first frame (early), after a final
+ * frame (late, the settlement gap decision 048 closes) or between frames (the rest).
+ */
 export interface LiveTally {
   last?: LiveMetricSnapshot;
   frames: number;
   unavailable: number;
   finals: number;
+  early: number;
+  late: number;
 }
-const emptyTally = (): LiveTally => ({ frames: 0, unavailable: 0, finals: 0 });
+type PublicTally = Omit<LiveTally, 'last'>;
+const emptyTally = (): LiveTally => ({ frames: 0, unavailable: 0, finals: 0, early: 0, late: 0 });
+const publicTally = ({ frames, unavailable, finals, early, late }: LiveTally): PublicTally => ({
+  frames,
+  unavailable,
+  finals,
+  early,
+  late,
+});
 interface Reader extends LiveTally {
   readonly api: ApiClient;
 }
@@ -112,12 +126,14 @@ async function frame(reader: Reader, run: Run, timings: Call[]) {
  * output (decision 048); only a 429 or 503 is unavailable. After a final frame every later
  * reply must repeat that same final window.
  */
+function tallyUnavailable(reader: LiveTally, status: number | undefined): void {
+  assert(status === 503 || status === 429);
+  reader.unavailable++;
+  if (!reader.last) reader.early++;
+  else if (reader.last.final) reader.late++;
+}
 export function tallyLiveReply(reader: LiveTally, reply: ApiClientResult<LiveMetricSnapshot>): void {
-  if (!reply.ok) {
-    assert(reply.error.status === 503 || reply.error.status === 429);
-    reader.unavailable++;
-    return;
-  }
+  if (!reply.ok) return tallyUnavailable(reader, reply.error.status);
   const current = captureLiveMetricSnapshot(reply.value, (bytes) => createHash('sha256').update(bytes).digest('hex'));
   assert(Buffer.byteLength(encodeCanonicalJson(current, 65536)) <= 65536);
   const previous = reader.last;
@@ -257,7 +273,7 @@ export async function loaded(peers: readonly Peer[], transport: DockerTransport,
       calls: timings,
       readFailures,
       lastState,
-      readers: readers.map(({ frames, unavailable, finals }) => ({ frames, unavailable, finals })),
+      readers: readers.map(publicTally),
     });
   }
   if (readerFailure !== undefined) throw readerFailure;
@@ -269,6 +285,6 @@ export async function loaded(peers: readonly Peer[], transport: DockerTransport,
     readFailures,
     elapsedMs: performance.now() - start,
     run: terminal,
-    readers: readers.map(({ frames, unavailable, finals }) => ({ frames, unavailable, finals })),
+    readers: readers.map(publicTally),
   };
 }

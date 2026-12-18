@@ -39,7 +39,13 @@ function window(input: unknown) {
       Array.isArray(value.readers) && value.readers.length === 3
         ? value.readers.map((input) => {
             const reader = row(input);
-            return { frames: number(reader.frames, 128), unavailable: number(reader.unavailable, 512) };
+            return {
+              frames: number(reader.frames, 128),
+              unavailable: number(reader.unavailable, 512),
+              finals: number(reader.finals, 512),
+              early: number(reader.early, 512),
+              late: number(reader.late, 512),
+            };
           })
         : null,
     readFailures: number(value.readFailures, 512),

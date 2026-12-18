@@ -12,7 +12,7 @@ function fixture() {
     private: canary, environment: {cpus: 4, memoryBytes: 16106127360, dockerVersion: '28.0.4', kernelVersion: '7.0.0-1017-azure', cgroupVersion: '2', private: canary}, imageSizes: ['frontend', 'backend', 'agent', 'installer', 'engine', 'export'].map(role => ({role, bytes: 16777216, private: canary})), imageIds: Object.fromEntries(['frontend', 'backend', 'agent', 'installer', 'engine', 'offline'].map(role => [role, 'sha256:' + 'b'.repeat(64)])),
     results: {targetRequests: {ready: 1, work: 40, unexpected: 0}, controlReserve: {cpuMillis: 2100, memoryBytes: 603979776, pids: 160},
       idle: {peers, apiCalls: 1, apiP95Ms: 20, readFailures: 0}, idlePartial: {calls: [read('settings')], readFailures: 0},
-      loaded: {peers, apiCalls: calls.length, apiP95Ms: 20, readFailures: 0, elapsedMs: 10000, readers: Array.from({length: 3}, () => ({frames: 2, unavailable: 1}))},
+      loaded: {peers, apiCalls: calls.length, apiP95Ms: 20, readFailures: 0, elapsedMs: 10000, readers: Array.from({length: 3}, () => ({frames: 2, unavailable: 1, finals: 1, early: 1, late: 0}))},
       loadedPartial: {calls, readFailures: 0}, postIdle: {peers, apiCalls: 1, apiP95Ms: 20, readFailures: 0},
       postIdlePartial: {calls: [read('settings')], readFailures: 0}}};
 }
@@ -30,6 +30,7 @@ it('rejects forged CPU spans, oversized memory, missing request classes and mism
   const cpu = fixture(); cpu.results.loaded.peers[0]!.cpuOneCorePercent = 11; expect(() => publicShortOutcome(cpu, revision)).toThrow();
   const memory = fixture(); memory.results.loaded.peers[0]!.peakMemoryBytes = 67108865; expect(() => publicShortOutcome(memory, revision)).toThrow();
   const counts = fixture(); counts.results.loaded.readers[0]!.unavailable = 0; expect(() => publicShortOutcome(counts, revision)).toThrow();
+  const split = fixture(); split.results.loaded.readers[0]!.late = 1; expect(() => publicShortOutcome(split, revision)).toThrow();
   const classes = fixture(); classes.results.idlePartial.calls[0]!.endpoint = 'live'; expect(() => publicShortOutcome(classes, revision)).toThrow();
 });
 it('requires successful live latency too and refuses auth failures masquerading as overload', () => {

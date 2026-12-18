@@ -27,3 +27,5 @@ facts; failed or invalid success input always reports failed and exits nonzero.
 No raw exception, API body, request config or private outcome is uploaded.
 Readers now use independent two-second settled UI cadence, not a shared burst
 barrier. Stop joins every original reader and stats request before cleanup.
+Each reader publishes frames, finals and unavailable reads, split into early (before the first
+frame) and late (after a final frame, decision 048's settlement gap); the rest fell between frames.
