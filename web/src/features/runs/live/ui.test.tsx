@@ -62,7 +62,8 @@ it('shows the running board: headline, threshold sentence, stage progress, figur
   expect(screen.getByText(/The live view omits 3 series. Open the metrics archive in Results when it is available/)).toBeVisible();
   expect(screen.getByText('Checked at the end')).toBeVisible();
   expect(screen.getByText('over 99%')).toBeVisible();
-  expect(screen.getByRole('img', { name: /^Live windows received since this page opened:/ })).toBeVisible();
+  // The rejected history read settles after the heading: wait for its caption, not the loading one.
+  expect(await screen.findByRole('img', { name: /^Live windows received since this page opened:/ })).toBeVisible();
   expect(screen.getByText('History coverage · since opening')).toBeInTheDocument();
   expect(screen.queryByText('Since the run started')).toBeNull();
   expect(screen.getByRole('heading', { name: 'Target runtime' })).toBeVisible();
