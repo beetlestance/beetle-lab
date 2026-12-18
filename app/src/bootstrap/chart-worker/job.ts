@@ -67,5 +67,8 @@ if (!directory) process.exit(EXIT_MALFORMED);
 try {
   await build(directory);
 } catch (error) {
+  const reason = error instanceof ArchiveScanError ? error.reason : 'error';
+  const detail = error instanceof Error ? error.message.slice(0, 200) : '';
+  process.stderr.write(`${JSON.stringify({ component: 'chart-job', event: 'failed', reason, detail })}\n`);
   process.exitCode = error instanceof ArchiveScanError && error.reason === 'output_limit' ? EXIT_LIMIT : EXIT_MALFORMED;
 }

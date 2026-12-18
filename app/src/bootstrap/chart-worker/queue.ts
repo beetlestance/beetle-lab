@@ -19,8 +19,11 @@ export interface ChartQueueOptions {
   readonly onFailure: (error: unknown) => Promise<void>;
 }
 class Refused extends Error {
-  constructor(readonly reason: ChartJobReason) {
-    super(`Chart job ${reason}`);
+  constructor(
+    readonly reason: ChartJobReason,
+    detail = '',
+  ) {
+    super(`Chart job ${reason} ${detail}`.trim());
   }
 }
 const identityOf = ({ binding }: ClaimedChartJob): RunnerAttemptIdentity => ({
@@ -57,7 +60,7 @@ async function fetchExtent(
         if (signal.aborted) throw new Refused('interrupted');
         const length = Math.min(STOPPED_RANGE_BYTES, file.bytes - offset);
         const reply = await client.stoppedArchiveRange({ lane: file.lane, offset, length }, signal);
-        if (!reply.ok) throw new Refused('missing');
+        if (!reply.ok) throw new Refused('missing', JSON.stringify(reply.error).slice(-150));
         await handle.write(reply.value, 0, length, offset);
         offset += length;
       }
@@ -105,7 +108,10 @@ async function process(options: ChartQueueOptions, job: ClaimedChartJob, signal:
     await rename(join(directory, `${JOB_FILE}.tmp`), join(directory, JOB_FILE));
     return await awaitResult(directory, signal);
   } catch (error) {
-    return { ok: false, reason: error instanceof Refused ? error.reason : 'missing' };
+    const reason = error instanceof Refused ? error.reason : 'missing';
+    const detail = error instanceof Error ? error.message.slice(-200) : 'unknown';
+    console.error(JSON.stringify({ component: 'backend', event: 'chart_job_failed', reason, detail }));
+    return { ok: false, reason };
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

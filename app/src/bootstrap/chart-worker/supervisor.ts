@@ -23,7 +23,7 @@ async function prefer(pid: number | undefined): Promise<void> {
 /** One child, one deadline: the worker's whole job. */
 export async function runJob(directory: string, child: string, deadlineMs = JOB_DEADLINE_MS): Promise<WorkerResult> {
   const process = spawn(globalThis.process.execPath, [`--max-old-space-size=${CHILD_HEAP_MB}`, child, directory], {
-    stdio: 'ignore',
+    stdio: ['ignore', 'ignore', 'inherit'],
     env: {},
   });
   await prefer(process.pid);

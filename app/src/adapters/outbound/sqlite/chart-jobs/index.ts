@@ -148,7 +148,7 @@ export class ChartJobs {
     try {
       const bytes = new TextEncoder().encode(result.json).length;
       return captureStoredStoppedObservation(
-        { ...result, bytes },
+        { json: result.json, digest: result.digest, bytes },
         { ...binding.key.attempt, journalAuthority: binding.journalAuthority },
         sha256,
       );

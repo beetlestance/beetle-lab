@@ -45,6 +45,10 @@ function query(request: FastifyRequest, cursor = false): number {
   if (keys.join(',') !== 'after') throw new AgentHttpError(400, 'invalid_protocol');
   return decimal((raw as Record<string, unknown>).after, 0);
 }
+/** The stopped archive range route validates its own lane, offset and length; every other route takes none. */
+function noQuery(request: FastifyRequest): void {
+  if (request.routeOptions.url?.endsWith('/source/stopped-archive') !== true) query(request);
+}
 function sourceOperationRoute(request: FastifyRequest): boolean {
   return sourceRoute(request) || retirementRoute(request) || settlementRoute(request);
 }
@@ -87,7 +91,7 @@ function ingress(
     identity.capture(request);
     if (!kind) return;
     const scope = identity.key(request);
-    query(request);
+    noQuery(request);
     if (scope.generation !== 1) throw new AgentHttpError(409, 'conflicting_digest');
     switch (kind) {
       case 'source':
