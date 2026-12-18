@@ -113,8 +113,8 @@ it runs. SQLite installations carry neither. The health check's candidate backen
 CA files (`candidate.ts`).
 
 **Migration chain** (`postgres/migrations.ts`). A fresh database is created at the baseline's
-number; an older one is carried by numbered steps, each `to - 1` to `to`, from the floor (54, the
-first baseline) to the baseline, run by both paths inside their transaction, each number recorded in
+number; an older one is carried by numbered steps, each `to - 1` to `to`, from the floor (53, the
+baseline 3.0.0 created) to the baseline, run by both paths inside their transaction, each number recorded in
 `beetle_meta`. A step may hold only statements PostgreSQL runs inside a transaction block: the
 runner refuses transaction control, `CONCURRENTLY`, `VACUUM`, database, tablespace and subscription
 DDL, `ALTER SYSTEM`, whole-database `REINDEX` and `CLUSTER`, `DISCARD ALL` and `ALTER TYPE … ADD

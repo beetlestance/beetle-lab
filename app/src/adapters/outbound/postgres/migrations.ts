@@ -2,6 +2,7 @@ import { POSTGRES_BASELINE_SCHEMA_VERSION } from './baseline/index.js';
 import type { PostgresConnection } from './connection.js';
 import { setAsideClearancesSql } from './baseline/set-asides.js';
 import { outputHeaderFunctionReplaceSql } from './baseline/after-c.js';
+import { step054Sql } from './steps/step054.js';
 
 /**
  * The PostgreSQL metadata migration chain (decision 067). A fresh database is created at the
@@ -12,7 +13,7 @@ import { outputHeaderFunctionReplaceSql } from './baseline/after-c.js';
  * A step may therefore hold only statements PostgreSQL runs inside a transaction block:
  * `nonTransactionalStatement` names any other, and the runner refuses it.
  *
- * The floor is 54: the first baseline, the oldest schema a PostgreSQL installation was created at.
+ * The floor is 53: 3.0.0's baseline, the oldest schema a PostgreSQL installation was created at.
  */
 export interface PostgresMigration {
   /** The schema number after the step; the step runs on schema `to - 1`. */
@@ -21,10 +22,12 @@ export interface PostgresMigration {
   readonly sql: string;
 }
 
-/** The oldest schema number any PostgreSQL installation holds: the first baseline. */
-export const POSTGRES_MIGRATION_FLOOR = 54;
+/** The oldest schema number any PostgreSQL installation holds: 3.0.0's baseline. */
+export const POSTGRES_MIGRATION_FLOOR = 53;
 
 export const postgresMigrations: readonly PostgresMigration[] = [
+  // SQLite migration 054 (decision 064): set-aside attempts, frozen as the schema-54 baseline made them.
+  { to: 54, sql: step054Sql },
   // SQLite migration 055 (decision 066): the advisory admission wait may be `cpu_unavailable`.
   { to: 55, sql: outputHeaderFunctionReplaceSql },
   // SQLite migration 056 is an empty step that keeps the numbering contiguous.

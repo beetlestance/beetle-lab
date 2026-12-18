@@ -4,6 +4,19 @@ previous release.
 
 ## Unreleased
 
+### Upgrades migrate on start
+
+Put the new release's `docker-compose.yml` in place and run `docker compose up -d`: setup sees the
+new images, backs up, migrates, health-checks the new backend and agent and activates them, then
+they start. A failed check rolls back to the backup. `setup upgrade` still runs the same steps by
+hand.
+
+### PostgreSQL installations from 3.0.0 can upgrade
+
+3.0.0 created PostgreSQL metadata at schema 53, below the first migration step, so its upgrade was
+refused. Step 54 (set-aside attempts) now carries it forward; steps 54 to 57 were checked against a
+3.0.0 database on PostgreSQL 19 and match a fresh installation's schema.
+
 ### One Compose file and one settings file
 
 A release now ships `docker-compose.yml` and `env.example` only. The store, OpenID Connect,
