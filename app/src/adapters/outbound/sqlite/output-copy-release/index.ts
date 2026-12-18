@@ -16,11 +16,12 @@ import { captureFacts } from '../output-deletion/facts.js';
 import { retainedEvents } from '../output-deletion/retirement-request.js';
 import { sha256 } from '../input-values.js';
 import { StorageError } from '../protocol.js';
+import { AttemptIntegrityError } from '../attempt-set-aside/index.js';
 import { storedUuid } from '../stored-values.js';
 export { releasedDeletionId, agentDeletionId } from './rows.js';
 type Runs = { get(key: RunKey): Run };
 
-/** Finalised, released performance originals with no deletion intent and no cleaned release. */
+/** Finalised, released performance originals with no deletion intent, no cleaned release, not set aside (064). */
 const eligible = `e.execution_charged=0 AND e.event_pending=0
  AND (EXISTS(SELECT 1 FROM execution_output_finalizations f WHERE f.attempt_id=e.attempt_id)
   OR EXISTS(SELECT 1 FROM execution_output_absence_finalizations f WHERE f.attempt_id=e.attempt_id))
@@ -28,7 +29,13 @@ const eligible = `e.execution_charged=0 AND e.event_pending=0
  AND EXISTS(SELECT 1 FROM backend_cleanup_controls c WHERE c.attempt_id=e.attempt_id)
  AND EXISTS(SELECT 1 FROM runs r WHERE r.id=e.run_id AND r.active_attempt_id=e.attempt_id)
  AND NOT EXISTS(SELECT 1 FROM output_deletion_intents d WHERE d.run_id=e.run_id)
- AND NOT EXISTS(SELECT 1 FROM output_copy_releases x WHERE x.attempt_id=e.attempt_id AND x.state='cleaned')`;
+ AND NOT EXISTS(SELECT 1 FROM output_copy_releases x WHERE x.attempt_id=e.attempt_id AND x.state='cleaned')
+ AND NOT EXISTS(SELECT 1 FROM attempt_set_asides s WHERE s.attempt_id=e.attempt_id)`;
+
+function attemptOf(key: OutputCopyReleaseKey) {
+  const { attemptId, runId, scope } = key;
+  return { attemptId, runId, organizationId: scope.organizationId, workspaceId: scope.workspaceId };
+}
 
 /** Keyset page in attempt order; a full pass walks the execution records once. */
 export function scanCopyReleases(db: SqlConnection, query: OutputCopyReleaseScan): OutputCopyReleasePage {
@@ -67,7 +74,8 @@ function request(db: SqlConnection, runs: Runs, key: OutputCopyReleaseKey): Reti
   });
   if (!facts.retirement) throw new StorageError('conflict');
   const { binding, closure } = facts.retirement;
-  if (!retainedEvents(db, key.attemptId, key.runId, closure.finalAgentSeq)) throw new StorageError('unavailable');
+  if (!retainedEvents(db, key.attemptId, key.runId, closure.finalAgentSeq))
+    throw new AttemptIntegrityError(attemptOf(key), 'event_history_mismatch');
   return captureOutputRetirementRequest({
     version: 1,
     purpose: 'performance',
@@ -90,7 +98,7 @@ function state(db: SqlConnection, key: OutputCopyReleaseKey, releaseId: string):
     row.release_id !== releaseId ||
     (row.state !== 'pending' && row.state !== 'cleaned')
   )
-    throw new StorageError('unavailable');
+    throw new AttemptIntegrityError(attemptOf(key), 'copy_release_mismatch');
   return row.state;
 }
 

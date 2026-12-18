@@ -33,7 +33,7 @@ class Deletions implements OutputDeletionRuntime {
   constructor(private readonly options: OutputDeletionRuntimeOptions) {
     this.settlements = options.settlement ? new Settlements(options.settlement, this.quarantine) : undefined;
     this.reclaims = options.reclaim ? new Reclaims(options.reclaim) : undefined;
-    this.retirements = options.retirement ? new Retirements(options.retirement) : undefined;
+    this.retirements = options.retirement ? new Retirements(options.retirement, this.quarantine) : undefined;
     this.copyReleases = options.copyRelease ? new CopyReleases(options.copyRelease) : undefined;
   }
   start(): void {

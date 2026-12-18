@@ -67,7 +67,8 @@ The read is scope-checked (wrong owner `not_found`), runs a fixed number of quer
 - Retirement deletes the workspace's `run_pins` rows in its own transaction, before the
   retired flag is set, but frees no bytes itself. Reclamation (`retired-reclaim`, decisions
   034 and 056) then has the backend begin the ordinary deletion intent for every terminal
-  Run, pinned and noted ones included, and move every published or failed input to
+  Run, pinned and noted ones included (a [set-aside](set-aside.md) Run is skipped and keeps the
+  reclamation unfinished), and move every published or failed input to
   `deleting` with a request ID derived from the input, at most 32 rows a turn. Files, ACK
   and settlement follow [retirement](retirement.md); input maintenance removes input bytes.
   Bytes are freed only once removal is proven; receipts, marker, replay floors, tombstones,
@@ -100,4 +101,4 @@ before the user retires the workspace.
 | `app/src/adapters/outbound/sqlite/workspace-retirement/` | `a4068bcb7223` |
 | `app/src/application/namespace-deletion/blockers.ts`     | `b95ce22ff0a8` |
 | `app/src/adapters/inbound/http/workspace-visibility.ts`  | `89d870a75696` |
-| `app/src/adapters/outbound/sqlite/retired-reclaim/`      | `c2d61687ab8b` |
+| `app/src/adapters/outbound/sqlite/retired-reclaim/`      | `e41dae201cd0` |

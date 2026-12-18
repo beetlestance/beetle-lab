@@ -60,3 +60,21 @@ it('reclaims a retired source-backed Run through file removal, ACK and settlemen
   expect(f.db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
   expect(reclaim(f.store)).toEqual({ items: [], nextCursor: null });
 });
+it('sets a retired Run with an inconsistent charge aside and begins nothing for it, on every pass (decision 064)', () => {
+  const f = ready(2);
+  retireWorkspace(f.store, scope.organizationId, scope.workspaceId);
+  // Task-owned synthetic corruption: the finalization receipt no longer equals the retained custody.
+  const table = 'execution_output_finalizations';
+  const triggers = f.db.prepare("SELECT name,sql FROM sqlite_master WHERE type='trigger' AND tbl_name=?").all(table);
+  for (const trigger of triggers) f.db.exec(`DROP TRIGGER "${String(trigger.name)}"`);
+  f.db.exec(`UPDATE ${table} SET retained_payload_bytes=retained_payload_bytes+1`);
+  for (const trigger of triggers) f.db.exec(String(trigger.sql));
+  const charged = usage(f.db);
+  expect(reclaim(f.store)).toMatchObject({ nextCursor: null, items: [] });
+  expect(reclaim(f.store)).toMatchObject({ nextCursor: null, items: [] });
+  expect(f.db.prepare('SELECT attempt_id,run_id,reason,lane FROM attempt_set_asides').all()).toEqual([
+    { attempt_id: f.key.attempt.attemptId, run_id: f.key.runId, reason: 'charge_mismatch', lane: 'reclaim' },
+  ]);
+  expect(count(f.db, 'SELECT count(*) n FROM output_deletion_intents WHERE run_id=?', f.key.runId)).toBe(0);
+  expect(usage(f.db)).toBe(charged);
+});

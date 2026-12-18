@@ -14,6 +14,7 @@ import {migration049} from '../../src/adapters/outbound/sqlite/migration049.js';
 import {migration051} from '../../src/adapters/outbound/sqlite/migration051.js';
 import {migration052} from '../../src/adapters/outbound/sqlite/migration052.js';
 import {migration053} from '../../src/adapters/outbound/sqlite/migration053.js';
+import {migration054} from '../../src/adapters/outbound/sqlite/migration054.js';
 import {migration035} from '../../src/adapters/outbound/sqlite/migration035.js';
 import {migration036} from '../../src/adapters/outbound/sqlite/migration036.js';
 import {asSchema25} from './legacy025.js';
@@ -44,7 +45,7 @@ it('round-trips an exact synthetic predecessor without changing original rows, r
   transaction(f.db,()=>f.db.exec(migration035));transaction(f.db,()=>f.db.exec(migration036));
   transaction(f.db,()=>f.db.exec(migration037));transaction(f.db,()=>f.db.exec(migration038));
   for(const later of [migration039,migration040,migration041,migration042,migration043,migration044,migration045,migration046,migration047])transaction(f.db,()=>f.db.exec(later));
-  transaction(f.db,()=>migrate048(f.db));transaction(f.db,()=>f.db.exec(migration049));transaction(f.db,()=>f.db.exec(migration051));transaction(f.db,()=>f.db.exec(migration052));transaction(f.db,()=>f.db.exec(migration053));
+  transaction(f.db,()=>migrate048(f.db));transaction(f.db,()=>f.db.exec(migration049));transaction(f.db,()=>f.db.exec(migration051));transaction(f.db,()=>f.db.exec(migration052));transaction(f.db,()=>f.db.exec(migration053));transaction(f.db,()=>f.db.exec(migration054));
   expect(rows(f.db)).toEqual(before);expect(f.db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
  }finally{f.db.close();}
 });

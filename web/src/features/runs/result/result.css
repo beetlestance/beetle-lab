@@ -35,6 +35,12 @@
   font-size: var(--fs-xl);
   line-height: var(--lh-lede);
 }
+.result-set-aside {
+  grid-column: 1 / -1;
+}
+.result-set-aside p {
+  margin: 0;
+}
 .result-head-side {
   display: grid;
   justify-items: end;

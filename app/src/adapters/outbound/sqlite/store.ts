@@ -20,6 +20,7 @@ import { ExportJobs, ExportClaims, ExportObservations, ExportOutputs } from './e
 import type { ExportOperation, ExecutionOperation } from './export-jobs/index.js';
 import { CREDENTIAL_KINDS, LocalSessions, localSessionOperation } from './local-session/index.js';
 import { OutputDeletions, deletionOperation, captureDeletionOperation } from './output-deletion/index.js';
+import { setAsideRefusals } from './attempt-set-aside/index.js';
 import type { OutputDeletionOperation } from '../../../ports/output-deletion-metadata.js';
 import { RunExecutions } from './execution-binding/index.js';
 import { RunArtifacts, artifactReadOperation } from './run-artifacts/index.js';
@@ -252,6 +253,9 @@ export class Store {
       : this.deletions.execute(captured);
   }
   execute(operation: Operation): Value {
+    return setAsideRefusals(this.db, operation, () => this.route(operation));
+  }
+  private route(operation: Operation): Value {
     assertHistoricalRead(this.db, operation);
     assertSettlementConnection(this.db);
     if (retentionOperation(operation)) return this.retention(operation);

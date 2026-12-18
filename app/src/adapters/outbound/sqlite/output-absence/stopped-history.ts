@@ -5,6 +5,7 @@ import type { StoppedObservation } from '@beetle/contracts/output-source';
 import type { OutputAbsenceState } from '../../../../ports/output-absence.js';
 import { sha256 } from '../input-values.js';
 import { StorageError } from '../protocol.js';
+import { AttemptIntegrityError } from '../attempt-set-aside/refusal.js';
 import { directAttemptReads } from '../attempt-reads.js';
 import type { AttemptQuery, AttemptReads } from '../attempt-reads.js';
 import { expectAdmitted, guardState } from '../guard-state/index.js';
@@ -122,7 +123,11 @@ export function requireAbsenceCharge(
   // Retention can admit a page in one transaction. Full payload decode belongs to the single-run settlement.
   const h = verifyHistory ? (readRetainedStoppedHistory(db, proof)?.bytes ?? 0) : stoppedHistoryCharge(proof, reads);
   const row = reads.get(ABSENCE_RETAINED, attempt);
-  if (typeof row?.retained !== 'number' || receiptBytes !== row.retained + h) throw new StorageError('unavailable');
+  if (typeof row?.retained !== 'number' || receiptBytes !== row.retained + h) {
+    const { organizationId, workspaceId } = proof.binding.key.attempt;
+    const identity = { attemptId: attempt, runId: proof.binding.key.runId, organizationId, workspaceId };
+    throw new AttemptIntegrityError(identity, 'charge_mismatch');
+  }
 }
 
 const historyColumns = 'proof_digest,bytes,length(CAST(canonical_json AS BLOB)) actual';

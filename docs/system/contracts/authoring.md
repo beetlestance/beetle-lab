@@ -164,7 +164,7 @@ unchanged and that a late failure rolls back to the exact schema 030.
 | `web/src/features/runs/result/useNoteConflict.ts`      | `d798ff0bbcd6` |
 | `app/src/adapters/outbound/sqlite/runs.ts`             | `e6d9ccff7174` |
 | `web/src/features/runs/RunRequester.tsx`               | `355e1373a20b` |
-| `contracts/api/v2/run.schema.json`                     | `99a812cd62e6` |
+| `contracts/api/v2/run.schema.json`                     | `ec0909e1af3a` |
 | `app/src/adapters/outbound/sqlite/suites.ts`           | `daec6d9077d7` |
 | `app/src/adapters/outbound/sqlite/migration031.ts`     | `b0feac9a7325` |
 | `app/src/adapters/outbound/sqlite/run-annotations.ts`  | `6574955ed7e6` |

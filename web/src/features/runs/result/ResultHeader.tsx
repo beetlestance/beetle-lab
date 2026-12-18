@@ -16,6 +16,7 @@ import { useWrite } from './useWrite.js';
 import { ResultDownloads } from './ResultDownloads.js';
 import { ResultContext } from './ResultContext.js';
 import { ResultCompare } from './ComparePicker.js';
+import { SetAsideNotice } from './SetAsideNotice.js';
 
 /** Header of the Run result boards: status, verdict title, summary sentence, actions. */
 export function ResultHeader({
@@ -74,6 +75,7 @@ export function ResultHeader({
         />
       </div>
       {sentence && <p className="result-sentence">{sentence}</p>}
+      <SetAsideNotice run={run} />
     </header>
   );
 }

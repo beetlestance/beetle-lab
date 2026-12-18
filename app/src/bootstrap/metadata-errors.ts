@@ -29,6 +29,8 @@ const codes = {
   workspace_name_conflict: 'conflict',
   suite_name_conflict: 'conflict',
   folder_depth: 'invalid_value',
+  // Decision 064: the Run's attempt was set aside; its outputs cannot be removed or released.
+  attempt_set_aside: 'conflict',
 } as const satisfies Record<ErrorCode, ApiError['code']>;
 const reasons = {
   pin_limit: 'pin_limit',

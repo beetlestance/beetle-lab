@@ -17,6 +17,7 @@ A Run's attempt is released when all of these hold, read in one metadata transac
 | It is a performance order (export output is excluded)                     | `execution_orders`                                              |
 | A cleanup control row exists and the Run's active attempt is this attempt | `backend_cleanup_controls`, `runs`                              |
 | No deletion intent exists and no release for the attempt is cleaned       | `output_deletion_intents`, `output_copy_releases`               |
+| The attempt was not set aside (decision 064)                              | `attempt_set_asides`                                            |
 
 Runs finalised before the upgrade qualify the same way; the scanner finds them, so the migration
 backfills nothing.
@@ -45,6 +46,7 @@ retirement is wired.
 | `pending` reply, or a transport failure                       | Back off 1 s, doubling to 30 s; the item stays eligible     |
 | `conflict`, `not_found`, `capacity_unavailable` from metadata | Set aside for this start (≤ 1024), `copy_release_set_aside` |
 | Agent refusal                                                 | Set aside for this start, reason `agent_refused`            |
+| `attempt_set_aside` from metadata (inconsistent records)      | Marker recorded, set aside for good; the scan skips it      |
 | Empty pass                                                    | Idle 30 s                                                   |
 
 ## Deletion after release
@@ -75,7 +77,7 @@ still count toward the agent's 4096-hold ceiling.
 
 | Code                                                           | Reviewed       |
 | -------------------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/output-copy-release/`        | `b091ad4f3cf5` |
-| `app/src/application/output-deletion-runtime/copy-releases.ts` | `1d58ca8d58c5` |
+| `app/src/adapters/outbound/sqlite/output-copy-release/`        | `5cf51049fbf0` |
+| `app/src/application/output-deletion-runtime/copy-releases.ts` | `4ccf02c7ce61` |
 | `app/src/domain/copy-release/`                                 | `7abb41a0a35d` |
 | `agent/src/journal/disk-retention/facts.ts`                    | `pending`      |

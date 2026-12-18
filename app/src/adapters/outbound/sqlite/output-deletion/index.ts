@@ -24,6 +24,7 @@ import type {
 } from '../../../../ports/output-deletion-metadata.js';
 import type { OutputDeletionRequest } from '../../../../ports/output-deletion.js';
 import { StorageError } from '../protocol.js';
+import { AttemptIntegrityError, recordSetAside, setAsideLane } from '../attempt-set-aside/index.js';
 import { storedUuid } from '../stored-values.js';
 import { transaction } from '../transaction.js';
 import { captureFacts } from './facts.js';
@@ -35,6 +36,7 @@ import { captureDeletionReply } from './replies.js';
 import { cursor, position } from './cursor.js';
 export { deletionOperation, captureDeletionOperation } from './requests.js';
 export { captureDeletionReply, deletionReplyLimit } from './replies.js';
+const SET_ASIDE = Symbol('set aside');
 /** Intent/progress only; existing source, receipt and charge authority is retained. */
 export class OutputDeletions {
   constructor(
@@ -63,7 +65,23 @@ export class OutputDeletions {
   }
   execute(input: OutputDeletionOperation): OutputDeletionValue {
     const operation = captureDeletionOperation(input);
-    return transaction(this.db, () => captureDeletionReply(operation, this.change(operation)));
+    const value = transaction(this.db, () => this.setAside(operation));
+    if (value === SET_ASIDE) throw new StorageError('attempt_set_aside');
+    return value;
+  }
+  /**
+   * Decision 064: copy release and retirement check an attempt's records before writing anything,
+   * so their integrity refusal records the set-aside marker in the same transaction and commits it.
+   */
+  private setAside(operation: OutputDeletionOperation): OutputDeletionValue | typeof SET_ASIDE {
+    try {
+      return captureDeletionReply(operation, this.change(operation));
+    } catch (error) {
+      const lane = setAsideLane(operation);
+      if (!(error instanceof AttemptIntegrityError) || (lane !== 'copy_release' && lane !== 'retirement')) throw error;
+      recordSetAside(this.db, error, lane);
+      return SET_ASIDE;
+    }
   }
   private change(operation: OutputDeletionOperation): OutputDeletionValue {
     if (isRead(operation)) return this.read(operation);

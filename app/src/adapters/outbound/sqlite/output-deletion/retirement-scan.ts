@@ -8,14 +8,15 @@ import { natural } from './values.js';
 import type { RetirementPosition } from './retirement-cursor.js';
 import { retirementCursor, retirementPosition } from './retirement-cursor.js';
 const eligible = "pending_files=0 AND kind IN ('source','absence')";
-/** Capture physical candidates before ACK filtering: no unbounded anti-join walk. */
+/** Capture physical candidates before ACK filtering: no unbounded anti-join walk. A set-aside attempt (064) is skipped. */
 export function scanRetirements(db: SqlConnection, query: OutputDeletionScan): OutputDeletionPage {
   natural(query.limit, 32, 1);
   const position = window(db, query);
   const rows = db
     .prepare(
       `SELECT d.id,d.run_id,d.organization_id,d.workspace_id,d.sequence,${agentRetirementReady} agent_ready,
-  EXISTS(SELECT 1 FROM backend_output_cleanup_acks a WHERE a.deletion_id=d.id) acked
+  EXISTS(SELECT 1 FROM backend_output_cleanup_acks a WHERE a.deletion_id=d.id) acked,
+  EXISTS(SELECT 1 FROM attempt_set_asides s WHERE s.attempt_id=d.attempt_id) set_aside
   FROM output_deletion_intents d INDEXED BY output_deletion_retirable WHERE ${eligible} AND sequence>? AND sequence<=? ORDER BY sequence LIMIT ?`,
     )
     .all(position.after, position.upper, query.limit + 1);
@@ -23,7 +24,7 @@ export function scanRetirements(db: SqlConnection, query: OutputDeletionScan): O
   const last = selected.at(-1);
   return {
     items: selected
-      .filter((item) => item.acked === 0 && item.agent_ready === 1)
+      .filter((item) => item.acked === 0 && item.agent_ready === 1 && item.set_aside === 0)
       .map((item) => summary(db, intentKey(item))),
     nextCursor:
       rows.length > query.limit && last

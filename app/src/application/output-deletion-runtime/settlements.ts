@@ -1,5 +1,6 @@
 import { captureSettlementRequest, captureSettlementReply } from '@beetle/contracts/output-settlement';
 import { captureOutputRetirementRequest } from '@beetle/contracts/output-retirement';
+import type { RetirementRequest } from '@beetle/contracts/output-retirement';
 import type { OutputDeletionSummary } from '../../ports/output-deletion-metadata.js';
 import type { SettlementProgress } from './types.js';
 import { settlementPage, sameDeletion, capacityRefusal } from './values.js';
@@ -7,6 +8,7 @@ import { check } from './step.js';
 import { copyReleaseId } from '../../domain/copy-release/index.js';
 import type { DeletionContext } from './step.js';
 import { transportRetry } from './retirements.js';
+import { setAsideRefusal } from './quarantine.js';
 import type { Quarantine } from './quarantine.js';
 /** Serial reconciliation; uncertain agent delivery preserves all remaining backend debt. */
 export class Settlements {
@@ -36,12 +38,10 @@ export class Settlements {
       check(context);
       return;
     }
-    const retirement = captureOutputRetirementRequest(await this.options.metadata.retirementRequest(key));
-    bindRequest(retirement, key, this.options.digest);
+    const read = await this.retirement(candidate);
+    if (!read) return;
+    const { retirement, state } = read;
     check(context);
-    const state = await this.options.metadata.cleanupAck(key);
-    check(context);
-    if (state.kind !== 'stored') throw Error('Settlement ACK unavailable');
     const request = captureSettlementRequest({ version: 1, retirement, cleanupReplyDigest: state.ack.replyDigest });
     const result = await this.options.gateway.settleOutput(request, context.signal);
     check(context);
@@ -58,6 +58,22 @@ export class Settlements {
     this.delay = 1000;
     await this.settle(candidate, { key, agentReply });
     check(context);
+  }
+  /** Request and ACK of a deletion; undefined once metadata set its attempt aside (decision 064). */
+  private async retirement(candidate: OutputDeletionSummary) {
+    const key = { id: candidate.id, runId: candidate.runId, scope: candidate.scope };
+    let retirement: RetirementRequest;
+    let state: Awaited<ReturnType<SettlementProgress['metadata']['cleanupAck']>>;
+    try {
+      retirement = captureOutputRetirementRequest(await this.options.metadata.retirementRequest(key));
+      bindRequest(retirement, key, this.options.digest);
+      state = await this.options.metadata.cleanupAck(key);
+    } catch (error) {
+      if (setAsideRefusal(error) && this.quarantine.admit('settlement', candidate, error)) return undefined;
+      throw error;
+    }
+    if (state.kind !== 'stored') throw Error('Settlement ACK unavailable');
+    return { retirement, state };
   }
   private async settle(candidate: OutputDeletionSummary, write: Parameters<SettlementProgress['store']['settle']>[0]) {
     try {

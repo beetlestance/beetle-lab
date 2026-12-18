@@ -17,11 +17,11 @@ async function database() {
 const insert = (digest: string) =>
   `INSERT INTO automation_token(id,version,token_sha256,created_at) VALUES(1,?,'${digest}','2026-12-17T08:00:00.000Z')`;
 
-it('creates the token row at schema 53: version 1 first, then +1, cleared but never deleted', async () => {
+it('creates the token row from schema 53: version 1 first, then +1, cleared but never deleted', async () => {
   const db = await database();
   try {
-    expect(METADATA_SCHEMA_VERSION).toBe(53);
-    expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(53);
+    expect(METADATA_SCHEMA_VERSION).toBeGreaterThanOrEqual(53);
+    expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(METADATA_SCHEMA_VERSION);
     expect(() => db.prepare(insert('A'.repeat(43))).run(2)).toThrow('automation token starts at version 1');
     expect(() => db.prepare(insert('short')).run(1)).toThrow();
     db.prepare(insert('A'.repeat(43))).run(1);

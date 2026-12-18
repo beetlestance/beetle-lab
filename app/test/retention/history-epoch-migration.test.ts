@@ -52,7 +52,7 @@ it('upgrades populated shipped schema 37 with no row, receipt or accounting drif
       expect(
         rows(upgraded).filter(
           (entry) =>
-            !['execution_stopped_history', 'execution_source_stopped_history', 'attempt_targets', 'event_closures', 'output_copy_releases', 'oidc_owner', 'automation_token'].includes(
+            !['execution_stopped_history', 'execution_source_stopped_history', 'attempt_targets', 'event_closures', 'output_copy_releases', 'oidc_owner', 'automation_token', 'attempt_set_asides'].includes(
               entry.name,
             ),
         ),
@@ -100,6 +100,16 @@ it('upgrades populated shipped schema 37 with no row, receipt or accounting drif
         'settlement_automation_token_insert',
         'settlement_automation_token_update',
         'settlement_automation_token_delete',
+        'attempt_set_asides',
+        'attempt_set_aside_run',
+        'attempt_set_aside_update',
+        'attempt_set_aside_retained',
+        'retention_funding_attempt_set_asides_insert',
+        'retention_funding_attempt_set_asides_update',
+        'retention_funding_attempt_set_asides_delete',
+        'settlement_attempt_set_asides_insert',
+        'settlement_attempt_set_asides_update',
+        'settlement_attempt_set_asides_delete',
       ];
       const current = graph(upgraded).filter(
         (row) => !String(row.name).includes('stopped_history') && !addedLater.includes(String(row.name)),

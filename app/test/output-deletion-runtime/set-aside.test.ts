@@ -1,6 +1,8 @@
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {fixture} from './fixture.js';
 import {settlementFixture} from './settlement-fixture.js';
+import {retirementFixture} from './retirement-fixture.js';
+import {cleaned} from '../output-deletion/cleanup-ack/fixture.js';
 import {startOutputDeletionRuntime} from '../../src/application/output-deletion-runtime/index.js';
 import {OutputByteError} from '../../src/ports/output-bytes.js';
 import {StorageError} from '../../src/adapters/outbound/sqlite/protocol.js';
@@ -42,4 +44,31 @@ it('still fences a settlement store that becomes unavailable',async()=>{
  const f=settlementFixture();f.settlementStore.settle.mockRejectedValue(new StorageError('unavailable'));
  const runtime=startOutputDeletionRuntime(f.options);await tick(25);
  expect(f.onFailure).toHaveBeenCalledTimes(1);await expect(runtime.close()).rejects.toThrow();
+});
+// Decision 064: metadata set the deletion's attempt aside; the lane skips it, the others go on.
+it('skips a retirement whose attempt metadata set aside and retires the next deletion',async()=>{
+ const f=retirementFixture();const other={...f.summary,id:id(21)};const stderr=vi.spyOn(process.stderr,'write').mockReturnValue(true);
+ f.retirement.scanRetirements.mockResolvedValueOnce({items:[f.summary,other],nextCursor:null}).mockResolvedValue({items:[],nextCursor:null});
+ f.retirement.reserveControl.mockImplementation((async (key:{id:string})=>structuredClone(key.id===other.id?other:f.summary)) as never);
+ f.retirement.retirementRequest.mockImplementation((async (key:{id:string})=>{
+  if(key.id===f.summary.id)throw new StorageError('attempt_set_aside');return {...f.request,deletionId:other.id};}) as never);
+ f.gateway.retireOutput.mockImplementation(async request=>({ok:true,value:cleaned(request)}));
+ const runtime=startOutputDeletionRuntime(f.options);await tick(200);
+ expect(f.onFailure).not.toHaveBeenCalled();
+ expect(f.gateway.retireOutput.mock.calls.map(([request])=>request.deletionId)).toEqual([other.id]);
+ expect(stderr.mock.calls.map(([line])=>String(line)).find(line=>line.includes('deletion_set_aside'))).toContain('"code":"attempt_set_aside"');
+ stderr.mockRestore();await runtime.close();
+});
+it('still fences a retirement request that fails for any other reason',async()=>{
+ const f=retirementFixture();f.retirement.retirementRequest.mockRejectedValue(new StorageError('unavailable'));
+ const runtime=startOutputDeletionRuntime(f.options);await tick(25);
+ expect(f.onFailure).toHaveBeenCalledTimes(1);await expect(runtime.close()).rejects.toThrow();
+});
+it('skips a settlement whose attempt metadata set aside without granting credit',async()=>{
+ const f=settlementFixture();const before=f.source.usage();const stderr=vi.spyOn(process.stderr,'write').mockReturnValue(true);
+ f.settlement.retirementRequest.mockRejectedValue(new StorageError('attempt_set_aside'));
+ const runtime=startOutputDeletionRuntime(f.options);await tick(200);
+ expect(f.settlementStore.settle).not.toHaveBeenCalled();expect(f.onFailure).not.toHaveBeenCalled();
+ expect(f.source.usage()).toBe(before);expect(f.files.remove).toHaveBeenCalled();
+ stderr.mockRestore();await runtime.close();
 });

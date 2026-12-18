@@ -11,6 +11,7 @@ import {
   runTimeSource,
 } from './run-annotations.js';
 import { capturePinnedAt } from './run-pins/state.js';
+import { captureSetAside, setAsideRows } from './attempt-set-aside/index.js';
 import { sqlTextColumn } from './sql-columns.js';
 import { StorageError } from './protocol.js';
 
@@ -82,10 +83,10 @@ function only(rows: Map<string, Row[]>, id: string): Row | undefined {
 }
 
 /**
- * Run projection for <=256 ids in four statements: runs, notes, runtime events and pins.
- * Scope must already be lowercase (normalizedScope). Each projection
- * checks in a fixed order (not_found, note, times, row, pin), so a damaged row fails only its
- * own id. RunReads.get is this with one id.
+ * Run projection for <=256 ids in five statements: runs, notes, runtime events, pins and set-aside
+ * attempts (decision 064). Scope must already be lowercase (normalizedScope). Each projection
+ * checks in a fixed order (not_found, note, times, row, pin, set-aside), so a damaged row fails only
+ * its own id. RunReads.get is this with one id.
  */
 export function projectRuns(db: SqlConnection, scope: WorkspaceScope, ids: readonly string[]): RunProjection[] {
   if (ids.length === 0) return [];
@@ -96,6 +97,7 @@ export function projectRuns(db: SqlConnection, scope: WorkspaceScope, ids: reado
   const attempts = [...new Set([...runs.values()].flat().map((row) => String(row.active_attempt_id)))];
   const times = runTimeRows(db, scope, attempts);
   const pins = pinRows(db, scope, ids);
+  const setAsides = setAsideRows(db, scope, ids);
   return ids.map((id) => () => {
     const row = only(runs, id);
     requireRule(row !== undefined, 'not_found');
@@ -103,6 +105,8 @@ export function projectRuns(db: SqlConnection, scope: WorkspaceScope, ids: reado
     const annotations = { ...captureRunNote(only(notes, id)), ...attemptTimes(times, attemptId, id) };
     const run = captureRunRow(row, { scope, id }, annotations);
     const pinnedAt = capturePinnedAt(only(pins, run.id));
-    return pinnedAt === null ? { ...run, pinned: false } : { ...run, pinned: true, pinnedAt };
+    const pinned = pinnedAt === null ? { ...run, pinned: false } : { ...run, pinned: true, pinnedAt };
+    const setAside = captureSetAside(setAsides.get(id), attemptId);
+    return setAside === null ? pinned : { ...pinned, setAside };
   });
 }

@@ -243,6 +243,7 @@ export const apiMessageSchemas = freezeSchema({
   Run: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run#/$defs/Run' },
   RunPage: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunPage' },
   RunTimestamp: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunTimestamp' },
+  RunSetAside: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunSetAside' },
   RunNote: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunNote' },
   RunPinReceipt: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunPinReceipt' },
   RunListContext: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunListContext' },
