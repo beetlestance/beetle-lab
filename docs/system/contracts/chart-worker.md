@@ -39,6 +39,8 @@ Nothing is retried or resumed.
 | Range read   | 1 MiB per request, base64 in JSON                                    |
 | History      | at most 2 MiB                                                        |
 
+The 8 waiting jobs are a fixed bound, sized so the 15 min hold covers the worst wait (8 × 90 s = 12 min).
+
 The control reserve of the installer grows by the worker's 1000 mCPU, 256 MiB and 32 PIDs, to 3100 mCPU,
 832 MiB and 192 PIDs. Installations set up earlier keep their recorded reserve.
 
