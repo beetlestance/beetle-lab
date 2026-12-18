@@ -60,14 +60,22 @@ while IFS=$'\t' read -r origin commit; do
   [ -f "$target/APKBUILD" ] || { echo "No recipe for $origin at $commit" >&2; exit 1; }
 done < "$work/origins.tsv"
 
-# abuild resolves each recipe's source= list, downloads (falling back to Alpine's distfiles
-# mirror) and checks every file against the recipe's sha512sums.
-docker run --rm --network bridge -v "$work/tree:/tree" -e SRCDEST=/tree/distfiles "$alpine" sh -euc '
+# abuild resolves each recipe's source= list, downloads it and checks every file against the
+# recipe's sha512sums. Alpine's distfiles mirror is tried first (an upstream host can be down);
+# the files are handed back to the runner's user.
+docker run --rm --network bridge -v "$work/tree:/tree" -e SRCDEST=/tree/distfiles \
+  -e HOST_ID="$(id -u):$(id -g)" "$alpine" sh -euc '
+  trap "rm -rf /tree/alpine/*/src; chown -R \"\$HOST_ID\" /tree; chmod -R a+rX /tree" EXIT
   apk add -q abuild
   for recipe in /tree/alpine/*/; do
-    (cd "$recipe" && abuild -F fetch && abuild -F verify) > /dev/null
+    cd "$recipe"
+    for branch in v3.24 v3.23 edge; do
+      export DISTFILES_MIRROR=https://distfiles.alpinelinux.org/distfiles/$branch
+      if abuild -F fetch > /dev/null 2>&1 && abuild -F verify > /dev/null 2>&1; then continue 2; fi
+    done
+    echo "Could not fetch the sources for $recipe" >&2
+    exit 1
   done
-  chmod -R a+rX /tree
 '
 
 k6=$(sed -n 's/^ARG K6_IMAGE=grafana\/k6:\([^@]*\)@.*/\1/p' engines/k6/Dockerfile)
