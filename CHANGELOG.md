@@ -2,7 +2,7 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
-## Unreleased
+## 3.2.0 — 2026-12-18
 
 ### Upgrades migrate on start
 
@@ -30,6 +30,11 @@ backup, restore and the history viewer are services you start by name (`docker c
 recovery`, `docker compose up -d history`). To reach your own S3 or PostgreSQL, or an identity
 provider, set `BEETLE_BACKEND_INTERNAL_ONLY=false`; any S3-compatible store works (MinIO, RustFS,
 Garage, R2, AWS).
+
+### Each release attaches the source of the software in its images
+
+`sources.tar.gz` holds the Alpine recipes and upstream sources for every package in every image,
+the k6 source and a list of every package with its version and licence, as the GPL and AGPL ask.
 
 ## 3.1.0 — 2026-12-18
 

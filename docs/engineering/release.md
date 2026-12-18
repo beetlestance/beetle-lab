@@ -24,11 +24,15 @@ no `vX.Y.Z` release exists yet. Any other push ends at `release/plan`.
 | `release/build`   | Builds the six images natively on amd64 and arm64 and pushes each by digest to ghcr.io |
 | `release/publish` | Joins each role's two digests into one index, tags it, renders the Compose files with  |
 |                   | every image pinned by digest (`tools/release/compose.ts`) and creates `vX.Y.Z`         |
+| `release/sources` | Collects the third-party source code in the published images                           |
+|                   | (`tools/release/sources.sh`) and attaches `sources.tar.gz` to `vX.Y.Z`                 |
 
 Images are `ghcr.io/beetlestance/beetle-lab`, tagged `X.Y.Z-ROLE`, `X.Y-ROLE` and
 `latest-ROLE`, where ROLE is frontend, backend, agent, installer, engine or export. The
 release assets are `docker-compose.yml` (every service, maintenance ones behind profiles)
-and `env.example` (the sample settings).
+and `env.example` (the sample settings), then `sources.tar.gz`: the Alpine recipes and
+upstream sources for every package in every image, and the k6 source. The GPL and AGPL
+require it; if `release/sources` fails, rerun that job.
 
 If a run fails after approval, fix the cause on `main` and push again; a version is
 published once, when `vX.Y.Z` is created.
