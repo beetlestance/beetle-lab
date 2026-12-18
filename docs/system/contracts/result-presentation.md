@@ -38,7 +38,7 @@ Stopped runs with an accepted archive and a known longer saved plan show the rem
 blank. The chart labels the last recorded window and the end specified by the revision. Hover beyond observed data has no reading.
 
 When a stopped run has no published archive, Results can chart
-[recovered observations](result-frame.md#recovered-observations) without deriving whole-run metrics or verdicts.
+[recovered observations](result-frame.md#recovered-observations), once the chart worker has rebuilt them, without deriving whole-run metrics or verdicts.
 
 ## Recorded target charts
 

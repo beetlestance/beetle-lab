@@ -15,15 +15,15 @@ them under **Settings → Resources**.
 
 |               | Minimum                                                                                      | Recommended                              |
 | ------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| CPU           | 3 CPUs                                                                                       | 4 or more                                |
+| CPU           | 4 CPUs                                                                                       | 6 or more                                |
 | Memory        | 1 GiB                                                                                        | 2 GiB or more                            |
 | Disk          | About 1.6 GB for the images, plus room for results                                           | Several GB more if you build from source |
 | Storage speed | Local SSD-class storage for the data volume: durable writes (fsync) at p99 of 100 ms or less | A local SSD or NVMe disk                 |
 | Platform      | Linux containers on amd64 or arm64: Docker Engine with Compose, or Docker Desktop            |                                          |
 
-The backend, agent and frontend keep 2.1 CPUs and 576 MiB for themselves, plus a
-headroom of 0.25 CPU and 128 MiB. Runs share everything else, so with 1 GiB they get
-about 320 MiB between them; each run's k6 container needs at least 0.25 CPU and
+The backend, agent, frontend and chart worker keep 3.1 CPUs and 832 MiB for themselves, plus a
+headroom of 0.25 CPU and 128 MiB. Runs share everything else, so with 2 GiB they get
+about 1 GiB between them; each run's k6 container needs at least 0.25 CPU and
 64 MiB. Load generation is usually limited by CPU, so more CPUs mean higher request
 rates. Results grow with every run; [retention](/concepts/retention/) removes old ones.
 
@@ -151,8 +151,8 @@ Docker socket, for example `$HOME/.docker/run/docker.sock` on Docker Desktop.
 | k6 engine | One disposable container per run           | Your test targets only                                      |
 
 A fresh install sizes the execution pool from what Docker has, less the control
-containers' 2.1 CPUs and 576 MiB, and starts with manual retention. Give Docker
-at least 3 CPUs and 1 GiB. Organisation caps in settings divide that share; an
+containers' 3.1 CPUs and 832 MiB, and starts with manual retention. Give Docker
+at least 4 CPUs and 1 GiB. Organisation caps in settings divide that share; an
 older installation moves to it with a [capacity change](/guides/change-capacity/).
 
 ## Before you rely on it

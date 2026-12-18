@@ -30,7 +30,9 @@ silently disabled or thinned. A paired-window preflight stop may publish verifie
 All artefacts share one custody rule (`engines/k6/wrapper/artifact-custody`):
 exclusive no-follow create, mode 0600, expected UID, one link, streaming SHA-256
 through EOF in ≤ 64 KiB reads, fsync, original close, then a named identity recheck. Partial or unverified files stay retained and charged; no sealed manifest names them
-and no speculative unlink runs. Only the atomic published manifest authorises reads.
+and no speculative unlink runs. Only the atomic published manifest authorises reads. One exception: a stopped
+run's newest approved metric prefix may be served, under a 15-minute hold, only to the backend's chart worker
+and never published ([decision 073](../../decisions.md#073-raw-stopped-files-may-leave-the-agent-under-a-hold-for-the-worker-only)).
 `k6-native-log` is raw stderr, never parsed: overflow keeps a UTF-8-safe prefix ≤ 65280 B and one marker, missing EOF an early-end marker. Its content route answers 410 `artifact_expired` from `Run.requestedAt` + `BEETLE_K6_RAW_LOG_DAYS` (default 90; 0 never) unless pinned; bytes leave with the Run ([decision 046](../../decisions.md#046-raw-k6-stderr-is-kept-as-a-bounded-artefact-and-served-for-90-days)).
 
 ## Metric history archive

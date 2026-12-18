@@ -79,8 +79,9 @@ viewer has a configured live origin. The link suppresses the viewer referrer.
 For a cancelled or errored run without a published chart archive, Results calls
 `getRunStoppedHistory`. One metadata transaction checks the workspace, current
 attempt, deletion status and final source or absence receipt. It returns at most 2 MiB of
-verified checkpoint observations. The same read works in a restored viewer.
-Missing evidence returns `not_found`. Other read failures offer a retry.
+verified checkpoint observations, or its [chart worker](chart-worker.md) state: `pending`, `ready` or `failed` with
+one reason. The same read works in a restored viewer. A run without a job or earlier observation returns `not_found`.
+Results asks again about every 3 s while pending and states each failure reason once, without a retry. Other read failures offer a retry.
 A confirmed absent engine result does not offer another result check when
 the stopped-history read has already resolved.
 

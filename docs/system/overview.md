@@ -26,7 +26,9 @@ interference. Users running the target on the same machine must see contention.
 | Engine executable   | Actual tests and engine-native assertions                                           | UI state or global scheduler policy                 |
 | Artifact store      | Staging, checksum, publication, paged/range reads and deletion                      | Test outcome inference                              |
 
-Frontend, backend and agent ship as separate images. Only the frontend publishes
+Frontend, backend and agent ship as separate images. A chart worker container runs the backend
+image with another entrypoint, has no network, and rebuilds a stopped run's chart from raw files the agent
+holds ([chart worker](contracts/chart-worker.md)). Only the frontend publishes
 a host port, loopback unless network access is chosen (decision 032); it proxies `/api/` to the private backend. The agent
 has narrowly scoped Docker access and a private authenticated API. Each attempt
 uses a disposable engine container. All heavy engine-specific parsing and

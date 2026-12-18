@@ -17,6 +17,14 @@ An agent no longer stops at eight tests. The CPU queue decides: a run starts whe
 host beside the runs already going and its output watch fits the agent's own CPU; otherwise it
 shows **Waiting for CPU**. The configured `maxConcurrent` (at most 64) still applies. See decision 063.
 
+### Stopped runs get their chart back
+
+A run you stop early now gets its chart rebuilt from the metrics it recorded. A separate chart worker
+container does the work with its own CPU and memory limits, one run at a time, so a busy machine no
+longer loses the chart. Results shows "Chart being rebuilt" while it works and one sentence if it
+cannot. The worker adds 1 CPU and 256 MiB to what the stack keeps for itself, so give Docker at least
+4 CPUs.
+
 ## 3.2.0 — 2026-12-18
 
 ### Upgrades migrate on start
