@@ -89,6 +89,22 @@ export type RunSetAsideClearanceOutcome =
 export interface RunSetAsideClearanceStore {
   clearSetAside(command: ClearRunSetAsideCommand): Promise<RunSetAsideClearanceOutcome>;
 }
+/** The attempt whose marker a clearance removed. */
+export interface ClearedSetAside {
+  readonly runId: string;
+  readonly attemptId: string;
+}
+/**
+ * Decision 064: in-process notice of a committed clearance. The deletion runtime subscribes and
+ * forgets the skips it recorded for that attempt in this process, so its lanes pick it up at once.
+ */
+export interface SetAsideClearanceFeed {
+  /** Returns the unsubscribe call. */
+  subscribe(listener: (cleared: ClearedSetAside) => void): () => void;
+}
+export interface SetAsideClearanceSignal extends SetAsideClearanceFeed {
+  notify(cleared: ClearedSetAside): void;
+}
 /** HTTP answers 409 `conflict` with this fixed reason; nothing was changed. */
 export class SetAsideClearanceRefused extends Error {
   constructor(readonly reason: SetAsideClearanceRefusal) {

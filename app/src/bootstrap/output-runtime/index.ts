@@ -146,6 +146,7 @@ function ownDeletions(captured: OutputRuntimeOptions, owner: OutputScheduler, fi
           owner.failedChild(error);
         },
         ...(captured.fileOnlyDeletion ? { fileOnly: true as const } : {}),
+        ...(captured.setAsideClearances ? { setAsideClearances: captured.setAsideClearances } : {}),
         ...(captured.settlement
           ? {
               settlement: {

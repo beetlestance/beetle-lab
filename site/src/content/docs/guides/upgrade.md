@@ -5,21 +5,25 @@ sidebar:
   order: 8
 ---
 
-An installation is pinned to the images it was set up with. When the images change, after you download a newer release's Compose file or rebuild from source, normal startup refuses to move to them and the `setup` container stops with:
+An installation is pinned to the images it was set up with. To upgrade, drain the installation
+(Settings › Installation › Upgrade, so no run is in progress), keep the old file as
+`docker-compose.previous.yml`, put the new release's `docker-compose.yml` in its place (or rebuild
+from source) and start it:
 
-```text
-upgrade_required
-Images moved: stop services, then run `docker compose run --rm setup upgrade`.
+```sh
+docker compose up -d
 ```
 
-The backend and agent wait for `setup` to succeed, so they do not start; nothing has changed yet. If it stops with `move_required` instead, first [move the data into the Docker volume](/guides/move-data-to-volume/). The offline upgrade moves the installation to the new images in deliberate steps: back up, migrate, check, then activate or roll back. Skip the releases in between: each release names its **floor**, the oldest release it upgrades from (the release notes give it; `setup upgrade status` prints `releases.floor`), and one upgrade moves any installation at or above the floor straight to it with only its own Compose file and images. Installations from 2.1.0 on record their release and are checked by it; older ones by their databases.
+`setup` sees that the images moved and migrates on start: it backs up the installation, runs the
+numbered migration steps, health-checks the new backend and agent, then activates and lets them
+start. It prints `Migrated; starting the new release.` and one JSON line with `"status":"upgraded"`.
+If the health check fails it rolls back to the backup and stops; start the previous release with
+`docker compose -f docker-compose.previous.yml up -d --no-build`. If work is still in progress
+(`upgrade_blocked runs`, for example), nothing was changed: start the previous release, let the
+work finish or drain it, then start the new one again. After a rolled-back upgrade, setup does not
+retry on its own; run `docker compose run --rm setup upgrade` to try again.
 
-:::caution[What is not built yet]
-
-- Stopping, backing up and swapping images run on the host; the app drains work
-  before and activates after. A new version started on older data still stops with
-  `upgrade_required` instead of migrating on its own.
-  :::
+If it stops with `move_required` instead, first [move the data into the Docker volume](/guides/move-data-to-volume/). Skip the releases in between: each release names its **floor**, the oldest release it upgrades from (the release notes give it; `setup upgrade status` prints `releases.floor`), and one upgrade moves any installation at or above the floor straight to it. The steps below run the same upgrade by hand, one stage at a time.
 
 ## Before you start
 

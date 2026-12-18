@@ -10,8 +10,11 @@ replay never re-pins ([installation](installation.md#offline-provisioning)).
 ## Command
 
 `docker compose run --rm setup upgrade [prepare|status|activate|rollback]`
-(`tools/install/upgrade/`) re-pins a ready installation to rebuilt images. It is an explicit
-host command; normal startup never re-pins. Default action is `prepare`. Every result carries
+(`tools/install/upgrade/`) re-pins a ready installation to rebuilt images. Ordinary setup runs the same
+`prepare` then `activate` on its own when the images moved (migrate on start, decision 071,
+`compose/migrate-on-start.ts`): Compose has already stopped and removed the old backend and agent
+before it starts setup, so the preconditions below hold. A last upgrade that was rolled back is
+never retried on start; a blocked prepare changes nothing and names the previous release's file. Default action is `prepare`. Every result carries
 `releases.floor`, with `from` and `to` once an operation exists.
 
 - Preconditions, checked offline before anything is written: both startup leases (a serving
@@ -73,8 +76,9 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
   `dev.beetle.upgrade-check`. Within 120 s it must show, in order: the backend serving behind the
   fence (`/health/ready` 503 `upgrade_pending`), the agent's `/healthz` ok and `/runner/v1/capabilities`
   200, runner protocol `1.0`, and the selector's Journal authority and installation. A stopped
-  container or a mismatched agent fails at once. The stack is always stopped and removed (a
-  stopped Compose agent holding the agent's name first). A pass records the `health` step and
+  container or a mismatched agent fails at once. The stack is always stopped and removed; a
+  stopped Compose agent holding the agent's name is renamed aside (`<name>-held`) for the check and
+  renamed back after, because on start it is the container Compose starts next. A pass records the `health` step and
   result in the receipt and host record, then `awaiting_activation`; a failure writes one
   diagnostic line, records the result and cause under `rolling_back`, rolls back as below and
   refuses `upgrade_blocked health_check,<cause>`, ending `rolled_back`. A candidate that

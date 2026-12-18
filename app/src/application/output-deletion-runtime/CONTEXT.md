@@ -9,7 +9,7 @@ buffers<=32 physical candidates with independent installation/upper/after cursor
 ACK-only pages advance and completed horizons wrap. Pending/transient replies defer;
 cleaned persists the exact immutable ACK. Item refusals (file integrity/custody,
 settlement conflict, `attempt_set_aside` from retirement or settlement, decision 064) set one
-deletion aside until restart; the metadata marker then keeps the scans off it. Other failures fence+notify.
+deletion aside until restart (a set-aside clearance signal releases attempt_set_aside ones). Others fence+notify.
 Each turn's 30 s bound (`stallMs`) counts time since its last progress and includes
 discovery; a turn past it is restarted from metadata, never failed (decision 042). An external store's
 `unavailable` (decision 044) is not a failure either: the file keeps its phase, file turns back off

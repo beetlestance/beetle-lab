@@ -86,9 +86,12 @@ frame. A replay of the same `requestId` returns the recorded clearance. On succe
 result page's banner offers the owner "Check again and clear…" with a confirmation and shows a
 refusal's reason.
 
-The lanes read the marker from the database each scan, so they offer the attempt again at once,
-except where they already skipped it in this process: copy release's in-memory set and the
-retirement and settlement quarantine keep it out until the backend restarts.
+The clearance takes effect at once, with no restart. Reclaim and retention read the marker from the
+database each scan. After a cleared outcome (a replay included) the HTTP route notifies an
+in-process signal that the output-deletion runtime subscribes to: copy release forgets the attempt
+in its in-memory set and ends its idle wait, and retirement and settlement release the Run's
+deletions that `attempt_set_aside` put in quarantine, so the next scan offers them again. A
+deletion quarantined for a file refusal or a settlement conflict stays aside until restart.
 
 ## Anchors
 

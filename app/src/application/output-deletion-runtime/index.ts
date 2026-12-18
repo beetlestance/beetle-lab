@@ -30,6 +30,7 @@ class Deletions implements OutputDeletionRuntime {
   private readonly copyReleases: CopyReleases | undefined;
   private readonly quarantine = new Quarantine();
   private readonly backoff = new FileBackoff();
+  private unsubscribe: (() => void) | undefined;
   constructor(private readonly options: OutputDeletionRuntimeOptions) {
     this.settlements = options.settlement ? new Settlements(options.settlement, this.quarantine) : undefined;
     this.reclaims = options.reclaim ? new Reclaims(options.reclaim) : undefined;
@@ -37,6 +38,11 @@ class Deletions implements OutputDeletionRuntime {
     this.copyReleases = options.copyRelease ? new CopyReleases(options.copyRelease) : undefined;
   }
   start(): void {
+    this.unsubscribe = this.options.setAsideClearances?.subscribe((cleared) => {
+      // Decision 064: the marker is gone, so the lanes may offer the attempt again in this start.
+      this.copyReleases?.forget(cleared.attemptId);
+      this.quarantine.releaseSetAside(cleared.runId);
+    });
     this.turn();
   }
   private turn(): void {
@@ -180,6 +186,7 @@ class Deletions implements OutputDeletionRuntime {
   }
   close(): Promise<void> {
     if (this.closing) return this.closing;
+    this.unsubscribe?.();
     this.fence();
     this.closing = this.drain();
     return this.closing;
@@ -212,6 +219,7 @@ export function startOutputDeletionRuntime(options: OutputDeletionRuntimeOptions
     ...captureSettlement(options),
     ...captureReclaim(options),
     ...captureCopyRelease(options),
+    ...(options.setAsideClearances ? { setAsideClearances: options.setAsideClearances } : {}),
   });
   runtime.start();
   return runtime;

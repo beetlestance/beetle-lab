@@ -12,7 +12,7 @@ import {
   setRunNote,
 } from '../../../../application/runs/index.js';
 import { requireRule, sameScope } from '../../../../domain/namespaces/index.js';
-import type { RunMetadata, RunReader } from '../../../../ports/runs.js';
+import type { ClearedSetAside, RunMetadata, RunReader } from '../../../../ports/runs.js';
 import type { RunResultReader } from '../../../../ports/run-results.js';
 import type { RunEventReader } from '../../../../ports/run-events.js';
 import type { ApiError } from '@beetle/contracts/api';
@@ -32,6 +32,8 @@ interface Options {
   eventReader?: RunEventReader;
   /** Storage error bridge; with it, the run event stream is served beside listRunEvents (decision 047). */
   classify?: (error: unknown) => ApiError['code'] | undefined;
+  /** Decision 064: told after each committed set-aside clearance (the deletion runtime's signal). */
+  onSetAsideCleared?: (cleared: ClearedSetAside) => void;
 }
 const scope = (params: { organizationId: string; workspaceId: string }): WorkspaceScope => ({
   kind: 'workspace',
@@ -142,6 +144,7 @@ export function registerRunRoutes(server: FastifyInstance, options: Options): vo
         return clearRunSetAside({
           command: { kind: 'clearRunSetAside', id: params.runId, clearedAt: options.now(), request: body },
           store: options.store,
+          onCleared: options.onSetAsideCleared,
         });
       },
       { bodyLimit: 4096 },

@@ -4,10 +4,12 @@ import type { RunSetAsideClearance } from '@beetle/contracts/api';
 import { immutableSnapshot, requireRule, sameScope, sameUuid } from '../../domain/namespaces/index.js';
 import { SetAsideClearanceRefused } from '../../ports/runs.js';
 import type {
+  ClearedSetAside,
   ClearRunSetAsideCommand,
   RunSetAsideClearanceOutcome,
   RunSetAsideClearanceStore,
   SetAsideClearanceRefusal,
+  SetAsideClearanceSignal,
 } from '../../ports/runs.js';
 import { runSnapshot } from './response.js';
 
@@ -60,9 +62,27 @@ function clearanceMatches(clearance: RunSetAsideClearance, command: ClearRunSetA
 export async function clearRunSetAside(input: {
   command: ClearRunSetAsideCommand;
   store: RunSetAsideClearanceStore;
+  /** Told after a committed clearance (a replay too), so running lanes forget their skips. */
+  onCleared?: ((cleared: ClearedSetAside) => void) | undefined;
 }): Promise<RunSetAsideClearance> {
   const expected = prepareClearSetAsideCommand(input.command);
   const outcome = checkedClearanceOutcome(await input.store.clearSetAside(runSnapshot(expected)), expected);
   if (outcome.kind === 'refused') throw new SetAsideClearanceRefused(outcome.reason);
+  const { id, attemptId } = outcome.clearance;
+  input.onCleared?.({ runId: id.toLowerCase(), attemptId: attemptId.toLowerCase() });
   return outcome.clearance;
+}
+
+/** One in-process signal shared by the clearance route and the deletion runtime of a backend. */
+export function createSetAsideClearanceSignal(): SetAsideClearanceSignal {
+  const listeners = new Set<(cleared: ClearedSetAside) => void>();
+  return Object.freeze({
+    notify: (cleared: ClearedSetAside) => {
+      for (const listener of [...listeners]) listener(cleared);
+    },
+    subscribe: (listener: (cleared: ClearedSetAside) => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  });
 }

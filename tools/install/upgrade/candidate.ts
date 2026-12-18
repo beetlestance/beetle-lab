@@ -146,6 +146,11 @@ class Daemon {
     const removed = await this.call('DELETE', `${id}?force=false`);
     if (![204, 404].includes(removed.status)) throw new ProvisionError('recovery_required');
   }
+  /** Renames a container; Compose tracks its own containers by ID, so a renamed one stays its. */
+  async rename(name: string, to: string): Promise<void> {
+    const renamed = await this.call('POST', `${encodeURIComponent(name)}/rename?name=${encodeURIComponent(to)}`);
+    if (renamed.status !== 204) throw new ProvisionError('recovery_required');
+  }
   async run(name: string, spec: Record<string, unknown>): Promise<void> {
     const created = await this.call('POST', `create?name=${encodeURIComponent(name)}`, spec);
     if (created.status !== 201) throw new ProvisionError('upgrade_blocked');
@@ -229,28 +234,35 @@ export function probe(port: number, path: string, token?: string): Promise<Probe
     request.end();
   });
 }
+/** Frees a candidate name: a running Compose container blocks; a stopped Compose agent is held aside. */
+async function clearName(daemon: Daemon, name: string, held: string | undefined): Promise<void> {
+  const found = await daemon.inspect(name);
+  if (!found) return;
+  if (found.running && found.label === null) throw new ProvisionError('upgrade_blocked');
+  if (held && found.label === null && !(await daemon.inspect(held))) await daemon.rename(name, held);
+  else await daemon.remove(name);
+}
 /**
  * The candidate stack for the health check: the Compose agent and backend services, created
  * by this setup container from the candidate images in its own network namespace (so `agent`
  * resolves through its `extra_hosts` and both listen on its loopback), labelled with the
- * operation. Leftovers of an interrupted check, and a stopped Compose agent holding the
- * agent's name, are removed first.
+ * operation. Leftovers of an interrupted check are removed first. A stopped Compose agent holding
+ * the agent's name is renamed aside and renamed back once the check stops: on start (decision
+ * 071) it is the container Compose created for the new release and starts after setup.
  */
 export function composeCandidate(input: ComposeCandidate): CandidateStack {
   const daemon = new Daemon(input);
   const backend = `${input.agentContainer.replace(/-agent$/u, '')}-upgrade-check`;
   const names = [backend, input.agentContainer];
+  const held = `${input.agentContainer}-held`;
   const stopAll = async () => {
     for (const name of names) await daemon.remove(name);
+    if (await daemon.inspect(held)) await daemon.rename(held, input.agentContainer);
   };
   return {
     async start(): Promise<RunningCandidate> {
       const shared = await sharedMounts(daemon, input);
-      for (const name of names) {
-        const found = await daemon.inspect(name);
-        if (found?.running && found.label === null) throw new ProvisionError('upgrade_blocked');
-        if (found) await daemon.remove(name);
-      }
+      for (const name of names) await clearName(daemon, name, name === input.agentContainer ? held : undefined);
       try {
         await daemon.run(input.agentContainer, agentSpec(input, shared));
         await daemon.run(backend, backendSpec(input, shared));

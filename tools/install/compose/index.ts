@@ -18,6 +18,7 @@ import { provisionFreshInstallation, inspectReadyConfiguration, ProvisionError }
 import { upgradeInstallation } from '../upgrade/index.js';
 import { settleFencedStart } from './fenced-start.js';
 import { explainUpgradeRequired, restoreHint, RolledBackError, rolledBackHint, withRestore } from './previous.js';
+import { MIGRATE, migrateOnStart, migrateOnStartOr } from './migrate-on-start.js';
 import type { CandidateFactory, UpgradeAction } from '../upgrade/index.js';
 import { composeCandidate } from '../upgrade/candidate.js';
 import { originAccessFor } from '../../../app/src/bootstrap/configuration.js';
@@ -118,6 +119,13 @@ function report(error: unknown): void {
   const hint = trailingHint(error);
   if (hint) process.stderr.write(hint);
 }
+/**
+ * Decision 071: ordinary setup may migrate on start, so every run but the storage check may take as
+ * long as an upgrade; its configuration steps still get 30 s each (the setup context).
+ */
+function runDeadline<T extends { deadline: number }>(args: readonly string[], operation: T): T {
+  return args[0] === 'check-storage' ? operation : { ...operation, deadline: performance.now() + UPGRADE_DEADLINE_MS };
+}
 /** Default Compose packaging only; advanced provisioner and serving startup stay separate. */
 export async function runComposeSetup(
   environment: Readonly<Record<string, string | undefined>>,
@@ -138,11 +146,11 @@ export async function runComposeSetup(
     const origin = originArguments(args);
     const move = moveArguments(args);
     const storeMove = storeMoveArguments(args);
-    if ([action, move, storeMove].some(Boolean))
-      operation = { ...operation, deadline: performance.now() + UPGRADE_DEADLINE_MS };
+    const long = [action, move, storeMove].some(Boolean);
+    operation = runDeadline(args, operation);
     const options = composeOptions(environment);
-    // Decision 058: only the upgrade's candidate backend needs the OIDC settings.
-    const oidc = action ? await composeOidcEnvironment(environment) : [];
+    // Decision 058: the upgrade's candidate backend (explicit or on start) needs the OIDC settings.
+    const oidc = args[0] === 'check-storage' ? [] : await composeOidcEnvironment(environment);
     const captured = { ...options, storeEnvironment: [...options.storeEnvironment, ...oidc] };
     if (storageArguments(args)) result = await checkStorageCommand(captured.home, operation);
     else {
@@ -151,6 +159,7 @@ export async function runComposeSetup(
       enterContainerIdentity();
       const context = {
         ...operation,
+        deadline: long ? operation.deadline : performance.now() + 30000,
         docker: new UnixDockerTransport('/var/run/docker.sock'),
         agentWorkerUrl: new URL('./agent-worker.js', import.meta.url),
         backendWorkerUrl: new URL('./backend-worker.js', import.meta.url),
@@ -216,7 +225,19 @@ async function setupHome(input: {
           backendImage: captured.backendImage,
           storeEnvironment: captured.storeEnvironment,
         })
-      : await initialize({ ...owned, homePath: captured.home });
+      : await initialize({
+          ...owned,
+          homePath: captured.home,
+          upgradeOnStart: (installed) =>
+            upgrade({
+              ...owned,
+              context: { ...context, deadline: performance.now() + UPGRADE_DEADLINE_MS },
+              home: captured.home,
+              action: installed,
+              backendImage: captured.backendImage,
+              storeEnvironment: captured.storeEnvironment,
+            }),
+        });
 }
 /**
  * Decision 037: a fresh volume never starts over a pre-volume host folder or a half move.
@@ -294,6 +315,7 @@ async function initialize(input: {
   gate: ComposeGate;
   request: ProvisionRequest;
   context: ProvisionContext;
+  upgradeOnStart: (action: UpgradeAction) => Promise<{ status: string; installationId: string | null }>;
 }) {
   const { fresh, home, gate, request, context } = input;
   if (fresh) {
@@ -304,9 +326,11 @@ async function initialize(input: {
     const report = installed.metadataStore ? { metadataStore: installed.metadataStore } : {};
     return { installationId: installed.installationId, status: 'created', ...report };
   }
-  const installed = await inspectReadyConfiguration(request, context).catch((error: unknown) =>
-    explainUpgradeRequired(input.homePath, request.root, error),
+  const ready = await inspectReadyConfiguration(request, context).catch((error: unknown) =>
+    explainUpgradeRequired(input.homePath, request.root, error).catch(migrateOnStartOr),
   );
+  if (ready === MIGRATE) return migrateOnStart(input.upgradeOnStart);
+  const installed = ready;
   gate.matchInstallation(installed.installationId);
   if (installed.upgrade !== 'awaiting_activation')
     return { installationId: installed.installationId, status: 'unchanged' };

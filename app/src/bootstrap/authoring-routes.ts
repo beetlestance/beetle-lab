@@ -6,6 +6,7 @@ import { registerRunRoutes } from '../adapters/inbound/http/runs/index.js';
 import { registerSettingsRoutes } from '../adapters/inbound/http/settings/index.js';
 import { registerSuiteRoutes } from '../adapters/inbound/http/suites/index.js';
 import type { Metadata } from '../adapters/outbound/sqlite/index.js';
+import type { SetAsideClearanceSignal } from '../ports/runs.js';
 import { metadataErrorOptions } from './metadata-errors.js';
 
 const digest = (value: string): string => createHash('sha256').update(value, 'utf8').digest('hex');
@@ -15,6 +16,7 @@ export function registerAuthoring(
   server: FastifyInstance,
   store: Metadata,
   authorize: onRequestAsyncHookHandler,
+  setAsideClearances?: Pick<SetAsideClearanceSignal, 'notify'>,
 ): void {
   registerNamespaceRoutes(server, {
     deletions: store.namespaceDeletions,
@@ -48,6 +50,7 @@ export function registerAuthoring(
     digest,
     now: () => new Date().toISOString(),
     authorize: authorize,
+    ...(setAsideClearances ? { onSetAsideCleared: setAsideClearances.notify } : {}),
   });
   registerSettingsRoutes(server, { store: store.settings, reader: store, digest, authorize });
 }

@@ -84,8 +84,8 @@ function ClearSetAside({ run }: { run: Run }) {
           description={
             <p>
               Beetle Lab runs the same checks again. Only if its records now agree is the run cleared, and a permanent
-              record of the clearance is kept. Background work that already skipped it since the backend started picks
-              it up again after the next restart. If the records still disagree, nothing changes.
+              record of the clearance is kept, and background work picks it up again at once. If the records still
+              disagree, nothing changes.
             </p>
           }
           actions={
