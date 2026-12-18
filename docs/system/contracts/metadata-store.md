@@ -84,7 +84,8 @@ Before the leases, setup's session on the bound schema must answer
 read through the same session, read-only. The metadata step then takes one of two paths and
 records it in the upgrade receipt as `metadataPath` before it runs (a resume keeps it):
 `schema_copy` when the user has `CREATE` on the database (or the binding already names this
-operation's copy), else `in_place`.
+operation's copy), else `in_place`. The serving backend reports the same choice in advance, read-only,
+as `getUpgradeStatus.preChecks.metadata` ([upgrade](upgrade.md#command), decision 071).
 
 - `schema_copy` copies the bound schema into `beetle_<operation>` in one transaction
   (`metadata-move/schema-copy.ts`): this installation's other upgrade schemas are dropped, the

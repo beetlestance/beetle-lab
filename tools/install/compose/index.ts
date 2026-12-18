@@ -1,6 +1,12 @@
 import { settleSetup } from './settlement.js';
 import type { ProvisionRequest, ProvisionContext } from '../types.js';
-import { BindingChangedError, MoveBlockedError, OriginBlockedError, UpgradeBlockedError } from '../types.js';
+import {
+  BindingChangedError,
+  InsufficientSpaceError,
+  MoveBlockedError,
+  OriginBlockedError,
+  UpgradeBlockedError,
+} from '../types.js';
 import { pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { join, resolve } from 'node:path';
@@ -75,10 +81,15 @@ const blockedHints: Partial<Record<string, string>> = {
     'A step failed with no way back: `setup upgrade status` names it. Fix the cause, then run that step again.\n',
   store_unreachable:
     'A store did not answer, and the new version cannot serve without it. Run setup with `-f compose.stores.yml` and the recorded BEETLE_S3_* or BEETLE_DATABASE_* settings and credentials, make sure the store is up, then run `setup upgrade` again. Nothing was changed.\n',
+  insufficient_space:
+    "The data volume cannot hold the upgrade's safe copy of the data root. Free space (earlier upgrades' `upgrade/<operation>/` folders are yours to remove) or grow the volume, then run `setup upgrade` again. Nothing was changed.\n",
 };
+const gib = (bytes: number) => (bytes / 1024 ** 3).toFixed(2);
 function reportUpgradeBlocked(error: UpgradeBlockedError): void {
   process.stderr.write(`upgrade_blocked ${error.items.join(',')}\n`);
   for (const item of error.items) if (blockedHints[item]) process.stderr.write(blockedHints[item]);
+  if (error instanceof InsufficientSpaceError)
+    process.stderr.write(`Needs ${gib(error.requiredBytes)} GiB free; ${gib(error.freeBytes)} GiB available.\n`);
   if (error.items.includes('release_not_supported'))
     process.stderr.write(
       `Installed ${error.installed ?? 'an unrecorded release'}; this release (${releaseIdentity.release}) upgrades from ${releaseIdentity.floor} or later. Upgrade to ${releaseIdentity.floor} or later first.\n`,

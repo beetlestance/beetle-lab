@@ -1,6 +1,11 @@
 import type { Run } from '@beetle/contracts/api';
 import type { SqlConnection } from '../connection.js';
-import type { PoolUsageFacts, RunQueueFacts, UnfinishedWorkFacts } from '../../../../ports/installation-status.js';
+import type {
+  MetadataUpgradeFacts,
+  PoolUsageFacts,
+  RunQueueFacts,
+  UnfinishedWorkFacts,
+} from '../../../../ports/installation-status.js';
 import type { RunKey } from '../../../../ports/runs.js';
 import type { Settings } from '../settings.js';
 import type { RunReads } from '../run-reads.js';
@@ -10,6 +15,7 @@ import { StorageError } from '../protocol.js';
 import { storedUuid } from '../stored-values.js';
 import { transaction } from '../transaction.js';
 import { agentWaitReason } from './agent-wait.js';
+import { metadataUpgradePath } from './upgrade-path.js';
 import type { StatusOperation } from './wire.js';
 export { statusOperation, checkStatusOperation } from './wire.js';
 export type { StatusOperation } from './wire.js';
@@ -187,7 +193,8 @@ export function readInstallationStatus(
   runReads: RunReads,
   operation: StatusOperation,
   capacityReason?: (run: Run) => Exclude<RunQueueFacts['capacityBlockReason'], undefined>,
-): PoolUsageFacts | RunQueueFacts | UnfinishedWorkFacts {
+): PoolUsageFacts | RunQueueFacts | UnfinishedWorkFacts | MetadataUpgradeFacts {
+  if (operation.kind === 'getMetadataUpgradePath') return { path: metadataUpgradePath(db) };
   const reads = new InstallationStatusReads(db, settings, runReads, capacityReason);
   return transaction(db, () => {
     if (operation.kind === 'getPoolUsage') return reads.pool();

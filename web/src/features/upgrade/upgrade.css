@@ -346,3 +346,47 @@
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+/* Decision 071's pre-checks: label, outcome, then why; the outcome is coloured, the text stays ink. */
+.upgrade-prechecks {
+  display: grid;
+  gap: var(--s-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.upgrade-prechecks li {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) minmax(6rem, max-content) 1fr;
+  gap: var(--s-4) var(--s-16);
+  align-items: baseline;
+}
+.upgrade-precheck-label {
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+.upgrade-precheck-outcome {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.upgrade-prechecks [data-outcome='pass'] .upgrade-precheck-outcome {
+  color: var(--status-success);
+}
+.upgrade-prechecks [data-outcome='refused'] .upgrade-precheck-outcome {
+  color: var(--status-error);
+}
+.upgrade-prechecks [data-outcome='warning'] .upgrade-precheck-outcome {
+  color: var(--status-warning);
+}
+.upgrade-prechecks [data-outcome='unknown'] .upgrade-precheck-outcome {
+  color: var(--mute);
+}
+.upgrade-precheck-text details {
+  margin-top: var(--s-4);
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+@media (max-width: 40rem) {
+  .upgrade-prechecks li {
+    grid-template-columns: 1fr;
+  }
+}

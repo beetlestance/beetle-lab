@@ -10,15 +10,15 @@ leases (`quiescence.ts`), named offline blockers (a recorded release below the f
 or above this one, or stores whose schemas lie outside the floor's to this release's,
 `src/release.ts`, decision 043; Docker containers, metadata and Journal cold inspection, where
 unfinished input uploads are carried across rather than blocking; a pending origin change,
-`origin_change`, read from `originDirectory`), receipt `backing_up`, sealed copy (`backup.ts`), then
+`origin_change`, read from `originDirectory`), free space (`space.ts`, decision 071: copy plus 10 %,
+at least 256 MiB, else `insufficient_space`), receipt `backing_up`, sealed copy (`backup.ts`), then
 recorded steps in `steps.ts`: one atomic selector commit of new pins plus `upgradeFence`, the
 numbered steps of the other persisted formats (`state.ts`: each format's stage, floor and steps;
 Rule 1 of decision 043), Journal profile approval, metadata migration; then, with the leases
 released, `check.ts` runs the health check (`health.ts`: probe rounds, injectable timing;
 `candidate.ts`: the Compose agent and backend from the candidate images in the setup container's
 network namespace, the backend with setup's store environment) and only a pass writes
-`awaiting_activation`; a failure rolls back automatically. PostgreSQL metadata: `metadata-schema.ts` (P7: a schema copy, or without `CREATE` the bound schema in place, recorded first as the receipt's `metadataPath`; results add `metadataRollback`, decision 067). Until the selector commit the root is
-untouched, so a resume retakes the backup.
+`awaiting_activation`; a failure rolls back automatically. PostgreSQL metadata: `metadata-schema.ts` (P7: a schema copy, or without `CREATE` the bound schema in place, recorded first as the receipt's `metadataPath`; results add `metadataRollback`, decision 067). Until the selector commit the root is untouched, so a resume retakes the backup.
 
 `receipt.ts` owns the closed host receipt in the private `upgrade/` directory beside
 the root; terminal receipts are archived under their operation directory: a rollback's as it

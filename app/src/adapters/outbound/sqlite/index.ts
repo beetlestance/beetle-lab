@@ -35,7 +35,7 @@ import type { OutputArtifactStore } from '../../../ports/output-artifacts.js';
 import type { EventCustodyStore } from '../../../ports/events.js';
 import type { RunMetadata } from '../../../ports/runs.js';
 import type { DispatchStore } from '../../../ports/dispatch.js';
-import type { InstallationStatusReader } from '../../../ports/installation-status.js';
+import type { InstallationStatusReader, MetadataUpgradeFacts } from '../../../ports/installation-status.js';
 import type { InputStore } from '../../../ports/inputs.js';
 import type { SuiteStore, SuiteReader } from '../../../ports/suites.js';
 import type { SettingsScope, WorkspaceRetirementPreview } from '@beetle/contracts/api';
@@ -303,6 +303,7 @@ export class Metadata extends MetadataWorker {
     runQueue: (key) => this.call({ kind: 'getRunQueue', key }) as ReturnType<InstallationStatusReader['runQueue']>,
     unfinishedWork: () =>
       this.call({ kind: 'getUnfinishedWork' }) as ReturnType<InstallationStatusReader['unfinishedWork']>,
+    metadataUpgradePath: () => this.call({ kind: 'getMetadataUpgradePath' }) as Promise<MetadataUpgradeFacts>,
   };
 
   readonly dispatch: DispatchStore = {

@@ -48,6 +48,38 @@
       "required": ["atLeastBytes", "freeBytes"],
       "additionalProperties": false
     },
+    "UpgradeSpaceCheck": {
+      "type": "object",
+      "description": "Decision 071: whether the data volume holds the upgrade's safe copy. requiredBytes is backup.atLeastBytes plus a margin of 10 % of it, at least 256 MiB; pass when backup.freeBytes is measured and at least that, refused (code insufficient_space) when below, unknown when free space is unknown (never pass). It is a lower bound: setup upgrade prepare repeats the check on the whole data root before its copy and refuses upgrade_blocked insufficient_space.",
+      "properties": {
+        "outcome": { "enum": ["pass", "refused", "unknown"] },
+        "code": { "anyOf": [{ "enum": ["insufficient_space"] }, { "type": "null" }] },
+        "requiredBytes": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" }
+      },
+      "required": ["outcome", "code", "requiredBytes"],
+      "additionalProperties": false
+    },
+    "UpgradeMetadataCheck": {
+      "type": "object",
+      "description": "Decision 071 with decision 067: how the upgrade's metadata step will run under the store's privileges. sealed_copy: SQLite, inside the sealed copy; schema_copy: PostgreSQL with CREATE on the database; in_place: PostgreSQL without it. rollback automatic means a rollback returns the metadata; operator_backup means it cannot, and the operator restores their own database backup with the previous release. Neither path refuses. unknown, with path and rollback null, when the store could not be asked.",
+      "properties": {
+        "outcome": { "enum": ["pass", "unknown"] },
+        "path": { "anyOf": [{ "enum": ["sealed_copy", "schema_copy", "in_place"] }, { "type": "null" }] },
+        "rollback": { "anyOf": [{ "enum": ["automatic", "operator_backup"] }, { "type": "null" }] }
+      },
+      "required": ["outcome", "path", "rollback"],
+      "additionalProperties": false
+    },
+    "UpgradePreChecks": {
+      "type": "object",
+      "description": "Decision 071: the checks an upgrade would otherwise fail on, run before anything stops. A newer release's floor is not here: the backend never checks for releases online, so the browser compares the installed release with the floor the newer release declares.",
+      "properties": {
+        "space": { "$ref": "https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeSpaceCheck" },
+        "metadata": { "$ref": "https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeMetadataCheck" }
+      },
+      "required": ["space", "metadata"],
+      "additionalProperties": false
+    },
     "UpgradeHealth": {
       "type": "object",
       "description": "The host tool's check of the candidate before activation, within 120 s: the backend serving behind the fence (readiness reason upgrade_pending), the agent's capabilities, the runner protocol and the Journal authority. A check not reached before the first failure is not_checked.",
@@ -149,7 +181,7 @@
     },
     "UpgradeStatus": {
       "type": "object",
-      "description": "open: no upgrade. draining: an administrator started a drain in the app; new work is refused until it is cancelled or the host fence takes over, and drained means every unfinished count is zero. fenced: the host tool swapped images and set the fence; activate in the app or on the host. activated: activated in the app; setup completes the host record on the next start. The host-side phase and steps are read with setup upgrade status; host is the host tool's record of the last operation, or null when none was recorded.",
+      "description": "open: no upgrade. draining: an administrator started a drain in the app; new work is refused until it is cancelled or the host fence takes over, and drained means every unfinished count is zero. fenced: the host tool swapped images and set the fence; activate in the app or on the host. activated: activated in the app; setup completes the host record on the next start. The host-side phase and steps are read with setup upgrade status; host is the host tool's record of the last operation, or null when none was recorded. preChecks (decision 071) is absent from releases before it.",
       "properties": {
         "scope": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/InstallationScope" },
         "generatedAt": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunTimestamp" },
@@ -161,6 +193,7 @@
         },
         "unfinished": { "$ref": "https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UnfinishedWork" },
         "backup": { "$ref": "https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeBackup" },
+        "preChecks": { "$ref": "https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradePreChecks" },
         "host": {
           "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/upgrade#/$defs/UpgradeHostRecord" }, { "type": "null" }]
         }

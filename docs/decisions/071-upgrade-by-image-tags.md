@@ -1,6 +1,9 @@
 # Decision 071: The app prepares an upgrade; the operator changes the image tags
 
-Status: accepted on 18 December 2026; not built. It settles item "12b" of earlier plans (upgrade on
+Status: accepted on 18 December 2026; partly built on 18 December 2026: the notice and the
+preparation's pre-checks (release floor, metadata path, free space with a margin of 10 %, at least
+256 MiB, also refused by `setup upgrade prepare` as `insufficient_space`). The migration on start is
+not built; how its safe copy is taken and restored is for the plan (Consequences). It settles item "12b" of earlier plans (upgrade on
 start and a rollback API): the upgrade on start stays, an upgrade the app performs itself does not.
 Current behaviour: [upgrade](../system/contracts/upgrade.md) and the release check in
 [web UI](../system/contracts/web-ui.md).

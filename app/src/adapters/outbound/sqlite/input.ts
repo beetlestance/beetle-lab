@@ -348,6 +348,7 @@ const fixedReplyLimits: Partial<Record<Operation['kind'], number>> = {
   getWorkspaceOverview: 32768,
   getPoolUsage: 4096,
   getUnfinishedWork: 1024,
+  getMetadataUpgradePath: 64,
   getRunQueue: 16384,
   settleBackendOutput: 1536,
   readBackendSettlement: 1536,

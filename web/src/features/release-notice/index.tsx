@@ -18,7 +18,9 @@ import {
 import './release-notice.css';
 
 export { checkView, upgradeKnown, useReleaseCheck, type CheckView } from './check.js';
-export { checksEnabled, releaseNotesUrl } from './model.js';
+export { checksEnabled, compareVersions, releaseNotesUrl } from './model.js';
+export { useTargetFloor, type FloorStatus } from './floor-check.js';
+export { releaseFloorUrl } from './floor.js';
 
 const browserFetch: typeof fetch = (input, init) => globalThis.fetch(input, init);
 

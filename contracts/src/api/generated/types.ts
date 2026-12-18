@@ -286,6 +286,9 @@ export type UpgradeRelease = FromSchema<typeof S39.UpgradeRelease>;
 export type UpgradeReleases = FromSchema<typeof S39.UpgradeReleases>;
 export type UnfinishedWork = FromSchema<typeof S39.UnfinishedWork>;
 export type UpgradeBackup = FromSchema<typeof S39.UpgradeBackup>;
+export type UpgradeSpaceCheck = FromSchema<typeof S39.UpgradeSpaceCheck>;
+export type UpgradeMetadataCheck = FromSchema<typeof S39.UpgradeMetadataCheck>;
+export type UpgradePreChecks = FromSchema<typeof S39.UpgradePreChecks>;
 export type UpgradeHealth = FromSchema<typeof S39.UpgradeHealth>;
 export type UpgradeHostRecord = FromSchema<typeof S39.UpgradeHostRecord>;
 export type UpgradeHostFailure = FromSchema<typeof S39.UpgradeHostFailure>;
@@ -354,6 +357,7 @@ export interface ApiTypes {
   CreateSuiteRevisionRequest: CreateSuiteRevisionRequest; SuiteListQuery: SuiteListQuery; SuiteMetadataChanges: SuiteMetadataChanges; Suite: Suite;
   SuiteRevisionSummary: SuiteRevisionSummary; SuiteRevision: SuiteRevision; SuitePage: SuitePage; SuiteRevisionPage: SuiteRevisionPage;
   SuiteDescription: SuiteDescription; RevisionMessage: RevisionMessage; UpgradeRelease: UpgradeRelease; UpgradeReleases: UpgradeReleases;
-  UnfinishedWork: UnfinishedWork; UpgradeBackup: UpgradeBackup; UpgradeHealth: UpgradeHealth; UpgradeHostRecord: UpgradeHostRecord;
-  UpgradeHostFailure: UpgradeHostFailure; UpgradeDrainRequest: UpgradeDrainRequest; UpgradeActivationRequest: UpgradeActivationRequest; UpgradeStatus: UpgradeStatus;
+  UnfinishedWork: UnfinishedWork; UpgradeBackup: UpgradeBackup; UpgradeSpaceCheck: UpgradeSpaceCheck; UpgradeMetadataCheck: UpgradeMetadataCheck;
+  UpgradePreChecks: UpgradePreChecks; UpgradeHealth: UpgradeHealth; UpgradeHostRecord: UpgradeHostRecord; UpgradeHostFailure: UpgradeHostFailure;
+  UpgradeDrainRequest: UpgradeDrainRequest; UpgradeActivationRequest: UpgradeActivationRequest; UpgradeStatus: UpgradeStatus;
 }

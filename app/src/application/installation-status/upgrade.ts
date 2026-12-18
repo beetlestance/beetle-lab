@@ -4,6 +4,7 @@ import type { UpgradeStatus } from '@beetle/contracts/api';
 import type { AgentStatusView, InstallationStatusReader } from '../../ports/installation-status.js';
 import { requireRule } from '../../domain/namespaces/index.js';
 import { AGENT_STALE_AFTER_MS } from './freshness.js';
+import { metadataCheck, spaceCheck } from '../../domain/upgrade-checks/index.js';
 
 /** What the composition knows about this backend. */
 export interface UpgradeFacts {
@@ -43,13 +44,30 @@ function freeBytes(input: UpgradeStatusInput): UpgradeStatus['backup']['freeByte
   return { status: 'measured', value: last.facts.backendDisk.availableBytes };
 }
 
+/** The metadata store's answer; a store that fails to answer leaves the check unknown. */
+async function metadataPath(reader: InstallationStatusReader) {
+  if (!reader.metadataUpgradePath) return null;
+  try {
+    return (await reader.metadataUpgradePath()).path;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Upgrade view for Settings › Installation › Upgrade. It reports what this backend can
- * know: its release, the gate phase, and the work that keeps it from draining. Host-side
+ * know: its release, the gate phase, the work that keeps it from draining and the pre-checks
+ * of decision 071 (free space for the safe copy, the metadata step's path). Host-side
  * phases and steps stay with `setup upgrade status`.
  */
 export async function getUpgradeStatus(input: UpgradeStatusInput): Promise<UpgradeStatus> {
-  const [work, usage] = await Promise.all([input.reader.unfinishedWork(), input.reader.poolUsage()]);
+  const [work, usage, path] = await Promise.all([
+    input.reader.unfinishedWork(),
+    input.reader.poolUsage(),
+    metadataPath(input.reader),
+  ]);
+  const free = freeBytes(input);
+  const atLeastBytes = usage.storage.chargedBytes;
   const value = {
     scope: { kind: 'installation' },
     generatedAt: new Date(input.nowMs).toISOString(),
@@ -58,7 +76,9 @@ export async function getUpgradeStatus(input: UpgradeStatusInput): Promise<Upgra
     phase: input.gate.phase(),
     operationId: input.gate.operationId(),
     unfinished: work,
-    backup: { atLeastBytes: usage.storage.chargedBytes, freeBytes: freeBytes(input) },
+    backup: { atLeastBytes, freeBytes: free },
+    // Decision 071: the checks the upgrade would otherwise fail on, before anything stops.
+    preChecks: { space: spaceCheck(atLeastBytes, free.value), metadata: metadataCheck(path) },
     host: input.gate.host(),
   };
   const result = validateApi('UpgradeStatus', JSON.parse(encodeJson(value, 8192)) as unknown);

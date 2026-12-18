@@ -50,6 +50,7 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
   config schema digest of an installed identity with the same manifest, profile and catalog
   version (a compatible revision of the same schema `$id`; the Journal step approves it). Any
   other difference is `recovery_required`.
+- **Free space** ([decision 071](../../decisions/071-upgrade-by-image-tags.md)). With the leases held and no fence yet, before the receipt, `space.ts` sizes the copy as `backup.ts` would (the data root and the extra files, within its limits) and `statfs`es the upgrade directory (its parent before the first operation): the volume must hold the copy plus a margin of 10 % of it, at least 256 MiB (`app/src/domain/upgrade-checks/`); a resumed operation's earlier `backup` and `backup.partial` count as free. Short is `upgrade_blocked insufficient_space`, nothing written; stderr names the bytes needed and available.
 - Order: durable receipt `backing_up` (old and new image pins and schema versions) in
   `<home>/upgrade/receipt.json`; a cold copy of the whole root plus `bootstrap.sqlite`
   (copied as evidence, never restored: after installation nothing writes it, since setup's gate
@@ -124,6 +125,7 @@ upgrade_pending`, before body parsing, so nothing is written (the input chunk up
   release (a valid `BEETLE_RELEASE`, else the backend package version bundled at build time) and metadata schema, the phase (`open`, `draining`, `fenced` or
   `activated`, with the operation UUID when not open), `releases.floor` (the oldest release it upgrades from in one step, `beetle.upgradesFrom` from the bundled root `package.json`, as `setup upgrade status` reports it; null when the build carries none; [decision 043](../../decisions/043-upgrade-floor.md)), unfinished runs, exports, uploads and removals,
   and the backup's lower bound (charged storage) against fresh agent free space, else unknown.
+  `preChecks` (decision 071) names what the upgrade would otherwise fail on, before anything stops: `space` passes when that free space holds the lower bound plus the margin above, refuses `insufficient_space` below it, and is unknown, never pass, while free space is unknown; `metadata` is the metadata step's path read from the store (`installation-status/upgrade-path.ts`: `sealed_copy` on SQLite; on PostgreSQL `schema_copy` with `CREATE` on the database, else `in_place`) with `rollback` `automatic` or `operator_backup`, unknown when the store fails to answer. Neither refuses the drain; the host repeats the space check on the whole root. A newer release's floor is the browser's check ([Web UI](web-ui.md#release-notices)).
   The host phase and steps stay with `upgrade status`; `host` reports the host's record of the
   last operation (below), else null. Settings › Installation › Upgrade shows it;
   the web shell explains a refused action once. The backend never checks for releases online;
@@ -177,6 +179,7 @@ upload and a sealed publication finish under the drain, a staged upload stays co
 administrator discards it, deleting a published input stays refused without writes),
 `app/test/bootstrap/upgrade-host-record.test.ts`, `tools/install/test/upgrade-host-record.test.ts`,
 `tools/install/test/upgrade-release.test.ts`, `tools/install/test/upgrade-health.test.ts`,
+`tools/install/test/upgrade-space.test.ts` (fits, refused with nothing written, a resumed partial copy counted free), `app/test/application/upgrade-pre-checks.test.ts`, `app/test/domain/upgrade-checks.test.ts`, `web/src/features/upgrade/pre-checks.test.tsx`, the metadata path on each dialect (`app/test/metadata-conformance/dispatch-session.test.ts`) and before and after a grant (`tools/install/test/upgrade-postgres.test.ts`),
 `tools/install/test/upgrade-candidate.test.ts`, `tools/install/test/upgrade-store.test.ts` (the store preflight), `tools/install/test/upgrade-rollback-receipt.test.ts` (after a
 rollback, automatic or not, the readers of 2.0.2 and 2.1.0, frozen in `upgrade-receipt-replay.ts`, find no receipt,
 status still reports it; kills around the move), `tools/install/test/upgrade-rollback-evidence.test.ts` (every
@@ -203,11 +206,14 @@ the storage-delay profile runs only the first).
 
 ## Anchors
 
-| Code                                                | Reviewed       |
-| --------------------------------------------------- | -------------- |
-| `tools/install/upgrade/`                            | `7605017e37a4` |
-| `tools/install/src/selection.ts`                    | `9567b14e41c3` |
-| `app/src/bootstrap/upgrade-fence.ts`                | `df8414c1ad6f` |
-| `app/src/bootstrap/upgrade-gate.ts`                 | `81b54018fc49` |
-| `agent/src/journal/cold-inspection/`                | `b2d2ead5196b` |
-| `app/src/adapters/outbound/sqlite/cold-inspection/` | `05a3c0ceaad3` |
+| Code                                                 | Reviewed       |
+| ---------------------------------------------------- | -------------- |
+| `tools/install/upgrade/`                             | `97a3b89f611b` |
+| `tools/install/src/selection.ts`                     | `9567b14e41c3` |
+| `app/src/bootstrap/upgrade-fence.ts`                 | `df8414c1ad6f` |
+| `app/src/bootstrap/upgrade-gate.ts`                  | `81b54018fc49` |
+| `agent/src/journal/cold-inspection/`                 | `b2d2ead5196b` |
+| `app/src/adapters/outbound/sqlite/cold-inspection/`  | `05a3c0ceaad3` |
+| `app/src/domain/upgrade-checks/`                     | `f3b504ada60c` |
+| `app/src/application/installation-status/upgrade.ts` | `fcdbdebaa50d` |
+| `web/src/features/upgrade/pre-checks.ts`             | `2ddbabfa9eea` |

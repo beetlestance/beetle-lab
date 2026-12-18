@@ -915,6 +915,16 @@
     "valid": false
   },
   {
+    "path": "valid/upgrade-status-pre-checks.json",
+    "schema": "UpgradeStatus",
+    "valid": true
+  },
+  {
+    "path": "invalid/upgrade-status-pre-check-metadata-refused.json",
+    "schema": "UpgradeStatus",
+    "valid": false
+  },
+  {
     "path": "valid/upgrade-drain-request.json",
     "schema": "UpgradeDrainRequest",
     "valid": true

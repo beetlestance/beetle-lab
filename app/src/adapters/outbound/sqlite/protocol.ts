@@ -13,7 +13,12 @@ import type { HistoryOperation } from '../../../ports/run-history.js';
 import type { RunHistoryJob } from '../../../ports/run-history.js';
 import type { RunHistorySummary } from '@beetle/contracts/api';
 import type { OverviewQuery } from '../../../ports/overview.js';
-import type { PoolUsageFacts, RunQueueFacts, UnfinishedWorkFacts } from '../../../ports/installation-status.js';
+import type {
+  MetadataUpgradeFacts,
+  PoolUsageFacts,
+  RunQueueFacts,
+  UnfinishedWorkFacts,
+} from '../../../ports/installation-status.js';
 import type { StatusOperation } from './installation-status/wire.js';
 import type { WorkspaceOverview } from '@beetle/contracts/api';
 import type { ExportOperation, ExportValue } from './export-jobs/protocol.js';
@@ -271,6 +276,7 @@ export type Value =
   | PoolUsageFacts
   | RunQueueFacts
   | UnfinishedWorkFacts
+  | MetadataUpgradeFacts
   | RunArtifactPage
   | LiveMetricHistory
   | InputRecord

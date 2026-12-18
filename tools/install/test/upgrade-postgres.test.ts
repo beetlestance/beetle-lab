@@ -254,6 +254,22 @@ describe.skipIf(!POSTGRES_URL)('upgrade with PostgreSQL metadata (plan P7)', () 
     await admin(name, `DROP OWNED BY ${roles.at(-1)} CASCADE`);
   }, 120000);
 
+  it('the backend reports in advance the metadata path the upgrade then takes (decision 071)', async () => {
+    const name = await database();
+    const url = databaseUrl(name, await limitedRole(name, 'pre'));
+    const e = await populated(url);
+    const path = () => serving(e, url, (metadata) => metadata.installationStatus.metadataUpgradePath!());
+    const before = await schemaState(name);
+    expect(await path()).toEqual({ path: 'in_place' });
+    await admin(name, `GRANT CREATE ON DATABASE ${name} TO ${roles.at(-1)}`);
+    expect(await path()).toEqual({ path: 'schema_copy' });
+    // Asking wrote nothing and created no schema.
+    expect(await schemaState(name)).toEqual(before);
+    expect(await schemas(name)).toEqual([]);
+    expect(await prepared(e)).toMatchObject({ status: 'awaiting_activation', metadataPath: 'schema_copy' });
+    await admin(name, `DROP OWNED BY ${roles.at(-1)} CASCADE`);
+  }, 120000);
+
   it('a migration that fails part way leaves the bound schema exactly as it was', async () => {
     const name = await database();
     const url = databaseUrl(name, await limitedRole(name, 'fail'));

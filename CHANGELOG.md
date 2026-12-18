@@ -11,6 +11,19 @@ previous release.
 waits (delayed fsyncs × delay), so a hidden wait, retry or restart loop that still ends in success is
 caught. Hosted runs on recent commits spent under 1 s beyond those waits.
 
+### The upgrade checks free space, and the Upgrade screen names what would stop it
+
+`setup upgrade prepare` now refuses `upgrade_blocked insufficient_space` before it writes anything
+when the volume cannot hold the safe copy of the data root plus a margin of 10 % of it, at least
+256 MiB; stderr names the space needed and available (decision 071). Settings › Installation ›
+Upgrade lists **Pre-checks** before anything stops: free space with the same margin, how the
+metadata will be migrated (in the safe copy, as a PostgreSQL schema copy, or in place, where you
+back up the database first), and, as you open **Prepare upgrade** with a newer release known, that
+release's floor, read once from GitHub with the same privacy as the release check, refused with
+"Upgrade to F or later first" when this installation is below it. `getUpgradeStatus` carries the
+space and metadata checks as `preChecks`. Upgrading by changing image tags, with the new version
+migrating on start, is not built yet.
+
 ### The stack-overhead report now judges its limits
 
 The release job `qualification/overhead` now checks decision 070's four limits on its medians,

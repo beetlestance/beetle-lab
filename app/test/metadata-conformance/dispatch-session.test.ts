@@ -111,4 +111,12 @@ describe.each(DIALECTS)('dispatch, run queue and session conform on %s', (dialec
     await expect(metadata.localSessions.save(0, session)).rejects.toMatchObject({code: 'conflict'});
     expect(await metadata.inputs.storage()).toEqual(before);
   });
+
+  it('reports the metadata step the upgrade would take, read-only (decision 071)', async () => {
+    const metadata = await fixture.open();
+    // The conformance user owns its database, so PostgreSQL may copy the schema; SQLite rides in the sealed copy.
+    expect(await metadata.installationStatus.metadataUpgradePath!()).toEqual({
+      path: dialect === 'sqlite' ? 'sealed_copy' : 'schema_copy',
+    });
+  });
 });

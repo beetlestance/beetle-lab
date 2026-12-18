@@ -68,7 +68,9 @@ control, installation state, credentials and staging, plus the Compose bootstrap
 never normalised or scrubbed, because rollback must restore the installation byte for byte.
 
 - Preconditions are the cold-backup preconditions above, except that the predecessor
-  schemas (metadata 29, Journal 26) are accepted and every blocker is named.
+  schemas (metadata 29, Journal 26) are accepted and every blocker is named. The volume must hold
+  the copy plus a margin of 10 % of it, at least 256 MiB, else `upgrade_blocked insufficient_space`
+  before anything is written ([upgrade](upgrade.md#command), decision 071).
 - Copies refuse symbolic links, multi-link files and files that change while copied; modes
   are preserved. The manifest lists every entry; its SHA-256 is the seal kept in the upgrade
   receipt. Limits: 100 000 entries, 64 GiB, manifest ≤ 32 MiB.

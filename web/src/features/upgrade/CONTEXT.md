@@ -1,11 +1,11 @@
 # Upgrade
 
-Settings › Installation › Upgrade (`index.tsx`, `/settings?view=upgrade`) reads `getUpgradeStatus`
-on each visit and every 5 s while draining: release or "development build", metadata schema,
-phase, the one-step path from `releases.floor` (decision 043), unfinished work, backup lower bound against the agent's free
-space (unknown never claims it fits). `controls.tsx` drives the phase map: Prepare starts a
-drain after confirmation, Cancel lifts it, drained shows the host swap commands, fenced offers
-Activate. Each control shows the status it returns; a conflict says the upgrade moved on.
+Settings › Installation › Upgrade (`index.tsx`, `/settings?view=upgrade`) reads `getUpgradeStatus` on each visit
+and every 5 s while draining: release or "development build", metadata schema, phase, the one-step path from
+`releases.floor` (decision 043), unfinished work, backup lower bound against free space (unknown never claims it
+fits; with `preChecks` the space check, margin included, replaces it). `controls.tsx` drives the phase map: Prepare
+drains after confirmation, Cancel lifts it, drained shows the host swap commands, fenced offers Activate. Each
+control shows the status it returns; a conflict says the upgrade moved on.
 Blocked (`blockers.ts`, `blocked.tsx`): each reason with a link to where it is resolved —
 unfinished runs, exports, uploads, removals while draining (Workspaces), not enough space
 (Shared capacity), unknown space (Engines). Host commands appear once only an unknown-space
@@ -15,8 +15,7 @@ finished"); one or two start open. Per-item lists (`scroll-list.tsx`) are a labe
 region of at most 240 px with "K of M shown"; over 8 items a dialog ("Review 37 uploads").
 Staging uploads (`staging.ts`: organizations → workspaces → inputs, 100 per page, at most 10
 pages each, saying when cut short) each have Discard (`discard.tsx`): confirm, then
-`deleteInput` at the listed version; success is a toast, 409 and 503 `upgrade_pending` each say
-nothing was discarded and why.
+`deleteInput` at the listed version; success is a toast, 409 and 503 `upgrade_pending` each say why nothing was discarded.
 Check for upgrade (`check.tsx`, `useReleaseCheck`) asks GitHub's latest release now, even with
 Check for updates off; a polite live region shows the last check: up to date, newer (notes link,
 path left to them), Couldn't reach GitHub with the last success, or none. Prepare is primary only
@@ -36,5 +35,6 @@ with its health, Rolled back (open: cause in plain words, an administrator's rol
 first earlier failure, failed check, pause lifted, the static `restore` command; Prepare stays
 below), Recovery required (step, cause, fix-forward `rollback` or `activate`). Optional
 `host.history` adds a "What went wrong" chain. Codes appear only in a Details row.
-Stop, backup and swap stay on the host: `docker compose run --rm setup upgrade prepare|status|activate|rollback`.
-Check: vitest run web/src/features/upgrade.
+Pre-checks (decision 071; `pre-checks.ts`, `pre-checks-view.tsx`), open or draining: release floor (installed vs the
+newer release's floor, read as Prepare opens, `useTargetFloor`), space and metadata from `status.preChecks`; unknown never passes.
+Host steps: `docker compose run --rm setup upgrade prepare|status|activate|rollback`. Check: vitest run web/src/features/upgrade.
