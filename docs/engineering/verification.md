@@ -25,10 +25,10 @@ requires it, in the same way as `ci/visual`. The same job then runs `tools/slow-
 CI form of the local #50 startup experiments: the shim delays every fsync by 200 ms, then 1 s, while a
 fresh and an upgrade start of the metadata database (from schema 33) and of the Journal (from schema 20)
 run (`slow-startup.test.ts` in `app/test/storage/` and `agent/test/journal/`). Each start must succeed
-with progress-based startup ([decision 041](../decisions/041-startup-progress.md)) and really be delayed,
-and at 1 s the fresh metadata start must take longer than the old fixed 5 s total. Durations go to the
-step summary and the `slow-startup-<sha>` artifact (14 days). It adds about 3 minutes to the job (locally:
-31 s of starts at 200 ms, 123 s at 1 s, the fresh metadata start 55 s). It lives in this lane, not in a
+with progress-based startup ([decision 041](../decisions/041-startup-progress.md)), really be delayed and
+take at most 10 s beyond its injected waits (delayed fsyncs × delay; hosted: under 1 s); at 1 s the fresh
+metadata start must outlast the old fixed 5 s total. Durations go to the step summary and the
+`slow-startup-<sha>` artifact (14 days). It adds about 3 minutes to the job (hosted: 2 min 45 s). It lives in this lane, not in a
 release profile, because it is a unit-level fsync injection like the rest of the lane and needs no images.
 At release, `storage-delay` (amd64 and arm64) repeats a fresh install, a run and an upgrade on a
 device-mapper `delay` volume, and `storage-stall` suspends a dm device under the backend's metadata and,

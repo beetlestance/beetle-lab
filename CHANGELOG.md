@@ -4,6 +4,13 @@ previous release.
 
 ## Unreleased
 
+### Slow-disk starts must be explained by their delay
+
+`ci/slow-storage` already starts a fresh and an upgraded metadata database and Journal at 200 ms and
+1 s per fsync. Each start now also fails the lane when it takes more than 10 s beyond its injected
+waits (delayed fsyncs × delay), so a hidden wait, retry or restart loop that still ends in success is
+caught. Hosted runs on recent commits spent under 1 s beyond those waits.
+
 ### The stack-overhead report now judges its limits
 
 The release job `qualification/overhead` now checks decision 070's four limits on its medians,

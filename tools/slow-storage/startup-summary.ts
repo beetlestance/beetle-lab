@@ -18,6 +18,12 @@ const stores = ['metadata', 'journal'] as const;
 const starts = ['fresh', 'upgrade'] as const;
 /** A fixed total limit that progress-based startup replaced (decision 041). */
 const FIXED_LIMIT_MS = 5000;
+/**
+ * The most a start may take beyond its injected waits (delayed fsyncs x delay). Hosted runs spend
+ * under 1 s on work, real fsyncs and worker start-up; anything near this ceiling is a hidden wait,
+ * retry or restart loop that the delay does not explain.
+ */
+export const OVERHEAD_LIMIT_MS = 10_000;
 
 export function startupRow(input: unknown): StartupRow {
   assert(input !== null && typeof input === 'object' && !Array.isArray(input));
@@ -31,7 +37,8 @@ export function startupRow(input: unknown): StartupRow {
 
 /**
  * Every requested delay has exactly one fresh and one upgrade start of each store; each start
- * really was delayed (the shim saw its fsyncs); and at the largest delay, of at least 1 s, the
+ * really was delayed (the shim saw its fsyncs) and took at most OVERHEAD_LIMIT_MS beyond its
+ * injected waits; and at the largest delay, of at least 1 s, the
  * fresh metadata start took longer than the old fixed 5 s total, so only progress renewal let
  * it succeed. Returns the rows by delay, in milliseconds.
  */
@@ -46,6 +53,8 @@ export function summarize(rows: readonly StartupRow[], delays: readonly number[]
       const key = `${row.store}-${row.start}`;
       assert(!(key in byStart), `duplicate ${key} at ${delay} ms`);
       assert(row.delayedSyncs > 0, `${key} at ${delay} ms was not delayed`);
+      const overhead = row.ms - row.delayedSyncs * delay;
+      assert(overhead <= OVERHEAD_LIMIT_MS, `${key} at ${delay} ms took ${overhead} ms beyond its injected waits`);
       byStart[key] = { ms: row.ms, delayedSyncs: row.delayedSyncs };
     }
     summary[String(delay)] = byStart;
