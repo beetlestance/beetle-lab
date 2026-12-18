@@ -9,7 +9,7 @@ const edges = new Map<string, string[]>();
 const failures: string[] = [];
 for (const file of files) {
   const text = await readFile(file, 'utf8');
-  const max = file.includes('.test.') ? 500 : 400;
+  const max = 400;
   if (text.split('\n').length > max + 1) failures.push(`${file}: over ${max} lines`);
   if (file.endsWith('.schema.json')) continue;
   const targets = importEdges(text);

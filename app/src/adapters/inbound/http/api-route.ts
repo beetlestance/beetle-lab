@@ -68,7 +68,7 @@ export function registerApiOperation<N extends ApiOperation['name']>(
   server: FastifyInstance,
   name: N,
   handler: ApiHandler<N>,
-  options: ApiRouteOptions = {},
+  options: ApiRouteOptions & { cacheControl?: (reply: OperationReplies[N]) => string } = {},
 ): void {
   const operation = apiOperations.find((candidate) => candidate.name === name) as NamedOperation<N> | undefined;
   if (!operation) throw new Error('Unknown API operation');
@@ -102,7 +102,9 @@ export function registerApiOperation<N extends ApiOperation['name']>(
       }
     },
     handler: async (request, reply) => {
-      const result = jsonObject(await handler(input(operation, request, signalFor)));
+      const value = await handler(input(operation, request, signalFor));
+      const result = jsonObject(value);
+      if (options.cacheControl) reply.header('Cache-Control', options.cacheControl(value));
       return reply.code(operation.successStatus).send(result);
     },
   });

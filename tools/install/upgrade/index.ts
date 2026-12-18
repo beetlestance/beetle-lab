@@ -24,7 +24,7 @@ import type { HealthTiming, UpgradeHealth } from './health.js';
 import { installedReceipt, recordRecovery, rollbackOperation, withHistory } from './rollback.js';
 import type { RollbackSession } from './rollback.js';
 import { originChangePending } from '../origin/records.js';
-import type { UpgradeReceipt } from './receipt.js';
+import type { MetadataPath, UpgradeReceipt } from './receipt.js';
 import type { S3Seam } from '../../../app/src/adapters/outbound/object-store/index.js';
 import type { MetadataStepSeam } from './metadata-schema.js';
 export { UpgradeBlockedError } from '../types.js';
@@ -70,8 +70,19 @@ export interface UpgradeResult {
   readonly failedStep?: string;
   /** Earlier failures of this operation that a later outcome replaced, oldest first. */
   readonly history?: UpgradeReceipt['history'];
+  /** PostgreSQL metadata only (decision 067): the path the metadata step took. */
+  readonly metadataPath?: MetadataPath;
+  /**
+   * PostgreSQL metadata only: whether a rollback returns the metadata (`automatic`, after a schema
+   * copy) or cannot (`operator_backup`, after an in-place migration: restore the database backup).
+   */
+  readonly metadataRollback?: 'automatic' | 'operator_backup';
 }
 let active = false;
+function metadataOutcome({ metadataPath }: UpgradeReceipt) {
+  if (!metadataPath) return {};
+  return { metadataPath, metadataRollback: metadataPath === 'in_place' ? 'operator_backup' : 'automatic' } as const;
+}
 function describe(receipt: UpgradeReceipt | undefined): UpgradeResult {
   const { floor } = releaseIdentity;
   if (!receipt) return Object.freeze({ installationId: null, status: 'none', releases: { floor } });
@@ -82,6 +93,7 @@ function describe(receipt: UpgradeReceipt | undefined): UpgradeResult {
     ...(receipt.cause ? { cause: receipt.cause } : {}),
     ...(receipt.failedStep ? { failedStep: receipt.failedStep } : {}),
     ...withHistory(receipt.history),
+    ...metadataOutcome(receipt),
   };
   return Object.freeze({
     installationId,

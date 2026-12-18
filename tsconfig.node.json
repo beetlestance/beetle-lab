@@ -13,8 +13,7 @@
     "agent/**/*.ts",
     "contracts/**/*.ts",
     "engines/k6/**/*.ts",
-    "tools/**/*.ts",
-    "web/test/**/*.ts"
+    "tools/**/*.ts"
   ],
   "exclude": [
     "node_modules",

@@ -1,0 +1,131 @@
+import { POSTGRES_BASELINE_SCHEMA_VERSION } from './baseline/index.js';
+import type { PostgresConnection } from './connection.js';
+import { setAsideClearancesSql } from './baseline/set-asides.js';
+import { outputHeaderFunctionReplaceSql } from './baseline/after-c.js';
+
+/**
+ * The PostgreSQL metadata migration chain (decision 067). A fresh database is created at the
+ * baseline's number directly (`baseline/`); an older one is carried forward by these steps, each
+ * from `to - 1` to `to`, never edited once released. Both upgrade paths run the chain inside one
+ * transaction: the schema copy migrates its copy, and an in-place upgrade (no `CREATE` on the
+ * database) migrates the bound schema itself, so a failure must leave the schema exactly as it was.
+ * A step may therefore hold only statements PostgreSQL runs inside a transaction block:
+ * `nonTransactionalStatement` names any other, and the runner refuses it.
+ *
+ * The floor is 54: the first baseline, the oldest schema a PostgreSQL installation was created at.
+ */
+export interface PostgresMigration {
+  /** The schema number after the step; the step runs on schema `to - 1`. */
+  readonly to: number;
+  /** Plain PostgreSQL, run untranslated on the session's schema (`search_path`). */
+  readonly sql: string;
+}
+
+/** The oldest schema number any PostgreSQL installation holds: the first baseline. */
+export const POSTGRES_MIGRATION_FLOOR = 54;
+
+export const postgresMigrations: readonly PostgresMigration[] = [
+  // SQLite migration 055 (decision 066): the advisory admission wait may be `cpu_unavailable`.
+  { to: 55, sql: outputHeaderFunctionReplaceSql },
+  // SQLite migration 056 is an empty step that keeps the numbering contiguous.
+  { to: 56, sql: 'SELECT 1;' },
+  // SQLite migration 057 (decision 064): set-aside clearances; the marker's delete now needs one.
+  // The baseline's own clearance script, created after the old unconditional refusal is dropped.
+  { to: 57, sql: `DROP TRIGGER attempt_set_aside_retained ON attempt_set_asides;\n${setAsideClearancesSql}` },
+];
+
+export class PostgresMigrationError extends Error {
+  /**
+   * `non_transactional`: a step holds a statement that cannot run in a transaction block;
+   * `version`: the schema is outside the floor to the target, or the chain has a gap;
+   * `step_failed`: a step's statement failed (the transaction rolls it back).
+   */
+  constructor(
+    readonly reason: 'non_transactional' | 'version' | 'step_failed',
+    options?: { cause?: unknown },
+  ) {
+    super('PostgreSQL metadata migration refused', options);
+    this.name = 'PostgresMigrationError';
+  }
+}
+
+/**
+ * Statements PostgreSQL refuses inside a transaction block, or whose effect a transaction cannot
+ * contain: transaction control, `CONCURRENTLY` index work, `VACUUM`, database and tablespace
+ * DDL, `ALTER SYSTEM`, subscriptions, whole-database `REINDEX` and `CLUSTER`, `DISCARD ALL`, and
+ * `ALTER TYPE … ADD VALUE` (its new value cannot be used before the transaction commits).
+ */
+const NON_TRANSACTIONAL: readonly RegExp[] = [
+  /^(BEGIN|COMMIT|ROLLBACK|END|ABORT|START\s+TRANSACTION|SAVEPOINT|RELEASE|PREPARE\s+TRANSACTION)\b/iu,
+  /\bCONCURRENTLY\b/iu,
+  /^VACUUM\b/iu,
+  /^(CREATE|DROP|ALTER)\s+(DATABASE|TABLESPACE|SUBSCRIPTION)\b/iu,
+  /^ALTER\s+SYSTEM\b/iu,
+  /^REINDEX\s+(\([^)]*\)\s*)?(DATABASE|SYSTEM)\b/iu,
+  /^CLUSTER\s*$/iu,
+  /^DISCARD\s+ALL\b/iu,
+  /^ALTER\s+TYPE\b[\s\S]*\bADD\s+VALUE\b/iu,
+];
+
+/** `sql` without comments and string literals, split into statements (no dollar-quoted bodies). */
+function statements(sql: string): string[] {
+  const plain = sql
+    .replace(/--[^\n]*/gu, ' ')
+    .replace(/\/\*[\s\S]*?\*\//gu, ' ')
+    .replace(/'(?:[^']|'')*'/gu, "''");
+  return plain
+    .split(';')
+    .map((statement) => statement.trim())
+    .filter(Boolean);
+}
+
+/** The first statement of `sql` that cannot run inside a transaction block, if any. */
+export function nonTransactionalStatement(sql: string): string | undefined {
+  if (/\$[A-Za-z_]*\$/u.test(sql)) {
+    // A dollar-quoted body (a function) is opaque here; only its outer statement is checked.
+    return statements(sql.replace(/\$([A-Za-z_]*)\$[\s\S]*?\$\1\$/gu, "''")).find(refused);
+  }
+  return statements(sql).find(refused);
+}
+const refused = (statement: string) => NON_TRANSACTIONAL.some((pattern) => pattern.test(statement));
+
+/** The steps from schema `from` to `target`, in order; a gap or an out-of-range number refuses. */
+export function migrationPath(
+  from: number,
+  target: number = POSTGRES_BASELINE_SCHEMA_VERSION,
+  chain: readonly PostgresMigration[] = postgresMigrations,
+): readonly PostgresMigration[] {
+  if (!Number.isSafeInteger(from) || from < POSTGRES_MIGRATION_FLOOR || from > target)
+    throw new PostgresMigrationError('version');
+  const steps = chain.filter((step) => step.to > from && step.to <= target);
+  if (steps.some((step, index) => step.to !== from + index + 1) || from + steps.length !== target)
+    throw new PostgresMigrationError('version');
+  return steps;
+}
+
+type Native = Pick<PostgresConnection, 'queryNative' | 'execNative'>;
+
+/**
+ * Runs the steps from `from` to `target` on the session's schema and records each number in
+ * `beetle_meta`. The caller holds the transaction; any refusal or failure is thrown for it to roll
+ * back. Returns the number of steps run.
+ */
+export function runPostgresMigrations(
+  db: Native,
+  from: number,
+  target: number = POSTGRES_BASELINE_SCHEMA_VERSION,
+  chain: readonly PostgresMigration[] = postgresMigrations,
+): number {
+  const steps = migrationPath(from, target, chain);
+  if (steps.some((step) => nonTransactionalStatement(step.sql) !== undefined))
+    throw new PostgresMigrationError('non_transactional');
+  for (const step of steps) {
+    try {
+      db.execNative(step.sql);
+      db.queryNative('UPDATE beetle_meta SET schema_version=$1::bigint WHERE id=1', [step.to]);
+    } catch (cause) {
+      throw new PostgresMigrationError('step_failed', { cause });
+    }
+  }
+  return steps.length;
+}

@@ -17,6 +17,7 @@ an artefact move still copying refuses (`store_move_required`, also checked by `
 removal bound is the later switch; a switched move into S3 reaches the adapter as `moved`.
 `roots.ts` opens local files, or with the binding's `ExternalOutputStore` (decision 044) the S3
 adapter over the same staging roots and lease, reporting each remote job to the store's health.
+It gives S3 the disposable read cache `<dataRoot>/chart-cache` (decision 068); local files remove it.
 While that health says unreachable, `publishedBytes.read` refuses with `unavailable` before any
 request. The scheduler defers a `store_unavailable` transfer like `transport`.
 Focused S3 checks: `npx vitest run app/test/output-runtime/object-store.test.ts` (fake store).

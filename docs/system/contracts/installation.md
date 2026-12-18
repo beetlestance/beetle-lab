@@ -8,16 +8,16 @@ that authority to each delivery. Operator steps live in the [guides](../../guide
 ## Trust boundary and topology
 
 Setup and the agent hold Docker host control through the socket; setup, agent code and
-administrators sit inside that boundary ([decision 018](../../decisions/018-docker-host-trust-boundary.md)).
+administrators sit inside that boundary ([decision 018](../../decisions.md#018-the-agent-is-trusted-with-docker-host-control)).
 The identity checks below reduce privileges; they do not sandbox socket access.
 
-| Service         | Network                                                                                                                                                         | Identity                                                                                          | Limits (CPU / memory / PIDs) | Mounts                                                         |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------- |
-| frontend        | ingress + control; only `<bind>:<port>` → 8080 published (bind is loopback unless [decision 032](../../decisions/032-private-network-access.md) network access) | UID/GID 101                                                                                       | 0.1 / 64 MiB / 32            | none                                                           |
-| backend         | control (internal)                                                                                                                                              | 1000:1000                                                                                         | 1 / 256 MiB / 64             | config ro, backend data rw                                     |
-| agent           | control (internal)                                                                                                                                              | starts root with only `SETUID`/`SETGID`, drops to 1000:1000 + socket group                        | 1 / 256 MiB / 64             | config ro, journal rw, staging rw, published inputs ro, socket |
-| setup           | targets; `agent` → loopback for the upgrade health check                                                                                                        | starts root with `CHOWN`, `FOWNER`, `SETUID`, `SETGID` for empty-skeleton preparation, then drops | 1 / 256 MiB / 64             | home, socket                                                   |
-| engine attempts | `beetle-<instance>-targets` bridge, never control                                                                                                               | non-root, per-attempt spec                                                                        | admission budget             | staged inputs, output, scratch                                 |
+| Service         | Network                                                                                                                                                                                                     | Identity                                                                                          | Limits (CPU / memory / PIDs) | Mounts                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------- |
+| frontend        | ingress + control; only `<bind>:<port>` → 8080 published (bind is loopback unless [decision 032](../../decisions.md#032-one-administrator-may-reach-an-installation-over-a-private-network) network access) | UID/GID 101                                                                                       | 0.1 / 64 MiB / 32            | none                                                           |
+| backend         | control (internal)                                                                                                                                                                                          | 1000:1000                                                                                         | 1 / 256 MiB / 64             | config ro, backend data rw                                     |
+| agent           | control (internal)                                                                                                                                                                                          | starts root with only `SETUID`/`SETGID`, drops to 1000:1000 + socket group                        | 1 / 256 MiB / 64             | config ro, journal rw, staging rw, published inputs ro, socket |
+| setup           | targets; `agent` → loopback for the upgrade health check                                                                                                                                                    | starts root with `CHOWN`, `FOWNER`, `SETUID`, `SETGID` for empty-skeleton preparation, then drops | 1 / 256 MiB / 64             | home, socket                                                   |
+| engine attempts | `beetle-<instance>-targets` bridge, never control                                                                                                                                                           | non-root, per-attempt spec                                                                        | admission budget             | staged inputs, output, scratch                                 |
 
 All services: read-only root filesystem, `cap_drop: ALL` plus the listed additions,
 `no-new-privileges`, bounded `/tmp` (16 MiB) and logs. Every engine attempt container
@@ -26,7 +26,7 @@ all capabilities dropped and none added, `no-new-privileges`, the admitted PID l
 bounded tmpfs; it joins only the target network and never gets the socket. The upgrade health check runs agent and backend in setup's network namespace for at most 120 s ([upgrade](upgrade.md#command)). Sources:
 `docker-compose.yml` (ordinary first boot) and `compose.rewrite.yml` (explicit setup
 profile). Built from source, images are tagged `beetle-lab-<role>:<version>` in `docker-compose.yml`, `compose.recovery.yml` and `compose.history.yml`, so a source installation runs `setup upgrade` once after building a new version, as for any upgrade; the release files pin image digests. The frontend proxies only `/api/v2/` to `backend:4311` with buffering and upstream
-retries off and a 2 MiB body limit (`web/container/nginx.conf`). All Compose data lives in the volume `beetle-<instance>-data` ([decision 037](../../decisions/037-installation-data-volume.md)),
+retries off and a 2 MiB body limit (`web/container/nginx.conf`). All Compose data lives in the volume `beetle-<instance>-data` ([decision 037](../../decisions.md#037-installation-data-lives-in-a-docker-volume)),
 mounted by subpath at the same absolute paths in setup, backend and agent; engine folders are
 volume subpath mounts. Staging is exactly one read-write volume mount; ancestor mounts reject.
 
@@ -65,10 +65,10 @@ installation ID, `created`/`unchanged` and paths; never a credential.
 - Replay of a `ready` root is `unchanged` only after receipt, configuration, authority and
   image pins match the same request (moved images: `upgrade_required`, which after a rollback names the previous release's command; fenced: [Upgrade](upgrade.md)). It never rotates
   tokens or rewrites settings and never inventories runtime data; a serving lease is `conflict`.
-- Existing Compose roots keep baseline `installationValues` and `agentPolicy` ([decision 031](../../decisions/031-installed-defaults.md));
+- Existing Compose roots keep baseline `installationValues` and `agentPolicy` ([decision 031](../../decisions.md#031-installed-settings-outlive-shipped-defaults));
   changed recorded bindings, an origin other than the one served (`external_origin`; [origin change](origin-change.md))
   and `BEETLE_S3_*` settings other than the recorded store (`artefact_store`; [external stores](external-stores.md#start-check)) and `BEETLE_DATABASE_*` other than the recorded database (`metadata_store`; [metadata store](metadata-store.md)) refuse with `binding_changed`; other differences (such as the engine template) stay `recovery_required`. Image references
-  only locate images: the digest keeps the recorded ones (selector `imageNames`, else tags Docker holds for the image IDs pinned now or at setup), the run inspects the given ones ([decision 040](../../decisions/040-image-references-outside-identity.md)).
+  only locate images: the digest keeps the recorded ones (selector `imageNames`, else tags Docker holds for the image IDs pinned now or at setup), the run inspects the given ones ([decision 040](../../decisions.md#040-image-references-locate-images-image-ids-identify-them)).
 - `inspectReadyConfiguration` checks receipt, configuration and pins without the Journal.
 - Failure codes: `invalid_input`, `inspection`, `unsafe_root`, `conflict`, `recovery_required`,
   `upgrade_required`, `upgrade_blocked`, `origin_blocked`, `binding_changed`, `network_access_required`, `move_required`, `move_blocked`,
@@ -80,7 +80,7 @@ installation ID, `created`/`unchanged` and paths; never a credential.
 ## Compose first boot
 
 `tools/install/compose/` is the setup entrypoint for `docker compose up`; the home (default path `$PWD/.beetle`)
-is the volume root, installation in `data`. Pre-volume host data refuses `move_required` until `setup move-data`; a settled move is projected to `data/backend/move.json` ([decision 038](../../decisions/038-moved-output-removal.md)); an artefact store move that has not switched refuses other commands and the backend with `store_move_required` ([external stores](external-stores.md#store-move)), and a metadata store move other setup commands ([metadata store](metadata-store.md#store-move)). Ordinary setup and `setup check-storage` time 30 `synchronous=FULL` commits in a temporary directory under `maintenance/` (an untouched volume: its root) and only warn, `storage_slow`, above a 100 ms p99; they never refuse. The local launcher's `up` and `check-storage` run it under the deployment's `data/`; local setup removes a `.storage-probe-XXXXXX` directory left there, if it holds only probe files, before its exact-name checks. The backend's session-only `POST /installation/storage-check` (decision 059) shares the constants and report in `app/src/domain/storage-probe/` but times 16 KiB appends with `fdatasync`, the cost of such a commit, under its data root.
+is the volume root, installation in `data`. Pre-volume host data refuses `move_required` until `setup move-data`; a settled move is projected to `data/backend/move.json` ([decision 038](../../decisions.md#038-outputs-copied-by-the-data-move-may-be-removed)); an artefact store move that has not switched refuses other commands and the backend with `store_move_required` ([external stores](external-stores.md#store-move)), and a metadata store move other setup commands ([metadata store](metadata-store.md#store-move)). Ordinary setup and `setup check-storage` time 30 `synchronous=FULL` commits in a temporary directory under `maintenance/` (an untouched volume: its root) and only warn, `storage_slow`, above a 100 ms p99; they never refuse. The local launcher's `up` and `check-storage` run it under the deployment's `data/`; local setup removes a `.storage-probe-XXXXXX` directory left there, if it holds only probe files, before its exact-name checks. The backend's session-only `POST /installation/storage-check` (decision 059) shares the constants and report in `app/src/domain/storage-probe/` but times 16 KiB appends with `fdatasync`, the cost of such a commit, under its data root.
 
 - A fresh root and every skeleton directory must be Docker-created `root:root` 0755; foreign
   ownership refuses before any mutation. Only proven empty skeleton directories are touched
@@ -143,7 +143,7 @@ cause codes, never paths or secrets.
 | Mismatch returns 409 `authority_mismatch`; a missing, duplicate or malformed header is 400 `invalid_protocol`; the agent's own capabilities self-check failing is 503 `authority_mismatch`; only an authenticated current-authority 404 `attempt_not_found` permits re-offer of the same original | `agent/src/transport/`                    |
 
 Unknown or mismatched authority keeps every charge and forbids re-offer or a new attempt.
-Restored history is read-only ([decision 016](../../decisions/016-historical-restore.md)).
+Restored history is read-only ([decision 016](../../decisions.md#016-first-release-restoration-is-historical-and-isolated)).
 
 ## Installed identity
 
@@ -205,15 +205,15 @@ request alias never becomes an environment variable name or file path
 
 ## Related
 
-- Decisions [015](../../decisions/015-automatic-local-access.md), [016](../../decisions/016-historical-restore.md), [018](../../decisions/018-docker-host-trust-boundary.md); [Resources](resources.md), [Storage](storage.md)
+- Decisions [015](../../decisions.md#015-automatic-administrator-browser-access), [016](../../decisions.md#016-first-release-restoration-is-historical-and-isolated), [018](../../decisions.md#018-the-agent-is-trusted-with-docker-host-control); [Resources](resources.md), [Storage](storage.md)
 - [Development guide](../../guides/development.md), [backup and restore](../../../site/src/content/docs/guides/backup-and-restore.md)
 
 ## Anchors
 
 | Code                                      | Reviewed       |
 | ----------------------------------------- | -------------- |
-| `tools/install/src/`                      | `22f21e9a9355` |
-| `tools/install/compose/`                  | `4e351f44940b` |
+| `tools/install/src/`                      | `6d680728a082` |
+| `tools/install/compose/`                  | `0c756fdfaf58` |
 | `tools/install/starter/policy.ts`         | `87d9acf47bff` |
 | `agent/src/bootstrap/installed-config.ts` | `1975e2348c51` |
 | `agent/src/installation-state/`           | `b735fee47ceb` |

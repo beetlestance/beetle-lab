@@ -7,6 +7,7 @@ import {
   prepareCancelRunCommand,
   prepareRunNoteCommand,
   prepareRunPinCommand,
+  prepareClearSetAsideCommand,
 } from '../../../application/runs/index.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import type { Operation } from './protocol.js';
@@ -43,6 +44,9 @@ export function checkedRunOperation(operation: Operation): boolean {
       return true;
     case 'getWorkspaceOverview':
       checkedOverviewQuery(operation.query);
+      return true;
+    case 'clearRunSetAside':
+      prepareClearSetAsideCommand(operation.command);
       return true;
     case 'getRun':
       requireRule(Object.keys(operation.key).every((key) => ['scope', 'id'].includes(key)));

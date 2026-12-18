@@ -7,19 +7,22 @@ host capacity. Offline capacity changes are owned by `tools/install/capacity/`.
 
 ## One capacity authority
 
-| Rule                                                                                                                                                                                                                         | Enforced by                                       |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Admission is one Journal transaction across all organisations; no engine, export or build bypasses it                                                                                                                        | `agent/src/admission/`, `Journal.admission`       |
-| For each resource: sum(active reservations) + control reserve + headroom ≤ configured pool, bounded by runtime-reported capacity                                                                                             | `agent/src/admission/policy.ts`                   |
-| A job whose minimum exceeds the whole pool is rejected, never left queued                                                                                                                                                    | `agent/src/admission/`                            |
-| A temporarily blocked job defers with a typed reason and holds no execution slot                                                                                                                                             | `agent/src/admission/`, `agent/src/installation/` |
-| FIFO within a class; smaller jobs may bypass for 30 s, then the queue drains for the oldest feasible job                                                                                                                     | `agent/src/admission/`                            |
-| Timeout never sums across attempts; lowering a pool preserves retained debt and drains                                                                                                                                       | `agent/src/admission/`                            |
-| Raising a default never raises an installation cap; each accepted run stores its effective budget                                                                                                                            | settings resolver, `agent/src/admission/`         |
-| Run CPU and memory are computed at intake from the organisation cap (default: the pool), the execution policy and the suite's last three runs (decision 036)                                                                 | `app/src/domain/settings/capacity.ts`             |
-| `isolated` runs wait until nothing else is charged, then hold the whole pool across organisations until release; `parallel` runs never start beside a charged isolated run                                                   | `agent/src/admission/policy.ts`                   |
-| An idle or thermal preference may defer a new start (`idle_unknown`, `thermal_busy`, `thermal_unknown`) but never alters an active run; an unknown sensor never counts as idle or cool                                       | `agent/src/admission/policy.ts`                   |
-| At most 8 runs are charged at once, whatever `maxConcurrent` allows; the next defers `concurrency` before staging. Recovered work counts but always reattaches ([decision 063](../../decisions/063-eight-runs-per-agent.md)) | `agent/src/admission/policy.ts`                   |
+| Rule                                                                                                                                                                                                                                              | Enforced by                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Admission is one Journal transaction across all organisations; no engine, export or build bypasses it                                                                                                                                             | `agent/src/admission/`, `Journal.admission`       |
+| For each resource: sum(active reservations) + control reserve + headroom ≤ configured pool, bounded by runtime-reported capacity                                                                                                                  | `agent/src/admission/policy.ts`                   |
+| A job whose minimum exceeds the whole pool is rejected, never left queued                                                                                                                                                                         | `agent/src/admission/`                            |
+| A temporarily blocked job defers with a typed reason and holds no execution slot                                                                                                                                                                  | `agent/src/admission/`, `agent/src/installation/` |
+| FIFO within a class; smaller jobs may bypass for 30 s, then the queue drains for the oldest feasible job                                                                                                                                          | `agent/src/admission/`                            |
+| Timeout never sums across attempts; lowering a pool preserves retained debt and drains                                                                                                                                                            | `agent/src/admission/`                            |
+| Raising a default never raises an installation cap; each accepted run stores its effective budget                                                                                                                                                 | settings resolver, `agent/src/admission/`         |
+| Run CPU and memory are computed at intake from the organisation cap (default: the pool), the execution policy and the suite's last three runs (decision 036)                                                                                      | `app/src/domain/settings/capacity.ts`             |
+| `isolated` runs wait until nothing else is charged, then hold the whole pool across organisations until release; `parallel` runs never start beside a charged isolated run                                                                        | `agent/src/admission/policy.ts`                   |
+| An idle or thermal preference may defer a new start (`idle_unknown`, `thermal_busy`, `thermal_unknown`) but never alters an active run; an unknown sensor never counts as idle or cool                                                            | `agent/src/admission/policy.ts`                   |
+| At most 8 runs are charged at once, whatever `maxConcurrent` allows; the next defers `concurrency` before staging. Recovered work counts but always reattaches ([decision 063](../../decisions.md#063-an-agent-runs-at-most-eight-tests-at-once)) | `agent/src/admission/policy.ts`                   |
+
+- CPU estimate ([decision 066](../../decisions.md#066-admission-counts-each-runs-estimated-cpu), `agent/src/admission/cpu-estimate.ts`), each part admitted beside the charged runs, recovered ones included; a shortfall defers `cpu_unavailable` (not `budget_unavailable`, which stays memory and PIDs), reported as advisory `admissionWait` and shown as `capacityBlockReason: cpu_unavailable` (metadata migration 055). Engine: the run's CPU limit (`budget.cpuMillis`, enforced as `NanoCpus`) against the pool's CPU; VUs and arrival rate do not lower it, since CPU per VU depends on target latency and script (3.0.0: about 1.4 ms of k6 CPU per request at a 10 ms responder).
+- Agent: `GUARD_WATCH_CPU_MILLIS` = 125 m per run against `AGENT_CPU_MILLIS` = 1000 m (compose `cpus: 1`). A full 256-entry guard scan costs about 22 ms at one CPU (64 idle watches 1.14–1.42 s apart, freshness, pacing): 89 m every 250 ms, rounded up for staging and collection. Eight fit exactly, so `MAX_CONCURRENT_RUNS` binds first; release measurements must check for runs short of CPU before either constant or the cap moves.
 
 Run budget means per-attempt CPU, memory, PID, timeout and output maxima. Pool
 budget means the installation-wide concurrent sum. CPU ceilings throttle, memory
@@ -88,12 +91,12 @@ neither contacts the agent nor grants dispatch. [Engine metadata](engine-metadat
 - Agent state comes from the last capacity sample held in memory (no migration). Without a runtime
   it is `disabled`; before a sample, `unknown`. No HTTP reply is `unreachable`; a refusal or failed
   check is `unavailable`; a ready sample older than 5000 ms, or future-dated, is `stale`.
-- Host and staging quantities are `measured` only from a fresh ready sample, else `unknown`; backend space comes from the backend's own data-root sample (`bootstrap/data-root-health.ts`, every 5 s, unknown after 15 s; [decision 053](../../decisions/053-backend-data-root-reserve.md)), so it is measured without an agent. Additive 1.0 `daemonCapacity` (raw Docker-info totals when both were measured, else `not_measured`) brings `poolLimit` (totals minus control reserve and headroom; `pool.limit`, informational, never admission or a settings limit; `pool.policy` mirrors the [live pool policy](#live-pool-policy)) and `hostUsage`: a procfs read (`observation/host-usage.ts`) whose CPU count and MemTotal equal Docker info's; CPU use is the busy share since the previous matching read. Otherwise `not_measured`.
+- Host and staging quantities are `measured` only from a fresh ready sample, else `unknown`; backend space comes from the backend's own data-root sample (`bootstrap/data-root-health.ts`, every 5 s, unknown after 15 s; [decision 053](../../decisions.md#053-the-backend-watches-its-own-data-root-and-keeps-a-metadata-floor)), so it is measured without an agent. Additive 1.0 `daemonCapacity` (raw Docker-info totals when both were measured, else `not_measured`) brings `poolLimit` (totals minus control reserve and headroom; `pool.limit`, informational, never admission or a settings limit; `pool.policy` mirrors the [live pool policy](#live-pool-policy)) and `hostUsage`: a procfs read (`observation/host-usage.ts`) whose CPU count and MemTotal equal Docker info's; CPU use is the busy share since the previous matching read. Otherwise `not_measured`.
   Image presence means the pinned digest was verified at agent start (`verifyInstalledImages`); no later re-inspection.
 - Pool usage mirrors backend dispatch accounting (charged runs and exports, ≤ 64); agent admission
   stays final. Queue position counts uncancelled queued runs and exports ahead by `queue_order`.
   Holders are named only within the workspace; others are counted. `capacityBlockReason` is individual fit only; null never grants dispatch.
-  While `waiting` is `agent_admission` it is the agent's latest reported deferral (advisory `admissionWait`, e.g. `output_unavailable` when retained results fill the output pool), or null if none reported.
+  While `waiting` is `agent_admission` it is the agent's latest reported deferral (advisory `admissionWait`, e.g. `output_unavailable` when retained results fill the output pool, `cpu_unavailable` when the runs already charged leave too little CPU), or null if none reported.
 
 ## Timeout watchdog
 
@@ -198,15 +201,15 @@ count, increment and merge sum is overflow-checked.
 
 - [Overview](../overview.md)
 - [Change installed capacity](../../../site/src/content/docs/guides/change-capacity.md)
-- [Agent staging](../../decisions/006-agent-staging.md)
-- [Native k6 response memory](../../decisions/005-native-k6-response-memory.md)
+- [Agent staging](../../decisions.md#006-agent-staging-paths-and-pre-write-accounting)
+- [Native k6 response memory](../../decisions.md#005-native-k6-response-memory)
 - [Installation](installation.md)
 
 ## Anchors
 
 | Code                                          | Reviewed       |
 | --------------------------------------------- | -------------- |
-| `agent/src/admission/`                        | `fa0bad020b91` |
+| `agent/src/admission/`                        | `79d3b9eefc28` |
 | `agent/src/observation/`                      | `b58d8cec93b6` |
 | `agent/src/bootstrap/capacity-observation.ts` | `8b5dbfed53e9` |
 | `agent/src/timeout/`                          | `b6655e6d382f` |

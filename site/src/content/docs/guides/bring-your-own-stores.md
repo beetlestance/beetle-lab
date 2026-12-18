@@ -117,16 +117,24 @@ print `metadata_store_slow` with the measured median when it is higher. It is a
 warning, not a refusal; the output records it as `metadataStore.roundTrip`.
 :::
 
-`setup upgrade` copies the metadata into a new schema in the same database,
-`beetle_<operation>`, checks every table against the original, and only then points
-the installation at the copy. If the new version fails its check, the rollback
-points it back at the untouched original. The database user needs `CREATE` on the
-database for this, and the copy needs as much space again while both exist; without
-the privilege the upgrade stops first with `upgrade_blocked store_privileges`, and a
-database that does not answer stops it with `upgrade_blocked store_unreachable`.
-After an activation the previous schema is kept until the next upgrade, which
-removes it; the schema a fresh setup or a move created is yours to remove. Capacity
-changes write the settings in the bound schema.
+Back up the database before every upgrade. When the database user has `CREATE`
+on the database, `setup upgrade` copies the metadata into a new schema in the same
+database, `beetle_<operation>`, checks every table against the original, and only
+then points the installation at the copy; the copy needs as much space again while
+both exist. If the new version fails its check, the rollback points it back at the
+untouched original. After an activation the previous schema is kept until the next
+upgrade, which removes it; the schema a fresh setup or a move created is yours to
+remove.
+
+Without `CREATE` the upgrade migrates the bound schema in place, in one transaction:
+if any part of it fails, the schema stays exactly as it was. Nothing asks you to
+confirm. There is no old copy afterwards, so a rollback cannot return the metadata:
+`setup upgrade status` and the rollback's result say `"metadataPath":"in_place"`
+and `"metadataRollback":"operator_backup"`. To go back, restore your database backup
+and start the previous release (see [roll back](/guides/upgrade/#roll-back)). After
+a schema copy they say `"schema_copy"` and `"automatic"`. A database that does not
+answer stops the upgrade with `upgrade_blocked store_unreachable`. Capacity changes
+write the settings in the bound schema.
 
 ## When the store does not answer
 

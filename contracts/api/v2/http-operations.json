@@ -539,6 +539,17 @@
     "implementation": "implemented"
   },
   {
+    "name": "clearRunSetAside",
+    "method": "POST",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/set-aside-clearance",
+    "response": "RunSetAsideClearance",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "RunParams",
+    "request": "RunSetAsideClearanceRequest",
+    "implementation": "implemented"
+  },
+  {
     "name": "listRunEvents",
     "method": "GET",
     "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/events",

@@ -14,7 +14,9 @@ profile/engine/config/image match. Invalid/ambiguous metadata stays absent. Boar
 facts and their nested fields are copied/frozen; no caller aliases survive.
 Version is not historical-run evidence. See contracts/engine-metadata.md.
 engineCatalogue maps one status read to installed k6 plus PLANNED_ENGINES. getUpgradeStatus
-(upgrade.ts) reports release, schema, fence, unfinished work and backup size (contracts/upgrade.md).
+(upgrade.ts) reports release, schema, fence, unfinished work, backup size and decision 071's `preChecks`
+(space with the margin of ../../domain/upgrade-checks, the reader's `metadataUpgradePath`, unknown when it
+fails or is absent) (contracts/upgrade.md). Focused: app/test/application/upgrade-pre-checks.test.ts.
 Additive `storageLatency.metadata` copies the reader's in-memory metadata worker latency
 (samples, p50/p99/max; no operation names) when the reader has one; diagnostics only.
 Additive `storageLow` (`reserve` or `floor`) mirrors the reader's `storageLow()`.

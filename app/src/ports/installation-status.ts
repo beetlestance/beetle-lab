@@ -1,6 +1,7 @@
 import type { PoolUsage, RunQueueStatus, SlotUsage } from '@beetle/contracts/api';
 import type { CapacityPolicyStatus } from '@beetle/contracts';
 import type { RunKey } from './runs.js';
+import type { MetadataUpgradePath } from '../domain/upgrade-checks/index.js';
 
 export interface EngineVersionFact {
   readonly profileId: string;
@@ -77,6 +78,10 @@ export interface DataRootFacts {
   readonly totalBytes: number;
   readonly availableBytes: number;
 }
+/** Decision 071 with decision 067: the path the upgrade's metadata step would take. */
+export interface MetadataUpgradeFacts {
+  readonly path: MetadataUpgradePath;
+}
 export interface InstallationStatusReader {
   poolUsage(): Promise<PoolUsageFacts>;
   /** In-memory diagnostics; never a worker round trip. Absent readers report no latency. */
@@ -91,5 +96,7 @@ export interface InstallationStatusReader {
   storageLow?(): 'reserve' | 'floor' | null;
   runQueue(key: RunKey): Promise<RunQueueFacts>;
   unfinishedWork(): Promise<UnfinishedWorkFacts>;
+  /** Decision 071: how the upgrade's metadata step would run under this store; absent reports unknown. */
+  metadataUpgradePath?(): Promise<MetadataUpgradeFacts>;
 }
 export type { PoolUsage, RunQueueStatus, SlotUsage };

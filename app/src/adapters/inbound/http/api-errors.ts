@@ -8,6 +8,7 @@ import { checkedSettingsFields } from '../../../domain/settings/index.js';
 import { InputByteError } from '../../../ports/input-bytes.js';
 import { InputDependencyError } from '../../../ports/inputs.js';
 import { NamespaceBlockedError } from '../../../ports/namespace-deletion.js';
+import { SetAsideClearanceRefused } from '../../../ports/runs.js';
 import { validateApi } from '@beetle/contracts/api';
 import { registerRequestTracing } from './request-tracing.js';
 import type { InputByteErrorCode } from '../../../ports/input-bytes.js';
@@ -74,10 +75,28 @@ export interface ApiErrorOptions {
   settingsFields?: (error: unknown) => readonly unknown[];
 }
 type Reason = NonNullable<ApiError['reason']>;
-const reasons: readonly Reason[] = ['active', 'pinned', 'pin_limit', 'cleanup_in_progress', 'unfinished', 'not_empty'];
+const reasons: readonly Reason[] = [
+  'active',
+  'pinned',
+  'pin_limit',
+  'cleanup_in_progress',
+  'unfinished',
+  'not_empty',
+  // Decision 064: a refused set-aside clearance names why, from its own closed set.
+  'not_set_aside',
+  'event_history_mismatch',
+  'copy_release_mismatch',
+  'output_mismatch',
+  'absence_mismatch',
+  'charge_mismatch',
+  'deletion_mismatch',
+];
 function reasonFor(error: unknown, explain: ApiErrorOptions['explain']): Reason | undefined {
   try {
-    const reason = error instanceof NamespaceBlockedError ? error.reason : explain?.(error);
+    const reason =
+      error instanceof NamespaceBlockedError || error instanceof SetAsideClearanceRefused
+        ? error.reason
+        : explain?.(error);
     return reasons.includes(reason as Reason) ? reason : undefined;
   } catch {
     return undefined;
@@ -129,7 +148,7 @@ function portCode(error: unknown, code: unknown): Code | undefined {
   if (error instanceof MetricReadError) return metricCode(code);
   if (error instanceof InputByteError) return inputCode(code);
   if (error instanceof InputDependencyError) return 'protected_dependency';
-  if (error instanceof NamespaceBlockedError) return 'conflict';
+  if (error instanceof NamespaceBlockedError || error instanceof SetAsideClearanceRefused) return 'conflict';
   return undefined;
 }
 function codeFor(error: unknown, classify: ApiErrorOptions['classify']): Code {

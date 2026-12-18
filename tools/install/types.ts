@@ -133,6 +133,16 @@ export class UpgradeBlockedError extends ProvisionError {
     this.name = 'UpgradeBlockedError';
   }
 }
+/** Decision 071: the volume cannot hold the safe copy with its margin; nothing was written. */
+export class InsufficientSpaceError extends UpgradeBlockedError {
+  constructor(
+    readonly requiredBytes: number,
+    readonly freeBytes: number,
+  ) {
+    super(['insufficient_space']);
+    this.name = 'InsufficientSpaceError';
+  }
+}
 /** Setup whose deployment bindings differ from those the installation recorded; fixed names only. */
 export class BindingChangedError extends ProvisionError {
   constructor(

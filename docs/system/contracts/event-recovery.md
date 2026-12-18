@@ -1,7 +1,7 @@
 # Event recovery
 
 How a run's blocked event log closes so the Run can end
-([decision 055](../../decisions/055-blocked-event-log-closure.md)). Ingest, ACK and the four
+([decision 055](../../decisions.md#055-a-blocked-event-log-closes-on-its-own)). Ingest, ACK and the four
 problems themselves are in [run delivery](run-delivery.md#event-custody); finalisation is in
 [outputs settlement](outputs-settlement.md#source-backed-finalisation).
 

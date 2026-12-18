@@ -44,7 +44,7 @@ and the snapshot carries it as advisory `admissionWait`; the queue reads it from
 - Logical CPU, memory, PID, output, staging cost and one concurrency unit are
   charged once at first claim. At most 64 active charges; inconsistent sums fail.
   The agent reports `maxConcurrent` as at most 8 and admits no more, so a run past
-  that waits ([decision 063](../../decisions/063-eight-runs-per-agent.md)).
+  that waits ([decision 063](../../decisions.md#063-an-agent-runs-at-most-eight-tests-at-once)).
 - Lowered limits drain existing work; they never kill it. Unknown capacity blocks
   new claims, never observation or replay.
 - Isolation is installation-wide across organisations and export jobs. An active
@@ -187,7 +187,7 @@ Every call is therefore retry-safe after a failure that committed nothing; each 
 ## Related
 
 - [Run lifecycle](run-lifecycle.md)
-- [Decision 018: Docker host trust boundary](../../decisions/018-docker-host-trust-boundary.md)
+- [Decision 018: Docker host trust boundary](../../decisions.md#018-the-agent-is-trusted-with-docker-host-control)
 - [Change capacity guide](../../../site/src/content/docs/guides/change-capacity.md)
 - [System overview](../overview.md)
 
@@ -199,5 +199,5 @@ Every call is therefore retry-safe after a failure that committed nothing; each 
 | `app/src/ports/events.ts`                             | `2d1617cf41e5` |
 | `app/src/adapters/outbound/sqlite/dispatch-claims.ts` | `35a7b0d1d1b8` |
 | `app/src/adapters/outbound/runner/delivery/`          | `41f1383ec12d` |
-| `agent/src/scheduler/`                                | `a7374423968c` |
+| `agent/src/scheduler/`                                | `23f750075f72` |
 | `app/src/bootstrap/runtime-poller.ts`                 | `9a32bda9fa24` |

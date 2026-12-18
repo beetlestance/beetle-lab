@@ -13,7 +13,8 @@ export interface SetAsideAttempt {
 /**
  * Decision 064: one attempt's stored records failed a per-attempt integrity check. Its code stays
  * `unavailable`, so a path that does not set attempts aside still stops the backend exactly as
- * before; only `setAsideRefusals` and the lanes' own catches turn it into a set-aside marker.
+ * before; only `setAsideRefusals` (every lane operation and retention Apply) and the lanes' own
+ * catches turn it into a set-aside marker.
  */
 export class AttemptIntegrityError extends StorageError {
   readonly attempt: SetAsideAttempt;

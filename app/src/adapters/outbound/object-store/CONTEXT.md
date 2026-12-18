@@ -18,9 +18,8 @@ Published identity: domain `beetle.output.published.s3.v1` over metadata, store,
 and checksum. Reads HEAD and recompute it, then stream ranged GETs (8 MiB each) under `If-Match`;
 a truncated GET resumes from the next byte; whole reads also check SHA-256. Removal checks the
 marker and identity, DELETEs (up to 3 times) and requires HEAD 404 as proof of absence.
-Decision 049: `moved.ts` (`ObjectProof`) also accepts an object a store move copied from disk, whose
-record keeps its local identity: move metadata, `Last-Modified` no later than the switch, length, and
-a single-part checksum or one full SHA-256 read pinned per start. `mover.ts` is setup's copy side.
+Decision 049: `moved.ts` (`ObjectProof`) accepts a store move's copy (local identity kept) on move
+metadata, `Last-Modified` ≤ switch, length and checksum or one pinned SHA read; `mover.ts` copies.
 Marker: `<prefix>/beetle-installation.json`, canonical `{"format","installationId"}` plus newline.
 
 Errors map to the port's codes: transport, timeout, 5xx, throttling, access refusal, credentials
@@ -30,11 +29,12 @@ a missing object without the marker, or a missing marker, is `io`. Aborts report
 Bounds: headers 16 KiB; control and error bodies 64 KiB; marker 1 KiB; one part buffer per job;
 consumer slices 64 KiB; 15 s silence per request, capped by the job window; 3 attempts with 100 and
 400 ms backoff; 4 sockets per store. No redirects, proxies, decompression or SDK.
-Credentials (`credentials.ts`): environment keys; shared credentials/config files for `AWS_PROFILE`
-(static keys, 64 KiB each, re-read after 5 min); ECS/EKS container credentials; IMDSv2. Web
-identity, SSO, assume-role and `credential_process` profiles are refused, never skipped.
+Credentials (`credentials.ts`): env keys; `AWS_PROFILE` static keys (64 KiB files, re-read after 5 min);
+ECS/EKS; IMDSv2. Web identity, SSO, assume-role and `credential_process` are refused, never skipped.
 Versioned buckets keep noncurrent versions after DELETE; failed multipart uploads are aborted best
-effort, so operators should add an `AbortIncompleteMultipartUpload` lifecycle rule.
+effort (operators add an `AbortIncompleteMultipartUpload` rule). Decision 068 (`read-cache.ts`,
+`options.cache`): whole reads ≤ 32 MiB hit a disposable SHA-named disk cache (512 MiB LRU by bytes),
+verified before and while serving; misses fill after the store's SHA check; 2 fills, one per digest;
+no fill at the reserve tier (it clears); removal drops the entry. Ranged reads always go to S3.
 Contract: `docs/system/contracts/object-store.md`. Fault seam: `S3Seam` (I/O, environment, part size).
-Focused checks: `npx vitest run app/test/object-store`; a real server (versitygw in CI):
-`s3-server.integration.test.ts`.
+Checks: `npx vitest run app/test/object-store`; versitygw in CI: `s3-server.integration.test.ts`.

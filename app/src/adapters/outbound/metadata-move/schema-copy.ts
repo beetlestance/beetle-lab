@@ -1,6 +1,6 @@
-import { POSTGRES_BASELINE_SCHEMA_VERSION } from '../postgres/baseline/index.js';
 import type { PostgresConnection } from '../postgres/connection.js';
 import { MARKER_TABLE, readMarker } from '../postgres/marker.js';
+import { runPostgresMigrations } from '../postgres/migrations.js';
 import { inTransaction } from '../postgres/setup/session.js';
 import { createMetadataSchema, PostgresSetupError } from '../postgres/setup/target.js';
 import { digestTable } from './copy.js';
@@ -23,8 +23,10 @@ import { finishPostgresTarget, preparePostgresTarget } from './targets.js';
  * then migrates the copy, and only then commits. Any difference rolls it all back; the source is
  * never written. A rerun over a committed copy of the same operation verifies it again.
  *
- * PostgreSQL has no metadata migration yet: the baseline is the only schema it was ever created
- * at, so the copy is made at the source's number and `migrateCopy` has no step to run.
+ * The copy is created with this release's baseline, so it verifies only against a source at that
+ * number; `migrateCopy` then runs the chain (`postgres/migrations.ts`), which has no step yet. Once a
+ * step exists the copy must be created at the source's number for the chain to carry it. Without
+ * `CREATE` the upgrade migrates the bound schema in place instead (`schema-in-place.ts`).
  */
 export interface SchemaCopyIds {
   readonly installationId: string;
@@ -49,13 +51,13 @@ type Native = Pick<PostgresConnection, 'queryNative' | 'execNative'>;
 /** Upgrade schemas are `beetle_` and 32 hex digits; nothing else is ever created or dropped. */
 const UPGRADE_SCHEMA = /^beetle_[0-9a-f]{32}$/u;
 
-function currentSchema(db: Native): string {
+export function currentSchema(db: Native): string {
   const name = db.queryNative('SELECT current_schema() AS name')[0]?.name;
   if (typeof name !== 'string') throw new PostgresSetupError('privileges');
   return name;
 }
 
-function schemaVersion(db: Native): number | null {
+export function schemaVersion(db: Native): number | null {
   if (db.queryNative("SELECT to_regclass('beetle_meta') IS NOT NULL AS present")[0]?.present !== 1) return null;
   const version = db.queryNative('SELECT schema_version FROM beetle_meta WHERE id=1')[0]?.schema_version;
   return typeof version === 'number' ? version : null;
@@ -91,7 +93,8 @@ function pruneUpgradeSchemas(db: Native, installationId: string, keep: readonly 
 
 /** Plan P7's migration of the copy, from the source's schema number to this release's. */
 function migrateCopy(db: Native, from: number): void {
-  if (from !== POSTGRES_BASELINE_SCHEMA_VERSION || schemaVersion(db) !== from) throw new MetadataMoveError('shape');
+  if (schemaVersion(db) !== from) throw new MetadataMoveError('shape');
+  runPostgresMigrations(db, from);
 }
 
 function sourceSummary(side: MoveSide, tables: readonly MoveTable[]) {

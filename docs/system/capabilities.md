@@ -1,7 +1,7 @@
 # Capabilities
 
 What the rewrite provides today. Open gaps live in the [backlog](../plans/backlog.md);
-measurements live in [evidence](../evidence/README.md).
+measurements live in evidence.
 
 - Docker Compose starts separate frontend, backend, agent and k6 engine containers.
 - Administrator browser sessions (OpenID Connect sign-in for network access, decision 058), organisations/workspaces, suites and inputs with immutable bytes (renamable once published);
@@ -11,7 +11,7 @@ measurements live in [evidence](../evidence/README.md).
 - Revision authoring saves suite details and config atomically; Run setup edits
   secret binding references and file/inline/range datasets. Verified input column
   discovery supplies the request value palette.
-- Run/cancel, retry of an ended run as a new Run with its recorded inputs ([decision 050](../decisions/050-retry-is-a-new-run.md)), persisted results, metric history, comparison, reports and exports. Each run keeps up to 64 KiB of raw k6 stderr, served for 90 days (configurable) or while pinned (decision 046).
+- Run/cancel, retry of an ended run as a new Run with its recorded inputs ([decision 050](../decisions.md#050-a-retry-is-a-new-run-with-the-same-inputs)), persisted results, metric history, comparison, reports and exports. Each run keeps up to 64 KiB of raw k6 stderr, served for 90 days (configurable) or while pinned (decision 046).
 - A stopped (cancelled or errored) run keeps the observations it verified before the stop: recovered
   live windows are settled within the remaining output budget and shown on its result
   ([active history](contracts/active-history.md)); sampled windows never stand in for whole-run figures.
@@ -21,10 +21,10 @@ measurements live in [evidence](../evidence/README.md).
 - Public HTTP API, generated schemas and downloadable AI-agent instructions under
   `/reference`; a run's events also stream as server-sent events with `Last-Event-ID` resume (decision 047). An MCP server is not shipped.
 - Organisation CPU and memory caps with computed per-run caps (decision 036), explicit
-  retention controls; run pinning protects up to 256 runs per workspace. A run whose stored records disagree is set aside and shown so, instead of stopping the backend (decision 064). Retiring a workspace removes
+  retention controls; run pinning protects up to 256 runs per workspace. A run whose stored records disagree is set aside and shown so, instead of stopping the backend; the owner can clear it once its records agree again, with a permanent record (decision 064). Retiring a workspace removes
   everything in it, pinned runs included, after a preview of what goes (decision 056).
 - Read-only installation status (agent reachability, measured host facts, verified image/engine-version
-  metadata, pool usage, backend storage latency with a "Storage is slow" notice; a file stall refuses new work with a "Storage is stalled" banner, an unreachable external artefact store with "The artefact store is unreachable", low data-root space with "Disk space is low"; backend free space is sampled by the backend itself, decision 053) and run queue position and capacity or isolation reasons. Host CPU use and available memory
+  metadata, pool usage, backend storage latency with a "Storage is slow" notice; a file stall refuses new work with a "Storage is stalled" banner, an unreachable external artefact store with "The artefact store is unreachable", low data-root space with "Disk space is low"; backend free space is sampled by the backend itself, decision 053) and run queue position and capacity or isolation reasons, a wait for CPU among them (decision 066). Host CPU use and available memory
   are measured from the daemon host's kernel when it matches Docker info, else not measured; the pool the daemon could hold is shown beside the installed pool, and Settings raises the CPU/memory runtime pool live up to it.
   An engine catalogue (installed k6 and the engines still to come), `/health/ready`, an unauthenticated rate-limited `GET /api/v2/capacity` (accepting, reason, free or full slots; decision 047; an unreachable artefact store is a reason, decision 051; low space is `storage_low`, decision 053), and the upgrade status with drain and activation controls.
 - Agent host readings, reporting by default: idle (daemon CPU share below 25% for three samples) and
@@ -33,13 +33,14 @@ measurements live in [evidence](../evidence/README.md).
   `--thermal-max-celsius` makes admission wait on them; a run that prefers an idle host waits while
   the host is busy. OpenTelemetry gauges cover these readings, guard freshness, observation age, the
   backend metadata floor and the low-space level ([resources](contracts/resources.md)).
-- Bring-your-own stores ([decision 044](../decisions/044-bring-your-own-store.md)): published run and
+- Bring-your-own stores ([decision 044](../decisions.md#044-bring-your-own-postgres-and-s3)): published run and
   export artefacts in an operator's S3-compatible bucket ([object store](contracts/object-store.md)) and
   metadata in an operator's PostgreSQL 19 database ([metadata store](contracts/metadata-store.md)), each
   bound at a fresh setup or by an offline, resumable `setup store move artefacts|metadata` both ways
   (decision 049). Every start checks the binding and the store's marker
   ([external stores](contracts/external-stores.md)); an unreachable bucket pauses new work instead of
-  failing it, and an upgrade on PostgreSQL migrates a schema copy it can roll back. Beetle Lab never
+  failing it, and an upgrade on PostgreSQL migrates a schema copy it can roll back, or, without `CREATE`, the
+  bound schema in place in one transaction, going back by the operator's own backup (decision 067). Beetle Lab never
   hosts a store; backup refuses an installation bound to one (`external_store`).
 - Cold backup and fresh read-only historical restoration. Offline forward upgrade in one step from
   any release at or above the floor (043), with a sealed backup and rollback until activation; the app drains work before it and activates after it,
@@ -58,10 +59,10 @@ No replacement default image was promoted. Use source Compose; the old single-im
 `:latest` is not the supported rewrite installation recipe.
 
 The Docker host trust boundary is recorded in
-[decision 018](../decisions/018-docker-host-trust-boundary.md).
+[decision 018](../decisions.md#018-the-agent-is-trusted-with-docker-host-control).
 
 ## Anchors
 
 | Code                | Reviewed       |
 | ------------------- | -------------- |
-| `contracts/api/v2/` | `4165d402ba22` |
+| `contracts/api/v2/` | `7f4ecd887957` |

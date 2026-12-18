@@ -3,6 +3,7 @@ import type { WorkspaceScope } from '@beetle/contracts/api';
 import type { IntentDigest } from '../../../../application/namespaces/index.js';
 import {
   cancelRun,
+  clearRunSetAside,
   enqueueRun,
   getRun,
   listRuns,
@@ -132,6 +133,19 @@ export function registerRunRoutes(server: FastifyInstance, options: Options): vo
         },
         { bodyLimit: 4096 },
       );
+    // Decision 064: owner session only; the automation allow-list and the upgrade fence refuse it.
+    registerApiOperation(
+      scoped,
+      'clearRunSetAside',
+      ({ params, body }) => {
+        requireRule(sameScope(scope(params), body.scope), 'not_found');
+        return clearRunSetAside({
+          command: { kind: 'clearRunSetAside', id: params.runId, clearedAt: options.now(), request: body },
+          store: options.store,
+        });
+      },
+      { bodyLimit: 4096 },
+    );
     registerApiOperation(
       scoped,
       'setRunNote',

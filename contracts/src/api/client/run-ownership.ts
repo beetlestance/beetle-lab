@@ -2,6 +2,7 @@ import { runListPageMatches } from '../run-list-page.js';
 import type { RunListQuery } from '../generated/types.js';
 import type { ApiOperation } from '../generated/operations.js';
 import type { CreateRunRequest, Run, RunPage, RunPinReceipt, RunResultSnapshot } from '../generated/types.js';
+import type { RunSetAsideClearance, RunSetAsideClearanceRequest } from '../generated/types.js';
 import type { PreparedInput } from './input.js';
 import { encodeJson } from '../../json.js';
 
@@ -55,6 +56,7 @@ export function runOwnership(operation: ApiOperation, input: PreparedInput, valu
   if (operation.response === 'RunResultSnapshot') return resultMatches(value as RunResultSnapshot);
   if (operation.response === 'RunPage') return pageMatches(input, value as RunPage);
   if (operation.response === 'RunPinReceipt') return pinMatches(operation, input, value as RunPinReceipt);
+  if (operation.response === 'RunSetAsideClearance') return clearanceMatches(input, value as RunSetAsideClearance);
   if (operation.response !== 'Run') return true;
   return runMatches(operation, input, value as Run);
 }
@@ -88,6 +90,16 @@ function pinMatches(operation: ApiOperation, input: PreparedInput, receipt: RunP
     typeof requestId === 'string' &&
     receipt.requestId.toLowerCase() === requestId.toLowerCase() &&
     receipt.pinned === (operation.name === 'pinRun')
+  );
+}
+/** A clearance answers this request and names the attempt it asked to clear (decision 064). */
+function clearanceMatches(input: PreparedInput, clearance: RunSetAsideClearance): boolean {
+  const body = input.body as Partial<RunSetAsideClearanceRequest> | undefined;
+  return (
+    typeof body?.requestId === 'string' &&
+    typeof body.attemptId === 'string' &&
+    clearance.requestId.toLowerCase() === body.requestId.toLowerCase() &&
+    clearance.attemptId.toLowerCase() === body.attemptId.toLowerCase()
   );
 }
 function resultMatches(value: RunResultSnapshot): boolean {

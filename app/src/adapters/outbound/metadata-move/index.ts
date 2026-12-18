@@ -153,6 +153,8 @@ export function moveToSqlite(source: PostgresConnection, path: string, ids: Move
 export { MetadataMoveError } from './sides.js';
 export { canCreateSchema, copyMetadataSchema, hasSchemaCopy } from './schema-copy.js';
 export type { SchemaCopyIds, SchemaCopySeam, SchemaCopySummary } from './schema-copy.js';
+export { migrateSchemaInPlace } from './schema-in-place.js';
+export type { InPlaceSeam, InPlaceSummary } from './schema-in-place.js';
 export type { MoveSide } from './sides.js';
 export { MOVE_TABLES } from './tables.js';
 export type { TableDigest } from './digest.js';

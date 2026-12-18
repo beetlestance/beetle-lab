@@ -64,7 +64,7 @@ and IDs for deterministic tests; do not build a generalized dependency container
 Secrets never enter default logs, fingerprints, fixtures or public evidence.
 
 Persisted state changes only through numbered forward migration steps, and released steps
-are never edited (Rules 1 and 2 of [decision 043](../decisions/043-upgrade-floor.md); the
+are never edited (Rules 1 and 2 of [decision 043](../decisions.md#043-upgrade-from-an-oldest-supported-release); the
 review checklist is in [verification](verification.md#persisted-state-mandatory-review)).
 
 ## Observability at the responsibility boundary
@@ -93,39 +93,9 @@ small working set. Do not duplicate design paragraphs into code comments. Commen
 explain non-obvious invariants; public adapters document effects/limits/failures.
 No session names, phase numbers or private investigation details in runtime code.
 
-Cross-service native qualification belongs in `tools/qualification/native-application`,
-outside either service. Its architecture boundary names the permitted bootstrap
-entrypoints and shared test fixtures. Other service internals remain forbidden;
-services cannot import the qualification tools. Keep real orchestration there,
-without adding production dependencies on fixture code.
-
 ## Documentation discipline
 
-Folders own one kind of fact ([decision 017](../decisions/017-documentation-structure-and-delivery.md)):
-`system/` current behaviour, `plans/` future work, `decisions/` reasons and rejected
-alternatives, `evidence/` measurements at a named commit. Link evidence instead of
-copying test counts into `system/`. When a plan ships, move behaviour to `system/`,
-reasoning to a decision and measurements to `evidence/`, then delete the plan.
-`check:docs` enforces the folder rules.
-
-Generated references stay separate and indexed. Check internal links, page size,
-required contract fields and stale API/schema output in CI. A source edit touching
-an interface must update its owner spec or state explicitly that the interface
-is unchanged. Workers run focused behavior tests and changed-file lint; typecheck
-the affected project when types or interfaces change. Reuse source-bound evidence
-rather than repeating it merely for another green result. The coordinator checks
-affected integration boundaries once per composed batch. Reserve full local
-verification for major milestones, release candidates or changes with broad
-impact; CI requirements remain in force. Do not automatically rerun the full suite
-after each packet or fixture correction, or repeat heavy builds for prose changes.
-Record elapsed time per command and category. Check socket/container prerequisites
-before issuing their tests; environment denial must not weaken an assertion.
-
-## Functional test resources
-
-The normal Vitest lane runs one file worker to bound shared filesystem contention.
-Test selection, assertions, isolation and test/hook deadlines remain unchanged.
-Explicit races and concurrent operations inside each test still run concurrently.
-Focused commands may choose another worker count; record that execution setting.
-This lane supplies functional evidence. Parallel engine stress and performance
-qualification require their own controlled workload and resource measurements.
+`system/` holds current behaviour, `plans/` future work and `decisions.md` one short entry
+per decision. When a plan ships, move its behaviour to `system/`, add or amend the decision
+entry, then delete the plan. A source edit that changes an interface updates its contract
+page in the same change.

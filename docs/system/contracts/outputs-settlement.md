@@ -153,10 +153,10 @@ holding a file's token blocks its preparation and removal until the read physica
 
 - Native deletion checks the published identity, inode, size and single link, unlinks through the
   shared checked primitive, fsyncs the parent and confirms absence after every close. Staging and
-  unknown files are preserved; a missing file never yields a fresh plan; a file copied by the settled data move qualifies by time and content ([decision 038](../../decisions/038-moved-output-removal.md)). Bytes cap 8192.
+  unknown files are preserved; a missing file never yields a fresh plan; a file copied by the settled data move qualifies by time and content ([decision 038](../../decisions.md#038-outputs-copied-by-the-data-move-may-be-removed)). Bytes cap 8192.
 - The driver (`app/src/application/output-deletion-runtime`) is one sequential child of the output
   runtime with one 30 s budget per turn, one intent and one ordinal at a time; with settlement, a fourth turn begins
-  ≤ 32 retired-workspace intents ([namespaces](namespaces.md)). Busy defers. A file refused for integrity or custody, or a settlement conflict, sets that one deletion aside until restart (quarantine.ts, ≤ 1024, logged `deletion_set_aside`); so does `attempt_set_aside` from a retirement or settlement read or write, whose durable marker then keeps the retirement and settlement scans off the attempt ([decision 064](../../decisions/064-set-aside-inconsistent-attempt.md)). Other permanent failures fence and notify. Unknown outcomes reread durable rows; no replacement token.
+  ≤ 32 retired-workspace intents ([namespaces](namespaces.md)). Busy defers. A file refused for integrity or custody, or a settlement conflict, sets that one deletion aside until restart (quarantine.ts, ≤ 1024, logged `deletion_set_aside`); so does `attempt_set_aside` from a retirement or settlement read or write, whose durable marker then keeps the retirement and settlement scans off the attempt ([decision 064](../../decisions.md#064-one-inconsistent-attempt-is-set-aside-not-a-backend-stop)). Other permanent failures fence and notify. Unknown outcomes reread durable rows; no replacement token.
 
 ## Retention selection
 
@@ -205,8 +205,8 @@ settles in the backend alone. Rejected never-admitted originals use a 16384-byte
 
 - [Output collection and transfer](outputs-collection.md)
 - [Retirement](retirement.md) and [copy release](copy-release.md)
-- [Decision 009: result seal](../../decisions/009-result-seal.md)
-- [Decision 011: k6 outcome evidence](../../decisions/011-k6-outcome-evidence.md)
+- [Decision 009: result seal](../../decisions.md#009-engine-result-content-seal)
+- [Decision 011: k6 outcome evidence](../../decisions.md#011-k6-outcome-evidence)
 
 ## Anchors
 

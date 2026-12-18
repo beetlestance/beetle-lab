@@ -265,11 +265,12 @@ const O = 'OLD.snapshot_json';
 const HEADER_KEYS =
   "('protocolVersion','organizationId','workspaceId','attemptId','generation','intentDigest','state','phase','lastSeq'," +
   "'retainedStartSeq','cancelRequested','admissionWait','systemStopReason','exitEvidence','admission')";
+// SQLite migrations 045 and 055 (decision 066: `cpu_unavailable`).
 const WAITS =
   "('capacity_unknown','clock_rollback','concurrency','isolated','earlier_attempt','retention_capacity'," +
-  "'budget_unavailable','output_unavailable','staging_unavailable','disk_unavailable','host_busy')";
+  "'budget_unavailable','output_unavailable','staging_unavailable','disk_unavailable','host_busy','cpu_unavailable')";
 
-const outputHeader = `
+const outputHeaderFunction = `
 CREATE FUNCTION output_header_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  IF ${S} IS NOT NULL AND NOT ${boundedUniqueJson(S, '2048')}
  THEN PERFORM beetle_abort('invalid bounded unique header JSON'); END IF;
@@ -294,8 +295,14 @@ CREATE FUNCTION output_header_update() RETURNS trigger LANGUAGE plpgsql AS $$ BE
  THEN PERFORM beetle_abort('bounded result-free header'); END IF;
  IF NEW.result_observed=1 AND (${S} IS NULL OR NOT EXISTS(SELECT 1 FROM execution_output_payloads p WHERE p.attempt_id=NEW.attempt_id))
  THEN PERFORM beetle_abort('observed result requires carrier'); END IF;
- RETURN NEW; END $$;
+ RETURN NEW; END $$;`;
+const outputHeader = `${outputHeaderFunction}
 ${row('output_header_update', 'BEFORE UPDATE', 'execution_records', 'output_header_update')}`;
+/** Migration step 55: the header function with `cpu_unavailable`; its trigger already exists. */
+export const outputHeaderFunctionReplaceSql = outputHeaderFunction.replace(
+  'CREATE FUNCTION',
+  'CREATE OR REPLACE FUNCTION',
+);
 
 /** The domain (b) triggers on domain (c) tables, to run after the domain (c) files. */
 export const domainBAfterCSql = epoch + runs + runPinInsert + runEventInsert + events + dispatch + outputHeader;

@@ -32,7 +32,7 @@ function schemas(value: unknown): SchemaVersions {
 }
 /**
  * The release this installer ships in and its floor: the oldest release it upgrades from
- * directly ([decision 043](../../../docs/decisions/043-upgrade-floor.md)). Root `package.json`:
+ * directly ([decision 043](../../../docs/decisions.md#043-upgrade-from-an-oldest-supported-release)). Root `package.json`:
  * `version`, `beetle.upgradesFrom` (the floor) and `beetle.upgradesFromSchemas` (the floor's
  * schema versions). The field names predate the floor; only this bundle reads them, as the
  * bundler inlines them, so they stay. An installation records the release that installed or

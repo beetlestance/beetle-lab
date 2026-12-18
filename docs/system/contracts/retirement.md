@@ -96,7 +96,7 @@ background continuation. Shutdown awaits issued calls, refuses unknown retained
 entries, then closes receipt, removal, inventory, runtime and producer owners.
 
 An operator-only reconcile entry, never coalesced with a tick, handles a prepared task whose
-folder facts went stale after a renumbered root ([decision 030](../../decisions/030-task-folder-reconciliation.md)):
+folder facts went stale after a renumbered root ([decision 030](../../decisions.md#030-reconciling-task-folders-after-a-renumbered-root)):
 producer and runtime retirement, refusal once settled or once any plan exists, an inventory-style read
 under the live root with unchanged owner, group and mode, then Journal 027 `reconciliation_json`, which
 later plans must match; no plan, removal or receipt. Operators run the agent entry with `reconcile [--apply]`
@@ -118,7 +118,7 @@ offline in a one-off container named as the agent: same process owner, no server
   replacement, renamed original, running/paused/unknown state or changed daemon refuse.
   Never-started originals need positive no-token/no-runtime facts and issue no mutation.
   A replaced engine's runtime and labelled mailbox are named by released Journal facts,
-  as the agent reaper does for settled runtimes ([decision 039](../../decisions/039-retained-runtime-removal.md)).
+  as the agent reaper does for settled runtimes ([decision 039](../../decisions.md#039-released-runtimes-are-removed-from-journal-facts)).
 - Retirement intent (`agent/src/journal/retirement/eligibility.ts`): begin needs
   performance purpose, the current Journal authority, control version 1, a released
   admission reservation, a bound installed namespace and a matching closure whose last
@@ -207,7 +207,7 @@ recovery reuses only an exactly matching record and still proves absence first.
 ## Related
 
 - [Recovery](recovery.md), [outputs settlement](outputs-settlement.md), [namespaces](namespaces.md)
-- [Decision 018: Docker host trust boundary](../../decisions/018-docker-host-trust-boundary.md), [decision 030: task folder reconciliation](../../decisions/030-task-folder-reconciliation.md)
+- [Decision 018: Docker host trust boundary](../../decisions.md#018-the-agent-is-trusted-with-docker-host-control), [decision 030: task folder reconciliation](../../decisions.md#030-reconciling-task-folders-after-a-renumbered-root)
 
 ## Anchors
 

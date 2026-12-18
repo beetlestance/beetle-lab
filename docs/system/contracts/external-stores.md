@@ -2,14 +2,14 @@
 
 How an installation is bound to a store the operator runs, how every start checks that
 binding, and what happens when the store does not answer
-([decision 044](../../decisions/044-bring-your-own-store.md)). The parser and the
+([decision 044](../../decisions.md#044-bring-your-own-postgres-and-s3)). The parser and the
 comparison are `app/src/bootstrap/store-binding.ts`; the installer and the backend each run
 the comparison on their own environment. A fresh setup with `BEETLE_S3_*` publishes run and
 export artefacts to that S3-compatible store ([adapter](object-store.md)); without them
 everything stays local, unchanged. Metadata stays in SQLite unless the selector binds a
 PostgreSQL database ([metadata store](metadata-store.md)): a fresh setup with `BEETLE_DATABASE_*` binds it.
 An existing installation changes its artefact store only with `setup store move artefacts`
-([below](#store-move), [decision 049](../../decisions/049-artefact-store-move.md)), and its metadata
+([below](#store-move), [decision 049](../../decisions.md#049-moving-published-artefacts-between-local-disk-and-s3)), and its metadata
 store only with `setup store move metadata` ([metadata store](metadata-store.md#store-move)).
 
 ## Environment
@@ -33,7 +33,7 @@ unset, as Compose passes it. Parsing is strict and refuses with `configuration` 
 The selector (`config/configuration-state.json`) has format version 2 since 2.3, and 3 since the
 sensor policy ([resources](resources.md#offline-capacity-change)); the upgrade's `state` steps move
 an older selector up (`tools/install/upgrade/state.ts`,
-[decision 043](../../decisions/043-upgrade-floor.md) Rule 1) and change nothing else. Fresh
+[decision 043](../../decisions.md#043-upgrade-from-an-oldest-supported-release) Rule 1) and change nothing else. Fresh
 setup writes version 3. The baseline receipt `installation.json` stays version 1 and never
 carries a binding. Readers accept a version 1 to 3 selector (`installationReceiptVersions` in
 `contracts/src/installation-generation/`).
@@ -115,7 +115,7 @@ installationId, operationId, to, artefacts, bytes}`, exit 0.
   an object the move copied by its move metadata, `Last-Modified` at or before `movedAt`, its
   length, and a single-part checksum or one pinned full SHA-256 read
   ([adapter](object-store.md#invariants)); local removal takes the later of `move.json` and
-  `artefact-move.json` as its bound ([decision 038](../../decisions/038-moved-output-removal.md)).
+  `artefact-move.json` as its bound ([decision 038](../../decisions.md#038-outputs-copied-by-the-data-move-may-be-removed)).
   Retention removes only the copy in the bound store; the source copy stays for the operator.
 
 ## Failure modes
@@ -135,7 +135,8 @@ While the stall lasts, `/healthz` is 503 with `stall: object_store_unreachable` 
 `storage-admission.ts` refuses `createRun`, `retryRun`, `createExport`, `createRunExport` and
 `applyWorkspaceRetention` before the body with the retryable 503 `storage_unavailable`. Uploads,
 reads of metadata and cancellation go on. Artefact reads (downloads, export scripts, charts) are
-refused by the output runtime's reader before any request, and a read that meets the outage is
+refused by the output runtime's reader before any request (even one the
+[read cache](object-store.md#invariants) could serve), and a read that meets the outage is
 503 `storage_unavailable` too; nothing is reported missing, and history indexing waits 30 s
 (`store_unavailable`) rather than recording a run unavailable. Publication and deletion wait:
 the byte port's `unavailable` keeps a transfer pending (`store_unavailable`), and a deletion's
@@ -145,7 +146,7 @@ from a receipt proven by HEAD 404. `getInstallationStatus` carries `storeStatus`
 artefact store is unreachable; new runs are paused until it answers" while it says so.
 `getInstallationCapacity` answers `accepting: false` with `reason` `object_store_unreachable`
 from that same `storeStatus`, after the upgrade fence, a file stall and low space
-([decisions 051 and 053](../../decisions/051-capacity-names-the-store.md)).
+([decisions 051 and 053](../../decisions.md#051-capacity-names-an-unreachable-artefact-store)).
 
 ## Backup and restore
 
@@ -165,7 +166,8 @@ the leases and the fence (`tools/install/upgrade/store.ts`, 10 s): no answer ref
 health check's candidate backend shares setup's network namespace, so `stores` too, and starts with
 setup's `BEETLE_S3_*` and AWS variables ([upgrade](upgrade.md#command)). The upgrade's sealed copy
 covers the local root only; objects in the store are never rewritten, so a rollback leaves them as
-they are, and objects published after the backup stay in the bucket.
+they are, and objects published after the backup stay in the bucket. PostgreSQL metadata: schema copy or in
+place ([metadata store](metadata-store.md#upgrade-capacity-and-backup)).
 
 ## Compose overlay
 
@@ -211,7 +213,7 @@ the latest published release bound to S3 (rolled back, then activated) on the pa
 | `compose.stores.yml`                             | `71b346926fad` |
 | `app/src/bootstrap/object-store-health.ts`       | `8b9e4850e0fd` |
 | `app/src/bootstrap/storage-admission.ts`         | `b87f8498079b` |
-| `app/src/bootstrap/output-runtime/roots.ts`      | `766d7503c543` |
+| `app/src/bootstrap/output-runtime/roots.ts`      | `16de5ea64d24` |
 | `tools/install/src/store-marker.ts`              | `a8c799f16dfd` |
 | `tools/install/store-move/`                      | `3e803d4d649a` |
 | `app/src/bootstrap/output-runtime/move-fact.ts`  | `cbadfac777d9` |

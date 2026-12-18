@@ -5,7 +5,7 @@ and a restore into a fresh, read-only historical destination. The backend recove
 control (`app/src/bootstrap/recovery-control`) excludes serving from maintenance;
 the offline tools (`tools/recovery`) own backup, restore and the historical viewer;
 the archive manifest format lives in `contracts/src/recovery`. Restore never replaces
-a serving installation ([decision 016](../../decisions/016-historical-restore.md)).
+a serving installation ([decision 016](../../decisions.md#016-first-release-restoration-is-historical-and-isolated)).
 
 ## Recovery control
 
@@ -68,7 +68,9 @@ control, installation state, credentials and staging, plus the Compose bootstrap
 never normalised or scrubbed, because rollback must restore the installation byte for byte.
 
 - Preconditions are the cold-backup preconditions above, except that the predecessor
-  schemas (metadata 29, Journal 26) are accepted and every blocker is named.
+  schemas (metadata 29, Journal 26) are accepted and every blocker is named. The volume must hold
+  the copy plus a margin of 10 % of it, at least 256 MiB, else `upgrade_blocked insufficient_space`
+  before anything is written ([upgrade](upgrade.md#command), decision 071).
 - Copies refuse symbolic links, multi-link files and files that change while copied; modes
   are preserved. The manifest lists every entry; its SHA-256 is the seal kept in the upgrade
   receipt. Limits: 100 000 entries, 64 GiB, manifest ≤ 32 MiB.
@@ -158,7 +160,7 @@ mismatches, and never accepts a complete prefix before actual EOF.
   Only the historical session exposes it. The archive cannot set it, and the
   link suppresses the viewer referrer.
 - The `0.0.0.0` history container listener uses the loopback-proxy ingress, so an
-  address refusal can name its loopback origin ([decision 035](../../decisions/035-loopback-origin-hint.md)).
+  address refusal can name its loopback origin ([decision 035](../../decisions.md#035-a-refusal-names-a-loopback-origin-to-a-loopback-peer-only)).
 
 ## Failure handling
 
@@ -198,7 +200,7 @@ Test: `app/test/storage/clock-reason/migration.test.ts`.
 ## Related
 
 - [Backup and restored history guide](../../../site/src/content/docs/guides/backup-and-restore.md)
-- [Decision 016: historical restore](../../decisions/016-historical-restore.md)
+- [Decision 016: historical restore](../../decisions.md#016-first-release-restoration-is-historical-and-isolated)
 - [Retirement](retirement.md)
 
 ## Anchors

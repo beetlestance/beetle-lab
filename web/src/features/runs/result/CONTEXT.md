@@ -31,7 +31,7 @@ Read-only/restored state comes from useSessionAccess, never a new session read.
 - ReportTabs: one selected desktop tab shared with top section links; permanent
   anchors target Report/Artifacts/Diagnostics. Phone panels defer first mount, then retain
   visited state; stable Notes survives resize. Phase mode keeps target/Back visible.
-- DeleteRun: RetentionControls dialog; a pinned run offers Unpin first. SetAsideNotice (dec. 064): banner for `run.setAside`.
+- DeleteRun: RetentionControls dialog; a pinned run offers Unpin first. SetAsideNotice (dec. 064): banner for `run.setAside`; the owner's Check again and clear (useSetAsideClearance, confirm dialog, 409 reason shown).
 RecordedCharts reads history once; peak binds to summary. RecordedWhole replays the shared SeriesPicker over recorded totals (no endpoint/checks series). ResultTargetReport shares
 one verified report across four cards and lazy details; reload preserves expansion.
 Declared groups normalize; incomplete units remain raw. Source gaps/nulls/zero stay

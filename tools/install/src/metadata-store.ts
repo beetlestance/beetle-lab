@@ -4,6 +4,7 @@ import {
   installMetadataSchema,
   measureRoundTrips,
   openSetupConnection,
+  PostgresMigrationError,
   PostgresSetupError,
 } from '../../../app/src/adapters/outbound/postgres/setup/index.js';
 import type { PostgresConnection, RoundTrips } from '../../../app/src/adapters/outbound/postgres/setup/index.js';
@@ -29,7 +30,8 @@ export function metadataProvisionError(error: unknown): ProvisionError {
     const code = error.reason === 'not_empty' || error.reason === 'other_installation' ? 'conflict' : 'invalid_input';
     return new ProvisionError(code, { cause: error });
   }
-  if (error instanceof MetadataMoveError) return new ProvisionError('recovery_required', { cause: error });
+  if (error instanceof MetadataMoveError || error instanceof PostgresMigrationError)
+    return new ProvisionError('recovery_required', { cause: error });
   if (error instanceof MetadataStoreError) return new ProvisionError('invalid_input', { cause: error });
   // The adapter's codes: another session holds this installation's lock (a running backend).
   if (statusOf(error) === 'owned') return new ProvisionError('conflict', { cause: error });

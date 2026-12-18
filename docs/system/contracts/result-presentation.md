@@ -18,28 +18,27 @@ Native threshold values/limits: [reading contract](threshold-readings.md).
 
 ## Recorded charts
 
-`getRunChartHistory` uses one full-SHA archive pass in the existing metric-read
-lane. It returns at most 900 actual source windows, evenly selected with both
-endpoints preserved, pooled HTTP percentile estimates, request/failure counts and
-actual VU gauges. Missing readings remain null; gaps remain explicit.
+`getRunChartHistory` uses one full-SHA archive pass in the existing metric-read lane. It returns at most
+900 actual source windows, evenly selected with both endpoints preserved, pooled HTTP percentile estimates,
+request/failure counts and actual VU gauges. Missing readings remain null; gaps remain explicit.
 Peak rates and known-window counts scan every source window, including those omitted from the plot.
 `meanVus` averages all one-second latest native VU readings, not continuous busy time.
 Gaps, missing VUs, partial coverage or unsafe arithmetic leave the mean null; peaks never represent configured load.
-Limits stay 3,600 windows, 32 MiB data and 64 request labels; larger sources return
-`too_large` with no points. Replies are at most 1 MiB / 65,536 JSON nodes.
-Scope/attempt/source, deterministic ordinals, chronology, gap flags and peak bounds
-are checked on both sides. The result UI consumes this read once per entry; no
-automatic polling, reconnect refetch or per-series fanout. Its five plots share one
-hover, preserve source gaps and signed native time, and expose explicit retry.
+Limits stay 3,600 windows, 32 MiB data and 64 request labels; larger sources return `too_large` with no
+points. Replies are at most 1 MiB / 65,536 JSON nodes. Decision 068: a reply read from a published archive
+(`source` set, `reason` null or `too_large`), and a `getRunLatencyAttribution` reply with a manifest digest
+and a rise or archive-derived reason, are `Cache-Control: private, max-age=31536000, immutable`; every
+other reply and error stays `no-store`. With S3, the archive comes from the [read cache](object-store.md#invariants).
+Scope/attempt/source, deterministic ordinals, chronology, gap flags and peak bounds are checked on both
+sides. The result UI consumes this read once per entry; no automatic polling, reconnect refetch or
+per-series fanout. Its five plots share one hover, preserve source gaps and signed native time, and expose explicit retry.
 Peak tiles bind to the same numeric hash/manifest/marker as the summary. Per-series browsing remains an explicit advanced action.
 The whole-run Series menu replays these totals (failed share = failures/samples), up to four of one unit, from this reply; checks and followed-endpoint series are live-only.
-Stopped runs with an accepted archive and a known longer saved plan show the
-remaining plan time as blank. The chart labels the last recorded window and the
-end specified by the revision. Hover beyond observed data has no reading.
+Stopped runs with an accepted archive and a known longer saved plan show the remaining plan time as
+blank. The chart labels the last recorded window and the end specified by the revision. Hover beyond observed data has no reading.
 
 When a stopped run has no published archive, Results can chart
-[recovered observations](result-frame.md#recovered-observations) without deriving
-whole-run metrics or verdicts.
+[recovered observations](result-frame.md#recovered-observations) without deriving whole-run metrics or verdicts.
 
 ## Recorded target charts
 
@@ -167,54 +166,55 @@ output allowance, v4 carries the scalar p95. The list adds no metric reads.
 
 ## Anchors
 
-| Source                                                  | SHA-256        |
-| ------------------------------------------------------- | -------------- |
-| `web/src/features/runs/comparison/Headline.tsx`         | `b3bbd74236f3` |
-| `web/src/features/runs/HistoryP95Sparkline.tsx`         | `3f3dd9a8639b` |
-| `app/src/application/run-metrics/history.ts`            | `a91fb64f3a31` |
-| `contracts/api/v2/run-history.schema.json`              | `4daeaa42000e` |
-| `app/src/application/run-metrics/overview.ts`           | `53aa3ffa9589` |
-| `contracts/api/v2/run-metric-overview.schema.json`      | `d67ecacda1f6` |
-| `contracts/src/api/metric-overview.ts`                  | `16fc6eaf67c4` |
-| `web/src/features/runs/result/Overview.tsx`             | `26db2d0ef298` |
-| `web/src/features/runs/result/useResultReads.ts`        | `a7b812def9d6` |
-| `app/src/application/run-metrics/chart-history.ts`      | `a39d0284a0c4` |
-| `app/src/application/run-metrics/scan.ts`               | `66af9695701f` |
-| `contracts/api/v2/run-chart-history.schema.json`        | `03316213a5dd` |
-| `contracts/src/api/run-chart-history.ts`                | `2dd377350a07` |
-| `web/src/features/runs/result/RecordedCharts.tsx`       | `e4133b111f7a` |
-| `web/src/features/runs/result/chart-model.ts`           | `21db892c75aa` |
-| `web/src/features/runs/charts/`                         | `5d29e4ff9319` |
-| `web/src/features/runs/result/TargetReport.tsx`         | `f7b5f7e1951a` |
-| `web/src/features/runs/result/TargetRuntime.tsx`        | `pending`      |
-| `web/src/features/runs/result/target-model.ts`          | `a9726ba3526f` |
-| `web/src/features/runs/result/phase-model.ts`           | `5ff3d54b4aa0` |
-| `web/src/features/runs/result/TargetPhases.tsx`         | `b6688cca6e5a` |
-| `web/src/features/runs/result/ReportTabs.tsx`           | `8ed9dc86f4c4` |
-| `web/src/features/runs/comparison/useComparison.ts`     | `af8b670d2b12` |
-| `web/src/features/runs/comparison/figures.ts`           | `8277b45c90aa` |
-| `web/src/features/runs/comparison/SettingsTable.tsx`    | `pending`      |
-| `web/src/features/runs/comparison/comparison.css`       | `e9c9f2896029` |
-| `web/src/features/runs/comparison/Deltas.tsx`           | `82a56d94039d` |
-| `web/src/features/runs/comparison/run-labels.ts`        | `d1fb5aa96bdd` |
-| `web/src/features/runs/comparison/SourceNotes.tsx`      | `0c63fd55d953` |
-| `web/src/features/runs/comparison/RecordedCharts.tsx`   | `b71b02134b93` |
-| `web/src/features/runs/comparison/overlay-model.ts`     | `ca773531ae9e` |
-| `web/src/features/runs/comparison/recorded-source.ts`   | `04e94c1c9f79` |
-| `web/src/features/runs/live/LiveChart.tsx`              | `b85beebaf884` |
-| `app/src/application/run-comparison/failed-slo.ts`      | `6e0a7894448f` |
-| `app/src/application/run-comparison/serialize.ts`       | `0afc9d598903` |
-| `contracts/api/v2/run-comparison.schema.json`           | `894f2795a40b` |
-| `contracts/src/api/client/comparison-facts.ts`          | `3aced93caa5b` |
-| `web/src/features/runs/comparison/FailedSlos.tsx`       | `c0131d96bc01` |
-| `web/src/features/runs/comparison/target-read.ts`       | `8f7dda58498c` |
-| `web/src/features/runs/comparison/target-model.ts`      | `69929b3e4eda` |
-| `web/src/features/runs/comparison/TargetRuntime.tsx`    | `01f6a2540b52` |
-| `contracts/src/api/client/comparison-slos.ts`           | `3c600533e0c0` |
-| `web/src/features/runs/comparison/Slos.tsx`             | `404a35b6e3c7` |
-| `app/src/application/run-comparison/scenario-intent.ts` | `0839eff70b09` |
-| `contracts/src/api/client/comparison-plan.ts`           | `622f46677a3a` |
-| `web/src/features/runs/comparison/scenario-intent.ts`   | `8911ac4e106b` |
-| `app/src/adapters/outbound/sqlite/run-reads.ts`         | `980f6f4cf034` |
-| `web/src/features/runs/comparison/Advanced.tsx`         | `76c8a8aa6442` |
-| `web/src/features/runs/comparison/index.tsx`            | `725f52db4769` |
+| Source                                                      | SHA-256        |
+| ----------------------------------------------------------- | -------------- |
+| `web/src/features/runs/comparison/Headline.tsx`             | `b3bbd74236f3` |
+| `web/src/features/runs/HistoryP95Sparkline.tsx`             | `3f3dd9a8639b` |
+| `app/src/application/run-metrics/history.ts`                | `a91fb64f3a31` |
+| `contracts/api/v2/run-history.schema.json`                  | `4daeaa42000e` |
+| `app/src/application/run-metrics/overview.ts`               | `53aa3ffa9589` |
+| `contracts/api/v2/run-metric-overview.schema.json`          | `d67ecacda1f6` |
+| `contracts/src/api/metric-overview.ts`                      | `16fc6eaf67c4` |
+| `web/src/features/runs/result/Overview.tsx`                 | `26db2d0ef298` |
+| `web/src/features/runs/result/useResultReads.ts`            | `a7b812def9d6` |
+| `app/src/application/run-metrics/chart-history.ts`          | `a39d0284a0c4` |
+| `app/src/application/run-metrics/scan.ts`                   | `66af9695701f` |
+| `app/src/adapters/inbound/http/run-metrics/cache-policy.ts` | `df922aa76a00` |
+| `contracts/api/v2/run-chart-history.schema.json`            | `03316213a5dd` |
+| `contracts/src/api/run-chart-history.ts`                    | `2dd377350a07` |
+| `web/src/features/runs/result/RecordedCharts.tsx`           | `e4133b111f7a` |
+| `web/src/features/runs/result/chart-model.ts`               | `21db892c75aa` |
+| `web/src/features/runs/charts/`                             | `5d29e4ff9319` |
+| `web/src/features/runs/result/TargetReport.tsx`             | `f7b5f7e1951a` |
+| `web/src/features/runs/result/TargetRuntime.tsx`            | `pending`      |
+| `web/src/features/runs/result/target-model.ts`              | `a9726ba3526f` |
+| `web/src/features/runs/result/phase-model.ts`               | `5ff3d54b4aa0` |
+| `web/src/features/runs/result/TargetPhases.tsx`             | `b6688cca6e5a` |
+| `web/src/features/runs/result/ReportTabs.tsx`               | `8ed9dc86f4c4` |
+| `web/src/features/runs/comparison/useComparison.ts`         | `af8b670d2b12` |
+| `web/src/features/runs/comparison/figures.ts`               | `8277b45c90aa` |
+| `web/src/features/runs/comparison/SettingsTable.tsx`        | `pending`      |
+| `web/src/features/runs/comparison/comparison.css`           | `e9c9f2896029` |
+| `web/src/features/runs/comparison/Deltas.tsx`               | `82a56d94039d` |
+| `web/src/features/runs/comparison/run-labels.ts`            | `d1fb5aa96bdd` |
+| `web/src/features/runs/comparison/SourceNotes.tsx`          | `0c63fd55d953` |
+| `web/src/features/runs/comparison/RecordedCharts.tsx`       | `b71b02134b93` |
+| `web/src/features/runs/comparison/overlay-model.ts`         | `ca773531ae9e` |
+| `web/src/features/runs/comparison/recorded-source.ts`       | `04e94c1c9f79` |
+| `web/src/features/runs/live/LiveChart.tsx`                  | `b85beebaf884` |
+| `app/src/application/run-comparison/failed-slo.ts`          | `6e0a7894448f` |
+| `app/src/application/run-comparison/serialize.ts`           | `0afc9d598903` |
+| `contracts/api/v2/run-comparison.schema.json`               | `894f2795a40b` |
+| `contracts/src/api/client/comparison-facts.ts`              | `3aced93caa5b` |
+| `web/src/features/runs/comparison/FailedSlos.tsx`           | `c0131d96bc01` |
+| `web/src/features/runs/comparison/target-read.ts`           | `8f7dda58498c` |
+| `web/src/features/runs/comparison/target-model.ts`          | `69929b3e4eda` |
+| `web/src/features/runs/comparison/TargetRuntime.tsx`        | `01f6a2540b52` |
+| `contracts/src/api/client/comparison-slos.ts`               | `3c600533e0c0` |
+| `web/src/features/runs/comparison/Slos.tsx`                 | `404a35b6e3c7` |
+| `app/src/application/run-comparison/scenario-intent.ts`     | `0839eff70b09` |
+| `contracts/src/api/client/comparison-plan.ts`               | `622f46677a3a` |
+| `web/src/features/runs/comparison/scenario-intent.ts`       | `8911ac4e106b` |
+| `app/src/adapters/outbound/sqlite/run-reads.ts`             | `980f6f4cf034` |
+| `web/src/features/runs/comparison/Advanced.tsx`             | `76c8a8aa6442` |
+| `web/src/features/runs/comparison/index.tsx`                | `725f52db4769` |

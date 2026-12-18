@@ -58,13 +58,20 @@ function OpenControls({
   start,
   busy,
   upgradeKnown,
+  onPrepare,
 }: {
   status: UpgradeStatus;
   start: () => void;
   busy: boolean;
   upgradeKnown: boolean;
+  onPrepare?: (() => void) | undefined;
 }) {
   const [asking, setAsking] = useState(false);
+  // Decision 071: preparing runs the pre-checks, the newer release's floor among them.
+  const ask = () => {
+    onPrepare?.();
+    setAsking(true);
+  };
   const blockers = upgradeBlockers(status);
   const title = blockedTitle(blockers);
   return (
@@ -73,14 +80,14 @@ function OpenControls({
         <p>No upgrade is in progress.</p>
         {upgradeKnown ? (
           <div className="upgrade-phase-actions">
-            <Button size="sm" variant="primary" disabled={busy} onClick={() => setAsking(true)}>
+            <Button size="sm" variant="primary" disabled={busy} onClick={ask}>
               Prepare upgrade…
             </Button>
           </div>
         ) : (
           <p className="upgrade-prepare-quiet">
             Upgrading from a downloaded release?{' '}
-            <Button size="sm" variant="text" disabled={busy} onClick={() => setAsking(true)}>
+            <Button size="sm" variant="text" disabled={busy} onClick={ask}>
               Prepare upgrade…
             </Button>
           </p>
@@ -92,6 +99,7 @@ function OpenControls({
               running keeps going; nothing is cancelled for you.
             </p>
             <p>When every count reaches zero, this page shows the commands to run on the host.</p>
+            <p>The pre-checks on this page name anything the host step would refuse.</p>
           </Confirm>
         )}
       </div>
@@ -178,17 +186,28 @@ export function UpgradeControls({
   status,
   refresh,
   upgradeKnown,
+  onPrepare,
 }: {
   status: UpgradeStatus;
   refresh: () => void;
   /** A newer release is known, so Prepare is the primary action. */
   upgradeKnown: boolean;
+  /** Called as the administrator opens Prepare upgrade (decision 071's pre-checks). */
+  onPrepare?: () => void;
 }) {
   const { busy, failure, run } = useUpgradeAction(status);
   const working = busy !== null;
   const activate = () => void run('activate');
   const panel = {
-    open: <OpenControls status={status} start={() => void run('start')} busy={working} upgradeKnown={upgradeKnown} />,
+    open: (
+      <OpenControls
+        status={status}
+        start={() => void run('start')}
+        busy={working}
+        upgradeKnown={upgradeKnown}
+        onPrepare={onPrepare}
+      />
+    ),
     draining: <Draining status={status} cancel={() => void run('cancel')} busy={working} />,
     fenced: <Fenced activate={activate} busy={working} refresh={refresh} />,
     activated: <Activated />,

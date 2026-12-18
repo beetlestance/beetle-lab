@@ -102,6 +102,11 @@ function state(db: SqlConnection, key: OutputCopyReleaseKey, releaseId: string):
   return row.state;
 }
 
+/** Decision 064 clearance: the stored copy-release row, if any, against the Run, scope and release ID. */
+export function requireCopyReleaseRow(db: SqlConnection, key: OutputCopyReleaseKey): void {
+  state(db, key, copyReleaseId(key.attemptId, sha256));
+}
+
 /** Parent owns the immediate transaction. Records the release as pending before any request leaves. */
 export function copyReleaseRequest(db: SqlConnection, runs: Runs, key: OutputCopyReleaseKey): RetirementRequest {
   const value = request(db, runs, key);

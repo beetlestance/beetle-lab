@@ -28,6 +28,8 @@ import { objectMissing, readObject, verifyContent } from './read.js';
 import { singlePartMatches } from './moved.js';
 import type { ObjectProof } from './moved.js';
 import { captureRange, captureRemoval } from './capture.js';
+import { cachedRead } from './read-cache.js';
+import type { ReadCache } from './read-cache.js';
 
 /** DELETE is repeated at most this often before absence must be proven by HEAD 404. */
 const DELETE_ATTEMPTS = 3;
@@ -60,6 +62,8 @@ export class S3OutputStore extends RemoteStaging implements OutputByteStore<Outp
     private readonly closeClient: () => void,
     private readonly partBytes: number,
     private readonly proof: ObjectProof,
+    /** Decision 068: whole published reads are served from here when present. */
+    private readonly cache?: ReadCache,
   ) {
     super();
   }
@@ -156,10 +160,17 @@ export class S3OutputStore extends RemoteStaging implements OutputByteStore<Outp
   read(input: Parameters<OutputByteStore<OutputBinding>['read']>[0], context: OutputFileContext): OutputFileJob<void> {
     return this.job(context, (claim) => {
       const range = captureRange(input, claim);
+      const reserve: unknown = context.freeSpaceReserveBytes;
+      // An unusable reserve never admits a fill; the read itself is unaffected.
+      const reserveBytes = Number.isSafeInteger(reserve) && (reserve as number) >= 0 ? (reserve as number) : Infinity;
       return async (job) => {
         await job.requireUnstaged(range.record);
         const key = objectKey(this.target, range.record);
-        await readObject(this.client, range.record, { ...range, key }, job, this.proof);
+        const fetch = (write: (bytes: Uint8Array) => Promise<void>) =>
+          readObject(this.client, range.record, { ...range, key, write }, job, this.proof);
+        if (!this.cache) return fetch(range.write);
+        const { sha256, bytes } = range.record.artifact;
+        await cachedRead(this.cache, { ...range, sha256, bytes }, { check: () => job.check(), reserveBytes }, fetch);
       };
     });
   }
@@ -188,6 +199,8 @@ export class S3OutputStore extends RemoteStaging implements OutputByteStore<Outp
         await this.requireMarker(job);
         await job.requireUnstaged(request.record);
         await this.removeObject(job, request.record);
+        // A deleted run's bytes leave the read cache too; a shared digest costs only a re-download.
+        await this.cache?.drop(request.record.artifact.sha256);
         const result = Object.freeze({ ...request, phase: 'absent' as const });
         encodeJson(result, OUTPUT_DELETION_BYTES);
         return result;

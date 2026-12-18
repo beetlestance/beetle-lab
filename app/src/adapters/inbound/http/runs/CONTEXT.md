@@ -23,3 +23,5 @@ RunNoteStore once with expectedNoteVersion; Run.version and lifecycle never chan
 retryRun (POST runs/{runId}/retry, body<=64 KiB, scope and requestId only) checks route/body
 scope, allocates two IDs and one timestamp, then calls RunRetryStore once (registerIntake beside
 createRun). Upgrade fence, stall and store refusals apply. Contract: run-retry.md.
+clearRunSetAside (POST runs/{runId}/set-aside-clearance, body<=4096 B, session only, decision 064): scope check,
+server clock, one store call; a refusal is 409 with its reason. Contract: set-aside.md#clearing.

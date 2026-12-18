@@ -1,7 +1,7 @@
 # Copy release
 
 Once the backend has finalised a performance Run's output, it tells the agent so, and the agent
-deletes its staging and output copy ([decision 057](../../decisions/057-finalised-copy-release.md)).
+deletes its staging and output copy ([decision 057](../../decisions.md#057-the-backend-releases-the-agents-copy-once-finalised)).
 The release reuses the existing [retirement](retirement.md) request: no new route, no protocol
 field and no Journal migration. Settlement, deletion and tombstones are in
 [outputs settlement](outputs-settlement.md).
@@ -77,7 +77,7 @@ still count toward the agent's 4096-hold ceiling.
 
 | Code                                                           | Reviewed       |
 | -------------------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/output-copy-release/`        | `5cf51049fbf0` |
+| `app/src/adapters/outbound/sqlite/output-copy-release/`        | `e80c295f2c94` |
 | `app/src/application/output-deletion-runtime/copy-releases.ts` | `4ccf02c7ce61` |
 | `app/src/domain/copy-release/`                                 | `7abb41a0a35d` |
 | `agent/src/journal/disk-retention/facts.ts`                    | `pending`      |

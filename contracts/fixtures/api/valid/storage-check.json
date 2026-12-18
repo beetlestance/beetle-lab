@@ -1,8 +1,0 @@
-{
-  "status": "storage_checked",
-  "commits": 30,
-  "p50Ms": 1.2,
-  "p99Ms": 4.8,
-  "targetMs": 100,
-  "slow": false
-}

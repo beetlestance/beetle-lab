@@ -7,6 +7,8 @@ import type {
   RunPage,
   RunPinReceipt,
   RunPinRequest,
+  RunSetAsideClearance,
+  RunSetAsideClearanceRequest,
   RunListQuery,
   RunEngine,
   WorkspaceScope,
@@ -70,6 +72,30 @@ export type RunPinCommand = RunPinOperation & { intentDigest: string };
 export interface RunPinStore {
   pin(command: RunPinCommand): Promise<RunPinReceipt>;
 }
+/**
+ * Decision 064: the owner clears the set-aside marker of a Run's active attempt once the checks
+ * that set it aside pass again. `id` is the route's Run; wall time is outside the replayed request.
+ */
+export interface ClearRunSetAsideCommand {
+  kind: 'clearRunSetAside';
+  id: string;
+  clearedAt: string;
+  request: RunSetAsideClearanceRequest;
+}
+/** Why a clearance was refused: no marker for the attempt, or the reason its check still fails. */
+export type SetAsideClearanceRefusal = 'not_set_aside' | RunSetAsideClearance['reason'];
+export type RunSetAsideClearanceOutcome =
+  { kind: 'cleared'; clearance: RunSetAsideClearance } | { kind: 'refused'; reason: SetAsideClearanceRefusal };
+export interface RunSetAsideClearanceStore {
+  clearSetAside(command: ClearRunSetAsideCommand): Promise<RunSetAsideClearanceOutcome>;
+}
+/** HTTP answers 409 `conflict` with this fixed reason; nothing was changed. */
+export class SetAsideClearanceRefused extends Error {
+  constructor(readonly reason: SetAsideClearanceRefusal) {
+    super('Set-aside clearance refused');
+    this.name = 'SetAsideClearanceRefused';
+  }
+}
 export interface RunKey {
   scope: WorkspaceScope;
   id: string;
@@ -89,7 +115,13 @@ export interface RunReader {
   listRuns(query: RunList): Promise<RunPage>;
 }
 /** Every run metadata port the composition serves from one metadata worker. */
-export type RunMetadata = RunStore & RunReader & RunCancellationStore & RunNoteStore & RunPinStore & RunRetryStore;
+export type RunMetadata = RunStore &
+  RunReader &
+  RunCancellationStore &
+  RunNoteStore &
+  RunPinStore &
+  RunRetryStore &
+  RunSetAsideClearanceStore;
 
 /** Trusted installation identities, separate from browser-controlled enqueue fields. */
 export interface RunProfilePin {

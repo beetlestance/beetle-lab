@@ -288,6 +288,7 @@ const fixedMessageLimits: Partial<Record<Operation['kind'], number>> = {
   settleBackendOutput: 2304,
   readBackendSettlement: 2304,
   runPin: 4096,
+  clearRunSetAside: 2048,
   getNamespaceBlockers: 2048,
   getWorkspaceRetirementPreview: 1024,
 };
@@ -348,10 +349,12 @@ const fixedReplyLimits: Partial<Record<Operation['kind'], number>> = {
   getWorkspaceOverview: 32768,
   getPoolUsage: 4096,
   getUnfinishedWork: 1024,
+  getMetadataUpgradePath: 64,
   getRunQueue: 16384,
   settleBackendOutput: 1536,
   readBackendSettlement: 1536,
   runPin: 2048,
+  clearRunSetAside: 2048,
 };
 export function operationReplyLimit(operation: Operation): number {
   if (retentionOperation(operation)) return retentionReplyLimit(operation);

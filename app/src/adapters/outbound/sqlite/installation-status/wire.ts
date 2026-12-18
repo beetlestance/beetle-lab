@@ -3,8 +3,11 @@ import type { RunKey } from '../../../../ports/runs.js';
 import { requireRule } from '../../../../domain/namespaces/index.js';
 
 export type StatusOperation =
-  { kind: 'getPoolUsage' } | { kind: 'getUnfinishedWork' } | { kind: 'getRunQueue'; key: RunKey };
-const kinds = ['getPoolUsage', 'getUnfinishedWork', 'getRunQueue'];
+  | { kind: 'getPoolUsage' }
+  | { kind: 'getUnfinishedWork' }
+  | { kind: 'getMetadataUpgradePath' }
+  | { kind: 'getRunQueue'; key: RunKey };
+const kinds = ['getPoolUsage', 'getUnfinishedWork', 'getMetadataUpgradePath', 'getRunQueue'];
 
 /** Inspects the data descriptor only; accessors are rejected by the bounded copy owner. */
 export function statusOperation(operation: unknown): operation is StatusOperation {

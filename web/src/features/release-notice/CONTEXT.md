@@ -20,4 +20,7 @@ release notes link; dismissal is per version (`beetle.updates.dismissed`).
 until dismissed, linking `/docs/reference/release-notes/`. Prerelease installs get no What's new.
 `UpdateCheckSetting` (shown in Settings › Installation › Upgrade) stores `beetle.updates.check=off`;
 off means no daily request; only a click on Check for upgrade asks then. The app CSP allows `https://api.github.com` for this check only.
-Check: vitest run web/src/features/release-notice.
+`floor.ts`/`floor-check.ts` (decision 071): as Prepare upgrade opens with a newer release known, one
+bounded request for its `package.json` (`contents/package.json?ref=vX.Y.Z`, raw, same privacy) yields
+`beetle.upgradesFrom`; successes are cached per version (`beetle.updates.floor`), failures are not.
+Check: vitest run web/src/features/release-notice web/src/features/upgrade/pre-checks.test.tsx.

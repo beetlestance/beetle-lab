@@ -2,7 +2,50 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
-## Unreleased
+## 3.1.0 — 2026-12-18
+
+### The owner can clear a set-aside run once its records agree again
+
+A set-aside run's banner now offers the owner "Check again and clear". The backend re-runs, in one
+metadata transaction, every check that sets an attempt aside (deletion facts with the full stopped
+history, retained events, the copy-release row and any deletion intent). Only if they all pass is the
+marker removed, and a permanent `attempt_set_aside_clearances` row records the marker, the time and
+the actor. Otherwise the answer is 409 `conflict` with the current reason and nothing changes. The
+route is `POST …/runs/{runId}/set-aside-clearance`; it takes the browser session and CSRF only, the
+automation token is refused, and the upgrade fence refuses it like other writes. Metadata schema 57.
+
+### The upgrade checks free space, and the Upgrade screen names what would stop it
+
+`setup upgrade prepare` now refuses `upgrade_blocked insufficient_space` before it writes anything
+when the volume cannot hold the safe copy of the data root plus a margin of 10 % of it, at least
+256 MiB; stderr names the space needed and available (decision 071). Settings › Installation ›
+Upgrade lists **Pre-checks** before anything stops: free space with the same margin, how the
+metadata will be migrated (in the safe copy, as a PostgreSQL schema copy, or in place, where you
+back up the database first), and, as you open **Prepare upgrade** with a newer release known, that
+release's floor, read once from GitHub with the same privacy as the release check, refused with
+"Upgrade to F or later first" when this installation is below it. `getUpgradeStatus` carries the
+space and metadata checks as `preChecks`. Upgrading by changing image tags, with the new version
+migrating on start, is not built yet.
+
+### Charts of finished runs open faster with an S3 artefact store
+
+With an S3 artefact store, opening or comparing a finished run's charts downloaded its metric
+history (up to 32 MiB) from the bucket every time. The backend now keeps recently read artefacts in
+a disk cache of about 512 MiB under `data/backend/chart-cache/`, checks each one against its recorded
+SHA-256 before serving it, and goes back to the bucket for anything missing or damaged. The cache can
+be deleted at any time; it stops filling and empties itself when the disk nears the backend's
+free-space reserve, and deleting a run removes its entries. Chart and latency-attribution replies for
+finished runs now carry `Cache-Control: private, max-age=31536000, immutable`, so the browser reuses
+its own copy; replies for runs still in progress stay `no-store`. Installations on local files are
+unchanged. See decision 068.
+
+### The run queue says when a run is waiting for CPU
+
+A run that waited because the runs already admitted left too little CPU showed the same
+"waiting for enough capacity" message as one short of memory or PIDs. It now shows
+**Waiting for CPU**, and the run queue API reports `capacityBlockReason: cpu_unavailable`. Admission
+also counts each run's output guard against the agent's own CPU; an agent still runs at most eight
+tests at once. The backend's metadata schema moves to 55. See decision 066.
 
 ### One run with inconsistent records no longer stops the backend
 
@@ -13,6 +56,31 @@ for it to stop again on the same run. It now sets that run aside instead: the ru
 background clean-up skips it and it cannot be deleted, while every other run carries on. The backend
 logs one `attempt_set_aside` line for it. A lost database connection, a disk error or any other
 storage fault still stops the backend, as before. See decision 064.
+
+Applying a retention preview now does the same: if one of the selected runs turns out to be
+inconsistent, the backend sets that run aside and refuses the apply with 409 `conflict` instead of
+stopping. Preview again and apply; the set-aside run is left out.
+
+### An absent OpenTelemetry collector no longer slows runs
+
+With export on and the collector's host name no longer resolving (the collector container
+stopped, for example), each signal's retry waited 5 s for the failed name lookup on the
+service's shared worker threads, and the backend's calls to the agent queued behind them: runs
+took 13-19 s longer in the 3.0.0 collector qualification. The backend and agent now share one
+lookup of the collector's name at a time and remember a failure for 10 s. Export still drops and
+reports what it cannot send.
+
+### Upgrades on PostgreSQL no longer need `CREATE` on the database
+
+An installation whose metadata is in your own PostgreSQL used to refuse to upgrade with
+`upgrade_blocked store_privileges` unless its database user could create a schema. Without that
+privilege the upgrade now migrates the bound schema in place, in one transaction, so a failure
+leaves it exactly as it was; nothing asks you to confirm. With `CREATE` it still migrates a copy and
+rolls back to the untouched original on its own. A rollback after an in-place upgrade cannot return
+the metadata: back up the database before you upgrade, and to go back restore that backup and start
+the previous release. `setup upgrade` results and `status` say which path was taken
+(`metadataPath`: `schema_copy` or `in_place`) and whether a rollback returns the metadata
+(`metadataRollback`: `automatic` or `operator_backup`). See decision 067.
 
 ## 3.0.0 — 2026-12-17
 
@@ -182,7 +250,7 @@ how many with notes), suites and saved revisions, inputs and the storage to be f
 the new `GET …/workspaces/{workspaceId}/retirement-preview`. Before, pinned and noted runs and
 all inputs of a retired workspace stayed charged for good. Metadata migration 050 releases the
 pins of workspaces retired earlier, so their contents are reclaimed after the upgrade
-([decision 056](docs/decisions/056-retirement-removes-everything.md)).
+([decision 056](docs/decisions.md#056-retiring-a-workspace-removes-everything-it-holds)).
 
 ### Finished runs no longer fill the agent's storage
 
@@ -193,7 +261,7 @@ run was deleted and counted it against its output pool, so with manual retention
 eventually made new runs wait with `output_unavailable`. Runs that finished before the upgrade
 are released the same way after it. A released run still occupies one of the agent's 4096 hold
 slots until it is deleted. Standalone export output is unchanged
-([decision 057](docs/decisions/057-finalised-copy-release.md)).
+([decision 057](docs/decisions.md#057-the-backend-releases-the-agents-copy-once-finalised)).
 
 ## 2.3.0 — 2026-12-14
 
@@ -223,7 +291,7 @@ than 15 seconds old shows as unknown, never as a stale number.
 ### OpenTelemetry export adds traces and logs
 
 With an OTLP endpoint set, the backend and agent now also send traces and logs
-([decision 054](docs/decisions/054-otel-traces-and-logs.md)). Each API request, each
+([decision 054](docs/decisions.md#054-opt-in-opentelemetry-traces-and-logs)). Each API request, each
 backend-to-agent call and each agent request is one span named by its method and route; a
 backend call and the agent's span for it share a trace through `traceparent`, and agent spans
 name their run phase (`dispatch`, `collection`, `finalization` and so on). Spans carry only the
@@ -390,7 +458,7 @@ downloaded for only 90 days after the run was requested, or for as long as the r
 is pinned. After that the download answers `410 artifact_expired`. Set
 `BEETLE_K6_RAW_LOG_DAYS` (0 to 365,000) to change the window; `0` turns downloads
 off. The file is removed with its run, and stays in backups until then. Runs from
-earlier releases have no raw log. No migration; [decision 046](docs/decisions/046-raw-k6-log-retention.md).
+earlier releases have no raw log. No migration; [decision 046](docs/decisions.md#046-raw-k6-stderr-is-kept-as-a-bounded-artefact-and-served-for-90-days).
 
 ### Reads while a run finishes
 
@@ -441,7 +509,7 @@ last live window it checked and returns it, marked `final: true`, until the resu
 arrive. The live screen, the run's live metrics section and the overview card show those
 figures under **Run finished: collecting results** and stop polling. A cancelled run, or
 an agent restarted after k6 exited, still reports live metrics as unavailable
-([decision 048](docs/decisions/048-final-live-frame.md)).
+([decision 048](docs/decisions.md#048-the-last-live-frame-stays-readable-marked-final-while-a-run-collects)).
 
 API: `LiveMetricSnapshot` has a new optional field, `final` (always `true` when present).
 A client that rejects unknown fields must accept it.

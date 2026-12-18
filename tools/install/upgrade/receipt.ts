@@ -22,6 +22,13 @@ export const phases = [
 export type UpgradePhase = (typeof phases)[number];
 export const steps = ['configuration', 'state', 'journal', 'metadata', 'health'] as const;
 export type UpgradeStep = (typeof steps)[number];
+/**
+ * How a PostgreSQL-bound installation's metadata step migrates (decision 067): `schema_copy` (the
+ * user may `CREATE`) migrates a copy and a rollback returns to the untouched source; `in_place`
+ * migrates the bound schema itself, so a rollback cannot return the metadata. Absent for SQLite.
+ */
+export const metadataPaths = ['schema_copy', 'in_place'] as const;
+export type MetadataPath = (typeof metadataPaths)[number];
 export interface UpgradeIdentity {
   /** Recorded release name; null for an installation from before releases were recorded. Absent in older receipts. */
   readonly release?: string | null;
@@ -39,6 +46,8 @@ export interface UpgradeReceipt {
   readonly to: UpgradeIdentity;
   readonly backup: BackupSeal | null;
   readonly steps: readonly UpgradeStep[];
+  /** PostgreSQL metadata only: the path, recorded before the metadata step runs; absent in older receipts. */
+  readonly metadataPath?: MetadataPath;
   /** The health check of the candidate, once run; absent in older receipts. */
   readonly health?: UpgradeHealth;
   /** Why it was rolled back, or what left it `recovery_required`; fixed codes only. */
@@ -90,7 +99,7 @@ function outcome(value: Record<string, unknown>): void {
 }
 export function captureUpgradeReceipt(value: unknown): UpgradeReceipt {
   const names = ['version', 'operationId', 'installationId', 'phase', 'from', 'to', 'backup', 'steps', 'updatedAt'];
-  const extra = ['health', 'cause', 'failedStep', 'history'].flatMap((name) => optional(value, name));
+  const extra = ['metadataPath', 'health', 'cause', 'failedStep', 'history'].flatMap((name) => optional(value, name));
   fields(value, [...names, ...extra]);
   valid(value.version === 1 && phases.includes(value.phase as UpgradePhase));
   valid(validatePrimitive('uuid', value.operationId).ok && validatePrimitive('uuid', value.installationId).ok);
@@ -98,6 +107,7 @@ export function captureUpgradeReceipt(value: unknown): UpgradeReceipt {
   identity(value.to);
   if (value.backup !== null) fields(value.backup, ['manifestDigest', 'entries', 'bytes']);
   valid(Array.isArray(value.steps) && value.steps.every((step) => steps.includes(step as UpgradeStep)));
+  if (Object.hasOwn(value, 'metadataPath')) valid(metadataPaths.includes(value.metadataPath as MetadataPath));
   if (Object.hasOwn(value, 'health')) valid(validateApi('UpgradeHealth', value.health).ok);
   if (Object.hasOwn(value, 'history'))
     valid(

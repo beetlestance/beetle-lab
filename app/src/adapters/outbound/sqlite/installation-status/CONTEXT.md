@@ -11,4 +11,6 @@ Optional capacityBlockReason uses the same dispatch individual-fit and active is
 scoped current-attempt point lookup plus bounded charged rows; no pending-list scan.
 It omits fairness/aggregate occupancy: null does not promise eligibility or claim.
 The existing read transaction owns this advisory callback; it cannot reserve work.
-Focused checks: npx vitest run app/test/storage/installation-status.test.ts
+getMetadataUpgradePath (`upgrade-path.ts`, decision 071) answers `sealed_copy` on SQLite; on PostgreSQL one
+untranslated catalog read, `has_database_privilege(current_database(), 'CREATE')`: `schema_copy`, else `in_place`.
+Focused checks: npx vitest run app/test/storage/installation-status.test.ts app/test/metadata-conformance/dispatch-session.test.ts

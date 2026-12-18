@@ -1,15 +1,13 @@
 name: Release
 
-# Runs after every successful first-attempt CI push run on main. CI only runs its gates
-# on main for a release commit (a plain X.Y.Z package.json version without a vX.Y.Z
-# release); for those, the nine source profiles (eight on amd64 and arm64, external-s3 on amd64 only) qualify
-# that run's preserved images and delivery follows, its publish job waiting for one approval in beetle-release.
-# The OpenTelemetry collector profile runs beside them report-only: delivery does not need it.
+# A push to main whose package.json version is a plain X.Y.Z with a CHANGELOG section and no
+# vX.Y.Z release yet builds the six images on amd64 and arm64, waits for one approval in the
+# beetle-release environment, then pushes them to ghcr.io and publishes the GitHub release
+# with digest-pinned Compose files.
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,179 +16,175 @@ concurrency:
   group: release-main
   cancel-in-progress: false
 
+env:
+  REPOSITORY: ghcr.io/beetlestance/beetle-lab
+
 jobs:
   plan:
     name: release/plan
-    if: >-
-      github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main' &&
-      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.run_attempt == 1 &&
-      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+    if: github.repository == 'beetlestance/beetle-lab' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      run_id: ${{ steps.plan.outputs.run_id }}
-      revision: ${{ steps.plan.outputs.revision }}
       version: ${{ steps.plan.outputs.version }}
       release: ${{ steps.plan.outputs.release }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
-      - name: Decide whether this qualified commit is an unreleased version
-        id: plan
+      - id: plan
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
-          REVISION: ${{ github.event.workflow_run.head_sha }}
-          REPOSITORY: ${{ github.repository }}
+          GH_REPOSITORY: ${{ github.repository }}
         run: |
-          case "$RUN_ID" in ''|*[!0-9]*) exit 1 ;; esac
-          test "${#REVISION}" -eq 40
-          case "$REVISION" in *[!0-9a-f]*) exit 1 ;; esac
-          test "$(git rev-parse HEAD)" = "$REVISION"
           version=$(node -p "require('./package.json').version")
           release=false
           if printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            if gh api "repos/$REPOSITORY/releases/tags/v$version" >/dev/null 2>&1; then
-              echo "v$version is already released; nothing to qualify."
+            if gh api "repos/$GH_REPOSITORY/releases/tags/v$version" >/dev/null 2>&1; then
+              echo "v$version is already released."
             elif grep -Eq "^## $(printf '%s' "$version" | sed 's/\./\\./g')( |$)" CHANGELOG.md; then
               release=true
-              echo "v$version is unreleased; delivery will wait for beetle-release approval."
+              echo "v$version is unreleased; publishing waits for beetle-release approval."
             else
               echo "::error::CHANGELOG.md has no ## $version section"
               exit 1
             fi
           else
-            echo "Version $version is not a plain X.Y.Z; nothing to qualify."
+            echo "Version $version is not a plain X.Y.Z; nothing to release."
           fi
-          {
-            echo "run_id=$RUN_ID"
-            echo "revision=$REVISION"
-            echo "version=$version"
-            echo "release=$release"
-          } >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
 
-  qualify:
-    name: qualification/${{ matrix.profile }}
+  approve:
+    name: release/approve
     needs: plan
-    if: ${{ needs.plan.outputs.release == 'true' }}
+    if: needs.plan.outputs.release == 'true'
+    environment: beetle-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "Approved v${{ needs.plan.outputs.version }}."
+
+  build:
+    name: release/build (${{ matrix.arch }}, ${{ matrix.role }})
+    needs: [plan, approve]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
-        # Each profile runs on amd64 and arm64 in parallel (an inner matrix), except external-s3
-        # (amd64 only, plan S5): 17 jobs. Longest first: if the account's 20 concurrent jobs are
-        # busy, long-stream (about 33 min) is queued first, and the short profiles (10 min or
-        # less) can wait within its time. external-s3 took about 5 min in the 2.4.0 run, before its
-        # bound upgrade (an install and two prepares more); its job allows 45 min.
-        profile:
-          [
-            long-stream,
-            storage-delay,
-            external-s3,
-            conformance,
-            stopped-runs,
-            repeated-memory,
-            telemetry,
-            short-control,
-            storage-stall,
-          ]
-    permissions:
-      contents: read
-      actions: read
-    uses: ./.github/workflows/qualify-observation.yml
-    with:
-      source_run_id: ${{ needs.plan.outputs.run_id }}
-      source_revision: ${{ needs.plan.outputs.revision }}
-      profile: ${{ matrix.profile }}
+        arch: [amd64, arm64]
+        role: [frontend, backend, agent, installer, engine, export]
+        include:
+          - { role: frontend, file: web/Dockerfile, target: frontend }
+          - { role: backend, file: app/Dockerfile, target: backend }
+          - { role: agent, file: agent/Dockerfile, target: agent }
+          - { role: installer, file: tools/install/Dockerfile, target: installer }
+          - { role: engine, file: engines/k6/Dockerfile, target: engine }
+          - { role: export, file: engines/k6/Dockerfile, target: export-engine }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/docker-hub-login
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push ${{ matrix.role }} for ${{ matrix.arch }} by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
+          platforms: linux/${{ matrix.arch }}
+          build-args: VCS_REF=${{ github.sha }}
+          outputs: type=image,name=${{ env.REPOSITORY }},push-by-digest=true,name-canonical=true,push=true
+          provenance: false
+          cache-from: type=gha,scope=beetle-${{ matrix.target }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=min,scope=beetle-${{ matrix.target }}-${{ matrix.arch }}
+      - name: Record the digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digest"
+          printf '%s' "$DIGEST" > "$RUNNER_TEMP/digest/${{ matrix.role }}-${{ matrix.arch }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.role }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digest/*
+          if-no-files-found: error
+          retention-days: 1
 
-  # Report only (no target, no gate): stack overhead against bare k6 on amd64 and arm64, two more
-  # jobs beside the 17. Delivery does not need it, so a failed measurement never blocks publication.
-  overhead:
-    name: qualification/overhead
-    needs: plan
-    if: ${{ needs.plan.outputs.release == 'true' }}
-    permissions:
-      contents: read
-      actions: read
-    uses: ./.github/workflows/qualify-overhead.yml
-    with:
-      source_run_id: ${{ needs.plan.outputs.run_id }}
-      source_revision: ${{ needs.plan.outputs.revision }}
-
-  # Report-only (decision 060): not in deliver's needs until it has passed on both architectures.
-  # With overhead its two jobs bring the total to 21; the one past the account's 20 concurrent jobs queues.
-  collector:
-    name: qualification/collector
-    needs: plan
-    if: ${{ needs.plan.outputs.release == 'true' }}
-    permissions:
-      contents: read
-      actions: read
-    uses: ./.github/workflows/qualify-collector.yml
-    with:
-      source_run_id: ${{ needs.plan.outputs.run_id }}
-      source_revision: ${{ needs.plan.outputs.revision }}
-
-  # Report only (plan P7): PostgreSQL metadata on amd64, one more job (22 in all). It has not yet
-  # passed in CI, so delivery does not need it; once it has, it joins the qualify matrix as a gate.
-  external-postgres:
-    name: qualification/external-postgres
-    needs: plan
-    if: ${{ needs.plan.outputs.release == 'true' }}
-    permissions:
-      contents: read
-      actions: read
-    uses: ./.github/workflows/qualify-external-postgres.yml
-    with:
-      source_run_id: ${{ needs.plan.outputs.run_id }}
-      source_revision: ${{ needs.plan.outputs.revision }}
-
-  # Report only (plan P7): repeated-memory with the backend's metadata in PostgreSQL, on amd64 and
-  # arm64. It has not yet passed in CI, so delivery does not need it.
-  repeated-memory-postgres:
-    name: qualification/repeated-memory-postgres
-    needs: plan
-    if: ${{ needs.plan.outputs.release == 'true' }}
-    permissions:
-      contents: read
-      actions: read
-    uses: ./.github/workflows/qualify-conformance.yml
-    with:
-      source_run_id: ${{ needs.plan.outputs.run_id }}
-      source_revision: ${{ needs.plan.outputs.revision }}
-      profile: repeated-memory-postgres
-
-  deliver:
-    name: delivery/qualified-candidates
-    needs: [plan, qualify]
-    if: ${{ needs.plan.outputs.release == 'true' }}
-    # id-token/attestations reach only delivery/publish, which signs image attestations.
+  publish:
+    name: release/publish
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: write
       packages: write
-      actions: read
-      id-token: write
-      attestations: write
-    uses: ./.github/workflows/delivery.yml
-    secrets:
-      release_token: ${{ secrets.BEETLE_RELEASE_TOKEN }}
-    with:
-      source_run_id: ${{ needs.plan.outputs.run_id }}
-      source_revision: ${{ needs.plan.outputs.revision }}
-
-  published:
-    name: qualification/published-${{ matrix.profile }}
-    needs: [plan, deliver]
-    strategy:
-      fail-fast: false
-      matrix:
-        profile: [kernel-controls, active-recovery, cold-recovery]
-    permissions:
-      contents: read
-    uses: ./.github/workflows/published-qualification.yml
-    with:
-      release: qualified-${{ needs.plan.outputs.revision }}-${{ needs.plan.outputs.run_id }}
-      profile: ${{ matrix.profile }}
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/digest
+      - name: Tag each role's two-architecture index as X.Y.Z-role, X.Y-role and latest-role
+        run: |
+          set -euo pipefail
+          printf '{' > "$RUNNER_TEMP/indexes.json"
+          sep=
+          for role in frontend backend agent installer engine export; do
+            tag="$REPOSITORY:$VERSION-$role"
+            docker buildx imagetools create -t "$tag" -t "$REPOSITORY:${VERSION%.*}-$role" -t "$REPOSITORY:latest-$role" \
+              "$REPOSITORY@$(cat "$RUNNER_TEMP/digest/$role-amd64")" \
+              "$REPOSITORY@$(cat "$RUNNER_TEMP/digest/$role-arm64")"
+            digest=$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest}}' | jq -r .digest)
+            printf '%s"%s":"%s"' "$sep" "$role" "$digest" >> "$RUNNER_TEMP/indexes.json"
+            sep=,
+          done
+          printf '}\n' >> "$RUNNER_TEMP/indexes.json"
+          cat "$RUNNER_TEMP/indexes.json"
+      - name: Render digest-pinned Compose files
+        run: node --import tsx tools/release/compose.ts "$RUNNER_TEMP/indexes.json" "$RUNNER_TEMP/release"
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPOSITORY: ${{ github.repository }}
+          REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          awk -v v="$VERSION" '
+            $0 ~ "^## " { if (found) exit; if ($2 == v) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          {
+            printf '\n## Install\n\nDownload docker-compose.yml into an empty directory, then run:\n\n'
+            printf '```sh\ndocker compose up -d\n```\n\nOpen http://127.0.0.1:4567.\n'
+          } >> "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" -R "$GH_REPOSITORY" --target "$REVISION" \
+            --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+            "$RUNNER_TEMP"/release/*

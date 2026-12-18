@@ -27,6 +27,8 @@ const OPERATION_LANES: Readonly<Record<string, SetAsideLane>> = {
   getOutputCleanupAck: 'retirement',
   reclaimRetiredOutputs: 'reclaim',
   beginOutputDeletion: 'deletion',
+  // A retention Apply begins one deletion per candidate with the same facts as `beginOutputDeletion`.
+  applyWorkspaceRetention: 'deletion',
   settleBackendOutput: 'settlement',
   readBackendSettlement: 'settlement',
 };

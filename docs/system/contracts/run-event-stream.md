@@ -2,7 +2,7 @@
 
 `GET /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/events/stream`
 is a server-sent-events view of [run event reads](public-api.md#run-event-reads)
-([decision 047](../../decisions/047-capacity-event-stream-and-run-retry.md)). It sits outside the
+([decision 047](../../decisions.md#047-public-capacity-a-resumable-run-event-stream-and-run-retry)). It sits outside the
 JSON catalogue: `apiStreamOperations` (`contracts/src/api/event-stream.ts`) documents it in the
 reference downloads, `RUN_EVENT_STREAM_LIMITS` holds its bounds, and
 `app/src/adapters/inbound/http/run-event-stream/` serves it beside `listRunEvents`.

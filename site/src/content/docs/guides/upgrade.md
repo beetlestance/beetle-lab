@@ -5,43 +5,45 @@ sidebar:
   order: 8
 ---
 
-An installation is pinned to the images it was set up with. When the images
-change, after you download a newer release's Compose file or rebuild from source,
-normal startup refuses to move to them and the `setup` container stops with:
+An installation is pinned to the images it was set up with. When the images change, after you download a newer release's Compose file or rebuild from source, normal startup refuses to move to them and the `setup` container stops with:
 
 ```text
 upgrade_required
 Images moved: stop services, then run `docker compose run --rm setup upgrade`.
 ```
 
-The backend and agent wait for `setup` to succeed, so they do not start; nothing has changed yet. If it stops with `move_required` instead, first
-[move the data into the Docker volume](/guides/move-data-to-volume/). The offline upgrade moves the installation to the new images in
-deliberate steps: back up, migrate, check, then activate or roll back.
-Skip the releases in between: each release names its **floor**, the oldest release it upgrades from (the release notes give it; `setup upgrade status` prints `releases.floor`),
-and one upgrade moves any installation at or above the floor straight to it with only its own Compose file and images.
-Installations from 2.1.0 on record their release and are checked by it; older ones by their databases.
+The backend and agent wait for `setup` to succeed, so they do not start; nothing has changed yet. If it stops with `move_required` instead, first [move the data into the Docker volume](/guides/move-data-to-volume/). The offline upgrade moves the installation to the new images in deliberate steps: back up, migrate, check, then activate or roll back. Skip the releases in between: each release names its **floor**, the oldest release it upgrades from (the release notes give it; `setup upgrade status` prints `releases.floor`), and one upgrade moves any installation at or above the floor straight to it with only its own Compose file and images. Installations from 2.1.0 on record their release and are checked by it; older ones by their databases.
 
 :::caution[What is not built yet]
 
-- There is no free-space check. The backup is a full copy of the installation,
-  so make sure the disk holds that much again before you start.
 - Stopping, backing up and swapping images run on the host; the app drains work
-  before and activates after.
+  before and activates after. A new version started on older data still stops with
+  `upgrade_required` instead of migrating on its own.
   :::
 
 ## Before you start
+
+:::caution[Back up a PostgreSQL metadata database first]
+If the installation keeps its metadata in [your own PostgreSQL](/guides/bring-your-own-stores/#metadata-in-postgresql), back up that database with your own tools before you prepare. Without `CREATE` on the database the upgrade migrates its schema in place, and the only way back is to restore that backup together with the previous release's images (`docker-compose.previous.yml`). With `CREATE` it migrates a copy, and a rollback returns to the original on its own.
+:::
 
 :::caution[Configure OIDC before upgrading a network installation]
 From this release, `BEETLE_ACCESS=network` requires [OpenID Connect sign-in](/guides/sign-in-oidc/). Before you upgrade, register a client, export the `BEETLE_OIDC_*` variables and add `-f compose.oidc.yml` to every Compose command, the upgrade's included: its check starts the new backend, which refuses to start without them. Loopback installations need nothing.
 :::
 
-Let every run and export finish, or cancel them, then stop the services. An upload that has
-not finished does not need to: the upgrade keeps it. In **Settings › Installation › Upgrade**,
-**Check for upgrade** asks GitHub whether a newer release exists (nothing about the installation
-is sent); **Prepare upgrade** drains the installation: it refuses new work, counts what is still
-running and, once it reaches zero, shows **Ready to upgrade** with the host commands. **Cancel upgrade** lifts it.
-Before writing anything, the upgrade checks that nothing is in progress, else refuses
-naming each kind of blocker:
+Let every run and export finish, or cancel them, then stop the services. An upload that has not finished does not need to: the upgrade keeps it. In **Settings › Installation › Upgrade**, **Check for upgrade** asks GitHub whether a newer release exists (nothing about the installation is sent); **Prepare upgrade** drains the installation: it refuses new work, counts what is still running and, once it reaches zero, shows **Ready to upgrade** with the host commands. **Cancel upgrade** lifts it.
+
+The same screen lists **Pre-checks**, the things the upgrade would otherwise stop on, before you stop anything:
+
+| Check         | Passes when                                                                                                                                                                                              |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Release floor | This installation is at or above the newer release's floor. Opening **Prepare upgrade** reads that floor from GitHub once (nothing about the installation is sent); below it, upgrade to the floor first |
+| Free space    | The data volume holds the backup plus a margin of 10 % of it, at least 256 MiB. The screen knows only a lower bound; the upgrade measures the whole installation again                                   |
+| Metadata      | Always passes, but says how: SQLite metadata is in the backup; PostgreSQL with `CREATE` is copied first; PostgreSQL without it is migrated in place, shown as **Back up first** (see below)              |
+
+A check that cannot be answered (no newer release known, free space not reported) says **Not known**, never **Passed**.
+
+Before writing anything, the upgrade checks that nothing is in progress, else refuses naming each kind of blocker:
 
 ```text
 upgrade_blocked engine_containers,runs
@@ -55,16 +57,15 @@ upgrade_blocked engine_containers,runs
 | `attempt_ownership`, names starting `journal_`                 | The agent still holds work. Start the services and let it settle. An attempt the agent closed without starting does not block                                                                                                                         |
 | `engine_containers`, `agent_container`                         | A container is still running. Stop the services and wait for engine containers to exit                                                                                                                                                                |
 | `docker_daemon`                                                | This is not the Docker daemon the installation was set up on                                                                                                                                                                                          |
+| `insufficient_space`                                           | The volume cannot hold the backup plus its margin (10 %, at least 256 MiB). The next line gives the space needed and available. Free space, for example earlier upgrades' `upgrade/<operation>/` folders, or grow the volume; nothing was written     |
 | `release_not_supported`                                        | The installation's release is below this release's floor, or newer than this release (downgrading is not supported). The next line names both. Upgrade first with a release whose floor it meets, then with this one; `status` shows `releases.floor` |
 | `metadata_schema`, `journal_schema`, `recovery_control_schema` | A database is older than the floor's or newer than this release's. Do not edit it; restore it from a backup of the release the installation records                                                                                                   |
 
-A refusal with `conflict` means a service still holds the installation: stop it and run the command again. `recovery_required` means
-something other than the images differs, or Docker lost the [image names](/reference/troubleshooting/#image-names) it was set up with; the upgrade will not guess.
+A refusal with `conflict` means a service still holds the installation: stop it and run the command again. `recovery_required` means something other than the images differs, or Docker lost the [image names](/reference/troubleshooting/#image-names) it was set up with; the upgrade will not guess.
 
 ## Run the upgrade
 
-Run it from the installation directory with your usual variables, replacing `2.0.2`
-with the target release. The old file stays as `docker-compose.previous.yml`:
+Run it from the installation directory with your usual variables, replacing `2.0.2` with the target release. The old file stays as `docker-compose.previous.yml`:
 
 ```sh
 docker compose down
@@ -78,17 +79,11 @@ docker compose run --rm setup upgrade activate
 docker compose up -d
 ```
 
-A source install keeps its file with `cp docker-compose.yml docker-compose.previous.yml`
-instead of `mv` and `curl`. Carry your own edits into the new file before
-`prepare`, and fetch that release's [maintenance files](/guides/backup-and-restore/).
-Each `setup upgrade` command prints one JSON line and exits 0 on success, for example
-`{"operationId":"…","status":"awaiting_activation",…}`; on failure it prints the code on
-standard error and exits 1. One command may take up to 30 minutes.
+A source install keeps its file with `cp docker-compose.yml docker-compose.previous.yml` instead of `mv` and `curl`. Carry your own edits into the new file before `prepare`, and fetch that release's [maintenance files](/guides/backup-and-restore/). Each `setup upgrade` command prints one JSON line and exits 0 on success, for example `{"operationId":"…","status":"awaiting_activation",…}`; on failure it prints the code on standard error and exits 1. One command may take up to 30 minutes.
 
 ## What prepare does
 
-`docker compose run --rm setup upgrade` (or `setup upgrade prepare`) runs these
-steps, recording each one before moving on:
+`docker compose run --rm setup upgrade` (or `setup upgrade prepare`) first checks that the volume holds the backup plus its margin (else `insufficient_space`, nothing written), then runs these steps, recording each one before moving on:
 
 1. **Receipt.** Writes `upgrade/receipt.json` with the old and new image pins
    and schema versions, phase `backing_up`.
@@ -99,20 +94,19 @@ steps, recording each one before moving on:
    atomic step (`configuration`), then updates any other file format that changed (`state`).
 4. **Profiles.** Approves the new engine profiles in the agent's journal
    (`journal`).
-5. **Migration.** Migrates the metadata database (`metadata`).
+5. **Migration.** Migrates the metadata database (`metadata`). With metadata in
+   PostgreSQL the result names the path: `metadataPath` `schema_copy` (a migrated copy) or
+   `in_place` (the schema itself, when the user may not create a schema).
 6. **Health check.** Starts the new agent and backend behind the fence for up to
    120 s: the backend must serve, the agent offer capabilities, and both agree on the
    protocol and the journal (`health`). Then it stops them.
 7. **Awaiting activation.** The phase becomes `awaiting_activation`.
 
-A failed check prints `upgrade_blocked health_check,<cause>` (such as `capabilities_unavailable`)
-and one `upgrade_health_failed` line, then rolls back on its own (below; status `rolled_back`).
-Prepare again when awaiting activation changes nothing; with images unmoved it reports `unchanged`.
+A failed check prints `upgrade_blocked health_check,<cause>` (such as `capabilities_unavailable`) and one `upgrade_health_failed` line, then rolls back on its own (below; status `rolled_back`). Prepare again when awaiting activation changes nothing; with images unmoved it reports `unchanged`.
 
 ## Check the new version
 
-Start the services with `docker compose up -d`. The app serves the new version
-behind the fence: you can look at everything, but it accepts no new work.
+Start the services with `docker compose up -d`. The app serves the new version behind the fence: you can look at everything, but it accepts no new work.
 
 | While fenced                                                                             | Allowed                               |
 | ---------------------------------------------------------------------------------------- | ------------------------------------- |
@@ -122,39 +116,27 @@ behind the fence: you can look at everything, but it accepts no new work.
 | Changing capacity with the host command                                                  | Refused with `upgrade_blocked`        |
 | Changing the address with `setup origin`                                                 | Refused with `origin_blocked upgrade` |
 
-A refused action shows as `503 upgrade_pending`; nothing was changed. The app shows a
-**Beetle is paused for an upgrade** banner, and **Settings › Installation › Upgrade** shows
-the release, unfinished work and backup size. `/health/ready` reports `not_ready`. When you
-are satisfied, activate, either in the app or on the host.
+A refused action shows as `503 upgrade_pending`; nothing was changed. The app shows a **Beetle is paused for an upgrade** banner, and **Settings › Installation › Upgrade** shows the release, unfinished work and backup size. `/health/ready` reports `not_ready`. When you are satisfied, activate, either in the app or on the host.
 
 ## Activate
 
-In **Settings › Installation › Upgrade**, **Activate…** lifts the fence at once; the next
-`docker compose up` records it on the host, and rollback is no longer offered.
+In **Settings › Installation › Upgrade**, **Activate…** lifts the fence at once; the next `docker compose up` records it on the host, and rollback is no longer offered.
 
-On the host, with the services stopped, `docker compose run --rm setup upgrade activate`
-checks that the selected configuration matches the images on the host, removes the fence and
-records `activated`; running it again changes nothing. Do not rebuild between prepare and
-activate: every build gives the images new IDs, and activate then refuses with
-`recovery_required`. Roll back, then prepare again with the images you have.
+On the host, with the services stopped, `docker compose run --rm setup upgrade activate` checks that the selected configuration matches the images on the host, removes the fence and records `activated`; running it again changes nothing. Do not rebuild between prepare and activate: every build gives the images new IDs, and activate then refuses with `recovery_required`. Roll back, then prepare again with the images you have.
 
 ## Roll back
 
-Before activation only, `docker compose run --rm setup upgrade rollback` puts the installation
-back exactly as it was: with the services stopped, it verifies the backup's seal and the
-installation's identity, rebuilds the installation beside it, compares it entry by entry with
-the manifest and swaps it in, then moves `upgrade/receipt.json` into the operation's directory, so the previous release finds no receipt it cannot read (`status` still reports the rollback and its cause). After activation it is refused with `upgrade_blocked activated`. The rebuilt copy renumbers every folder, so runs prepared before the rollback need the offline [`reconcile`](/guides/reconcile-task-folders/) once before the agent can free their storage.
+Before activation only, `docker compose run --rm setup upgrade rollback` puts the installation back exactly as it was: with the services stopped, it verifies the backup's seal and the installation's identity, rebuilds the installation beside it, compares it entry by entry with the manifest and swaps it in, then moves `upgrade/receipt.json` into the operation's directory, so the previous release finds no receipt it cannot read (`status` still reports the rollback and its cause). After activation it is refused with `upgrade_blocked activated`. The rebuilt copy renumbers every folder, so runs prepared before the rollback need the offline [`reconcile`](/guides/reconcile-task-folders/) once before the agent can free their storage.
 
-Rollback restores the data and the old image pins, but the directory holds the new release's
-file, so plain startup refuses with `upgrade_required`. Setup cannot start the previous release
-itself (it records only the agent and engine images); run `restore` from the result or `status`:
+Rollback restores the data and the old image pins, but the directory holds the new release's file, so plain startup refuses with `upgrade_required`. Setup cannot start the previous release itself (it records only the agent and engine images); run `restore` from the result or `status`:
 
 ```sh
 docker compose -f docker-compose.previous.yml up -d --no-build
 ```
 
-A release file's digests select exactly the old images, pulled again if Docker removed them;
-a source install's old tags still name them unless you rebuilt the same version. If setup still reports `upgrade_required`, the old images are gone: prepare the upgrade again.
+With metadata in PostgreSQL, the result and `status` carry `metadataRollback`. `automatic`: the installation points at the untouched original schema again. `operator_backup`: the upgrade migrated the schema in place, which a rollback cannot undo. Restore the database backup you took before preparing, then start the previous release as above. Until you do, the previous release may refuse the migrated schema. Setup records the path before the migration runs, so it reports `operator_backup` even when the migration failed, and a failed migration leaves the schema as it was.
+
+A release file's digests select exactly the old images, pulled again if Docker removed them; a source install's old tags still name them unless you rebuilt the same version. If setup still reports `upgrade_required`, the old images are gone: prepare the upgrade again.
 
 ## Interrupted or refused
 
@@ -171,10 +153,6 @@ Run the same command again. Every step is recorded and safe to repeat:
 
 ## Where backups live
 
-Everything sits in `upgrade/` in the data volume: `receipt.json` for the open operation,
-and one directory per operation with its backup, finished receipt and, after a rollback,
-the replaced installation under `replaced`. The backup is private (owner-only) and holds
-every credential of the installation; protect it like the installation. It is never removed for you: delete an operation's
-directory when you no longer need it, never while it is awaiting activation.
+Everything sits in `upgrade/` in the data volume: `receipt.json` for the open operation, and one directory per operation with its backup, finished receipt and, after a rollback, the replaced installation under `replaced`. The backup is private (owner-only) and holds every credential of the installation; protect it like the installation. It is never removed for you: delete an operation's directory when you no longer need it, never while it is awaiting activation.
 
 For long-term backups, use [Back up and restore history](/guides/backup-and-restore/).

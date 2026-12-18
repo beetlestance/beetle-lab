@@ -1,9 +1,0 @@
-{"suite": "marker", "op": "scenario:subtree-10000"}
-{"suite": "", "op": "namespace:patchFolder", "ok": true, "stmts": 10013, "execs": 2, "rows": 10008, "fnCalls": 25, "ms": 68.648, "top": [["SELECT CASE WHEN typeof(id)='text' AND length(CAST(id AS BLOB))<=45 THEN id ELSE NULL END ", 10002], ["WITH RECURSIVE ancestors(id,organization_id,workspace_id,parent_id,name,version,depth) AS ", 3], ["BEGIN IMMEDIATE", 1]]}
-{"suite": "in-process", "op": "previewWorkspaceRetention", "ok": true, "stmts": 1336, "ms": 41.111, "runs": 101, "limit": 100}
-{"suite": "in-process", "op": "previewParentRetention", "ok": true, "stmts": 1331, "ms": 31.168, "runs": 101, "limit": 100}
-{"suite": "marker", "op": "runs-admitted", "runs": 152}
-{"suite": "marker", "op": "scenario:history-search-worst"}
-{"suite": "", "op": "listRuns", "ok": true, "stmts": 1743, "execs": 4, "rows": 1677, "fnCalls": 4, "ms": 51.142, "top": [["SELECT CASE WHEN typeof(id)='text' AND length(CAST(id AS BLOB))<=45 THEN id ELSE NULL END ", 923], ["SELECT CASE WHEN state IN ('queued','dispatching','active','finalizing','finished','cancel", 255], ["SELECT CASE WHEN note IS NULL THEN NULL WHEN typeof(note)='text' AND length(CAST(note AS B", 252]]}
-{"suite": "marker", "op": "scenario:history-search-plain"}
-{"suite": "", "op": "listRuns", "ok": true, "stmts": 1487, "execs": 4, "rows": 1525, "fnCalls": 4, "ms": 37.051, "top": [["SELECT CASE WHEN typeof(id)='text' AND length(CAST(id AS BLOB))<=45 THEN id ELSE NULL END ", 922], ["SELECT CASE WHEN note IS NULL THEN NULL WHEN typeof(note)='text' AND length(CAST(note AS B", 252], ["SELECT CASE WHEN typeof(snapshot_json)='text' AND length(CAST(snapshot_json AS BLOB))<=655", 100]]}

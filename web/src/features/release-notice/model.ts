@@ -120,7 +120,8 @@ export function pendingWhatsNew(installed: string): string | null {
   return store.get(keys.whatsNew) === installed ? installed : null;
 }
 
-async function boundedText(response: Response): Promise<string | null> {
+/** The reply body as text, or null past 512 KiB or without a body. */
+export async function boundedText(response: Response): Promise<string | null> {
   if (!response.body) return null;
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -174,7 +175,7 @@ async function lookupRelease(fetcher: typeof fetch, url: string, signal: AbortSi
 }
 
 /** Runs `work` with the 10 s bound and the caller's signal; null when either stops it. */
-async function bounded<T>(signal: AbortSignal, work: (signal: AbortSignal) => Promise<T>): Promise<T | null> {
+export async function bounded<T>(signal: AbortSignal, work: (signal: AbortSignal) => Promise<T>): Promise<T | null> {
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), TIMEOUT_MS);
   const stop = () => timeout.abort();

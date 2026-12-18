@@ -206,13 +206,13 @@ Container removal requires a stopped, sealed and application-acknowledged attemp
 
 - Contracts: [engines](engines.md), [run delivery](run-delivery.md),
   [resources](resources.md), [retirement](retirement.md), [copy release](copy-release.md), [recovery](recovery.md).
-- Decisions: [006](../../decisions/006-agent-staging.md), [007](../../decisions/007-admitted-validation.md), [008](../../decisions/008-measurement-boundary.md), [009](../../decisions/009-result-seal.md), [018](../../decisions/018-docker-host-trust-boundary.md), [024](../../decisions/024-journal-busy-deferral.md).
+- Decisions: [006](../../decisions.md#006-agent-staging-paths-and-pre-write-accounting), [007](../../decisions.md#007-preflight-before-enqueue-semantic-validation-under-admission), [008](../../decisions.md#008-native-measurement-boundary-and-build-ownership), [009](../../decisions.md#009-engine-result-content-seal), [018](../../decisions.md#018-the-agent-is-trusted-with-docker-host-control), [024](../../decisions.md#024-a-known-journal-refusal-defers-the-original-launch-it-is-not-a-retry).
 
 ## Anchors
 
 | Code                                | Reviewed       |
 | ----------------------------------- | -------------- |
-| `contracts/runner/v1/`              | `a76313b1503a` |
+| `contracts/runner/v1/`              | `3e99d4c54151` |
 | `agent/src/transport/`              | `6e6b559a3bcb` |
 | `agent/src/journal/projection.ts`   | `7c77ac77f06a` |
 | `agent/src/controller/`             | `816c81b515eb` |

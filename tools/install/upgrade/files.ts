@@ -16,6 +16,7 @@ export const upgradeNative = {
   rm: fs.rm,
   unlink: fs.unlink,
   chmod: fs.chmod,
+  statfs: fs.statfs,
 };
 export interface Operation {
   readonly signal: AbortSignal;

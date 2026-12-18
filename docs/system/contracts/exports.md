@@ -50,7 +50,7 @@ Restored history permits this read without opening mutation paths.
 `getRevisionScript` (`app/src/application/exports/script.ts`, route
 `app/src/adapters/inbound/http/exports/script.ts`) returns the generated plain k6
 JavaScript of a revision without creating anything. Generation stays in the admitted
-export container ([decision 025](../../decisions/025-standalone-export-purpose.md)):
+export container ([decision 025](../../decisions.md#025-standalone-export-is-a-distinct-admitted-purpose)):
 the backend has no compiler or builder, so a synchronous build is impossible. The read
 serves the **newest ready** export of the revision instead, so a newer failed,
 cancelled or running job does not hide it; `source: null` means none is ready.
@@ -195,9 +195,9 @@ is not a claim that the browser wrote a file.
 ## Related
 
 - [Results](results.md)
-- [Decision 009: result seal](../../decisions/009-result-seal.md)
-- [Decision 006: agent staging](../../decisions/006-agent-staging.md)
-- [Decision 025: standalone export purpose](../../decisions/025-standalone-export-purpose.md)
+- [Decision 009: result seal](../../decisions.md#009-engine-result-content-seal)
+- [Decision 006: agent staging](../../decisions.md#006-agent-staging-paths-and-pre-write-accounting)
+- [Decision 025: standalone export purpose](../../decisions.md#025-standalone-export-is-a-distinct-admitted-purpose)
 
 ## Anchors
 

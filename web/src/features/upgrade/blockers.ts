@@ -56,6 +56,21 @@ function workBlockers(work: UpgradeStatus['unfinished']): Blocker[] {
   return list;
 }
 
+/** Decision 071: the backend's space pre-check, with its margin, when it reports one. */
+function checkedSpace(status: UpgradeStatus): Blocker | null {
+  const { backup } = status;
+  const space = status.preChecks!.space;
+  if (space.outcome === 'pass') return null;
+  if (space.outcome === 'unknown' || backup.freeBytes.status !== 'measured') return spaceBlocker(backup);
+  return {
+    id: 'space',
+    kind: 'fix',
+    title: 'Not enough space for the backup',
+    detail: `The backup needs ${size(space.requiredBytes)} with its margin; only ${size(backup.freeBytes.value)} is free. Free disk on the host, or remove runs and inputs you no longer need.`,
+    link: { to: routes.capacitySettings, label: 'Host disk' },
+  };
+}
+
 function spaceBlocker(backup: UpgradeStatus['backup']): Blocker | null {
   if (backup.freeBytes.status !== 'measured')
     return {
@@ -81,7 +96,7 @@ function spaceBlocker(backup: UpgradeStatus['backup']): Blocker | null {
  */
 export function upgradeBlockers(status: UpgradeStatus): Blocker[] {
   if (status.phase !== 'open' && status.phase !== 'draining') return [];
-  const space = spaceBlocker(status.backup);
+  const space = status.preChecks ? checkedSpace(status) : spaceBlocker(status.backup);
   const work = status.phase === 'draining' ? workBlockers(status.unfinished) : [];
   return space ? [...work, space] : work;
 }

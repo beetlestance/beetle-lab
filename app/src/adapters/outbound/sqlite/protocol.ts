@@ -13,7 +13,12 @@ import type { HistoryOperation } from '../../../ports/run-history.js';
 import type { RunHistoryJob } from '../../../ports/run-history.js';
 import type { RunHistorySummary } from '@beetle/contracts/api';
 import type { OverviewQuery } from '../../../ports/overview.js';
-import type { PoolUsageFacts, RunQueueFacts, UnfinishedWorkFacts } from '../../../ports/installation-status.js';
+import type {
+  MetadataUpgradeFacts,
+  PoolUsageFacts,
+  RunQueueFacts,
+  UnfinishedWorkFacts,
+} from '../../../ports/installation-status.js';
 import type { StatusOperation } from './installation-status/wire.js';
 import type { WorkspaceOverview } from '@beetle/contracts/api';
 import type { ExportOperation, ExportValue } from './export-jobs/protocol.js';
@@ -58,7 +63,7 @@ import type {
   RunKey,
   RunList,
 } from '../../../ports/runs.js';
-import type { RunPinCommand } from '../../../ports/runs.js';
+import type { ClearRunSetAsideCommand, RunPinCommand, RunSetAsideClearanceOutcome } from '../../../ports/runs.js';
 import type { RunPinReceipt } from '@beetle/contracts/api';
 import type {
   DispatchKey,
@@ -200,6 +205,7 @@ export type Operation =
   | { kind: 'cancelRun'; command: CancelRunCommand }
   | { kind: 'runNote'; command: SetRunNoteCommand }
   | { kind: 'runPin'; command: RunPinCommand }
+  | { kind: 'clearRunSetAside'; command: ClearRunSetAsideCommand }
   | { kind: 'getRun'; key: RunKey }
   | { kind: 'getRunResult'; key: RunKey }
   | { kind: 'getRunExecution'; key: RunKey }
@@ -265,12 +271,14 @@ export type Value =
   | DispatchObservation
   | Run
   | RunPinReceipt
+  | RunSetAsideClearanceOutcome
   | RunPage
   | RunResultSnapshot
   | RunEventPage
   | PoolUsageFacts
   | RunQueueFacts
   | UnfinishedWorkFacts
+  | MetadataUpgradeFacts
   | RunArtifactPage
   | LiveMetricHistory
   | InputRecord

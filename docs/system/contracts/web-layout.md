@@ -45,7 +45,7 @@ accepted when its capture matches the Penpot board and the baseline has been rev
 ## Related
 
 - [Web UI](web-ui.md), [result frame](result-frame.md), [suite listing](suite-listing.md)
-- [Decision 012](../../decisions/012-ui-redesign-after-functional-rewrite.md)
+- [Decision 012](../../decisions.md#012-redesign-the-ui-after-functional-completion)
 
 ## Anchors
 

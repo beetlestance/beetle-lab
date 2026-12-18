@@ -38,6 +38,7 @@ const reads = new Set<Operation['kind']>([
   'listExports',
   'getPoolUsage',
   'getUnfinishedWork',
+  'getMetadataUpgradePath',
   'getRunQueue',
 ]);
 /** Deny by default before any private worker mutation or original/replay lookup. */

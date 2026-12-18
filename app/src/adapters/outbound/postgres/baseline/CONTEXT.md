@@ -1,7 +1,7 @@
 # Postgres baseline, domain (c) (plan P4c)
 
 Rules shared by all domains are in [../CONTEXT.md](../CONTEXT.md). Domain (c) is outputs, closures, output copy releases, set-aside
-attempts, output deletion, settlement originals, history and search, and retention: 23 tables, 12 indexes and 167 triggers in `outputs.ts`,
+attempts, output deletion, settlement originals, history and search, and retention: 24 tables, 13 indexes and 176 triggers in `outputs.ts`,
 `closures.ts`, `copy-releases.ts`, `set-asides.ts`, `deletions.ts`, `settlement.ts`, `history.ts` and `retention.ts`, plus 3 triggers on (a) tables
 (folders/suites_history_delete, retention_batch_request). Domain (b) owns attempt_output_allocations and the export tables.
 
@@ -14,7 +14,7 @@ some retention events where a table writes its own insert fence, as output_delet
 
 Copy releases: `copy-releases.ts` is SQLite migration 051 (decision 057): output_copy_releases, `pending` then `cleaned`, inserted
 only beside a finalization or absence receipt of the same attempt, Run and scope. No retention fences; settlement fences insert and
-update, and `output_copy_release_retained` refuses a delete outside `purge:output_copy_releases` for its attempt. `set-asides.ts` is 054 (decision 064): attempt_set_asides, immutable, both frame fences, no FK.
+update, and `output_copy_release_retained` refuses a delete outside `purge:output_copy_releases` for its attempt. `set-asides.ts` is 054 (decision 064): attempt_set_asides, immutable, both frame fences, no FK; with 057 attempt_set_aside_clearances, whose row the marker's delete function requires.
 
 Phases: guards `cleanup_ack`, `stopped_history` and `source_stopped_history` (flag `insert`) join retention and settlement. Callbacks
 that answered 0 with no frame open become `guardNotIn`/`guardIn` (`IS NOT 1`/`IS 1`, `phases.ts`): `retention_insert_allowed('epoch')` is

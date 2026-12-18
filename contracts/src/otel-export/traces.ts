@@ -17,6 +17,7 @@ import {
 import type { ReadableSpan, Sampler, SpanProcessor } from '@opentelemetry/sdk-trace';
 import { BoundedBatch } from './bounded-batch.js';
 import type { BatchCounts, BatchReport } from './bounded-batch.js';
+import { exporterAgentOptions } from './collector-lookup.js';
 import { boundedWait } from './reporting.js';
 import { telemetryResource } from './resource.js';
 import type { TelemetryComponent } from './resource.js';
@@ -110,6 +111,8 @@ export function startTraceExport(config: TraceExportConfig, options: TraceExport
     timeoutMillis: config.timeoutMs,
     compression: config.compression,
     concurrencyLimit: 1,
+    // One shared, failure-holding name lookup: an absent collector never fills the thread pool.
+    httpAgentOptions: exporterAgentOptions(),
   } as ConstructorParameters<typeof OTLPTraceExporter>[0]);
   const batch = new BoundedBatch<ReadableSpan>(
     config.batch,
