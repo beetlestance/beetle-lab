@@ -53,11 +53,12 @@ export function memoryFacts(input: unknown) {
     return { index, p95Ms, liveP95Ms, tail: tail(trial) };
   });
   const growth = roles.map((role) => {
-    const first = rows[0]!.tail.find((row) => row.role === role)!;
+    // Decision 072: trial 0 is still warming up (JIT code, heap sizing), so trial 1 is the baseline.
+    const first = rows[1]!.tail.find((row) => row.role === role)!;
     const last = rows[3]!.tail.find((row) => row.role === role)!;
     return {
       role,
-      warmupMedianRssBytes: first.medianRssBytes,
+      baselineMedianRssBytes: first.medianRssBytes,
       finalMedianRssBytes: last.medianRssBytes,
       growthBytes: last.medianRssBytes - first.medianRssBytes,
     };
@@ -67,9 +68,10 @@ export function memoryFacts(input: unknown) {
     postIdleSeconds: 32,
     p95LimitMs: 250,
     growthLimitBytes: GROWTH_LIMIT_BYTES,
-    // The warm-up trial meets a cold stack (unoptimised code, cold caches and pages): it sets
-    // the memory baseline but is not held to the latency limit; trials 1-3 are.
+    // The warm-up trial meets a cold stack (unoptimised code, cold caches and pages): it is held
+    // to neither the latency limit nor the memory baseline; trials 1-3 are.
     latencyScope: 'after-warm-up',
+    growthScope: 'trial-1-to-trial-3',
     met:
       rows.slice(1).every((row) => row.p95Ms <= 250 && row.liveP95Ms <= 250) &&
       growth.every((row) => row.growthBytes <= GROWTH_LIMIT_BYTES),
