@@ -13,6 +13,7 @@ import type { ExternalOutputStore } from './output-runtime/index.js';
 import { captureDeliveryMetadata, captureOutputMetadata, captureGateway } from './output-parent/capture.js';
 import type { AgentRuntime } from './agent-owners.js';
 import { AgentStatusBoard } from '../application/installation-status/index.js';
+import type { SetAsideClearanceFeed } from '../ports/runs.js';
 import type { RuntimePoolAgent } from '../ports/runtime-pool.js';
 export type { AgentRuntime } from './agent-owners.js';
 
@@ -78,6 +79,7 @@ export async function openAgentRuntime(
   options: AgentRuntimeOptions,
   metadata: Metadata,
   outputStore?: ExternalOutputStore,
+  setAsideClearances?: SetAsideClearanceFeed,
 ): Promise<AgentRuntime> {
   const dataRoot = options.dataRoot;
   const configuration = options.connection.configuration;
@@ -132,6 +134,7 @@ export async function openAgentRuntime(
           onFailure,
           exports: { executions: metadata.exportExecutions, outputs: metadata.exportOutputs, gateway },
           ...deletionLanes(metadata, gateway),
+          ...(setAsideClearances ? { setAsideClearances } : {}),
         },
         outputStore,
       );

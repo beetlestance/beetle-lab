@@ -16,14 +16,26 @@ export interface QuarantinedDeletion {
  */
 export class Quarantine {
   private readonly ids = new Set<string>();
+  /** Deletions set aside because metadata set their attempt aside, with their Run (decision 064). */
+  private readonly setAside = new Map<string, string>();
   has(id: string): boolean {
     return this.ids.has(id);
+  }
+  /** The owner cleared the Run's marker: its set-aside deletions are offered again; file refusals stay. */
+  releaseSetAside(runId: string): void {
+    const run = runId.toLowerCase();
+    for (const [id, owner] of this.setAside)
+      if (owner === run) {
+        this.setAside.delete(id);
+        this.ids.delete(id);
+      }
   }
   /** True when the refusal is item-scoped and the deletion was set aside; false keeps it fatal. */
   admit(lane: QuarantineLane, deletion: QuarantinedDeletion, error: unknown): boolean {
     const code = ownCode(error);
     if (!itemRefusal(lane, error, code) || this.ids.size >= LIMIT) return false;
     this.ids.add(deletion.id);
+    if (lane !== 'files' && setAsideRefusal(error)) this.setAside.set(deletion.id, deletion.runId.toLowerCase());
     const line = {
       component: 'backend',
       event: 'deletion_set_aside',

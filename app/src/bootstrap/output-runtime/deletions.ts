@@ -4,7 +4,7 @@ export function captureDeletions(
   options: OutputRuntimeOptions,
 ): Pick<
   OutputRuntimeOptions,
-  'deletions' | 'retirement' | 'settlement' | 'fileOnlyDeletion' | 'reclaim' | 'copyRelease'
+  'deletions' | 'retirement' | 'settlement' | 'fileOnlyDeletion' | 'reclaim' | 'copyRelease' | 'setAsideClearances'
 > {
   const m = options.deletions;
   const r = options.retirement;
@@ -23,8 +23,10 @@ export function captureDeletions(
     return { deletions, fileOnlyDeletion: true, ...captureReclaim(options) };
   }
   const rm = r.metadata;
+  const feed = options.setAsideClearances;
   return {
     deletions,
+    ...(feed ? { setAsideClearances: Object.freeze({ subscribe: feed.subscribe.bind(feed) }) } : {}),
     ...captureSettlements(options),
     ...captureReclaim(options),
     ...captureCopyRelease(options),

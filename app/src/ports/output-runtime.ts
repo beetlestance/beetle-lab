@@ -11,6 +11,7 @@ import type { DispatchStore } from './dispatch.js';
 import type { RunnerAttemptClient, RunnerAttemptIdentity } from './runner.js';
 import type { RunReader } from './runs.js';
 import type { RunnerRetirementGateway } from './runner-retirement.js';
+import type { SetAsideClearanceFeed } from './runs.js';
 import type { OutputDeletionMetadata } from './output-deletion-metadata.js';
 
 export interface OutputRuntimeState {
@@ -54,6 +55,8 @@ export interface OutputRuntimeOptions {
     >;
     readonly gateway: RunnerRetirementGateway;
   };
+  /** Decision 064: committed set-aside clearances; the deletion lanes forget their skips. */
+  readonly setAsideClearances?: SetAsideClearanceFeed;
   readonly exports?: {
     readonly executions: ExportExecutionStore;
     readonly outputs: ExportArtifacts;

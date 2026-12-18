@@ -2,6 +2,7 @@ import { createRunLiveHistoryService } from '../application/run-live-history/ind
 import { registerRunLiveHistoryRoutes } from '../adapters/inbound/http/run-live-history/index.js';
 import { combinedStall, readinessRefusal, registerReadiness, registerStorageHealth } from './storage-health.js';
 import { registerAuthoring } from './authoring-routes.js';
+import { createSetAsideClearanceSignal } from '../application/runs/index.js';
 import { openObjectStoreHealth, type OpenedObjectStore } from './object-store-health.js';
 import type { ArtefactStoreBinding } from './store-binding.js';
 import { installationStatusSource, statusReader, type StatusMonitors } from './installation-status-source.js';
@@ -160,11 +161,14 @@ class ApplicationOwner {
       this.historicalInputs = this.mode.inputs(store.inputs);
       if (this.inputsDirectory !== undefined)
         this.inputRuntime = await openInputRuntime(this.inputsDirectory, store.inputs);
-      if (this.agent) this.agentRuntime = await openAgentRuntime(this.agent, store, this.objectStore?.output);
+      // Decision 064: a clearance reaches the running deletion lanes at once, without a restart.
+      const clearances = createSetAsideClearanceSignal();
+      if (this.agent)
+        this.agentRuntime = await openAgentRuntime(this.agent, store, this.objectStore?.output, clearances);
       this.dataRoot = await this.openDataRoot();
       this.session.registerRoutes(this.server);
       const publicAuthorize = workspaceVisibility(this.session.authorize, store, this.mode.historical);
-      registerAuthoring(this.server, store, publicAuthorize);
+      registerAuthoring(this.server, store, publicAuthorize, clearances);
       this.artifactHttp = downloadRoutes(
         this.server,
         store,

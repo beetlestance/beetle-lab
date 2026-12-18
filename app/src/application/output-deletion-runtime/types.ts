@@ -1,3 +1,4 @@
+import type { SetAsideClearanceFeed } from '../../ports/runs.js';
 import type { OutputSettlementMetadata } from '../../ports/output-settlement-metadata.js';
 import type { RunnerSettlementGateway } from '../../ports/runner-settlement.js';
 import type { RunnerRetirementGateway } from '../../ports/runner-retirement.js';
@@ -50,6 +51,8 @@ export interface OutputDeletionRuntimeOptions {
   readonly intervalMs?: number;
   /** No-progress bound of one turn (default 30 s); a stalled turn restarts, it never fails. */
   readonly stallMs?: number;
+  /** Decision 064: a committed clearance makes copy release, retirement and settlement forget their skips. */
+  readonly setAsideClearances?: SetAsideClearanceFeed;
   /** Must not await this child's or its parent's close from the callback. */
   readonly onFailure: (error: unknown) => Promise<void>;
 }

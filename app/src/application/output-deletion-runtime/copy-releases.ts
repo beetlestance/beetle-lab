@@ -33,6 +33,13 @@ export class CopyReleases {
   private retryAt = 0;
   private delay = 1000;
   constructor(private readonly options: CopyReleaseProgress) {}
+  /**
+   * Decision 064: the owner cleared this attempt's marker; it is no longer skipped in this start,
+   * and an idle pass ends so the next scan offers it.
+   */
+  forget(attemptId: string): void {
+    if (this.setAside.delete(attemptId.toLowerCase())) this.idleUntil = 0;
+  }
   /** False while idle or backing off, so the runtime gives the turn to file removal. */
   idle(): boolean {
     const now = performance.now();

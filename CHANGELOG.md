@@ -17,6 +17,11 @@ hand.
 refused. Step 54 (set-aside attempts) now carries it forward; steps 54 to 57 were checked against a
 3.0.0 database on PostgreSQL 19 and match a fresh installation's schema.
 
+### Clearing a set-aside run takes effect without a restart
+
+Background clean-up that had already skipped a cleared run in the running backend now picks it up
+again at once; before, it waited for the next backend restart.
+
 ### One Compose file and one settings file
 
 A release now ships `docker-compose.yml` and `env.example` only. The store, OpenID Connect,
