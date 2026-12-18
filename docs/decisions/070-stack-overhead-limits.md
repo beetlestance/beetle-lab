@@ -1,6 +1,7 @@
 # Decision 070: Limits for the stack's overhead against bare k6
 
-Status: accepted on 18 December 2026; not built. It sets the target the report-only
+Status: accepted on 18 December 2026; built for 3.1.0 as a report-only verdict (the job fails on
+a limit not met; delivery does not wait for it). It sets the target the
 `qualification/overhead` job ([harness](../../tools/qualification/native-application/overhead/CONTEXT.md),
 [verification](../engineering/verification.md#resource-qualification)) has run without.
 

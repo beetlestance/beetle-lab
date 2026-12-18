@@ -1,7 +1,8 @@
 name: Native stack overhead (report only)
-# The product against bare k6 on one host (tools/qualification/native-application/overhead):
-# a report with no target and no gate. release.yml runs it beside the qualification profiles,
-# and delivery does not wait for it; a failed measurement fails only this job.
+# The product against bare k6 on one host (tools/qualification/native-application/overhead),
+# judged against decision 070's limits but not yet a gate. release.yml runs it beside the
+# qualification profiles, and delivery does not wait for it; a failed measurement or a limit
+# not met fails only this job.
 on:
   workflow_call:
     inputs:

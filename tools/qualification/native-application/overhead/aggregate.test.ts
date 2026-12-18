@@ -27,7 +27,7 @@ it('reports the median of pair ratios, so one noisy pair does not move it', () =
   expect(noisy.engineCpu.additionalPercent?.median).toBeCloseTo(20);
   expect(noisy.turnaround.additional?.median).toBe(8000);
   expect(noisy.controlCpu.additional?.median).toBe(800);
-  expect(noisy).toMatchObject({ target: null, gate: false });
+  expect(noisy).toMatchObject({ target: { decision: '070' }, gate: false });
 });
 it('keeps unknown samples unknown and drops a metric below half of the pairs', () => {
   const rows = trials().map((trial) => (trial.index > 5 ? { ...trial, engineCpuMs: null } : trial));

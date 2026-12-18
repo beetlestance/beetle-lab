@@ -42,6 +42,7 @@ it('recomputes the aggregate from closed trial facts and drops private fields', 
   expect(JSON.stringify(facts)).not.toContain('never published');
   expect(JSON.stringify(facts)).not.toContain('harness summary');
   expect(facts.host).toEqual({ cpus: 4, memoryBytes: 16e9 });
+  expect(facts.overhead.verdict).toMatchObject({ passed: false, notMet: ['k6-memory'] });
 });
 it('refuses failed, foreign, changed-limit or incomplete outcomes', () => {
   const expected = { revision, architecture: 'arm64' };
@@ -58,7 +59,7 @@ it('refuses failed, foreign, changed-limit or incomplete outcomes', () => {
   requests.results.trials[4]!.details.requests.work = 3999;
   expect(() => publicFacts(requests, expected)).toThrow();
 });
-it('publishes only fixed failure codes and never a target verdict', () => {
+it('publishes only fixed failure codes and fails the report on a limit not met', () => {
   expect(failureCode('Engine limits differ between modes')).toBe('limits-changed');
   expect(failureCode('Bare k6 exited non-zero')).toBe('bare-exit');
   expect(failureCode('secret text at /home/x')).toBe('other');
@@ -66,8 +67,11 @@ it('publishes only fixed failure codes and never a target verdict', () => {
     failureFacts({ phase: 'trials', cleanupVerified: true, results: { failure: 'Trial target requests differ' } }),
   ).toEqual({ phase: 'trials', code: 'target-requests', cleanupVerified: true });
   expect(failureFacts({ phase: 'elsewhere', results: {} })).toMatchObject({ phase: 'unknown', code: 'unknown' });
-  const clean = { facts: {}, harnessDirty: false, executionSucceeded: true, cleanupSucceeded: true };
-  expect(publicStatus(clean)).toBe('measured');
+  const passing = { overhead: { verdict: { passed: true } } };
+  const clean = { facts: passing, harnessDirty: false, executionSucceeded: true, cleanupSucceeded: true };
+  expect(publicStatus(clean)).toBe('passed');
+  expect(publicStatus({ ...clean, facts: { overhead: { verdict: { passed: false } } } })).toBe('checks-failed');
+  expect(publicStatus({ ...clean, executionSucceeded: false })).toBe('failed');
   expect(publicStatus({ ...clean, facts: null })).toBe('failed');
   expect(publicStatus({ ...clean, harnessDirty: true })).toBe('failed');
   expect(publicStatus({ ...clean, cleanupSucceeded: false })).toBe('failed');

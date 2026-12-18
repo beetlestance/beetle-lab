@@ -2,7 +2,7 @@
 
 Report-only release measurement: how much slower and costlier one run is through the
 product (public API, agent supervision, wrapper, live metrics, telemetry, collection)
-than the same script run by stock k6. No target, no gate: `target` stays null.
+than the same script run by stock k6, judged against decision 070's limits (`limits.ts`).
 
 `run.ts BUNDLE OUTPUT [CONTEXT]` installs the packaged images with Compose
 (`load/candidate.ts`), swaps the target for a fixed 10 ms responder (`target.ts`), saves
@@ -24,16 +24,16 @@ frontend, backend and agent over the trial window (`usage.ts`, one-shot Docker s
 second, outside the containers). Engine CPU is the largest cumulative reading, so it
 misses up to the last second; unknown samples stay null.
 
-Aggregate: per pair `product/bare - 1` and `product - bare`; the median over six pairs,
-with min and max, so one noisy pair cannot move it (the telemetry sum-ratio is kept
-alongside for comparison). Warm-ups are excluded. The stack stays up and idle during
-bare trials; its idle cost is `short-control`'s, not this profile's.
+Aggregate: per pair `product/bare - 1`, `product - bare` and the product value; the median
+over six pairs, with min and max, so one noisy pair cannot move it (telemetry's sum-ratio kept
+for comparison); warm-ups excluded. The idle stack during bare trials is `short-control`'s cost.
+Limits (decision 070, per median and architecture; equal meets): engine wall ≤ +10%,
+turnaround ≤ +10 s, engine CPU ≤ 2.3×, product engine peak memory ≤ 128 MiB; a null median is
+`unknown`, never met. `target` holds limits and 3.0.0 baseline; `verdict` each median and `notMet`.
 
-`public.ts` revalidates the private outcome, recomputes the aggregate and writes the
-closed `beetle-stack-overhead` report; failures publish only a fixed code. `cleanup.ts`
-removes this profile's labelled bare containers, then runs `cold/cleanup.ts`.
-
-CI: release job `qualification/overhead` (`qualify-overhead.yml`, amd64/arm64); delivery does not need it.
-Not measured: latency percentiles (the product's are histogram estimates, bare k6's are
-exact), arrival-rate workloads, longer runs, parallel runs. Focused checks:
-`npx vitest run tools/qualification/native-application/overhead`.
+`public.ts` revalidates the private outcome, recomputes the aggregate and writes the closed
+`beetle-stack-overhead` report (version 2): `passed`, `checks-failed` (facts and `limitsNotMet`
+published, exit 1) or `failed` (a fixed code only). `cleanup.ts` removes labelled bare
+containers, then runs `cold/cleanup.ts`. CI: `qualification/overhead` (`qualify-overhead.yml`,
+amd64/arm64), report-only for 3.1.0 (delivery does not need it); required from the release after
+one passing release. Not measured: latency percentiles, arrival-rate, longer or parallel runs.

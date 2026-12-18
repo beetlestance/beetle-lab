@@ -150,9 +150,9 @@ repeated runs, final drain, export, cancellation and post-run idle memory. Exerc
 at least one simultaneous multi-engine case after that feature lands. Confirm
 aggregate reservation accounting and headroom under pressure, not only each cap.
 
-Report-only, no gate: `qualification/overhead` (amd64, arm64; six ABBA pairs, product vs stock k6
-from the same engine image; median engine wall, turnaround, CPU/memory;
-[harness](../../tools/qualification/native-application/overhead/CONTEXT.md)) and `collector`
+Report-only, no gate: `qualification/overhead` (amd64, arm64; six ABBA pairs vs stock k6, medians
+against [decision 070](../decisions/070-stack-overhead-limits.md)'s limits, a miss fails only that
+job; [harness](../../tools/qualification/native-application/overhead/CONTEXT.md)) and `collector`
 ([decision 060](../decisions/060-collector-qualification.md): OTLP export against a pinned collector
 with `telemetry`'s pairs and 5%, no secrets delivered, a paused or stopped collector holds no run).
 `telemetry` remains the only required overhead check (5%); a host calibration more than 10% slow makes an

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { baseline, limits, verdict } from './limits.js';
 /**
  * Two warm-ups (one per mode), then six pairs in ABBA order so neither mode always runs
  * first or always follows the same mode. Product goes first so the bare trials can copy
@@ -87,21 +88,27 @@ export function pairs(trials: readonly TrialMeasure[]) {
 function compare(rows: ReturnType<typeof pairs>, metric: Metric) {
   const ratios = rows.map((row) => percent(row.product[metric], row.bare[metric]));
   const differences = rows.map((row) => difference(row.product[metric], row.bare[metric]));
-  return { additionalPercent: spread(ratios), additional: spread(differences) };
+  const product = spread(rows.map((row) => row.product[metric]));
+  return { additionalPercent: spread(ratios), additional: spread(differences), product };
 }
 
 const aggregation =
-  'per pair: product/bare - 1 (percent) and product - bare (absolute); reported value is the median over the six ' +
+  'per pair: product/bare - 1 (percent), product - bare (absolute) and the product value; reported value is the ' +
+  'median over the six ' +
   'ABBA pairs, with min and max; the two warm-up trials are excluded';
 
 /**
- * Report-only overhead of the product against bare k6 on the same image, limits, host and
- * target. No threshold: `target` stays null until a decision sets one.
+ * Overhead of the product against bare k6 on the same image, limits, host and target, with
+ * decision 070's verdict over the medians. `gate` stays false while the job is report-only.
  */
 export function overhead(trials: readonly TrialMeasure[]) {
   const rows = pairs(trials);
   const wallProduct = rows.reduce((sum, row) => sum + row.product.engineWallMs, 0);
   const wallBare = rows.reduce((sum, row) => sum + row.bare.engineWallMs, 0);
+  const engineWall = compare(rows, 'engineWallMs');
+  const engineCpu = compare(rows, 'engineCpuMs');
+  const enginePeakMemory = compare(rows, 'enginePeakMemoryBytes');
+  const turnaround = compare(rows, 'turnaroundMs');
   return {
     pairs: rows.map((row) => ({
       indices: row.indices,
@@ -110,15 +117,21 @@ export function overhead(trials: readonly TrialMeasure[]) {
       turnaroundPercent: percent(row.product.turnaroundMs, row.bare.turnaroundMs),
       controlCpuAdditionalMs: difference(row.product.controlCpuMs, row.bare.controlCpuMs),
     })),
-    engineWall: compare(rows, 'engineWallMs'),
-    engineCpu: compare(rows, 'engineCpuMs'),
-    enginePeakMemory: compare(rows, 'enginePeakMemoryBytes'),
-    turnaround: compare(rows, 'turnaroundMs'),
+    engineWall,
+    engineCpu,
+    enginePeakMemory,
+    turnaround,
     controlCpu: compare(rows, 'controlCpuMs'),
     /** The telemetry profile's sum-ratio, kept only so the two aggregates can be compared. */
     engineWallSumPercent: percent(wallProduct, wallBare),
     aggregation,
-    target: null,
+    target: { decision: '070', limits, baseline },
+    verdict: verdict({
+      engineWallPercent: engineWall.additionalPercent?.median ?? null,
+      turnaroundAdditionalMs: turnaround.additional?.median ?? null,
+      engineCpuPercent: engineCpu.additionalPercent?.median ?? null,
+      productEnginePeakMemoryBytes: enginePeakMemory.product?.median ?? null,
+    }),
     gate: false,
   };
 }

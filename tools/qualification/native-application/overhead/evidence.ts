@@ -122,14 +122,17 @@ export function failureFacts(raw: unknown) {
   };
 }
 
-/** Measured only with evidence, a clean harness and independently verified cleanup; never a target verdict. */
+/**
+ * Passed only with facts that meet every decision 070 limit, a clean harness, a successful run
+ * and independently verified cleanup; `checks-failed` publishes the facts with the limits not met.
+ */
 export function publicStatus(input: {
-  facts: unknown;
+  facts: { overhead: { verdict: { passed: boolean } } } | null;
   harnessDirty: boolean;
   executionSucceeded: boolean;
   cleanupSucceeded: boolean;
-}): 'measured' | 'failed' {
-  return input.facts !== null && !input.harnessDirty && input.executionSucceeded && input.cleanupSucceeded
-    ? 'measured'
-    : 'failed';
+}): 'passed' | 'checks-failed' | 'failed' {
+  if (input.facts === null || input.harnessDirty || !input.executionSucceeded || !input.cleanupSucceeded)
+    return 'failed';
+  return input.facts.overhead.verdict.passed ? 'passed' : 'checks-failed';
 }

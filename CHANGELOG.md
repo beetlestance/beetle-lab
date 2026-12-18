@@ -4,6 +4,15 @@ previous release.
 
 ## Unreleased
 
+### The stack-overhead report now judges its limits
+
+The release job `qualification/overhead` now checks decision 070's four limits on its medians,
+product against bare k6, per architecture: run duration at most 10% longer, start to result at most
+10 s longer, k6 CPU at most 2.3 times, and the product's k6 peak memory at most 128 MiB. Its report
+(`beetle-stack-overhead` version 2) lists each measured median, the limit and whether it was met,
+and the job fails when one is not met or cannot be measured. It stays report-only for this release:
+delivery does not wait for it. See decision 070.
+
 ### One run with inconsistent records no longer stops the backend
 
 When the backend found that the stored records of one run disagreed with each other — for example

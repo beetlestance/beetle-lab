@@ -106,8 +106,9 @@ jobs:
       source_revision: ${{ needs.plan.outputs.revision }}
       profile: ${{ matrix.profile }}
 
-  # Report only (no target, no gate): stack overhead against bare k6 on amd64 and arm64, two more
-  # jobs beside the 17. Delivery does not need it, so a failed measurement never blocks publication.
+  # Report only (decision 070's limits, no gate yet): stack overhead against bare k6 on amd64 and
+  # arm64, two more jobs beside the 17. Delivery does not need it, so a failed measurement or a limit
+  # not met never blocks publication.
   overhead:
     name: qualification/overhead
     needs: plan

@@ -32,7 +32,7 @@ await writeFile(
   JSON.stringify(
     {
       format,
-      version: 1,
+      version: 2,
       status,
       reportOnly: true,
       sourceRevision: revision,
@@ -41,7 +41,9 @@ await writeFile(
       harnessDirty,
       executionSucceeded,
       independentCleanupVerified: cleanupSucceeded,
-      facts: status === 'measured' ? facts : null,
+      /** Decision 070: report-only for this release, so delivery does not wait for this job. */
+      limitsNotMet: status === 'failed' ? null : facts!.overhead.verdict.notMet,
+      facts: status === 'failed' ? null : facts,
       failure: status === 'failed' ? failure : null,
     },
     null,
@@ -49,4 +51,6 @@ await writeFile(
   ),
   { flag: 'wx', mode: 0o600 },
 );
-if (status !== 'measured') process.exitCode = 1;
+/* The job log names each limit, its measured median and whether it was met; nothing private. */
+console.log(JSON.stringify({ status, limits: status === 'failed' ? null : facts!.overhead.verdict.limits }));
+if (status !== 'passed') process.exitCode = 1;
