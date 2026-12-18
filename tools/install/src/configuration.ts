@@ -27,6 +27,7 @@ export const directories = [
   'backend/inputs',
   'backend/inputs/staging',
   'backend/inputs/published',
+  'backend/chart-work',
   'agent',
   'agent/journal',
   'agent/staging',

@@ -266,6 +266,33 @@ services:
         volume: {nocopy: true, subpath: data/backend}
     networks: [control, egress]
 
+  # Decision 073: redraws stopped-run charts from held raw files. It runs the backend image with
+  # a second entrypoint, has no network, and shares only the chart-work spool with the backend.
+  chart-worker:
+    <<: *runtime
+    image: ${BEETLE_BACKEND_IMAGE:-beetle-lab-backend:3.2.0}
+    user: "1000:1000"
+    entrypoint: [node, /beetle/backend/chart-worker.js]
+    network_mode: none
+    cpus: 1
+    mem_limit: 256m
+    pids_limit: 32
+    healthcheck:
+      test: [CMD, node, /beetle/backend/chart-worker.js, --health]
+      interval: 15s
+      timeout: 3s
+      start_period: 30s
+      retries: 3
+    restart: unless-stopped
+    depends_on: {backend: {condition: service_healthy}}
+    environment:
+      BEETLE_CHART_WORK_DIR: ${BEETLE_HOME:-${PWD}/.beetle}/data/backend/chart-work
+    volumes:
+      - type: volume
+        source: data
+        target: ${BEETLE_HOME:-${PWD}/.beetle}/data/backend/chart-work
+        volume: {nocopy: true, subpath: data/backend/chart-work}
+
   frontend:
     <<: *runtime
     image: ${BEETLE_FRONTEND_IMAGE:-beetle-lab-frontend:3.2.0}

@@ -6,7 +6,7 @@ import type { DaemonTotals } from '../capacity/share.js';
 
 const MiB = 1_048_576;
 const reserve = { cpuMillis: 250, memoryBytes: 128 * MiB, pids: 16, outputBytes: 0, stagingBytes: 0 };
-const controlReserve = { cpuMillis: 2100, memoryBytes: 576 * MiB, pids: 160, outputBytes: 0, stagingBytes: 0 };
+const controlReserve = { cpuMillis: 3100, memoryBytes: 832 * MiB, pids: 192, outputBytes: 0, stagingBytes: 0 };
 const starterShare = { cpuMillis: 2000, memoryBytes: 1024 * MiB };
 
 /**
