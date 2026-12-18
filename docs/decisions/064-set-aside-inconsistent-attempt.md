@@ -1,6 +1,6 @@
 # Decision 064: One inconsistent attempt is set aside, not a backend stop
 
-Status: accepted on 18 December 2026.
+Status: accepted on 18 December 2026; retention Apply sets attempts aside since 18 December 2026.
 Behaviour: [set-aside attempts](../system/contracts/set-aside.md), with the
 [copy release](../system/contracts/copy-release.md#lane) and [retirement](../system/contracts/retirement.md) lanes.
 
@@ -30,8 +30,9 @@ release, so one damaged attempt made the backend stop about a second after every
   inserted; a second refusal keeps the first row.
 - **Real failures still stop.** Connection loss, disk and I/O errors, unclassified SQLSTATEs, a
   broken Postgres bridge and any other stored-state refusal keep `unavailable` and stop the backend
-  exactly as before. A path that does not set attempts aside (retention apply) still stops on the
-  new error, whose code stays `unavailable`.
+  exactly as before. A path that does not set attempts aside still stops on the new error, whose
+  code stays `unavailable`. Retention Apply sets aside under the `deletion` lane: it begins its
+  candidates' deletions from the same facts, and one bad candidate refuses the whole Apply.
 
 ## Alternatives considered
 
@@ -49,5 +50,7 @@ release, so one damaged attempt made the backend stop about a second after every
 - Metadata migration 054 adds `attempt_set_asides` (immutable, never deleted, fenced from retention
   and settlement frames), mirrored in the PostgreSQL baseline (schema 54, domain c).
 - A set-aside Run keeps its outputs, agent copy and charge, cannot be deleted, and so keeps a
-  retired workspace from finishing its reclamation. Clearing a marker needs a future repair tool.
+  retired workspace from finishing its reclamation. Clearing a marker needs a future repair tool;
+  its shape (owner-only HTTP operation or offline command, delete or append-only clearance) is open
+  for the maintainer.
 - The Run projection reads one more statement per page (five per ≤ 256 Runs).

@@ -14,6 +14,10 @@ background clean-up skips it and it cannot be deleted, while every other run car
 logs one `attempt_set_aside` line for it. A lost database connection, a disk error or any other
 storage fault still stops the backend, as before. See decision 064.
 
+Applying a retention preview now does the same: if one of the selected runs turns out to be
+inconsistent, the backend sets that run aside and refuses the apply with 409 `conflict` instead of
+stopping. Preview again and apply; the set-aside run is left out.
+
 ### An absent OpenTelemetry collector no longer slows runs
 
 With export on and the collector's host name no longer resolving (the collector container
