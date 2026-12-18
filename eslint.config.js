@@ -46,7 +46,7 @@ export default tseslint.config(
       ],
     },
   },
-  // Static accessibility rules for the app's JSX; axe scans the rendered pages (tools/qualification/browser/a11y.mjs).
+  // Static accessibility rules for the app's JSX.
   { ...jsxA11y.configs.strict, files: ['web/src/**/*.tsx'] },
   {
     files: ['web/src/**/*.tsx'],
@@ -67,5 +67,4 @@ export default tseslint.config(
       ],
     },
   },
-  { files: ['**/*.test.ts', '**/*.test.tsx'], rules: { 'max-lines': ['error', 500], 'max-lines-per-function': 'off' } },
 );

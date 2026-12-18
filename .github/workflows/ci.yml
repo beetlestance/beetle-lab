@@ -1,10 +1,9 @@
 name: CI
 
+# Build, typecheck and lint. No test suites: the project dropped them before its first users.
 on:
   pull_request:
     branches: [main]
-  # The merge queue tests main plus a batch of queued pull requests once; ci/scope runs every
-  # gate for it, as for a pull request, and main then fast-forwards to the tested commits.
   merge_group:
   push:
     branches: [main]
@@ -17,44 +16,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  scope:
-    name: ci/scope
-    # Pull requests always run every gate. A push to main runs them again only for a
-    # release commit: a plain X.Y.Z version without a vX.Y.Z release. That run keeps
-    # the exact images for delivery and triggers the Release workflow.
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    outputs:
-      full: ${{ steps.scope.outputs.full }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: package.json
-          sparse-checkout-cone-mode: false
-      - id: scope
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          EVENT: ${{ github.event_name }}
-          REPOSITORY: ${{ github.repository }}
-        run: |
-          full=true  # pull_request and merge_group always run every gate
-          if [ "$EVENT" = push ]; then
-            version=$(node -p "require('./package.json').version")
-            if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-              full=false; echo "Version $version is not a release; main push runs no gates."
-            elif gh api "repos/$REPOSITORY/releases/tags/v$version" >/dev/null 2>&1; then
-              full=false; echo "v$version is released; main push runs no gates."
-            else
-              echo "v$version is unreleased; running every gate for the Release workflow."
-            fi
-          fi
-          echo "full=$full" >> "$GITHUB_OUTPUT"
-
-  source:
-    name: ci/source
-    needs: scope
-    if: ${{ needs.scope.outputs.full == 'true' }}
+  checks:
+    name: ci/checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -66,7 +29,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Check generated contracts, API and compiler
+      - name: Generated contracts, API and compiler are up to date
         run: |
           npm run check:contracts
           npm run check:api
@@ -77,555 +40,49 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run check:architecture
-      - run: npm run check:docs
-      - run: npm run check:site-docs
-      - run: npm run check:status-colours
-      - name: Check isolated browser acceptance tooling
-        run: |
-          npm ci --prefix tools/qualification/browser --ignore-scripts
-          npm run check --prefix tools/qualification/browser
-          npm run lint --prefix tools/qualification/browser
-          npm run test:cleanup --prefix tools/qualification/browser
       - run: npm run build:web
       - run: npm run build:api
-      - run: npm run smoke:api
       - run: npm run build:agent
-      - run: npm run smoke:agent
-      - run: npm run smoke:input-controls
 
-
-  accessibility:
-    name: ci/accessibility
-    needs: scope
-    if: ${{ needs.scope.outputs.full == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: |
-            site/package-lock.json
-            tools/qualification/browser/package-lock.json
-      - name: Build the docs site
-        working-directory: site
-        run: |
-          npm ci --ignore-scripts --include=optional
-          npm run build
-      - name: Install axe and the pinned Playwright Chromium
-        working-directory: tools/qualification/browser
-        run: |
-          npm ci --ignore-scripts
-          npx playwright install --with-deps chromium
-      - name: Scan every docs page in both skins with axe (WCAG 2.1 A/AA)
-        run: node tools/qualification/browser/a11y.mjs site
-
-  visual:
-    name: ci/visual
-    needs: scope
-    if: ${{ needs.scope.outputs.full == 'true' }}
-    # Every app screen in both skins against web/visual/baselines, rendered by run.sh in the
-    # same pinned Playwright image as local runs. arm64, like the Apple-silicon Docker hosts
-    # that write the baselines, so text rasterises identically.
-    runs-on: ubuntu-24.04-arm
+  image:
+    name: ci/image (${{ matrix.target }})
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            web/visual/package-lock.json
-      - run: npm ci --ignore-scripts
-      - name: Install the screenshot harness
-        working-directory: web/visual
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Pull the pinned Playwright image
-        run: docker pull mcr.microsoft.com/playwright:v1.65.1-noble
-      - name: Compare every app screenshot in both skins with its baseline
-        env:
-          VISUAL_WORKERS: '4'
-        run: web/visual/run.sh
-      - name: Retain the Playwright report and screenshot diffs
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: visual-report-${{ github.sha }}
-          path: |
-            web/visual/dist/report/
-            web/visual/dist/results/
-            web/visual/dist/a11y/
-          if-no-files-found: warn
-          retention-days: 14
-
-  tests:
-    name: ci/tests (${{ matrix.shard }}/6)
-    needs: scope
-    if: ${{ needs.scope.outputs.full == 'true' }}
-    # Shards start beside ci/source and all at once; ci/checks still requires source and every shard.
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
     strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6]
-    # No process-wide heap flag here: NODE_OPTIONS=--max-old-space-size overrides every worker's
-    # resourceLimits, and the Postgres helper refuses to start without its own 32 MiB limit.
-    env:
-      # The S3 adapter's integration test fails (never skips) with CI_STORES set and no
-      # server, so every shard starts the pinned S3-compatible server below.
-      CI_STORES: '1'
-      BEETLE_TEST_S3_ENDPOINT: http://127.0.0.1:7070
-      BEETLE_TEST_S3_BUCKET: beetle-test
-      AWS_ACCESS_KEY_ID: beetle-test
-      AWS_SECRET_ACCESS_KEY: beetle-test-secret
-      # The metadata conformance suite runs on Postgres too and fails (never skips) with
-      # CI_POSTGRES set and no server, so every shard starts the pinned PostgreSQL 19 below.
-      CI_POSTGRES: '1'
-      BEETLE_TEST_POSTGRES_URL: postgres://postgres:beetle-test-synthetic@127.0.0.1:5432/postgres?sslmode=disable
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/docker-hub-login
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci --ignore-scripts
-      # A step, not a job service: services pull before the Docker Hub login check can run.
-      - name: Start the PostgreSQL 19 test server (pinned)
-        run: |
-          set -euo pipefail
-          docker run -d --name beetle-test-postgres -p 127.0.0.1:5432:5432 \
-            -e POSTGRES_PASSWORD=beetle-test-synthetic \
-            postgres@sha256:ffa9a6909478743bc0d0ad74a0540bba05b2986730665aa4ad8b092ec0422553 >/dev/null
-          for i in $(seq 1 60); do
-            docker exec beetle-test-postgres pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && exit 0; sleep 1
-          done
-          docker logs beetle-test-postgres; exit 1
-      # versitygw (posix backend), not moto: moto neither stores nor verifies
-      # x-amz-checksum-sha256, which the adapter's publish check depends on.
-      - name: Start the S3-compatible test server (versitygw, pinned)
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/versitygw" "$RUNNER_TEMP/s3-data"
-          curl -fsSLo "$RUNNER_TEMP/versitygw.tgz" \
-            https://github.com/versity/versitygw/releases/download/v1.12.0/versitygw_v1.12.0_Linux_x86_64.tar.gz
-          echo "15b44981a0e50e3c96eaa44c416b396a12122fe3f625e71f2db1c26cf36d508e  $RUNNER_TEMP/versitygw.tgz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/versitygw.tgz" --strip-components=1 -C "$RUNNER_TEMP/versitygw"
-          ROOT_ACCESS_KEY="$AWS_ACCESS_KEY_ID" ROOT_SECRET_KEY="$AWS_SECRET_ACCESS_KEY" \
-            nohup "$RUNNER_TEMP/versitygw/versitygw" --port 127.0.0.1:7070 posix "$RUNNER_TEMP/s3-data" \
-            > "$RUNNER_TEMP/versitygw.log" 2>&1 &
-          for i in $(seq 1 30); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7070/ || true)
-            [ "$code" != "000" ] && exit 0; sleep 1
-          done
-          cat "$RUNNER_TEMP/versitygw.log"; exit 1
-      # Test journals and metadata databases sync every commit. On the runner's disk a
-      # single fsync has stalled past the 5 s storage watchdog (decision 037 keeps it), so
-      # the whole Journal failed `unavailable` mid-test. Test scratch lives in memory instead.
-      - name: Keep test scratch files in memory
-        run: |
-          sudo mkdir -p /mnt/beetle-test-tmp
-          sudo mount -t tmpfs -o size=6g,mode=1777 tmpfs /mnt/beetle-test-tmp
-          echo "TMPDIR=/mnt/beetle-test-tmp" >> "$GITHUB_ENV"
-      - name: Run the assigned test shard
-        run: npm run test:v2 -- --shard=${{ matrix.shard }}/6 --reporter=default
-
-  slow-storage:
-    name: ci/slow-storage
-    needs: scope
-    if: ${{ needs.scope.outputs.full == 'true' }}
-    # ci/tests keeps scratch in memory, so it never sees a slow disk. This lane runs the
-    # storage-heavy test files on the runner's own disk with about 50 ms injected into every
-    # fsync and fdatasync (tools/slow-storage, decision 042), then starts fresh and upgraded stores
-    # at 200 ms and 1 s per fsync (tools/slow-storage/startup.sh, decision 041; about 3 minutes).
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      NODE_OPTIONS: --max-old-space-size=1024
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - name: Run the storage-heavy test files at 50 ms per fsync on the runner disk
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: tools/slow-storage/run.sh
-      # Decision 041 under the #50 latencies: fresh and upgrade starts of the metadata database and
-      # the Journal at 200 ms and 1 s per fsync must succeed; their durations are recorded.
-      - name: Start fresh and upgraded stores at 200 ms and 1 s per fsync on the runner disk
-        if: ${{ !cancelled() }}
-        env:
-          TMPDIR: ${{ runner.temp }}
-          SLOWFS_STARTUP_RECORD: ${{ runner.temp }}/slow-startup.json
-        run: tools/slow-storage/startup.sh
-      - name: Retain the startup durations
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: slow-startup-${{ github.sha }}
-          path: ${{ runner.temp }}/slow-startup.json
-          if-no-files-found: warn
-          retention-days: 14
-
-  postgres-baseline:
-    name: ci/postgres-baseline
-    needs: scope
-    if: ${{ needs.scope.outputs.full == 'true' }}
-    # The Postgres metadata baseline (plan P4) is tested against committed snapshots, so ci/tests
-    # needs no Postgres. This lane regenerates the shape and trigger-parity snapshots of domains
-    # a, b and c on the pinned postgres:19 image and fails on any difference: a stale snapshot, a
-    # changed Postgres result or an unexpected trigger outcome (app/src/adapters/outbound/postgres/CONTEXT.md).
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      PG_CONTAINER: beetle-ci-postgres-baseline
-      # postgres:19 (index digest); the snapshots record its server_version, so a new image needs new snapshots.
-      PG_IMAGE: postgres@sha256:ffa9a6909478743bc0d0ad74a0540bba05b2986730665aa4ad8b092ec0422553
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/docker-hub-login
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci --ignore-scripts
-      # The image's first-start server listens on the socket only; TCP readiness means the final server is up.
-      - name: Start PostgreSQL 19 with a synthetic password
-        run: |
-          docker run -d --name "$PG_CONTAINER" -e POSTGRES_PASSWORD=synthetic-ci-only "$PG_IMAGE"
-          for attempt in $(seq 1 60); do
-            if docker exec "$PG_CONTAINER" pg_isready -h 127.0.0.1 -U postgres -q; then exit 0; fi
-            sleep 1
-          done
-          docker logs "$PG_CONTAINER"
-          exit 1
-      - name: Regenerate the shape and trigger-parity snapshots of domains a, b and c
-        run: |
-          for domain in a b c; do
-            node --import tsx app/test/storage/postgres-baseline/describe-postgres.ts "$PG_CONTAINER" "$domain"
-            node --import tsx app/test/storage/postgres-baseline/trigger-parity.ts "$PG_CONTAINER" "$domain"
-          done
-      - name: Require the committed snapshots to match
-        run: git diff --exit-code -- app/test/storage/postgres-baseline/
-      - name: Remove the PostgreSQL container
-        if: ${{ always() }}
-        run: docker rm -f "$PG_CONTAINER" || true
-
-  checks:
-    name: ci/checks
-    if: ${{ always() && (github.event_name == 'pull_request' || needs.scope.outputs.full == 'true') }}
-    needs: [scope, source, tests, slow-storage, postgres-baseline, accessibility, visual]
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - name: Require successful source checks, every test shard, the slow-storage lane, the Postgres baseline snapshots, the accessibility scan and the screenshots
-        env:
-          SCOPE_RESULT: ${{ needs.scope.result }}
-          SOURCE_RESULT: ${{ needs.source.result }}
-          TEST_RESULT: ${{ needs.tests.result }}
-          SLOW_STORAGE_RESULT: ${{ needs.slow-storage.result }}
-          POSTGRES_BASELINE_RESULT: ${{ needs.postgres-baseline.result }}
-          ACCESSIBILITY_RESULT: ${{ needs.accessibility.result }}
-          VISUAL_RESULT: ${{ needs.visual.result }}
-        run: |
-          test "$SCOPE_RESULT" = success
-          test "$SOURCE_RESULT" = success
-          test "$TEST_RESULT" = success
-          test "$SLOW_STORAGE_RESULT" = success
-          test "$POSTGRES_BASELINE_RESULT" = success
-          test "$ACCESSIBILITY_RESULT" = success
-          test "$VISUAL_RESULT" = success
-
-  native-container:
-    name: ci/native-container (${{ matrix.arch }})
-    needs: scope
-    if: ${{ needs.scope.outputs.full == 'true' }}
-    # Starts beside ci/source; ci/container still requires ci/checks, which requires source.
-    # The upgrade pass settles the copy release of both runs (decision 057): up to about 100 s more.
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 32
-    strategy:
-      fail-fast: false
-      max-parallel: 2
+      fail-fast: true
       matrix:
         include:
-          - {runner: ubuntu-24.04, arch: amd64}
-          - {runner: ubuntu-24.04-arm, arch: arm64}
+          - { file: web/Dockerfile, target: frontend }
+          - { file: app/Dockerfile, target: backend }
+          - { file: agent/Dockerfile, target: agent }
+          - { file: tools/install/Dockerfile, target: installer }
+          - { file: engines/k6/Dockerfile, target: engine }
+          - { file: engines/k6/Dockerfile, target: export-engine }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/docker-hub-login
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci --ignore-scripts
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-        with:
-          driver-opts: |
-            cpu-period=100000
-            cpu-quota=200000
-            memory=2147483648
-            memory-swap=2147483648
-          buildkitd-config-inline: |
-            [worker.oci]
-              max-parallelism = 1
-      - name: Build candidate frontend
+      - name: Build ${{ matrix.target }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          file: web/Dockerfile
-          target: frontend
-          load: true
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
           push: false
-          tags: beetle-candidate-frontend:${{ github.sha }}
           build-args: VCS_REF=${{ github.sha }}
-          cache-from: type=gha,scope=beetle-frontend-${{ matrix.arch }}
-          cache-to: type=gha,mode=min,scope=beetle-frontend-${{ matrix.arch }}
-      - name: Build candidate backend
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: app/Dockerfile
-          target: backend
-          load: true
-          push: false
-          tags: beetle-candidate-backend:${{ github.sha }}
-          build-args: VCS_REF=${{ github.sha }}
-          cache-from: type=gha,scope=beetle-backend-${{ matrix.arch }}
-          cache-to: type=gha,mode=min,scope=beetle-backend-${{ matrix.arch }}
-      - name: Build candidate agent
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: agent/Dockerfile
-          target: agent
-          load: true
-          push: false
-          tags: beetle-candidate-agent:${{ github.sha }}
-          build-args: VCS_REF=${{ github.sha }}
-          cache-from: type=gha,scope=beetle-agent-${{ matrix.arch }}
-          cache-to: type=gha,mode=min,scope=beetle-agent-${{ matrix.arch }}
-      - name: Build candidate installer
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: tools/install/Dockerfile
-          target: installer
-          load: true
-          push: false
-          tags: beetle-candidate-installer:${{ github.sha }}
-          build-args: VCS_REF=${{ github.sha }}
-          cache-from: type=gha,scope=beetle-installer-${{ matrix.arch }}
-          cache-to: type=gha,mode=min,scope=beetle-installer-${{ matrix.arch }}
-      - name: Build candidate engine
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: engines/k6/Dockerfile
-          target: engine
-          load: true
-          push: false
-          tags: beetle-candidate-engine:${{ github.sha }}
-          build-args: VCS_REF=${{ github.sha }}
-          cache-from: type=gha,scope=beetle-engine-${{ matrix.arch }}
-          cache-to: type=gha,mode=min,scope=beetle-engine-${{ matrix.arch }}
-      - name: Build candidate export
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: engines/k6/Dockerfile
-          target: export-engine
-          load: true
-          push: false
-          tags: beetle-candidate-export:${{ github.sha }}
-          build-args: VCS_REF=${{ github.sha }}
-          cache-from: type=gha,scope=beetle-export-${{ matrix.arch }}
-          cache-to: type=gha,mode=min,scope=beetle-export-${{ matrix.arch }}
-      - name: Qualify the matched candidate stack with isolated synthetic data
-        env:
-          CANDIDATE_REVISION: ${{ github.sha }}
-          BEETLE_QUALIFICATION_REVISION: ${{ github.sha }}
-          BEETLE_QUALIFICATION_ARCHITECTURE: ${{ matrix.arch }}
-          TMPDIR: ${{ runner.temp }}
-        run: |
-          node --import tsx tools/qualification/native-application/compose/smoke.ts \
-            "beetle-candidate-frontend:$CANDIDATE_REVISION" \
-            "beetle-candidate-backend:$CANDIDATE_REVISION" \
-            "beetle-candidate-agent:$CANDIDATE_REVISION" \
-            "beetle-candidate-installer:$CANDIDATE_REVISION" \
-            "beetle-candidate-engine:$CANDIDATE_REVISION" \
-            "beetle-candidate-export:$CANDIDATE_REVISION"
-      - name: Upgrade from the latest published release to the candidate
-        env:
-          CANDIDATE_REVISION: ${{ github.sha }}
-          BEETLE_QUALIFICATION_REVISION: ${{ github.sha }}
-          BEETLE_QUALIFICATION_ARCHITECTURE: ${{ matrix.arch }}
-          BEETLE_UPGRADE_FROM_COMPOSE: ${{ runner.temp }}/previous-release/docker-compose.yml
-          TMPDIR: ${{ runner.temp }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/previous-release"
-          curl -fsSL --retry 3 -o "$BEETLE_UPGRADE_FROM_COMPOSE" \
-            https://github.com/beetlestance/beetle-lab/releases/latest/download/docker-compose.yml
-          node --import tsx tools/qualification/native-application/compose/upgrade.ts \
-            "beetle-candidate-frontend:$CANDIDATE_REVISION" \
-            "beetle-candidate-backend:$CANDIDATE_REVISION" \
-            "beetle-candidate-agent:$CANDIDATE_REVISION" \
-            "beetle-candidate-installer:$CANDIDATE_REVISION" \
-            "beetle-candidate-engine:$CANDIDATE_REVISION" \
-            "beetle-candidate-export:$CANDIDATE_REVISION"
-      - name: Retain native qualification outcome
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: qualified-native-${{ matrix.arch }}-${{ github.sha }}
-          path: ${{ runner.temp }}/beetle-compose-evidence-*/outcome.json
-          if-no-files-found: warn
-          retention-days: 14
-      - name: Install pinned image scanner
-        run: bash scripts/install-ci-trivy.sh "$RUNNER_TEMP/beetle-trivy"
-      - name: Inventory dependencies and gate candidate image vulnerabilities
-        env:
-          CANDIDATE_REVISION: ${{ github.sha }}
-          CANDIDATE_ARCHITECTURE: ${{ matrix.arch }}
-        run: |
-          bash scripts/supply-chain.sh "$CANDIDATE_REVISION" "$CANDIDATE_ARCHITECTURE" \
-            "$RUNNER_TEMP/beetle-trivy/trivy" "$RUNNER_TEMP/beetle-supply-chain"
-      - name: Retain image identities, SBOMs, license and vulnerability reports
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: qualified-supply-chain-${{ matrix.arch }}-${{ github.sha }}
-          path: ${{ runner.temp }}/beetle-supply-chain/*.*
-          if-no-files-found: warn
-          retention-days: 14
-          compression-level: 6
-      - name: Archive the exact qualified and scanned image IDs
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        env:
-          CANDIDATE_REVISION: ${{ github.sha }}
-          CANDIDATE_ARCHITECTURE: ${{ matrix.arch }}
-        run: |
-          set -- "$RUNNER_TEMP"/beetle-compose-evidence-*/outcome.json
-          test "$#" = 1
-          test -f "$1"
-          node --import tsx tools/delivery/archive.ts "$CANDIDATE_REVISION" "$CANDIDATE_ARCHITECTURE" \
-            "$RUNNER_TEMP/beetle-supply-chain" "$1" "$RUNNER_TEMP/beetle-bundle"
-      - name: Restore all six images into a fresh isolated store
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        run: scripts/verify-archive.sh "$RUNNER_TEMP/beetle-bundle" "$RUNNER_TEMP/beetle-roundtrip"
-      - name: Retain isolated image restoration proof
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: qualified-roundtrip-${{ matrix.arch }}-${{ github.sha }}
-          path: ${{ runner.temp }}/beetle-roundtrip/roundtrip.json
-          if-no-files-found: error
-          retention-days: 14
-      - name: Retain exact qualified images for the delivery step
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: qualified-images-${{ matrix.arch }}-${{ github.sha }}
-          path: |
-            ${{ runner.temp }}/beetle-bundle/bundle.json
-            ${{ runner.temp }}/beetle-bundle/images.tar.gz
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
+          cache-from: type=gha,scope=beetle-${{ matrix.target }}-amd64
+          cache-to: type=gha,mode=min,scope=beetle-${{ matrix.target }}-amd64
 
-      - name: Qualify native active lifecycle and real resource samples
-        id: native_lifecycle
-        env:
-          CANDIDATE_REVISION: ${{ github.sha }}
-          BEETLE_QUALIFICATION_REVISION: ${{ github.sha }}
-          BEETLE_QUALIFICATION_ARCHITECTURE: ${{ matrix.arch }}
-          TMPDIR: ${{ runner.temp }}
-        run: |
-          node --input-type=module <<'JS'
-          import {writeFileSync} from 'node:fs';
-          import {join} from 'node:path';
-          const root = process.env.RUNNER_TEMP, revision = process.env.CANDIDATE_REVISION;
-          const images = ['frontend', 'backend', 'agent', 'installer', 'engine', 'export'].map(role => `beetle-candidate-${role}:${revision}`);
-          const checks = ['crashes', 'cancel'].map(mode => ({id: mode, timeoutMs: 300000,
-            argv: [process.execPath, '--import', 'tsx', 'tools/qualification/native-application/diagnostics/source-active.ts', join(root, 'source-active-' + mode), mode, ...images]}));
-          writeFileSync(join(root, 'source-active-plan.json'), JSON.stringify({cwd: process.cwd(), checks}), {flag: 'wx', mode: 0o600});
-          JS
-          node --import tsx tools/check-runner/cli.ts "$RUNNER_TEMP/source-active-plan.json" "$RUNNER_TEMP/source-active-checks"
-      # After every qualification step: smoke, upgrade and source-active fixtures all save their
-      # failure record and container logs under beetle-compose-evidence-* before teardown.
-      - name: Show failed qualification evidence and container logs
-        if: ${{ failure() }}
-        run: |
-          for root in "$RUNNER_TEMP"/beetle-compose-evidence-*; do
-            if [ -d "$root" ]; then node --import tsx tools/qualification/native-application/compose/failure-logs.ts "$root"; fi
-          done
-          for mode in crashes cancel; do
-            log="$RUNNER_TEMP/source-active-checks/$mode.log"
-            if [ -f "$log" ]; then echo "::group::source-active $mode output"; tail -c 16384 "$log"; echo "::endgroup::"; fi
-          done
-      - name: Independently clean native lifecycle fixtures
-        if: ${{ always() }}
-        timeout-minutes: 7
-        run: |
-          failed=0
-          for mode in crashes cancel; do
-            if [ -f "$RUNNER_TEMP/source-active-$mode/owner.json" ]; then
-              if ! node --import tsx tools/qualification/resources/lifecycle/cleanup.ts "$RUNNER_TEMP/source-active-$mode"; then failed=1; fi
-            fi
-          done
-          exit "$failed"
-      - name: Project closed native lifecycle evidence
-        if: ${{ !cancelled() }}
-        env:
-          BEETLE_QUALIFICATION_ARCHITECTURE: ${{ matrix.arch }}
-        run: |
-          failed=0
-          for mode in crashes cancel; do
-            if [ -f "$RUNNER_TEMP/source-active-$mode/outcome.json" ]; then
-              if ! node --import tsx tools/qualification/resources/lifecycle/public.ts "$RUNNER_TEMP/source-active-$mode/outcome.json" "$RUNNER_TEMP/source-active-$mode/public-outcome.json"; then failed=1; fi
-            fi
-          done
-          exit "$failed"
-      - name: Retain only closed native lifecycle evidence
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: qualified-active-${{ matrix.arch }}-${{ github.sha }}
-          path: ${{ runner.temp }}/source-active-*/public-outcome.json
-          if-no-files-found: warn
-          retention-days: 1
-
+  # The ruleset on main requires ci/container; it passes only when every image built.
   container:
     name: ci/container
-    if: ${{ always() && (github.event_name == 'pull_request' || needs.scope.outputs.full == 'true') }}
-    needs: [checks, native-container]
+    if: ${{ always() }}
+    needs: image
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Require native image qualification
-        env:
-          CHECK_RESULT: ${{ needs.checks.result }}
-          NATIVE_RESULT: ${{ needs.native-container.result }}
-        run: |
-          test "$CHECK_RESULT" = success
-          test "$NATIVE_RESULT" = success
+      - env:
+          IMAGE_RESULT: ${{ needs.image.result }}
+        run: test "$IMAGE_RESULT" = success

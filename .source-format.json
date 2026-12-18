@@ -18,8 +18,7 @@
     "fixtures"
   ],
   "configFiles": [
-    "eslint.config.js",
-    "vitest.config.ts"
+    "eslint.config.js"
   ],
   "markdown": {
     "roots": [
