@@ -140,6 +140,10 @@ Every image in a release's `docker-compose.yml` is pinned by digest, so Compose 
 the image that release published. Releases from 3.1.0 on carry no build provenance or SBOM
 attestations.
 
+From 3.2.0 on each release also attaches `sources.tar.gz`: the source code of the third-party
+software inside the images (the Alpine packages, at the exact recipe each was built from, and
+k6), with `packages.tsv` listing every package, its version and its licence.
+
 ## What is not provided
 
 - **Multi-user access control.** There are no accounts, roles, invitations or
