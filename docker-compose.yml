@@ -1,5 +1,10 @@
-# Rewrite source installation: run from the canonical checkout directory.
-# docker compose up --build -d
+# Beetle Lab source installation: run from the canonical checkout directory.
+#   docker compose up --build -d
+# Settings come from .env next to this file (copy .env.example); every one has a default.
+# Maintenance services start only when named:
+#   docker compose run --rm recovery ...   (backup check, restore, verify)
+#   docker compose run --rm backup ...     (cold physical backup; needs the Docker socket)
+#   docker compose up -d history           (read-only viewer of a restored backup)
 name: beetle-${BEETLE_INSTANCE:-lab}
 
 x-runtime: &runtime
@@ -70,6 +75,55 @@ x-otel: &otel
   OTEL_SERVICE_NAME:
   OTEL_RESOURCE_ATTRIBUTES:
 
+# Decisions 044 and 058: your own S3 and PostgreSQL, and OpenID Connect sign-in for network
+# access. Any S3-compatible store works (MinIO, RustFS, Garage, R2, AWS): AWS_* are the standard
+# S3 credential names, set to that store's keys. Unset names stay unset in the containers. Set BEETLE_BACKEND_INTERNAL_ONLY=false so the backend
+# can reach them; without it the backend has no route outside the installation.
+x-external: &external
+  BEETLE_S3_BUCKET:
+  BEETLE_S3_ENDPOINT:
+  BEETLE_S3_REGION:
+  BEETLE_S3_PREFIX:
+  BEETLE_S3_FORCE_PATH_STYLE:
+  AWS_ACCESS_KEY_ID:
+  AWS_SECRET_ACCESS_KEY:
+  AWS_SESSION_TOKEN:
+  AWS_REGION:
+  BEETLE_DATABASE_URL:
+  BEETLE_DATABASE_PASSWORD_FILE:
+  BEETLE_DATABASE_CA_FILE:
+  BEETLE_OIDC_ISSUER:
+  BEETLE_OIDC_CLIENT_ID:
+  BEETLE_OIDC_CLIENT_SECRET:
+  BEETLE_OIDC_CLIENT_SECRET_FILE:
+  BEETLE_OIDC_OWNER_EMAIL:
+  BEETLE_OIDC_BACKCHANNEL_ORIGIN:
+
+x-maintenance: &maintenance
+  image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:3.1.0}
+  build: {<<: *build, dockerfile: tools/install/Dockerfile}
+  read_only: true
+  init: true
+  network_mode: none
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  cpus: 1
+  mem_limit: 256m
+  pids_limit: 64
+  stop_grace_period: 45s
+  logging: {driver: local, options: {max-size: 1m, max-file: "2"}}
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=16777216"]
+  profiles: [maintenance]
+  environment:
+    BEETLE_RECOVERY_HOME: ${BEETLE_HOME:-${PWD}/.beetle}
+    SQLITE_TMPDIR: ${BEETLE_HOME:-${PWD}/.beetle}
+
+x-home: &home
+  type: volume
+  source: data
+  target: ${BEETLE_HOME:-${PWD}/.beetle}
+  volume: {nocopy: true}
+
 services:
   engine-image:
     <<: *runtime
@@ -122,6 +176,7 @@ services:
       # Read-only view of a pre-volume host folder: setup refuses to start fresh over it,
       # and `setup move-data` copies it into the volume once. Docker may create it empty.
       BEETLE_COMPOSE_HOST_HOME: /beetle/host-home
+      <<: *external
     volumes:
       - *socket
       - type: volume
@@ -202,14 +257,14 @@ services:
       BEETLE_ACCESS: ${BEETLE_ACCESS:-local}
       BEETLE_K6_RAW_LOG_DAYS: ${BEETLE_K6_RAW_LOG_DAYS:-90}
       BEETLE_LISTEN_HOST: 0.0.0.0
-      <<: *otel
+      <<: [*otel, *external]
     volumes:
       - *config
       - type: volume
         source: data
         target: ${BEETLE_HOME:-${PWD}/.beetle}/data/backend
         volume: {nocopy: true, subpath: data/backend}
-    networks: [control]
+    networks: [control, egress]
 
   frontend:
     <<: *runtime
@@ -223,6 +278,59 @@ services:
     ports: ["${BEETLE_BIND:-127.0.0.1}:${BEETLE_PORT:-4567}:8080"]
     networks: [ingress, control]
 
+  recovery:
+    <<: *maintenance
+    user: "1000:1000"
+    entrypoint: [node, /beetle/install/recovery.js]
+    volumes: [*home]
+
+  backup:
+    <<: *maintenance
+    user: "0:0"
+    cap_add: [SETUID, SETGID]
+    entrypoint: [node, /beetle/install/recovery-container.js]
+    volumes: [*home, *socket]
+
+  # Read-only viewer of a restored backup at http://127.0.0.1:BEETLE_HISTORY_PORT. Set
+  # BEETLE_HISTORY_NAME to the restored directory under maintenance/.
+  history-backend:
+    <<: *runtime
+    image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:3.1.0}
+    build: {<<: *build, dockerfile: tools/install/Dockerfile}
+    profiles: [history]
+    user: "${BEETLE_HISTORY_USER:-1000:1000}"
+    cpus: 0.5
+    mem_limit: 256m
+    pids_limit: 64
+    entrypoint: [node, /beetle/install/history.js]
+    environment:
+      BEETLE_HISTORY_ROOT: ${BEETLE_HOME:-${PWD}/.beetle}/maintenance/${BEETLE_HISTORY_NAME:-unset}
+      BEETLE_HISTORY_EXTERNAL_ORIGIN: http://127.0.0.1:${BEETLE_HISTORY_PORT:-4568}
+      BEETLE_HISTORY_LIVE_ORIGIN: ${BEETLE_HISTORY_LIVE_ORIGIN:-}
+      BEETLE_HISTORY_MAXIMUM_BYTES: ${BEETLE_HISTORY_MAXIMUM_BYTES:-1073741824}
+      BEETLE_HISTORY_MAXIMUM_ENTRIES: ${BEETLE_HISTORY_MAXIMUM_ENTRIES:-10000}
+      BEETLE_HISTORY_TIMEOUT_MS: ${BEETLE_HISTORY_TIMEOUT_MS:-600000}
+    volumes:
+      - type: volume
+        source: data
+        target: ${BEETLE_HOME:-${PWD}/.beetle}/maintenance/${BEETLE_HISTORY_NAME:-unset}
+        volume: {nocopy: true, subpath: "maintenance/${BEETLE_HISTORY_NAME:-unset}"}
+    networks:
+      history: {aliases: [backend]}
+
+  history:
+    <<: *runtime
+    image: ${BEETLE_FRONTEND_IMAGE:-beetle-lab-frontend:3.1.0}
+    build: {<<: *build, dockerfile: web/Dockerfile, target: frontend}
+    profiles: [history]
+    user: "101:101"
+    cpus: 0.1
+    mem_limit: 64m
+    pids_limit: 32
+    ports: ["127.0.0.1:${BEETLE_HISTORY_PORT:-4568}:8080"]
+    depends_on: [history-backend]
+    networks: [history, ingress]
+
 volumes:
   data: {name: "beetle-${BEETLE_INSTANCE:-lab}-data"}
 
@@ -230,3 +338,6 @@ networks:
   ingress: {driver: bridge}
   control: {internal: true}
   targets: {name: "beetle-${BEETLE_INSTANCE:-lab}-targets", driver: bridge}
+  # Internal (no route out) unless BEETLE_BACKEND_INTERNAL_ONLY=false.
+  egress: {driver: bridge, internal: "${BEETLE_BACKEND_INTERNAL_ONLY:-true}"}
+  history: {internal: true}

@@ -26,15 +26,16 @@ the steps below.
 1. Pick one hostname for this installation, such as `beetle.example.internal`, and
    get a certificate your browsers trust for it. Tailscale can issue one with
    `tailscale cert`; Caddy can use its internal certificate authority.
-2. Register an OpenID Connect client and export the `BEETLE_OIDC_*` variables
-   ([how](/guides/sign-in-oidc/)), then start the installation with network access,
-   that address and the OIDC overlay:
+2. Register an OpenID Connect client and set the `BEETLE_OIDC_*` variables in `.env`
+   ([how](/guides/sign-in-oidc/)), together with network access and that address:
 
    ```sh
-   export BEETLE_ACCESS=network
-   export BEETLE_ORIGIN=https://beetle.example.internal
-   docker compose -f docker-compose.yml -f compose.oidc.yml up --build -d
+   BEETLE_ACCESS=network
+   BEETLE_ORIGIN=https://beetle.example.internal
+   BEETLE_BACKEND_INTERNAL_ONLY=false
    ```
+
+   Then run `docker compose up --build -d`.
 
    The UI port stays on the server's loopback, where a proxy on the same server
    reaches it. If the proxy runs on another machine, also set `BEETLE_BIND` to the

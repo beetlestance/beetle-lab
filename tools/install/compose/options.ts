@@ -105,7 +105,7 @@ export function composeImages(options: StarterOptions): ImageNames {
   };
 }
 /**
- * Decision 044: the artefact store that `compose.stores.yml` passes to setup (BEETLE_S3_*),
+ * Decision 044: the artefact store that `docker-compose.yml` passes to setup (BEETLE_S3_*),
  * redacted, or null. Malformed settings are `invalid_input` with a fixed hint.
  */
 export function composeStores(environment: object): ArtefactStoreSettings | null {
@@ -115,7 +115,7 @@ export function composeStores(environment: object): ArtefactStoreSettings | null
     throw new ProvisionError('invalid_input', { cause });
   }
 }
-/** The names `compose.stores.yml` passes to setup and the backend, in its order. */
+/** The names `docker-compose.yml` passes to setup and the backend, in its order. */
 const storeNames = [
   'BEETLE_S3_BUCKET',
   'BEETLE_S3_ENDPOINT',

@@ -168,7 +168,7 @@ jobs:
           done
           printf '}\n' >> "$RUNNER_TEMP/indexes.json"
           cat "$RUNNER_TEMP/indexes.json"
-      - name: Render digest-pinned Compose files
+      - name: Render the digest-pinned Compose file and sample settings
         run: node --import tsx tools/release/compose.ts "$RUNNER_TEMP/indexes.json" "$RUNNER_TEMP/release"
       - name: Publish the GitHub release
         env:
@@ -187,4 +187,4 @@ jobs:
           } >> "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" -R "$GH_REPOSITORY" --target "$REVISION" \
             --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-            "$RUNNER_TEMP"/release/*
+            "$RUNNER_TEMP/release/docker-compose.yml" "$RUNNER_TEMP/release/env.example"

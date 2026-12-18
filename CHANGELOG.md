@@ -2,6 +2,17 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### One Compose file and one settings file
+
+A release now ships `docker-compose.yml` and `env.example` only. The store, OpenID Connect,
+recovery and history files are gone: their settings are in `env.example` (copy it to `.env`), and
+backup, restore and the history viewer are services you start by name (`docker compose run --rm
+recovery`, `docker compose up -d history`). To reach your own S3 or PostgreSQL, or an identity
+provider, set `BEETLE_BACKEND_INTERNAL_ONLY=false`; any S3-compatible store works (MinIO, RustFS,
+Garage, R2, AWS).
+
 ## 3.1.0 — 2026-12-18
 
 ### The owner can clear a set-aside run once its records agree again

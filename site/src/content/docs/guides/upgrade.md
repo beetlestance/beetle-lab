@@ -28,7 +28,7 @@ If the installation keeps its metadata in [your own PostgreSQL](/guides/bring-yo
 :::
 
 :::caution[Configure OIDC before upgrading a network installation]
-From this release, `BEETLE_ACCESS=network` requires [OpenID Connect sign-in](/guides/sign-in-oidc/). Before you upgrade, register a client, export the `BEETLE_OIDC_*` variables and add `-f compose.oidc.yml` to every Compose command, the upgrade's included: its check starts the new backend, which refuses to start without them. Loopback installations need nothing.
+From this release, `BEETLE_ACCESS=network` requires [OpenID Connect sign-in](/guides/sign-in-oidc/). Before you upgrade, register a client, set the `BEETLE_OIDC_*` variables and `BEETLE_BACKEND_INTERNAL_ONLY=false` in `.env` before running the upgrade: its check starts the new backend, which refuses to start without them. Loopback installations need nothing.
 :::
 
 Let every run and export finish, or cancel them, then stop the services. An upload that has not finished does not need to: the upgrade keeps it. In **Settings › Installation › Upgrade**, **Check for upgrade** asks GitHub whether a newer release exists (nothing about the installation is sent); **Prepare upgrade** drains the installation: it refuses new work, counts what is still running and, once it reaches zero, shows **Ready to upgrade** with the host commands. **Cancel upgrade** lifts it.

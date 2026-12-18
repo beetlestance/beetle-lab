@@ -3,7 +3,7 @@
 //   node --import tsx tools/release/compose.ts DIGESTS_JSON OUTPUT_DIR
 //
 // DIGESTS_JSON maps each role to its multi-architecture index digest (sha256:...). OUTPUT_DIR
-// receives docker-compose.yml, the maintenance and overlay files, and beetle-lab.env.
+// receives docker-compose.yml and env.example (the sample settings).
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { version } from '../../package.json';
@@ -32,55 +32,22 @@ export const localImages: Readonly<Record<CandidateRole, string>> = {
   engine: `beetle-lab-k6:${version}`,
   export: `beetle-lab-k6-export:${version}`,
 };
-const installHeader = `# Beetle Lab installation. Every image is pinned to this release by digest and is
-# pulled from ghcr.io; no source checkout or build is needed. From this directory run:
+const installHeader = `# Beetle Lab installation. Every image is pinned to this release by digest and pulled from
+# ghcr.io; no source checkout or build is needed. From this directory run:
 #
 #   docker compose up -d
 #
-# then open http://127.0.0.1:4567. beetle-lab.env repeats the same image pins and is
-# optional: docker compose --env-file beetle-lab.env up -d
+# then open http://127.0.0.1:4567. Settings come from .env next to this file (copy env.example
+# to .env); every one has a default. Maintenance services start only when named:
+#   docker compose run --rm recovery ...   (backup check, restore, verify)
+#   docker compose run --rm backup ...     (cold physical backup; needs the Docker socket)
+#   docker compose up -d history           (read-only viewer of a restored backup)
 #
-# Adjust this file as you need (CPU and memory limits, port, bind address), or use your
-# own Compose file. Published images are ghcr.io/beetlestance/beetle-lab:<version>-<role>,
-# where <role> is frontend, backend, agent, installer, engine or export (for example
-# 2.0.2-backend). Set BEETLE_<ROLE>_IMAGE, for example BEETLE_BACKEND_IMAGE, to choose an
-# image without editing the file.
-`;
-const maintenanceHeader = `# Beetle Lab maintenance file for this release. Images are pinned by digest and pulled
-# from ghcr.io; no source checkout or build is needed. Keep it next to the installation's
-# docker-compose.yml from the same release.
-`;
-const overlayPurpose = {
-  'compose.stores.yml': 'for a store you run yourself (decision 044)',
-  'compose.oidc.yml': 'for network access with OpenID Connect sign-in (decision 058)',
-} as const;
-type Overlay = keyof typeof overlayPurpose;
-const isOverlay = (name: string): name is Overlay => Object.hasOwn(overlayPurpose, name);
-const overlayHeader = (name: Overlay) => `# Beetle Lab overlay for this release, ${overlayPurpose[name]}. It
-# names no image. Keep it next to the installation's docker-compose.yml from the same release
-# and pass both files to every command: docker compose -f docker-compose.yml -f ${name}
+# Published images are ghcr.io/beetlestance/beetle-lab:<version>-<role>, where <role> is
+# frontend, backend, agent, installer, engine or export. Set BEETLE_<ROLE>_IMAGE, for example
+# BEETLE_BACKEND_IMAGE, to choose another image without editing this file.
 `;
 
-/** Compose files a release ships, each generated from the source file of the same name. */
-export const releaseComposeFiles = [
-  'docker-compose.yml',
-  'compose.recovery.yml',
-  'compose.history.yml',
-  'compose.stores.yml',
-  'compose.oidc.yml',
-] as const;
-export type ReleaseComposeFile = (typeof releaseComposeFiles)[number];
-const builds: Readonly<Record<ReleaseComposeFile, number>> = {
-  'docker-compose.yml': candidateRoles.length,
-  'compose.recovery.yml': 1,
-  'compose.history.yml': 2,
-  'compose.stores.yml': 0,
-  'compose.oidc.yml': 0,
-};
-
-function shapeChanged(): never {
-  throw Error('Installation Compose source shape changed');
-}
 function withoutBuildAnchor(lines: string[]): string[] {
   const start = lines.indexOf('x-build: &build');
   if (start < 0) return lines;
@@ -88,13 +55,6 @@ function withoutBuildAnchor(lines: string[]): string[] {
   while (end < lines.length && lines[end]!.startsWith('  ')) end += 1;
   if (lines[end] === '') end += 1;
   return [...lines.slice(0, start), ...lines.slice(end)];
-}
-function withHeader(name: ReleaseComposeFile, lines: string[]): string[] {
-  if (isOverlay(name)) return [...overlayHeader(name).trimEnd().split('\n'), ...lines];
-  if (name !== 'docker-compose.yml') return [...maintenanceHeader.trimEnd().split('\n'), ...lines];
-  const first = lines.findIndex((line) => !line.startsWith('#'));
-  if (first < 1 || !lines[0]!.includes('source installation')) shapeChanged();
-  return [...installHeader.trimEnd().split('\n'), ...lines.slice(first)];
 }
 function pinImages(text: string, digests: Digests): string {
   let pinned = text;
@@ -113,22 +73,16 @@ function verifyRelease(body: string): void {
     throw Error('Installation Compose has an unpinned image');
 }
 
-/** A release Compose file: the source file without builds, with every image pinned to the plan. */
-export function releaseCompose(name: ReleaseComposeFile, source: string, digests: Digests): string {
+/** The release Compose file: the source file without builds, with every image pinned by digest. */
+export function releaseCompose(source: string, digests: Digests): string {
   const lines = withoutBuildAnchor(source.split('\n'));
-  const buildLine = /^ +build: \{.*\}$/;
-  if (lines.filter((line) => buildLine.test(line)).length !== builds[name]) shapeChanged();
-  if (lines.some((line) => /^ +build:/.test(line) && !buildLine.test(line))) shapeChanged();
-  let body = pinImages(lines.filter((line) => !buildLine.test(line)).join('\n'), digests);
-  // An overlay names no image: anything image-like in it is a shape this code does not know.
-  if (isOverlay(name) && /^ +image:/m.test(body)) shapeChanged();
-  if (name === 'docker-compose.yml') {
-    if (!body.includes('Run Compose from the checkout')) shapeChanged();
-    body = body.replace('Run Compose from the checkout', 'Run Compose from the installation directory');
-  }
-  const text = withHeader(name, body.split('\n')).join('\n');
-  verifyRelease(text.slice(text.search(/^[^#]/m)));
-  return text;
+  if (lines.some((line) => /^ +build:/.test(line) && !/^ +build: \{.*\}$/.test(line)))
+    throw Error('Installation Compose source shape changed');
+  const body = pinImages(lines.filter((line) => !/^ +build: \{.*\}$/.test(line)).join('\n'), digests)
+    .replace('Run Compose from the checkout', 'Run Compose from the installation directory')
+    .replace(/^(#[^\n]*\n)+/, '');
+  verifyRelease(body);
+  return installHeader + body;
 }
 
 function captureDigests(value: unknown): Digests {
@@ -145,9 +99,11 @@ if (process.argv[1]?.endsWith('compose.ts')) {
   if (!input || !output) throw Error('Usage: compose.ts DIGESTS_JSON OUTPUT_DIR');
   const digests = captureDigests(JSON.parse(await readFile(input, 'utf8')));
   await mkdir(output, { recursive: true });
-  for (const name of releaseComposeFiles)
-    await writeFile(join(output, name), releaseCompose(name, await readFile(name, 'utf8'), digests));
-  const environment = candidateRoles.map((role) => `${imageVariables[role]}=${pinnedImage(digests, role)}`).join('\n');
-  await writeFile(join(output, 'beetle-lab.env'), environment + '\n');
-  console.log(`Rendered ${releaseComposeFiles.length} Compose files and beetle-lab.env for ${version}.`);
+  await writeFile(
+    join(output, 'docker-compose.yml'),
+    releaseCompose(await readFile('docker-compose.yml', 'utf8'), digests),
+  );
+  // GitHub renames release assets that start with a dot, so the sample ships as env.example.
+  await writeFile(join(output, 'env.example'), await readFile('.env.example', 'utf8'));
+  console.log(`Rendered docker-compose.yml and env.example for ${version}.`);
 }

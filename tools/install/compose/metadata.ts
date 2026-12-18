@@ -11,7 +11,7 @@ import { ProvisionError } from '../types.js';
 import type { MetadataSetup, MetadataStoreReport } from '../types.js';
 
 /**
- * Plan P6: the PostgreSQL metadata store `compose.stores.yml` passes to setup (BEETLE_DATABASE_*),
+ * Plan P6: the PostgreSQL metadata store `docker-compose.yml` passes to setup (BEETLE_DATABASE_*),
  * redacted, with its secrets read only when a connection is made; null when none is set.
  * Malformed settings are `invalid_input` with the fixed hint.
  */

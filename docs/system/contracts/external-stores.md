@@ -169,30 +169,13 @@ covers the local root only; objects in the store are never rewritten, so a rollb
 they are, and objects published after the backup stay in the bucket. PostgreSQL metadata: schema copy or in
 place ([metadata store](metadata-store.md#upgrade-capacity-and-backup)).
 
-## Compose overlay
+## Compose settings
 
-`compose.stores.yml` gives setup and the backend one more network, `stores` (a bridge, not
-internal), for egress to the store, and passes them the `BEETLE_S3_*` names and the AWS chain's
-variables unset unless the shell sets them. `control` stays internal; the agent and engine
-attempts never join `stores`. Each release publishes the overlay as the asset `compose.stores.yml`
-next to `docker-compose.yml` (`tools/delivery/registry/install-compose.ts`: the source file below
-its own header, no image); every command that needs the store passes both files,
-`docker compose -f docker-compose.yml -f compose.stores.yml`.
-
-Tests: `app/src/bootstrap/store-binding.test.ts`, `app/src/bootstrap/configuration.test.ts`,
-`tools/install/test/installed-request.test.ts`, `tools/install/test/compose-options.test.ts`,
-`tools/install/test/store-marker.test.ts`, `tools/install/test/upgrade-state.test.ts` (the
-selector step), `tools/install/test/upgrade-store.test.ts` (the upgrade preflight),
-`tools/recovery/test/backup-store.test.ts` (the backup refusal), `tools/install/test/upgrade-floor.test.ts` (from the floor, 2.0.2), and with the
-in-process fake store `app/test/bootstrap/object-store-{health,admission}.test.ts`,
-`app/test/output-runtime/object-store.test.ts`, `app/test/output-deletion-runtime/object-store.test.ts`
-and `app/test/http/object-store-artifacts.test.ts`. The store move:
-`tools/install/test/store-move-artefacts.test.ts` (a kill at each step in both directions),
-`app/test/object-store/moved.test.ts`, `app/test/output-runtime/move-fact.test.ts` and
-`app/test/storage/cold-published-artefacts.test.ts`. At release, the profile `external-s3`
-(`tools/qualification/native-application/external-stores/`, amd64, versitygw v1.12.0) runs
-setup, outages, an upgrade from the floor, the move both ways and the upgrade of an installation
-the latest published release bound to S3 (rolled back, then activated) on the packaged images.
+`docker-compose.yml` passes setup and the backend the `BEETLE_S3_*`, `BEETLE_DATABASE_*` and AWS
+chain variables, unset unless `.env` or the shell sets them. The backend also joins `egress`, a
+bridge that is internal (no route out) unless `BEETLE_BACKEND_INTERNAL_ONLY=false`; setup already
+has a route out through `targets`. `control` stays internal; the agent and engine attempts never
+join `egress`.
 
 ## Related
 
@@ -210,7 +193,6 @@ the latest published release bound to S3 (rolled back, then activated) on the pa
 | `tools/install/src/installed-request.ts`         | `62a6b263783f` |
 | `tools/install/upgrade/state.ts`                 | `a86fcf83f85e` |
 | `contracts/src/installation-generation/index.ts` | `5d92b42419a6` |
-| `compose.stores.yml`                             | `71b346926fad` |
 | `app/src/bootstrap/object-store-health.ts`       | `8b9e4850e0fd` |
 | `app/src/bootstrap/storage-admission.ts`         | `b87f8498079b` |
 | `app/src/bootstrap/output-runtime/roots.ts`      | `16de5ea64d24` |
