@@ -121,6 +121,7 @@ function identityMatches(operation: ApiOperation, input: PreparedInput, reply: O
     SuiteRevision: params.revisionId,
     Run: params.runId,
     RunPinReceipt: params.runId,
+    RunSetAsideClearance: params.runId,
     RunResultSnapshot: params.runId,
     ExportJob: params.exportId,
   };

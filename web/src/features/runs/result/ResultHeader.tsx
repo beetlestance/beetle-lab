@@ -75,7 +75,7 @@ export function ResultHeader({
         />
       </div>
       {sentence && <p className="result-sentence">{sentence}</p>}
-      <SetAsideNotice run={run} />
+      <SetAsideNotice run={run} readOnly={readOnly} />
     </header>
   );
 }

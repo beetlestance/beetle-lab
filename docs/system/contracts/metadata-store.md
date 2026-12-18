@@ -118,8 +118,9 @@ first baseline) to the baseline, run by both paths inside their transaction, eac
 `beetle_meta`. A step may hold only statements PostgreSQL runs inside a transaction block: the
 runner refuses transaction control, `CONCURRENTLY`, `VACUUM`, database, tablespace and subscription
 DDL, `ALTER SYSTEM`, whole-database `REINDEX` and `CLUSTER`, `DISCARD ALL` and `ALTER TYPE … ADD
-VALUE` before anything runs (`non_transactional`), and a gap is `version`. There is no step yet: the
-baseline (schema 54) is the only one any installation was created at. The copy is created with this
+VALUE` before anything runs (`non_transactional`), and a gap is `version`. The only step is 57
+(set-aside clearances, decision 064); schemas 55 and 56 changed the baseline without a step yet, so
+the chain from 54 still refuses with `version` until they get theirs. The copy is created with this
 release's baseline, so it verifies only against a source at that number.
 
 **Capacity.** `setup` capacity changes open setup's session on the bound schema, prove the cold
@@ -163,7 +164,7 @@ as SQLite and carried to PostgreSQL by the real move).
 | `app/src/bootstrap/metadata-binding.ts`            | `be21a83e1a3b` |
 | `app/src/bootstrap/metadata-store.ts`              | `7fa0aafe393e` |
 | `app/src/adapters/outbound/postgres/marker.ts`     | `5e92b18b2f0c` |
-| `app/src/adapters/outbound/postgres/migrations.ts` | `27df4b313c58` |
+| `app/src/adapters/outbound/postgres/migrations.ts` | `afd6f44fa6e6` |
 | `app/src/adapters/outbound/postgres/setup/`        | `c918858f7526` |
 | `app/src/adapters/outbound/metadata-move/`         | `ae0449c672dc` |
 | `tools/install/src/metadata-store.ts`              | `9c23e7e763fd` |

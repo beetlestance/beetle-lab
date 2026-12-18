@@ -50,7 +50,10 @@ release, so one damaged attempt made the backend stop about a second after every
 - Metadata migration 054 adds `attempt_set_asides` (immutable, never deleted, fenced from retention
   and settlement frames), mirrored in the PostgreSQL baseline (schema 54, domain c).
 - A set-aside Run keeps its outputs, agent copy and charge, cannot be deleted, and so keeps a
-  retired workspace from finishing its reclamation. Clearing a marker needs a future repair tool;
-  its shape (owner-only HTTP operation or offline command, delete or append-only clearance) is open
-  for the maintainer.
+  retired workspace from finishing its reclamation until the marker is cleared.
+- Amended 18 December 2026 (maintainer's choice): the marker can be cleared only through the
+  owner-only `clearRunSetAside` HTTP operation, which re-runs every check in one transaction and,
+  if they pass, deletes the marker beside a permanent `attempt_set_aside_clearances` audit row
+  (migration 057, baseline schema 57). Lanes that skipped it in a running process resume after a
+  restart.
 - The Run projection reads one more statement per page (five per ≤ 256 Runs).

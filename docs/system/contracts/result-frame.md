@@ -117,7 +117,7 @@ budget are idle and excluded. At least 10 s of active time at or above 90% of th
 budget for half of it is starved: a warning banner below the header says latency is
 overstated. A sampled memory peak of 85% of the budget warns unless the run stopped
 at `memory_limit`. Diagnostics always lists the Load generator facts. A [set-aside](set-aside.md) Run adds the warning
-"This run was set aside" below the summary sentence.
+"This run was set aside" below the summary sentence; outside read-only sessions it offers "Check again and clear…" with a confirmation, and shows a refusal's reason.
 
 ## Anchors
 
@@ -125,7 +125,7 @@ at `memory_limit`. Diagnostics always lists the Load generator facts. A [set-asi
 | ---------------------------------------------------- | -------------- |
 | `web/src/features/runs/result/headline.ts`           | `17a82edc2afd` |
 | `web/src/features/runs/result/SectionNav.tsx`        | `4c1fcfbcfdd0` |
-| `web/src/features/runs/result/ResultHeader.tsx`      | `5be1e778c19e` |
+| `web/src/features/runs/result/ResultHeader.tsx`      | `086e5075cf03` |
 | `web/src/features/runs/result/RunNote.tsx`           | `77d15ea26068` |
 | `web/src/features/runs/result/PhoneDisclosure.tsx`   | `476db0bf7a25` |
 | `web/src/features/runs/result/phone.css`             | `f760b964db68` |

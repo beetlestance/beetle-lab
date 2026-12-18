@@ -25,7 +25,6 @@ import { oidcOwnerClient } from './oidc-owner/client.js';
 import { automationTokenClient } from './automation-token/client.js';
 import type { OutputDeletionMetadata, OutputDeletionOperation } from '../../../ports/output-deletion-metadata.js';
 import type { RunExecutionReader } from '../../../ports/run-live-metrics.js';
-import type { LiveMetricHistory } from '@beetle/contracts/api';
 import type { RunArtifactsReader, RunAttemptReadKey } from '../../../ports/run-artifacts.js';
 import type { RunEventReader } from '../../../ports/run-events.js';
 import type { OutputAbsenceStore } from '../../../ports/output-absence.js';
@@ -38,7 +37,7 @@ import type { DispatchStore } from '../../../ports/dispatch.js';
 import type { InstallationStatusReader, MetadataUpgradeFacts } from '../../../ports/installation-status.js';
 import type { InputStore } from '../../../ports/inputs.js';
 import type { SuiteStore, SuiteReader } from '../../../ports/suites.js';
-import type { SettingsScope, WorkspaceRetirementPreview } from '@beetle/contracts/api';
+import type { LiveMetricHistory, SettingsScope, WorkspaceRetirementPreview } from '@beetle/contracts/api';
 import type { NamespaceStore, NamespaceEntity } from '../../../ports/namespaces.js';
 import type { SettingsStore } from '../../../ports/settings.js';
 import type { SettingsIdentity } from '../../../ports/settings-reader.js';
@@ -105,7 +104,6 @@ export class Metadata extends MetadataWorker {
   }
 
   readonly exportOutputs: ExportArtifacts = exportArtifactClient((operation) => this.call(operation));
-
   readonly exportExecutions: ExportExecutionStore = exportExecutionClient((operation) => this.call(operation));
 
   readonly exports: ExportStore = exportJobClient(
@@ -296,6 +294,8 @@ export class Metadata extends MetadataWorker {
     cancel: (command) => this.call({ kind: 'cancelRun', command }) as ReturnType<RunMetadata['cancel']>,
     setNote: (command) => this.call({ kind: 'runNote', command }) as ReturnType<RunMetadata['setNote']>,
     pin: (command) => this.call({ kind: 'runPin', command }) as ReturnType<RunMetadata['pin']>,
+    clearSetAside: (command) =>
+      this.call({ kind: 'clearRunSetAside', command }) as ReturnType<RunMetadata['clearSetAside']>,
   };
 
   readonly installationStatus: InstallationStatusReader = {

@@ -21,7 +21,7 @@ measurements live in [evidence](../evidence/README.md).
 - Public HTTP API, generated schemas and downloadable AI-agent instructions under
   `/reference`; a run's events also stream as server-sent events with `Last-Event-ID` resume (decision 047). An MCP server is not shipped.
 - Organisation CPU and memory caps with computed per-run caps (decision 036), explicit
-  retention controls; run pinning protects up to 256 runs per workspace. A run whose stored records disagree is set aside and shown so, instead of stopping the backend (decision 064). Retiring a workspace removes
+  retention controls; run pinning protects up to 256 runs per workspace. A run whose stored records disagree is set aside and shown so, instead of stopping the backend; the owner can clear it once its records agree again, with a permanent record (decision 064). Retiring a workspace removes
   everything in it, pinned runs included, after a preview of what goes (decision 056).
 - Read-only installation status (agent reachability, measured host facts, verified image/engine-version
   metadata, pool usage, backend storage latency with a "Storage is slow" notice; a file stall refuses new work with a "Storage is stalled" banner, an unreachable external artefact store with "The artefact store is unreachable", low data-root space with "Disk space is low"; backend free space is sampled by the backend itself, decision 053) and run queue position and capacity or isolation reasons, a wait for CPU among them (decision 066). Host CPU use and available memory
@@ -44,7 +44,7 @@ measurements live in [evidence](../evidence/README.md).
   hosts a store; backup refuses an installation bound to one (`external_store`).
 - Cold backup and fresh read-only historical restoration. Offline forward upgrade in one step from
   any release at or above the floor (043), with a sealed backup and rollback until activation; the app drains work before it and activates after it,
-  explains the pause (`upgrade_pending`) and shows release, its floor, schema, unfinished work, backup size and the pre-checks (free space, metadata path, a newer release's floor; decision 071). Downgrade and mutable restore are not claimed.
+  explains the pause (`upgrade_pending`) and shows release, its floor, schema, unfinished work and backup size. Downgrade and mutable restore are not claimed.
 - Opt-in HTTPS access for one administrator over a private network (decision 032) and an
   offline `setup origin` address change (decision 033). Automation is HTTP only (decision 059): one
   owner-managed bearer token, stored as a SHA-256 digest, reads and starts, cancels, compares and
@@ -65,4 +65,4 @@ The Docker host trust boundary is recorded in
 
 | Code                | Reviewed       |
 | ------------------- | -------------- |
-| `contracts/api/v2/` | `6dda34701916` |
+| `contracts/api/v2/` | `7f4ecd887957` |

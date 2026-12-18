@@ -20,7 +20,7 @@ import { ExportJobs, ExportClaims, ExportObservations, ExportOutputs } from './e
 import type { ExportOperation, ExecutionOperation } from './export-jobs/index.js';
 import { CREDENTIAL_KINDS, LocalSessions, localSessionOperation } from './local-session/index.js';
 import { OutputDeletions, deletionOperation, captureDeletionOperation } from './output-deletion/index.js';
-import { setAsideRefusals } from './attempt-set-aside/index.js';
+import { clearSetAside, setAsideRefusals } from './set-aside-clearance/index.js';
 import type { OutputDeletionOperation } from '../../../ports/output-deletion-metadata.js';
 import { RunExecutions } from './execution-binding/index.js';
 import { RunArtifacts, artifactReadOperation } from './run-artifacts/index.js';
@@ -295,6 +295,7 @@ export class Store {
     if (operation.kind === 'getNamespaceBlockers') return readNamespaceBlockers(this.db, operation.query);
     if (operation.kind === 'getWorkspaceRetirementPreview') return readRetirementPreview(this.db, operation);
     if (runPinOperation(operation)) return this.runPins.execute(operation);
+    if (operation.kind === 'clearRunSetAside') return clearSetAside(this.db, this.runReads, operation.command);
     if (outputOperation(operation)) return this.outputs.execute(operation);
     if (eventOperation(operation)) return this.events.execute(operation);
     if (statusOperation(operation))

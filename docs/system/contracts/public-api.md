@@ -29,7 +29,7 @@ The public JSON API under `/api/v2` is the only backend boundary for the web app
 
 `ApiError` is `{code, message, retryable, requestId, fields}` with a fixed message per code
 (`api-errors.ts`); raw exceptions, config and environment values never appear, except a Host/Origin `forbidden` may add `allowedOrigin`, a loopback origin, for a loopback peer ([decision 035](../../decisions/035-loopback-origin-hint.md)). Only `conflict` and
-`protected_dependency` add a fixed `reason` (`active`, `pinned`, `pin_limit`, `cleanup_in_progress`; [run pinning](run-lifecycle.md#pinning); `unfinished`, `not_empty`); Folder fields: [refusals](namespaces.md#mutation-refusals); namespace deletes add bounded `blockers` ([refusal detail](namespaces.md#refusal-detail)); input delete adds bounded `dependencies` ([input metadata](input-metadata.md)). `no-store`.
+`protected_dependency` add a fixed `reason` (`active`, `pinned`, `pin_limit`, `cleanup_in_progress`; [run pinning](run-lifecycle.md#pinning); `unfinished`, `not_empty`; a refused `clearRunSetAside` adds `not_set_aside` or the failing check's `*_mismatch` reason, [set-aside clearing](set-aside.md#clearing)); Folder fields: [refusals](namespaces.md#mutation-refusals); namespace deletes add bounded `blockers` ([refusal detail](namespaces.md#refusal-detail)); input delete adds bounded `dependencies` ([input metadata](input-metadata.md)). `no-store`.
 
 | Status        | Codes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -212,8 +212,8 @@ characters and shows at most 80 matches.
 
 | Code                                          | Reviewed       |
 | --------------------------------------------- | -------------- |
-| `contracts/api/v2/`                           | `6dda34701916` |
-| `contracts/src/api/client/`                   | `05e1e37e576c` |
+| `contracts/api/v2/`                           | `7f4ecd887957` |
+| `contracts/src/api/client/`                   | `48ce1ec7202c` |
 | `contracts/src/api/run-list.ts`               | `1c4b7b193309` |
-| `app/src/adapters/inbound/http/api-errors.ts` | `e4b9008fe937` |
+| `app/src/adapters/inbound/http/api-errors.ts` | `b6efa8ff264b` |
 | `app/src/adapters/inbound/http/session/`      | `ce46486ac8d7` |

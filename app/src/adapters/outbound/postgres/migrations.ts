@@ -1,5 +1,7 @@
 import { POSTGRES_BASELINE_SCHEMA_VERSION } from './baseline/index.js';
 import type { PostgresConnection } from './connection.js';
+import { setAsideClearancesSql } from './baseline/set-asides.js';
+import { outputHeaderFunctionReplaceSql } from './baseline/after-c.js';
 
 /**
  * The PostgreSQL metadata migration chain (decision 067). A fresh database is created at the
@@ -8,11 +10,9 @@ import type { PostgresConnection } from './connection.js';
  * transaction: the schema copy migrates its copy, and an in-place upgrade (no `CREATE` on the
  * database) migrates the bound schema itself, so a failure must leave the schema exactly as it was.
  * A step may therefore hold only statements PostgreSQL runs inside a transaction block:
- * `nonTransactionalStatement` names any other, the runner refuses it, and
- * `app/test/storage/postgres-migrations.test.ts` fails on one.
+ * `nonTransactionalStatement` names any other, and the runner refuses it.
  *
- * There are no steps yet: the baseline (54) is the only schema a PostgreSQL installation was ever
- * created at, which is also the floor.
+ * The floor is 54: the first baseline, the oldest schema a PostgreSQL installation was created at.
  */
 export interface PostgresMigration {
   /** The schema number after the step; the step runs on schema `to - 1`. */
@@ -24,7 +24,15 @@ export interface PostgresMigration {
 /** The oldest schema number any PostgreSQL installation holds: the first baseline. */
 export const POSTGRES_MIGRATION_FLOOR = 54;
 
-export const postgresMigrations: readonly PostgresMigration[] = [];
+export const postgresMigrations: readonly PostgresMigration[] = [
+  // SQLite migration 055 (decision 066): the advisory admission wait may be `cpu_unavailable`.
+  { to: 55, sql: outputHeaderFunctionReplaceSql },
+  // SQLite migration 056 is an empty step that keeps the numbering contiguous.
+  { to: 56, sql: 'SELECT 1;' },
+  // SQLite migration 057 (decision 064): set-aside clearances; the marker's delete now needs one.
+  // The baseline's own clearance script, created after the old unconditional refusal is dropped.
+  { to: 57, sql: `DROP TRIGGER attempt_set_aside_retained ON attempt_set_asides;\n${setAsideClearancesSql}` },
+];
 
 export class PostgresMigrationError extends Error {
   /**

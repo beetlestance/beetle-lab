@@ -64,14 +64,39 @@ reason, the lane, the time and the reason code (`SetAsideNotice`).
 
 ## Clearing
 
-There is no way to clear a marker yet: the row is immutable and the Run keeps its outputs, agent copy
-and charge. A repair path needs a maintainer decision (decision 064, consequences).
+`POST …/runs/{runId}/set-aside-clearance` (`clearRunSetAside`, body `scope`, `requestId`,
+`attemptId`) is the only way to clear a marker. It needs the owner's browser session and CSRF; the
+automation token is refused (not on the decision 059 allow-list) and the upgrade fence refuses it.
+One metadata transaction (`sqlite/set-aside-clearance/`) checks the Run is visible and ended
+(`run_active` otherwise) and that `attemptId` is its active attempt (`not_found` otherwise), then:
+
+1. With no marker it answers 409 `conflict`, reason `not_set_aside`.
+2. It inserts the `attempt_set_aside_clearances` row naming the marker exactly (attempt, Run, scope,
+   reason, lane, `set_aside_at`), `cleared_at` and `actor` `owner_session`, and deletes the marker.
+3. It re-runs every lane's check whatever lane recorded it: deletion facts with the full stopped
+   history, retained events against the closure, the copy-release row, and a deletion intent against
+   the facts (and its file receipts once its files are absent).
+4. If one still fails, the transaction rolls back and the answer is 409 with that check's reason.
+
+Migration 057 (PostgreSQL baseline schema 57, migration step 57) is the repair frame: a clearance
+needs its exact marker, and the marker's delete trigger refuses unless that clearance exists. A
+clearance is immutable and never deleted; neither table is written in a retention or settlement
+frame. A replay of the same `requestId` returns the recorded clearance. On success the worker logs
+`{"component":"metadata","event":"attempt_set_aside_cleared",attemptId,runId,reason,lane}`. The
+result page's banner offers the owner "Check again and clear…" with a confirmation and shows a
+refusal's reason.
+
+The lanes read the marker from the database each scan, so they offer the attempt again at once,
+except where they already skipped it in this process: copy release's in-memory set and the
+retirement and settlement quarantine keep it out until the backend restarts.
 
 ## Anchors
 
-| Code                                                  | Reviewed       |
-| ----------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/sqlite/attempt-set-aside/` | `bfe3a98c417b` |
-| `app/src/adapters/outbound/sqlite/migration054.ts`    | `df151700de1e` |
-| `app/src/adapters/outbound/sqlite/run-projection.ts`  | `8029d50d7772` |
-| `web/src/features/runs/result/SetAsideNotice.tsx`     | `69544d958a2e` |
+| Code                                                    | Reviewed       |
+| ------------------------------------------------------- | -------------- |
+| `app/src/adapters/outbound/sqlite/attempt-set-aside/`   | `bfe3a98c417b` |
+| `app/src/adapters/outbound/sqlite/migration054.ts`      | `df151700de1e` |
+| `app/src/adapters/outbound/sqlite/set-aside-clearance/` | `de7859f74ea6` |
+| `app/src/adapters/outbound/sqlite/migration057.ts`      | `90ba06f4131e` |
+| `app/src/adapters/outbound/sqlite/run-projection.ts`    | `8029d50d7772` |
+| `web/src/features/runs/result/SetAsideNotice.tsx`       | `f7ce8d740684` |

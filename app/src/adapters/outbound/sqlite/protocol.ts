@@ -63,7 +63,7 @@ import type {
   RunKey,
   RunList,
 } from '../../../ports/runs.js';
-import type { RunPinCommand } from '../../../ports/runs.js';
+import type { ClearRunSetAsideCommand, RunPinCommand, RunSetAsideClearanceOutcome } from '../../../ports/runs.js';
 import type { RunPinReceipt } from '@beetle/contracts/api';
 import type {
   DispatchKey,
@@ -205,6 +205,7 @@ export type Operation =
   | { kind: 'cancelRun'; command: CancelRunCommand }
   | { kind: 'runNote'; command: SetRunNoteCommand }
   | { kind: 'runPin'; command: RunPinCommand }
+  | { kind: 'clearRunSetAside'; command: ClearRunSetAsideCommand }
   | { kind: 'getRun'; key: RunKey }
   | { kind: 'getRunResult'; key: RunKey }
   | { kind: 'getRunExecution'; key: RunKey }
@@ -270,6 +271,7 @@ export type Value =
   | DispatchObservation
   | Run
   | RunPinReceipt
+  | RunSetAsideClearanceOutcome
   | RunPage
   | RunResultSnapshot
   | RunEventPage

@@ -4,6 +4,16 @@ previous release.
 
 ## Unreleased
 
+### The owner can clear a set-aside run once its records agree again
+
+A set-aside run's banner now offers the owner "Check again and clear". The backend re-runs, in one
+metadata transaction, every check that sets an attempt aside (deletion facts with the full stopped
+history, retained events, the copy-release row and any deletion intent). Only if they all pass is the
+marker removed, and a permanent `attempt_set_aside_clearances` row records the marker, the time and
+the actor. Otherwise the answer is 409 `conflict` with the current reason and nothing changes. The
+route is `POST …/runs/{runId}/set-aside-clearance`; it takes the browser session and CSRF only, the
+automation token is refused, and the upgrade fence refuses it like other writes. Metadata schema 57.
+
 ### Slow-disk starts must be explained by their delay
 
 `ci/slow-storage` already starts a fresh and an upgraded metadata database and Journal at 200 ms and
