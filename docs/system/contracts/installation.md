@@ -103,12 +103,12 @@ reads Docker `GET /info` and sets the pool to the machine share (decision 036).
 
 | Policy                    | CPU                     | Memory                   | PIDs | Other                                                                                                                                                                                                          |
 | ------------------------- | ----------------------- | ------------------------ | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pool                      | share (2000 unmeasured) | share (1 GiB unmeasured) | 256  | output 128 MiB, staging 128 MiB, concurrency 2, storage 2 GiB, free-space reserve 256 MiB                                                                                                                      |
+| Pool                      | share (2000 unmeasured) | share (1 GiB unmeasured) | 256  | output 128 MiB, staging 128 MiB, concurrency 64, storage 2 GiB, free-space reserve 256 MiB                                                                                                                     |
 | Per-run ceiling (default) | share (1000)            | share (512 MiB)          | 128  | timeout 300000 ms, output 64 MiB, staging 64 MiB; engine minimum 250 / 64 MiB when measured, else the default until `--share auto`; the run default is 1000 / 512 MiB, or the share when smaller (small hosts) |
 | Control reserve           | 2100                    | 576 MiB                  | 160  | equals the backend, agent and frontend hard caps; installations set up earlier keep 1350 (decision 031)                                                                                                        |
 | Headroom                  | 250                     | 128 MiB                  | 16   | output and staging 0                                                                                                                                                                                           |
 
-`maxConcurrent` 2, `maxTimeoutMs` 300000, `observationTtlMs` 1000, no required sensors,
+`maxConcurrent` 64 (no count limit of its own; the CPU, memory, PID, output and disk queues decide, decision 063), `maxTimeoutMs` 300000, `observationTtlMs` 1000, no required sensors,
 retention `manual`. The k6 profile is `k6-v1`/`k6-local`, catalogue 1, config version 1,
 tmpfs 16 MiB, controls cpu/memory/pids/timeout/output. Phases
 validate/prepare/execute/collect/seal: prepare and execute use 300000 ms, the others 5000

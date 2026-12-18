@@ -251,9 +251,9 @@ One provider port, one container per run. As Jenkins cloud plugins do for build 
 
 Calibrate before every trial. Before each of the ten trials, warm-ups included, the agent container runs a fixed CPU-bound workload in a worker thread: A slowed host withholds the verdict. When any measured (non-warm-up) trial's calibration is more than 10% over the median of the eight measured calibrations, the attempt is `inconclusive`, whatever its walls say.
 
-## 063. An agent runs at most eight tests at once
+## 063. The CPU queue, not a fixed count, limits an agent's runs
 
-Eight runs at once per agent. , whatever `maxConcurrent` allows (`MAX_CONCURRENT_RUNS`). The agent reports what it enforces. : `CapacityObservation.maxConcurrent` is min(configured, 8), so the backend does not offer runs that would only wait. Recovered work always reattaches. Work holding a create claim registers as `recovered` and the guard takes it up to 64, the most charged runs an earlier version could leave.
+Amended 18 December 2026: the fixed cap of eight runs per agent is gone. How many runs an agent takes is decided by the CPU queue (decision 066): each run must fit the host's CPUs, and its output guard watch must fit the agent's own CPU (`GUARD_WATCH_CPU_MILLIS` against `AGENT_CPU_MILLIS`), so cheaper guard scans or a larger agent CPU admit more runs without a new number. The configured `maxConcurrent` (at most 64) still applies, and the agent reports it as configured. The guard holds at most 64 watches (`MAX_GUARD_WATCHES`), the most charged runs an earlier version could leave, so recovered work always reattaches.
 
 ## 064. One inconsistent attempt is set aside, not a backend stop
 

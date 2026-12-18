@@ -16,12 +16,11 @@ import { agentCpuFits } from './cpu-estimate.js';
 export const PROMOTION_MS = 30_000;
 export const MAX_SCAN = 100;
 /**
- * Decision 063: the most runs one agent executes at once, whatever `maxConcurrent` allows, because
- * each holds an output guard watch and one CPU keeps only about eight fresh. A run past it waits here.
+ * The most output guard watches one agent holds (decision 063): the configured `maxConcurrent`
+ * ceiling and the most charged runs any earlier version admitted, so recovered work always reattaches.
+ * How many runs fit below it is the CPU queue's call (decision 066).
  */
-export const MAX_CONCURRENT_RUNS = 8;
-/** The most charged runs any earlier version admitted; recovered work up to this still reattaches. */
-export const MAX_RECOVERED_RUNS = 64;
+export const MAX_GUARD_WATCHES = 64;
 export function approvedProfile(candidate: Candidate, profiles: ApprovedProfile[]): ApprovedProfile | undefined {
   return profiles.find(
     (profile) =>
@@ -135,10 +134,9 @@ function capacityDecision(
   retention: DiskRetention,
 ): Decision {
   const active = snapshot.reservations.filter((item) => item.status === 'charged');
-  // Recovered charges count too, so new work waits until fewer than the cap are running.
-  if (active.length >= Math.min(snapshot.configuration.maxConcurrent, MAX_CONCURRENT_RUNS))
-    return { kind: 'defer', reason: 'concurrency' };
-  // Decision 066: one more guard watch must fit the agent's CPUs; 8 stays the upper bound above.
+  // Recovered charges count too, so new work waits until fewer than the configured limit are running.
+  if (active.length >= snapshot.configuration.maxConcurrent) return { kind: 'defer', reason: 'concurrency' };
+  // Decision 066: one more guard watch must fit the agent's CPUs. This, not a fixed count, limits runs.
   if (!agentCpuFits(active, candidate)) return { kind: 'defer', reason: 'cpu_unavailable' };
   if (active.some((item) => item.mode === 'isolated') || (candidate.mode === 'isolated' && active.length > 0)) {
     return { kind: 'defer', reason: 'isolated' };

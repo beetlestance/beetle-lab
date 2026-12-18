@@ -1,7 +1,6 @@
 import { encodeCanonicalJson, validate } from '@beetle/contracts';
 import { createHash } from 'node:crypto';
 import type { CapacityObservation } from '@beetle/contracts';
-import { MAX_CONCURRENT_RUNS } from '../admission/index.js';
 import type { PoolConfiguration, Resources } from '../admission/index.js';
 import type { Catalog } from '../catalog/index.js';
 import type { PublishedObservation } from '../observation/index.js';
@@ -40,8 +39,7 @@ export function capacityObservation(
     observationTtlMs: configuration.observationTtlMs,
     pool,
     perRunStagingBytes: Math.min(pool.stagingBytes, configuration.perRun.stagingBytes),
-    // What admission enforces (decision 063), so the backend does not offer runs that would only wait.
-    maxConcurrent: Math.min(configuration.maxConcurrent, MAX_CONCURRENT_RUNS),
+    maxConcurrent: configuration.maxConcurrent,
     provenance: { ...raw.capacityProvenance },
     diskSource: raw.diskSource,
     freeStagingDiskBytes: raw.freeDiskBytes,
