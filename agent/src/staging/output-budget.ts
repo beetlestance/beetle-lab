@@ -41,6 +41,10 @@ export class ScanBoundary extends Boundary {
   private charge(): void {
     if (++this.calls > 2048) throw new ScanFailure('bounds');
   }
+  /** A repeated pass gets its own call budget; each pass stays bounded. */
+  restart(): void {
+    this.calls = 0;
+  }
   /** Account for the future original close before issuing a directory open. */
   reserveClose(): void {
     this.check();

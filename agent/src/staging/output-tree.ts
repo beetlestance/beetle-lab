@@ -5,6 +5,8 @@ import { checkRoot } from './root.js';
 import { ScanFailure, ScanLimit } from './output-budget.js';
 import type { ScanBoundary } from './output-budget.js';
 import type { OutputAuthority } from './output-authority.js';
+import { CacheStale, directoryUnchanged } from './output-cache.js';
+import type { CachedDirectory, CachedEntry, OutputCache } from './output-cache.js';
 
 export interface ScanFiles {
   stat(path: string): Promise<BigIntStats>;
@@ -18,6 +20,12 @@ export const scanFiles: ScanFiles = {
   directory: (path) => opendir(path, { bufferSize: 1 }),
   space: (path) => statfs(path, { bigint: true }),
 };
+export interface ScanTotals {
+  logicalBytes: number;
+  allocatedBytes: number;
+  chargedBytes: number;
+  freeBytes: number;
+}
 interface Measure {
   logical: bigint;
   allocated: bigint;
@@ -38,15 +46,36 @@ export class OutputTree {
     readonly authority: OutputAuthority,
     readonly boundary: ScanBoundary,
     private readonly files: ScanFiles,
+    private readonly cache?: OutputCache,
   ) {}
+  /** Listings this pass may replay, and the ones it leaves for the next pass. */
+  private prior: OutputCache | undefined;
+  private fresh = new Map<string, CachedDirectory>();
 
-  async read(): Promise<{ logicalBytes: number; allocatedBytes: number; chargedBytes: number; freeBytes: number }> {
+  async read(): Promise<ScanTotals> {
+    this.prior = this.cache;
+    try {
+      return await this.pass();
+    } catch (error) {
+      if (!(error instanceof CacheStale)) throw error;
+    }
+    // An entry changed under a replayed listing: measure again from the directory, with a fresh budget.
+    this.entries = 0;
+    this.seen.clear();
+    this.fresh.clear();
+    this.totals.logical = this.totals.allocated = this.totals.charged = 0n;
+    this.prior = undefined;
+    this.boundary.restart();
+    return this.pass();
+  }
+  private async pass(): Promise<ScanTotals> {
     await checkRoot(this.authority.identity, this.boundary);
     const before = await this.space();
     await this.visit(this.authority.directory, 0);
     const after = await this.space();
     await checkRoot(this.authority.identity, this.boundary);
     this.boundary.check();
+    this.cache?.commit(this.fresh);
     return {
       logicalBytes: Number(this.totals.logical),
       allocatedBytes: Number(this.totals.allocated),
@@ -106,22 +135,43 @@ export class OutputTree {
   private async canonical(path: string): Promise<void> {
     if ((await this.boundary.wait(() => this.files.canonical(path))) !== path) throw new ScanFailure('custody');
   }
-  private async visit(path: string, depth: number): Promise<void> {
+  private async visit(path: string, depth: number, expected?: CachedEntry): Promise<CachedEntry> {
     if (++this.entries > 256 || relative(this.authority.directory, path).length > 512) throw new ScanFailure('bounds');
-    const stat = await this.boundary.wait(() => this.files.stat(path));
+    const stat = await this.boundary
+      .wait(() => this.files.stat(path))
+      .catch((error: unknown) => {
+        throw expected && (error as NodeJS.ErrnoException).code === 'ENOENT' ? new CacheStale() : error;
+      });
+    const name = path.slice(path.lastIndexOf('/') + 1);
+    if (expected && (stat.ino !== expected.ino || stat.isDirectory() !== expected.directory)) throw new CacheStale();
     if (stat.isDirectory()) {
       await this.directory(path, depth, stat);
-      return;
+      return { name, ino: stat.ino, directory: true };
     }
     this.custody(stat, false);
     const initial = this.account(stat);
-    this.grow(initial, await this.pinned(path, stat, false));
+    // A replayed listing proves the entry is the same file; its single stat is this scan's measurement.
+    if (!expected) this.grow(initial, await this.pinned(path, stat, false));
+    return { name, ino: stat.ino, directory: false };
   }
   private async directory(path: string, depth: number, stat: BigIntStats): Promise<void> {
     if (depth >= 8) throw new ScanFailure('bounds');
     this.custody(stat, true);
+    const node = this.prior?.get(path);
+    if (node && directoryUnchanged(node, stat, Date.now())) await this.replay(path, depth, stat, node);
+    else await this.list(path, depth, stat);
+  }
+  /** The directory proved unchanged: stat the entries it listed, without opening or re-reading it. */
+  private async replay(path: string, depth: number, stat: BigIntStats, node: CachedDirectory): Promise<void> {
+    this.account(stat);
+    this.fresh.set(path, node);
+    for (const entry of node.entries) await this.visit(join(path, entry.name), depth + 1, entry);
+  }
+  private async list(path: string, depth: number, stat: BigIntStats): Promise<void> {
     await this.canonical(path);
     const initial = this.account(stat);
+    const listedAtMs = Date.now();
+    const entries: CachedEntry[] = [];
     this.boundary.reserveClose();
     const dir = await this.boundary.wait(() =>
       this.files.directory(path).then((handle) => {
@@ -136,11 +186,22 @@ export class OutputTree {
       if (entry === null) break;
       if (!/^[A-Za-z0-9_.-]{1,255}$/u.test(entry.name) || entry.name === '.' || entry.name === '..')
         throw new ScanFailure('custody');
-      await this.visit(join(path, entry.name), depth + 1);
+      entries.push(await this.visit(join(path, entry.name), depth + 1));
     }
     await this.close(dir);
-    this.grow(initial, await this.pinned(path, stat, true));
+    const after = await this.pinned(path, stat, true);
+    this.grow(initial, after);
     await this.canonical(path);
+    // A directory that changed while it was listed is never replayed.
+    if (after.mtimeNs === stat.mtimeNs && after.ctimeNs === stat.ctimeNs)
+      this.fresh.set(path, {
+        dev: stat.dev,
+        ino: stat.ino,
+        mtimeNs: stat.mtimeNs,
+        ctimeNs: stat.ctimeNs,
+        listedAtMs,
+        entries,
+      });
   }
   private close(dir: Dir): Promise<void> {
     let original = this.handles.get(dir);

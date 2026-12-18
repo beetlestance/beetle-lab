@@ -36,3 +36,8 @@ Limits: per scan 256 entries, depth 8, 2048 filesystem calls, 512-byte relative 
 (`agent/src/staging/output-tree.ts`, `output-budget.ts`). Interval 250 ms (50–5000),
 TTL 2000 ms (100–300000, above interval), stall grace 30000 ms (100–300000, at least the TTL),
 sample timeout 1000 ms (100–30000).
+
+Scan cost: each scan stats every entry (growth is measured every interval) but replays a directory's
+listing while the directory is provably unchanged and quiet for 2 s (`staging/output-cache.ts`, listings
+at most 2 s old, 64 output directories kept); this drops the per-entry directory read and second stat,
+not any limit or the interval.
