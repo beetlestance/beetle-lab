@@ -3,6 +3,18 @@
   "$id": "https://beetle-lab.dev/contracts/api/v2/run-requests",
   "title": "ApiRunRequests",
   "$defs": {
+    "RequestedBudget": {
+      "description": "Limits a run request may set; an omitted field uses the default.",
+      "type": "object",
+      "properties": {
+        "cpuMillis": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "memoryBytes": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "pids": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "timeoutMs": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "outputBytes": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+      },
+      "additionalProperties": false
+    },
     "CreateRunRequest": {
       "type": "object",
       "properties": {
@@ -19,8 +31,8 @@
           "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/EngineProfile"
         },
         "budget": {
-          "description": "Optional (decision 036). cpuMillis and memoryBytes are accepted for older clients and ignored: the backend computes them from the organisation's capacity, the execution policy and the suite's history. pids, timeoutMs and outputBytes still override the run defaults within the per-run ceilings.",
-          "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Budget"
+          "description": "Optional (decision 036, amended). cpuMillis and memoryBytes, when given, are reserved as asked within the organisation cap and the per-run ceilings. When omitted the backend sizes them: an isolated run gets the whole cap, a parallel run its suite's recent peak plus headroom, or the workspace run default without history. pids, timeoutMs and outputBytes override the run defaults within the per-run ceilings.",
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RequestedBudget"
         },
         "executionPolicy": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunExecutionPolicy"

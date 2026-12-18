@@ -52,7 +52,7 @@ One immediate transaction in the metadata worker, receipt first:
 2. Verify workspace, revision and every published input pin; read the immutable
    configuration from the revision.
 3. Resolve installation, organisation and workspace settings against installed policy.
-   Profile and limits must fit installed ceilings; CPU and memory are sized per decision 036; unknown capacity queues.
+   Profile and limits must fit installed ceilings; CPU and memory are requested or sized per decision 036; unknown capacity queues.
    The three settings versions and [requester label](authoring.md#run-requester) are snapshotted into the run.
 4. Bind the trusted installed profile to the revision engine and config version,
    then build the complete immutable Offer. Its `intentDigest` is canonical JSON

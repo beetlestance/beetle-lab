@@ -147,6 +147,8 @@ A `403 forbidden` raised by the session guard's Host/Origin check (wrong Host, w
 
 Capacity is set the way Docker sets it: Isolated. the whole organisation cap. Parallel, with history. sized from the same suite's last three completed runs, using the measured k6 CPU rate and peak memory already recorded since commit 014aeeef:
 
+Amended 19 December 2026: CPU and memory a run request names are reserved as asked, within the cap and the per-run ceilings. A parallel run without history gets the workspace run default instead of the whole cap, so new suites run side by side instead of queueing one behind another.
+
 ## 037. Installation data lives in a Docker volume
 
 All of a Compose installation's data moves from the host folder `.beetle/` into one local-driver named volume, `beetle-<instance>-data`: Same paths inside. Setup, backend and agent mount the volume at the absolute path they use today (`$BEETLE_HOME` and its subpaths), so configuration files, receipts and recorded staging paths keep their values.

@@ -66,29 +66,48 @@ const roundUp = (value: number, step: number) => Math.ceil(value / step) * step;
 
 export interface RunSizing {
   budget: Pick<Budget, CapacityKey>;
-  basis: 'isolated' | 'history' | 'no_history';
+  basis: 'requested' | 'isolated' | 'history' | 'no_history';
 }
 
 /**
- * Isolated runs, and parallel runs without representative history, get the whole cap;
- * a parallel run with history gets its measured peak plus headroom. Never above the cap
- * or the per-run ceilings, never below one step.
+ * Decision 036, amended: CPU and memory the request names are reserved as asked. Otherwise an
+ * isolated run gets the whole cap, a parallel run with representative history its measured peak
+ * plus headroom, and a parallel run without history the installation's run default. Never above
+ * the cap or the per-run ceilings, never below one step.
  */
 export function sizeRun(input: {
   capacity: OrganizationCapacity;
   ceilings: Pick<Budget, CapacityKey>;
+  defaults: Pick<Budget, CapacityKey>;
+  requested?: Partial<Pick<Budget, CapacityKey>> | undefined;
   policy: RunExecutionPolicy;
   history: readonly RunUsage[];
 }): RunSizing {
   const limit = (key: CapacityKey) => Math.min(input.capacity[key], input.ceilings[key]);
   const whole = { cpuMillis: limit('cpuMillis'), memoryBytes: limit('memoryBytes') };
+  const requested = input.requested ?? {};
+  if (requested.cpuMillis !== undefined || requested.memoryBytes !== undefined) {
+    const pick = (key: CapacityKey, step: number) =>
+      Math.min(Math.max(step, requested[key] ?? input.defaults[key]), whole[key]);
+    return {
+      budget: { cpuMillis: pick('cpuMillis', CPU_STEP), memoryBytes: pick('memoryBytes', MEMORY_STEP) },
+      basis: 'requested',
+    };
+  }
   if (input.policy.mode === 'isolated') return { budget: whole, basis: 'isolated' };
   const recent = input.history.slice(0, HISTORY_RUNS);
   const usable =
     recent.length > 0 &&
     recent[0]!.representative &&
     recent.every((run) => run.peakCpuMillis !== null && run.peakMemoryBytes !== null);
-  if (!usable) return { budget: whole, basis: 'no_history' };
+  if (!usable)
+    return {
+      budget: {
+        cpuMillis: Math.min(input.defaults.cpuMillis, whole.cpuMillis),
+        memoryBytes: Math.min(input.defaults.memoryBytes, whole.memoryBytes),
+      },
+      basis: 'no_history',
+    };
   const peak = (pick: (run: RunUsage) => number | null) => Math.max(...recent.map((run) => pick(run) ?? 0));
   const cpu = roundUp(Math.max(CPU_STEP, peak((run) => run.peakCpuMillis) * CPU_FACTOR), CPU_STEP);
   const memory = roundUp(Math.max(MEMORY_STEP, peak((run) => run.peakMemoryBytes) * MEMORY_FACTOR), MEMORY_STEP);
@@ -98,7 +117,7 @@ export function sizeRun(input: {
   };
 }
 
-/** Decision 036: a request's CPU and memory are ignored; its other limits still apply. */
+/** A request's processes, time and output; its CPU and memory go to `sizeRun` (decision 036, amended). */
 export function requestLimits(budget: Partial<Budget> | undefined): Partial<Omit<Budget, CapacityKey>> {
   const limits: Partial<Omit<Budget, CapacityKey>> = {};
   if (budget?.pids !== undefined) limits.pids = budget.pids;

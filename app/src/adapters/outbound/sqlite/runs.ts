@@ -93,8 +93,8 @@ export class Runs {
     this.suites.workspace(scope);
     const revision = this.suites.getRevision({ scope, id: command.request.revisionId }, 'omit');
     checkRevisionPins(this.db, revision);
-    // Decision 036: CPU and memory in the request are accepted for older clients and ignored;
-    // the remaining limits (processes, time, output) are still honoured within the ceilings.
+    // Decision 036, amended: CPU and memory in the request are reserved as asked (sizeRun); the
+    // remaining limits (processes, time, output) are honoured within the ceilings.
     const limits = requestLimits(command.request.budget);
     const resolved = this.settings.resolveRun(scope, {
       engineProfile: command.request.engineProfile,
@@ -103,6 +103,8 @@ export class Runs {
     const sizing = sizeRun({
       capacity: resolved.capacity,
       ceilings: resolved.ceilings,
+      defaults: resolved.defaults.budget,
+      requested: command.request.budget,
       policy: command.request.executionPolicy,
       history: readSuiteUsage(this.db, scope, revision.suiteId),
     });
