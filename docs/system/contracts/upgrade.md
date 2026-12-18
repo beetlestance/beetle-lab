@@ -42,8 +42,10 @@ host command; normal startup never re-pins. Default action is `prepare`. Every r
   installation's must be in the same range. An installation bound to an S3 store
   ([external stores](external-stores.md#upgrade)) must then reach it and find its own marker, within
   10 s, still before the lease (`store.ts`): no answer is `upgrade_blocked store_unreachable`, an answer
-  without the marker `binding_changed artefact_store`. An installation bound to PostgreSQL metadata is
-  refused `upgrade_blocked metadata_store` there ([metadata store](metadata-store.md#upgrade-capacity-and-backup)). The fence commit records this release, and the receipt's `from`/`to` carry both. The request keeps the installation's baseline settings
+  without the marker `binding_changed artefact_store`. An installation bound to PostgreSQL metadata
+  must likewise reach the database and find its marker in the bound schema (`store_unreachable`,
+  `binding_changed metadata_store`); its metadata step migrates a schema copy with `CREATE` on the
+  database and the bound schema in place without it ([metadata store](metadata-store.md#upgrade-capacity-and-backup), [decision 067](../../decisions/067-in-place-postgres-upgrade.md)). The fence commit records this release, and the receipt's `from`/`to` carry both. The request keeps the installation's baseline settings
   and policy ([decision 031](../../decisions/031-installed-defaults.md)). Nothing else may differ from it except the
   config schema digest of an installed identity with the same manifest, profile and catalog
   version (a compatible revision of the same schema `$id`; the Journal step approves it). Any
@@ -102,7 +104,10 @@ upgrade_pending`, before body parsing, so nothing is written (the input chunk up
   leaves `rolled_back` in place, as releases up to 2.2.1 always did; a rerun of `rollback` or
   the next `prepare` moves it. A backup that fails its seal
   (`backup_invalid`) or a copy that differs from it (`restore_mismatch`) leaves the root as it
-  was and records `recovery_required` (step `rollback`).
+  was and records `recovery_required` (step `rollback`). The sealed copy covers the local root
+  only: with PostgreSQL metadata the receipt's `metadataPath` (`schema_copy` or `in_place`) and every
+  result's `metadataRollback` say whether the rollback returns the metadata (`automatic`) or the
+  operator restores their own database backup (`operator_backup`).
 - **Recovery.** `recovery_required` keeps the failed step and cause; `prepare` refuses it.
   Recovery is fix forward: the operator fixes the cause and reruns the step (`rollback` for
   `health` and `rollback`, `activate` for `activation`).
@@ -200,7 +205,7 @@ the storage-delay profile runs only the first).
 
 | Code                                                | Reviewed       |
 | --------------------------------------------------- | -------------- |
-| `tools/install/upgrade/`                            | `705b43f729a0` |
+| `tools/install/upgrade/`                            | `7605017e37a4` |
 | `tools/install/src/selection.ts`                    | `9567b14e41c3` |
 | `app/src/bootstrap/upgrade-fence.ts`                | `df8414c1ad6f` |
 | `app/src/bootstrap/upgrade-gate.ts`                 | `81b54018fc49` |

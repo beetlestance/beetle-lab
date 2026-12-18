@@ -23,7 +23,8 @@ import { changeInstalledCapacity } from '../capacity/index.js';
 import { code, prepared, setup } from './upgrade-fixture.js';
 import type { Setup } from './upgrade-fixture.js';
 
-// Plan P7: `setup upgrade` of an installation whose metadata is in PostgreSQL 19, by schema copy.
+// Plan P7: `setup upgrade` of an installation whose metadata is in PostgreSQL 19, by schema copy, or
+// in place without CREATE (decision 067).
 // Real database (BEETLE_TEST_POSTGRES_URL; CI_POSTGRES=1 fails without it), synthetic data, the
 // fake candidate of the other upgrade tests, which opens the bound copy through the backend worker.
 let bundle = '';
@@ -98,6 +99,37 @@ async function populated(url: string): Promise<Setup> {
   await serving(e, url, (metadata) => populate(metadata, { run: false }));
   return e;
 }
+/** A login role that may create tables in `public` but not a schema in the database. */
+async function limitedRole(name: string, suffix: string): Promise<{ name: string; password: string }> {
+  const role = { name: `beetle_p7_${suffix}_${process.pid}`, password: 'synthetic-p7-password' };
+  roles.push(role.name);
+  await admin(name, `CREATE ROLE ${role.name} LOGIN PASSWORD '${role.password}'`);
+  await admin(name, `GRANT CREATE ON SCHEMA public TO ${role.name}`);
+  return role;
+}
+async function admin(name: string, sql: string): Promise<void> {
+  const client = await adminClient(name);
+  try {
+    await client.query(sql);
+  } finally {
+    await client.end();
+  }
+}
+/** Every column of the bound schema, its number and the folders' rows, read as the administrator. */
+async function schemaState(name: string, schema = 'public') {
+  const client = await adminClient(name);
+  try {
+    const columns = await client.query(
+      'SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema=$1 ORDER BY 1, 2',
+      [schema],
+    );
+    const version = await client.query(`SELECT schema_version FROM ${schema}.beetle_meta`);
+    const folders = await client.query(`SELECT * FROM ${schema}.folders ORDER BY id`);
+    return { columns: columns.rows, version: version.rows, folders: folders.rows };
+  } finally {
+    await client.end();
+  }
+}
 const folderName = (e: Setup, url: string) =>
   serving(e, url, async (metadata) => (await metadata.get({ kind: 'folder', scope, id: folderId })).name);
 const folderId = '00000000-0000-4000-8000-000000000041';
@@ -117,6 +149,8 @@ describe.skipIf(!POSTGRES_URL)('upgrade with PostgreSQL metadata (plan P7)', () 
     expect(result).toMatchObject({
       status: 'awaiting_activation',
       steps: ['configuration', 'journal', 'metadata', 'health'],
+      metadataPath: 'schema_copy',
+      metadataRollback: 'automatic',
     });
     const target = upgradeSchemaName(result.operationId!);
     expect((await e.selector()).stores.metadata).toMatchObject({ database: name, schema: target });
@@ -137,7 +171,7 @@ describe.skipIf(!POSTGRES_URL)('upgrade with PostgreSQL metadata (plan P7)', () 
     e.candidate.round = (base) => ({ ...base, capabilities: { status: 503, body: null } });
     expect(await code(prepared(e))).toBe('upgrade_blocked:health_check,capabilities_unavailable');
     const failed = await e.run('status');
-    expect(failed.status).toBe('rolled_back');
+    expect(failed).toMatchObject({ status: 'rolled_back', metadataRollback: 'automatic' });
     const stale = upgradeSchemaName(failed.operationId!);
     expect((await e.selector()).stores.metadata.schema).toBeUndefined();
     expect(await schemas(name)).toEqual([stale]);
@@ -177,29 +211,72 @@ describe.skipIf(!POSTGRES_URL)('upgrade with PostgreSQL metadata (plan P7)', () 
     expect(await schemas(other)).toEqual([]);
   }, 120000);
 
-  it('refuses store_privileges before writing anything when the user may not create a schema', async () => {
+  it('without CREATE migrates the bound schema in place, and a rollback cannot return the metadata', async () => {
     const name = await database();
-    const role = { name: `beetle_p7_${process.pid}`, password: 'synthetic-p7-password' };
-    roles.push(role.name);
-    const admin = await adminClient(name);
-    await admin.query(`CREATE ROLE ${role.name} LOGIN PASSWORD '${role.password}'`);
-    await admin.query(`GRANT CREATE ON SCHEMA public TO ${role.name}`);
-    await admin.end();
-    const url = databaseUrl(name, role);
+    const url = databaseUrl(name, await limitedRole(name, 'ok'));
     const e = await populated(url);
-    e.movePins();
-    const selector = await readFile(join(e.root, 'config/configuration-state.json'));
-    expect(await code(e.run('prepare'))).toBe('upgrade_blocked:store_privileges');
-    expect(await readFile(join(e.root, 'config/configuration-state.json'))).toEqual(selector);
-    expect(await e.run('status')).toMatchObject({ status: 'none' });
+    const before = await schemaState(name);
+    let served: string | undefined;
+    e.candidate.start = async () => {
+      served = await folderName(e, url);
+    };
+    const result = await prepared(e);
+    expect(result).toMatchObject({
+      status: 'awaiting_activation',
+      steps: ['configuration', 'journal', 'metadata', 'health'],
+      metadataPath: 'in_place',
+      metadataRollback: 'operator_backup',
+    });
+    // The binding stays on the schema it named; nothing was copied and no schema was created.
+    expect((await e.selector()).stores.metadata.schema).toBeUndefined();
+    expect(await schemas(name)).toEqual([]);
+    expect(served).toBe('Credit cards');
+    expect(await schemaState(name)).toEqual(before);
+    expect(await e.run('status')).toMatchObject({ metadataPath: 'in_place', metadataRollback: 'operator_backup' });
 
-    const grant = await adminClient(name);
-    await grant.query(`GRANT CREATE ON DATABASE ${name} TO ${role.name}`);
-    await grant.end();
-    expect((await e.run('prepare')).status).toBe('awaiting_activation');
-    const cleanup = await adminClient(name);
-    await cleanup.query(`DROP OWNED BY ${role.name} CASCADE`);
-    await cleanup.end();
+    const back = await e.run('rollback');
+    expect(back).toMatchObject({
+      status: 'rolled_back',
+      metadataPath: 'in_place',
+      metadataRollback: 'operator_backup',
+    });
+    expect(await e.run('status')).toMatchObject({ status: 'rolled_back', metadataRollback: 'operator_backup' });
+
+    // Granted CREATE, the next upgrade copies again and its rollback is automatic.
+    await admin(name, `GRANT CREATE ON DATABASE ${name} TO ${roles.at(-1)}`);
+    const next = await e.run('prepare');
+    expect(next).toMatchObject({
+      status: 'awaiting_activation',
+      metadataPath: 'schema_copy',
+      metadataRollback: 'automatic',
+    });
+    expect(await schemas(name)).toEqual([upgradeSchemaName(next.operationId!)]);
+    await admin(name, `DROP OWNED BY ${roles.at(-1)} CASCADE`);
+  }, 120000);
+
+  it('a migration that fails part way leaves the bound schema exactly as it was', async () => {
+    const name = await database();
+    const url = databaseUrl(name, await limitedRole(name, 'fail'));
+    const e = await populated(url);
+    const before = await schemaState(name);
+    e.movePins();
+    // Two synthetic steps on the bound schema: the first changes it, the second fails.
+    const chain = [
+      { to: 55, sql: "ALTER TABLE folders ADD COLUMN in_place_probe text; UPDATE folders SET name='Migrated'" },
+      { to: 56, sql: 'SELECT 1/0' },
+    ];
+    const metadataSeam = { inPlace: { chain, target: 56 } };
+    expect(await code(e.run('prepare', { metadataSeam }))).toBe('recovery_required');
+    expect(await schemaState(name)).toEqual(before);
+    expect(await folderName(e, url)).toBe('Credit cards');
+    expect(await e.run('status')).toMatchObject({
+      status: 'applying',
+      metadataPath: 'in_place',
+      metadataRollback: 'operator_backup',
+    });
+    expect(await e.run('rollback')).toMatchObject({ status: 'rolled_back', metadataRollback: 'operator_backup' });
+    expect(await schemaState(name)).toEqual(before);
+    await admin(name, `DROP OWNED BY ${roles.at(-1)} CASCADE`);
   }, 120000);
 
   it('changes capacity in the bound schema, after an upgrade too, and replays the committed change', async () => {

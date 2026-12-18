@@ -39,7 +39,8 @@ measurements live in [evidence](../evidence/README.md).
   bound at a fresh setup or by an offline, resumable `setup store move artefacts|metadata` both ways
   (decision 049). Every start checks the binding and the store's marker
   ([external stores](contracts/external-stores.md)); an unreachable bucket pauses new work instead of
-  failing it, and an upgrade on PostgreSQL migrates a schema copy it can roll back. Beetle Lab never
+  failing it, and an upgrade on PostgreSQL migrates a schema copy it can roll back, or, without `CREATE`, the
+  bound schema in place in one transaction, going back by the operator's own backup (decision 067). Beetle Lab never
   hosts a store; backup refuses an installation bound to one (`external_store`).
 - Cold backup and fresh read-only historical restoration. Offline forward upgrade in one step from
   any release at or above the floor (043), with a sealed backup and rollback until activation; the app drains work before it and activates after it,

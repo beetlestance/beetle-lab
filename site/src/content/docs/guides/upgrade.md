@@ -31,6 +31,14 @@ Installations from 2.1.0 on record their release and are checked by it; older on
 
 ## Before you start
 
+:::caution[Back up a PostgreSQL metadata database first]
+If the installation keeps its metadata in [your own PostgreSQL](/guides/bring-your-own-stores/#metadata-in-postgresql),
+back up that database with your own tools before you prepare. Without `CREATE` on the database the
+upgrade migrates its schema in place, and the only way back is to restore that backup together with the
+previous release's images (`docker-compose.previous.yml`). With `CREATE` it migrates a copy, and a
+rollback returns to the original on its own.
+:::
+
 :::caution[Configure OIDC before upgrading a network installation]
 From this release, `BEETLE_ACCESS=network` requires [OpenID Connect sign-in](/guides/sign-in-oidc/). Before you upgrade, register a client, export the `BEETLE_OIDC_*` variables and add `-f compose.oidc.yml` to every Compose command, the upgrade's included: its check starts the new backend, which refuses to start without them. Loopback installations need nothing.
 :::
@@ -99,7 +107,9 @@ steps, recording each one before moving on:
    atomic step (`configuration`), then updates any other file format that changed (`state`).
 4. **Profiles.** Approves the new engine profiles in the agent's journal
    (`journal`).
-5. **Migration.** Migrates the metadata database (`metadata`).
+5. **Migration.** Migrates the metadata database (`metadata`). With metadata in
+   PostgreSQL the result names the path: `metadataPath` `schema_copy` (a migrated copy) or
+   `in_place` (the schema itself, when the user may not create a schema).
 6. **Health check.** Starts the new agent and backend behind the fence for up to
    120 s: the backend must serve, the agent offer capabilities, and both agree on the
    protocol and the journal (`health`). Then it stops them.
@@ -152,6 +162,13 @@ itself (it records only the agent and engine images); run `restore` from the res
 ```sh
 docker compose -f docker-compose.previous.yml up -d --no-build
 ```
+
+With metadata in PostgreSQL, the result and `status` carry `metadataRollback`. `automatic`: the
+installation points at the untouched original schema again. `operator_backup`: the upgrade migrated
+the schema in place, which a rollback cannot undo. Restore the database backup you took before
+preparing, then start the previous release as above. Until you do, the previous release may refuse the
+migrated schema. Setup records the path before the migration runs, so it reports `operator_backup`
+even when the migration failed, and a failed migration leaves the schema as it was.
 
 A release file's digests select exactly the old images, pulled again if Docker removed them;
 a source install's old tags still name them unless you rebuilt the same version. If setup still reports `upgrade_required`, the old images are gone: prepare the upgrade again.

@@ -3,7 +3,7 @@
 `dialect*.ts` hold pure SQL helpers; `baseline/` creates metadata schema 54 (`POSTGRES_BASELINE_SCHEMA_VERSION` = `METADATA_SCHEMA_VERSION`)
 in one script ([baseline/CONTEXT.md](baseline/CONTEXT.md)): (a) namespaces, installation rows (with the OIDC owner, migration 052, and the automation token, 053), suites and inputs; (b) runs, dispatch,
 execution, events and exports; (c) outputs, copy releases, set-aside attempts (migration 054, decision 064), settlement, retention, history and search; then `crossDomainSql`. Every SQLite
-table, index and view and 542 of 548 triggers; the 6 gram folds are written by the application on Postgres only (`grams.ts`, a no-op on SQLite). P7: every foreign key not already deferred is `DEFERRABLE INITIALLY IMMEDIATE`, so `SET CONSTRAINTS ALL DEFERRED` (the `defer_foreign_keys` shim) defers all of them as SQLite does.
+table, index and view and 542 of 548 triggers; the 6 gram folds are written by the application on Postgres only (`grams.ts`, a no-op on SQLite). `migrations.ts`: the chain from the floor (54) to the baseline, run inside the caller's transaction by the upgrade's copy and in-place paths; a step may hold only statements that run in a transaction block (decision 067; `app/test/storage/postgres-migrations.test.ts`). P7: every foreign key not already deferred is `DEFERRABLE INITIALLY IMMEDIATE`, so `SET CONSTRAINTS ALL DEFERRED` (the `defer_foreign_keys` shim) defers all of them as SQLite does.
 
 Worker (P5): the SQLite metadata worker opens `PostgresConnection` (`connection.ts`) when `options.postgres`
 is set, from a bound `stores.metadata` ([metadata store](../../../../../docs/system/contracts/metadata-store.md)). P6: `marker.ts`

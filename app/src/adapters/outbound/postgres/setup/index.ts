@@ -14,3 +14,4 @@ export { readMarker, MARKER_TABLE } from '../marker.js';
 export type { PostgresConnection } from '../connection.js';
 export type { PostgresMetadataLocation } from '../worker.js';
 export { POSTGRES_BASELINE_SCHEMA_VERSION } from '../baseline/index.js';
+export { PostgresMigrationError } from '../migrations.js';

@@ -1,6 +1,6 @@
 # Decision 067: Without CREATE, a PostgreSQL upgrade migrates in place
 
-Status: accepted on 18 December 2026; not built. It amends the upgrade rule of
+Status: accepted and built on 18 December 2026. It amends the upgrade rule of
 [decision 044](044-bring-your-own-store.md), replacing its "user backup confirmation" fallback.
 Current behaviour: [metadata store](../system/contracts/metadata-store.md#upgrade-capacity-and-backup).
 
@@ -40,7 +40,9 @@ likewise points to a backup for going back.
 
 ## Consequences
 
-- The upgrade records which path it took, so status and rollback can say whether the metadata can
-  be returned automatically; the codes are set by the plan.
-- Migrations must stay transactional on PostgreSQL (no step that cannot run inside a transaction).
+- The upgrade records which path it took (receipt `metadataPath`: `schema_copy` or `in_place`,
+  written before the step runs), and every `setup upgrade` result says whether the metadata can be
+  returned automatically (`metadataRollback`: `automatic` or `operator_backup`).
+- Migrations must stay transactional on PostgreSQL: `postgres/migrations.ts` refuses a step that
+  cannot run inside a transaction, and `app/test/storage/postgres-migrations.test.ts` fails on one.
 - The local data root keeps its sealed copy and rollback as before; only external metadata differs.

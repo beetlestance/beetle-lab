@@ -22,7 +22,12 @@ import { archiveUpgradeReceipt, operationDirectory, terminal, writeUpgradeReceip
 import type { UpgradeReceipt, UpgradeStep } from './receipt.js';
 import { configureJournal, migrateMetadata, publishSelector } from './steps.js';
 import { refuseUnreachableStore } from './store.js';
-import { migratePostgresMetadata, preflightMetadataStore, withColdMetadata } from './metadata-schema.js';
+import {
+  chooseMetadataPath,
+  migratePostgresMetadata,
+  preflightMetadataStore,
+  withColdMetadata,
+} from './metadata-schema.js';
 import type { MetadataStepSeam } from './metadata-schema.js';
 import type { S3Seam } from '../../../app/src/adapters/outbound/object-store/index.js';
 
@@ -141,11 +146,22 @@ async function applySteps(input: PrepareInput, progress: Progress, installed: In
     progress = await record(input.directory, progress, 'journal');
   }
   if (!progress.steps.includes('metadata')) {
-    if (selector.stores?.metadata)
-      await migratePostgresMetadata(input.fresh, selector, progress.operationId, input.metadataSeam);
+    if (selector.stores?.metadata) progress = await migrateBoundMetadata(input, progress, selector);
     else await migrateMetadata(input.fresh(), selector);
     progress = await record(input.directory, progress, 'metadata');
   }
+  return progress;
+}
+/**
+ * Decision 067: the PostgreSQL path is recorded before the step runs, so a rollback after a crash
+ * inside it still knows the metadata may have been migrated in place.
+ */
+async function migrateBoundMetadata(input: PrepareInput, progress: Progress, selector: Receipt): Promise<Progress> {
+  const { operationId } = progress;
+  const path = await chooseMetadataPath(input.fresh(), selector, operationId, progress.metadataPath);
+  if (progress.metadataPath !== path)
+    progress = await writeUpgradeReceipt(input.directory, { ...progress, metadataPath: path });
+  await migratePostgresMetadata(input.fresh, selector, operationId, path, input.metadataSeam);
   return progress;
 }
 /** With no open operation: current pins are `unchanged`; any drift but moved images is recovery. */
@@ -172,7 +188,7 @@ async function refuseEarly(c: Captured, installed: Installed): Promise<void> {
  * Offline upgrade preparation. Order: the store preflights (S3 and PostgreSQL bindings only),
  * leases and quiescence, durable receipt, sealed cold backup, one atomic selector commit (new
  * pins plus fence), Journal approval, metadata migration (on PostgreSQL, the verified schema copy
- * and a second rename binding it); the caller then checks the candidate with the leases released
+ * and a second rename binding it, or without `CREATE` the bound schema in place); the caller then checks the candidate with the leases released
  * (`check.ts`). Every step is idempotent; a rerun resumes from the receipt.
  * Until the selector commit nothing in the installation has changed, so a resume before
  * that point retakes the backup instead of trusting an older one.
@@ -187,7 +203,7 @@ export async function prepareUpgrade(
   await refuseEarly(c, installed);
   // Decision 044: an S3-bound installation's store answers with its marker, before the fence.
   await refuseUnreachableStore(installed.receipt, c.context.deadline, input.storeSeam);
-  // Plan P7: a PostgreSQL metadata store answers, names this installation and allows CREATE.
+  // Plan P7: a PostgreSQL metadata store answers and names this installation.
   await preflightMetadataStore(c, installed.receipt);
   const leases = acquireLeases(c, installed.receipt);
   try {

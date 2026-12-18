@@ -165,7 +165,8 @@ the leases and the fence (`tools/install/upgrade/store.ts`, 10 s): no answer ref
 health check's candidate backend shares setup's network namespace, so `stores` too, and starts with
 setup's `BEETLE_S3_*` and AWS variables ([upgrade](upgrade.md#command)). The upgrade's sealed copy
 covers the local root only; objects in the store are never rewritten, so a rollback leaves them as
-they are, and objects published after the backup stay in the bucket.
+they are, and objects published after the backup stay in the bucket. PostgreSQL metadata: schema copy or in
+place ([metadata store](metadata-store.md#upgrade-capacity-and-backup)).
 
 ## Compose overlay
 

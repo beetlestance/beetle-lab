@@ -27,6 +27,18 @@ took 13-19 s longer in the 3.0.0 collector qualification. The backend and agent 
 lookup of the collector's name at a time and remember a failure for 10 s. Export still drops and
 reports what it cannot send.
 
+### Upgrades on PostgreSQL no longer need `CREATE` on the database
+
+An installation whose metadata is in your own PostgreSQL used to refuse to upgrade with
+`upgrade_blocked store_privileges` unless its database user could create a schema. Without that
+privilege the upgrade now migrates the bound schema in place, in one transaction, so a failure
+leaves it exactly as it was; nothing asks you to confirm. With `CREATE` it still migrates a copy and
+rolls back to the untouched original on its own. A rollback after an in-place upgrade cannot return
+the metadata: back up the database before you upgrade, and to go back restore that backup and start
+the previous release. `setup upgrade` results and `status` say which path was taken
+(`metadataPath`: `schema_copy` or `in_place`) and whether a rollback returns the metadata
+(`metadataRollback`: `automatic` or `operator_backup`). See decision 067.
+
 ## 3.0.0 — 2026-12-17
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged. This is a
