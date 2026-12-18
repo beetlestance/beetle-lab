@@ -1,3 +1,4 @@
+import { isAbsolute, normalize } from 'node:path';
 import type { OutputBinding } from '../../../domain/output-owner/index.js';
 import { OutputByteError } from '../../../ports/output-bytes.js';
 import type { OutputByteStore } from '../../../ports/output-bytes.js';
@@ -15,12 +16,16 @@ import type { Attempt } from './errors.js';
 import { readMarker, writeMarker } from './marker.js';
 import type { MarkerState } from './marker.js';
 import { ObjectProof } from './moved.js';
+import { ReadCache } from './read-cache.js';
+import type { ReadCacheOptions } from './read-cache.js';
 import type { MovedObjects } from './moved.js';
 
 export type { S3StoreConfig } from './config.js';
 export type { CredentialEnvironment } from './credentials.js';
 export type { MarkerState } from './marker.js';
 export type { MovedObjects } from './moved.js';
+export type { ReadCacheOptions } from './read-cache.js';
+export { READ_CACHE_BYTES, READ_CACHE_ENTRY_BYTES } from './read-cache.js';
 export type { S3Seam } from './connection.js';
 export { openS3ArtefactMover, ArtefactConflictError } from './mover.js';
 export type { S3ArtefactMover, PlacedObject, MoveOperation } from './mover.js';
@@ -32,6 +37,8 @@ export interface S3OutputOptions {
   readonly store: S3StoreConfig;
   /** The settled store move into this bucket, whose copies keep their local identity (decision 049). */
   readonly moved?: MovedObjects;
+  /** Decision 068: the disposable disk cache for whole published reads; absent, every read goes to S3. */
+  readonly cache?: ReadCacheOptions;
 }
 /**
  * An `OutputByteStore` and `OutputDeletionStore` that stage locally and publish to S3.
@@ -43,11 +50,10 @@ export async function openS3OutputBytes(
   seam?: S3Seam,
 ): Promise<OutputByteStore<OutputBinding> & OutputDeletionStore> {
   const captured = captureOptions(options);
-  const partBytes = seam?.partBytes ?? PART_BYTES;
-  if (!Number.isSafeInteger(partBytes) || partBytes < 1 || partBytes > PART_BYTES)
-    throw new OutputByteError('invalid_input');
+  const partBytes = partSize(seam);
+  const cache = captured.cache ? await ReadCache.open(captured.cache) : undefined;
   const { client: s3, io } = connect(captured.store, seam);
-  const owner = new S3OutputStore(s3, () => io.close(), partBytes, new ObjectProof(captured.moved));
+  const owner = new S3OutputStore(s3, () => io.close(), partBytes, new ObjectProof(captured.moved), cache);
   if (!ownProcess(owner)) {
     io.close();
     throw new OutputByteError('busy');
@@ -58,14 +64,21 @@ export async function openS3OutputBytes(
   await owner.initialize(captured.staging, native);
   return owner;
 }
+function partSize(seam: S3Seam | undefined): number {
+  const partBytes = seam?.partBytes ?? PART_BYTES;
+  if (!Number.isSafeInteger(partBytes) || partBytes < 1 || partBytes > PART_BYTES)
+    throw new OutputByteError('invalid_input');
+  return partBytes;
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 function captureOptions(options: S3OutputOptions): S3OutputOptions {
-  const names = ['staging', 'store', ...(Object.hasOwn(options, 'moved') ? ['moved'] : [])];
-  const captured = fields(options, names);
+  const optional = ['moved', 'cache'].filter((name) => Object.hasOwn(options, name));
+  const captured = fields(options, ['staging', 'store', ...optional]);
   return {
     staging: captured.staging as StagingOptions,
     store: captured.store as S3StoreConfig,
     ...(captured.moved === undefined ? {} : { moved: movedObjects(captured.moved) }),
+    ...(captured.cache === undefined ? {} : { cache: cacheOptions(captured.cache) }),
   };
 }
 function movedObjects(value: unknown): MovedObjects {
@@ -76,6 +89,15 @@ function movedObjects(value: unknown): MovedObjects {
   if (typeof movedAtMs !== 'number' || !Number.isSafeInteger(movedAtMs) || movedAtMs < 0)
     throw new OutputByteError('invalid_input');
   return Object.freeze({ operationId, movedAtMs });
+}
+function cacheOptions(value: unknown): ReadCacheOptions {
+  const cache = fields(value, ['directory', 'floorBytes']);
+  const { directory, floorBytes } = cache;
+  if (typeof directory !== 'string' || !isAbsolute(directory) || normalize(directory) !== directory)
+    throw new OutputByteError('invalid_input');
+  if (typeof floorBytes !== 'number' || !Number.isSafeInteger(floorBytes) || floorBytes < 0)
+    throw new OutputByteError('invalid_input');
+  return Object.freeze({ directory, floorBytes });
 }
 function bounded(timeoutMs: number): Attempt {
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60_000)

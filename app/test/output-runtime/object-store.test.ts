@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { chmod, lstat, mkdtemp, realpath, rm } from 'node:fs/promises';
+import { chmod, lstat, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { openOutputRuntime } from '../../src/bootstrap/output-runtime/index.js';
@@ -38,7 +38,17 @@ it('opens over local staging roots without contacting the store, and holds the s
   try {
     expect(fake.log).toEqual([]);
     expect((await lstat(join(roots[0]!, 'outputs/namespace.sqlite'))).isFile()).toBe(true);
+    expect((await lstat(join(roots[0]!, 'chart-cache'))).isDirectory()).toBe(true);
     await expect(openLocalOutputBytes({ stagingRoot: join(roots[0]!, 'outputs/staging'), publishedRoot: join(roots[0]!, 'outputs/published'), leasePath: join(roots[0]!, 'outputs/namespace.sqlite'), createLease: false })).rejects.toMatchObject({ code: 'busy' });
+  } finally { await runtime.close(); f.dispose(); }
+});
+
+it('removes a read cache left by an earlier S3 binding when outputs are local (decision 068)', async () => {
+  const data = await directory(); await mkdir(join(data, 'chart-cache')); await writeFile(join(data, 'chart-cache', 'a'.repeat(64)), 'stale');
+  const f = fixture(); f.outputs.scan.mockResolvedValue({ items: [], nextCursor: null });
+  const runtime = await openOutputRuntime({ ...f.options, dataRoot: data });
+  try {
+    await expect(lstat(join(data, 'chart-cache'))).rejects.toMatchObject({ code: 'ENOENT' });
   } finally { await runtime.close(); f.dispose(); }
 });
 

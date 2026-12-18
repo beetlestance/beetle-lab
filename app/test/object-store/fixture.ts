@@ -5,7 +5,7 @@ import type { OutputBinding } from '../../src/domain/output-owner/index.js';
 import type { OutputByteStore, OutputFileRecord } from '../../src/ports/output-bytes.js';
 import type { OutputDeletionStore } from '../../src/ports/output-deletion.js';
 import { openS3OutputBytes, writeS3InstallationMarker } from '../../src/adapters/outbound/object-store/index.js';
-import type { MovedObjects, S3Seam, S3StoreConfig } from '../../src/adapters/outbound/object-store/index.js';
+import type { MovedObjects, ReadCacheOptions, S3Seam, S3StoreConfig } from '../../src/adapters/outbound/object-store/index.js';
 import { advance, context, finish, id, record } from '../files/output-bytes/fixture.js';
 
 export { advance, context, finish, id, record };
@@ -14,19 +14,19 @@ export const environment = { env: { AWS_ACCESS_KEY_ID: 'AKIDTEST', AWS_SECRET_AC
 export type Store = OutputByteStore<OutputBinding> & OutputDeletionStore;
 
 /** Local staging roots plus an S3 store bound to `endpoint`; the marker is written unless `marker: false`. */
-export async function s3Fixture(input: { endpoint: string; bucket?: string; prefix?: string; marker?: boolean; seam?: S3Seam; credentials?: S3Seam['environment']; moved?: MovedObjects }) {
+export async function s3Fixture(input: { endpoint: string; bucket?: string; prefix?: string; marker?: boolean; seam?: S3Seam; credentials?: S3Seam['environment']; moved?: MovedObjects; cache?: (root: string) => ReadCacheOptions }) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'beetle-object-store-'))); await chmod(root, 0o700);
   const staging = { stagingRoot: join(root, 'staging'), publishedRoot: join(root, 'published'), leasePath: join(root, 'namespace.sqlite'), createLease: true };
   await mkdir(staging.stagingRoot, { mode: 0o700 }); await mkdir(staging.publishedRoot, { mode: 0o700 });
   const config: S3StoreConfig = { bucket: input.bucket ?? 'beetle', endpoint: input.endpoint, region: 'us-east-1', forcePathStyle: true, installationId: INSTALLATION, ...(input.prefix ? { prefix: input.prefix } : {}) };
   const seam: S3Seam = { environment: input.credentials ?? environment, ...input.seam };
   if (input.marker !== false) await writeS3InstallationMarker(config, { timeoutMs: 5000, seam });
-  const moved = input.moved ? { moved: input.moved } : {};
-  let store: Store = await openS3OutputBytes({ staging, store: config, ...moved }, seam);
+  const extra = { ...(input.moved ? { moved: input.moved } : {}), ...(input.cache ? { cache: input.cache(root) } : {}) };
+  let store: Store = await openS3OutputBytes({ staging, store: config, ...extra }, seam);
   return { root, staging, config, seam, get store() { return store; },
     stagedPath: (value: OutputFileRecord) => join(staging.stagingRoot, value.binding.key.attempt.organizationId, value.binding.key.attempt.workspaceId, value.binding.key.runId, value.binding.key.attempt.attemptId, value.artifact.token),
     key: (value: OutputFileRecord) => `${config.bucket}/${input.prefix ? `${input.prefix}/` : ''}published/${value.binding.key.attempt.organizationId}/${value.binding.key.attempt.workspaceId}/${value.binding.key.runId}/${value.binding.key.attempt.attemptId}/${value.artifact.token}`,
-    async reopen() { await store.close(); store = await openS3OutputBytes({ staging: { ...staging, createLease: false }, store: config, ...moved }, seam); return store; },
+    async reopen() { await store.close(); store = await openS3OutputBytes({ staging: { ...staging, createLease: false }, store: config, ...extra }, seam); return store; },
     async dispose() { await store.close(); await rm(root, { recursive: true, force: true }); },
   };
 }

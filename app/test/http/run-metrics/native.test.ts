@@ -28,6 +28,10 @@ it('serves exact wrapper history through native publication, actual metadata, au
     const charts = await http.client.getRunChartHistory({params});
     expect(charts).toMatchObject({ok:true,value:{windows:3,reason:null,sampled:false,knownRequestWindows:0,observedPeakRequestsPerSecond:null}});
     expect(charts.ok && charts.value.points.map(point=>point.sequence)).toEqual([1,2,3]);
+    const metricsPath = `${http.origin}/api/v2/organizations/${params.organizationId}/workspaces/${params.workspaceId}/runs/${params.runId}/attempts/${params.attemptId}/metrics`;
+    const cacheOf = async (path: string) => { const reply = await fetch(metricsPath + path, {headers: http!.headers}); await reply.arrayBuffer(); return [reply.status, reply.headers.get('cache-control')]; };
+    for (const path of ['/chart-history', '/latency-attribution']) expect(await cacheOf(path)).toEqual([200, 'private, max-age=31536000, immutable']);
+    expect(await cacheOf('/overview')).toEqual([200, 'no-store']);
     const overview = await http.client.getRunMetricOverview({params});
     expect(overview).toMatchObject({ok:true,value:{availability:'ready',endpoints:[{request:'r0'}],omittedEndpoints:0}});
     expect(f.facts()).toEqual(before);

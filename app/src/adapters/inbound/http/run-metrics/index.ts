@@ -4,6 +4,7 @@ import type { RunAttemptReadKey } from '../../../../ports/run-artifacts.js';
 import type { RunMetricsService } from '../../../../ports/run-metrics.js';
 import { registerApiOperation } from '../api-route.js';
 import { RequestLifetimes } from '../request-lifetimes/index.js';
+import { chartHistoryCache, latencyAttributionCache } from './cache-policy.js';
 interface Options {
   service: RunMetricsService;
   authorize: onRequestAsyncHookHandler;
@@ -69,7 +70,7 @@ export function registerRunMetricRoutes(server: FastifyInstance, options: Option
           ),
         );
       },
-      { signalFor: (request) => owners.forRequest(request).signal },
+      { signalFor: (request) => owners.forRequest(request).signal, cacheControl: latencyAttributionCache },
     );
   });
   let closing: Promise<void> | undefined;
@@ -119,7 +120,7 @@ function registerChartHistory(routes: FastifyInstance, options: Options, owners:
         ),
       );
     },
-    { signalFor: (request) => owners.forRequest(request).signal },
+    { signalFor: (request) => owners.forRequest(request).signal, cacheControl: chartHistoryCache },
   );
 }
 

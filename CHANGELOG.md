@@ -13,6 +13,18 @@ product against bare k6, per architecture: run duration at most 10% longer, star
 and the job fails when one is not met or cannot be measured. It stays report-only for this release:
 delivery does not wait for it. See decision 070.
 
+### Charts of finished runs open faster with an S3 artefact store
+
+With an S3 artefact store, opening or comparing a finished run's charts downloaded its metric
+history (up to 32 MiB) from the bucket every time. The backend now keeps recently read artefacts in
+a disk cache of about 512 MiB under `data/backend/chart-cache/`, checks each one against its recorded
+SHA-256 before serving it, and goes back to the bucket for anything missing or damaged. The cache can
+be deleted at any time; it stops filling and empties itself when the disk nears the backend's
+free-space reserve, and deleting a run removes its entries. Chart and latency-attribution replies for
+finished runs now carry `Cache-Control: private, max-age=31536000, immutable`, so the browser reuses
+its own copy; replies for runs still in progress stay `no-store`. Installations on local files are
+unchanged. See decision 068.
+
 ### One run with inconsistent records no longer stops the backend
 
 When the backend found that the stored records of one run disagreed with each other — for example

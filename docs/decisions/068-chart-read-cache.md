@@ -1,6 +1,8 @@
 # Decision 068: A disposable disk cache for chart reads from S3
 
-Status: accepted on 18 December 2026; not built. It settles the backlog's open question on chart
+Status: accepted on 18 December 2026; built on 18 December 2026 (behaviour:
+[object store](../system/contracts/object-store.md#invariants),
+[result presentation](../system/contracts/result-presentation.md#recorded-charts)). It settles the backlog's open question on chart
 reads from an S3 artefact store ([decision 044](044-bring-your-own-store.md),
 [external stores](../system/contracts/external-stores.md)).
 
@@ -39,8 +41,9 @@ so the same bytes are fetched again and again.
 
 ## Consequences
 
-- The cache's placement on the backend's volume, its exact bound and how it relates to the backend
-  data-root reserve ([decision 053](053-backend-data-root-reserve.md)) are set by the plan.
+- Placement and bound, as built: `<data>/backend/chart-cache/`, 512 MiB (a constant, not a
+  setting), entries of at most 32 MiB. A fill that would leave free space at or below the reserve
+  tier of [decision 053](053-backend-data-root-reserve.md) is refused and the cache empties itself.
 - A browser may keep a deleted run's chart in its own private cache until it evicts it; the backend
   no longer serves it.
 - Local-store installations read from disk already and do not need the cache.

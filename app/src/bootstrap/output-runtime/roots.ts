@@ -1,4 +1,4 @@
-import { lstat } from 'node:fs/promises';
+import { lstat, rm } from 'node:fs/promises';
 import { isAbsolute, join, normalize } from 'node:path';
 import type { OutputBinding } from '../../domain/output-owner/index.js';
 import type { OutputByteStore, OutputFileJob } from '../../ports/output-bytes.js';
@@ -8,6 +8,10 @@ import { openS3OutputBytes } from '../../adapters/outbound/object-store/index.js
 import type { S3Seam, S3StoreConfig } from '../../adapters/outbound/object-store/index.js';
 import { initializePrivateRoots } from '../private-roots.js';
 import { readMovedOutputs } from './move-fact.js';
+import { METADATA_FLOOR_BYTES } from '../metadata-floor.js';
+
+/** Decision 068: the S3 read cache, disposable, beside `outputs/` and outside backups and copies. */
+export const READ_CACHE_DIRECTORY = 'chart-cache';
 
 export type OutputFiles = OutputByteStore<OutputBinding> & OutputDeletionStore;
 /**
@@ -49,9 +53,19 @@ export async function openOutputFiles(dataRoot: string, store?: ExternalOutputSt
   const moved = await readMovedOutputs(dataRoot);
   const roots = await outputRoots(dataRoot);
   const staging = moved.movedAtNs === undefined ? roots : { ...roots, movedAtNs: moved.movedAtNs };
-  if (!store) return openLocalOutputBytes(staging);
+  const cacheDirectory = join(dataRoot, READ_CACHE_DIRECTORY);
+  if (!store) {
+    // Local files need no cache; one left by an earlier S3 binding only holds space.
+    await rm(cacheDirectory, { recursive: true, force: true });
+    return openLocalOutputBytes(staging);
+  }
   if (store.kind !== 's3') throw new Error('Invalid artefact store');
-  const options = { staging, store: store.config, ...(moved.s3 ? { moved: moved.s3 } : {}) };
+  const options = {
+    staging,
+    store: store.config,
+    ...(moved.s3 ? { moved: moved.s3 } : {}),
+    cache: { directory: cacheDirectory, floorBytes: METADATA_FLOOR_BYTES },
+  };
   return observed(await openS3OutputBytes(options, store.seam), store.health);
 }
 

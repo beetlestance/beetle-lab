@@ -125,14 +125,14 @@ List and history reads use fixed covering indexes and bounded cursors.
 <root>/backend/metadata.sqlite
 <root>/backend/inputs/{staging,published}/
 <root>/backend/outputs/{namespace.sqlite,staging,published}
+<root>/backend/chart-cache/      (S3 artefact store only; disposable, decision 068)
 <root>/agent/journal/journal.sqlite
 <root>/agent/staging/
 ```
 
-- Roots are installation-owned fixed paths, never HTTP-supplied; each new child
-  and parent is flushed before any file is acknowledged
-  (`app/src/bootstrap/private-roots.ts`). Paths are ≤ 1024 bytes and ≤ 32
-  components.
+- Roots are installation-owned fixed paths, never HTTP-supplied; each new child and parent is flushed
+  before any file is acknowledged (`app/src/bootstrap/private-roots.ts`). Paths are ≤ 1024 bytes and
+  ≤ 32 components.
 - The agent mounts published inputs read-only and never mounts the metadata
   database. Engine containers mount only staged inputs, run output and scratch;
   engine output paths are untrusted and never served directly.

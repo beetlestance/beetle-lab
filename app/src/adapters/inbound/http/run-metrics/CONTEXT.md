@@ -9,3 +9,5 @@ Routes: getRunMetricOverview, getRunChartHistory, getRunStoppedHistory,
 listRunMetricSeries, getRunMetricSamples and getRunLatencyAttribution.
 The stopped-history read serves only scoped, finalized checkpoint observations.
 No public file paths or live transport. Focused checks: app/test/http/run-metrics.
+Decision 068 (`cache-policy.ts`): chart-history and latency-attribution replies derived from a
+published archive are `private, max-age=31536000, immutable`; others keep the guard's `no-store`.

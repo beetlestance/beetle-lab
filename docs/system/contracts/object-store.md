@@ -38,6 +38,22 @@ network. Opening the adapter makes no network call; an unreachable store surface
   identity slots, so no metadata migration is needed.
 - **Reads** recompute the identity from HEAD, then stream ranged GETs under `If-Match` on that ETag;
   a replaced object is 412 and fails. Full-object reads also check SHA-256.
+- **Read cache** ([decision 068](../../decisions/068-chart-read-cache.md)). The output runtime gives
+  the adapter `<data>/backend/chart-cache/` (`S3OutputOptions.cache`). A whole-object read of at most
+  32 MiB is served from an entry named by the record's SHA-256, with no store request, only after the
+  file hashes to that name; the file is hashed once before any byte reaches the caller (a mismatch or
+  I/O error drops the entry and the read goes to the store) and again while streaming (a change then
+  drops it and fails the read: `integrity`, or `io` for an I/O error). A miss streams the store read
+  into the caller and a fill together; the fill lands only after the store read's own SHA-256 check,
+  so rejected bytes are never cached. One fill per digest and two at once; a second miss for a digest
+  already filling reads from the store only (the staging half already admits one read per token).
+  Entries are evicted least recently used first above 512 MiB. A fill is refused, and every entry
+  given back, when it would leave free space at or below the pool reserve plus the 256 MiB metadata
+  floor ([decision 053](../../decisions/053-backend-data-root-reserve.md)'s reserve tier). Removal of an
+  object drops its entry; a fill dropped while it runs never lands. Ranged reads always go to the
+  store. The cache holds no state of record: it is re-indexed at start (anything but a 64-hex regular
+  file within the bound is removed), may be deleted at any time, is not in backups, upgrade copies or
+  moves, and a backend on local files removes it at start.
 - **Moved objects** ([decision 049](../../decisions/049-artefact-store-move.md)). An object that
   `setup store move artefacts` copied from local disk keeps its local published identity, so the
   identity check alone fails it. When the backend fact records a switched move into this store
@@ -64,6 +80,7 @@ network. Opening the adapter makes no network call; an unreachable store surface
 | Attempts per request; DELETE before HEAD 404 | 3 (backoff 100, 400 ms); 3                          |
 | Sockets per store; buffers                   | 4 (2 idle); one part buffer per job, at most 2 jobs |
 | Credential files / metadata replies          | 64 KiB each / 16 KiB, 1 s per metadata request      |
+| Read cache / entry / fills                   | 512 MiB (LRU by bytes) / ≤ 32 MiB / 2, one a digest |
 
 | Condition                                                                               | Port code                |
 | --------------------------------------------------------------------------------------- | ------------------------ |
@@ -83,6 +100,6 @@ keys only), ECS/EKS container credentials or IMDSv2; web identity, SSO, assume-r
 
 | Code                                                 | Reviewed       |
 | ---------------------------------------------------- | -------------- |
-| `app/src/adapters/outbound/object-store/`            | `963528dcd58e` |
+| `app/src/adapters/outbound/object-store/`            | `e6c202ddfaf4` |
 | `app/src/adapters/outbound/files/outputs/staging.ts` | `234e0a2232b8` |
 | `app/src/adapters/outbound/files/outputs/remote.ts`  | `439e074d6033` |

@@ -135,7 +135,8 @@ While the stall lasts, `/healthz` is 503 with `stall: object_store_unreachable` 
 `storage-admission.ts` refuses `createRun`, `retryRun`, `createExport`, `createRunExport` and
 `applyWorkspaceRetention` before the body with the retryable 503 `storage_unavailable`. Uploads,
 reads of metadata and cancellation go on. Artefact reads (downloads, export scripts, charts) are
-refused by the output runtime's reader before any request, and a read that meets the outage is
+refused by the output runtime's reader before any request (even one the
+[read cache](object-store.md#invariants) could serve), and a read that meets the outage is
 503 `storage_unavailable` too; nothing is reported missing, and history indexing waits 30 s
 (`store_unavailable`) rather than recording a run unavailable. Publication and deletion wait:
 the byte port's `unavailable` keeps a transfer pending (`store_unavailable`), and a deletion's
@@ -212,7 +213,7 @@ the latest published release bound to S3 (rolled back, then activated) on the pa
 | `compose.stores.yml`                             | `71b346926fad` |
 | `app/src/bootstrap/object-store-health.ts`       | `8b9e4850e0fd` |
 | `app/src/bootstrap/storage-admission.ts`         | `b87f8498079b` |
-| `app/src/bootstrap/output-runtime/roots.ts`      | `766d7503c543` |
+| `app/src/bootstrap/output-runtime/roots.ts`      | `16de5ea64d24` |
 | `tools/install/src/store-marker.ts`              | `a8c799f16dfd` |
 | `tools/install/store-move/`                      | `3e803d4d649a` |
 | `app/src/bootstrap/output-runtime/move-fact.ts`  | `cbadfac777d9` |
