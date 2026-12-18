@@ -106,6 +106,11 @@ names with `unavailable`, `stall`, `set_aside` or `refused` are `WARN`, the rest
 
 - One OTLP request is in flight at a time per signal (`concurrencyLimit: 1`); the exporter's
   own bounded retry applies inside the request timeout.
+- Every exporter of a process resolves the collector's host name through one shared lookup:
+  one `getaddrinfo` per name at a time, and a failed name is answered from memory for 10 s.
+  Node runs `getaddrinfo` on libuv's four-thread pool, which the service's file work and its
+  backend-to-agent calls share. On the Alpine images an absent name takes 5 s to fail; in the
+  3.0.0 collector qualification three signals retrying it held three threads and slowed runs.
 - A failed export or a failed source read drops that collection. Traces and logs go through
   `BoundedBatch`: `push` is synchronous and constant time, a record meeting a full queue is
   dropped, and a batch that fails or outlasts its export timeout is dropped. Each is counted.
@@ -125,7 +130,7 @@ no other route.
 
 | Code                                               | Reviewed       |
 | -------------------------------------------------- | -------------- |
-| `contracts/src/otel-export/`                       | `f1bb13ad8988` |
+| `contracts/src/otel-export/`                       | `9d81fd27d268` |
 | `app/src/adapters/inbound/http/request-tracing.ts` | `d5c1b42f7f0b` |
 | `app/src/adapters/outbound/runner/native.ts`       | `0409f627c71c` |
 | `agent/src/transport/request-tracing.ts`           | `b3dbb46d5441` |

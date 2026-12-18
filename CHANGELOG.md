@@ -14,6 +14,15 @@ background clean-up skips it and it cannot be deleted, while every other run car
 logs one `attempt_set_aside` line for it. A lost database connection, a disk error or any other
 storage fault still stops the backend, as before. See decision 064.
 
+### An absent OpenTelemetry collector no longer slows runs
+
+With export on and the collector's host name no longer resolving (the collector container
+stopped, for example), each signal's retry waited 5 s for the failed name lookup on the
+service's shared worker threads, and the backend's calls to the agent queued behind them: runs
+took 13-19 s longer in the 3.0.0 collector qualification. The backend and agent now share one
+lookup of the collector's name at a time and remember a failure for 10 s. Export still drops and
+reports what it cannot send.
+
 ## 3.0.0 — 2026-12-17
 
 `setup upgrade` still upgrades from 2.0.2 or later in one step; the floor is unchanged. This is a

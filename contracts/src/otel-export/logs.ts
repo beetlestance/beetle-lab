@@ -11,6 +11,7 @@ import type { LogRecordProcessor, ReadableLogRecord, ReadWriteLogRecord } from '
 import { BoundedBatch } from './bounded-batch.js';
 import type { BatchCounts, BatchReport } from './bounded-batch.js';
 import { MAX_LOG_ATTRIBUTES, productLogRecord, teeProductLogs } from './log-records.js';
+import { exporterAgentOptions } from './collector-lookup.js';
 import { boundedWait } from './reporting.js';
 import { telemetryResource } from './resource.js';
 import type { TelemetryComponent } from './resource.js';
@@ -49,6 +50,8 @@ export function startLogExport(config: LogExportConfig, options: LogExportOption
     timeoutMillis: config.timeoutMs,
     compression: config.compression,
     concurrencyLimit: 1,
+    // One shared, failure-holding name lookup: an absent collector never fills the thread pool.
+    httpAgentOptions: exporterAgentOptions(),
   } as ConstructorParameters<typeof OTLPLogExporter>[0]);
   const batch = new BoundedBatch<ReadableLogRecord>(
     config.batch,

@@ -11,6 +11,7 @@ import { MeterProvider, PeriodicExportingMetricReader } from '@opentelemetry/sdk
 import type { PushMetricExporter } from '@opentelemetry/sdk-metrics';
 import type { OtelExportConfig } from './config.js';
 import type { OtelExportHandle } from './index.js';
+import { exporterAgentOptions } from './collector-lookup.js';
 import { boundedFailureLog, boundedWait } from './reporting.js';
 import { telemetryResource } from './resource.js';
 
@@ -46,6 +47,8 @@ function exporter(config: OtelExportConfig): PushMetricExporter {
     compression: config.compression,
     // One request in flight: a slow collector holds one payload, never a growing queue.
     concurrencyLimit: 1,
+    // One shared, failure-holding name lookup: an absent collector never fills the thread pool.
+    httpAgentOptions: exporterAgentOptions(),
   } as ConstructorParameters<typeof ProtobufExporter>[0];
   return config.protocol === 'http/json' ? new JsonExporter(options) : new ProtobufExporter(options);
 }

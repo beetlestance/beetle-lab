@@ -14,6 +14,8 @@ that signal off. Traces and logs are `http/protobuf` only.
 `BoundedBatch` each: synchronous constant-time push, at most 2048 queued, 512 a batch,
 one request in flight; a full queue or a failed or late batch drops and counts. Close
 waits at most 2 s per signal and never rejects.
+Every exporter resolves the collector name through `collector-lookup.ts`: one lookup per
+name at a time, a failure held 10 s, so an absent collector never fills libuv's thread pool.
 
 Spans carry only `allowedSpanAttributes` keys and UUID ids; log records only
 `productLogRecord` fields from structured stderr JSON lines. Standard output, URLs,
