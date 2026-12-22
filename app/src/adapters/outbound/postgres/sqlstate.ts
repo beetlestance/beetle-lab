@@ -9,13 +9,16 @@ import type { BridgeFailure } from './bridge.js';
  * `conflict`, as SQLite's constraint codes are: class 23 (CHECK, UNIQUE, FOREIGN KEY, NOT NULL and
  * the baseline's `beetle_abort`, 23000) and 22P02, a non-integer bound to a `bigint` column
  * (postgres/CONTEXT.md). A lost or refused server is `unavailable`: class 08 and 57P01–57P05.
- * Every other SQLSTATE has no class here and takes `safeCode`'s internal mapping, `unavailable`.
+ * A statement the server cannot run (syntax, an undefined name or a type, class 42; a data exception, class 22;
+ * an unsupported feature, 0A) is a defect in that one operation, not a lost store: `internal`, which fails the
+ * operation and leaves the backend up. Every other SQLSTATE takes `safeCode`'s mapping, `unavailable`.
  */
 export const SQLSTATE_CODES: readonly (readonly [pattern: RegExp, code: ErrorCode])[] = Object.freeze([
   [/^23[0-9A-Z]{3}$/, 'conflict'],
   [/^22P02$/, 'conflict'],
   [/^08[0-9A-Z]{3}$/, 'unavailable'],
   [/^57P0[1-5]$/, 'unavailable'],
+  [/^(42[0-9A-Z]{3}|22[0-9A-Z]{3}|0A000)$/, 'internal'],
 ]);
 
 /** The adapter code for a SQLSTATE, or undefined when it takes the internal mapping. */
@@ -53,4 +56,13 @@ export function postgresError(error: unknown): Error {
   const code = sqlstateCode(sqlstate);
   if (code === 'conflict') return new PostgresSqlError(sqlstate, failure.message ?? '', { cause: error });
   return new StorageError(code ?? 'unavailable', [], { cause: error });
+}
+
+/**
+ * One line per statement the server or translator refused as `internal`: the SQLSTATE (or `untranslatable`) and
+ * the statement text, which holds placeholders only, never a bound value. This is the only trace of such a defect.
+ */
+export function reportStatementFailure(sqlstate: string, statement: string): void {
+  const line = { component: 'metadata', event: 'statement_failed', sqlstate, statement: statement.slice(0, 240) };
+  process.stderr.write(`${JSON.stringify(line)}\n`);
 }

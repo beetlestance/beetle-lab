@@ -25,7 +25,10 @@ text; `strftime`, `unixepoch`, `typeof`, `GLOB` and boolean aggregates map to `d
 `printf` and `json_group_*` are refused, not guessed; `json_array` is SQLite's text (no spaces); `json_each` has no rewrite (no runtime statement needs one). Only exercised statements are proven.
 
 Errors (`sqlstate.ts`): 23xxx and 22P02 are `conflict` (as SQLite's 1811), 08xxx and 57P01–05 `unavailable`,
-others the internal mapping. `RAISE(ABORT, m)` is 23000 with message m. Guards: `beetle.<guard>` and `beetle.<guard>_row` by
+42xxx, 0A000 and other 22xxx (a statement the server cannot run) and a statement the translator refuses are `internal`: that
+operation fails (HTTP `internal_error`; a background item is set aside for this start) and the backend stays up, and one
+`statement_failed` line names the SQLSTATE and the statement. The adapters bind positionally, so a statement never uses `?1`.
+Other SQLSTATEs take the internal mapping, `unavailable`, which fences the store and ends the backend. `RAISE(ABORT, m)` is 23000 with message m. Guards: `beetle.<guard>` and `beetle.<guard>_row` by
 `SET LOCAL` ([guard-state](../sqlite/guard-state/CONTEXT.md)); triggers compare row keys by `guardRowIs` ([baseline](baseline/CONTEXT.md)).
 
 Not faithful: two refusing triggers report the first in name order; AFTER row triggers run at statement end;

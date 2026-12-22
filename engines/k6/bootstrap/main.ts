@@ -27,6 +27,10 @@ async function main(): Promise<void> {
     ttlMs: ENGINE_LINK_TOKEN_TTL_MS,
   });
 }
-void main().catch(() => {
-  process.exitCode = ENGINE_LINK_LOST_EXIT;
-});
+// Ending the process is what ends the container and, with it, the core and k6: the reporter never waits for a
+// child, a socket or a timer to let go, because a lost or refused engine must not outlive its run.
+void main()
+  .catch(() => {
+    process.exitCode = ENGINE_LINK_LOST_EXIT;
+  })
+  .finally(() => process.exit());

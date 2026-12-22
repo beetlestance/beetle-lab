@@ -4,6 +4,24 @@ previous release.
 
 ## Unreleased
 
+### Fixed: PostgreSQL backend restart, engine input integrity, engine link timeouts
+
+- **PostgreSQL installs no longer crash-loop on restart.** A finished run with no result files (errored `artifact_incomplete`,
+  `runtime_lost`, `setup_failed`, or a cancel that left none) has its copy released after a restart; two statements in the
+  adapter used SQLite's numbered parameters (`?1`), which the PostgreSQL translator refuses, and the refusal ended the whole
+  backend (`worker_failed ... getOutputCopyReleaseRequest`). The same flaw made the organisation overview fail on
+  PostgreSQL. Both statements now bind positionally. A statement the PostgreSQL store cannot run now fails that operation
+  (HTTP `internal_error`, or one background item set aside for this start, with a `statement_failed` log line naming the SQLSTATE)
+  instead of ending the backend. SQLite installs and a store that is really gone behave as before.
+- **A run whose input object changed under its recorded size no longer stays `active` forever.** The engine detected the
+  bad bytes, but its reporter never exited (it could not signal k6's process and waited on its pipes), so the container
+  kept running. The reporter now always ends the process; an input that fails its size or SHA-256 check exits 77 and the
+  run closes errored as `setup_failed` within seconds. No new reason, no schema change. See decision 075.
+- **Engine calls have timeouts.** Every call from the engine to the agent, and every input download, has a connect (5 s),
+  idle (10 s) and overall limit; renewal is tried twice per tick and a download start three times. With the network
+  blackholed the engine declares itself lost 30 s after its last renewal, exits 75 and the run closes `runtime_lost`, inside
+  the 60 s token life (it used to hang for minutes).
+
 ### Inputs go straight to the artefact store
 
 With an S3 artefact store bound, the backend now publishes each input to the store when it is sealed, and nothing about a

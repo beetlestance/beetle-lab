@@ -84,15 +84,13 @@ export function readRetainedStoppedHistory(db: SqlConnection, proof: OutputAbsen
 }
 
 /** Retained event and result bytes; `many` joins from the page's ids so absent rows still count as 0. */
-const ABSENCE_RETAINED: AttemptQuery = {
-  one: `SELECT coalesce((SELECT retained_bytes FROM event_cursors WHERE attempt_id=?1),0)
-      +coalesce((SELECT length(CAST(canonical_json AS BLOB)) FROM execution_output_payloads WHERE attempt_id=?1 AND kind='result'),0) AS retained`,
-  many: (marks) => `SELECT a.id AS attempt_id,
+const absenceRetained = (marks: string) => `SELECT a.id AS attempt_id,
       coalesce((SELECT retained_bytes FROM event_cursors c WHERE c.attempt_id=a.id),0)
       +coalesce((SELECT length(CAST(canonical_json AS BLOB)) FROM execution_output_payloads p
         WHERE p.attempt_id=a.id AND p.kind='result'),0) AS retained
-    FROM attempts a WHERE a.id IN (${marks})`,
-};
+    FROM attempts a WHERE a.id IN (${marks})`;
+/** `one` is `many` for a page of one: the adapter binds positionally, so no statement repeats a `?1`. */
+const ABSENCE_RETAINED: AttemptQuery = { one: absenceRetained('?'), many: absenceRetained };
 export function requireAbsenceCharge(
   db: SqlConnection,
   proof: OutputAbsenceState,

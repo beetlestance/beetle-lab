@@ -1,5 +1,10 @@
 import { K6_EXIT_PROTOCOL_IMAGE_ENV, K6_WRAPPER_OUTPUT_LIMIT_EXIT } from '@beetle/contracts/k6-diagnostics';
-import { ENGINE_LINK_LOST_EXIT, ENGINE_LINK_TOKEN_TTL_MS, K6_REPORT_IMAGE_ENV } from '@beetle/contracts/engine-link';
+import {
+  ENGINE_LINK_INPUT_EXIT,
+  ENGINE_LINK_LOST_EXIT,
+  ENGINE_LINK_TOKEN_TTL_MS,
+  K6_REPORT_IMAGE_ENV,
+} from '@beetle/contracts/engine-link';
 import type { ResourceSummary } from '../telemetry/index.js';
 import type { Observation } from '../backends/docker/index.js';
 import type { Scope } from '../admission/index.js';
@@ -196,6 +201,9 @@ export class RuntimeEvidence {
     if (usesK6ExitProtocol && observation.exitCode === null) return undefined;
     const stop = stopCauses.find((value) => value === cause);
     if (stop) return stop;
-    return reports && engineLost(observation.exitCode) ? ('runtime_lost' as const) : undefined;
+    if (!reports) return undefined;
+    // An input that failed its size or SHA-256 check never reached k6: the run could not be set up (decision 075).
+    if (observation.exitCode === ENGINE_LINK_INPUT_EXIT) return 'setup_failed' as const;
+    return engineLost(observation.exitCode) ? ('runtime_lost' as const) : undefined;
   }
 }

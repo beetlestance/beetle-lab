@@ -62,6 +62,8 @@ function itemRefusal(lane: QuarantineLane, error: unknown, code: string | undefi
   if (lane === 'files') return fileRefusal(error);
   // Decision 064: metadata set the deletion's attempt aside; later scans skip it.
   if (setAsideRefusal(error)) return true;
+  // A statement the store could not run (decision 044's `internal`) fails this item, not the backend.
+  if (code === 'internal') return true;
   // Settlement rolls back a refused purge; a failed rollback poisons the store as `unavailable`.
   return lane === 'settlement' && code === 'conflict';
 }

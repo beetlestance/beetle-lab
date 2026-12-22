@@ -130,6 +130,7 @@ export const STORAGE_ERROR_CODES = Object.freeze([
   'queue_full',
   'closed',
   'unavailable',
+  'internal',
   'owned',
   'schema_newer',
   'read_only',
