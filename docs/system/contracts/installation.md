@@ -91,12 +91,13 @@ on the targets network, which the agent joins for it. The listener serves only `
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `POST /engine/v1/register`             | the single-use launch value from the container environment becomes a 60 s session token, once per run              |
 | `POST /engine/v1/renew`                | rotates the token every 15 s; the previous token stays valid 30 s; an expired or replayed token gets 401           |
-| `GET /engine/v1/files/{input,secret}/` | one staged input or secret file                                                                                    |
+| `GET /engine/v1/files/{input,secret}/` | one staged input or secret file (inputs come from the artefact store instead when it holds them)                   |
 | `PUT /engine/v1/live`                  | the latest live frame (≤ 1 MiB), held for the live read                                                            |
 | `PUT /engine/v1/output/{n}?path=`      | the n-th result file, in order, with `x-beetle-sha256` and length; counted against the output budget as it arrives |
 | `POST /engine/v1/complete`             | the exit code and the ordered file list, which must equal what was uploaded                                        |
 
-An engine that cannot renew its token within its life hard-stops k6 and exits 75; the run closes as `runtime_lost`.
+An engine that cannot renew its token within its life hard-stops k6 and exits 75; the run closes as `runtime_lost`. A run whose
+status stays unknown for the token's life plus 30 s closes the same way, and the agent asks the provider to stop the engine.
 
 ## Engine provider
 
@@ -105,18 +106,80 @@ The agent gets, watches, stops and removes engine containers through one provide
 `create` and `start` (two durable steps, start at most once), `status`, `stop`, `kill`, `reap` and
 `reapRetired` (removal after sealed, acknowledged output, or by recorded identity during retirement),
 `limits`, and optional `sampleResources` and `readLive`. The port names no Docker type; the plan it passes
-is the provider's own. The `docker` provider (`agent/src/backends/docker/provider.ts`) is the only one and is
-the former Docker backend unchanged.
+is the provider's own. The `docker` provider (`agent/src/backends/docker/provider.ts`) is the former Docker backend
+unchanged and the default. The `ecs` provider (`agent/src/backends/ecs/`, [decision 061](../../decisions.md#061-engine-containers-come-from-a-provider))
+runs each engine as one ECS task and is chosen at setup; the rest of this section says how.
 
 `agent.json` may carry an optional top-level `engineProvider` (absent on installations set up earlier, which
 load as `docker`), also accepted as `engineProvider` in the installer's provision request:
 
 | Field                  | Meaning                                                                                   | Default                                      |
 | ---------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `provider`             | `docker` (the only value)                                                                 | `docker`                                     |
+| `provider`             | `docker` or `ecs`                                                                         | `docker`                                     |
 | `maxRunSize`           | largest run, any of `cpuMillis`, `memoryBytes`, `pids`; each a positive integer           | no bound beyond admission's per-run ceilings |
 | `maxConcurrentEngines` | most engines the installation holds at once, from `create` until stopped, gone or removed | no bound beyond admission's `maxConcurrent`  |
 | `callbackPort`         | the agent's callback port for reporting engines, 1024 to 65535                            | 4313                                         |
+| `callbackHost`         | the name or address engines outside the agent's Docker network reach it on                | the agent container                          |
+| `inputs`               | `store` (engines read input files from the S3 artefact store) or `agent`                  | `store` for `ecs`, `agent` for `docker`      |
+| `ecs`                  | required with `ecs`, refused with `docker`: the fields below                              | none                                         |
+
+`engineProvider.ecs` (`agent/src/engine-provider/ecs-settings.ts`):
+
+| Field              | Meaning                                                                                            | Default   |
+| ------------------ | -------------------------------------------------------------------------------------------------- | --------- |
+| `region`           | AWS region of the cluster                                                                          | required  |
+| `cluster`          | ECS cluster name or ARN                                                                            | required  |
+| `family`           | task definition family the operator registered; RunTask uses its latest active revision            | required  |
+| `container`        | the container in that family that the overrides apply to                                           | `engine`  |
+| `subnets`          | 1 to 16 subnet IDs for the tasks' network interfaces                                               | required  |
+| `securityGroups`   | 1 to 5 security group IDs; they must let the engine reach the agent's callback port                | required  |
+| `capacity`         | `fargate`, `fargate-spot` or `ec2` (warm capacity, [plan](../../plans/active/engine-providers.md)) | `fargate` |
+| `capacityProvider` | the EC2 capacity provider's name; required with `ec2`, refused otherwise                           | none      |
+| `assignPublicIp`   | give tasks a public address (the callback is private; leave off)                                   | `false`   |
+
+Compose chooses the provider at first setup from `BEETLE_ENGINE_PROVIDER` (`docker` or `ecs`) and, for `ecs`,
+`BEETLE_ECS_REGION` (else `AWS_REGION`), `BEETLE_ECS_CLUSTER`, `BEETLE_ECS_FAMILY`, `BEETLE_ECS_CONTAINER`,
+`BEETLE_ECS_SUBNETS` and `BEETLE_ECS_SECURITY_GROUPS` (comma-separated), `BEETLE_ECS_CAPACITY`,
+`BEETLE_ECS_CAPACITY_PROVIDER`, `BEETLE_ECS_ASSIGN_PUBLIC_IP`, plus `BEETLE_ENGINE_CALLBACK_HOST` and
+`BEETLE_ENGINE_INPUTS`. A wrong value, or an `ECS` name with `docker`, is `invalid_input`. The agent gets
+`AWS_*` and `BEETLE_S3_*` from the same `.env`, so the SDK's credential chain finds its credentials and the agent
+finds the artefact store; the engine image needs neither. An installation set up earlier keeps its provider.
+
+### The `ecs` provider
+
+- **One RunTask per run**, on `family` with the capacity provider strategy `capacity` names (Fargate by default).
+  Overrides carry the task CPU and memory (the smallest Fargate size that holds the run, or the exact request on EC2),
+  the engine container's CPU and hard memory limit, its environment and its command. A plan that wants anything else
+  (a staged mount, a bind, no network, a privileged container) is refused `unsupported` before any AWS call, as is an
+  environment name that is not a variable name, a size no Fargate task holds, or overrides over 8000 characters.
+- **Identity.** The run's runtime name is the task's `startedBy` and the engine's status `id`, so `status`,
+  `stop` and `reap` find the task again after an agent restart with ListTasks. Tasks carry the tags
+  `beetle:installation`, `beetle:attempt`, `beetle:generation` and `beetle:run`; retirement stops every active task of
+  an attempt found by tag (ListTasks + DescribeTasks). `clientToken` is derived from the name, so a replayed RunTask
+  cannot start a second task. `create` checks the plan and that no task exists; `start` is the RunTask, at most once.
+- **Status.** Every state before STOPPED reads `running`. STOPPED reads `exited` with the engine container's exit code;
+  an out-of-memory container reason reads as OOM (`memory_limit`); a task the platform ended (any stop code but
+  `UserInitiated` and `EssentialContainerExited`: Spot interruption, host loss, a task that failed to start) and a
+  RunTask ECS refused read as the reporter's lost exit 75, so the run closes `runtime_lost`. A task ECS has forgotten
+  (kept about an hour after it stops) reads `missing`.
+- **Stop** is StopTask, which sends SIGTERM and then SIGKILL after the container's `stopTimeout`; set it to 10 s or
+  less in the task definition. `kill` is the same call. ECS cannot cap PIDs per run: put an `nproc` ulimit in the task definition.
+- **Task definition.** Operator-registered: the engine image, `readonlyRootFilesystem`, `/beetle/input`,
+  `/beetle/output` and `/beetle/secrets` as writable volumes, the capabilities the reporter needs (`SETUID`, `SETGID`),
+  `entryPoint: ["node"]` (the command override supplies the profile's arguments, as the Docker spec does), `BEETLE_K6_REPORT_V1=1` and the other image variables, and no log driver that writes run data.
+  [`tools/qualification/ecs/`](../../../tools/qualification/ecs/README.md) has a template and the IAM policy.
+- **IAM** (the agent's role): `ecs:RunTask`, `ecs:TagResource`, `ecs:StopTask`, `ecs:DescribeTasks` and `ecs:ListTasks` on
+  one cluster and family, and `iam:PassRole` for the family's task and execution roles.
+- **Network.** The agent reaches ECS (an endpoint or NAT) and runs where engines can reach `callbackHost`:`callbackPort`
+  and, with `inputs: store`, where engines can reach the artefact store. There is no public callback.
+
+### Engine inputs from the artefact store
+
+When `BEETLE_S3_*` is set on the agent and `inputs` is `store`, registration puts each staged input file under
+`<prefix>/engine-inputs/<installation>/<run>/` and answers with a signed read URL (10 minutes) for it; the engine
+fetches the bytes from the store, checks size and SHA-256 as before, and sends no token to the store. The agent deletes
+the objects when the run completes; add a lifecycle rule on `engine-inputs/` (one day) as the backstop. Secrets are
+never put in the store. If the store refuses the upload, registration fails and the run does not start.
 
 An unset bound adds no check, so a run admitted before a ceiling was lowered still starts after a restart. The size and the count are checked before `create` and `start`; a run over
 the size is rejected, one over the count is refused `overflow`, and neither reaches the provider.

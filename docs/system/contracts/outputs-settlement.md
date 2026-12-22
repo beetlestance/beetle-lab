@@ -100,18 +100,18 @@ pending; corrupt or contradictory evidence fails. It requires, in order:
 4. Contiguous events with count = durable = full ACK = `finalAgentSeq`, none above, or a [closed log](event-recovery.md).
 5. Retained C + M + A ≤ P in safe integers; persisted cancellation read in the same transaction.
 
-| Evidence (first match wins)                                                  | Run state / outcome / reason                                     |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Wrapper OOM                                                                  | errored / inconclusive / `memory_limit`                          |
-| Durable system stop or explicit wrapper system reason with known exit        | errored / inconclusive / that cause (unknown exit stays pending) |
-| Persisted user cancellation                                                  | cancelled / inconclusive                                         |
-| Missing wrapper exit code or OOM flag                                        | pending `exit_evidence`                                          |
-| Cancelled wrapper or child, or a stop request, without persisted user intent | pending `exit_evidence`                                          |
-| Reporting engine lost (exit 75, 137 or 143, no other cause)                  | errored / inconclusive / `runtime_lost`                          |
-| Nonzero wrapper exit                                                         | errored / inconclusive / explicit reason, else `engine_crash`    |
-| Explicit wrapper failure reason at exit 0                                    | errored / inconclusive / that reason                             |
-| Sealed child error or lost                                                   | errored / inconclusive / its reason or `execution_lost`          |
-| Exit 0, no OOM, no reason, completed child                                   | finished / sealed passed, failed or inconclusive                 |
+| Evidence (first match wins)                                                             | Run state / outcome / reason                                     |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Wrapper OOM                                                                             | errored / inconclusive / `memory_limit`                          |
+| Durable system stop or explicit wrapper system reason with known exit                   | errored / inconclusive / that cause (unknown exit stays pending) |
+| Persisted user cancellation                                                             | cancelled / inconclusive                                         |
+| Missing wrapper exit code or OOM flag                                                   | pending `exit_evidence`                                          |
+| Cancelled wrapper or child, or a stop request, without persisted user intent            | pending `exit_evidence`                                          |
+| Reporting engine lost (exit 75, 137 or 143, no other cause, or status unknown for 90 s) | errored / inconclusive / `runtime_lost`                          |
+| Nonzero wrapper exit                                                                    | errored / inconclusive / explicit reason, else `engine_crash`    |
+| Explicit wrapper failure reason at exit 0                                               | errored / inconclusive / that reason                             |
+| Sealed child error or lost                                                              | errored / inconclusive / its reason or `execution_lost`          |
+| Exit 0, no OOM, no reason, completed child                                              | finished / sealed passed, failed or inconclusive                 |
 
 A `stop_evidence` wait refreshes the scope-bound snapshot after the agent closes delivery.
 The first durable stop leaves the exit witness intact. Completed execution passes validation.

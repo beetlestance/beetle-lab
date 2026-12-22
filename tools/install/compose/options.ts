@@ -6,6 +6,7 @@ import { ProvisionError } from '../types.js';
 import type { ImageNames } from '../types.js';
 import { artefactStoreSettings } from '../../../app/src/bootstrap/store-binding.js';
 import type { ArtefactStoreSettings } from '../../../app/src/bootstrap/store-binding.js';
+import { engineProviderFromEnvironment } from '../../../agent/src/engine-provider/index.js';
 const names = [
   'BEETLE_COMPOSE_HOME',
   'BEETLE_COMPOSE_INSTANCE',
@@ -80,10 +81,20 @@ export function composeOptions(environment: Readonly<Record<string, string | und
     engineImage,
     exportEngineImage,
     targetNetwork: `beetle-${instance}-targets`,
+    ...engineProviderOption(environment),
   };
   const hostHome = hostHomeOf(values.BEETLE_COMPOSE_HOST_HOME);
   const storeEnvironment = composeStoreEnvironment(environment);
   return { home, options, loopbackDefault, instance, hostHome, storeEnvironment, ...backendImageOf(values) };
+}
+/** Plan EP3: `BEETLE_ENGINE_PROVIDER` and `BEETLE_ECS_*` choose `ecs` at first setup; unset keeps `docker`. */
+function engineProviderOption(environment: Readonly<Record<string, string | undefined>>) {
+  try {
+    const engineProvider = engineProviderFromEnvironment(environment);
+    return engineProvider ? { engineProvider } : {};
+  } catch (cause) {
+    throw new ProvisionError('invalid_input', { cause });
+  }
 }
 /** The backend image only starts the upgrade's health check; older Compose files lack it. */
 function backendImageOf(values: Values): { backendImage?: string } {

@@ -4,6 +4,8 @@ import type { EngineReportHub } from './hub.js';
 export { EngineCredentials } from './credentials.js';
 export { EngineReportHub } from './hub.js';
 export { createEngineListener } from './listener.js';
+export { ObjectInputs, objectStoreFromEnvironment } from './object-inputs.js';
+export type { ObjectStoreSettings } from './object-inputs.js';
 
 /**
  * The output guard, with every watch also registering its attempt with the report hub, so a reporting

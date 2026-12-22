@@ -1,5 +1,5 @@
 import { K6_EXIT_PROTOCOL_IMAGE_ENV, K6_WRAPPER_OUTPUT_LIMIT_EXIT } from '@beetle/contracts/k6-diagnostics';
-import { ENGINE_LINK_LOST_EXIT, K6_REPORT_IMAGE_ENV } from '@beetle/contracts/engine-link';
+import { ENGINE_LINK_LOST_EXIT, ENGINE_LINK_TOKEN_TTL_MS, K6_REPORT_IMAGE_ENV } from '@beetle/contracts/engine-link';
 import type { ResourceSummary } from '../telemetry/index.js';
 import type { Observation } from '../backends/docker/index.js';
 import type { Scope } from '../admission/index.js';
@@ -14,7 +14,14 @@ const stopCauses = ['cancelled', 'timeout', 'output_limit', 'artifact_incomplete
 /** A reporting engine that died without sealing a result: the engine, not the test, was lost (decision 075). */
 const engineLost = (exitCode: number | null): boolean =>
   exitCode === ENGINE_LINK_LOST_EXIT || exitCode === 137 || exitCode === 143;
+/**
+ * A reporting engine whose status stays unknown this long is closed as lost: its token has expired
+ * (it hard-stops k6 when it cannot renew) and a grace has passed (decision 075).
+ */
+export const UNKNOWN_LOST_AFTER_MS = ENGINE_LINK_TOKEN_TTL_MS + 30_000;
 export class RuntimeEvidence {
+  private unknownSince: number | undefined;
+  private lostDeclared = false;
   // At most four entries, even if delivery fails indefinitely. Repeated inspections
   // coalesce to the first captured event; this generation can never restart.
   private readonly captured = new Set<LifecycleKind>();
@@ -27,6 +34,7 @@ export class RuntimeEvidence {
     private readonly journal: JournalPort,
     private readonly key: Scope,
     private readonly imageEnvironment: readonly string[] = [],
+    private readonly onLost: () => void = () => undefined,
   ) {}
   get hasPending(): boolean {
     return Boolean(this.pending.length || this.resource || this.issued || this.flushing);
@@ -111,8 +119,30 @@ export class RuntimeEvidence {
   observe(observation: Observation, now: number, cause: LaunchState['cancellation'], engineId?: string): void {
     const usesK6ExitProtocol = engineId === 'k6' && this.imageEnvironment.includes(K6_EXIT_PROTOCOL_IMAGE_ENV);
     const reports = engineId === 'k6' && this.imageEnvironment.includes(K6_REPORT_IMAGE_ENV);
-    const event = this.event(observation, now, cause, usesK6ExitProtocol, reports);
+    const event =
+      (reports && this.unknownTooLong(observation, now)) ||
+      this.event(observation, now, cause, usesK6ExitProtocol, reports);
     if (event) this.capture(event);
+  }
+  /** Tracks consecutive unknown observations of a reporting engine; any other observation starts over. */
+  private unknownTooLong(
+    observation: Observation,
+    now: number,
+  ): Extract<Draft, { kind: 'runtime.exited' }> | undefined {
+    if (observation.state !== 'unknown') {
+      this.unknownSince = undefined;
+      return undefined;
+    }
+    this.unknownSince ??= now;
+    if (now - this.unknownSince < UNKNOWN_LOST_AFTER_MS) return undefined;
+    if (!this.lostDeclared) this.onLost();
+    this.lostDeclared = true;
+    const base = this.base(now);
+    return {
+      ...base,
+      kind: 'runtime.exited',
+      payload: { exitCode: null, oomKilled: false, observedAt: base.observedAt, reason: 'runtime_lost' },
+    };
   }
   private base(now: number) {
     return {

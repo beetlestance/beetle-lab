@@ -5,6 +5,8 @@
   "type": "module",
   "license": "MIT",
   "dependencies": {
+    "@aws-sdk/client-ecs": "3.1195.0",
+    "@aws-sdk/credential-provider-node": "3.973.2",
     "@beetle/contracts": "*",
     "fastify": "5.12.8"
   }

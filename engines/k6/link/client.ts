@@ -1,4 +1,5 @@
 import { request } from 'node:http';
+import { request as secureRequest } from 'node:https';
 import type { IncomingMessage, OutgoingHttpHeaders } from 'node:http';
 import type {
   EngineLinkCompletion,
@@ -84,10 +85,15 @@ export class AgentLink {
     this.token = value.token;
     return value;
   }
-  /** One input or secret file, as a stream the caller must drain. */
+  /**
+   * The one place an input arrives from (plan EP3): a file the agent put in the artefact store is read from
+   * its signed URL, with no token sent; any other file comes from the agent. The caller drains the stream.
+   */
   download(file: EngineLinkDownload): Promise<IncomingMessage> {
     return new Promise((resolve, reject) => {
-      const req = this.open('GET', `/engine/v1/files/${file.kind}/${encodeURIComponent(file.name)}`);
+      const req = file.url
+        ? (file.url.startsWith('https:') ? secureRequest : request)(file.url, { method: 'GET', timeout: 30_000 })
+        : this.open('GET', `/engine/v1/files/${file.kind}/${encodeURIComponent(file.name)}`);
       req.on('timeout', () => req.destroy(new Error('timeout')));
       req.on('error', reject);
       req.on('response', (response) => {

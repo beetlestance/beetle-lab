@@ -1,0 +1,45 @@
+{
+  "family": "beetle-engine",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "1024",
+  "memory": "2048",
+  "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/beetle-engine-execution",
+  "containerDefinitions": [
+    {
+      "name": "engine",
+      "image": "ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/beetle-lab-engine@sha256:ENGINE_IMAGE_DIGEST",
+      "essential": true,
+      "entryPoint": ["node"],
+      "user": "0:0",
+      "readonlyRootFilesystem": true,
+      "stopTimeout": 10,
+      "linuxParameters": {
+        "capabilities": {
+          "drop": [
+            "AUDIT_WRITE",
+            "CHOWN",
+            "DAC_OVERRIDE",
+            "FOWNER",
+            "FSETID",
+            "KILL",
+            "MKNOD",
+            "NET_BIND_SERVICE",
+            "NET_RAW",
+            "SETFCAP",
+            "SETPCAP",
+            "SYS_CHROOT"
+          ]
+        }
+      },
+      "ulimits": [{ "name": "nproc", "softLimit": 128, "hardLimit": 128 }],
+      "mountPoints": [
+        { "sourceVolume": "input", "containerPath": "/beetle/input", "readOnly": false },
+        { "sourceVolume": "output", "containerPath": "/beetle/output", "readOnly": false },
+        { "sourceVolume": "secrets", "containerPath": "/beetle/secrets", "readOnly": false },
+        { "sourceVolume": "tmp", "containerPath": "/tmp", "readOnly": false }
+      ]
+    }
+  ],
+  "volumes": [{ "name": "input" }, { "name": "output" }, { "name": "secrets" }, { "name": "tmp" }]
+}

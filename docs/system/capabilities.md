@@ -4,6 +4,11 @@ What the rewrite provides today. Open gaps live in the [backlog](../plans/backlo
 measurements live in evidence.
 
 - Docker Compose starts separate frontend, backend, agent and k6 engine containers.
+- Engine containers come from a provider ([decision 061](../decisions.md#061-engine-containers-come-from-a-provider)):
+  `docker` (default) or `ecs`, which runs each engine as an ECS task on Fargate (default), Fargate Spot or EC2
+  capacity, with inputs read from the S3 artefact store ([installation](contracts/installation.md#engine-provider)).
+  A run whose engine is lost, or whose status stays unknown past the token's life plus a grace, ends `runtime_lost`.
+  Real-AWS qualification is a maintainer's command list (`tools/qualification/ecs/`); `kubernetes` is not built.
 - Administrator browser sessions (OpenID Connect sign-in for network access, decision 058), organisations/workspaces, suites and inputs with immutable bytes (renamable once published);
   suite descriptions, stamped revisions, captured run-requester labels and editable run notes; folder-first suite
   listing by latest run, with inline current names, recorded timing, group counts,

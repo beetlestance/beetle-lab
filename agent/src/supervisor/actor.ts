@@ -51,7 +51,9 @@ export class LaunchActor {
     telemetry: { resources?: AttemptResources; live: AttemptLiveMetrics },
   ) {
     this.time = new AttemptTime(clock);
-    this.evidence = new RuntimeEvidence(journal, input.key, input.plan.spec.Env);
+    // A run closed as lost may still be alive but unreachable: ask the provider to stop it, once.
+    const stopLost = () => void this.backend.kill(input.plan, this.time.operation()).catch(() => undefined);
+    this.evidence = new RuntimeEvidence(journal, input.key, input.plan.spec.Env, stopLost);
     this.telemetry = new ActorTelemetry({
       resources: telemetry.resources,
       live: telemetry.live,
@@ -119,7 +121,6 @@ export class LaunchActor {
   retire(): void {
     this.retirementState.retire();
   }
-
   private hasPending(): boolean {
     return !!(
       this.inFlight ||
@@ -133,11 +134,9 @@ export class LaunchActor {
   retireOwned(): Promise<void> {
     return this.retirementState.retireOwned();
   }
-
   retireReleased(operation: Operation): Promise<void> {
     return this.retirementState.retireReleased(operation);
   }
-
   readLiveMetrics(operation: Operation) {
     return this.telemetry.readLiveMetrics(operation);
   }
