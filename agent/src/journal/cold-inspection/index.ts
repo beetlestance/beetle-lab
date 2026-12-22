@@ -16,7 +16,9 @@ const named = [
   ],
   [
     'journal_delivery',
-    'SELECT 1 FROM accepted_attempts WHERE delivery_pending!=0 OR acknowledged_seq!=last_seq LIMIT 1',
+    // The backend takes an export's outcome from its snapshot and never reads its events, so they stay unacknowledged.
+    `SELECT 1 FROM accepted_attempts WHERE delivery_pending!=0
+      OR (acknowledged_seq!=last_seq AND execution_purpose='performance') LIMIT 1`,
   ],
   ['journal_staging_namespace', "SELECT 1 FROM installed_staging_namespace WHERE state!='bound' LIMIT 1"],
   ['journal_task_staging', "SELECT 1 FROM task_staging_namespaces WHERE state!='prepared' LIMIT 1"],

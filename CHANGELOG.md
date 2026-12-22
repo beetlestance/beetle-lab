@@ -2,7 +2,7 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
-## Unreleased
+## 3.7.0 — 2026-12-23
 
 ### Fixed: every input upload answered 503
 
@@ -41,6 +41,12 @@ previous release.
   PostgreSQL and its user may create schemas (the usual case). The copy was made with the new release's tables, which the
   older data does not have. It now has the older release's exact structure and is migrated after it is verified. Checked
   from every PostgreSQL schema since 3.0.0. The original schema is still kept, so a failed upgrade goes back to it.
+
+### Fixed: an installation that had made a script export could not be upgraded
+
+- **The upgrade stopped with `upgrade_blocked journal_delivery`** and could not get past it, on SQLite and PostgreSQL. The
+  agent keeps an export's events, but the backend never reads them, and the check counted them as undelivered. Only a
+  test run's unread events block an upgrade now. The recovery tool uses the same check.
 
 ### Changed: the agent and chart worker run under schedulers other than Compose
 
