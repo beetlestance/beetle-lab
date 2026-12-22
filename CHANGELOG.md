@@ -2,7 +2,7 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
-## 3.5.0 — 2026-12-22
+## 3.6.0 — 2026-12-22
 
 ### An `ecs` engine provider, and engines read inputs from S3
 
@@ -15,6 +15,8 @@ life plus 30 seconds, closes the run as `runtime_lost`; an out-of-memory contain
 With an S3 artefact store, `ecs` engines (or any provider with `BEETLE_ENGINE_INPUTS=store`) read their input files from the
 store through short-lived signed URLs; secrets still come through the agent. The agent now also reads `BEETLE_S3_*` and `AWS_*`
 from `.env`. Fixed: installed `engineProvider` settings (including `maxRunSize`, `maxConcurrentEngines`, `callbackPort`) were ignored by the agent. The real-AWS command list is in `tools/qualification/ecs/`; agents never run it. See decision 061.
+
+## 3.5.0 — 2026-12-22
 
 ### Engines report to the agent over HTTP
 
