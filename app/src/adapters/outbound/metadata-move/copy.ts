@@ -3,6 +3,7 @@ import { TableDigester } from './digest.js';
 import type { TableDigest } from './digest.js';
 import { cell, placeholder, quoted } from './sides.js';
 import type { MoveSide, MoveValue } from './sides.js';
+import { keepIdentity } from './tables.js';
 import type { MoveTable } from './tables.js';
 
 /**
@@ -45,7 +46,8 @@ function insertRows(target: MoveSide, table: MoveTable, rows: readonly SqlRow[])
     });
     return `(${marks.join(',')})`;
   });
-  target.run(`INSERT INTO ${quoted(table.name)}(${columnList(table)}) VALUES ${tuples.join(',')}`, values);
+  const into = `${quoted(table.name)}(${columnList(table)})${keepIdentity(target, table)}`;
+  target.run(`INSERT INTO ${into} VALUES ${tuples.join(',')}`, values);
 }
 
 /** Replaces the target table's rows with the source's, and returns the source's digest. */

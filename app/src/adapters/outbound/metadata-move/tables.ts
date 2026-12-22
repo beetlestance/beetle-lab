@@ -75,6 +75,10 @@ export function catalogTables(postgres: MoveSide): MoveTable[] {
   });
 }
 
+/** Goes between an INSERT's columns and its rows: keeps identity values, also of a GENERATED ALWAYS column. */
+export const keepIdentity = (side: Pick<MoveSide, 'dialect'>, table: MoveTable): string =>
+  side.dialect === 'postgres' && table.identity ? ' OVERRIDING SYSTEM VALUE' : '';
+
 /** The SQLite end has every carried table with exactly the catalog's column names. */
 export function checkSqliteShape(sqlite: MoveSide, tables: readonly MoveTable[]): void {
   for (const table of tables) {
