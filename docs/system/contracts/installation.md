@@ -117,7 +117,7 @@ load as `docker`), also accepted as `engineProvider` in the installer's provisio
 
 | Field                  | Meaning                                                                                   | Default                                      |
 | ---------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `provider`             | `docker`, `ecs` (experimental) or `kubernetes`                                            | `docker`                                     |
+| `provider`             | `docker`, `ecs` (experimental), `kubernetes` or `task-runner`                             | `docker`                                     |
 | `maxRunSize`           | largest run, any of `cpuMillis`, `memoryBytes`, `pids`; each a positive integer           | no bound beyond admission's per-run ceilings |
 | `maxConcurrentEngines` | most engines the installation holds at once, from `create` until stopped, gone or removed | no bound beyond admission's `maxConcurrent`  |
 | `callbackPort`         | the agent's callback port for reporting engines, 1024 to 65535                            | 4313                                         |
@@ -125,6 +125,7 @@ load as `docker`), also accepted as `engineProvider` in the installer's provisio
 | `inputs`               | `store` (engines read input files from the S3 artefact store) or `agent`                  | `store` for `ecs`, else `agent`              |
 | `ecs`                  | required with `ecs`, refused otherwise: the fields below                                  | none                                         |
 | `kubernetes`           | required with `kubernetes`, refused otherwise: the fields further below                   | none                                         |
+| `taskRunner`           | required with `task-runner`, refused otherwise: the fields in its own section             | none                                         |
 
 `engineProvider.ecs` (`agent/src/engine-provider/ecs-settings.ts`):
 
@@ -145,7 +146,9 @@ Compose chooses the provider at first setup from `BEETLE_ENGINE_PROVIDER` (`dock
 `BEETLE_ECS_SUBNETS` and `BEETLE_ECS_SECURITY_GROUPS` (comma-separated), `BEETLE_ECS_CAPACITY`,
 `BEETLE_ECS_CAPACITY_PROVIDER`, `BEETLE_ECS_ASSIGN_PUBLIC_IP`, plus `BEETLE_ENGINE_CALLBACK_HOST` and
 `BEETLE_ENGINE_INPUTS`. For `kubernetes`: `BEETLE_K8S_NAMESPACE`, `BEETLE_K8S_IMAGE`, `BEETLE_K8S_CONTAINER`,
-`BEETLE_K8S_KUBECONFIG`, `BEETLE_K8S_IMAGE_PULL_POLICY`, `BEETLE_K8S_IMAGE_PULL_SECRET` and `BEETLE_K8S_TTL_SECONDS`.
+`BEETLE_K8S_KUBECONFIG`, `BEETLE_K8S_IMAGE_PULL_POLICY`, `BEETLE_K8S_IMAGE_PULL_SECRET` and `BEETLE_K8S_TTL_SECONDS`. For
+`task-runner`: `BEETLE_TASK_RUNNER_URL`, `BEETLE_TASK_RUNNER_SERVICE`, `BEETLE_TASK_RUNNER_TASK`,
+`BEETLE_TASK_RUNNER_AUTH_HEADER`, `BEETLE_TASK_RUNNER_TIMEOUT_SECONDS` and `BEETLE_TASK_RUNNER_HOLD_SECONDS`.
 A wrong value, or a name of a provider that was not chosen, is `invalid_input`. The agent gets
 `AWS_*` and `BEETLE_S3_*` from the same `.env`, so the SDK's credential chain finds its credentials and the agent
 finds the artefact store; the engine image needs neither. An installation set up earlier keeps its provider.
@@ -388,6 +391,38 @@ request alias never becomes an environment variable name or file path
 
 - Decisions [015](../../decisions.md#015-automatic-administrator-browser-access), [016](../../decisions.md#016-first-release-restoration-is-historical-and-isolated), [018](../../decisions.md#018-the-agent-is-trusted-with-docker-host-control); [Resources](resources.md), [Storage](storage.md)
 - [Development guide](../../guides/development.md), [backup and restore](../../../site/src/content/docs/guides/backup-and-restore.md)
+
+### The `task-runner` provider
+
+Runs each engine through any HTTP service that speaks the [task runner contract](task-runner.md): Lab starts a run of
+one registered task with its CPU, memory, link environment, labels and an idempotency key (the attempt id), asks for
+its status, stops it and finds it again by label. The operator registers the engine task on the runner (image,
+capabilities, scratch folders, network, ceilings); Lab only overrides what the task allows. Lab adapts to the runner's
+API as it stands. Checked against a runner built from a local checkout and the local Docker daemon
+([`tools/qualification/task-runner/`](../../../tools/qualification/task-runner/README.md)).
+
+`engineProvider.taskRunner` (`agent/src/engine-provider/task-runner-settings.ts`):
+
+| Field                   | Meaning                                                                             | Default  |
+| ----------------------- | ----------------------------------------------------------------------------------- | -------- |
+| `url`                   | the runner's base URL, `http` or `https`, no credentials or query                   | required |
+| `service`               | the runner's service that owns the task                                             | required |
+| `task`                  | the task that runs one engine                                                       | required |
+| `authHeader`            | sent verbatim as `Authorization` when the runner wants one (stored in `agent.json`) | none     |
+| `requestTimeoutSeconds` | longest one call, 1 to 30                                                           | 10       |
+| `holdSeconds`           | how long `start` keeps asking while the runner answers 429 or 503, 1 to 25          | 25       |
+
+- **Status mapping, refusals and holds** are in the contract. In short: `pending` and `running` read `running`; an exit
+  with the runner's out-of-memory flag reads OOM (`memory_limit`); a run the runner ended itself, one that failed to
+  start, a vanished record and a stop Lab did not ask for read the reporter's lost exit 75 (`runtime_lost`); an answer
+  Lab cannot read leaves the status unknown, and past the token's life plus 30 s the run closes `runtime_lost`.
+- **Inputs** default to `agent` (engines fetch them from the agent over the private network); `store` would need a route
+  from the runner's containers to the artefact store.
+- **Callback.** The agent runs where the runner's containers can reach `callbackHost`:`callbackPort`; there is no public
+  callback. A plan that wants a staged mount, a bind, no network or a privileged container is refused `unsupported`
+  before any call, as for the other providers.
+- **Credentials.** `authHeader` is a secret the installation file holds in clear, like any setting; prefer a runner that
+  is reachable only on a private network.
 
 ## Anchors
 
