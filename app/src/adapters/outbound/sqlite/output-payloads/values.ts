@@ -12,10 +12,15 @@ export function requirePayload(condition: unknown): asserts condition {
 }
 export function splitSnapshot(snapshot: AttemptSnapshot) {
   const { result, ...header } = snapshot;
-  return {
-    header: encodeCanonicalJson(header, HEADER_BYTES),
-    result: result === undefined ? null : encodeCanonicalJson(result, RESULT_BYTES),
-  };
+  // The agent wrote these: one over its bound refuses that observation.
+  try {
+    return {
+      header: encodeCanonicalJson(header, HEADER_BYTES),
+      result: result === undefined ? null : encodeCanonicalJson(result, RESULT_BYTES),
+    };
+  } catch {
+    throw new StorageError('invalid_input');
+  }
 }
 export function payloadResult(kind: unknown, json: unknown): EngineResult {
   requirePayload(typeof json === 'string');

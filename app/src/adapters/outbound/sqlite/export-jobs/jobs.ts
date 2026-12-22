@@ -5,6 +5,7 @@ import type { ExportJob, WorkspaceScope } from '@beetle/contracts/api';
 import type { CreateExportCommand, CancelExportCommand, ExportConfiguration } from '../../../../ports/exports.js';
 import type { RunConfiguration } from '../../../../ports/runs.js';
 import { requireRule } from '../../../../domain/namespaces/index.js';
+import { claimableUsage } from '../agents/charge.js';
 import { storageFits } from '../../../../domain/settings/index.js';
 import type { Suites } from '../suites.js';
 import { normalizedScope } from '../suites.js';
@@ -82,7 +83,7 @@ export class ExportJobs {
     if (typeof current !== 'number') throw new StorageError('unavailable');
     requireRule(
       storageFits({
-        chargedBytes: current,
+        chargedBytes: claimableUsage(this.db, current),
         requestedBytes: EXPORT_METADATA_BYTES,
         allocationBytes: Math.min(
           capacity.installation.values.pool.storageBytes,

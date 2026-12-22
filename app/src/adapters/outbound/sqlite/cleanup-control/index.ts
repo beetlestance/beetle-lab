@@ -2,6 +2,7 @@ import type { SqlConnection } from '../connection.js';
 import { BACKEND_CLEANUP_CONTROL_BYTES } from '../../../../ports/cleanup-control.js';
 import { storageFits } from '../../../../domain/settings/index.js';
 import { StorageError } from '../protocol.js';
+import { claimableUsage } from '../agents/charge.js';
 export interface CleanupOriginal {
   readonly attemptId: string;
   readonly runId: string;
@@ -33,7 +34,11 @@ export function reserveCleanupControl(db: SqlConnection, key: CleanupOriginal, c
   const usage = db.prepare('SELECT charged_bytes FROM installation_storage_usage WHERE id=1').get();
   if (
     typeof usage?.charged_bytes !== 'number' ||
-    !storageFits({ chargedBytes: usage.charged_bytes, requestedBytes: BACKEND_CLEANUP_CONTROL_BYTES, ...limits })
+    !storageFits({
+      chargedBytes: claimableUsage(db, usage.charged_bytes),
+      requestedBytes: BACKEND_CLEANUP_CONTROL_BYTES,
+      ...limits,
+    })
   )
     throw new StorageError('capacity_unavailable');
   db.prepare(

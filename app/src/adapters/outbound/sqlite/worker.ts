@@ -21,6 +21,7 @@ import { openPostgresMetadata } from '../postgres/worker.js';
 import type { PostgresMetadataLocation } from '../postgres/worker.js';
 import type { SqlConnection } from './connection.js';
 import { Store, safeCode, settingsFields } from './store.js';
+import { operationCode } from './safe-code.js';
 import { StorageError } from './protocol.js';
 import type { Bootstrap, Command, Reply, Operation, Value } from './protocol.js';
 
@@ -31,6 +32,12 @@ function commandId(message: unknown): unknown {
     message !== null && typeof message === 'object' ? Object.getOwnPropertyDescriptor(message, 'messageId') : undefined;
   const messageId: unknown = descriptor && 'value' in descriptor ? descriptor.value : undefined;
   return messageId;
+}
+/** The only trace of an `internal` refusal: fixed names, never a value or a message. */
+function reportRefusal(message: unknown, error: unknown): void {
+  const kind = message !== null && typeof message === 'object' && 'kind' in message ? String(message.kind) : 'unknown';
+  const name = error instanceof Error ? error.name : 'unknown';
+  process.stderr.write(`${JSON.stringify({ component: 'metadata', event: 'operation_refused', kind, name })}\n`);
 }
 function captureReply(operation: Operation, original: Value): Value {
   if (operation.kind === 'deleteNamespace') return captureNamespaceDeletionReply(operation.command, original);
@@ -112,7 +119,9 @@ function start(): void {
       port.postMessage({ kind: 'result', messageId, ok: true, value } satisfies Reply);
       if (operation.kind === 'close') port.close();
     } catch (error) {
-      const failure = { kind: 'result', messageId, ok: false, code: safeCode(error) } satisfies Reply;
+      const code = operationCode(error);
+      if (code === 'internal') reportRefusal(message, error);
+      const failure = { kind: 'result', messageId, ok: false, code } satisfies Reply;
       const fields = settingsFields(message, error);
       port.postMessage((fields.length > 0 ? { ...failure, fields } : failure) satisfies Reply);
     }

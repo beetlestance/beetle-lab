@@ -11,6 +11,28 @@ export function safeCode(error: unknown): ErrorCode {
   return failure === 'busy' ? 'owned' : failure === 'constraint' ? 'conflict' : 'unavailable';
 }
 
+/**
+ * The code a failed operation replies. A pure JavaScript refusal of one value (a contract capture, an
+ * encoder bound) and SQLite's TOOBIG and MISMATCH are about that request, not about the store. Only an
+ * explicit `unavailable`, or a driver or system failure (it carries `errcode`, `errno` or `code`:
+ * I/O, a full disk, corruption, a lost connection), ends the worker.
+ */
+export function operationCode(error: unknown): ErrorCode {
+  const code = safeCode(error);
+  if (code !== 'unavailable' || error instanceof StorageError || !(error instanceof Error)) return code;
+  return refusedValue(error) ?? code;
+}
+
+/** What the canonical JSON codec throws for a value over its bounds. */
+const CODEC_REFUSALS: readonly string[] = ['request_limit', 'invalid_json', 'invalid_limit'];
+/** SQLITE_TOOBIG and SQLITE_MISMATCH. */
+const VALUE_ERRCODES: readonly unknown[] = [18, 20];
+function refusedValue(error: Error): ErrorCode | undefined {
+  if ('errcode' in error) return VALUE_ERRCODES.includes(error.errcode) ? 'invalid_input' : undefined;
+  if ('code' in error || 'errno' in error) return undefined;
+  return CODEC_REFUSALS.includes(error.message) ? 'invalid_input' : 'internal';
+}
+
 function semanticCode(error: SemanticError): ErrorCode {
   return error.code === 'invalid_value' && error.detail === 'folder_depth' ? 'folder_depth' : error.code;
 }

@@ -6,16 +6,16 @@ between one backend and many agents. The runner requests themselves are the
 
 ## The link
 
-| Fact                | Rule                                                                                                                                                                                                |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Listener            | `BEETLE_AGENT_LINK_PORT` unset: none. TLS 1.3 only. `BEETLE_AGENT_LINK_URL` is the `host:port` agents dial; `..._TLS_CERT_FILE` and `..._TLS_KEY_FILE` replace the generated certificate.           |
-| Join token          | `blja_<installation>.<SPKI pin>.<secret>`; single use; one hour; only its SHA-256 is stored.                                                                                                        |
-| Frames              | One JSON line each way before HTTP; `LINK_VERSION` must match; 5 s handshake.                                                                                                                       |
-| Connections         | Counted from TCP accept to close. Unproven: 128 in all, 16 from one address, 10 s to prove. Admitted: 1024, which unproven ones cannot use. Every last message is flushed and the socket destroyed. |
-| Session             | The agent signs the server nonce and the TLS exporter value with its Ed25519 key.                                                                                                                   |
-| After the handshake | The backend speaks HTTP to the agent's loopback listener through the connection. The backend keeps a parked connection 60 s, the agent 90 s; at most 8 parked.                                      |
-| Refusals            | `version`, `revoked`, or a plain refusal. A revoked agent stops trying.                                                                                                                             |
-| Rotation            | Every 30 days; the new key replaces the old one only after the backend accepts it.                                                                                                                  |
+| Fact                | Rule                                                                                                                                                                                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Listener            | `BEETLE_AGENT_LINK_PORT` unset: none. TLS 1.3 only. `BEETLE_AGENT_LINK_URL` is the `host:port` agents dial; `..._TLS_CERT_FILE` and `..._TLS_KEY_FILE` replace the generated certificate.                                                                                                                    |
+| Join token          | `blja_<installation>.<SPKI pin>.<secret>`; single use; one hour; only its SHA-256 is stored.                                                                                                                                                                                                                 |
+| Frames              | One JSON line each way before HTTP; `LINK_VERSION` must match; 5 s handshake.                                                                                                                                                                                                                                |
+| Connections         | Counted from TCP accept to close. Unproven: 128 in all, 16 from one address, 10 s to prove; a full share closes its oldest one. Admitted: 1024, which unproven ones cannot use. One waiting join connection per token: a newer one closes the older. Every last message is flushed and the socket destroyed. |
+| Session             | The agent signs the server nonce and the TLS exporter value with its Ed25519 key.                                                                                                                                                                                                                            |
+| After the handshake | The backend speaks HTTP to the agent's loopback listener through the connection. The backend keeps a parked connection 60 s, the agent 90 s; at most 8 parked.                                                                                                                                               |
+| Refusals            | `version`, `revoked`, or a plain refusal. A revoked agent stops trying.                                                                                                                                                                                                                                      |
+| Rotation            | Every 30 days; the new key replaces the old one only after the backend accepts it.                                                                                                                                                                                                                           |
 
 ## Ownership and scheduling
 
@@ -26,7 +26,8 @@ between one backend and many agents. The runner requests themselves are the
   least loaded by CPU share wins; the bundled agent on a tie.
 - No candidate: the run stays queued, `no_matching_agent` or the candidate's own reason.
 - A remote agent's capacity is what it reports, within its host's policy, and it holds 16 runs at
-  most. The installation's pool setting and the live pool controls apply to the bundled agent only.
+  most: the ones charged, or the ones with output reserved and not finalized, whichever is more. The
+  installation's pool setting and the live pool controls apply to the bundled agent only.
 - Draining: no new runs; current ones finish. Draining the bundled agent also holds exports.
 
 ## Failure
@@ -48,13 +49,16 @@ An enrolled agent is trusted with the runs placed on it, and with no more than t
 - One delivery call and one publication per agent at a time. A publication asks its agent for 60 s at
   a stretch, keeps its progress and, under 1 MiB in that time, backs off.
 - A source that declares more bytes than the run reserved is refused.
+- Evidence the store refuses (an event past the published end, a second result that differs, a value over its
+  bound) is that attempt's refusal too. Only the store's own failure ends the metadata worker.
 - Revoking the agent closes a run that such refusals keep from finishing, including one whose output was already
   adopted: it is the one terminal run without an output receipt.
 
 It can still attract runs that require no label, from every workspace, by overstating its capacity,
 and its S3 key reads every workspace's inputs. Only enrol hosts you trust.
 
-What a revoked agent's unfinished runs reserved of installation storage stays reserved.
+A revoked agent's unfinished runs keep their reservation rows. A claim is checked against what was really
+stored for them, not against what they reserved.
 
 ## Setup of a host
 

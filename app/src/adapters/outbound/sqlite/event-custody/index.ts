@@ -18,6 +18,7 @@ import type {
 } from '../../../../ports/events.js';
 import { transaction } from '../transaction.js';
 import { StorageError } from '../protocol.js';
+import { operationCode } from '../safe-code.js';
 import { captureEventOperation } from './wire.js';
 import type { EventOperation } from './wire.js';
 import { capturePreparedIngestReply } from './reply.js';
@@ -50,7 +51,8 @@ export class EventCustody {
       return this.apply(operation);
     } catch (error) {
       if (error instanceof StorageError) throw error;
-      throw new StorageError(error instanceof EventBatchError ? 'invalid_input' : 'unavailable');
+      // A trigger's refusal (an event past the published end) is `conflict`; a failed disk stays fatal.
+      throw new StorageError(error instanceof EventBatchError ? 'invalid_input' : operationCode(error));
     }
   }
   private apply(operation: EventOperation): EventValue {

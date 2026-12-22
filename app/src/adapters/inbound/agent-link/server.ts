@@ -67,10 +67,13 @@ async function join(admission: LinkAdmission, socket: TLSSocket, hello: Record<s
   const pending = await admission.pending(digest);
   if (!pending) return refuse(socket, 'token');
   // A live token is proof enough to wait for setup to make its key.
-  if (!held.admit(socket)) return;
+  const waited = held.admitJoin(socket, digest);
+  if (!waited) return;
   const nonce = randomBytes(32).toString('base64url');
   sendMessage(socket, { type: 'bundle', nonce, ...(await admission.bundle(pending.id, pending.name)) });
   const message = await readMessage(socket, undefined, 60_000);
+  // From here the connection is enrolling, not waiting: a newer one leaves it to finish.
+  waited();
   if (message.type !== 'enrol') return finish(socket);
   const publicKey = publicKeyOf(message.publicKey);
   if (!signedBy(publicKey, proofMessage(socket, nonce, pending.id), message.signature)) return refuse(socket, 'key');

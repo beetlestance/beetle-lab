@@ -2,7 +2,7 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
-## 3.7.0 — 2026-12-23
+## Unreleased
 
 ### Remote agents: run tests from other hosts (decision 078)
 
@@ -16,7 +16,11 @@ previous release.
 - Give agent hosts their own S3 key that can only read `<prefix>/inputs/` (`BEETLE_AGENT_S3_*`), and only add hosts you
   trust: an agent can read every workspace's inputs and can attract unlabelled runs by overstating its capacity.
 - What one agent sends or how slowly it answers affects its own runs only; the others keep running and publishing.
+- One join token holds one waiting connection, a full share of unproven connections closes its oldest, and a revoked
+  agent's unfinished runs no longer keep the storage they never filled from new runs.
 - The metadata schema is 64 (SQLite migration 064, PostgreSQL step 64).
+
+## 3.7.0 — 2026-12-23
 
 ### Fixed: every input upload answered 503
 

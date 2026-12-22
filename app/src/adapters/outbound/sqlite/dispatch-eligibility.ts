@@ -15,6 +15,7 @@ import { chargedFacts, retainedClaim } from './dispatch-candidates.js';
 import type { DispatchFact } from './dispatch-candidates.js';
 import { StorageError } from './protocol.js';
 import { REMOTE_AGENT_RUN_LIMIT } from './agents/limits.js';
+import { claimableUsage, unfinalizedRuns } from './agents/charge.js';
 
 type Capacity = ReturnType<Settings['capacity']>;
 /** Decision 078: the one agent this policy instance places onto. Absent: the bundled agent. */
@@ -84,6 +85,10 @@ export function bundledView(db: SqlConnection, runtime?: Capacity['runtime']): A
 function seen(capacity: Capacity, view: AgentView | undefined): Capacity {
   return view ? Object.freeze({ installation: capacity.installation, runtime: view.runtime }) : capacity;
 }
+/** Only a remote agent's places are also taken by what it has not finalized. */
+function heldByRemote(db: SqlConnection, view: AgentView | undefined): number {
+  return view && !view.userPool ? unfinalizedRuns(db, view.owns) : 0;
+}
 /** What is charged anywhere, and what of it this agent carries. Exports run on the bundled agent only. */
 function chargedBy(db: SqlConnection, runs: readonly DispatchFact[], view: AgentView) {
   const exported = chargedExportResources(db);
@@ -117,6 +122,7 @@ export class DispatchEligibilityOwner {
   private readonly active: ExecutionResourceFact[];
   private readonly everywhere: ExecutionResourceFact[];
   private readonly userPool: boolean;
+  private readonly unfinalized: number;
   private readonly totals: Record<(typeof costs)[number], number>;
   private readonly unknown: boolean;
   private readonly registry: Map<string, string>;
@@ -136,7 +142,7 @@ export class DispatchEligibilityOwner {
     this.storage = storageLimits(values, this.capacity.runtime);
     const usage = db.prepare('SELECT charged_bytes FROM installation_storage_usage WHERE id=1').get()?.charged_bytes;
     if (typeof usage !== 'number') throw new StorageError('unavailable');
-    this.usage = safe(usage);
+    this.usage = safe(claimableUsage(db, usage));
     this.unknown = hasUntrackedOwnership(db);
     this.registry = new Map(config.profiles.map((pin) => [pin.engine.profileId, executionRegistryDigest(pin)]));
     this.exportRegistry = new Map(
@@ -149,6 +155,7 @@ export class DispatchEligibilityOwner {
     this.active = charged.agent;
     if (this.everywhere.length > 64) throw new StorageError('unavailable');
     this.totals = summed(this.active);
+    this.unfinalized = heldByRemote(db, view);
   }
   individual(row: ExecutionResourceFact): IndividualEligibility {
     const runtime = this.capacity.runtime;
@@ -272,8 +279,9 @@ export class DispatchEligibilityOwner {
     if (runtime === null) return blocked('capacity_unknown');
     const own = this.userPool ? this.capacity.installation.values.pool.concurrency : REMOTE_AGENT_RUN_LIMIT;
     const concurrency = Math.min(own, runtime.ceilings.pool.concurrency);
-    if (this.active.length >= Math.min(64, safe(concurrency)) || this.everywhere.length >= 64)
-      return blocked('budget_unavailable');
+    // A remote agent's runs that are released but not finalized still take its places.
+    const held = this.userPool ? this.active.length : Math.max(this.active.length, this.unfinalized);
+    if (held >= Math.min(64, safe(concurrency)) || this.everywhere.length >= 64) return blocked('budget_unavailable');
     for (const key of costs) {
       if (row[key] > this.pool(key) - this.totals[key])
         return blocked(key === 'staging_bytes' ? 'staging_unavailable' : 'budget_unavailable');
