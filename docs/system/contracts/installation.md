@@ -248,6 +248,10 @@ operators who run on AWS, a command list (billable; the project does not run it)
   suspended so no replacement starts. A Job Kubernetes has forgotten reads `missing` (after 30 s from the create).
   An answer the API server does not give (network, 5xx, 403) is `unknown`, and a reporting engine unknown for 90 s
   closes `runtime_lost` (supervisor rule, unchanged).
+- **A lost node.** The pod tolerates a `not-ready` or `unreachable` node for 30 s instead of the default 300 s, so
+  Kubernetes marks it for deletion about 80 s after the node goes silent and the run closes `runtime_lost`; without
+  that it would sit until the run's own timeout and close as `timeout`. The Job is deleted at once; the pod object
+  goes when the node returns or is removed from the cluster.
 - **Stop** deletes the Job with Foreground propagation: SIGTERM, then SIGKILL after the pod's 10 s grace. `kill`
   also deletes each pod with no grace. Retirement deletes every Job of the attempt by label; a finished run's Job is
   removed when retirement settles (about half a minute after the run ends), and `ttlSecondsAfterFinished` removes
@@ -262,9 +266,13 @@ operators who run on AWS, a command list (billable; the project does not run it)
   a container on the cluster's Docker network with a fixed address. There is no public callback. The launch value
   is an environment variable of the pod, so `get pods` in the namespace is as sensitive as the callback; it is
   single-use and the engine's session token never appears in the spec. Restrict engine pods' egress to their targets
-  and the callback with a NetworkPolicy where your CNI enforces them.
+  and the callback with a NetworkPolicy where your CNI enforces them:
+  [`network-policy.yaml`](../../../tools/qualification/kubernetes/network-policy.yaml) is an optional one (callback,
+  target, cluster DNS and, with `inputs: store`, the S3 store; a blocked store ends the run `runtime_lost`).
 - **Qualification:** [`tools/qualification/kubernetes/`](../../../tools/qualification/kubernetes/README.md) runs a
-  finished run, a cancel, an out-of-memory run, an engine pod deleted mid-run and an unreadable cluster on a kind cluster.
+  finished run, a cancel, an out-of-memory run, an engine pod deleted mid-run, an unreadable cluster, an agent restart, a
+  data run and a script export on a kind cluster, and optionally a lost worker node, Calico with the NetworkPolicy and
+  inputs from an S3 store.
 
 ### Engine inputs from the artefact store
 

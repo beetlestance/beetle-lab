@@ -59,10 +59,10 @@ CREATE VIEW output_absence_evidence AS SELECT e.attempt_id,e.run_id,e.organizati
   WHEN r.cancellation_requested=1 THEN 'cancelled' ELSE 'errored' END AS state,
  'inconclusive'::text AS outcome,'pending'::text AS validation_status,
  CASE WHEN ${oom} THEN 'memory_limit' WHEN ${proof('$.reason')} IN ${STOP_REASONS} THEN ${proof('$.reason')}
-  WHEN r.cancellation_requested=1 THEN 'cancelled' ELSE ${proof('$.reason')} END AS reason,
+  WHEN r.cancellation_requested=1 THEN 'cancelled'
+  ELSE coalesce(nullif(${proof('$.reason')},'cancelled'),'artifact_incomplete') END AS reason,
  ${flag(`e.execution_charged=0 AND ${byteLength('e.snapshot_json')}<=2048 AND ${snapType('$.result')} IS NULL
-  AND ${sameAdmission} AND ${snapNumber('$.lastSeq')}=s.final_agent_seq
-  AND (r.cancellation_requested=1 OR ${proof('$.reason')}<>'cancelled' OR (${oom}))`)} AS execution_ready,
+  AND ${sameAdmission} AND ${snapNumber('$.lastSeq')}=s.final_agent_seq`)} AS execution_ready,
  ${eventsReady} AS events_ready
  ${joins('execution_output_absences')}
  LEFT JOIN execution_output_payloads p ON p.attempt_id=e.attempt_id AND p.kind='result'
@@ -77,14 +77,17 @@ const stopReason = `coalesce(${snap('$.systemStopReason')},CASE WHEN ${exit('rea
 const stopReady = `${snapType('$.systemStopReason')} IS NOT NULL AND ${snapNumber('$.lastSeq')} IS NOT DISTINCT FROM s.final_agent_seq`;
 const cleanExit = `${exitNumber('exitCode')}=0 AND ${exitNumber('oomKilled')}=0 AND ${exit('reason')} IS NULL AND ${status}='completed'`;
 
+/** A stop the agent gave itself (up to 3.6.0, when it shut down): no user cancelled, so it is not `cancelled`. */
+const agentCancel = `${exit('reason')}='cancelled' OR ${status}='cancelled'`;
+
 const finalizationState = `CASE WHEN NOT (${stopReady}) THEN NULL
   WHEN ${exitNumber('oomKilled')}=1 THEN 'errored'
   WHEN ${stopReason} IS NOT NULL THEN CASE
    WHEN ${snapType('$.exitEvidence.exitCode')}='integer' AND ${exitNumber('oomKilled')}=0 THEN 'errored' ELSE NULL END
   WHEN r.cancellation_requested=1 THEN 'cancelled'
   WHEN ${snapType('$.exitEvidence.exitCode')} IS DISTINCT FROM 'integer'
-   OR ${snapType('$.exitEvidence.oomKilled')} NOT IN ('true','false') OR ${snapType('$.exitEvidence.oomKilled')} IS NULL
-   OR ${exit('reason')}='cancelled' OR ${status}='cancelled' OR ${snapNumber('$.cancelRequested')}=1 THEN NULL
+   OR ${snapType('$.exitEvidence.oomKilled')} NOT IN ('true','false') OR ${snapType('$.exitEvidence.oomKilled')} IS NULL THEN NULL
+  WHEN ${agentCancel} THEN 'errored'
   WHEN ${exitNumber('exitCode')}<>0 THEN 'errored'
   WHEN ${exit('reason')} IS NOT NULL AND ${exit('reason')}<>'cancelled' THEN 'errored'
   WHEN ${status} IN ('error','lost') AND ${pay('$.result.execution.reason')}<>'cancelled' THEN 'errored'
@@ -92,6 +95,7 @@ const finalizationState = `CASE WHEN NOT (${stopReady}) THEN NULL
 const finalizationReason = `CASE WHEN ${exitNumber('oomKilled')}=1 THEN 'memory_limit'
   WHEN ${stopReason} IS NOT NULL THEN ${stopReason}
   WHEN r.cancellation_requested=1 THEN 'cancelled'
+  WHEN ${agentCancel} THEN 'artifact_incomplete'
   WHEN ${exitNumber('exitCode')}<>0 THEN CASE WHEN ${exit('reason')}<>'cancelled' THEN ${exit('reason')} ELSE 'engine_crash' END
   WHEN ${exit('reason')} IS NOT NULL AND ${exit('reason')}<>'cancelled' THEN ${exit('reason')}
   WHEN ${status}='lost' THEN 'execution_lost'

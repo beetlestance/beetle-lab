@@ -223,7 +223,7 @@ network_cases() {
   if [[ $STORE == 1 ]]; then
     log "case 11: the store is not allowed, so a data run cannot fetch its input"
     policy 192.0.2.30
-    run=$(drive start data); expect store-blocked '"reason":"setup_failed"' "$(drive wait "$run" 220)"
+    run=$(drive start data); expect store-blocked '"reason":"runtime_lost"' "$(drive wait "$run" 220)"
     policy "$STORE_IP"
   fi
 }

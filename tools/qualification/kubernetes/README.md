@@ -10,7 +10,8 @@ Needs Docker (a Linux host is best: it has cgroup v2 and real PodSecurity; Docke
 8 GiB of memory and 10 GiB of disk, and a free port (default 14567).
 
 ```sh
-tools/qualification/kubernetes/qualify.sh            # up, six cases, down (about 10 minutes with a warm Docker build cache, longer cold)
+tools/qualification/kubernetes/qualify.sh            # up, cases, down (about 10 minutes with a warm Docker build cache, longer cold)
+WORKERS=2 CNI=calico STORE=1 tools/qualification/kubernetes/qualify.sh   # also a lost node, the policy, inputs from S3
 KEEP=1 tools/qualification/kubernetes/qualify.sh     # leave it running afterwards, then: ID=<printed id> .../qualify.sh down
 ```
 
@@ -30,6 +31,10 @@ volume, the cluster, the target container, the images and the scratch folder.
 | Pod force-deleted | `kubectl delete pod --grace-period=0 --force` mid-run | `errored` / `runtime_lost` |
 | Pod deleted | `kubectl delete pod` (default grace) mid-run | `errored` / `runtime_lost` |
 | Unknown status | remove the agent's RoleBinding for 100 s mid-run, then restore it | `errored` / `runtime_lost` (the 90 s unknown rule) |
+| Agent restarted | restart the agent container mid-run | `finished` / `passed`: the engine is reattached |
+| Data and export | a run that reads an uploaded CSV file, then a script export | `passed`; the export (on Docker) is `ready` |
+| Policy (`CNI=calico`) | a labelled probe pod; with `STORE=1`, a data run with the store disallowed | only the target answers; `runtime_lost` |
+| Node lost (`WORKERS`) | `docker stop` the worker node that holds the engine pod | `errored` / `runtime_lost` within about two minutes |
 | Reaped | wait after the cases | no Job or pod left (retirement deletes them by label) |
 
 The script exits non-zero if a case does not match. It checks PodSecurity admission for free: the namespace enforces
@@ -61,7 +66,7 @@ to the agent's callback port and from the agent to the API server.
 4. Set `BEETLE_ENGINE_CALLBACK_HOST` to an address engine pods reach (a Service name, or the agent host's private
    address on a single-node k3s VPS) and make sure port 4313 is open to the pod network.
 5. Install with `BEETLE_ENGINE_PROVIDER=kubernetes` and `BEETLE_K8S_NAMESPACE=beetle-engines`, then run the cases above
-   by hand (`drive.ts` takes `login`, `setup <targetUrl>`, `start <ok|long|oom>`, `wait <runId>`, `cancel <runId>`).
+   by hand (`drive.ts` takes `login`, `setup <targetUrl>`, `start <ok|long|oom|data>`, `wait <runId>`, `cancel <runId>`).
 
 `.github/workflows/k8s-qualification.yml` runs `qualify.sh` on a GitHub runner on demand (`workflow_dispatch` only; it is
 not a required check).
