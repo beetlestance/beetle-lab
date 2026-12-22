@@ -3,6 +3,7 @@ import { encodeJson } from '@beetle/contracts';
 import { API_MAXIMUM_JSON_BYTES, apiMessageSchemas, apiOperations } from '@beetle/contracts/api';
 import type { ApiOperation, ApiOperationInput, ApiTypes } from '@beetle/contracts/api';
 import {
+  decodeAuditQuery,
   decodeInputColumnsQuery,
   decodePageQuery,
   decodeMetricSamplesQuery,
@@ -98,15 +99,17 @@ export function registerApiOperation<N extends ApiOperation['name']>(
     preValidation: async (request) => {
       if ('query' in operation) {
         const decoded =
-          operation.query === 'InputColumnsQuery'
-            ? decodeInputColumnsQuery(request.query)
-            : operation.query === 'RunMetricSamplesQuery'
-              ? decodeMetricSamplesQuery(request.query)
-              : operation.query === 'RunListQuery'
-                ? decodeRunListQuery(request.query)
-                : operation.query === 'SuiteListQuery'
-                  ? decodeSuiteListQuery(request.query)
-                  : decodePageQuery(request.query);
+          operation.query === 'AuditQuery'
+            ? decodeAuditQuery(request.query)
+            : operation.query === 'InputColumnsQuery'
+              ? decodeInputColumnsQuery(request.query)
+              : operation.query === 'RunMetricSamplesQuery'
+                ? decodeMetricSamplesQuery(request.query)
+                : operation.query === 'RunListQuery'
+                  ? decodeRunListQuery(request.query)
+                  : operation.query === 'SuiteListQuery'
+                    ? decodeSuiteListQuery(request.query)
+                    : decodePageQuery(request.query);
         if (!decoded.ok) throw new ApiFault('malformed_request');
         request.query = decoded.value;
       }

@@ -167,7 +167,11 @@ function registerTokens(server: FastifyInstance, store: AccessStore): void {
     ),
   );
   registerApiOperation(server, 'listAuditLog', async ({ query }) => {
-    const rows = await store.listAudit(decodeSeq(query.cursor), query.limit + 1);
+    const rows = await store.listAudit(decodeSeq(query.cursor), query.limit + 1, {
+      actorId: query.actorId?.toLowerCase() ?? null,
+      action: query.action ?? null,
+      workspaceId: query.workspaceId?.toLowerCase() ?? null,
+    });
     const items: AuditEntry[] = rows.slice(0, query.limit).map((row) => ({ ...row }));
     const last = items.at(-1);
     return { items, nextCursor: rows.length > query.limit && last ? encodeSeq(last.seq) : null };

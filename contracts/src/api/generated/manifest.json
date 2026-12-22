@@ -12,7 +12,7 @@
     "runner/v1/supervisor-events.schema.json": "c55be82182f18875f3902b106a1c6d14655dda64e9f70509d5126fb7b2e2d62a",
     "runner/v1/target-runtime-report.schema.json": "57771e3c2d2448194f32a30ac9e75e0886f6311857fb37ebdea382aed1883c40",
     "runner/v1/target-runtime-units.schema.json": "061efb4a78d48ed632df848959cded132dce847a9991f1e6917e5e00f71b158b",
-    "api/v2/access-tokens.schema.json": "ad12fc25f5c72544dbd31e941b78f07f0ba16a2aac8ca2223f8f1d2fea3b7862",
+    "api/v2/access-tokens.schema.json": "7dbb9645f823cfe567d1a312795e0a4120997987fea74643fc7451686cb85409",
     "api/v2/access.schema.json": "8c65bde6fc54549bb8d8c58f1d55dc5d0772be017a76c4801412303dc8be5169",
     "api/v2/capacity.schema.json": "7089e542151606d49dccd3c7cecf09c349b5f037a87cdbaca413373cd5c6a3f3",
     "api/v2/common.schema.json": "5334accc05fc20839edfa91095d8430622d7634eb38ca29c616592eb3cab26ea",
@@ -55,7 +55,7 @@
     "api/v2/suite.schema.json": "7af3b96b4831c71a420146d09f1ba496bc9d9a0901d97ff4035b862c25216dd4",
     "api/v2/upgrade.schema.json": "0daaa02500d71a95ae142021c2a10a188d58cd2070a60a02f17016a5c015834f"
   },
-  "operationsSha256": "f86f9cd504af83b3d6df800e071ed96fff21c451ad97cb40093c04ed51e745dd",
+  "operationsSha256": "ed32465ca7c37455ca93334f57e8e65f43f7b5a8d8934d1e957a08fcb543da14",
   "outputs": [
     "access-tokens.inference.ts",
     "access-tokens.ts",

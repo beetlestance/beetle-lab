@@ -1,0 +1,63 @@
+import type { SqlConnection, SqlRow } from '../connection.js';
+import type { AuditFilter, AuditRow } from '../../../../ports/access.js';
+import { num, str, strOrNull } from './common.js';
+
+const RUN_SUITE = 'SELECT s.name FROM runs r JOIN suites s ON s.id=r.suite_id WHERE r.id=a.target_id';
+const EXPORT_SUITE = 'SELECT s.name FROM export_jobs e JOIN suites s ON s.id=e.suite_id WHERE e.id=a.target_id';
+const REVISION_SUITE = 'SELECT s.name FROM suite_revisions v JOIN suites s ON s.id=v.suite_id WHERE v.id=a.target_id';
+
+/** What a row's target id names today; a deleted entity matches nothing and the id is shown instead. */
+const TARGET_NAME = `coalesce(
+ (SELECT name FROM suites WHERE id=a.target_id),
+ (SELECT coalesce(name,email) FROM access_users WHERE id=a.target_id),
+ (SELECT name FROM access_service_accounts WHERE id=a.target_id),
+ (SELECT name FROM access_tokens WHERE id=a.target_id),
+ (SELECT name FROM workspaces WHERE id=a.target_id AND retired=0),
+ (SELECT name FROM organizations WHERE id=a.target_id AND retired=0),
+ (SELECT name FROM folders WHERE id=a.target_id),
+ (SELECT name FROM input_blobs WHERE id=a.target_id),
+ 'Run of '||(${RUN_SUITE}),
+ 'Export of '||(${EXPORT_SUITE}),
+ 'Revision of '||(${REVISION_SUITE}))`;
+
+const SELECT = `SELECT a.seq AS seq,a.at AS at,a.actor_kind AS actor_kind,a.actor_id AS actor_id,
+ coalesce((SELECT coalesce(name,email) FROM access_users WHERE id=a.actor_id),
+  (SELECT name FROM access_service_accounts WHERE id=a.actor_id),a.actor_name) AS actor_name,
+ a.via AS via,a.action AS action,a.target_kind AS target_kind,a.target_id AS target_id,a.workspace_id AS workspace_id,
+ a.detail AS detail,(SELECT name FROM workspaces WHERE id=a.workspace_id AND retired=0) AS workspace_name,
+ ${TARGET_NAME} AS target_name FROM access_audit a`;
+
+const clip = (value: string | null): string | null => (value === null ? null : value.slice(0, 256));
+
+function auditRow(row: SqlRow): AuditRow {
+  return {
+    seq: num(row, 'seq'),
+    at: str(row, 'at'),
+    actorKind: str(row, 'actor_kind') as AuditRow['actorKind'],
+    actorId: strOrNull(row, 'actor_id'),
+    actorName: clip(strOrNull(row, 'actor_name')),
+    via: str(row, 'via') as AuditRow['via'],
+    action: str(row, 'action'),
+    targetKind: strOrNull(row, 'target_kind'),
+    targetId: strOrNull(row, 'target_id'),
+    targetName: clip(strOrNull(row, 'target_name')),
+    workspaceId: strOrNull(row, 'workspace_id'),
+    workspaceName: clip(strOrNull(row, 'workspace_name')),
+    detail: strOrNull(row, 'detail'),
+  };
+}
+
+export function listAudit(db: SqlConnection, before: number | null, limit: number, filter: AuditFilter): AuditRow[] {
+  const conditions: [string, number | string | null][] = [
+    ['a.seq<?', before],
+    ['a.actor_id=?', filter.actorId],
+    ['a.action=?', filter.action],
+    ['a.workspace_id=?', filter.workspaceId],
+  ];
+  const used = conditions.filter((condition): condition is [string, number | string] => condition[1] !== null);
+  const where = used.length ? ` WHERE ${used.map(([clause]) => clause).join(' AND ')}` : '';
+  return db
+    .prepare(`${SELECT}${where} ORDER BY a.seq DESC LIMIT ?`)
+    .all(...used.map(([, value]) => value), limit)
+    .map(auditRow);
+}

@@ -1,5 +1,5 @@
 import type { SqlConnection } from '../connection.js';
-import type { Actor, AuditRow, Refused, TokenRow } from '../../../../ports/access.js';
+import type { Actor, Refused, TokenRow } from '../../../../ports/access.js';
 import { audit, label, num, requireAdmin, str, strOrNull } from './common.js';
 
 const refuse = (refused: Refused['refused']): Refused => ({ refused });
@@ -74,25 +74,4 @@ export function revokeToken(
     now,
   );
   return { done: true };
-}
-export function listAudit(db: SqlConnection, before: number | null, limit: number): AuditRow[] {
-  const sql =
-    'SELECT seq,at,actor_kind,actor_id,actor_name,via,action,target_kind,target_id,workspace_id,detail FROM access_audit';
-  const rows =
-    before === null
-      ? db.prepare(`${sql} ORDER BY seq DESC LIMIT ?`).all(limit)
-      : db.prepare(`${sql} WHERE seq<? ORDER BY seq DESC LIMIT ?`).all(before, limit);
-  return rows.map((row) => ({
-    seq: num(row, 'seq'),
-    at: str(row, 'at'),
-    actorKind: str(row, 'actor_kind') as AuditRow['actorKind'],
-    actorId: strOrNull(row, 'actor_id'),
-    actorName: strOrNull(row, 'actor_name'),
-    via: str(row, 'via') as AuditRow['via'],
-    action: str(row, 'action'),
-    targetKind: strOrNull(row, 'target_kind'),
-    targetId: strOrNull(row, 'target_id'),
-    workspaceId: strOrNull(row, 'workspace_id'),
-    detail: strOrNull(row, 'detail'),
-  }));
 }

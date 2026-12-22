@@ -66,14 +66,15 @@ export class Suites {
       this.db
         .prepare('UPDATE suites SET folder_id=?,name=?,folded_name=?,description=?,version=? WHERE id=?')
         .run(folder, name, foldedName(name), description, nextVersion(previous.version), previous.id);
-    else
+    else {
+      recordAttribution(this.db, 'suite', command.id);
       this.db
         .prepare(
           `INSERT INTO suites(id,organization_id,workspace_id,folder_id,name,folded_name,description,version)
       VALUES (?,?,?,?,?,?,?,1)`,
         )
         .run(lower(command.id), scope.organizationId, scope.workspaceId, folder, name, foldedName(name), description);
-    if (!previous) recordAttribution(this.db, 'suite', command.id);
+    }
     this.writeGrams(scope, command.id, name, previous);
     return this.getSuite({ scope, id: command.id });
   }

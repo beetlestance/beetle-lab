@@ -5,8 +5,9 @@ import type { AccessOperation } from './wire.js';
 import * as principals from './principals.js';
 import * as directory from './directory.js';
 import * as tokens from './tokens.js';
+import { listAudit } from './audit-log.js';
 import { audit, loadPrincipal } from './common.js';
-import type { Actor, Identity, MachineClaims, NewSession, OwnerClaim } from '../../../../ports/access.js';
+import type { Actor, AuditFilter, Identity, MachineClaims, NewSession, OwnerClaim } from '../../../../ports/access.js';
 import type { DefaultRole, PrincipalKind, WorkspaceRole } from '../../../../domain/access/index.js';
 
 export {
@@ -62,7 +63,7 @@ const handlers: Record<string, Handler> = {
   createToken: (db, a) => tokens.createToken(db, as<Actor>(a.actor), as(a.token), as(a.now)),
   revokeToken: (db, a) => tokens.revokeToken(db, as<Actor>(a.actor), as(a.tokenId), as(a.onlyUserId), as(a.now)),
   recordAudit: (db, a) => audit(db, as<Actor>(a.actor), as(a.entry), as(a.now)),
-  listAudit: (db, a) => tokens.listAudit(db, as(a.before), as(a.limit)),
+  listAudit: (db, a) => listAudit(db, as(a.before), as(a.limit), as<AuditFilter>(a.filter)),
 };
 
 /** Decision 077: the installation's users, grants, sessions, personal tokens and audit rows; one transaction a call. */

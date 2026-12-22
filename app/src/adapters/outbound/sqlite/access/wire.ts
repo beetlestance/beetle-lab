@@ -128,7 +128,11 @@ const specs: Record<string, Record<string, Check>> = {
   },
   revokeToken: { actor, tokenId: uuid, onlyUserId: nullable(uuid), now: ts },
   recordAudit: { actor, entry, now: ts },
-  listAudit: { before: nullable(int(Number.MAX_SAFE_INTEGER)), limit: int(200) },
+  listAudit: {
+    before: nullable(int(Number.MAX_SAFE_INTEGER)),
+    limit: int(200),
+    filter: shape({ actorId: nullable(uuid), action: nullable(text(64)), workspaceId: nullable(uuid) }),
+  },
 };
 export const ACCESS_COMMANDS: readonly string[] = Object.keys(specs);
 
