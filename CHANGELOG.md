@@ -4,6 +4,18 @@ previous release.
 
 ## 3.5.0 — 2026-12-22
 
+### An `ecs` engine provider, and engines read inputs from S3
+
+An installation can run each engine as an Amazon ECS task instead of a local Docker container: set
+`BEETLE_ENGINE_PROVIDER=ecs` with `BEETLE_ECS_CLUSTER`, `BEETLE_ECS_FAMILY`, `BEETLE_ECS_SUBNETS` and
+`BEETLE_ECS_SECURITY_GROUPS` at first setup. Tasks use your task definition, run on Fargate unless you choose Fargate Spot
+or EC2 capacity, are tagged with the installation and attempt, and are stopped and reaped by those tags. Only CPU, memory,
+environment and command are overridden. A task the platform ends, or one whose status stays unknown past the engine's token
+life plus 30 seconds, closes the run as `runtime_lost`; an out-of-memory container reason closes it as `memory_limit`.
+With an S3 artefact store, `ecs` engines (or any provider with `BEETLE_ENGINE_INPUTS=store`) read their input files from the
+store through short-lived signed URLs; secrets still come through the agent. The agent now also reads `BEETLE_S3_*` and `AWS_*`
+from `.env`. Fixed: installed `engineProvider` settings (including `maxRunSize`, `maxConcurrentEngines`, `callbackPort`) were ignored by the agent. The real-AWS command list is in `tools/qualification/ecs/`; agents never run it. See decision 061.
+
 ### Engines report to the agent over HTTP
 
 The `k6` engine container no longer mounts the agent's staging folders. It fetches its inputs from the agent,

@@ -24,6 +24,8 @@ export interface EngineLinkDownload {
   readonly name: string;
   readonly size: number;
   readonly sha256: string;
+  /** Present when the file waits in the artefact store: a signed read URL that needs no token (decision 044). */
+  readonly url?: string;
 }
 /** One file the engine uploads, in the order it was sent. */
 export interface EngineLinkUpload {

@@ -16,7 +16,7 @@ callbacks cannot revive grants. Journal uncertainty permanently closes grants.
 Durable first cancel/high-water and monotonic ceilings bound timeout and grace.
 Timeout=admittedAt+budget; five-second grace never resets across cancel/recovery.
 Clock-integrity faults fence dispatch and may kill after durable cancellation.
-Unknown stays charged; exit codes/OOM do not establish test outcome or release.
+Unknown stays charged, but a reporting engine unknown for 90 s (token life plus 30 s) closes `runtime_lost` and is sent a kill; exit codes/OOM do not establish test outcome or release.
 
 One evidence owner retains four first lifecycle facts, one exact issued resource
 append and one coalesced latest summary. Unknown append replays frozen intent.

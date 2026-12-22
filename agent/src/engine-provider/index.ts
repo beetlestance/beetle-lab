@@ -1,11 +1,21 @@
 import { dockerProvider } from '../backends/docker/index.js';
+import { ecsProvider, sdkApi } from '../backends/ecs/index.js';
+import type { EcsApi } from '../backends/ecs/index.js';
 import type { DockerTransport, RuntimePlan } from '../backends/docker/index.js';
 import { EngineCount, withLimits } from './limits.js';
 import { DEFAULT_ENGINE_PROVIDER, resolveLimits } from './settings.js';
 import type { EngineProviderSettings } from './settings.js';
 import type { EngineProvider, LiveReadReply } from './types.js';
 
-export { parseEngineProviderSettings, resolveLimits, DEFAULT_ENGINE_PROVIDER } from './settings.js';
+export {
+  parseEngineProviderSettings,
+  resolveLimits,
+  DEFAULT_ENGINE_PROVIDER,
+  readsInputsFromStore,
+} from './settings.js';
+export { engineProviderFromEnvironment, ENGINE_PROVIDER_ENVIRONMENT } from './environment.js';
+export { parseEcsSettings } from './ecs-settings.js';
+export type { EcsSettings } from './ecs-settings.js';
 export type { EngineProviderSettings } from './settings.js';
 export { EngineCount, withLimits, fits } from './limits.js';
 export { ENGINE_PROVIDERS, failure } from './types.js';
@@ -27,6 +37,8 @@ export interface EngineProviderOptions {
   readonly settings?: EngineProviderSettings;
   readonly transport: DockerTransport;
   /** Where a reporting engine's pushed live frames are read from; every provider gets it, none reads a mailbox. */
+  /** Replaces the AWS SDK client for the `ecs` provider; qualification and tooling only, never a request value. */
+  readonly ecsApi?: EcsApi;
   readonly readLive?: (plan: RuntimePlan) => LiveReadReply;
 }
 /**
@@ -40,6 +52,11 @@ export function engineProviderFactory(options: EngineProviderOptions): () => Eng
   switch (settings.provider) {
     case 'docker':
       return () => withLimits(withLive(dockerProvider(options.transport, limits), options.readLive), count);
+    case 'ecs': {
+      const ecs = settings.ecs!;
+      const api = options.ecsApi ?? sdkApi(ecs);
+      return () => withLimits(withLive(ecsProvider(api, ecs, limits), options.readLive), count);
+    }
   }
 }
 

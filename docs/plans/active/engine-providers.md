@@ -2,8 +2,9 @@
 
 Status: direction accepted by the user on 17 December 2026 as
 [decision 061](../../decisions.md#061-engine-containers-come-from-a-provider) (proposed). The owner answered open
-questions 1–3 on 22 December 2026 (see Open questions); question 4 stays open. EP1 is done (the provider port and
-the `docker` provider, no behaviour change); EP2 onward is not built. Paths come from reading `522f4233`.
+questions 1–3 on 22 December 2026 (see Open questions); question 4 stays open. EP1 (the provider port and the
+`docker` provider), EP2 (engines report over HTTP) and EP3 (the `ecs` provider) are done; EP4 onward is not built.
+The "What the code imposes" section describes the code before EP1 (`522f4233`).
 
 ## Goal
 
@@ -23,8 +24,8 @@ where a platform hands out containers instead of a Docker socket.
   (`agent/src/staging/`), mounted into the engine as volume subpaths ([decision 037](../../decisions.md#037-installation-data-lives-in-a-docker-volume)).
   Collection (`agent/src/collection/`) and the output guard (`agent/src/guard/service.ts`) read the
   output folder in place; `agent/src/output-transfer/` serves it to the backend.
-- **Live frames come through Docker.** The agent reads the wrapper's mailbox file from a per-attempt
-  tmpfs volume through the archive endpoint (`mailbox-read.ts`, decision 013).
+- **Live frames came through Docker** (until EP2). The agent read the wrapper's mailbox file from a per-attempt
+  tmpfs volume through the archive endpoint (`mailbox-read.ts`, decision 013); engines now push them over HTTP (decision 074).
 - **Evidence comes from the daemon.** `inspect.ts` refuses a disabled OOM killer or default ulimits;
   `resources.ts` samples Docker stats; OOM needs runtime evidence, not exit 137 (decision 005).
 - **Stop is Docker stop.** SIGTERM with a five-second grace, then kill (`agent/src/supervisor/`); inside,
@@ -87,9 +88,8 @@ listener, first with the `docker` provider and no shared staging mount.
   credentials, upload), `contracts/src/engine-link/`, the docker provider's anonymous-volume scratch folders, the
   journal 32, SQLite 59 and PostgreSQL 59 `runtime_lost` reason. Checked by the repository gates and four end-to-end runs on
   local Docker (finished, cancelled, output limit, engine killed), not by suites.
-- **Left for later:** closing a run on status that stays unknown past token expiry plus a grace (needs a journal stop
-  reason); live history for a reporting run before its files upload; reading inputs from S3 behind the one input
-  function in `engines/k6/link/` (EP3); a `memory.events` OOM read for providers that have no Docker evidence.
+- **Left for later:** live history for a reporting run before its files upload. The other three items left after EP2
+  (unknown status past expiry, inputs from S3, OOM for providers without Docker evidence) are done in EP3.
 
 ### EP3. `ecs` provider
 
@@ -104,6 +104,23 @@ tagged with the installation and attempt. IAM: `ecs:RunTask`, `StopTask`, `Descr
 - **Real AWS:** a written command list in `tools/qualification/ecs/` for the maintainer to run. Agents
   never run it; it is billable.
 - **Open:** Fargate start latency against warm EC2 capacity; Fargate's ephemeral storage for scratch.
+- **Done (EP3):** `agent/src/backends/ecs/` is the provider (RunTask on the operator's family, Fargate default with
+  Fargate Spot or EC2 as settings, overrides of CPU, memory, environment and command only, refusals before any AWS
+  call, tags and `startedBy`, DescribeTasks status, StopTask, reap by tag with ListTasks and DescribeTasks);
+  `engineProvider.ecs` and the `BEETLE_ECS_*` Compose names carry its settings ([installation](../../system/contracts/installation.md#engine-provider)).
+  ECS stop codes and container exits map onto the existing settlement: a platform-ended task or a refused RunTask is
+  the lost exit (`runtime_lost`), an out-of-memory container reason is `memory_limit`. A run whose status stays unknown
+  for 90 s closes `runtime_lost` and the provider is asked to stop it (no new journal reason: `runtime_lost` already
+  existed). With an S3 store the agent puts each staged input in the store and engines read it through a signed URL
+  behind `AgentLink.download` in `engines/k6/link/`, which closes the "Inputs on S3" backlog row for engines.
+  Checked by the repository gates, a moto server (RunTask, DescribeTasks, ListTasks and StopTask at API level) and a
+  local-Docker double (`tools/qualification/ecs/double.ts`) behind a full Compose installation: a finished run, a
+  stop and a platform loss (the unknown-status rule is covered by the evidence code only, not run).
+  moto lacks `capacityProviderStrategy`, so its script used a launch type shim; the double covers the strategy path. `tools/qualification/ecs/` holds the real-AWS command list, which agents never run.
+  Differences from the plan: `create` cannot make a stopped task, so it only checks and `start` is the RunTask;
+  `inputs` defaults to `agent` for `docker` so installations with an S3 store do not need engines to reach it;
+  ECS has no per-run PID cap and the provider reads no resource samples. EP3 also fixed `captureRuntimeOptions`,
+  which dropped `engineProvider` from the installed settings.
 
 ### EP4. `kubernetes` provider
 

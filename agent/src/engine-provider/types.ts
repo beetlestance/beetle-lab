@@ -77,8 +77,8 @@ export interface ProviderLimits {
   readonly maxRunSize: RunSize;
   readonly maxConcurrentEngines: number;
 }
-export type EngineProviderName = 'docker';
-export const ENGINE_PROVIDERS: readonly EngineProviderName[] = ['docker'];
+export type EngineProviderName = 'docker' | 'ecs';
+export const ENGINE_PROVIDERS: readonly EngineProviderName[] = ['docker', 'ecs'];
 
 /**
  * The one port through which the agent gets, watches, stops and removes an engine. `Plan` is the

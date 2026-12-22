@@ -14,6 +14,7 @@ import type { Catalog } from '../catalog/index.js';
 import type { JournalOptions } from '../journal/index.js';
 import type { InstallationConfiguration, Providers } from '../staging/index.js';
 import type { EngineProviderSettings } from '../engine-provider/index.js';
+import type { ObjectStoreSettings } from '../engine-report/index.js';
 import type { RuntimeStatus } from './runtime-status.js';
 
 export interface AgentRuntimeOptions {
@@ -27,6 +28,8 @@ export interface AgentRuntimeOptions {
   readonly providers: Providers;
   /** Installed engine provider and its bounds; omitted means `docker` with the existing ceilings. */
   readonly engineProvider?: EngineProviderSettings;
+  /** The artefact store from `BEETLE_S3_*`, where reporting engines may read their inputs (plan EP3). */
+  readonly objectStore?: ObjectStoreSettings;
   readonly credential: string;
   readonly minimumFreeBytes: number;
   readonly signal?: AbortSignal;

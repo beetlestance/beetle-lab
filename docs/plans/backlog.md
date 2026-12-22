@@ -4,9 +4,8 @@ Open product work only. Current behaviour is in [capabilities](../system/capabil
 
 ## Open work
 
-| Area         | Gap                                                                                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Inputs on S3 | With S3 as the store, inputs should live in S3 with nothing on local disk, fetched by remote agents. Built with the remote-agent work (R7). |
+None listed. Inputs on S3 are built for engines ([installation](../system/contracts/installation.md#engine-inputs-from-the-artefact-store)); the
+backend still publishes inputs to local disk and the agent stages them there before putting them in the store.
 
 ## Described but not built
 

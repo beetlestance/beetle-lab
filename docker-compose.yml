@@ -99,6 +99,36 @@ x-external: &external
   BEETLE_OIDC_OWNER_EMAIL:
   BEETLE_OIDC_BACKCHANNEL_ORIGIN:
 
+# Plan EP3: choose the `ecs` engine provider at first setup (docs/system/contracts/installation.md#engine-provider).
+# Unset keeps `docker`. Credentials come from the standard AWS chain on the agent; nothing here is a secret.
+x-engine-provider: &engine-provider
+  BEETLE_ENGINE_PROVIDER:
+  BEETLE_ENGINE_CALLBACK_HOST:
+  BEETLE_ENGINE_INPUTS:
+  BEETLE_ECS_REGION:
+  BEETLE_ECS_CLUSTER:
+  BEETLE_ECS_FAMILY:
+  BEETLE_ECS_CONTAINER:
+  BEETLE_ECS_SUBNETS:
+  BEETLE_ECS_SECURITY_GROUPS:
+  BEETLE_ECS_CAPACITY:
+  BEETLE_ECS_CAPACITY_PROVIDER:
+  BEETLE_ECS_ASSIGN_PUBLIC_IP:
+
+# The agent's own view of the artefact store and AWS: engines read inputs from the store, and the `ecs` provider
+# calls ECS, with the standard credential chain. AWS_ENDPOINT_URL_ECS redirects ECS calls (qualification doubles).
+x-agent-aws: &agent-aws
+  BEETLE_S3_BUCKET:
+  BEETLE_S3_ENDPOINT:
+  BEETLE_S3_REGION:
+  BEETLE_S3_PREFIX:
+  BEETLE_S3_FORCE_PATH_STYLE:
+  AWS_ACCESS_KEY_ID:
+  AWS_SECRET_ACCESS_KEY:
+  AWS_SESSION_TOKEN:
+  AWS_REGION:
+  AWS_ENDPOINT_URL_ECS:
+
 x-maintenance: &maintenance
   image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:3.5.0}
   build: {<<: *build, dockerfile: tools/install/Dockerfile}
@@ -176,7 +206,7 @@ services:
       # Read-only view of a pre-volume host folder: setup refuses to start fresh over it,
       # and `setup move-data` copies it into the volume once. Docker may create it empty.
       BEETLE_COMPOSE_HOST_HOME: /beetle/host-home
-      <<: *external
+      <<: [*external, *engine-provider]
     volumes:
       - *socket
       - type: volume
@@ -213,7 +243,7 @@ services:
     depends_on: {setup: {condition: service_completed_successfully}}
     environment:
       BEETLE_AGENT_CONFIG_FILE: ${BEETLE_HOME:-${PWD}/.beetle}/data/config/agent.json
-      <<: *otel
+      <<: [*otel, *agent-aws]
     volumes:
       - *config
       - *socket

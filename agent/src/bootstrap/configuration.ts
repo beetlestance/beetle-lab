@@ -8,6 +8,8 @@ import { constants } from 'node:fs';
 import { access, lstat, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { UnixDockerTransport } from '../backends/docker/index.js';
+import { objectStoreFromEnvironment } from '../engine-report/index.js';
+import type { ObjectStoreSettings } from '../engine-report/index.js';
 import { openInstalledProviders, readPrivateFile } from '../providers/index.js';
 import type { InstalledProviders } from '../providers/index.js';
 import { absolutePath, installedConfiguration } from './installed-config.js';
@@ -89,6 +91,7 @@ export async function loadAgentConfiguration(
         configuration: config.configuration,
         providers: owned,
         engineProvider: config.engineProvider,
+        ...objectStoreOption(environment),
         credential,
         minimumFreeBytes: config.minimumFreeBytes,
         ...(signal ? { signal } : {}),
@@ -100,4 +103,8 @@ export async function loadAgentConfiguration(
     await providers?.close();
     throw new AgentConfigurationError({ cause: error });
   }
+}
+function objectStoreOption(environment: AgentEnvironment): { objectStore?: ObjectStoreSettings } {
+  const objectStore = objectStoreFromEnvironment(environment);
+  return objectStore ? { objectStore } : {};
 }

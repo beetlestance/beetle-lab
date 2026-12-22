@@ -1,3 +1,5 @@
+import { parseEcsSettings } from './ecs-settings.js';
+import type { EcsSettings } from './ecs-settings.js';
 import { ENGINE_PROVIDERS } from './types.js';
 import type { EngineProviderName, ProviderLimits, RunSize } from './types.js';
 
@@ -10,6 +12,15 @@ export interface EngineProviderSettings {
   readonly maxConcurrentEngines?: number;
   /** Port of the agent's private callback listener, reached on the engine network (decision 061). */
   readonly callbackPort?: number;
+  /** The name or address engines outside the agent's own network reach it on; defaults to the agent container. */
+  readonly callbackHost?: string;
+  /**
+   * Where engines read their input files when an S3 artefact store is configured: `store` (the engine
+   * fetches them from the store) or `agent` (through the agent's callback). Default `store` for `ecs`, `agent` for `docker`.
+   */
+  readonly inputs?: 'agent' | 'store';
+  /** Required by `ecs`, refused by `docker`. */
+  readonly ecs?: EcsSettings;
 }
 export const DEFAULT_CALLBACK_PORT = 4313;
 export const DEFAULT_ENGINE_PROVIDER: EngineProviderSettings = Object.freeze({ provider: 'docker' });
@@ -47,6 +58,25 @@ function parsePort(raw: unknown): { callbackPort?: number } | undefined {
     ? { callbackPort: raw }
     : undefined;
 }
+const hostName = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/u;
+function parseHost(raw: unknown): { callbackHost?: string } | undefined {
+  if (raw === undefined) return {};
+  return typeof raw === 'string' && hostName.test(raw) ? { callbackHost: raw } : undefined;
+}
+function parseInputs(raw: unknown): { inputs?: 'agent' | 'store' } | undefined {
+  if (raw === undefined) return {};
+  return raw === 'agent' || raw === 'store' ? { inputs: raw } : undefined;
+}
+/** Whether engines read inputs from the artefact store when one is configured. */
+export const readsInputsFromStore = (settings: EngineProviderSettings): boolean =>
+  (settings.inputs ?? (settings.provider === 'ecs' ? 'store' : 'agent')) === 'store';
+function parseEcs(provider: EngineProviderName | undefined, raw: unknown): { ecs?: EcsSettings } | undefined {
+  if (provider === 'ecs') {
+    const ecs = parseEcsSettings(raw);
+    return ecs ? { ecs } : undefined;
+  }
+  return raw === undefined ? {} : undefined;
+}
 function parseMaxSize(raw: unknown): { maxRunSize?: Partial<RunSize> } | undefined {
   if (raw === undefined) return {};
   const size = parseSize(raw);
@@ -55,12 +85,27 @@ function parseMaxSize(raw: unknown): { maxRunSize?: Partial<RunSize> } | undefin
 /** Strict parse of the installed `engineProvider` value; undefined means it is invalid. */
 export function parseEngineProviderSettings(raw: unknown): EngineProviderSettings | undefined {
   if (raw === undefined) return DEFAULT_ENGINE_PROVIDER;
-  const input = plain(raw, ['provider', 'maxRunSize', 'maxConcurrentEngines', 'callbackPort']);
-  const provider = input && parseProvider(input.provider);
-  const size = input && parseMaxSize(input.maxRunSize);
-  const concurrency = input && parseConcurrency(input.maxConcurrentEngines);
-  const port = input && parsePort(input.callbackPort);
-  return provider && size && concurrency && port ? { provider, ...size, ...concurrency, ...port } : undefined;
+  const input = plain(raw, [
+    'provider',
+    'maxRunSize',
+    'maxConcurrentEngines',
+    'callbackPort',
+    'callbackHost',
+    'inputs',
+    'ecs',
+  ]);
+  if (!input) return undefined;
+  const provider = parseProvider(input.provider);
+  const parts = [
+    parseMaxSize(input.maxRunSize),
+    parseConcurrency(input.maxConcurrentEngines),
+    parsePort(input.callbackPort),
+    parseHost(input.callbackHost),
+    parseInputs(input.inputs),
+    parseEcs(provider, input.ecs),
+  ];
+  if (!provider || parts.some((part) => part === undefined)) return undefined;
+  return Object.assign({ provider }, ...parts) as EngineProviderSettings;
 }
 /**
  * Unset bounds add no check: admission already holds new runs to the per-run ceilings and

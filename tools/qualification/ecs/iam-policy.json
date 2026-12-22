@@ -1,0 +1,38 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RunAndWatchEngines",
+      "Effect": "Allow",
+      "Action": ["ecs:RunTask", "ecs:TagResource"],
+      "Resource": "arn:aws:ecs:REGION:ACCOUNT_ID:task-definition/beetle-engine:*",
+      "Condition": { "ArnEquals": { "ecs:cluster": "arn:aws:ecs:REGION:ACCOUNT_ID:cluster/beetle-engines" } }
+    },
+    {
+      "Sid": "TagTasks",
+      "Effect": "Allow",
+      "Action": "ecs:TagResource",
+      "Resource": "arn:aws:ecs:REGION:ACCOUNT_ID:task/beetle-engines/*"
+    },
+    {
+      "Sid": "StopAndDescribe",
+      "Effect": "Allow",
+      "Action": ["ecs:StopTask", "ecs:DescribeTasks"],
+      "Resource": "arn:aws:ecs:REGION:ACCOUNT_ID:task/beetle-engines/*"
+    },
+    {
+      "Sid": "ListTasks",
+      "Effect": "Allow",
+      "Action": "ecs:ListTasks",
+      "Resource": "*",
+      "Condition": { "ArnEquals": { "ecs:cluster": "arn:aws:ecs:REGION:ACCOUNT_ID:cluster/beetle-engines" } }
+    },
+    {
+      "Sid": "PassTheEngineRoles",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::ACCOUNT_ID:role/beetle-engine-execution",
+      "Condition": { "StringEquals": { "iam:PassedToService": "ecs-tasks.amazonaws.com" } }
+    }
+  ]
+}

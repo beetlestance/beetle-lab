@@ -7,8 +7,14 @@ import {
   ENGINE_LINK_NAME,
   ENGINE_LINK_TOKEN_TTL_MS,
 } from '@beetle/contracts/engine-link';
-import type { EngineLinkCompletion, EngineLinkKind, EngineLinkRegistration } from '@beetle/contracts/engine-link';
+import type {
+  EngineLinkCompletion,
+  EngineLinkDownload,
+  EngineLinkKind,
+  EngineLinkRegistration,
+} from '@beetle/contracts/engine-link';
 import type { EngineReportHub } from './hub.js';
+import type { ObjectInputs } from './object-inputs.js';
 import { inventory, staged } from './inventory.js';
 import type { Session } from './session.js';
 import { receiveFile, UploadError } from './upload.js';
@@ -38,12 +44,36 @@ async function readBody(request: IncomingMessage, limit: number): Promise<Buffer
   }
   return Buffer.concat(chunks);
 }
-async function register(hub: EngineReportHub, request: IncomingMessage, response: ServerResponse): Promise<void> {
+/** With an artefact store, each input file is put there and the engine gets a signed URL; secrets stay with the agent. */
+async function toStore(objects: ObjectInputs, session: Session, files: readonly EngineLinkDownload[]) {
+  const result: EngineLinkDownload[] = [];
+  for (const file of files) {
+    if (file.kind !== 'input') {
+      result.push(file);
+      continue;
+    }
+    const opened = await staged(session.folders.input, file.name);
+    try {
+      result.push({ ...file, url: await objects.publish(session.name, file, opened.stream) });
+      session.published.push(file.name);
+    } finally {
+      await opened.handle.close().catch(() => undefined);
+    }
+  }
+  return result;
+}
+async function register(
+  hub: EngineReportHub,
+  request: IncomingMessage,
+  response: ServerResponse,
+  objects?: ObjectInputs,
+): Promise<void> {
   const name = /^Bearer ([A-Za-z0-9-]{1,128}):/u.exec(request.headers.authorization ?? '')?.[1] ?? '';
   const launch = (request.headers.authorization ?? '').slice(`Bearer ${name}:`.length);
   const found = hub.register(name, launch);
   if (!found) return reply(response, 401);
-  const files = await inventory(found.session.folders).catch(() => undefined);
+  const listed = await inventory(found.session.folders).catch(() => undefined);
+  const files = listed && (objects ? await toStore(objects, found.session, listed).catch(() => undefined) : listed);
   if (!files) return reply(response, 500);
   const value: EngineLinkRegistration = { token: found.token, expiresInMs: found.expiresAt - Date.now(), files };
   reply(response, 200, value);
@@ -89,6 +119,7 @@ interface Call {
   readonly request: IncomingMessage;
   readonly response: ServerResponse;
   readonly match: RegExpExecArray;
+  readonly objects: ObjectInputs | undefined;
 }
 const routes: readonly { method: string; path: RegExp; handle(call: Call): Promise<void> | void }[] = [
   {
@@ -118,27 +149,34 @@ const routes: readonly { method: string; path: RegExp; handle(call: Call): Promi
     path: /^\/engine\/v1\/complete$/u,
     handle: async (c) => {
       const body = (await readBody(c.request, MAX_JSON_BYTES)).toString('utf8');
-      reply(c.response, c.hub.complete(c.session, JSON.parse(body) as EngineLinkCompletion) ? 204 : 409);
+      const done = c.hub.complete(c.session, JSON.parse(body) as EngineLinkCompletion);
+      if (done) void c.objects?.remove(c.session.name, c.session.published);
+      reply(c.response, done ? 204 : 409);
     },
   },
 ];
-async function authorized(hub: EngineReportHub, request: IncomingMessage, response: ServerResponse): Promise<void> {
+async function authorized(
+  hub: EngineReportHub,
+  request: IncomingMessage,
+  response: ServerResponse,
+  objects?: ObjectInputs,
+): Promise<void> {
   const auth = hub.authenticate(bearer(request));
   if (!auth.ok) return reply(response, 401);
   const pathname = new URL(request.url ?? '', 'http://engine').pathname;
   for (const route of routes) {
     const match = request.method === route.method ? route.path.exec(pathname) : null;
-    if (match) return route.handle({ hub, session: auth.session, request, response, match });
+    if (match) return route.handle({ hub, session: auth.session, request, response, match, objects });
   }
   reply(response, 404);
 }
 /** The callback listener on the private engine network. Authority is the token alone. */
-export function createEngineListener(hub: EngineReportHub): Server {
+export function createEngineListener(hub: EngineReportHub, objects?: ObjectInputs): Server {
   const server = createServer((request, response) => {
     const route =
       request.method === 'POST' && request.url === '/engine/v1/register'
-        ? register(hub, request, response)
-        : authorized(hub, request, response);
+        ? register(hub, request, response, objects)
+        : authorized(hub, request, response, objects);
     route.catch(() => reply(response, 400));
   });
   server.requestTimeout = 120_000;

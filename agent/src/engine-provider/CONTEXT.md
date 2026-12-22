@@ -9,5 +9,8 @@ holds new runs to the per-run ceilings and `maxConcurrent`, and an earlier admit
 start after a restart); a set bound applies to every start.
 limits.ts withLimits checks size and the installation-wide EngineCount before create/start and
 releases on stop, kill, reap or an exited/missing status. index.ts picks the provider by name
-(only `docker`); the factory shares one EngineCount across every provider it makes.
+(`docker` or `ecs`); the factory shares one EngineCount across every provider it makes.
+ecs-settings.ts parses `engineProvider.ecs` (cluster, family, subnets, security groups, capacity, region);
+environment.ts turns the Compose `BEETLE_ENGINE_*` / `BEETLE_ECS_*` names into the same value at first setup.
+`inputs` says whether engines read input files from the S3 artefact store (default `store` for ecs).
 Contract: docs/system/contracts/installation.md#engine-provider.

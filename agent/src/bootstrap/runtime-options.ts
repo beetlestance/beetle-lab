@@ -20,6 +20,14 @@ function journalCopy(input: JournalOptions): JournalOptions {
 function validateStorageObserver(value: unknown): void {
   if (value !== undefined && typeof value !== 'function') throw new AgentRuntimeError('startup');
 }
+function snapshot<K extends 'engineProvider' | 'objectStore'>(
+  options: AgentRuntimeOptions,
+  key: K,
+): Partial<Pick<AgentRuntimeOptions, K>> {
+  return options[key] === undefined
+    ? {}
+    : ({ [key]: Object.freeze(JSON.parse(encodeJson(options[key], 8192))) } as Pick<AgentRuntimeOptions, K>);
+}
 export function captureRuntimeOptions(input: AgentRuntimeOptions): AgentRuntimeOptions {
   const result: Record<string, unknown> = {};
   for (const name of [
@@ -29,6 +37,8 @@ export function captureRuntimeOptions(input: AgentRuntimeOptions): AgentRuntimeO
     'catalog',
     'configuration',
     'providers',
+    'engineProvider',
+    'objectStore',
     'credential',
     'minimumFreeBytes',
     'signal',
@@ -55,5 +65,8 @@ export function captureRuntimeOptions(input: AgentRuntimeOptions): AgentRuntimeO
     journal: journalCopy(options.journal),
     installation: JSON.parse(encodeJson(options.installation, 4096)) as AgentRuntimeOptions['installation'],
     configuration: JSON.parse(encodeJson(options.configuration, 65_536)) as AgentRuntimeOptions['configuration'],
+    // Installed provider settings and the artefact store are plain values; an earlier capture list dropped them.
+    ...snapshot(options, 'engineProvider'),
+    ...snapshot(options, 'objectStore'),
   });
 }
