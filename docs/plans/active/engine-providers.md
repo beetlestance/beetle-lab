@@ -63,8 +63,8 @@ port; the Docker backend becomes the `docker` provider. No behaviour change.
 
 - **Accept:** the port has no Docker types; the size and concurrency bounds are installed settings.
 - **Done (EP1):** `agent/src/engine-provider/` holds the port, the settings (`engineProvider` in
-  `agent.json`: `provider`, `maxRunSize`, `maxConcurrentEngines`, all optional, default `docker` and the existing
-  ceilings) and the limit check; `agent/src/backends/docker/provider.ts` is the `docker` provider. Checked by typecheck,
+  `agent.json`: `provider`, `maxRunSize`, `maxConcurrentEngines`, all optional, default `docker` with no extra
+  bound) and the limit check; `agent/src/backends/docker/provider.ts` is the `docker` provider. Checked by typecheck,
   lint, architecture and a local-Docker smoke run, not by suites (the repository has none by policy).
   Left for later: the Supervisor's plan type is still the Docker `RuntimePlan` (the port is generic over it),
   and Compose has no environment variable for the setting yet.

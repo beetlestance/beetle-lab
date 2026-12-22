@@ -4,17 +4,12 @@ import type { EngineProviderName, ProviderLimits, RunSize } from './types.js';
 /** Installed provider settings; all optional, so an installation without them runs `docker` as before. */
 export interface EngineProviderSettings {
   readonly provider: EngineProviderName;
-  /** At most the per-run ceilings. Omitted means those ceilings. */
+  /** A hard bound on every engine start. Omitted adds no check beyond admission's ceilings. */
   readonly maxRunSize?: Partial<RunSize>;
-  /** At most `maxConcurrent` (decision 063). Omitted means `maxConcurrent`. */
+  /** A hard bound on engines held at once. Omitted adds no check beyond admission's `maxConcurrent`. */
   readonly maxConcurrentEngines?: number;
 }
 export const DEFAULT_ENGINE_PROVIDER: EngineProviderSettings = Object.freeze({ provider: 'docker' });
-/** The existing admission ceilings the defaults come from. */
-export interface InstalledCeilings {
-  readonly perRun: RunSize;
-  readonly maxConcurrent: number;
-}
 const sizeKeys = ['cpuMillis', 'memoryBytes', 'pids'] as const;
 
 function positive(value: unknown): value is number {
@@ -57,15 +52,19 @@ export function parseEngineProviderSettings(raw: unknown): EngineProviderSetting
   const concurrency = input && parseConcurrency(input.maxConcurrentEngines);
   return provider && size && concurrency ? { provider, ...size, ...concurrency } : undefined;
 }
-/** A setting can only lower the existing ceilings, so the default changes nothing. */
-export function resolveLimits(settings: EngineProviderSettings, ceilings: InstalledCeilings): ProviderLimits {
+/**
+ * Unset bounds add no check: admission already holds new runs to the per-run ceilings and
+ * `maxConcurrent`, and a run admitted before a ceiling was lowered must still start after a restart.
+ * A set bound applies to every start.
+ */
+export function resolveLimits(settings: EngineProviderSettings): ProviderLimits {
   const size = settings.maxRunSize ?? {};
   return {
     maxRunSize: {
-      cpuMillis: Math.min(size.cpuMillis ?? Infinity, ceilings.perRun.cpuMillis),
-      memoryBytes: Math.min(size.memoryBytes ?? Infinity, ceilings.perRun.memoryBytes),
-      pids: Math.min(size.pids ?? Infinity, ceilings.perRun.pids),
+      cpuMillis: size.cpuMillis ?? Infinity,
+      memoryBytes: size.memoryBytes ?? Infinity,
+      pids: size.pids ?? Infinity,
     },
-    maxConcurrentEngines: Math.min(settings.maxConcurrentEngines ?? Infinity, ceilings.maxConcurrent),
+    maxConcurrentEngines: settings.maxConcurrentEngines ?? Infinity,
   };
 }

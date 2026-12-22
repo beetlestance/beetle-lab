@@ -4,8 +4,9 @@ optional sampleResources/readLive. It names no Docker type; `Plan` is the provid
 Neutral results (Operation, MutationResult, Observation, FailureReason) are owned here;
 backends/docker/types.ts re-exports them. create never starts; start dispatches at most once.
 settings.ts parses the optional installed `engineProvider` (provider, maxRunSize,
-maxConcurrentEngines); absent means docker. A setting only lowers the per-run ceilings and
-`maxConcurrent` (decision 063); resolveLimits applies the minimum.
+maxConcurrentEngines); absent means docker. An unset bound adds no check (admission already
+holds new runs to the per-run ceilings and `maxConcurrent`, and an earlier admitted run must still
+start after a restart); a set bound applies to every start.
 limits.ts withLimits checks size and the installation-wide EngineCount before create/start and
 releases on stop, kill, reap or an exited/missing status. index.ts picks the provider by name
 (only `docker`); the factory shares one EngineCount across every provider it makes.

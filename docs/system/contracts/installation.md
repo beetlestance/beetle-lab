@@ -90,13 +90,13 @@ the former Docker backend unchanged.
 `agent.json` may carry an optional top-level `engineProvider` (absent on installations set up earlier, which
 load as `docker`), also accepted as `engineProvider` in the installer's provision request:
 
-| Field                  | Meaning                                                                                   | Default                                    |
-| ---------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `provider`             | `docker` (the only value)                                                                 | `docker`                                   |
-| `maxRunSize`           | largest run, any of `cpuMillis`, `memoryBytes`, `pids`; each a positive integer           | the per-run ceilings of `configuration`    |
-| `maxConcurrentEngines` | most engines the installation holds at once, from `create` until stopped, gone or removed | `configuration.maxConcurrent` (at most 64) |
+| Field                  | Meaning                                                                                   | Default                                      |
+| ---------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `provider`             | `docker` (the only value)                                                                 | `docker`                                     |
+| `maxRunSize`           | largest run, any of `cpuMillis`, `memoryBytes`, `pids`; each a positive integer           | no bound beyond admission's per-run ceilings |
+| `maxConcurrentEngines` | most engines the installation holds at once, from `create` until stopped, gone or removed | no bound beyond admission's `maxConcurrent`  |
 
-A setting can only lower the default. The size and the count are checked before `create` and `start`; a run over
+An unset bound adds no check, so a run admitted before a ceiling was lowered still starts after a restart. The size and the count are checked before `create` and `start`; a run over
 the size is rejected, one over the count is refused `overflow`, and neither reaches the provider.
 
 ## Compose first boot

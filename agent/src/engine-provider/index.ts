@@ -2,11 +2,11 @@ import { dockerProvider } from '../backends/docker/index.js';
 import type { DockerTransport, RuntimePlan } from '../backends/docker/index.js';
 import { EngineCount, withLimits } from './limits.js';
 import { DEFAULT_ENGINE_PROVIDER, resolveLimits } from './settings.js';
-import type { EngineProviderSettings, InstalledCeilings } from './settings.js';
+import type { EngineProviderSettings } from './settings.js';
 import type { EngineProvider } from './types.js';
 
 export { parseEngineProviderSettings, resolveLimits, DEFAULT_ENGINE_PROVIDER } from './settings.js';
-export type { EngineProviderSettings, InstalledCeilings } from './settings.js';
+export type { EngineProviderSettings } from './settings.js';
 export { EngineCount, withLimits, fits } from './limits.js';
 export { ENGINE_PROVIDERS, failure } from './types.js';
 export type {
@@ -25,7 +25,6 @@ export type {
 
 export interface EngineProviderOptions {
   readonly settings?: EngineProviderSettings;
-  readonly ceilings: InstalledCeilings;
   readonly transport: DockerTransport;
 }
 /**
@@ -34,7 +33,7 @@ export interface EngineProviderOptions {
  */
 export function engineProviderFactory(options: EngineProviderOptions): () => EngineProvider<RuntimePlan> {
   const settings = options.settings ?? DEFAULT_ENGINE_PROVIDER;
-  const limits = resolveLimits(settings, options.ceilings);
+  const limits = resolveLimits(settings);
   const count = new EngineCount();
   switch (settings.provider) {
     case 'docker':

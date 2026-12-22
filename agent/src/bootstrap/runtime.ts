@@ -207,7 +207,6 @@ class RuntimeOwner {
     const transport = options.transport;
     const engines = engineProviderFactory({
       transport,
-      ceilings: configuration,
       ...(options.engineProvider ? { settings: options.engineProvider } : {}),
     });
     const liveApproval = installedLiveMetricApproval(options.catalog);
