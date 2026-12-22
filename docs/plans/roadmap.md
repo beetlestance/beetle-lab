@@ -14,8 +14,8 @@ native macOS/Windows and process mode are not targets yet.
 
 Use the existing SQLite-backed metadata/journal and filesystem artifacts for the
 single-host profile, or an operator's own S3 artefact store and PostgreSQL metadata
-([decision 044](../decisions.md#044-bring-your-own-postgres-and-s3), built); shared multi-instance
-storage and multi-user IAM are later design work.
+([decision 044](../decisions.md#044-bring-your-own-postgres-and-s3), built). One backend owns an
+installation's data; running several backend instances on the same data is not planned.
 For hosted execution, the agent asks a provider (ECS or Kubernetes) for one engine container per
 run, so nothing holds the Docker socket; the Docker provider stays the single-host default
 ([decision 061](../decisions.md#061-engine-containers-come-from-a-provider), [plan](active/engine-providers.md)).
@@ -28,11 +28,11 @@ R0–R4 (primitives, execution, the k6 path, UI and API, supported installation)
 shipped as 2.0.1; their remaining gaps
 are in the [backlog](backlog.md).
 
-| Phase | Scope                                                                                                                                                                                                                                                                   |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R5    | Additional engines such as Playwright and mutation adapters                                                                                                                                                                                                             |
-| R6    | Test-case authoring and generation with reviewable outputs                                                                                                                                                                                                              |
-| R7    | Optional shared storage, remote agents and multi-user authorisation (multi-user authorisation delivered, [decision 077](../decisions.md#077-many-users-per-workspace-roles-per-user-tokens-and-registered-machine-identities); shared storage and remote agents remain) |
+| Phase | Scope                                                                                                                                                                                                                                                              |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| R5    | Additional engines such as Playwright and mutation adapters                                                                                                                                                                                                        |
+| R6    | Test-case authoring and generation with reviewable outputs                                                                                                                                                                                                         |
+| R7    | Multi-user authorisation (delivered, [decision 077](../decisions.md#077-many-users-per-workspace-roles-per-user-tokens-and-registered-machine-identities)) and remote agents: several agents per installation, each reached over TLS, with clear ownership of runs |
 
 ## Ownership and scope
 
