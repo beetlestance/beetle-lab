@@ -11,8 +11,6 @@ export class Session implements UploadBudget {
   uploading = false;
   frame: Uint8Array | undefined;
   readonly uploads: EngineLinkUpload[] = [];
-  /** Input objects put in the artefact store for this run, removed when it completes. */
-  readonly published: string[] = [];
   completion: { exitCode: number } | undefined;
   private charged = 0;
   constructor(

@@ -160,7 +160,7 @@ class ApplicationOwner {
       this.session = await this.mode.session(store.localSessions, store.oidcOwners, store.automationTokens);
       this.historicalInputs = this.mode.inputs(store.inputs);
       if (this.inputsDirectory !== undefined)
-        this.inputRuntime = await openInputRuntime(this.inputsDirectory, store.inputs);
+        this.inputRuntime = await openInputRuntime(this.inputsDirectory, store.inputs, this.objectStore?.output);
       // Decision 064: a clearance reaches the running deletion lanes at once, without a restart.
       const clearances = createSetAsideClearanceSignal();
       if (this.agent)

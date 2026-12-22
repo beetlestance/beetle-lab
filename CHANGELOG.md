@@ -4,6 +4,14 @@ previous release.
 
 ## Unreleased
 
+### Inputs go straight to the artefact store
+
+With an S3 artefact store bound, the backend now publishes each input to the store when it is sealed, and nothing about a
+published input touches local disk: the agent no longer copies inputs to its disk or into the store, and engines read the
+backend's objects by signed URL (`BEETLE_ENGINE_INPUTS=store`) or through the agent (`agent`). No per-run objects remain
+after a run, whatever its end. Inputs published before the store was bound move to it at the next backend start.
+`setup store move artefacts --to local` does not carry inputs back. Without S3, nothing changes. See decision 044.
+
 ### Reload mid-run and keep the whole chart
 
 While a run goes, the backend now keeps the chart so far (the approved live series, thinned to at most 600 windows per run),

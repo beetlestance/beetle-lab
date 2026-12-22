@@ -109,6 +109,10 @@ export function objectKey(target: S3Target, record: OutputFileRecord<OutputBindi
   const location = outputLocation(record);
   return under(target, ['published', ...location.components, location.name].join('/'));
 }
+/** Published bytes of one input: `<prefix>/inputs/<organisation>/<workspace>/<input>/<sha256>` (the local layout). */
+export function inputKey(target: S3Target, path: string): string {
+  return under(target, `inputs/${path}`);
+}
 export function markerKey(target: S3Target): string {
   return under(target, MARKER_NAME);
 }

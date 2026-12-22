@@ -4,8 +4,7 @@ Open product work only. Current behaviour is in [capabilities](../system/capabil
 
 ## Open work
 
-None listed. Inputs on S3 are built for engines ([installation](../system/contracts/installation.md#engine-inputs-from-the-artefact-store)); the
-backend still publishes inputs to local disk and the agent stages them there before putting them in the store.
+None listed.
 
 ## Described but not built
 
