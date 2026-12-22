@@ -1,0 +1,31 @@
+# Optional: engine pods may reach only the agent's callback, the system under test, cluster DNS and, with
+# BEETLE_ENGINE_INPUTS=store, the S3 store. Nothing may connect to them. It needs a CNI that enforces
+# NetworkPolicy (Calico, Cilium; kind's default and plain flannel may not). Replace every address below with
+# yours before `kubectl apply -f`: an ipBlock matches what the pod connects to, so for an agent or store behind
+# a Service use a podSelector or namespaceSelector peer instead. Delete the store rule with inputs=agent.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: beetle-engines
+  namespace: beetle-engines
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: beetle.dev/installation, operator: Exists }
+  policyTypes: [Ingress, Egress]
+  egress:
+    # The agent's callback (BEETLE_ENGINE_CALLBACK_HOST).
+    - to: [{ ipBlock: { cidr: 192.0.2.10/32 } }]
+      ports: [{ protocol: TCP, port: 4313 }]
+    # The system under test: one rule per target.
+    - to: [{ ipBlock: { cidr: 192.0.2.20/32 } }]
+      ports: [{ protocol: TCP, port: 8080 }]
+    # The S3 store, for signed input URLs.
+    - to: [{ ipBlock: { cidr: 192.0.2.30/32 } }]
+      ports: [{ protocol: TCP, port: 9000 }]
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
