@@ -310,7 +310,8 @@ export function listWorkspaceAccess(db: SqlConnection, workspaceId: string): Wor
     principalKind: str(row, 'principal_kind') as PrincipalKind,
     principalId: str(row, 'principal_id'),
     name: strOrNull(row, 'name'),
-    detail: strOrNull(row, 'detail'),
+    // An account's description may be empty or longer than the entry allows.
+    detail: strOrNull(row, 'detail')?.slice(0, 254) || null,
     disabled: num(row, 'disabled') !== 0,
     role: str(row, 'role') as WorkspaceRole,
     grantedAt: str(row, 'granted_at'),

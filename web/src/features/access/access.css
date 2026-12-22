@@ -60,3 +60,7 @@
 .access-add > .banner {
   flex-basis: 100%;
 }
+/* The same gap under the level tabs as the other settings views. */
+.settings-page > .access-view {
+  margin-top: var(--s-24);
+}

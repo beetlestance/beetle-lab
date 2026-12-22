@@ -12,6 +12,14 @@ previous release.
   `createInput` and `sealInput` rows record the upload, and `npm run check:permissions` fails on an action name that is
   too long.
 
+### Fixed: screens of multi-user access
+
+- Granting a workspace role to a service account without a description (or with one over 254 characters) answered 500
+  and left that workspace's Access tab unreadable.
+- People who are not Owner or Admin are no longer offered what they cannot open (Settings and Engines navigation, the
+  command palette's installation settings and "Start" actions). Engines shows them the engines the agent reported, and
+  installation settings says it is for administrators, instead of "Access denied".
+
 ### Who created what, and a more readable audit list
 
 - Runs, suites, saved revisions, inputs and exports record the user or service account that created or started them,
