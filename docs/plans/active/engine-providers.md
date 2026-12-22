@@ -4,7 +4,7 @@ Status: direction accepted by the user on 17 December 2026 as
 [decision 061](../../decisions.md#061-engine-containers-come-from-a-provider) (proposed). The owner answered open
 questions 1–3 on 22 December 2026 (see Open questions); question 4 is closed as not blocking. EP1 (the provider port
 and the `docker` provider), EP2 (engines report over HTTP), EP3 (the `ecs` provider, **experimental**: never run on real
-AWS) and EP4 (the `kubernetes` provider) are done; nothing further is planned (the hosted installation moved to the
+AWS), EP4 (the `kubernetes` provider) and EP6 (the generic `task-runner` provider) are done; nothing further is planned (the hosted installation moved to the
 [backlog](../backlog.md#described-but-not-built)).
 The "What the code imposes" section describes the code before EP1 (`522f4233`).
 
@@ -167,9 +167,38 @@ One Job per run in one namespace, `backoffLimit: 0`, RBAC on jobs and pods in th
   stays `agent` (pods are not given S3 access); no PID cap per run (a kubelet setting) and no resource samples (the
   metrics API is an add-on); the callback is a fixed address on the kind network locally and a Service in a real cluster.
 
+### EP6. `task-runner` provider
+
+Decided by the owner on 22 December 2026: Lab gets a **generic HTTP task runner** provider instead of a provider for one
+named platform. Lab publishes a small runner contract ([task runner](../../system/contracts/task-runner.md)); any service
+that speaks it can run Lab's engines. The contract is shaped on an existing task-run API as it stands (start with an
+idempotency key, status, stop, list by label, 429 and 503 for capacity), so such a service does not change for Lab: Lab
+adapts to the runner, never the reverse. Lab's public text names no particular runner or operator infrastructure.
+
+- **Accept:** a finished run, a cancel, an out-of-memory run (`memory_limit`), an engine killed mid-run (`runtime_lost`)
+  and a start held at the runner's concurrency then admitted, on a real runner and the local Docker daemon.
+- **Done (EP6):** `agent/src/backends/task-runner/` is the provider (POST with the attempt id as `Idempotency-Key`,
+  overrides of CPU, memory, PIDs and the two link variables, labels for installation and attempt, status by run id or by
+  label after a restart, stop, retirement by listing active runs of the attempt); `engineProvider.taskRunner` (`url`,
+  `service`, `task`, optional `authHeader`, timeouts) and the `BEETLE_TASK_RUNNER_*` Compose names carry its settings
+  ([installation](../../system/contracts/installation.md#the-task-runner-provider)). Status mapping: `pending` and
+  `running` are running; the runner's OOM flag is the OOM evidence; a run the runner ended itself, `failed_to_start`, a
+  vanished record, a final refusal of the start and a stop Lab did not ask for are the reporter's lost exit
+  (`runtime_lost`); an unreadable answer is unknown (the 90 s rule applies). `inputs` stays `agent`.
+  Checked by the repository gates and `tools/qualification/task-runner/qualify.sh` (runner built from a local checkout,
+  S3 double and registry in containers, Lab installed with Compose).
+  Differences from the plan and what the first real runner showed: (1) the runner's on-demand allow-list is strict, so
+  Lab sends only its two link variables, not the image's own environment the `docker` plan carries, and no `command` (the
+  image's entrypoint is the profile's); a first run sent both and was refused 422. (2) A 429 or 503 is held inside
+  `start` for at most 25 s, not in Lab's queue: the supervisor launches once, so a start the runner still refuses then
+  closes `runtime_lost`; setting the runner's concurrency at or above Lab's `maxConcurrentEngines` keeps runs in Lab's
+  own queue. (3) A refused start (422, 409, 400, 404) returns the lost exit, as `kubernetes` does; returning `rejected`
+  left the run in `finalizing` and its CPU charged. (4) A run's id lives only on the runner, so after an agent restart
+  it is found again by the attempt label. No resource samples; no faster kill than the task's stop grace.
+
 ## Testing without paid services
 
-`docker`: the Compose installation. `kubernetes`: kind (`tools/qualification/kubernetes/qualify.sh`). `ecs`: moto
+`docker`: the Compose installation. `task-runner`: a runner built from a local checkout (`tools/qualification/task-runner/qualify.sh`). `kubernetes`: kind (`tools/qualification/kubernetes/qualify.sh`). `ecs`: moto
 server plus the local-Docker double (`tools/qualification/ecs/moto-check.sh`, `double.ts`); never real AWS. LocalStack is not planned: since March 2026 it needs an account and auth token, and its free
 tier is non-commercial ([announcement](https://blog.localstack.cloud/the-road-ahead-for-localstack/),
 [licensing](https://docs.localstack.cloud/aws/licensing/)).

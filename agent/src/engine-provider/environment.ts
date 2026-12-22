@@ -22,6 +22,12 @@ export const ENGINE_PROVIDER_ENVIRONMENT = [
   'BEETLE_K8S_IMAGE_PULL_POLICY',
   'BEETLE_K8S_IMAGE_PULL_SECRET',
   'BEETLE_K8S_TTL_SECONDS',
+  'BEETLE_TASK_RUNNER_URL',
+  'BEETLE_TASK_RUNNER_SERVICE',
+  'BEETLE_TASK_RUNNER_TASK',
+  'BEETLE_TASK_RUNNER_AUTH_HEADER',
+  'BEETLE_TASK_RUNNER_TIMEOUT_SECONDS',
+  'BEETLE_TASK_RUNNER_HOLD_SECONDS',
 ] as const;
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -39,17 +45,8 @@ function integer(value: string | undefined): number | string | undefined {
 function present<T extends object>(value: T): Partial<T> {
   return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as Partial<T>;
 }
-/**
- * The `engineProvider` value the environment asks for, or undefined when it asks for none. A value
- * that is set but wrong comes back as a request the strict parser refuses, never as a quiet default.
- */
-export function engineProviderFromEnvironment(environment: Environment): EngineProviderSettings | undefined {
-  const provider = set(environment, 'BEETLE_ENGINE_PROVIDER');
-  if (provider === undefined || provider === 'docker') {
-    if (ENGINE_PROVIDER_ENVIRONMENT.some((name) => name !== 'BEETLE_ENGINE_PROVIDER' && set(environment, name)))
-      throw new Error('engine_provider_environment');
-    return undefined;
-  }
+/** The provider-specific groups of names, each only the keys that are set. */
+function groups(environment: Environment, provider: string) {
   const ecs = present({
     region: set(environment, 'BEETLE_ECS_REGION') ?? set(environment, 'AWS_REGION'),
     cluster: set(environment, 'BEETLE_ECS_CLUSTER'),
@@ -70,14 +67,38 @@ export function engineProviderFromEnvironment(environment: Environment): EngineP
     imagePullSecret: set(environment, 'BEETLE_K8S_IMAGE_PULL_SECRET'),
     ttlSecondsAfterFinished: integer(set(environment, 'BEETLE_K8S_TTL_SECONDS')),
   });
+  const taskRunner = present({
+    url: set(environment, 'BEETLE_TASK_RUNNER_URL'),
+    service: set(environment, 'BEETLE_TASK_RUNNER_SERVICE'),
+    task: set(environment, 'BEETLE_TASK_RUNNER_TASK'),
+    authHeader: set(environment, 'BEETLE_TASK_RUNNER_AUTH_HEADER'),
+    requestTimeoutSeconds: integer(set(environment, 'BEETLE_TASK_RUNNER_TIMEOUT_SECONDS')),
+    holdSeconds: integer(set(environment, 'BEETLE_TASK_RUNNER_HOLD_SECONDS')),
+  });
+  // Settings of a provider that was not chosen are passed on so the strict parser refuses them.
+  return present({
+    ecs: provider === 'ecs' || Object.keys(ecs).some((key) => key !== 'region') ? ecs : undefined,
+    kubernetes: provider === 'kubernetes' || Object.keys(kubernetes).length > 0 ? kubernetes : undefined,
+    taskRunner: provider === 'task-runner' || Object.keys(taskRunner).length > 0 ? taskRunner : undefined,
+  });
+}
+/**
+ * The `engineProvider` value the environment asks for, or undefined when it asks for none. A value
+ * that is set but wrong comes back as a request the strict parser refuses, never as a quiet default.
+ */
+export function engineProviderFromEnvironment(environment: Environment): EngineProviderSettings | undefined {
+  const provider = set(environment, 'BEETLE_ENGINE_PROVIDER');
+  if (provider === undefined || provider === 'docker') {
+    if (ENGINE_PROVIDER_ENVIRONMENT.some((name) => name !== 'BEETLE_ENGINE_PROVIDER' && set(environment, name)))
+      throw new Error('engine_provider_environment');
+    return undefined;
+  }
   const parsed = parseEngineProviderSettings(
     present({
       provider,
       callbackHost: set(environment, 'BEETLE_ENGINE_CALLBACK_HOST'),
       inputs: set(environment, 'BEETLE_ENGINE_INPUTS'),
-      // Settings of a provider that was not chosen are passed on so the strict parser refuses them.
-      ecs: provider === 'ecs' || Object.keys(ecs).some((key) => key !== 'region') ? ecs : undefined,
-      kubernetes: provider === 'kubernetes' || Object.keys(kubernetes).length > 0 ? kubernetes : undefined,
+      ...groups(environment, provider),
     }),
   );
   if (!parsed) throw new Error('engine_provider_environment');

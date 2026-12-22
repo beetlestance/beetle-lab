@@ -10,6 +10,8 @@ measurements live in evidence.
   or EC2 capacity, with inputs read from the S3 artefact store ([installation](contracts/installation.md#engine-provider)).
   **`ecs` is experimental**: checked only against moto and a local Docker double, never on real AWS; its real-AWS command
   list (`tools/qualification/ecs/`) is guidance for operators, not something the project runs.
+  `task-runner` runs each engine through any HTTP service that speaks the small [task runner contract](contracts/task-runner.md)
+  (qualified against a local runner, `tools/qualification/task-runner/`).
   A run whose engine is lost, or whose status stays unknown past the token's life plus a grace, ends `runtime_lost`.
 - Administrator browser sessions (OpenID Connect sign-in for network access, decision 058), organisations/workspaces, suites and inputs with immutable bytes (renamable once published);
   suite descriptions, stamped revisions, captured run-requester labels and editable run notes; folder-first suite

@@ -19,6 +19,18 @@ so reloading the run page shows the whole chart from the start, not only the win
 result files are uploaded and the recorded chart exists, the interim copy is removed. A cancelled, errored or `runtime_lost`
 run whose files never arrived keeps it as its chart. Works with every engine provider. Metadata schema 60. See decision 076.
 
+### A generic `task-runner` engine provider
+
+An installation can run each engine through any HTTP service that speaks a small published contract
+(`docs/system/contracts/task-runner.md`): set `BEETLE_ENGINE_PROVIDER=task-runner`, `BEETLE_TASK_RUNNER_URL`,
+`BEETLE_TASK_RUNNER_SERVICE` and `BEETLE_TASK_RUNNER_TASK` at first setup (and `BEETLE_TASK_RUNNER_AUTH_HEADER` if the
+runner wants an `Authorization` value). You register the engine as a task on the runner; Lab starts a run per engine with
+the attempt id as the idempotency key, overrides only CPU, memory and its two link variables, watches it, and stops it on
+cancel. A runner that answers 429 or 503 is asked again for up to 25 seconds; a run the runner loses, ends itself or
+vanishes closes as `runtime_lost`, and the runner's out-of-memory flag closes it as `memory_limit`. Checked against a
+runner built from a local checkout (`tools/qualification/task-runner/qualify.sh`: finished, cancel, out of memory, engine
+killed, held then admitted). See decision 061.
+
 ### A `kubernetes` engine provider; `ecs` is marked experimental
 
 An installation can run each engine as a Kubernetes Job instead of a local Docker container: set

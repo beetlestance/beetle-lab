@@ -1,5 +1,7 @@
 import { dockerProvider } from '../backends/docker/index.js';
 import { ecsProvider, sdkApi } from '../backends/ecs/index.js';
+import { httpApi, taskRunnerProvider } from '../backends/task-runner/index.js';
+import type { RunnerApi } from '../backends/task-runner/index.js';
 import { httpsApi, inClusterAccess, kubeconfigAccess, kubernetesProvider } from '../backends/kubernetes/index.js';
 import type { KubeApi } from '../backends/kubernetes/index.js';
 import type { EcsApi } from '../backends/ecs/index.js';
@@ -20,6 +22,8 @@ export { parseEcsSettings } from './ecs-settings.js';
 export type { EcsSettings } from './ecs-settings.js';
 export { parseKubernetesSettings } from './kubernetes-settings.js';
 export type { KubernetesSettings } from './kubernetes-settings.js';
+export { parseTaskRunnerSettings } from './task-runner-settings.js';
+export type { TaskRunnerSettings } from './task-runner-settings.js';
 export type { EngineProviderSettings } from './settings.js';
 export { EngineCount, withLimits, fits } from './limits.js';
 export { ENGINE_PROVIDERS, failure } from './types.js';
@@ -45,6 +49,8 @@ export interface EngineProviderOptions {
   readonly ecsApi?: EcsApi;
   /** Replaces the HTTPS client for the `kubernetes` provider; qualification and tooling only. */
   readonly kubeApi?: KubeApi;
+  /** Replaces the HTTP client for the `task-runner` provider; qualification and tooling only. */
+  readonly runnerApi?: RunnerApi;
   readonly readLive?: (plan: RuntimePlan) => LiveReadReply;
 }
 /**
@@ -69,6 +75,11 @@ export function engineProviderFactory(options: EngineProviderOptions): () => Eng
         options.kubeApi ??
         httpsApi(kubernetes.kubeconfig ? kubeconfigAccess(kubernetes.kubeconfig) : inClusterAccess());
       return () => withLimits(withLive(kubernetesProvider(api, kubernetes, limits), options.readLive), count);
+    }
+    case 'task-runner': {
+      const taskRunner = settings.taskRunner!;
+      const api = options.runnerApi ?? httpApi(taskRunner);
+      return () => withLimits(withLive(taskRunnerProvider(api, taskRunner, limits), options.readLive), count);
     }
   }
 }

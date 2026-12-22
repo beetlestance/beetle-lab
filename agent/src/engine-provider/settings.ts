@@ -2,6 +2,8 @@ import { parseEcsSettings } from './ecs-settings.js';
 import type { EcsSettings } from './ecs-settings.js';
 import { parseKubernetesSettings } from './kubernetes-settings.js';
 import type { KubernetesSettings } from './kubernetes-settings.js';
+import { parseTaskRunnerSettings } from './task-runner-settings.js';
+import type { TaskRunnerSettings } from './task-runner-settings.js';
 import { ENGINE_PROVIDERS } from './types.js';
 import type { EngineProviderName, ProviderLimits, RunSize } from './types.js';
 
@@ -25,6 +27,8 @@ export interface EngineProviderSettings {
   readonly ecs?: EcsSettings;
   /** Required by `kubernetes`, refused by the others. */
   readonly kubernetes?: KubernetesSettings;
+  /** Required by `task-runner`, refused by the others. */
+  readonly taskRunner?: TaskRunnerSettings;
 }
 export const DEFAULT_CALLBACK_PORT = 4313;
 export const DEFAULT_ENGINE_PROVIDER: EngineProviderSettings = Object.freeze({ provider: 'docker' });
@@ -91,6 +95,16 @@ function parseKubernetes(
   }
   return raw === undefined ? {} : undefined;
 }
+function parseTaskRunner(
+  provider: EngineProviderName | undefined,
+  raw: unknown,
+): { taskRunner?: TaskRunnerSettings } | undefined {
+  if (provider === 'task-runner') {
+    const taskRunner = parseTaskRunnerSettings(raw);
+    return taskRunner ? { taskRunner } : undefined;
+  }
+  return raw === undefined ? {} : undefined;
+}
 function parseMaxSize(raw: unknown): { maxRunSize?: Partial<RunSize> } | undefined {
   if (raw === undefined) return {};
   const size = parseSize(raw);
@@ -108,6 +122,7 @@ export function parseEngineProviderSettings(raw: unknown): EngineProviderSetting
     'inputs',
     'ecs',
     'kubernetes',
+    'taskRunner',
   ]);
   if (!input) return undefined;
   const provider = parseProvider(input.provider);
@@ -119,6 +134,7 @@ export function parseEngineProviderSettings(raw: unknown): EngineProviderSetting
     parseInputs(input.inputs),
     parseEcs(provider, input.ecs),
     parseKubernetes(provider, input.kubernetes),
+    parseTaskRunner(provider, input.taskRunner),
   ];
   if (!provider || parts.some((part) => part === undefined)) return undefined;
   return Object.assign({ provider }, ...parts) as EngineProviderSettings;
