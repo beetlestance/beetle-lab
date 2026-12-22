@@ -13,7 +13,7 @@ import {
 import { ResponseContractError } from './schema-compilers.js';
 import { ApiFault } from './api-errors.js';
 import { principalOf } from './access/context.js';
-import { actingAs } from '../../../application/access/acting.js';
+import { actingAs } from '../../outbound/sqlite/access/acting.js';
 import type { Principal } from '../../../domain/access/index.js';
 
 type NamedOperation<N extends ApiOperation['name']> = Extract<ApiOperation, { name: N }>;

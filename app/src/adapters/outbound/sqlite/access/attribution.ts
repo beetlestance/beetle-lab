@@ -1,5 +1,5 @@
 import type { SqlConnection } from '../connection.js';
-import type { Acting } from '../../../../application/access/acting.js';
+import type { Acting } from './acting.js';
 
 /** Decision 077: who created or started a resource. Ids are stored; names are resolved on each read. */
 export type AttributedKind = 'run' | 'suite' | 'revision' | 'input' | 'export';

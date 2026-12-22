@@ -1,7 +1,7 @@
 import { reportWorkerFailure, notifyWorkerFailure } from './failure-diagnostic.js';
 import type { MetadataOptions } from './options.js';
 import { captureNamespaceDeletionReply } from './namespace-deletion/index.js';
-import { currentActing } from '../../../application/access/acting.js';
+import { currentActing } from './access/acting.js';
 import type { NamespaceDeletionOperation } from './namespace-deletion/index.js';
 import { retentionOperation, captureRetentionReply } from './retention-wire/index.js';
 import type { RetentionOperation } from '../../../ports/retention.js';
