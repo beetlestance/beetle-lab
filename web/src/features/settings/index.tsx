@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import type { SettingsScope, WorkspaceScope } from '@beetle/contracts/api';
 import { QueryState } from '../../components/QueryState.js';
-import { LoadingState } from '../../components/States.js';
+import { EmptyState, LoadingState } from '../../components/States.js';
 import { SegmentedFilter } from '../../components/SegmentedFilter.js';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
@@ -47,8 +47,21 @@ function settingsKey(scope: SettingsScope): readonly string[] {
  * its own h2 heading and tabs inside the workspace frame.
  */
 export function Settings({ scope, framed = false }: { scope: SettingsScope; framed?: boolean }) {
+  const access = useAccess();
   if (useSettingsChoice(scope)) return <SettingsScopeChooser framed={framed} />;
+  // The installation level is admin-only: say so instead of reading it and showing the refusal.
+  if (scope.kind === 'installation' && !access.isAdmin)
+    return access.ready ? <AdministratorsOnly /> : <LoadingState label="Loading settings…" variant="cards" rows={6} />;
   return <SettingsQuery scope={scope} framed={framed} />;
+}
+
+function AdministratorsOnly() {
+  return (
+    <EmptyState title="Installation settings are for administrators">
+      The Owner or an Admin changes these. The Organization level and each workspace’s Settings tab show the values that
+      apply to your workspaces.
+    </EmptyState>
+  );
 }
 
 function SettingsQuery({ scope, framed }: { scope: SettingsScope; framed: boolean }) {
