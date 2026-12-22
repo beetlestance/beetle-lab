@@ -133,7 +133,7 @@ List and history reads use fixed covering indexes and bounded cursors.
 - Roots are installation-owned fixed paths, never HTTP-supplied; each new child and parent is flushed
   before any file is acknowledged (`app/src/bootstrap/private-roots.ts`). Paths are ≤ 1024 bytes and
   ≤ 32 components.
-- The agent mounts published inputs read-only and never mounts the metadata
+- With an artefact store bound, published inputs live in the store (`inputs/` under the prefix, [installation](installation.md#engine-inputs-from-the-artefact-store)); only upload staging stays under `backend/inputs/staging/`, and a staged file is removed once its object is verified. Without one, the agent mounts published inputs read-only and never mounts the metadata
   database. Engine containers mount only staged inputs, run output and scratch;
   engine output paths are untrusted and never served directly.
 - Secrets resolve immediately before launch into restricted transient files, never

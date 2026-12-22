@@ -181,7 +181,7 @@ A floor, not a predecessor. Each release declares the oldest release it upgrades
 
 ## 044. Bring your own Postgres and S3
 
-Connect, don't host. Beetle Lab never ships, starts or manages Postgres, S3 or Grafana; The environment says where; the installation records what. `BEETLE_DATABASE_URL` selects PostgreSQL 19 or later for the backend metadata. In scope. `metadata.sqlite`, and the published output tree (run and export artefacts, which retention deletes).
+Connect, don't host. Beetle Lab never ships, starts or manages Postgres, S3 or Grafana; The environment says where; the installation records what. `BEETLE_DATABASE_URL` selects PostgreSQL 19 or later for the backend metadata. In scope. `metadata.sqlite`, and the published output tree (run and export artefacts, which retention deletes). Published inputs follow the same binding: the backend writes them to the store when sealed (staging stays local until verified), the agent copies nothing and engines read the backend's objects, so a run owns no input object.
 
 ## 045. Opt-in OpenTelemetry export of Beetle Lab's own metrics
 
