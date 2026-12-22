@@ -10,7 +10,7 @@ import { identityMarks, sameMarks, setIdentityMarks } from './identity.js';
 import type { IdentityMark } from './identity.js';
 import { MetadataMoveError, postgresSide, quoted } from './sides.js';
 import type { MoveSide } from './sides.js';
-import { catalogTables } from './tables.js';
+import { catalogTables, keepIdentity } from './tables.js';
 import type { MoveTable } from './tables.js';
 import { finishPostgresTarget, preparePostgresTarget } from './targets.js';
 
@@ -116,9 +116,8 @@ function copyTables(db: Native, source: string, tables: readonly MoveTable[]): v
     const columns = table.columns.map((column) => quoted(column.name)).join(',');
     // The baseline seeds some rows (settings, usage); the source's replace them, as a move does.
     db.execNative(`DELETE FROM ${quoted(table.name)}`);
-    db.execNative(
-      `INSERT INTO ${quoted(table.name)}(${columns}) SELECT ${columns} FROM ${quoted(source)}.${quoted(table.name)}`,
-    );
+    const into = `${quoted(table.name)}(${columns})${keepIdentity({ dialect: 'postgres' }, table)}`;
+    db.execNative(`INSERT INTO ${into} SELECT ${columns} FROM ${quoted(source)}.${quoted(table.name)}`);
   }
 }
 
