@@ -183,7 +183,8 @@ services:
         bind:
           create_host_path: false
           propagation: rprivate
-    networks: [control]
+    # `targets` carries the callback that reporting engines make to the agent (decision 074).
+    networks: [control, targets]
 
   installer:
     <<: *runtime
