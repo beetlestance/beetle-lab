@@ -1,0 +1,21 @@
+name: Kubernetes qualification
+
+# On demand only, never a required check: builds Lab's images, creates a kind cluster and runs the `kubernetes`
+# engine provider through a finished run, a cancel, an out-of-memory run and lost engines (plan EP4).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kind:
+    name: kubernetes/kind
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Qualify the provider on kind
+        run: tools/qualification/kubernetes/qualify.sh

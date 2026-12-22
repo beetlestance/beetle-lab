@@ -15,6 +15,13 @@ export const ENGINE_PROVIDER_ENVIRONMENT = [
   'BEETLE_ECS_CAPACITY',
   'BEETLE_ECS_CAPACITY_PROVIDER',
   'BEETLE_ECS_ASSIGN_PUBLIC_IP',
+  'BEETLE_K8S_NAMESPACE',
+  'BEETLE_K8S_IMAGE',
+  'BEETLE_K8S_CONTAINER',
+  'BEETLE_K8S_KUBECONFIG',
+  'BEETLE_K8S_IMAGE_PULL_POLICY',
+  'BEETLE_K8S_IMAGE_PULL_SECRET',
+  'BEETLE_K8S_TTL_SECONDS',
 ] as const;
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -24,6 +31,10 @@ const split = (value: string | undefined): string[] | undefined =>
 function flag(value: string | undefined): boolean | string | undefined {
   if (value === undefined) return undefined;
   return value === 'true' ? true : value === 'false' ? false : value;
+}
+/** A whole number as text becomes a number; anything else stays text for the strict parser to refuse. */
+function integer(value: string | undefined): number | string | undefined {
+  return value !== undefined && /^[0-9]{1,9}$/u.test(value) ? Number(value) : value;
 }
 function present<T extends object>(value: T): Partial<T> {
   return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as Partial<T>;
@@ -50,12 +61,23 @@ export function engineProviderFromEnvironment(environment: Environment): EngineP
     capacityProvider: set(environment, 'BEETLE_ECS_CAPACITY_PROVIDER'),
     assignPublicIp: flag(set(environment, 'BEETLE_ECS_ASSIGN_PUBLIC_IP')),
   });
+  const kubernetes = present({
+    namespace: set(environment, 'BEETLE_K8S_NAMESPACE'),
+    image: set(environment, 'BEETLE_K8S_IMAGE'),
+    container: set(environment, 'BEETLE_K8S_CONTAINER'),
+    kubeconfig: set(environment, 'BEETLE_K8S_KUBECONFIG'),
+    imagePullPolicy: set(environment, 'BEETLE_K8S_IMAGE_PULL_POLICY'),
+    imagePullSecret: set(environment, 'BEETLE_K8S_IMAGE_PULL_SECRET'),
+    ttlSecondsAfterFinished: integer(set(environment, 'BEETLE_K8S_TTL_SECONDS')),
+  });
   const parsed = parseEngineProviderSettings(
     present({
       provider,
       callbackHost: set(environment, 'BEETLE_ENGINE_CALLBACK_HOST'),
       inputs: set(environment, 'BEETLE_ENGINE_INPUTS'),
-      ecs,
+      // Settings of a provider that was not chosen are passed on so the strict parser refuses them.
+      ecs: provider === 'ecs' || Object.keys(ecs).some((key) => key !== 'region') ? ecs : undefined,
+      kubernetes: provider === 'kubernetes' || Object.keys(kubernetes).length > 0 ? kubernetes : undefined,
     }),
   );
   if (!parsed) throw new Error('engine_provider_environment');

@@ -99,8 +99,10 @@ x-external: &external
   BEETLE_OIDC_OWNER_EMAIL:
   BEETLE_OIDC_BACKCHANNEL_ORIGIN:
 
-# Plan EP3: choose the `ecs` engine provider at first setup (docs/system/contracts/installation.md#engine-provider).
-# Unset keeps `docker`. Credentials come from the standard AWS chain on the agent; nothing here is a secret.
+# Plans EP3 and EP4: choose the `ecs` or `kubernetes` engine provider at first setup
+# (docs/system/contracts/installation.md#engine-provider). Unset keeps `docker`. Credentials come from the
+# standard AWS chain on the agent (`ecs`) or from the kubeconfig file or service account (`kubernetes`);
+# nothing here is a secret.
 x-engine-provider: &engine-provider
   BEETLE_ENGINE_PROVIDER:
   BEETLE_ENGINE_CALLBACK_HOST:
@@ -114,6 +116,13 @@ x-engine-provider: &engine-provider
   BEETLE_ECS_CAPACITY:
   BEETLE_ECS_CAPACITY_PROVIDER:
   BEETLE_ECS_ASSIGN_PUBLIC_IP:
+  BEETLE_K8S_NAMESPACE:
+  BEETLE_K8S_IMAGE:
+  BEETLE_K8S_CONTAINER:
+  BEETLE_K8S_KUBECONFIG:
+  BEETLE_K8S_IMAGE_PULL_POLICY:
+  BEETLE_K8S_IMAGE_PULL_SECRET:
+  BEETLE_K8S_TTL_SECONDS:
 
 # The agent's own view of the artefact store and AWS: engines read inputs from the store, and the `ecs` provider
 # calls ECS, with the standard credential chain. AWS_ENDPOINT_URL_ECS redirects ECS calls (qualification doubles).

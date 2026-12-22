@@ -108,20 +108,23 @@ The agent gets, watches, stops and removes engine containers through one provide
 `limits`, and optional `sampleResources` and `readLive`. The port names no Docker type; the plan it passes
 is the provider's own. The `docker` provider (`agent/src/backends/docker/provider.ts`) is the former Docker backend
 unchanged and the default. The `ecs` provider (`agent/src/backends/ecs/`, [decision 061](../../decisions.md#061-engine-containers-come-from-a-provider))
-runs each engine as one ECS task and is chosen at setup; the rest of this section says how.
+runs each engine as one ECS task (**experimental**: checked only against moto and a local Docker double, never on real AWS)
+and the `kubernetes` provider (`agent/src/backends/kubernetes/`) as one Kubernetes Job (qualified on kind). Both are
+chosen at setup; the rest of this section says how.
 
 `agent.json` may carry an optional top-level `engineProvider` (absent on installations set up earlier, which
 load as `docker`), also accepted as `engineProvider` in the installer's provision request:
 
 | Field                  | Meaning                                                                                   | Default                                      |
 | ---------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `provider`             | `docker` or `ecs`                                                                         | `docker`                                     |
+| `provider`             | `docker`, `ecs` (experimental) or `kubernetes`                                            | `docker`                                     |
 | `maxRunSize`           | largest run, any of `cpuMillis`, `memoryBytes`, `pids`; each a positive integer           | no bound beyond admission's per-run ceilings |
 | `maxConcurrentEngines` | most engines the installation holds at once, from `create` until stopped, gone or removed | no bound beyond admission's `maxConcurrent`  |
 | `callbackPort`         | the agent's callback port for reporting engines, 1024 to 65535                            | 4313                                         |
 | `callbackHost`         | the name or address engines outside the agent's Docker network reach it on                | the agent container                          |
-| `inputs`               | `store` (engines read input files from the S3 artefact store) or `agent`                  | `store` for `ecs`, `agent` for `docker`      |
-| `ecs`                  | required with `ecs`, refused with `docker`: the fields below                              | none                                         |
+| `inputs`               | `store` (engines read input files from the S3 artefact store) or `agent`                  | `store` for `ecs`, else `agent`              |
+| `ecs`                  | required with `ecs`, refused otherwise: the fields below                                  | none                                         |
+| `kubernetes`           | required with `kubernetes`, refused otherwise: the fields further below                   | none                                         |
 
 `engineProvider.ecs` (`agent/src/engine-provider/ecs-settings.ts`):
 
@@ -141,11 +144,19 @@ Compose chooses the provider at first setup from `BEETLE_ENGINE_PROVIDER` (`dock
 `BEETLE_ECS_REGION` (else `AWS_REGION`), `BEETLE_ECS_CLUSTER`, `BEETLE_ECS_FAMILY`, `BEETLE_ECS_CONTAINER`,
 `BEETLE_ECS_SUBNETS` and `BEETLE_ECS_SECURITY_GROUPS` (comma-separated), `BEETLE_ECS_CAPACITY`,
 `BEETLE_ECS_CAPACITY_PROVIDER`, `BEETLE_ECS_ASSIGN_PUBLIC_IP`, plus `BEETLE_ENGINE_CALLBACK_HOST` and
-`BEETLE_ENGINE_INPUTS`. A wrong value, or an `ECS` name with `docker`, is `invalid_input`. The agent gets
+`BEETLE_ENGINE_INPUTS`. For `kubernetes`: `BEETLE_K8S_NAMESPACE`, `BEETLE_K8S_IMAGE`, `BEETLE_K8S_CONTAINER`,
+`BEETLE_K8S_KUBECONFIG`, `BEETLE_K8S_IMAGE_PULL_POLICY`, `BEETLE_K8S_IMAGE_PULL_SECRET` and `BEETLE_K8S_TTL_SECONDS`.
+A wrong value, or a name of a provider that was not chosen, is `invalid_input`. The agent gets
 `AWS_*` and `BEETLE_S3_*` from the same `.env`, so the SDK's credential chain finds its credentials and the agent
 finds the artefact store; the engine image needs neither. An installation set up earlier keeps its provider.
 
-### The `ecs` provider
+### The `ecs` provider (experimental)
+
+Experimental: every check of this provider ran against a moto server (RunTask, DescribeTasks, ListTasks and StopTask
+at API level) and a local-Docker double, never on real AWS, because the project's owner has no AWS account and does
+not pay for testing. Treat the first real deployment as its qualification;
+[`tools/qualification/ecs/`](../../../tools/qualification/ecs/README.md) has the moto check and, as guidance for
+operators who run on AWS, a command list (billable; the project does not run it).
 
 - **One RunTask per run**, on `family` with the capacity provider strategy `capacity` names (Fargate by default).
   Overrides carry the task CPU and memory (the smallest Fargate size that holds the run, or the exact request on EC2),
@@ -172,6 +183,61 @@ finds the artefact store; the engine image needs neither. An installation set up
   one cluster and family, and `iam:PassRole` for the family's task and execution roles.
 - **Network.** The agent reaches ECS (an endpoint or NAT) and runs where engines can reach `callbackHost`:`callbackPort`
   and, with `inputs: store`, where engines can reach the artefact store. There is no public callback.
+
+### The `kubernetes` provider
+
+`engineProvider.kubernetes` (`agent/src/engine-provider/kubernetes-settings.ts`):
+
+| Field                     | Meaning                                                                                             | Default        |
+| ------------------------- | --------------------------------------------------------------------------------------------------- | -------------- |
+| `namespace`               | the one namespace Jobs are created in; its RBAC and PodSecurity labels are the operator's           | required       |
+| `image`                   | the engine image as the cluster pulls it (a digest reference is best)                               | required       |
+| `container`               | the engine container's name in the pod                                                              | `engine`       |
+| `kubeconfig`              | absolute path of a kubeconfig in the agent's container; omitted means the pod's own service account | in-cluster     |
+| `imagePullPolicy`         | `Always`, `IfNotPresent` or `Never`                                                                 | `IfNotPresent` |
+| `imagePullSecret`         | an existing image pull Secret in the namespace                                                      | none           |
+| `ttlSecondsAfterFinished` | Kubernetes removes a finished Job and its pod after this long, 60 to 604800 (a backstop to `reap`)  | 3600           |
+
+- **One Job per run**, `backoffLimit: 0`, one pod, `restartPolicy: Never`. The Job name is the first 55 characters of
+  the runtime name; Job and pod carry the labels `beetle.dev/installation`, `beetle.dev/attempt`,
+  `beetle.dev/generation` and `beetle.dev/run`. The plan's size is the pod's CPU and memory (requests equal limits);
+  the engine container gets the profile's environment and command; nothing else is overridable. A plan that wants a
+  staged mount, a bind, no network, a privileged container or a capability beyond `SETUID` and `SETGID` is refused
+  `unsupported` before any API call, as is a bad environment name.
+- **PodSecurity: the namespace enforces `baseline`, not `restricted`.** The reporter starts as root with only `SETUID`
+  and `SETGID` and runs k6 as uid 1000, so k6 cannot read the run's token ([decision 074](../../decisions.md)).
+  `restricted` forbids root and any added capability, so it would refuse every engine; the alternatives (a token that
+  stays readable, or splitting the reporter into a second container with its own pipe protocol) change the engine
+  image and weaken or rebuild EP2's isolation. `baseline` still refuses privileged pods, host namespaces and
+  paths, and unsafe sysctls, and the provider's pods meet the rest of `restricted` (seccomp `RuntimeDefault`, no
+  privilege escalation, every other capability dropped, read-only root, no service account token); the shipped
+  namespace sets `audit` and `warn` at `restricted` so what remains is named. A short root init container with only
+  `CHOWN` gives the three scratch emptyDirs to uid 1000, as the image's own volumes are under Docker.
+- **Identity and status.** The engine status `id` is a 64-hex digest of the runtime name. `status` lists the run's pods
+  by label (oldest first: a replacement pod is never the engine) and reads the engine container: terminated reads
+  `exited` with its exit code, `OOMKilled` is the OOM flag (`memory_limit`); a pod the platform ended (eviction, node
+  loss, a `DisruptionTarget` condition, a deletion Lab did not ask for), an image that cannot be pulled for 2 minutes,
+  and a Job with no pod for 2 minutes read the reporter's lost exit 75 (`runtime_lost`). A Job that lost its pod is
+  suspended so no replacement starts. A Job Kubernetes has forgotten reads `missing` (after 30 s from the create).
+  An answer the API server does not give (network, 5xx, 403) is `unknown`, and a reporting engine unknown for 90 s
+  closes `runtime_lost` (supervisor rule, unchanged).
+- **Stop** deletes the Job with Foreground propagation: SIGTERM, then SIGKILL after the pod's 10 s grace. `kill`
+  also deletes each pod with no grace. Retirement deletes every Job of the attempt by label; a finished run's Job is
+  removed when retirement settles (about half a minute after the run ends), and `ttlSecondsAfterFinished` removes
+  anything retirement missed. Kubernetes cannot cap PIDs per run (a kubelet setting) and the provider reads no resource
+  samples.
+- **RBAC** (the agent's identity): in the engine namespace only, `jobs`: `create`, `get`, `list`, `patch`, `delete`;
+  `pods`: `get`, `list`, `delete`. [`tools/qualification/kubernetes/manifests.yaml`](../../../tools/qualification/kubernetes/manifests.yaml)
+  ships the namespace (with its PodSecurity labels), ServiceAccount, Role and RoleBinding.
+- **Network.** The agent reaches the API server (in-cluster config, or a kubeconfig with a token, tokenFile or client
+  certificate; TLS verification cannot be turned off) and runs where engine pods reach `callbackHost`:`callbackPort`
+  (default 4313) privately: as a Service in the cluster (`callbackHost` is its DNS name) or, for local qualification,
+  a container on the cluster's Docker network with a fixed address. There is no public callback. The launch value
+  is an environment variable of the pod, so `get pods` in the namespace is as sensitive as the callback; it is
+  single-use and the engine's session token never appears in the spec. Restrict engine pods' egress to their targets
+  and the callback with a NetworkPolicy where your CNI enforces them.
+- **Qualification:** [`tools/qualification/kubernetes/`](../../../tools/qualification/kubernetes/README.md) runs a
+  finished run, a cancel, an out-of-memory run, an engine pod deleted mid-run and an unreadable cluster on a kind cluster.
 
 ### Engine inputs from the artefact store
 
