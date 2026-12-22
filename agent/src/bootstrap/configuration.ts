@@ -11,6 +11,7 @@ import { UnixDockerTransport } from '../backends/docker/index.js';
 import { objectStoreFromEnvironment } from '../engine-report/index.js';
 import type { ObjectStoreSettings } from '../engine-report/index.js';
 import { openInstalledProviders, readPrivateFile } from '../providers/index.js';
+import { withRunnerAuth } from './runner-auth.js';
 import type { InstalledProviders } from '../providers/index.js';
 import { absolutePath, installedConfiguration } from './installed-config.js';
 import { AgentConfigurationError } from './configuration-types.js';
@@ -90,7 +91,7 @@ export async function loadAgentConfiguration(
         catalog: config.catalog,
         configuration: config.configuration,
         providers: owned,
-        engineProvider: config.engineProvider,
+        engineProvider: await withRunnerAuth(config.engineProvider, environment, signal),
         ...objectStoreOption(environment),
         credential,
         minimumFreeBytes: config.minimumFreeBytes,

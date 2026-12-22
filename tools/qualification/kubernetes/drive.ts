@@ -3,7 +3,7 @@
  * (it needs no install): `node drive.ts <command>`. State (session, ids) is kept in $DRIVE_STATE.
  * Not a test suite: a tool the maintainer runs by hand. It only calls the installation's own /api/v2.
  *
- *   login | setup <targetUrl> | start <ok|long|oom> | state <runId> | wait <runId> [seconds] | cancel <runId>
+ *   login | setup <targetUrl> | start <ok|long|oom> | state <runId> | wait <runId> [seconds] | cancel <runId> | export
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -157,6 +157,27 @@ async function start(name: keyof typeof memory): Promise<string> {
   return unwrap(run, 'run').id;
 }
 const TERMINAL = new Set(['finished', 'cancelled', 'errored']);
+/** One script export of the `ok` suite, followed to its end: the offline export engine, not a run. */
+async function exportScript() {
+  const listed = (await must('GET', `${base()}/exports/profiles`)) as Entity & { profiles?: string[] };
+  const submitted = await must('POST', `${base()}/revisions/${state.revisions!.ok}/exports`, {
+    scope: scope(),
+    requestId: randomUUID(),
+    revisionId: state.revisions!.ok,
+    engineProfile: listed.profiles?.[0] ?? 'k6-local',
+    budget: { cpuMillis: 500, memoryBytes: memory.ok, pids: 128, timeoutMs: 120_000, outputBytes: 4_194_304 },
+    executionPolicy: { mode: 'parallel', preferIdle: false },
+    options: { scriptTimeoutMs: 120_000, maximumBuildBytes: 1_048_576 },
+  });
+  const id = unwrap(submitted, 'export').id;
+  const until = Date.now() + 150_000;
+  for (;;) {
+    const job = unwrap(await must('GET', `${base()}/exports/${id}`), 'export');
+    const done = ['ready', 'failed', 'cancelled', 'unknown'].includes(job.state ?? '');
+    if (done || Date.now() > until) return { id, state: job.state ?? null, reason: job.reason ?? null };
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}
 async function summary(runId: string) {
   const run = await must('GET', `${base()}/runs/${runId}`);
   const value = unwrap(run, 'run');
@@ -176,6 +197,7 @@ if (command === 'login') {
   if (session.csrfToken) state.csrf = session.csrfToken;
 } else if (command === 'setup') await setup(a!);
 else if (command === 'start') console.log(await start(a as keyof typeof memory));
+else if (command === 'export') console.log(JSON.stringify(await exportScript()));
 else if (command === 'state') console.log(JSON.stringify(await summary(a!)));
 else if (command === 'wait') console.log(JSON.stringify(await wait(a!, Number(b ?? 120))));
 else if (command === 'cancel')

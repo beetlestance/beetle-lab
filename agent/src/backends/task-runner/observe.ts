@@ -1,4 +1,4 @@
-import { ENGINE_LINK_LOST_EXIT } from '@beetle/contracts/engine-link';
+import { ENGINE_LINK_INPUT_EXIT, ENGINE_LINK_LOST_EXIT } from '@beetle/contracts/engine-link';
 import type { EngineStatus } from '../../engine-provider/types.js';
 
 /** The parts of a run record this provider reads (the contract's "run" object). */
@@ -16,6 +16,13 @@ export const lost = (id: string): EngineStatus => ({
   id,
   state: 'exited',
   exitCode: ENGINE_LINK_LOST_EXIT,
+  oomKilled: false,
+});
+/** The engine could not be set up at all: the run closes `setup_failed`, as for an input that cannot be trusted. */
+export const unstartable = (id: string): EngineStatus => ({
+  id,
+  state: 'exited',
+  exitCode: ENGINE_LINK_INPUT_EXIT,
   oomKilled: false,
 });
 export const running = (id: string): EngineStatus => ({ id, state: 'running', exitCode: null, oomKilled: false });

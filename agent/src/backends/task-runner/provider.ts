@@ -13,10 +13,10 @@ import type {
 import { isRuntimePlan } from '../docker/prepare.js';
 import type { RuntimePlan } from '../docker/prepare.js';
 import type { RunnerApi, RunnerReply } from './api.js';
-import { isActive, lost, running, statusOf } from './observe.js';
+import { isActive, lost, running, statusOf, unstartable } from './observe.js';
 import type { RunRecord } from './observe.js';
 import { ATTEMPT_LABEL, INSTALLATION_LABEL, labelsOf, sizeOfPlan, startRequest } from './request.js';
-import { classifyError, isBusy, isFailure, ok, runOf, runsOf, signalFor } from './tasks.js';
+import { classifyError, isBusy, isFailure, ok, refusedAuth, runOf, runsOf, signalFor } from './tasks.js';
 import type { Identity } from './tasks.js';
 
 /** A run just started can be absent from a listing for a moment; "none" this soon after the POST is a delay. */
@@ -110,12 +110,30 @@ export class TaskRunnerBackend {
     if (!isRuntimePlan(plan)) return { state: 'unknown', reason: 'invalid_input' };
     return this.observe(plan, signalFor(operation));
   }
+  /**
+   * The runner refused Lab's authorization before anything was started: no engine exists and none will, so the
+   * run fails at once instead of waiting out the unknown-status rule. Only for a run this process never dispatched.
+   */
+  private unauthorized(plan: RuntimePlan, status?: number): MutationResult<EngineStatus> {
+    process.stderr.write(
+      `${JSON.stringify({ component: 'agent', event: 'engine_start_refused', provider: 'task-runner', status })}\n`,
+    );
+    const entry = this.entry(plan.name);
+    entry.failed = true;
+    return known(this.remember(entry, unstartable(runtimeIdOf(plan.name))));
+  }
   /** A run cannot be made without starting, so create checks the plan can run and that no run exists yet. */
   create(plan: RuntimePlan, operation: Operation): Promise<MutationResult<EngineStatus>> {
     if (!isRuntimePlan(plan)) return Promise.resolve(rejected('invalid_input'));
     const request = startRequest(plan);
     if (!request.ok) return Promise.resolve(rejected(request.reason));
-    return this.lane(plan.name, () => this.observeKnown(plan, operation));
+    return this.lane(plan.name, async () => {
+      const view = await this.observe(plan, signalFor(operation));
+      // A refused listing leaves the engine as not yet made; `start` then says why.
+      if ('reason' in view && view.reason === 'rejected')
+        return known({ id: runtimeIdOf(plan.name), state: 'created', exitCode: null, oomKilled: false });
+      return 'id' in view ? known(view) : unknown(view.state === 'unknown' ? view.reason : 'unsafe_state');
+    });
   }
   private async observeKnown(plan: RuntimePlan, operation: Operation): Promise<MutationResult<EngineStatus>> {
     const view = await this.observe(plan, signalFor(operation));
@@ -132,6 +150,8 @@ export class TaskRunnerBackend {
     if (!request.ok) return rejected(request.reason);
     const signal = signalFor(operation);
     const before = await this.observe(plan, signal);
+    if ('reason' in before && before.reason === 'rejected' && entry.dispatchedAt === undefined)
+      return this.unauthorized(plan);
     if (before.state === 'unknown' || before.state === 'missing') return unknown('unavailable');
     if (before.state !== 'created') return known(before);
     // Set before dispatch; even an uncertain answer must never allow a second start.
@@ -173,10 +193,11 @@ export class TaskRunnerBackend {
       if (run.id) entry.runId = run.id;
       return known(this.remember(entry, statusOf(run, id, false)));
     }
+    if (refusedAuth(reply.status)) return this.unauthorized(plan, reply.status);
     // A final refusal decided nothing started and never will (422: the task does not allow this plan; 409: a key or
     // revision clash; 400 or 404: a name the runner does not know): the engine never exists, so the run closes lost,
     // as when `kubernetes` or `ecs` are refused. A refused start left `rejected` would hang the run in finalizing.
-    if (reply.status >= 400 && reply.status < 500 && reply.status !== 401 && reply.status !== 403) {
+    if (reply.status >= 400 && reply.status < 500) {
       entry.failed = true;
       return known(this.remember(entry, lost(id)));
     }

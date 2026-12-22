@@ -21,12 +21,12 @@ export const isFailure = (value: unknown): value is Failure =>
 /** The runner is full or busy: not a refusal, the same request is asked again (the key makes that safe). */
 export const isBusy = (reply: RunnerReply): boolean => reply.status === 429 || reply.status === 503;
 /** A read that did not answer 2xx or 404 decided nothing. */
-const unread = (reply: RunnerReply): Failure =>
-  failure(
-    reply.status === 429 || reply.status >= 500 || reply.status === 401 || reply.status === 403
-      ? 'unavailable'
-      : 'invalid_input',
-  );
+const unread = (reply: RunnerReply): Failure => {
+  if (refusedAuth(reply.status)) return failure('rejected');
+  return failure(reply.status === 429 || reply.status >= 500 ? 'unavailable' : 'invalid_input');
+};
+/** The runner does not accept the `Authorization` header Lab sends, or wants one Lab was not given. */
+export const refusedAuth = (status: number): boolean => status === 401 || status === 403;
 
 export type Found =
   | { readonly kind: 'run'; readonly run: RunRecord }
