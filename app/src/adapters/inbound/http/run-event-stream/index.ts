@@ -1,4 +1,5 @@
 import { PassThrough } from 'node:stream';
+import { markRecheck } from '../access/context.js';
 import { once } from 'node:events';
 import type { FastifyInstance, FastifyReply, FastifyRequest, onRequestAsyncHookHandler } from 'fastify';
 import { apiMessageSchemas, RUN_EVENT_STREAM_LIMITS, RUN_EVENT_STREAM_ROUTE, validateApi } from '@beetle/contracts/api';
@@ -135,6 +136,7 @@ class RunEventStreams {
     const instance = this.instance;
     const recheck = setInterval(() => {
       if (!instance) return;
+      markRecheck(request);
       Promise.resolve(this.options.authorize.call(instance, request, reply)).catch(() => controller.abort());
     }, RECHECK_MS);
     reply.raw.once('close', () => controller.abort());

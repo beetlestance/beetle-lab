@@ -19,3 +19,12 @@ export function setSessionView(request: FastifyRequest, view: BrowserSession): v
 export function sessionViewOf(request: FastifyRequest): BrowserSession | undefined {
   return views.get(request);
 }
+
+/** Requests the run event stream re-authorizes on its own timer: the guard never counts them against a failure limit. */
+const rechecks = new WeakSet<FastifyRequest>();
+export function markRecheck(request: FastifyRequest): void {
+  rechecks.add(request);
+}
+export function isRecheck(request: FastifyRequest): boolean {
+  return rechecks.has(request);
+}

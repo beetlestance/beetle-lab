@@ -20,7 +20,8 @@ import type { OidcAccessOptions } from './oidc-access.js';
 import { BearerAuthenticator } from '../access/authenticate.js';
 import { enforce } from '../access/enforce.js';
 import { routeNeed } from '@beetle/contracts/api';
-import { sessionViewOf, setPrincipal, setSessionView } from '../access/context.js';
+import { isIP } from 'node:net';
+import { isRecheck, sessionViewOf, setPrincipal, setSessionView } from '../access/context.js';
 import { localSessionAuth, userSessionAuth } from './authentication.js';
 import type { SessionAuth } from './authentication.js';
 
@@ -281,6 +282,16 @@ function permit(request: FastifyRequest, principal: Principal): void {
   enforce(principal, route.need, request);
 }
 /**
+ * The address a failure limit is keyed on. Behind the bundled proxy (`loopback-proxy`) the TCP peer is always the
+ * proxy, which sets `X-Beetle-Client` from its own socket and overwrites any client value; any other listener uses
+ * its peer. `X-Forwarded-For` is never read.
+ */
+function clientAddress(request: FastifyRequest, headers: Headers, ingress: SessionIngress): string {
+  const named = ingress === 'loopback-proxy' ? headers.get('x-beetle-client') : undefined;
+  const value = named?.length === 1 ? named[0] : undefined;
+  return value !== undefined && isIP(value) !== 0 ? value : (request.raw.socket?.remoteAddress ?? 'unknown');
+}
+/**
  * Decisions 059 and 077: a request that carries `Authorization` is a bearer request and nothing else; its cookie is
  * never read. It needs no Origin or CSRF (no ambient credential) and keeps the exact Host and a matching Origin when
  * one is sent. Whether the route accepts a bearer at all is the permission table's `BEARER_NEEDS`.
@@ -288,7 +299,8 @@ function permit(request: FastifyRequest, principal: Principal): void {
 async function admitBearer(request: FastifyRequest, headers: Headers, options: GuardOptions): Promise<void> {
   const header = singleHeader(headers, 'authorization');
   if (!options.bearer) throw new ApiFault('token_invalid');
-  permit(request, await options.bearer.authenticate(header));
+  const caller = { client: clientAddress(request, headers, options.ingress), recheck: isRecheck(request) };
+  permit(request, await options.bearer.authenticate(header, caller));
 }
 function createGuard(options: GuardOptions) {
   return (exchange?: 'pair' | 'local', logoutReplay = false): onRequestAsyncHookHandler =>

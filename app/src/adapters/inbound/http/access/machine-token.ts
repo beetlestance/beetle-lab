@@ -31,6 +31,8 @@ function usable(header: Record<string, unknown> | undefined, claims: Record<stri
   if (!header || !claims || header.crit !== undefined || notAccessToken(header, claims)) return undefined;
   return typeof header.alg === 'string' ? ALGORITHMS[header.alg] : undefined;
 }
+/** The claims a Lab user or service account is matched on, and when the token stops being valid (ms). */
+export type VerifiedClaims = MachineClaims & { readonly expiresAt: number };
 interface Cache {
   readonly keys: readonly Jwk[];
   readonly fetchedAt: number;
@@ -61,7 +63,7 @@ export class MachineTokenVerifier {
     private readonly audience: string,
     private readonly wallNow: () => number,
   ) {}
-  async verify(token: string): Promise<MachineClaims | undefined> {
+  async verify(token: string): Promise<VerifiedClaims | undefined> {
     try {
       const [head, body, signature] = token.split('.') as [string, string, string];
       const header = segment(head);
@@ -76,13 +78,13 @@ export class MachineTokenVerifier {
       return undefined;
     }
   }
-  private accepted(claims: Record<string, unknown>, issuer: string): MachineClaims | undefined {
+  private accepted(claims: Record<string, unknown>, issuer: string): VerifiedClaims | undefined {
     if (claims.iss !== issuer || !this.current(claims) || !this.forUs(claims.aud)) return undefined;
     const subject = text(claims.sub, 255);
     if (subject === null) return undefined;
     const clientId = text(claims.azp, 255) ?? text(claims.client_id, 255);
     const displayName = text(claims.preferred_username, 256) ?? text(claims.name, 256) ?? clientId;
-    return { issuer, subject, clientId, displayName };
+    return { issuer, subject, clientId, displayName, expiresAt: (claims.exp as number) * 1000 };
   }
   /** `exp` is required; `nbf` is honoured; both with the sign-in's clock tolerance. */
   private current({ exp, nbf }: Record<string, unknown>): boolean {

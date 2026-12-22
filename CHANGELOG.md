@@ -48,6 +48,9 @@ Breaking and migration notes:
 - A bearer token (or provider token) reaches only the automation surface: reads, start, cancel, compare and export. It
   never reaches access management, settings, retention, upgrade or the storage check.
 - The organisation overview and the retention, capacity, upgrade and storage controls are for Owner and Admin only.
+- Bad bearer attempts are limited per client address (60 provider-token failures a minute), never for everyone: a Lab token is
+  never limited and one client's failures do not refuse another's. The bundled proxy now sends the client's address to the
+  backend as `X-Beetle-Client`; behind another proxy in front of it, its clients share that address for this limit.
 - A person who is not the Owner can now sign in (they see an empty state). Disable them in **Settings > Users**, or restrict
   who can sign in at your provider.
 

@@ -94,7 +94,7 @@ surface only (reads of the workspace API plus start, cancel, compare and export;
   signed-in user acts as that user (`idp_token`). Otherwise a registered, enabled service account (matched by `sub` alone; the client id is a label, since any token of that client carries it) acts with its grants; an unregistered identity gets `403 forbidden` and is kept in
   `access_seen_machines` (at most 100, one write a minute per subject) for the Owner or Admin to register. A key-set fetch that fails is not retried for 30 s.
 
-An invalid, expired or revoked token is `401 token_invalid`. Failures, a valid but unregistered provider token included, share one window: once 60 are counted in a minute every bearer answers `429` before any lookup or signature check, until the minute ends.
+An invalid, expired or revoked token is `401 token_invalid`. A Lab token is one indexed lookup and is never limited. Provider-token checks cost a signature check, so failures (a bad or malformed provider-shaped value, and a valid but unregistered provider token) are counted per client address: at 60 in a minute that address gets `429 rate_limited` for provider tokens and malformed values until the minute ends, while every other client, every Lab token and every provider token already verified for that address (remembered until its `exp`) is unaffected. The same bad token five times in a minute is refused without a signature check from any address. The client address is the one the backend can trust: behind the bundled proxy, the proxy's own `X-Beetle-Client` (set from its socket, replacing any client value; `X-Forwarded-For` is never read); on any other listener, the TCP peer. Another proxy in front of the bundled one makes its clients share that proxy's address for this limit. A run event stream's 15 s re-check is never counted or refused by it.
 
 An open event stream re-runs the guard every 15 s and closes when the role, token, session or user no longer allows it.
 
@@ -110,7 +110,7 @@ audience the same way, or set `BEETLE_OIDC_API_AUDIENCE` to what they issue. The
 | `app/src/bootstrap/oidc-configuration.ts`                | `c735384c19fd` |
 | `app/src/adapters/inbound/http/session/oidc-login.ts`    | `ea799f849eeb` |
 | `app/src/adapters/inbound/http/session/user-sessions.ts` | `4fe3b18762f1` |
-| `app/src/adapters/inbound/http/access/machine-token.ts`  | `8462b38f8e36` |
-| `app/src/adapters/inbound/http/access/authenticate.ts`   | `75dccfe2efbc` |
+| `app/src/adapters/inbound/http/access/machine-token.ts`  | `26b7348b5c9a` |
+| `app/src/adapters/inbound/http/access/authenticate.ts`   | `787987a74583` |
 | `app/src/adapters/outbound/sqlite/access/principals.ts`  | `0a17b30456c7` |
 | `app/src/adapters/outbound/sqlite/migration061.ts`       | `4b71b2d8b4dc` |
