@@ -106,6 +106,7 @@ export function configurations(c: Captured, installationId: string, facts: Facts
       credentialFile: join(r.root, 'config/agent-token'),
       minimumFreeBytes: pool.freeSpaceReserveBytes,
       configuration: r.agentPolicy,
+      ...(r.engineProvider ? { engineProvider: r.engineProvider } : {}),
       providers: { inputRoot: join(r.root, 'backend/inputs/published'), secretBindings: [] },
       engines: registrations.map(engineConfiguration),
       listen: { host: '0.0.0.0', port: Number(new URL(r.agentOrigin).port || 80) },

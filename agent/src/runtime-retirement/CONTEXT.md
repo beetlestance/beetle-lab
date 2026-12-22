@@ -7,7 +7,7 @@ Same-name replacements, renamed originals, running/unknown/foreign daemon refuse
 No create/start/force. With a resolvable catalog the mailbox needs verified association.
 An engine the catalog no longer resolves uses retained Journal identity (decision 039).
 <=64 scoped retained attempts, one original per scope; failed/reply-unknown attempts
-retain backend association for bounded explicit reconciliation. Close revokes tokens.
+retain engine provider (`reapRetired`) association for bounded explicit reconciliation. Close revokes tokens.
 This proof asserts no socket quiescence, native task absence, ACK or refund. C3 plan
 persistence must preserve actual volume association before enabling crash recovery.
 Focused checks agent/test/runtime-retirement and backends/docker/retired-runtime.

@@ -9,6 +9,8 @@ import type { InstallationProfile } from '../backends/docker/index.js';
 import type { InstallationConfiguration } from '../staging/index.js';
 import type { ProviderConfiguration } from '../providers/index.js';
 import type { PoolConfiguration } from '../admission/index.js';
+import { parseEngineProviderSettings } from '../engine-provider/index.js';
+import type { EngineProviderSettings } from '../engine-provider/index.js';
 import { AgentConfigurationError } from './configuration-types.js';
 
 export interface InstalledConfiguration {
@@ -20,6 +22,8 @@ export interface InstalledConfiguration {
   minimumFreeBytes: number;
   configuration: Omit<PoolConfiguration, 'profiles'>;
   providers: ProviderConfiguration;
+  /** Optional in the file; old installations load as `docker` with the existing ceilings. */
+  engineProvider: EngineProviderSettings;
   catalog: Catalog;
   listen: { host: string; port: number };
 }
@@ -123,6 +127,7 @@ export function installedConfiguration(raw: unknown): InstalledConfiguration {
     'minimumFreeBytes',
     'configuration',
     'providers',
+    'engineProvider',
     'engines',
     'listen',
   ]);
@@ -144,6 +149,8 @@ export function installedConfiguration(raw: unknown): InstalledConfiguration {
     'requiredSensors',
     'thermal',
   ]);
+  const engineProvider = parseEngineProviderSettings(input.engineProvider);
+  if (!engineProvider) throw new AgentConfigurationError();
   return {
     version: 1,
     installation: installation(input.installation),
@@ -153,6 +160,7 @@ export function installedConfiguration(raw: unknown): InstalledConfiguration {
     minimumFreeBytes: input.minimumFreeBytes,
     configuration: configuration as unknown as InstalledConfiguration['configuration'],
     providers: input.providers as ProviderConfiguration,
+    engineProvider,
     catalog: installedCatalog(input.engines),
     listen: listen(input.listen),
   };

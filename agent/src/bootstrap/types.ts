@@ -13,6 +13,7 @@ import type { DockerTransport } from '../backends/docker/index.js';
 import type { Catalog } from '../catalog/index.js';
 import type { JournalOptions } from '../journal/index.js';
 import type { InstallationConfiguration, Providers } from '../staging/index.js';
+import type { EngineProviderSettings } from '../engine-provider/index.js';
 import type { RuntimeStatus } from './runtime-status.js';
 
 export interface AgentRuntimeOptions {
@@ -24,6 +25,8 @@ export interface AgentRuntimeOptions {
   readonly catalog: Catalog;
   readonly configuration: Omit<PoolConfiguration, 'profiles'>;
   readonly providers: Providers;
+  /** Installed engine provider and its bounds; omitted means `docker` with the existing ceilings. */
+  readonly engineProvider?: EngineProviderSettings;
   readonly credential: string;
   readonly minimumFreeBytes: number;
   readonly signal?: AbortSignal;

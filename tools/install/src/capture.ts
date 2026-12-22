@@ -6,6 +6,7 @@ import { encodeCanonicalJson, validate } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
 import type { MetadataSetup, ProvisionContext, ProvisionRequest } from '../types.js';
 import { ProvisionError } from '../types.js';
+import { parseEngineProviderSettings } from '../../../agent/src/engine-provider/index.js';
 import { captureNames } from './image-names.js';
 
 export function requireInput(condition: unknown): asserts condition {
@@ -28,6 +29,9 @@ function origin(value: unknown, privateOnly: boolean): void {
   const url = new URL(value);
   requireInput(url.origin === value && (url.protocol === 'http:' || (!privateOnly && url.protocol === 'https:')));
 }
+function optionalFields(r: ProvisionRequest): string[] {
+  return ['exportEngine', 'agentIdentity', 'engineProvider'].filter((name) => Object.hasOwn(r, name));
+}
 function requestValues(r: ProvisionRequest): void {
   fields(r, [
     'root',
@@ -43,9 +47,9 @@ function requestValues(r: ProvisionRequest): void {
     'installationValues',
     'agentPolicy',
     'engine',
-    ...(Object.hasOwn(r, 'exportEngine') ? ['exportEngine'] : []),
-    ...(Object.hasOwn(r, 'agentIdentity') ? ['agentIdentity'] : []),
+    ...optionalFields(r),
   ]);
+  if (Object.hasOwn(r, 'engineProvider')) requireInput(parseEngineProviderSettings(r.engineProvider) !== undefined);
   if (Object.hasOwn(r, 'agentIdentity')) requireInput(r.agentIdentity === 'socket-group-drop-v1');
   path(r.root, 400);
   path(r.dockerSocket);

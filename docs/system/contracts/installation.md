@@ -74,8 +74,30 @@ installation ID, `created`/`unchanged` and paths; never a credential.
   `upgrade_required`, `upgrade_blocked`, `origin_blocked`, `binding_changed`, `network_access_required`, `move_required`, `move_blocked`,
   `store_move_required`, `external_store`, `cancelled`, `deadline`, `io`, `cleanup`. CLI exit 2 for argument errors, else 1, with fixed text; partial roots are kept.
 - The installer may import only public entrypoints of agent bootstrap, installation-state,
-  journal, catalog, admission, Docker backend and backend configuration; runtime services
+  journal, catalog, admission, Docker backend, engine provider and backend configuration; runtime services
   never import the installer (`npm run check:architecture`).
+
+## Engine provider
+
+The agent gets, watches, stops and removes engine containers through one provider port
+(`agent/src/engine-provider/types.ts`, [decision 061](../../decisions.md#061-engine-containers-come-from-a-provider)):
+`create` and `start` (two durable steps, start at most once), `status`, `stop`, `kill`, `reap` and
+`reapRetired` (removal after sealed, acknowledged output, or by recorded identity during retirement),
+`limits`, and optional `sampleResources` and `readLive`. The port names no Docker type; the plan it passes
+is the provider's own. The `docker` provider (`agent/src/backends/docker/provider.ts`) is the only one and is
+the former Docker backend unchanged.
+
+`agent.json` may carry an optional top-level `engineProvider` (absent on installations set up earlier, which
+load as `docker`), also accepted as `engineProvider` in the installer's provision request:
+
+| Field                  | Meaning                                                                                   | Default                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `provider`             | `docker` (the only value)                                                                 | `docker`                                   |
+| `maxRunSize`           | largest run, any of `cpuMillis`, `memoryBytes`, `pids`; each a positive integer           | the per-run ceilings of `configuration`    |
+| `maxConcurrentEngines` | most engines the installation holds at once, from `create` until stopped, gone or removed | `configuration.maxConcurrent` (at most 64) |
+
+A setting can only lower the default. The size and the count are checked before `create` and `start`; a run over
+the size is rejected, one over the count is refused `overflow`, and neither reaches the provider.
 
 ## Compose first boot
 
@@ -108,7 +130,7 @@ reads Docker `GET /info` and sets the pool to the machine share (decision 036).
 | Control reserve           | 3100                    | 832 MiB                  | 192  | equals the backend, agent, frontend and chart worker hard caps; installations set up earlier keep 1350 or 2100 (decision 031, decision 065)                                                                                                                                                                            |
 | Headroom                  | 250                     | 128 MiB                  | 16   | output and staging 0                                                                                                                                                                                                                                                                                                   |
 
-`maxConcurrent` 64 (no count limit of its own; the CPU, memory, PID, output and disk queues decide, decision 063), `maxTimeoutMs` 300000, `observationTtlMs` 1000, no required sensors,
+`maxConcurrent` 64 (no count limit of its own; the CPU, memory, PID, output and disk queues decide, decision 063), no `engineProvider` (see [Engine provider](#engine-provider)), `maxTimeoutMs` 300000, `observationTtlMs` 1000, no required sensors,
 retention `manual`. The k6 profile is `k6-v1`/`k6-local`, catalogue 1, config version 1,
 tmpfs 16 MiB, controls cpu/memory/pids/timeout/output. Phases
 validate/prepare/execute/collect/seal: prepare and execute use 300000 ms, the others 5000

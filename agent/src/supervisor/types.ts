@@ -2,7 +2,8 @@ import type { PrefixRead, PrefixReadOptions } from '../collection/live-history/i
 export type HistoryReader = (options: PrefixReadOptions) => PrefixRead;
 import type { LiveMetricApproval } from '../live-metrics/index.js';
 import type { Offer } from '@beetle/contracts';
-import type { DockerBackend, Observation, RuntimePlan, ResourceReading, Operation } from '../backends/docker/index.js';
+import type { Observation, RuntimePlan } from '../backends/docker/index.js';
+import type { EngineProvider } from '../engine-provider/index.js';
 import type { Journal, StopReason } from '../journal/index.js';
 import type { Scope } from '../admission/index.js';
 
@@ -10,11 +11,8 @@ export type JournalPort = Pick<
   Journal,
   'admission' | 'readOffer' | 'get' | 'supervision' | 'sourceCursors' | 'appendSupervisor'
 >;
-export type BackendPort = Pick<DockerBackend, 'ensureCreated' | 'dispatchStartOnce' | 'inspect' | 'stop' | 'kill'> & {
-  /** Optional for focused fixtures; installed Docker backend must supply it. */
-  readMailbox?: DockerBackend['readMailbox'];
-  sampleResources?(plan: RuntimePlan, operation: Operation): Promise<ResourceReading>;
-};
+/** The engine provider the Supervisor drives; `sampleResources` and `readLive` are optional on the port. */
+export type BackendPort = EngineProvider<RuntimePlan>;
 export interface Clock {
   wall(): number;
   monotonic(): number;

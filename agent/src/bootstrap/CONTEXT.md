@@ -2,7 +2,7 @@
 
 Public API: index.ts. runtime.ts owns exactly one process runtime, from verified
 installation and fresh journal through actual guards/publisher/scheduler/private
-HTTP composition. No test/backend factory is accepted from a job or HTTP caller.
+HTTP composition. No test/backend factory is accepted from a job or HTTP caller. The engine provider comes from the installed `engineProvider` setting (default docker) via engineProviderFactory.
 Trusted catalogue, transport and providers come from the executable configuration.
 One output source reader binds the same Journal to the native range owner and is
 passed to the HTTP adapter through its outputs option. No second pool or loop is

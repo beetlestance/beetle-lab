@@ -1,8 +1,9 @@
 # Engine providers: one container per run from Docker, ECS or Kubernetes
 
 Status: direction accepted by the user on 17 December 2026 as
-[decision 061](../../decisions.md#061-engine-containers-come-from-a-provider) (proposed); nothing is built. EP1 starts once
-open questions 1–3 are answered. Paths come from reading `522f4233`.
+[decision 061](../../decisions.md#061-engine-containers-come-from-a-provider) (proposed). The owner answered open
+questions 1–3 on 22 December 2026 (see Open questions); question 4 stays open. EP1 is done (the provider port and
+the `docker` provider, no behaviour change); EP2 onward is not built. Paths come from reading `522f4233`.
 
 ## Goal
 
@@ -60,8 +61,13 @@ where a platform hands out containers instead of a Docker socket.
 Extract `start`, `status`, `stop`, `reap` and `limits` from `agent/src/backends/docker/` behind one
 port; the Docker backend becomes the `docker` provider. No behaviour change.
 
-- **Accept:** existing suites pass unchanged; the port has no Docker types; the size and
-  concurrency bounds are installed settings with tests.
+- **Accept:** the port has no Docker types; the size and concurrency bounds are installed settings.
+- **Done (EP1):** `agent/src/engine-provider/` holds the port, the settings (`engineProvider` in
+  `agent.json`: `provider`, `maxRunSize`, `maxConcurrentEngines`, all optional, default `docker` and the existing
+  ceilings) and the limit check; `agent/src/backends/docker/provider.ts` is the `docker` provider. Checked by typecheck,
+  lint, architecture and a local-Docker smoke run, not by suites (the repository has none by policy).
+  Left for later: the Supervisor's plan type is still the Docker `RuntimePlan` (the port is generic over it),
+  and Compose has no environment variable for the setting yet.
 
 ### EP2. Engine reports over HTTP, token and lost-runtime settlement
 
@@ -124,7 +130,14 @@ tier is non-commercial ([announcement](https://blog.localstack.cloud/the-road-ah
 
 ## Open questions
 
-1. Where does the agent run relative to its engines: same VPC or cluster, or a public callback?
-2. One engine image with a reporting entrypoint, or a separate image?
-3. Can engines read inputs from the artefact store (decision 044) instead of the agent?
+Answered by the owner on 22 December 2026:
+
+1. **Agent and engines:** the agent runs in the same network, VPC or cluster as its engines, with a private
+   callback. There is no public callback.
+2. **Image:** one engine image with a reporting entrypoint, not a separate image.
+3. **Inputs:** engines read their inputs from the artefact store (decision 044) when S3 is configured, instead of
+   through the agent. This also closes the "Inputs on S3" backlog row, in EP2 and EP3, not EP1.
+
+Still open:
+
 4. Is Fargate start latency acceptable, or do hosted installations need warm EC2 capacity?

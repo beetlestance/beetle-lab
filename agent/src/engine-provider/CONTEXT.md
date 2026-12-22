@@ -1,0 +1,12 @@
+# Engine provider port (decision 061, plan EP1)
+types.ts is the one port: create, start, status, stop, kill, reap, reapRetired, limits and the
+optional sampleResources/readLive. It names no Docker type; `Plan` is the provider's opaque run.
+Neutral results (Operation, MutationResult, Observation, FailureReason) are owned here;
+backends/docker/types.ts re-exports them. create never starts; start dispatches at most once.
+settings.ts parses the optional installed `engineProvider` (provider, maxRunSize,
+maxConcurrentEngines); absent means docker. A setting only lowers the per-run ceilings and
+`maxConcurrent` (decision 063); resolveLimits applies the minimum.
+limits.ts withLimits checks size and the installation-wide EngineCount before create/start and
+releases on stop, kill, reap or an exited/missing status. index.ts picks the provider by name
+(only `docker`); the factory shares one EngineCount across every provider it makes.
+Contract: docs/system/contracts/installation.md#engine-provider.

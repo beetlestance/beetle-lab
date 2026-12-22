@@ -41,14 +41,14 @@ export class AttemptLiveMetrics {
   approve(offer: Offer): void {
     if (this.attempted || this.closed) return;
     this.attempted = true;
-    if (!this.options.backend.readMailbox || !this.options.approve) return;
+    if (!this.options.backend.readLive || !this.options.approve) return;
     try {
       const approval = this.options.approve(offer, this.options.input);
       if (approval)
         this.reader = new LiveMetricReader({
           approval,
           clock: this.options.clock,
-          read: (operation) => this.options.backend.readMailbox!(this.options.input.plan, operation),
+          read: (operation) => this.options.backend.readLive!(this.options.input.plan, operation),
         });
     } catch {
       /* Trusted policy rejection disables this advisory channel. */

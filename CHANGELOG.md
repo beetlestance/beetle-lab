@@ -4,6 +4,14 @@ previous release.
 
 ## 3.4.0 — 2026-12-22
 
+### Engine containers come from a provider port
+
+The agent now gets, watches, stops and removes engine containers through one provider port, and the
+Docker backend is its `docker` provider; nothing changes for a run. An installation may add an optional
+`engineProvider` setting (`provider`, `maxRunSize`, `maxConcurrentEngines`) that lowers the largest run
+and the most engines held at once, checked before an engine is created; without it the per-run ceilings
+and `maxConcurrent` apply as before, and installations set up earlier load unchanged. See decision 061.
+
 ### A run gets the CPU and memory it asks for
 
 A run request that names CPU and memory, through the API or when re-running a saved revision, now
