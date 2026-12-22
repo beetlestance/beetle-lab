@@ -33,7 +33,12 @@ room up. Where Docker forwards the port through its own proxy (Docker Desktop, f
 connection seems to come from one address, so that limit is shared too.
 
 A certificate of your own is optional: set `BEETLE_AGENT_LINK_TLS_CERT_FILE` and
-`BEETLE_AGENT_LINK_TLS_KEY_FILE` to two files on the backend host, the key readable by user 1000.
+`BEETLE_AGENT_LINK_TLS_KEY_FILE` to two files on the backend host, the key readable by user 1000. Agents pin
+the certificate through their join token, so add them again after you change it.
+
+To publish the port the backend joins one more network, which does not translate outbound addresses.
+On Linux that leaves a backend with `BEETLE_BACKEND_INTERNAL_ONLY=true` no way out beyond name lookups
+and the host itself; Docker Desktop translates the addresses anyway, so there it can reach outside.
 
 ## Make a read-only key for agents
 
