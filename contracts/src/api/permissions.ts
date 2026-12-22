@@ -166,6 +166,16 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   createAccessToken: 'session',
   revokeAccessToken: 'session',
   listAuditLog: 'admin',
+  // Agents (decision 078)
+  listAgents: 'admin',
+  createAgent: 'admin',
+  patchAgent: 'admin',
+  revokeAgent: 'admin',
+  getWorkspaceAgentLabel: 'ws:read',
+  putWorkspaceAgentLabel: 'admin',
+  getSuiteAgentLabel: 'ws:read',
+  putSuiteAgentLabel: 'ws:write',
+  getRunAgent: 'ws:read',
 };
 /** Routes outside the JSON catalogue: the byte transfers. */
 const byteNeeds: Readonly<Record<string, Need>> = {

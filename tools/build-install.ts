@@ -9,6 +9,7 @@ await build({
     starter: 'tools/install/starter-cli.ts',
     local: 'tools/install/local-cli.ts',
     compose: 'tools/install/compose/index.ts',
+    'remote-agent': 'tools/install/remote/index.ts',
     capacity: 'tools/install/capacity-cli.ts',
     'compose-capacity': 'tools/install/compose-capacity.ts',
     'agent-worker': 'agent/src/journal/worker.ts',

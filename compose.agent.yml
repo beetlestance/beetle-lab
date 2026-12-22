@@ -1,0 +1,150 @@
+# A remote agent (decision 078): another host that runs load engines for one Beetle Lab backend.
+# Run on that host, from the backend's release (its compose.agent.yml, or a checkout of its source):
+#   docker compose -f compose.agent.yml up -d
+# The engine images must be the backend's own: released images are; a source build's are copied
+# over with `docker save` and `docker load`.
+# .env needs BEETLE_BACKEND (host:port), BEETLE_JOIN_TOKEN (first start only, from Settings, Agents),
+# BEETLE_HOME and BEETLE_INSTANCE as the backend has them, and the backend's BEETLE_S3_* store.
+# The host needs no inbound port.
+name: beetle-agent-${BEETLE_INSTANCE:-lab}
+
+x-runtime: &runtime
+  read_only: true
+  init: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=16777216"]
+  logging:
+    driver: local
+    options: {max-size: 1m, max-file: "2"}
+  stop_grace_period: 45s
+
+x-build: &build
+  context: .
+  args: {VCS_REF: "${BEETLE_SOURCE_REVISION:-local}"}
+
+x-socket: &socket
+  type: bind
+  source: ${BEETLE_DOCKER_SOCKET:-/var/run/docker.sock}
+  target: /var/run/docker.sock
+  read_only: true
+  bind: {create_host_path: false}
+
+# Where this host's engines read run inputs from, through the agent.
+x-store: &store
+  BEETLE_S3_BUCKET:
+  BEETLE_S3_ENDPOINT:
+  BEETLE_S3_REGION:
+  BEETLE_S3_PREFIX:
+  BEETLE_S3_FORCE_PATH_STYLE:
+  AWS_ACCESS_KEY_ID:
+  AWS_SECRET_ACCESS_KEY:
+  AWS_SESSION_TOKEN:
+  AWS_REGION:
+
+services:
+  engine-image:
+    <<: *runtime
+    image: ${BEETLE_ENGINE_IMAGE:-beetle-lab-k6:3.6.0}
+    build: {<<: *build, dockerfile: engines/k6/Dockerfile, target: engine}
+    network_mode: none
+    cpus: 0.1
+    mem_limit: 64m
+    pids_limit: 32
+    entrypoint: [node, -e, "process.exit(0)"]
+
+  export-image:
+    <<: *runtime
+    image: ${BEETLE_EXPORT_IMAGE:-beetle-lab-k6-export:3.6.0}
+    build: {<<: *build, dockerfile: engines/k6/Dockerfile, target: export-engine}
+    network_mode: none
+    cpus: 0.1
+    mem_limit: 64m
+    pids_limit: 32
+    entrypoint: [node, -e, "process.exit(0)"]
+
+  # Enrols this host, or after an update rewrites its configuration. Safe to run again.
+  setup:
+    <<: *runtime
+    init: false
+    image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:3.6.0}
+    build: {<<: *build, dockerfile: tools/install/Dockerfile}
+    user: "0:0"
+    cap_add: [CHOWN, FOWNER, SETUID, SETGID]
+    cpus: 1
+    mem_limit: 256m
+    pids_limit: 64
+    entrypoint: [node, /beetle/install/remote-agent.js]
+    depends_on:
+      engine-image: {condition: service_completed_successfully}
+      export-image: {condition: service_completed_successfully}
+    environment:
+      BEETLE_BACKEND:
+      BEETLE_JOIN_TOKEN:
+      BEETLE_COMPOSE_HOME: ${BEETLE_HOME:?Set BEETLE_HOME as the backend has it}
+      BEETLE_COMPOSE_INSTANCE: ${BEETLE_INSTANCE:-lab}
+      BEETLE_COMPOSE_AGENT_IMAGE: ${BEETLE_AGENT_IMAGE:-beetle-lab-agent:3.6.0}
+      BEETLE_COMPOSE_ENGINE_IMAGE: ${BEETLE_ENGINE_IMAGE:-beetle-lab-k6:3.6.0}
+      BEETLE_COMPOSE_EXPORT_IMAGE: ${BEETLE_EXPORT_IMAGE:-beetle-lab-k6-export:3.6.0}
+      <<: *store
+    volumes:
+      - *socket
+      - type: volume
+        source: data
+        target: ${BEETLE_HOME}
+        volume: {nocopy: true}
+    networks: [targets, egress]
+
+  agent:
+    <<: *runtime
+    init: false
+    image: ${BEETLE_AGENT_IMAGE:-beetle-lab-agent:3.6.0}
+    build: {<<: *build, dockerfile: agent/Dockerfile}
+    container_name: beetle-${BEETLE_INSTANCE:-lab}-agent
+    user: "0:0"
+    cap_add: [SETUID, SETGID]
+    entrypoint: [node, /beetle/agent/container.js]
+    cpus: 1
+    mem_limit: 256m
+    pids_limit: 64
+    healthcheck:
+      test: [CMD, node, /beetle/agent/health.js]
+      interval: 15s
+      timeout: 3s
+      start_period: 30s
+      retries: 3
+    restart: unless-stopped
+    depends_on: {setup: {condition: service_completed_successfully}}
+    environment:
+      BEETLE_AGENT_CONFIG_FILE: ${BEETLE_HOME}/data/config/agent.json
+      BEETLE_AGENT_LINK_FILE: ${BEETLE_HOME}/data/agent/journal/link.json
+      <<: *store
+    volumes:
+      - *socket
+      - type: volume
+        source: data
+        target: ${BEETLE_HOME}/data/config
+        read_only: true
+        volume: {nocopy: true, subpath: data/config}
+      - type: volume
+        source: data
+        target: ${BEETLE_HOME}/data/agent/journal
+        volume: {nocopy: true, subpath: data/agent/journal}
+      - type: volume
+        source: data
+        target: ${BEETLE_HOME}/data/agent/staging
+        volume: {nocopy: true, subpath: data/agent/staging}
+      - type: volume
+        source: data
+        target: ${BEETLE_HOME}/data/agent/inputs
+        read_only: true
+        volume: {nocopy: true, subpath: data/agent/inputs}
+    # `egress` reaches the backend and the store; `targets` carries the engines' callback.
+    networks: [egress, targets]
+
+volumes:
+  data: {name: "beetle-${BEETLE_INSTANCE:-lab}-agent-data"}
+
+networks:
+  egress: {driver: bridge}
+  targets: {name: "beetle-${BEETLE_INSTANCE:-lab}-targets", driver: bridge}

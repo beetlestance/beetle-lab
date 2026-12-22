@@ -4,6 +4,7 @@ import { reportFailure, startupFailureMessage } from './failure.js';
 import { openAgentRuntime } from './index.js';
 import type { AgentRuntime } from './index.js';
 import { loadAgentConfiguration } from './configuration.js';
+import { startAgentLink } from '../link/index.js';
 import { startOtelExport } from '@beetle/contracts/otel-export';
 import type { OtelExportHandle } from '@beetle/contracts/otel-export';
 
@@ -13,12 +14,14 @@ let providerClose: (() => Promise<void>) | undefined;
 let runtime: AgentRuntime | undefined;
 let closing: Promise<void> | undefined;
 let telemetry: OtelExportHandle | undefined;
+let link: { close(): void } | null = null;
 function stop(): Promise<void> {
   if (closing) return closing;
   closing = Promise.resolve().then(async () => {
     await loading.catch(() => undefined);
     // Bounded and never rejects, so export cannot hold or fail cleanup.
     await telemetry?.close();
+    link?.close();
     const outcomes = await Promise.allSettled([runtime?.close(), providerClose?.()]);
     if (outcomes.some((value) => value.status === 'rejected')) throw new Error('Agent cleanup incomplete');
   });
@@ -46,6 +49,14 @@ const loading = Promise.resolve().then(async () => {
   runtime = await openAgentRuntime({ ...loaded.runtime, onStorageFailure: storageFailure });
   if (abort.signal.aborted) return;
   await runtime.server.listen({ ...loaded.listen });
+  // Decision 078: a remote agent dials its backend; the bundled agent has no link file.
+  const statePath = process.env.BEETLE_AGENT_LINK_FILE;
+  if (statePath) {
+    const { port } = loaded.listen;
+    const log = (line: string) => void process.stdout.write(`${line}\n`);
+    link = await startAgentLink({ statePath, port, log, credential: loaded.runtime.credential });
+    if (!link) throw new Error('Agent link state is missing; run the agent setup');
+  }
   const opened = runtime;
   // Decisions 045 and 054: with no OTLP endpoint set, the export bundle is never loaded.
   telemetry = await startOtelExport(process.env, async (signals) =>

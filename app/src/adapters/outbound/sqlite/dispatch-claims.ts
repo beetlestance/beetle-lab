@@ -22,12 +22,15 @@ import {
   orderOf,
 } from './dispatch-candidates.js';
 import type { DispatchFact } from './dispatch-candidates.js';
-import { DispatchEligibilityOwner } from './dispatch-eligibility.js';
+import { Placement } from './dispatch-placement.js';
 import { captureScan, comparePosition, encodeCursor, decodeCursor } from './dispatch-cursors.js';
 import { reserveRunOutput } from './output-reservations.js';
 import { StorageError } from './protocol.js';
 
 class CapacityLost extends Error {}
+function eligibility(placed: ReturnType<Placement['evaluate']>) {
+  return placed.kind === 'ready' ? { kind: 'ready' as const } : placed;
+}
 function position(row: DispatchFact) {
   return { order: orderOf(row), id: row.attempt_id };
 }
@@ -46,11 +49,10 @@ export class DispatchClaims {
   capacityReason(run: Run): Exclude<RunQueueStatus['capacityBlockReason'], undefined> {
     const row = runCapacityFact(this.db, run);
     if (!row || row.foundation_owned !== 1 || row.queue_order === null) return 'ownership_unknown';
-    const policy = new DispatchEligibilityOwner(this.db, this.settings, this.config, this.exports);
-    const decision = policy.individual(row);
-    if (decision.kind === 'blocked') return decision.reason;
-    if (policy.isolationConflict(row)) return 'isolated';
-    return policy.sharingConflict(row);
+    return this.placement().reason(row);
+  }
+  private placement(): Placement {
+    return new Placement(this.db, this.settings, this.config, this.exports);
   }
   scan(input: DispatchScan): DispatchPage {
     const query = captureScan(input);
@@ -72,9 +74,7 @@ export class DispatchClaims {
     const remaining = sorted.filter(
       (row) => comparePosition(position(row), cursor.after) > 0 && comparePosition(position(row), cursor.upper) <= 0,
     );
-    const policy =
-      query.lane === 'queued' ? new DispatchEligibilityOwner(this.db, this.settings, this.config, this.exports) : null;
-    const barrier = policy?.barrier(rows) ?? null;
+    const placement = query.lane === 'queued' ? this.placement() : null;
     const items = remaining.slice(0, query.limit).map((row) => {
       const retained = retainedClaim(row);
       if (query.lane === 'reconcile' && retained === null) throw new StorageError('unavailable');
@@ -87,7 +87,7 @@ export class DispatchClaims {
             ? { kind: 'blocked' as const, reason: 'ownership_unknown' as const }
             : retained !== null
               ? { kind: 'ready' as const }
-              : policy!.evaluate(row, barrier),
+              : eligibility(placement!.evaluate(row, rows)),
       };
     });
     return boundedCopy(
@@ -138,16 +138,14 @@ export class DispatchClaims {
     if (retained === 'unbound') return { kind: 'blocked', reason: 'ownership_unknown' };
     if (retained === 'acknowledged') return { kind: 'acknowledged', journalAuthority: row.journal_authority! };
     if (retained === 'replay') return { kind: 'replay', key, journalAuthority: row.journal_authority! };
-    const pending = pendingFacts(this.db);
-    const policy = new DispatchEligibilityOwner(this.db, this.settings, this.config, this.exports);
-    const decision = policy.evaluate(row, policy.barrier(pending));
-    if (decision.kind === 'blocked') return decision;
-    const runtime = policy.capacity.runtime;
-    if (runtime === null || policy.storage === null) throw new CapacityLost();
-    this.persist(key, row, policy.storage, runtime.journalAuthority);
+    const placed = this.placement().evaluate(row, pendingFacts(this.db));
+    if (placed.kind === 'blocked') return placed;
+    const authority = placed.runtime.journalAuthority;
+    this.persist(key, row, placed.storage, authority);
     // RuntimeCapacity returns the same frozen original only while its original lease remains valid.
-    if (this.settings.capacity().runtime !== runtime) throw new CapacityLost();
-    return { kind: 'claimed', key, journalAuthority: runtime.journalAuthority };
+    const current = placed.remote ? this.settings.remoteRuntime(placed.remote) : this.settings.capacity().runtime;
+    if (current !== placed.runtime) throw new CapacityLost();
+    return { kind: 'claimed', key, journalAuthority: authority };
   }
   private persist(
     key: DispatchKey,

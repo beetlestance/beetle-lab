@@ -16,6 +16,16 @@ import type { DispatchFact } from './dispatch-candidates.js';
 import { StorageError } from './protocol.js';
 
 type Capacity = ReturnType<Settings['capacity']>;
+/** Decision 078: the one agent this policy instance places onto. Absent: the bundled agent. */
+export interface AgentView {
+  readonly runtime: Capacity['runtime'];
+  /** Whether a charged delivery bound to this journal authority counts against this agent. */
+  owns(authority: string | null): boolean;
+  /** False for a remote agent: the installation's pool setting sizes the bundled host only. */
+  readonly userPool: boolean;
+  /** Whether a charged delivery still counts at all (a revoked agent's do not). */
+  live(authority: string | null): boolean;
+}
 const costs = ['cpu_millis', 'memory_bytes', 'pids', 'output_bytes', 'staging_bytes'] as const;
 const budgetNames = {
   cpu_millis: 'cpuMillis',
@@ -58,13 +68,58 @@ function checkedCosts(row: ExecutionResourceFact): void {
   safe(row.output_bytes + 65536 + BACKEND_CLEANUP_CONTROL_BYTES);
   if (!['parallel', 'isolated'].includes(row.mode)) throw new StorageError('unavailable');
 }
+/** The bundled agent owns every delivery no remote agent's journal is bound to. */
+export function bundledView(db: SqlConnection, runtime?: Capacity['runtime']): AgentView {
+  const remote = new Map(
+    db
+      .prepare("SELECT journal_authority,revoked_at FROM agents WHERE kind='remote' AND journal_authority IS NOT NULL")
+      .all()
+      .map((row) => [row.journal_authority as string, row.revoked_at !== null] as const),
+  );
+  return {
+    runtime: runtime ?? null,
+    userPool: true,
+    owns: (authority) => authority === null || !remote.has(authority),
+    live: (authority) => authority === null || remote.get(authority) !== true,
+  };
+}
+function seen(capacity: Capacity, view: AgentView | undefined): Capacity {
+  return view ? Object.freeze({ installation: capacity.installation, runtime: view.runtime }) : capacity;
+}
+/** What is charged anywhere, and what of it this agent carries. Exports run on the bundled agent only. */
+function chargedBy(db: SqlConnection, runs: readonly DispatchFact[], view: AgentView) {
+  const exported = chargedExportResources(db);
+  const everywhere: ExecutionResourceFact[] = [...runs.filter((row) => view.live(row.journal_authority)), ...exported];
+  const agent: ExecutionResourceFact[] = [
+    ...runs.filter((row) => view.owns(row.journal_authority)),
+    ...(view.userPool ? exported : []),
+  ];
+  return { everywhere, agent };
+}
+function summed(rows: readonly ExecutionResourceFact[]): Record<(typeof costs)[number], number> {
+  const totals = { cpu_millis: 0, memory_bytes: 0, pids: 0, output_bytes: 0, staging_bytes: 0 };
+  for (const row of rows) {
+    checkedCosts(row);
+    for (const key of costs) totals[key] = safe(totals[key] + row[key]);
+  }
+  return totals;
+}
+function storageLimits(values: Capacity['installation']['values'], runtime: Capacity['runtime']) {
+  if (runtime === null) return null;
+  return {
+    allocationBytes: Math.min(values.pool.storageBytes, runtime.ceilings.pool.storageBytes),
+    reserveBytes: Math.max(values.pool.freeSpaceReserveBytes, runtime.ceilings.pool.freeSpaceReserveBytes),
+  };
+}
 /** Single policy owner for both advisory discovery and immediate authorization. */
 export class DispatchEligibilityOwner {
   readonly capacity: Capacity;
   readonly storage: { allocationBytes: number; reserveBytes: number } | null;
   private readonly usage: number;
   private readonly active: ExecutionResourceFact[];
-  private readonly totals = { cpu_millis: 0, memory_bytes: 0, pids: 0, output_bytes: 0, staging_bytes: 0 };
+  private readonly everywhere: ExecutionResourceFact[];
+  private readonly userPool: boolean;
+  private readonly totals: Record<(typeof costs)[number], number>;
   private readonly unknown: boolean;
   private readonly registry: Map<string, string>;
   private readonly exportRegistry: Map<string, string>;
@@ -74,18 +129,13 @@ export class DispatchEligibilityOwner {
     private readonly settings: Settings,
     config: RunConfiguration,
     exports: ExportConfiguration = { profiles: [], pendingLimit: 4096 },
+    view?: AgentView,
   ) {
-    this.capacity = settings.capacity();
+    this.capacity = seen(settings.capacity(), view);
+    this.userPool = view?.userPool ?? true;
     const values = this.capacity.installation.values;
     if (!validateApi('InstallationValues', values).ok) throw new StorageError('unavailable');
-    const runtime = this.capacity.runtime;
-    this.storage =
-      runtime === null
-        ? null
-        : {
-            allocationBytes: Math.min(values.pool.storageBytes, runtime.ceilings.pool.storageBytes),
-            reserveBytes: Math.max(values.pool.freeSpaceReserveBytes, runtime.ceilings.pool.freeSpaceReserveBytes),
-          };
+    this.storage = storageLimits(values, this.capacity.runtime);
     const usage = db.prepare('SELECT charged_bytes FROM installation_storage_usage WHERE id=1').get()?.charged_bytes;
     if (typeof usage !== 'number') throw new StorageError('unavailable');
     this.usage = safe(usage);
@@ -96,12 +146,11 @@ export class DispatchEligibilityOwner {
     );
     const runs = chargedFacts(db);
     for (const row of runs) retainedClaim(row);
-    this.active = [...runs, ...chargedExportResources(db)];
-    if (this.active.length > 64) throw new StorageError('unavailable');
-    for (const row of this.active) {
-      checkedCosts(row);
-      for (const key of costs) this.totals[key] = safe(this.totals[key] + row[key]);
-    }
+    const charged = chargedBy(db, runs, view ?? bundledView(db, this.capacity.runtime));
+    this.everywhere = charged.everywhere;
+    this.active = charged.agent;
+    if (this.everywhere.length > 64) throw new StorageError('unavailable');
+    this.totals = summed(this.active);
   }
   individual(row: ExecutionResourceFact): IndividualEligibility {
     const runtime = this.capacity.runtime;
@@ -136,24 +185,29 @@ export class DispatchEligibilityOwner {
       this.capacity.runtime!.ceilings.supportedProfiles.includes(row.profile_alias)
     );
   }
+  /** CPU already charged to this agent, as a share of its pool: placement picks the lowest. */
+  load(): number {
+    return this.capacity.runtime === null ? Number.POSITIVE_INFINITY : this.totals.cpu_millis / this.pool('cpu_millis');
+  }
   private pool(key: (typeof costs)[number]): number {
     const runtime = this.capacity.runtime;
     if (runtime === null) throw new StorageError('unavailable');
     if (key === 'staging_bytes') return safe(runtime.execution.stagingBytes);
     const name = budgetNames[key];
+    if (!this.userPool) return safe(runtime.ceilings.pool[name]);
     return safe(Math.min(this.capacity.installation.values.pool[name], runtime.ceilings.pool[name]));
   }
-  barrier(rows: readonly DispatchFact[]): number | null {
+  barrier(rows: readonly DispatchFact[], accepts: (row: DispatchFact) => boolean = () => true): number | null {
     let oldest: number | null = null;
-    for (const row of rows) if (this.fresh(row) === null) oldest = this.isolatedOrder(row, oldest);
-    for (const row of pendingExportResources(this.db)) oldest = this.isolatedOrder(row, oldest);
+    for (const row of rows) if (this.fresh(row) === null && accepts(row)) oldest = this.isolatedOrder(row, oldest);
+    if (this.userPool) for (const row of pendingExportResources(this.db)) oldest = this.isolatedOrder(row, oldest);
     return oldest;
   }
   private isolatedOrder(row: ExecutionResourceFact, oldest: number | null): number | null {
     if (row.mode !== 'isolated' || this.individual(row).kind !== 'ready') return oldest;
     return oldest === null || row.queue_order! < oldest ? row.queue_order : oldest;
   }
-  private fresh(row: DispatchFact): DispatchBlockReason | null {
+  fresh(row: DispatchFact): DispatchBlockReason | null {
     if (row.queue_order === null || row.attempt_marker === null) return 'untracked_intent';
     if (!this.queued(row)) return 'not_queued';
     if (row.foundation_owned !== 1 || row.attempt_marker !== row.attempt_id || row.outbox_marker !== row.attempt_id)
@@ -196,7 +250,8 @@ export class DispatchEligibilityOwner {
    */
   sharingConflict(row: ExecutionResourceFact): 'same_target' | 'organization_capacity' | null {
     const target = targetKey(row.target);
-    if (target !== null && this.active.some((active) => targetKey(active.target) === target)) return 'same_target';
+    // Two runs against one service skew each other wherever they run.
+    if (target !== null && this.everywhere.some((active) => targetKey(active.target) === target)) return 'same_target';
     const organization = row.organization_id;
     if (organization === undefined) return null;
     const cap = this.organizationCap(organization);
@@ -217,8 +272,10 @@ export class DispatchEligibilityOwner {
   private remaining(row: ExecutionResourceFact): DispatchEligibility {
     const runtime = this.capacity.runtime;
     if (runtime === null) return blocked('capacity_unknown');
-    const concurrency = Math.min(this.capacity.installation.values.pool.concurrency, runtime.ceilings.pool.concurrency);
-    if (this.active.length >= Math.min(64, safe(concurrency))) return blocked('budget_unavailable');
+    const own = this.userPool ? this.capacity.installation.values.pool.concurrency : 64;
+    const concurrency = Math.min(own, runtime.ceilings.pool.concurrency);
+    if (this.active.length >= Math.min(64, safe(concurrency)) || this.everywhere.length >= 64)
+      return blocked('budget_unavailable');
     for (const key of costs) {
       if (row[key] > this.pool(key) - this.totals[key])
         return blocked(key === 'staging_bytes' ? 'staging_unavailable' : 'budget_unavailable');

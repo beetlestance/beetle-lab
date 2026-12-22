@@ -70,6 +70,8 @@ export class ExportClaims {
       .get(job.id);
     if (row === undefined) throw new StorageError('unavailable');
     const resources = captureExportResource(row);
+    // Exports run on the bundled agent only (decision 078); draining it holds them too.
+    if (this.db.prepare("SELECT 1 FROM agents WHERE kind='bundled' AND draining=1").get()) return { kind: 'blocked' };
     const policy = new DispatchEligibilityOwner(
       this.db,
       this.settings,

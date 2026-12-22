@@ -1,3 +1,4 @@
+import { RunAgentName } from '../../agents/index.js';
 import { RunRequester } from '../RunRequester.js';
 import { RetryOf } from '../RetryOf.js';
 import { useWorkspaceSnapshot } from '../../../app/overview.js';
@@ -109,6 +110,7 @@ function ContextLine({
       )}
       {' · '}
       <RunRequester run={run} />
+      <RunAgentName run={run} />
       <RetryOf run={run} />
     </p>
   );

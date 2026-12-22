@@ -16,21 +16,30 @@ import {
   ACCESS_REPLY_BYTES,
 } from '../access/index.js';
 import type { AccessOperation } from '../access/index.js';
+import {
+  executeAgents,
+  agentOperation,
+  captureAgentOperation,
+  captureAgentReply,
+  AGENT_REPLY_BYTES,
+} from '../agents/index.js';
+import type { AgentOperation } from '../agents/index.js';
 /** Saved sessions are canonical JSON of at most 1024 bytes. */
 const SESSION_JSON_BYTES = 1024;
 /**
  * The installation's private credential rows: the browser session of the loopback profile and, since
- * decision 077, the access family (users, sessions, personal tokens, audit).
+ * decision 077, the access family (users, sessions, personal tokens, audit) and, since 078, the agents.
  */
-export type CredentialOperation = LocalSessionOperation | AccessOperation;
+export type CredentialOperation = LocalSessionOperation | AccessOperation | AgentOperation;
 type CredentialRecord = LocalSessionRecord | unknown;
 export function localSessionOperation(input: unknown): input is CredentialOperation {
-  return sessionOperation(input) || accessOperation(input);
+  return sessionOperation(input) || accessOperation(input) || agentOperation(input);
 }
 /** The metadata worker's credential operation kinds. */
-export const CREDENTIAL_KINDS: readonly string[] = ['loadLocalSession', 'saveLocalSession', 'access'];
+export const CREDENTIAL_KINDS: readonly string[] = ['loadLocalSession', 'saveLocalSession', 'access', 'agents'];
 /** The worker reply bound of one credential operation. */
 export function credentialReplyLimit(operation: CredentialOperation): number {
+  if (agentOperation(operation)) return AGENT_REPLY_BYTES;
   return accessOperation(operation) ? ACCESS_REPLY_BYTES : 2048;
 }
 function sessionOperation(input: unknown): input is LocalSessionOperation {
@@ -42,6 +51,7 @@ function sessionOperation(input: unknown): input is LocalSessionOperation {
   );
 }
 export function captureLocalSessionOperation(input: unknown): CredentialOperation {
+  if (agentOperation(input)) return captureAgentOperation(input);
   return accessOperation(input) ? captureAccessOperation(input) : captureSessionOperation(input);
 }
 function captureSessionOperation(input: unknown): LocalSessionOperation {
@@ -68,6 +78,7 @@ export function captureLocalSessionReply(operation: LocalSessionOperation, input
 export function captureLocalSessionReply(operation: CredentialOperation, input: unknown): CredentialRecord;
 export function captureLocalSessionReply(operation: CredentialOperation, input: unknown): CredentialRecord {
   if (accessOperation(operation)) return captureAccessReply(input);
+  if (agentOperation(operation)) return captureAgentReply(input);
   const value = captureSessionRecord(input);
   if (operation.kind === 'saveLocalSession')
     requireRule(
@@ -83,6 +94,7 @@ export class LocalSessions {
   execute(input: CredentialOperation): CredentialRecord {
     const operation = captureLocalSessionOperation(input);
     if (accessOperation(operation)) return captureAccessReply(new Access(this.db).execute(operation));
+    if (agentOperation(operation)) return captureAgentReply(executeAgents(this.db, operation));
     return transaction(this.db, () => captureLocalSessionReply(operation, this.change(operation)));
   }
   /** The stored cell is bounded in SQL before parsing; any malformed row is `unavailable`. */

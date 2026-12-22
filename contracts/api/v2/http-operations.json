@@ -1135,5 +1135,97 @@
     "error": "ApiError",
     "query": "AuditQuery",
     "implementation": "implemented"
+  },
+  {
+    "name": "listAgents",
+    "method": "GET",
+    "path": "/api/v2/installation/agents",
+    "response": "AgentList",
+    "successStatus": 200,
+    "error": "ApiError",
+    "implementation": "implemented"
+  },
+  {
+    "name": "createAgent",
+    "method": "POST",
+    "path": "/api/v2/installation/agents",
+    "response": "AgentEnrolment",
+    "successStatus": 201,
+    "error": "ApiError",
+    "request": "CreateAgentRequest",
+    "implementation": "implemented"
+  },
+  {
+    "name": "patchAgent",
+    "method": "PATCH",
+    "path": "/api/v2/installation/agents/{agentId}",
+    "response": "AgentItem",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "PatchAgentRequest",
+    "params": "AgentParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "revokeAgent",
+    "method": "DELETE",
+    "path": "/api/v2/installation/agents/{agentId}",
+    "response": "AgentRevocation",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "AgentParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "getWorkspaceAgentLabel",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/agent-label",
+    "response": "AgentRequirement",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "WorkspaceParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "putWorkspaceAgentLabel",
+    "method": "PUT",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/agent-label",
+    "response": "AgentRequirement",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "AgentRequirement",
+    "params": "WorkspaceParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "getSuiteAgentLabel",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId}/agent-label",
+    "response": "AgentRequirement",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "SuiteParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "putSuiteAgentLabel",
+    "method": "PUT",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId}/agent-label",
+    "response": "AgentRequirement",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "AgentRequirement",
+    "params": "SuiteParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "getRunAgent",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/agent",
+    "response": "RunAgentView",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "RunParams",
+    "implementation": "implemented"
   }
 ]

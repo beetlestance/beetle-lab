@@ -242,7 +242,7 @@ export class Store {
       case 'getSettingsIdentity':
         return this.settings.identity(operation.scope);
       case 'runtime':
-        return this.settings.updateRuntime(operation.runtime);
+        return this.settings.updateRuntime(operation.runtime, operation.agent);
       default:
         throw new StorageError('invalid_input');
     }

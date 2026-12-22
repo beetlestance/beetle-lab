@@ -11,11 +11,13 @@ import { captureLocalExternalOrigin, loopbackOrigin } from '../adapters/inbound/
 import { constants } from 'node:fs';
 import { access, open, realpath, stat } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
-import { isAbsolute, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { validateApi } from '@beetle/contracts/api';
 import { captureNativeLogDays } from '@beetle/contracts/k6-native-log';
 import type { InstallationRecord } from '../domain/settings/index.js';
 import type { ApplicationOptions } from './api.js';
+import { agentLinkSettings } from './remote-agents/index.js';
+import type { AgentLinkEnvironment } from './remote-agents/index.js';
 import { readOidcSettings } from './oidc-configuration.js';
 import type { OidcEnvironment } from './oidc-configuration.js';
 
@@ -29,7 +31,7 @@ export class BootstrapError extends Error {
   }
 }
 /** Decision 058: BEETLE_OIDC_* (oidc-configuration.ts); network access requires them. */
-export interface BackendEnvironment extends OidcEnvironment {
+export interface BackendEnvironment extends OidcEnvironment, AgentLinkEnvironment {
   readonly BEETLE_LOCAL_ACCESS?: string;
   /** `local` (default) or `network` (decision 032). */
   readonly BEETLE_ACCESS?: string;
@@ -172,6 +174,13 @@ async function agentConnection(path: string, installationId: string, receipt: un
     throw new BootstrapError('configuration', { cause: error });
   }
 }
+async function linkConfiguration(environment: BackendEnvironment, agentConfig: string, receipt: unknown) {
+  try {
+    return await agentLinkSettings(environment, dirname(agentConfig), receipt);
+  } catch (error) {
+    throw new BootstrapError('configuration', { cause: error });
+  }
+}
 export function rawLogDays(value: string | undefined): number {
   try {
     return captureNativeLogDays(value);
@@ -285,6 +294,7 @@ export async function loadBackendConfiguration(
   const directory = await dataDirectory(root);
   await storeMoveSettled(directory);
   const connection = await agentConnection(agentConfig, record.id, receipt.value);
+  const agentLink = offline ? undefined : await linkConfiguration(environment, agentConfig, receipt.value);
   const fenced = fenceFor(receipt.value);
   const release = installedRelease(environment.BEETLE_RELEASE);
   const nativeLogDays = rawLogDays(environment.BEETLE_K6_RAW_LOG_DAYS);
@@ -294,6 +304,7 @@ export async function loadBackendConfiguration(
       ...(fenced ? { upgradeFence: fenced } : {}),
       ...(release ? { release } : {}),
       ...stores,
+      ...(agentLink ? { agentLink } : {}),
       externalOrigin,
       nativeLogDays,
       access: originMode,

@@ -1,0 +1,148 @@
+/** Decision 078: the backend's remote agents and, when configured, the listener they dial. */
+import { randomBytes, randomUUID, X509Certificate } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import type { Server } from 'node:tls';
+import { join } from 'node:path';
+import { joinToken, publicKeyPin, tokenDigest } from '@beetle/contracts/agent-link';
+import { createLinkServer, generatedCertificate } from '../../adapters/inbound/agent-link/index.js';
+import type { LinkAdmission } from '../../adapters/inbound/agent-link/index.js';
+import type { AgentRoute } from '../../adapters/outbound/runner/index.js';
+import type { Metadata } from '../../adapters/outbound/sqlite/index.js';
+import type { AgentRecord } from '../../ports/agents.js';
+import type { AgentStatusView } from '../../ports/installation-status.js';
+import type { AgentConnectionConfiguration } from '../../ports/runner.js';
+import type { AgentLinkSettings } from './configuration.js';
+import { RemoteAgent } from './remote.js';
+
+export interface RemoteAgentsOptions {
+  readonly metadata: Metadata;
+  readonly connection: AgentConnectionConfiguration;
+  readonly dataRoot: string;
+  readonly release?: string | undefined;
+  readonly link?: AgentLinkSettings | undefined;
+  /** Remote agents have no shared disk: their inputs must be in the external store. */
+  readonly externalStore: boolean;
+}
+const TOKEN_MS = 3_600_000;
+const SEEN_MS = 30_000;
+
+export class RemoteAgents {
+  private readonly agents = new Map<string, { authority: string; remote: RemoteAgent }>();
+  private readonly seen = new Map<string, number>();
+  private server: Server | undefined;
+  private pin = '';
+  private constructor(private readonly options: RemoteAgentsOptions) {}
+  static async open(options: RemoteAgentsOptions): Promise<RemoteAgents> {
+    const owner = new RemoteAgents(options);
+    for (const record of await options.metadata.agents.list())
+      if (record.kind === 'remote' && record.journalAuthority) await owner.add(record.id, record.journalAuthority);
+    return owner;
+  }
+  /** Revoked agents keep their entry: their old runs must never be asked of another agent. */
+  readonly route: AgentRoute = (authority) => {
+    for (const entry of this.agents.values()) if (entry.authority === authority) return entry.remote.gateway();
+    return undefined;
+  };
+  private async add(id: string, authority: string): Promise<RemoteAgent> {
+    let entry = this.agents.get(id);
+    if (!entry) {
+      const { connection, dataRoot, metadata } = this.options;
+      const remote = await RemoteAgent.open({ journalAuthority: authority, connection, dataRoot, metadata });
+      this.agents.set(id, (entry = { authority, remote }));
+      const revoked = (await metadata.agents.credential(id))?.revoked;
+      if (revoked) await remote.close();
+    }
+    return entry.remote;
+  }
+  status(id: string): { online: boolean; view: AgentStatusView } | null {
+    return this.agents.get(id)?.remote.status() ?? null;
+  }
+  async listen(): Promise<void> {
+    const link = this.options.link;
+    if (!link) return;
+    const tls = link.tlsFiles
+      ? { cert: await readFile(link.tlsFiles.cert, 'utf8'), key: await readFile(link.tlsFiles.key, 'utf8') }
+      : await generatedCertificate(join(this.options.dataRoot, 'agent-link.key'));
+    this.pin = publicKeyPin(new X509Certificate(tls.cert).publicKey.export({ type: 'spki', format: 'der' }) as Buffer);
+    const server = createLinkServer(tls, this.admission());
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(link.port, link.host, resolve);
+    });
+    this.server = server;
+  }
+  /** Why no agent can be added here, or null. */
+  enrolmentRefusal(): 'link_disabled' | 'local_store' | null {
+    if (!this.options.link) return 'link_disabled';
+    return this.options.externalStore ? null : 'local_store';
+  }
+  /** The token is returned once and stored only as its digest. */
+  async create(name: string, labels: readonly string[]) {
+    const token = joinToken(this.options.connection.expectedInstallationId, this.pin, randomBytes(32));
+    const now = new Date();
+    const agent = await this.options.metadata.agents.create({
+      id: randomUUID(),
+      name,
+      labels,
+      tokenDigest: tokenDigest(token),
+      expiresAt: new Date(now.getTime() + TOKEN_MS).toISOString(),
+      now: now.toISOString(),
+    });
+    const { url, agentHost } = this.options.link!;
+    return agent ? { agent, token, backend: url, ...agentHost } : null;
+  }
+  async revoke(id: string): Promise<{ closedRuns: number } | null> {
+    const closed = await this.options.metadata.agents.revoke(id, new Date().toISOString());
+    if (closed) await this.agents.get(id)?.remote.close();
+    return closed;
+  }
+  private admission(): LinkAdmission {
+    const { metadata, connection, link } = this.options;
+    return {
+      agent: (id) => metadata.agents.credential(id),
+      rotate: (id, publicKey) => metadata.agents.rotateKey(id, publicKey),
+      pending: (digest) => metadata.agents.pending(digest, new Date().toISOString()),
+      bundle: (agentId, name) =>
+        Promise.resolve({
+          agentId,
+          ...(name ? { name } : {}),
+          installationId: connection.expectedInstallationId,
+          release: this.options.release ?? 'unknown',
+          ...link!.catalogue,
+        }),
+      enrol: async ({ digest, publicKey, journalAuthority, release }) => {
+        const now = new Date().toISOString();
+        const enrolled = await metadata.agents.enrol({
+          tokenDigest: digest,
+          publicKey,
+          journalAuthority,
+          release,
+          now,
+        });
+        if (!enrolled) return null;
+        await this.add(enrolled.id, journalAuthority);
+        return enrolled.id;
+      },
+      tunnel: async (agent, facts, socket) => {
+        const remote = await this.add(agent.id, agent.journalAuthority);
+        this.touch(agent.id, facts.release);
+        await remote.connected(facts, socket);
+      },
+    };
+  }
+  private touch(id: string, release: string): void {
+    const now = Date.now();
+    if (now - (this.seen.get(id) ?? 0) < SEEN_MS) return;
+    this.seen.set(id, now);
+    void this.options.metadata.agents.seen(id, release, new Date(now).toISOString()).catch(() => undefined);
+  }
+  records(): Promise<readonly AgentRecord[]> {
+    return this.options.metadata.agents.list();
+  }
+  async close(): Promise<void> {
+    this.server?.close();
+    await Promise.allSettled([...this.agents.values()].map((entry) => entry.remote.close()));
+  }
+}
+export { agentLinkSettings } from './configuration.js';
+export type { AgentLinkEnvironment, AgentLinkSettings } from './configuration.js';

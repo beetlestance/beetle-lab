@@ -28,11 +28,11 @@ R0–R4 (primitives, execution, the k6 path, UI and API, supported installation)
 shipped as 2.0.1; their remaining gaps
 are in the [backlog](backlog.md).
 
-| Phase | Scope                                                                                                                                                                                                                                                              |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| R5    | Additional engines such as Playwright and mutation adapters                                                                                                                                                                                                        |
-| R6    | Test-case authoring and generation with reviewable outputs                                                                                                                                                                                                         |
-| R7    | Multi-user authorisation (delivered, [decision 077](../decisions.md#077-many-users-per-workspace-roles-per-user-tokens-and-registered-machine-identities)) and remote agents: several agents per installation, each reached over TLS, with clear ownership of runs |
+| Phase | Scope                                                                                                                                                                                                                                                                                                                                                         |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R5    | Additional engines such as Playwright and mutation adapters                                                                                                                                                                                                                                                                                                   |
+| R6    | Test-case authoring and generation with reviewable outputs                                                                                                                                                                                                                                                                                                    |
+| R7    | Multi-user authorisation (delivered, [decision 077](../decisions.md#077-many-users-per-workspace-roles-per-user-tokens-and-registered-machine-identities)) and remote agents (delivered, [decision 078](../decisions.md#078-remote-agents-dial-out-to-the-one-backend)): several agents per installation, each reached over TLS, with clear ownership of runs |
 
 ## Ownership and scope
 

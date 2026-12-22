@@ -53,8 +53,8 @@ export const routes = {
   chooseSettings: () => '/settings?level=organization',
   upgradeSettings: '/settings?view=upgrade',
   capacitySettings: '/settings?view=capacity',
-  /** Decision 077: admin views of Settings (`users`, `service-accounts`, `audit`). */
-  accessSettings: (view: 'users' | 'service-accounts' | 'audit') => `/settings?view=${view}`,
+  /** Admin views of Settings (`agents`, `users`, `service-accounts`, `audit`). */
+  accessSettings: (view: 'agents' | 'users' | 'service-accounts' | 'audit') => `/settings?view=${view}`,
   /** The signed-in person's personal automation tokens. */
   profileTokens: '/profile/tokens',
   organizationSettingsPattern: '/organizations/:organizationId/settings',

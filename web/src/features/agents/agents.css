@@ -1,0 +1,22 @@
+.agents-requirement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s-8);
+  margin: 0 0 var(--s-12);
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+p.agents-requirement {
+  align-items: baseline;
+}
+.agents-commands {
+  margin: var(--s-8) 0 0;
+  padding: var(--s-12);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  user-select: all;
+}

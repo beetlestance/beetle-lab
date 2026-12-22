@@ -3,7 +3,8 @@
 //   node --import tsx tools/release/compose.ts DIGESTS_JSON OUTPUT_DIR
 //
 // DIGESTS_JSON maps each role to its multi-architecture index digest (sha256:...). OUTPUT_DIR
-// receives docker-compose.yml and env.example (the sample settings).
+// receives docker-compose.yml, env.example (the sample settings) and, for remote agents (decision
+// 078), compose.agent.yml for an agent host and compose.agents.yml, the backend's override.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { version } from '../../package.json';
@@ -48,6 +49,11 @@ const installHeader = `# Beetle Lab installation. Every image is pinned to this 
 # BEETLE_BACKEND_IMAGE, to choose another image without editing this file.
 `;
 
+const agentHeader = `# A Beetle Lab remote agent: another host that runs load engines for one backend of this release.
+# The join dialog (Settings, Agents) gives the lines for .env next to this file; add the backend's
+# BEETLE_S3_* store settings, then run: docker compose -f compose.agent.yml up -d
+`;
+
 function withoutBuildAnchor(lines: string[]): string[] {
   const start = lines.indexOf('x-build: &build');
   if (start < 0) return lines;
@@ -74,7 +80,7 @@ function verifyRelease(body: string): void {
 }
 
 /** The release Compose file: the source file without builds, with every image pinned by digest. */
-export function releaseCompose(source: string, digests: Digests): string {
+export function releaseCompose(source: string, digests: Digests, header: string = installHeader): string {
   const lines = withoutBuildAnchor(source.split('\n'));
   if (lines.some((line) => /^ +build:/.test(line) && !/^ +build: \{.*\}$/.test(line)))
     throw Error('Installation Compose source shape changed');
@@ -82,7 +88,7 @@ export function releaseCompose(source: string, digests: Digests): string {
     .replace('Run Compose from the checkout', 'Run Compose from the installation directory')
     .replace(/^(#[^\n]*\n)+/, '');
   verifyRelease(body);
-  return installHeader + body;
+  return header + body;
 }
 
 function captureDigests(value: unknown): Digests {
@@ -105,5 +111,10 @@ if (process.argv[1]?.endsWith('compose.ts')) {
   );
   // GitHub renames release assets that start with a dot, so the sample ships as env.example.
   await writeFile(join(output, 'env.example'), await readFile('.env.example', 'utf8'));
-  console.log(`Rendered docker-compose.yml and env.example for ${version}.`);
+  await writeFile(
+    join(output, 'compose.agent.yml'),
+    releaseCompose(await readFile('compose.agent.yml', 'utf8'), digests, agentHeader),
+  );
+  await writeFile(join(output, 'compose.agents.yml'), await readFile('compose.agents.yml', 'utf8'));
+  console.log(`Rendered the Compose files and env.example for ${version}.`);
 }

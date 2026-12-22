@@ -22,6 +22,7 @@ import type { OverviewReader, OrganizationOverviewReader } from '../../../ports/
 import type { ExportArtifacts, ExportExecutionStore, ExportStore } from '../../../ports/exports.js';
 import type { LocalSessionStore } from '../../../ports/local-session.js';
 import { accessClient } from './access/client.js';
+import { agentClient } from './agents/client.js';
 import type { OutputDeletionMetadata, OutputDeletionOperation } from '../../../ports/output-deletion-metadata.js';
 import type { RunExecutionReader } from '../../../ports/run-live-metrics.js';
 import type { RunArtifactsReader, RunAttemptReadKey } from '../../../ports/run-artifacts.js';
@@ -133,6 +134,7 @@ export class Metadata extends MetadataWorker {
       this.call({ kind: 'saveLocalSession', expectedVersion, session }) as ReturnType<LocalSessionStore['save']>,
   };
   readonly access = accessClient((operation) => this.call(operation)); // Decision 077
+  readonly agents = agentClient((operation) => this.call(operation)); // Decision 078
 
   readonly outputSettlements: OutputSettlementMetadata = {
     settle: (request) =>
@@ -388,9 +390,9 @@ export class Metadata extends MetadataWorker {
     return this.call({ kind: 'getSettingsIdentity', scope }) as Promise<SettingsIdentity>;
   }
 
-  async updateRuntime(runtime: RuntimeObservation | null): Promise<null> {
-    const reply = (await this.call({ kind: 'runtime', runtime })) as null;
-    if (runtime !== null) this.capacity.accepted();
+  async updateRuntime(runtime: RuntimeObservation | null, agent?: string): Promise<null> {
+    const reply = (await this.call({ kind: 'runtime', runtime, ...(agent && { agent }) })) as null;
+    if (runtime !== null && !agent) this.capacity.accepted();
     return reply;
   }
 }

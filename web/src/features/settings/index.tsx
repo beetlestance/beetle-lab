@@ -16,6 +16,7 @@ import { RetentionControls } from '../retention/index.js';
 import { Capacity } from './Capacity.js';
 import { Upgrade } from '../upgrade/index.js';
 import { AccessViews } from '../access/index.js';
+import { WorkspaceAgentLabel } from '../agents/index.js';
 import { useAccess } from '../../app/access.js';
 import { settingsRead } from './intents.js';
 import type { SettingsData } from './intents.js';
@@ -169,6 +170,7 @@ function SettingsView({ data, framed }: { data: SettingsData; framed: boolean })
           {installation && <ViewSwitch view={view} onChange={setView} access={canManageAccess} />}
           {!isAdmin && <p className="settings-readonly-note">{readOnlyNote}</p>}
           <SettingsPanel data={data} view={view} />
+          {workspace && <WorkspaceAgentLabel scope={workspace} />}
         </>
       )}
       {workspace && isAdmin && <WorkspaceRetention scope={workspace} batch={batch} selectBatch={selectBatch} />}
@@ -273,6 +275,7 @@ function ViewSwitch({
         { value: 'upgrade', label: 'Upgrade' },
         ...(access
           ? [
+              { value: 'agents' as const, label: 'Agents' },
               { value: 'users' as const, label: 'Users' },
               { value: 'service-accounts' as const, label: 'Service accounts' },
               { value: 'audit' as const, label: 'Audit' },

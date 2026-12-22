@@ -76,6 +76,16 @@ const ACCESS_OPERATIONS: ReadonlySet<string> = new Set([
   'createAccessToken',
   'revokeAccessToken',
   'listAuditLog',
+  // Decision 078: agents and required labels are bound by their route alone.
+  'listAgents',
+  'createAgent',
+  'patchAgent',
+  'revokeAgent',
+  'getWorkspaceAgentLabel',
+  'putWorkspaceAgentLabel',
+  'getSuiteAgentLabel',
+  'putSuiteAgentLabel',
+  'getRunAgent',
 ]);
 const accessOperation = (name: string): boolean => ACCESS_OPERATIONS.has(name);
 function session(operation: ApiOperation): boolean {

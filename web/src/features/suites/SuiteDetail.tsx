@@ -13,6 +13,7 @@ import { NotFound } from '../../components/NotFound.js';
 import { QueryState } from '../../components/QueryState.js';
 import { EmptyState, LoadingState } from '../../components/States.js';
 import { TabPanel, Tabs } from '../../components/Tabs.js';
+import { SuiteAgentLabel } from '../agents/index.js';
 import { Overview, RecentRuns, StartRun, when } from '../suite-overview/index.js';
 import { AuthoringState } from './AuthoringState.js';
 import { findFolder, folderLink, folderName, useFolders } from './folders.js';
@@ -162,6 +163,7 @@ function OverviewPanel({
   const readOnly = useWriteLocked();
   return (
     <TabPanel idBase="suite" id="overview">
+      <SuiteAgentLabel suite={suite} />
       {!suite.currentRevisionId ? (
         <EmptyState
           title="No saved revision yet"

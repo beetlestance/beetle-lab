@@ -29,7 +29,8 @@
     "./k6-native-log": "./src/k6-native-log/index.ts",
     "./installation-generation": "./src/installation-generation/index.ts",
     "./otel-export": "./src/otel-export/index.ts",
-    "./otel-export/sdk": "./src/otel-export/sdk.ts"
+    "./otel-export/sdk": "./src/otel-export/sdk.ts",
+    "./agent-link": "./src/agent-link/index.ts"
   },
   "dependencies": {
     "@opentelemetry/api": "1.10.0",

@@ -1,5 +1,3 @@
-import { createRunLiveHistoryService } from '../application/run-live-history/index.js';
-import { registerRunLiveHistoryRoutes } from '../adapters/inbound/http/run-live-history/index.js';
 import { combinedStall, readinessRefusal, registerReadiness, registerStorageHealth } from './storage-health.js';
 import { registerAuthoring } from './authoring-routes.js';
 import { createSetAsideClearanceSignal } from '../application/runs/index.js';
@@ -15,23 +13,20 @@ import { openBackendServing, type BackendServingLease } from './recovery-control
 import { registerRetentionRoutes } from '../adapters/inbound/http/retention/index.js';
 import { registerInstallationStatusRoutes } from '../adapters/inbound/http/installation-status/index.js';
 import { registerRuntimePoolRoutes } from '../adapters/inbound/http/runtime-pool/index.js';
-import { openHistoryIndex } from './history-index.js';
 import type { RunHistoryIndexerState } from '../ports/run-history.js';
 import type { LocalSession } from '../adapters/inbound/http/session/index.js';
 import type { OidcSettings } from '../adapters/inbound/http/session/oidc-client.js';
 import { captureLocalAccess, captureOriginAccess } from './local-access.js';
-import { createRunComparisonService } from '../application/run-comparison/index.js';
-import { registerRunComparisonRoutes } from '../adapters/inbound/http/run-comparison/index.js';
-import { createRunLiveMetricsService } from '../application/run-live-metrics/index.js';
-import { registerRunLiveMetricRoutes } from '../adapters/inbound/http/run-live-metrics/index.js';
-import { createRunMetricsService } from '../application/run-metrics/index.js';
-import { registerRunMetricRoutes } from '../adapters/inbound/http/run-metrics/index.js';
 import { captureAgentRuntime, agentMetadata, openAgentRuntime } from './agent-runtime.js';
+import { RemoteAgents } from './remote-agents/index.js';
+import { registerAgents } from './agent-routes.js';
+import type { AgentLinkSettings } from './remote-agents/index.js';
 import type { AgentRuntime, AgentRuntimeOptions } from './agent-runtime.js';
 import type { RuntimePollerState } from './runtime-poller.js';
 import { closeApplicationStore, throwCloseFailures } from './application-close.js';
-import { downloadRoutes, type ReadView } from './download-routes.js';
-import { createHash, randomUUID } from 'node:crypto';
+import { downloadRoutes } from './download-routes.js';
+import { metricRoutes } from './metric-routes.js';
+import { randomUUID } from 'node:crypto';
 import { encodeJson } from '@beetle/contracts';
 import { API_MAXIMUM_JSON_BYTES, apiSchemas } from '@beetle/contracts/api';
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
@@ -65,6 +60,8 @@ export interface ApplicationOptions {
   readonly ingress?: 'socket' | 'loopback-proxy';
   readonly metadata: MetadataOptions;
   readonly agent?: AgentRuntimeOptions;
+  /** Decision 078: the listener remote agents dial; absent, there is none. */
+  readonly agentLink?: AgentLinkSettings;
   /** Canonical installation-owned child of the private data directory. */
   readonly inputsDirectory?: string;
   /** Set only from the installer's configuration selector while an offline upgrade awaits activation. */
@@ -87,7 +84,6 @@ export interface Application {
   readonly installationStatus: ReturnType<typeof installationStatusSource>;
   readonly close: () => Promise<void>;
 }
-const digest = (value: string): string => createHash('sha256').update(value, 'utf8').digest('hex');
 
 /** Local session, authoring and installation-owned input composition. */
 export async function openApplication(options: ApplicationOptions): Promise<Application> {
@@ -104,6 +100,7 @@ class ApplicationOwner {
   private session: LocalSession | undefined;
   private metadata: Metadata | undefined;
   private agentRuntime: AgentRuntime | undefined;
+  private remoteAgents: RemoteAgents | undefined;
   private metricHttp: ReturnType<typeof metricRoutes> | undefined;
   private artifactHttp: { close(): Promise<void> } | undefined;
   private historicalInputs: ReturnType<HistoricalOptions['openInputs']>;
@@ -168,8 +165,7 @@ class ApplicationOwner {
         this.inputRuntime = await openInputRuntime(this.inputsDirectory, store.inputs, this.objectStore?.output);
       // Decision 064: a clearance reaches the running deletion lanes at once, without a restart.
       const clearances = createSetAsideClearanceSignal();
-      if (this.agent)
-        this.agentRuntime = await openAgentRuntime(this.agent, store, this.objectStore?.output, clearances);
+      await this.openAgents(store, clearances);
       this.dataRoot = await this.openDataRoot();
       registerAccessHooks(this.server, this.mode.historical ? undefined : store.access);
       this.session.registerRoutes(this.server);
@@ -201,6 +197,10 @@ class ApplicationOwner {
         storageCheck: storageChecker(this.agent && probeDataRoot.bind(undefined, this.agent.dataRoot)),
       });
       registerRuntimePoolRoutes(this.server, store, () => this.agentRuntime?.runtimePool ?? null, publicAuthorize);
+      if (this.remoteAgents) {
+        const bundled = () => this.agentRuntime?.agentStatus?.() ?? null;
+        registerAgents(this.server, store, this.remoteAgents, bundled, publicAuthorize);
+      }
       const inputs = readInputs(this.historicalInputs, this.inputRuntime);
       const inputRoutes = { newId: randomUUID, authorize: publicAuthorize, gate };
       if (inputs) this.inputHttp = registerInputRoutes(this.server, { inputs, ...inputRoutes });
@@ -211,7 +211,9 @@ class ApplicationOwner {
           this.closeMetrics(),
           this.closeArtifacts(),
         ]);
-        const storage = await Promise.allSettled([closeApplicationStore(this.agentRuntime, this.inputRuntime, store)]);
+        const storage = await Promise.allSettled([
+          this.closeAgents(() => closeApplicationStore(this.agentRuntime, this.inputRuntime, store)),
+        ]);
         throwCloseFailures([...readers, ...storage]);
         await this.historicalInputs?.close();
         await this.mode.close();
@@ -223,6 +225,27 @@ class ApplicationOwner {
     } catch (error) {
       return this.failed(error);
     }
+  }
+  private async openAgents(store: Metadata, clearances: ReturnType<typeof createSetAsideClearanceSignal>) {
+    const agent = this.agent;
+    if (!agent) return;
+    this.remoteAgents = await RemoteAgents.open({
+      metadata: store,
+      connection: agent.connection.configuration,
+      dataRoot: agent.dataRoot,
+      release: this.options.release,
+      link: this.options.agentLink,
+      externalStore: this.options.artefactStore !== undefined,
+    });
+    const route = this.remoteAgents.route;
+    this.agentRuntime = await openAgentRuntime(agent, store, this.objectStore?.output, clearances, route);
+    await this.remoteAgents.listen();
+  }
+  /** Delivery stops before the connections it uses. */
+  private async closeAgents(last: () => Promise<void> | undefined): Promise<void> {
+    const delivery = await Promise.allSettled([Promise.resolve().then(last)]);
+    const remotes = await Promise.allSettled([this.remoteAgents?.close()]);
+    throwCloseFailures([...delivery, ...remotes]);
   }
   /** Decision 077: the access operations exist only where there are users to manage (not in a history viewer). */
   private registerAccess(authorize: onRequestAsyncHookHandler, store: Metadata): void {
@@ -260,7 +283,7 @@ class ApplicationOwner {
         const readers = await Promise.allSettled([metrics, downloads]);
         const results = await Promise.allSettled([
           Promise.resolve().then(() => this.inputHttp?.close()),
-          Promise.resolve().then(() => this.agentRuntime?.close()),
+          this.closeAgents(() => this.agentRuntime?.close()),
           Promise.resolve().then(() => this.inputRuntime?.close()),
           Promise.resolve().then(() => this.server.close()),
         ]);
@@ -274,7 +297,7 @@ class ApplicationOwner {
     const readers = await Promise.allSettled([this.closeMetrics(), this.closeArtifacts()]);
     const resources = await Promise.allSettled([
       Promise.resolve().then(() => this.inputHttp?.close()),
-      Promise.resolve().then(() => this.agentRuntime?.close()),
+      this.closeAgents(() => this.agentRuntime?.close()),
       Promise.resolve().then(() => this.inputRuntime?.close()),
       Promise.resolve().then(() => this.server.close()),
     ]);
@@ -294,82 +317,6 @@ class ApplicationOwner {
     }
     throw error;
   }
-}
-
-function metricRoutes(
-  server: FastifyInstance,
-  store: Metadata,
-  agent: ReadView | undefined,
-  authorize: onRequestAsyncHookHandler,
-  historical: boolean,
-) {
-  const historyService = createRunMetricsService({
-    artifacts: store.runArtifacts,
-    ...(agent?.publishedBytes ? { bytes: agent.publishedBytes } : {}),
-    createDigest: () => {
-      const hash = createHash('sha256');
-      return {
-        update: (bytes) => {
-          hash.update(bytes);
-        },
-        hex: () => hash.digest('hex'),
-      };
-    },
-  });
-  const index = openHistoryIndex(
-    store,
-    !historical && agent?.publishedBytes ? historyService : undefined,
-    async (problem) => {
-      server.log.error({ code: 'history_summary_index_failure', problem }, 'History summary indexing failed');
-    },
-  );
-  const history = registerRunMetricRoutes(server, {
-    authorize,
-    service: historyService,
-    stoppedHistory: store.stoppedHistory,
-  });
-  const comparisons = registerRunComparisonRoutes(server, {
-    authorize,
-    service: createRunComparisonService({
-      runs: store.runs,
-      results: store.results,
-      suites: store.suites,
-      metrics: historyService,
-      digest,
-    }),
-  });
-  const live = registerRunLiveMetricRoutes(server, {
-    authorize,
-    service: createRunLiveMetricsService({
-      executions: store.executions,
-      ...(agent?.liveMetrics ? { gateway: { liveMetrics: agent.liveMetrics } } : {}),
-      hash: digest,
-      monotonic: () => performance.now(),
-    }),
-  });
-  const liveHistory = registerRunLiveHistoryRoutes(server, {
-    authorize,
-    service: createRunLiveHistoryService({
-      executions: store.executions,
-      ...(agent?.liveHistory ? { gateway: { liveHistory: agent.liveHistory } } : {}),
-      interim: store.liveHistory,
-      hash: digest,
-    }),
-  });
-  return {
-    historySummaryState: index.state,
-    close: async () => {
-      throwCloseFailures(
-        await Promise.allSettled([
-          index.close(),
-          history.close(),
-          live.close(),
-          liveHistory.close(),
-          comparisons.close(),
-        ]),
-      );
-    },
-  };
 }
 
 async function servingControl(options: ApplicationOptions): Promise<BackendServingLease | undefined> {

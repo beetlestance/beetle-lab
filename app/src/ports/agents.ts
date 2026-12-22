@@ -1,0 +1,88 @@
+import type { AgentStatusView } from './installation-status.js';
+
+/** Decision 078: the agents of this installation and the label a workspace or suite requires. */
+export interface AgentRecord {
+  readonly id: string;
+  readonly kind: 'bundled' | 'remote';
+  readonly name: string;
+  readonly labels: readonly string[];
+  readonly draining: boolean;
+  /** Set once the agent redeemed its join token. */
+  readonly journalAuthority: string | null;
+  readonly release: string | null;
+  readonly createdAt: string;
+  readonly lastSeenAt: string | null;
+  readonly revokedAt: string | null;
+  readonly tokenExpiresAt: string | null;
+  /** Runs charged to this agent that have not ended. */
+  readonly activeRuns: number;
+}
+export interface AgentCredential {
+  readonly id: string;
+  readonly publicKey: string;
+  readonly journalAuthority: string;
+  readonly revoked: boolean;
+}
+export interface RunAgent {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: 'bundled' | 'remote';
+}
+export interface AgentEnrolment {
+  readonly tokenDigest: string;
+  readonly publicKey: string;
+  readonly journalAuthority: string;
+  readonly release: string;
+  readonly now: string;
+}
+/** A pending agent, its one-time token and what the agent host's `.env` has to say. */
+export interface AgentInvitation {
+  readonly agent: AgentRecord;
+  readonly token: string;
+  readonly backend: string;
+  /** `BEETLE_HOME` and `BEETLE_INSTANCE` as this installation has them. */
+  readonly home: string;
+  readonly instance: string;
+}
+/** What the Agents screen needs from the running backend, over the store's records. */
+export interface AgentDirectory {
+  records(): Promise<readonly AgentRecord[]>;
+  /** A remote agent's live connection and last capacity sample. */
+  status(id: string): { online: boolean; view: AgentStatusView } | null;
+  enrolmentRefusal(): 'link_disabled' | 'local_store' | null;
+  create(name: string, labels: readonly string[]): Promise<AgentInvitation | null>;
+  revoke(id: string): Promise<{ closedRuns: number } | null>;
+}
+export interface AgentStore {
+  list(): Promise<readonly AgentRecord[]>;
+  create(input: {
+    id: string;
+    name: string;
+    labels: readonly string[];
+    tokenDigest: string;
+    expiresAt: string;
+    now: string;
+  }): Promise<AgentRecord | null>;
+  /** The pending agent a live join token names, without spending it. */
+  pending(tokenDigest: string, now: string): Promise<{ id: string; name: string } | null>;
+  /** Spends the token once. Null: unknown, expired, used, or a journal already known. */
+  enrol(input: AgentEnrolment): Promise<{ id: string } | null>;
+  credential(id: string): Promise<AgentCredential | null>;
+  rotateKey(id: string, publicKey: string): Promise<boolean>;
+  seen(id: string, release: string, now: string): Promise<null>;
+  update(
+    id: string,
+    change: { name?: string; labels?: readonly string[]; draining?: boolean },
+  ): Promise<AgentRecord | null>;
+  /** Ends the agent for good and closes its unfinished runs as `runtime_lost`; a pending one is deleted. */
+  revoke(id: string, now: string): Promise<{ closedRuns: number } | null>;
+  requirement(scopeId: string): Promise<string | null>;
+  putRequirement(input: {
+    scopeKind: 'workspace' | 'suite';
+    scopeId: string;
+    organizationId: string;
+    workspaceId: string;
+    label: string | null;
+  }): Promise<null>;
+  runAgent(input: { runId: string; organizationId: string; workspaceId: string }): Promise<RunAgent | null>;
+}

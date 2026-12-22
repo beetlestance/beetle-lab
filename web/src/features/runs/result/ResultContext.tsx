@@ -1,3 +1,4 @@
+import { RunAgentName } from '../../agents/index.js';
 import { RunRequester } from '../RunRequester.js';
 import { RetryOf } from '../RetryOf.js';
 import { Link } from 'react-router-dom';
@@ -32,6 +33,7 @@ export function ResultContext({
         <>
           {' · '}
           <RunRequester run={run} />
+          <RunAgentName run={run} />
         </>
       )}
       <RetryOf run={run} />

@@ -1,0 +1,121 @@
+import type { AgentCredential, AgentEnrolment, AgentRecord } from '../../../../ports/agents.js';
+import type { SqlConnection, SqlRow } from '../connection.js';
+import { StorageError } from '../protocol.js';
+import { AGENT_LIMIT } from './limits.js';
+
+const text = (row: SqlRow, key: string): string | null => (row[key] as string | null) ?? null;
+/** Runs still going that are charged to the row's journal; the bundled agent also owns unbound ones. */
+const active = `(SELECT count(*) FROM execution_records e JOIN runs r ON r.id=e.run_id
+  WHERE e.execution_charged=1 AND r.state IN ('dispatching','active','finalizing') AND
+  CASE WHEN a.kind='remote' THEN e.journal_authority=a.journal_authority
+  ELSE NOT EXISTS(SELECT 1 FROM agents x WHERE x.journal_authority=e.journal_authority) END) active_runs`;
+const columns = `a.id,a.kind,a.name,a.labels_json,a.draining,a.journal_authority,a.release,a.created_at,
+  a.last_seen_at,a.revoked_at,a.token_expires_at,${active}`;
+
+function record(row: SqlRow): AgentRecord {
+  return {
+    id: row.id as string,
+    kind: row.kind as AgentRecord['kind'],
+    name: row.name as string,
+    labels: JSON.parse(row.labels_json as string) as string[],
+    draining: Number(row.draining) === 1,
+    journalAuthority: text(row, 'journal_authority'),
+    release: text(row, 'release'),
+    createdAt: row.created_at as string,
+    lastSeenAt: text(row, 'last_seen_at'),
+    revokedAt: text(row, 'revoked_at'),
+    tokenExpiresAt: text(row, 'token_expires_at'),
+    activeRuns: Number(row.active_runs),
+  };
+}
+export function listAgents(db: SqlConnection): AgentRecord[] {
+  return db
+    .prepare(`SELECT ${columns} FROM agents a ORDER BY a.kind,a.created_at,a.id LIMIT ?`)
+    .all(AGENT_LIMIT * 2)
+    .map(record);
+}
+function one(db: SqlConnection, id: string): AgentRecord | null {
+  const row = db.prepare(`SELECT ${columns} FROM agents a WHERE a.id=?`).get(id);
+  return row ? record(row) : null;
+}
+function nameTaken(db: SqlConnection, name: string, except: string): boolean {
+  return (
+    db.prepare('SELECT 1 FROM agents WHERE name=? AND revoked_at IS NULL AND id<>?').get(name, except) !== undefined
+  );
+}
+export function createAgent(
+  db: SqlConnection,
+  input: { id: string; name: string; labels: string[]; tokenDigest: string; expiresAt: string; now: string },
+): AgentRecord | null {
+  const live = db.prepare('SELECT count(*) n FROM agents WHERE revoked_at IS NULL').get();
+  if (Number(live?.n) >= AGENT_LIMIT) throw new StorageError('queue_full');
+  if (nameTaken(db, input.name, input.id)) return null;
+  db.prepare(
+    `INSERT INTO agents(id,kind,name,labels_json,token_digest,token_expires_at,created_at)
+     VALUES(?,'remote',?,?,?,?,?)`,
+  ).run(input.id, input.name, JSON.stringify(input.labels), input.tokenDigest, input.expiresAt, input.now);
+  return one(db, input.id);
+}
+export function pendingAgent(db: SqlConnection, tokenDigest: string, now: string): { id: string; name: string } | null {
+  const row = db
+    .prepare(
+      `SELECT id,name FROM agents WHERE token_digest=? AND token_expires_at>? AND public_key IS NULL
+       AND revoked_at IS NULL`,
+    )
+    .get(tokenDigest, now);
+  return row ? { id: row.id as string, name: row.name as string } : null;
+}
+/** A journal any agent or delivery already used never enrols again: old runs must not come back. */
+function journalKnown(db: SqlConnection, authority: string): boolean {
+  return (
+    db.prepare('SELECT 1 FROM agents WHERE journal_authority=?').get(authority) !== undefined ||
+    db.prepare('SELECT 1 FROM execution_records WHERE journal_authority=?').get(authority) !== undefined
+  );
+}
+export function enrolAgent(db: SqlConnection, input: AgentEnrolment): { id: string } | null {
+  const pending = pendingAgent(db, input.tokenDigest, input.now);
+  if (!pending || journalKnown(db, input.journalAuthority)) return null;
+  db.prepare(
+    `UPDATE agents SET public_key=?,journal_authority=?,release=?,token_digest=NULL,token_expires_at=NULL,
+     last_seen_at=? WHERE id=?`,
+  ).run(input.publicKey, input.journalAuthority, input.release, input.now, pending.id);
+  return { id: pending.id };
+}
+export function agentCredential(db: SqlConnection, id: string): AgentCredential | null {
+  const row = db
+    .prepare("SELECT public_key,journal_authority,revoked_at FROM agents WHERE id=? AND kind='remote'")
+    .get(id);
+  if (!row || row.public_key === null) return null;
+  return {
+    id,
+    publicKey: row.public_key as string,
+    journalAuthority: row.journal_authority as string,
+    revoked: row.revoked_at !== null,
+  };
+}
+export function rotateKey(db: SqlConnection, id: string, publicKey: string): boolean {
+  const changed = db
+    .prepare('UPDATE agents SET public_key=? WHERE id=? AND public_key IS NOT NULL AND revoked_at IS NULL')
+    .run(publicKey, id);
+  return Number(changed.changes) === 1;
+}
+export function seenAgent(db: SqlConnection, id: string, release: string, now: string): null {
+  db.prepare('UPDATE agents SET last_seen_at=?,release=? WHERE id=?').run(now, release, id);
+  return null;
+}
+export function updateAgent(
+  db: SqlConnection,
+  id: string,
+  change: { name?: string; labels?: string[]; draining?: boolean },
+): AgentRecord | null {
+  const current = one(db, id);
+  if (!current || current.revokedAt !== null) return null;
+  if (change.name !== undefined && (current.kind === 'bundled' || nameTaken(db, change.name, id))) return null;
+  db.prepare('UPDATE agents SET name=?,labels_json=?,draining=? WHERE id=?').run(
+    change.name ?? current.name,
+    JSON.stringify(change.labels ?? current.labels),
+    Number(change.draining ?? current.draining),
+    id,
+  );
+  return one(db, id);
+}

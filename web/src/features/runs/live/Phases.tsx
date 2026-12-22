@@ -58,6 +58,7 @@ const capacityReasons: Record<NonNullable<RunQueueStatus['capacityBlockReason']>
   ownership_unknown: 'Dispatch is paused until existing execution ownership is reconciled.',
   isolated: 'Waiting for isolated execution.',
   organization_capacity: "Waiting for this organisation's other runs to free CPU or memory within its cap.",
+  no_matching_agent: 'Waiting for an agent that has the required label, is connected and is not draining.',
   same_target: 'Waiting for another run against the same target to finish, so the two do not skew each other.',
   output_unavailable:
     'Waiting for output space on the agent. Results it still holds fill the output pool; remove old runs or raise the pool.',

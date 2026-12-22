@@ -5,6 +5,7 @@ import type { DispatchCandidate, DispatchKey, DispatchPage, DispatchScan } from 
 type Lane = DispatchScan['lane'];
 const reasons = [
   'capacity_unknown',
+  'no_matching_agent',
   'profile_unavailable',
   'per_run_ceiling',
   'budget_unavailable',

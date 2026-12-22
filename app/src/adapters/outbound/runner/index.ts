@@ -22,3 +22,5 @@ export function createRunnerGateway(
 
 export { startDeliveryRuntime } from './delivery/index.js';
 export { eventDiscovery as createEventDiscovery } from './delivery/event-discovery.js';
+export { routedGateway } from './router.js';
+export type { AgentRoute, AgentGateway } from './router.js';

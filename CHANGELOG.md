@@ -4,6 +4,17 @@ previous release.
 
 ## 3.7.0 — 2026-12-23
 
+### Remote agents: run tests from other hosts (decision 078)
+
+- **One backend can drive several agents.** A remote agent is another Docker host that dials the backend over TLS 1.3
+  and needs no inbound port. Add it under Settings, Agents with a single-use join token, then start it with
+  `compose.agent.yml`. The bundled agent and a single-host installation work as before.
+- Agents carry labels; a workspace or a suite can require one. Each queued run goes to the least busy matching agent,
+  a run stays with its agent to the end, and capacity is counted per agent. Agents can be drained and revoked.
+- Turn it on with `compose.agents.yml` and `BEETLE_AGENT_LINK_URL`. It needs the external S3 store. Releases now also
+  carry `compose.agent.yml` and `compose.agents.yml`.
+- The metadata schema is 64 (SQLite migration 064, PostgreSQL step 64).
+
 ### Fixed: every input upload answered 503
 
 - **Uploading a file no longer fails with `storage_unavailable` ("its audit record could not be written").** The audit
