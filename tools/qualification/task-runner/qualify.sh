@@ -6,7 +6,8 @@
 # mid-run, and a start the runner holds at its concurrency (429) and then admits. Everything is named after $ID and
 # removed at the end.
 #
-#   RUNNER_CHECKOUT=/path/to/runner tools/qualification/task-runner/qualify.sh          # up, cases, down
+#   RUNNER_CHECKOUT=/path/to/runner RUNNER_TASK_LABEL=... RUNNER_HOLDER_LABELS=... RUNNER_ACTIVATE_PATH=... \
+#     tools/qualification/task-runner/qualify.sh          # up, cases, down
 #   KEEP=1 RUNNER_CHECKOUT=... tools/qualification/task-runner/qualify.sh               # leave it up (down: `down`)
 #   ID=<id> tools/qualification/task-runner/qualify.sh down
 #
@@ -47,7 +48,13 @@ drive() {
 expect() { # name, wanted fragment, got
   if [[ $3 == *"$2"* ]]; then log "PASS  $1: $3"; else log "FAIL  $1: wanted $2, got $3"; FAILED=1; fi
 }
-active() { docker ps -q --filter "label=beetle.deploy.managed=task" --filter "name=$PREFIX"; }
+# Runner-specific, so the operator supplies them (the runner's documentation says): the label its task containers carry,
+# the labels that make a container count against one task's concurrency (__SERVICE__ and __TASK__ are replaced), and the
+# path that makes an uploaded revision the active one.
+: "${RUNNER_TASK_LABEL:?set RUNNER_TASK_LABEL (key=value on every task container the runner starts)}"
+: "${RUNNER_HOLDER_LABELS:?set RUNNER_HOLDER_LABELS (space-separated key=value labels, with __SERVICE__ and __TASK__)}"
+: "${RUNNER_ACTIVATE_PATH:?set RUNNER_ACTIVATE_PATH (the API path that activates an uploaded revision)}"
+active() { docker ps -q --filter "label=$RUNNER_TASK_LABEL" --filter "name=$PREFIX"; }
 
 # The runner's own state lives in an S3 double and an image registry, both task-owned.
 runner_up() {
@@ -88,7 +95,7 @@ JSON
   revision=$(curl -fsS -X POST -H 'content-type: application/json' --data "@$WORK/taskdef.json" \
     "http://127.0.0.1:$RUNNER_PORT/api/services/$SERVICE/upload" | python3 -c 'import sys,json;print(json.load(sys.stdin)["revision"])')
   curl -fsS -X POST -H 'content-type: application/json' -d "{\"service\":\"$SERVICE\",\"revision\":$revision}" \
-    "http://127.0.0.1:$RUNNER_PORT/api/deploy" >/dev/null
+    "http://127.0.0.1:$RUNNER_PORT$RUNNER_ACTIVATE_PATH" >/dev/null
 }
 lab_up() {
   cat >"$WORK/override.yml" <<YML
@@ -125,8 +132,9 @@ cases() {
   expect lost '"reason":"runtime_lost"' "$(drive wait "$run" 90)"
   log "case 5: the runner is at its concurrency (429), then admits"
   # A container carrying the runner's task labels holds the task's one slot, as another caller's run would.
-  docker run -d --name "$PREFIX-holder" --label beetle.deploy.managed=task --label "beetle.task.service=$SERVICE" \
-    --label "beetle.task.task=$TASK" --label beetle.task.id=holder alpine sleep 300 >/dev/null
+  local labels=() item
+  for item in ${RUNNER_HOLDER_LABELS//__SERVICE__/$SERVICE}; do labels+=(--label "${item//__TASK__/$TASK}"); done
+  docker run -d --name "$PREFIX-holder" "${labels[@]}" alpine sleep 300 >/dev/null
   run=$(drive start ok); sleep 14; docker rm -f "$PREFIX-holder" >/dev/null
   expect held-then-admitted '"outcome":"passed"' "$(drive wait "$run" 120)"
   expect runner-429 held "$([[ $(grep -c '"status":429' "$WORK/runner.log" || true) -gt 0 ]] && echo held || echo never-refused)"

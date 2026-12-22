@@ -8,11 +8,16 @@ a local checkout and the local Docker daemon. Nothing is installed globally.
 
 Needs Docker (Docker Desktop or a Linux host), `curl`, `python3`, free ports (defaults 14611, 18111, 19111, 15111), a
 Rust toolchain (`cargo` on `PATH`, or `CARGO_HOME` and `RUSTUP_HOME` of an existing one) and a checkout of a runner
-whose `serve --port` binary implements the contract.
+whose `serve --port` binary implements the contract. Three values are specific to the runner and come from its
+documentation: `RUNNER_TASK_LABEL` (a `key=value` label every task container it starts carries),
+`RUNNER_HOLDER_LABELS` (space-separated `key=value` labels that make a container count against one task's concurrency;
+`__SERVICE__` and `__TASK__` are replaced) and `RUNNER_ACTIVATE_PATH` (the API path that makes an uploaded revision the
+active one, called with `{"service", "revision"}`).
 
 ```sh
-RUNNER_CHECKOUT=/path/to/runner tools/qualification/task-runner/qualify.sh         # up, five cases, down
-KEEP=1 RUNNER_CHECKOUT=/path/to/runner tools/qualification/task-runner/qualify.sh  # leave it up, then: ID=<id> .../qualify.sh down
+export RUNNER_CHECKOUT=/path/to/runner RUNNER_TASK_LABEL=... RUNNER_HOLDER_LABELS=... RUNNER_ACTIVATE_PATH=...
+tools/qualification/task-runner/qualify.sh         # up, five cases, down
+KEEP=1 tools/qualification/task-runner/qualify.sh  # leave it up, then: ID=<id> .../qualify.sh down
 ```
 
 Every object is named after a random `ID` (override with `ID=`, `PORT=`, `RUNNER_PORT=`, `S3_PORT=`, `REGISTRY_PORT=`,
