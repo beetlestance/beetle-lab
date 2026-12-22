@@ -41,13 +41,13 @@ function column(row: Record<string, unknown>): MoveColumn & { identity: boolean 
 }
 
 /** The carried tables as the Postgres end's catalog declares them; a missing table is `shape`. */
-export function catalogTables(postgres: MoveSide): MoveTable[] {
+export function catalogTables(postgres: MoveSide, names: readonly string[] = MOVE_TABLES): MoveTable[] {
   const columns = grouped(
     postgres.rows(
       `SELECT table_name, column_name, data_type, is_identity FROM information_schema.columns
         WHERE table_schema=current_schema() AND table_name=ANY(string_to_array($1::text, ','))
         ORDER BY table_name, ordinal_position`,
-      [MOVE_TABLES.join(',')],
+      [names.join(',')],
     ),
     column,
   );
@@ -60,7 +60,7 @@ export function catalogTables(postgres: MoveSide): MoveTable[] {
     ),
     (row) => String(row.column_name),
   );
-  return MOVE_TABLES.map((name) => {
+  return names.map((name) => {
     const declared = columns.get(name);
     const key = keys.get(name);
     if (!declared?.length || !key?.length) throw new MetadataMoveError('shape');

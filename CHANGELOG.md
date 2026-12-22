@@ -37,6 +37,10 @@ previous release.
 - **Upgrading an installation that keeps its metadata in PostgreSQL, or moving one from SQLite to PostgreSQL, failed with `io`.**
   The audit log's numbering column (added with multi-user access, not yet released) refuses copied numbers unless the
   copy says so. Both copies now do, and keep the original numbers.
+- **An upgrade across a metadata schema change failed with `recovery_required` and rolled back** when the metadata is in
+  PostgreSQL and its user may create schemas (the usual case). The copy was made with the new release's tables, which the
+  older data does not have. It now has the older release's exact structure and is migrated after it is verified. Checked
+  from every PostgreSQL schema since 3.0.0. The original schema is still kept, so a failed upgrade goes back to it.
 
 ### Changed: the agent and chart worker run under schedulers other than Compose
 
