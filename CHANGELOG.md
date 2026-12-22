@@ -2,7 +2,7 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
-## Unreleased
+## 3.5.0 — 2026-12-22
 
 ### Engines report to the agent over HTTP
 

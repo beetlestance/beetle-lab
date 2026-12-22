@@ -100,7 +100,7 @@ x-external: &external
   BEETLE_OIDC_BACKCHANNEL_ORIGIN:
 
 x-maintenance: &maintenance
-  image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:3.4.0}
+  image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:3.5.0}
   build: {<<: *build, dockerfile: tools/install/Dockerfile}
   read_only: true
   init: true
@@ -127,7 +127,7 @@ x-home: &home
 services:
   engine-image:
     <<: *runtime
-    image: ${BEETLE_ENGINE_IMAGE:-beetle-lab-k6:3.4.0}
+    image: ${BEETLE_ENGINE_IMAGE:-beetle-lab-k6:3.5.0}
     build: {<<: *build, dockerfile: engines/k6/Dockerfile, target: engine}
     network_mode: none
     cpus: 0.1
@@ -137,7 +137,7 @@ services:
 
   export-image:
     <<: *runtime
-    image: ${BEETLE_EXPORT_IMAGE:-beetle-lab-k6-export:3.4.0}
+    image: ${BEETLE_EXPORT_IMAGE:-beetle-lab-k6-export:3.5.0}
     build: {<<: *build, dockerfile: engines/k6/Dockerfile, target: export-engine}
     network_mode: none
     cpus: 0.1
@@ -148,7 +148,7 @@ services:
   setup:
     <<: *runtime
     init: false
-    image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:3.4.0}
+    image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:3.5.0}
     build: {<<: *build, dockerfile: tools/install/Dockerfile}
     user: "0:0"
     # Empty-directory preparation, then permanent runtime identity/group drop.
@@ -164,11 +164,11 @@ services:
       BEETLE_COMPOSE_HOME: ${BEETLE_HOME:-${PWD}/.beetle}
       BEETLE_COMPOSE_INSTANCE: ${BEETLE_INSTANCE:-lab}
       BEETLE_COMPOSE_PORT: ${BEETLE_PORT:-4567}
-      BEETLE_COMPOSE_AGENT_IMAGE: ${BEETLE_AGENT_IMAGE:-beetle-lab-agent:3.4.0}
+      BEETLE_COMPOSE_AGENT_IMAGE: ${BEETLE_AGENT_IMAGE:-beetle-lab-agent:3.5.0}
       # `setup upgrade` health-checks the candidate backend and agent before activation.
-      BEETLE_COMPOSE_BACKEND_IMAGE: ${BEETLE_BACKEND_IMAGE:-beetle-lab-backend:3.4.0}
-      BEETLE_COMPOSE_ENGINE_IMAGE: ${BEETLE_ENGINE_IMAGE:-beetle-lab-k6:3.4.0}
-      BEETLE_COMPOSE_EXPORT_IMAGE: ${BEETLE_EXPORT_IMAGE:-beetle-lab-k6-export:3.4.0}
+      BEETLE_COMPOSE_BACKEND_IMAGE: ${BEETLE_BACKEND_IMAGE:-beetle-lab-backend:3.5.0}
+      BEETLE_COMPOSE_ENGINE_IMAGE: ${BEETLE_ENGINE_IMAGE:-beetle-lab-k6:3.5.0}
+      BEETLE_COMPOSE_EXPORT_IMAGE: ${BEETLE_EXPORT_IMAGE:-beetle-lab-k6-export:3.5.0}
       # Decision 032: network access is opt-in; setup refuses another host without it.
       BEETLE_COMPOSE_ORIGIN: ${BEETLE_ORIGIN:-}
       BEETLE_COMPOSE_BIND: ${BEETLE_BIND:-127.0.0.1}
@@ -193,7 +193,7 @@ services:
   agent:
     <<: *runtime
     init: false
-    image: ${BEETLE_AGENT_IMAGE:-beetle-lab-agent:3.4.0}
+    image: ${BEETLE_AGENT_IMAGE:-beetle-lab-agent:3.5.0}
     build: {<<: *build, dockerfile: agent/Dockerfile}
     container_name: beetle-${BEETLE_INSTANCE:-lab}-agent
     # The packaging entry drops identity before existing agent code starts.
@@ -235,7 +235,7 @@ services:
 
   backend:
     <<: *runtime
-    image: ${BEETLE_BACKEND_IMAGE:-beetle-lab-backend:3.4.0}
+    image: ${BEETLE_BACKEND_IMAGE:-beetle-lab-backend:3.5.0}
     build: {<<: *build, dockerfile: app/Dockerfile}
     user: "1000:1000"
     cpus: 1
@@ -271,7 +271,7 @@ services:
   # a second entrypoint, has no network, and shares only the chart-work spool with the backend.
   chart-worker:
     <<: *runtime
-    image: ${BEETLE_BACKEND_IMAGE:-beetle-lab-backend:3.4.0}
+    image: ${BEETLE_BACKEND_IMAGE:-beetle-lab-backend:3.5.0}
     user: "1000:1000"
     entrypoint: [node, /beetle/backend/chart-worker.js]
     network_mode: none
@@ -296,7 +296,7 @@ services:
 
   frontend:
     <<: *runtime
-    image: ${BEETLE_FRONTEND_IMAGE:-beetle-lab-frontend:3.4.0}
+    image: ${BEETLE_FRONTEND_IMAGE:-beetle-lab-frontend:3.5.0}
     build: {<<: *build, dockerfile: web/Dockerfile}
     cpus: 0.1
     mem_limit: 64m
@@ -323,7 +323,7 @@ services:
   # BEETLE_HISTORY_NAME to the restored directory under maintenance/.
   history-backend:
     <<: *runtime
-    image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:3.4.0}
+    image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:3.5.0}
     build: {<<: *build, dockerfile: tools/install/Dockerfile}
     profiles: [history]
     user: "${BEETLE_HISTORY_USER:-1000:1000}"
@@ -348,7 +348,7 @@ services:
 
   history:
     <<: *runtime
-    image: ${BEETLE_FRONTEND_IMAGE:-beetle-lab-frontend:3.4.0}
+    image: ${BEETLE_FRONTEND_IMAGE:-beetle-lab-frontend:3.5.0}
     build: {<<: *build, dockerfile: web/Dockerfile, target: frontend}
     profiles: [history]
     user: "101:101"
