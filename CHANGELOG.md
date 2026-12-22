@@ -49,8 +49,12 @@ previous release.
 
 - **Restarting the agent stopped every running test**, and the run then stayed `finalizing`. The agent now leaves running
   engines alone when it shuts down and the next one reattaches. A restart shorter than 30 s is invisible to the run; an
-  engine that ends or gives up while no agent is there closes `runtime_lost`. A run stuck in `finalizing` by an earlier
-  restart is not repaired.
+  engine that ends or gives up while no agent is there closes `runtime_lost`.
+- **Runs already stuck in `finalizing` by an earlier restart now close** as errored (`artifact_incomplete`) when the new
+  release starts (metadata migration 063, SQLite and PostgreSQL). Such a run no longer blocks the upgrade with
+  `upgrade_blocked runs,executions`, as it did.
+- **A lost Kubernetes node** closed its run only at the run's own timeout, as `timeout`. Engine pods now leave a silent
+  node after 30 s and the run closes `runtime_lost` in about 80 s.
 - **Script exports never finished under `kubernetes`, `ecs` or `task-runner`.** They now run on the agent's Docker under
   every provider; only runs go to the chosen one.
 
