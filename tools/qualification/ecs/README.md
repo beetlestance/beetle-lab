@@ -1,9 +1,19 @@
 # `ecs` provider qualification
 
-Two parts. Everything in "Without AWS" is free and is what agents run. Everything in "Real AWS" is **billable**:
-only the maintainer runs it, with their own credentials, and agents never do (AGENTS.md, global rules).
+**The `ecs` provider is experimental.** The project has no AWS account and does not pay for testing, so it has only ever
+been checked against moto and the local Docker double below, never on real AWS. "Without AWS" is free and is what the
+project runs; "Real AWS" is guidance for operators who deploy on AWS (it is **billable**; the project does not run it, and
+agents never do). If you run it, you are the provider's first real qualification; please report what you find.
 
 ## Without AWS
+
+0. `moto-check.sh` does step 1 for you: it starts moto in a task-owned container on a random port with fake credentials, drives
+   the real provider code (`agent/src/backends/ecs/`) through create, start (RunTask), a second start, ListTasks, status, stop
+   (StopTask), reap, retirement by tag (ListTasks + DescribeTasks + StopTask) and the refused plans (a size no Fargate task
+   holds, a plan that does not report), checks that no refused plan reached RunTask, and removes the container. It needs
+   Docker, Node 24 and `npm ci`; it refuses any endpoint that is not loopback. moto 5.1.22 cannot take the provider's
+   `capacityProviderStrategy` or an awsvpc network configuration, so the call moto sees has the launch type instead and no
+   network configuration; the double (step 2) covers those shapes.
 
 1. `docker run -d --name ecsmoto -p 127.0.0.1:5999:5000 motoserver/moto:5.1.22` implements RunTask, DescribeTasks, ListTasks
    and StopTask at API level, without containers. Point the SDK at it with `AWS_ENDPOINT_URL_ECS=http://127.0.0.1:5999` and
@@ -17,7 +27,7 @@ only the maintainer runs it, with their own credentials, and agents never do (AG
    # POST http://127.0.0.1:4599/double/lose/<task id> kills a task as a Spot interruption would
    ```
 
-## Real AWS (billable: maintainer only)
+## Real AWS (billable; guidance for operators, not run by the project)
 
 Costs: a Fargate task is billed per second (one minimum minute) for its vCPU and memory; the cases below start about
 ten 1 vCPU / 2 GiB tasks of one to five minutes, plus image pulls, NAT or endpoint hours, and CloudWatch Logs if you add a

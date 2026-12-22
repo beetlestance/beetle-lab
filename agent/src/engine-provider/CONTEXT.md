@@ -9,8 +9,10 @@ holds new runs to the per-run ceilings and `maxConcurrent`, and an earlier admit
 start after a restart); a set bound applies to every start.
 limits.ts withLimits checks size and the installation-wide EngineCount before create/start and
 releases on stop, kill, reap or an exited/missing status. index.ts picks the provider by name
-(`docker` or `ecs`); the factory shares one EngineCount across every provider it makes.
+(`docker`, `ecs` or `kubernetes`); the factory shares one EngineCount across every provider it makes.
 ecs-settings.ts parses `engineProvider.ecs` (cluster, family, subnets, security groups, capacity, region);
-environment.ts turns the Compose `BEETLE_ENGINE_*` / `BEETLE_ECS_*` names into the same value at first setup.
-`inputs` says whether engines read input files from the S3 artefact store (default `store` for ecs).
+kubernetes-settings.ts parses `engineProvider.kubernetes` (namespace, image, kubeconfig, pull policy, TTL);
+runtime-id.ts derives the 64-hex runtime id non-Docker providers report;
+environment.ts turns the Compose `BEETLE_ENGINE_*` / `BEETLE_ECS_*` / `BEETLE_K8S_*` names into the same value at first setup.
+`inputs` says whether engines read input files from the S3 artefact store (default `store` for ecs, `agent` otherwise).
 Contract: docs/system/contracts/installation.md#engine-provider.

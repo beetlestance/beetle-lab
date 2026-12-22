@@ -1,5 +1,7 @@
 import { dockerProvider } from '../backends/docker/index.js';
 import { ecsProvider, sdkApi } from '../backends/ecs/index.js';
+import { httpsApi, inClusterAccess, kubeconfigAccess, kubernetesProvider } from '../backends/kubernetes/index.js';
+import type { KubeApi } from '../backends/kubernetes/index.js';
 import type { EcsApi } from '../backends/ecs/index.js';
 import type { DockerTransport, RuntimePlan } from '../backends/docker/index.js';
 import { EngineCount, withLimits } from './limits.js';
@@ -16,6 +18,8 @@ export {
 export { engineProviderFromEnvironment, ENGINE_PROVIDER_ENVIRONMENT } from './environment.js';
 export { parseEcsSettings } from './ecs-settings.js';
 export type { EcsSettings } from './ecs-settings.js';
+export { parseKubernetesSettings } from './kubernetes-settings.js';
+export type { KubernetesSettings } from './kubernetes-settings.js';
 export type { EngineProviderSettings } from './settings.js';
 export { EngineCount, withLimits, fits } from './limits.js';
 export { ENGINE_PROVIDERS, failure } from './types.js';
@@ -39,6 +43,8 @@ export interface EngineProviderOptions {
   /** Where a reporting engine's pushed live frames are read from; every provider gets it, none reads a mailbox. */
   /** Replaces the AWS SDK client for the `ecs` provider; qualification and tooling only, never a request value. */
   readonly ecsApi?: EcsApi;
+  /** Replaces the HTTPS client for the `kubernetes` provider; qualification and tooling only. */
+  readonly kubeApi?: KubeApi;
   readonly readLive?: (plan: RuntimePlan) => LiveReadReply;
 }
 /**
@@ -56,6 +62,13 @@ export function engineProviderFactory(options: EngineProviderOptions): () => Eng
       const ecs = settings.ecs!;
       const api = options.ecsApi ?? sdkApi(ecs);
       return () => withLimits(withLive(ecsProvider(api, ecs, limits), options.readLive), count);
+    }
+    case 'kubernetes': {
+      const kubernetes = settings.kubernetes!;
+      const api =
+        options.kubeApi ??
+        httpsApi(kubernetes.kubeconfig ? kubeconfigAccess(kubernetes.kubeconfig) : inClusterAccess());
+      return () => withLimits(withLive(kubernetesProvider(api, kubernetes, limits), options.readLive), count);
     }
   }
 }

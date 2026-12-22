@@ -1,4 +1,4 @@
-const owners = ['tools/install/', 'tools/recovery/'];
+const owners = ['tools/install/', 'tools/recovery/', 'tools/qualification/']; // qualification drives real providers by hand
 const entrypoints = new Set([
   'agent/src/bootstrap/index.js',
   'agent/src/installation-state/index.js',
@@ -7,6 +7,8 @@ const entrypoints = new Set([
   'agent/src/admission/index.js',
   'agent/src/backends/docker/index.js',
   'agent/src/engine-provider/index.js', // Plan EP1: the installed provider setting is validated as the agent does.
+  'agent/src/engine-provider/runtime-id.js', // Plan EP4: qualification tools derive the engine id as providers do.
+  'agent/src/backends/ecs/index.js', // Plan EP3: the moto check drives the real ecs provider.
   'app/src/domain/settings/index.js', // Pure settings validation for offline capacity planning.
   'app/src/domain/storage-probe/index.js', // Decision 059: the storage report shared with the backend storage check.
   'app/src/domain/upgrade-checks/index.js', // Decision 071: the free-space margin shared with the backend's pre-check.

@@ -2,8 +2,10 @@
 
 Status: direction accepted by the user on 17 December 2026 as
 [decision 061](../../decisions.md#061-engine-containers-come-from-a-provider) (proposed). The owner answered open
-questions 1–3 on 22 December 2026 (see Open questions); question 4 stays open. EP1 (the provider port and the
-`docker` provider), EP2 (engines report over HTTP) and EP3 (the `ecs` provider) are done; EP4 onward is not built.
+questions 1–3 on 22 December 2026 (see Open questions); question 4 is closed as not blocking. EP1 (the provider port
+and the `docker` provider), EP2 (engines report over HTTP), EP3 (the `ecs` provider, **experimental**: never run on real
+AWS) and EP4 (the `kubernetes` provider) are done; nothing further is planned (the hosted installation moved to the
+[backlog](../backlog.md#described-but-not-built)).
 The "What the code imposes" section describes the code before EP1 (`522f4233`).
 
 ## Goal
@@ -101,9 +103,9 @@ tagged with the installation and attempt. IAM: `ecs:RunTask`, `StopTask`, `Descr
 - **Accept:** API contract tests against moto server (Apache-2.0; implements RunTask, StopTask and
   DescribeTasks at the API level, without containers); end-to-end runs through a test double that
   maps RunTask to local Docker; a refused override never reaches AWS.
-- **Real AWS:** a written command list in `tools/qualification/ecs/` for the maintainer to run. Agents
-  never run it; it is billable.
-- **Open:** Fargate start latency against warm EC2 capacity; Fargate's ephemeral storage for scratch.
+- **Real AWS:** a written command list in `tools/qualification/ecs/`, guidance for operators who run on AWS. Agents
+  never run it; it is billable, and the owner has no AWS account, so the `ecs` provider stays experimental.
+- **Open:** none the project can answer (Fargate start latency and ephemeral storage need a real AWS account).
 - **Done (EP3):** `agent/src/backends/ecs/` is the provider (RunTask on the operator's family, Fargate default with
   Fargate Spot or EC2 as settings, overrides of CPU, memory, environment and command only, refusals before any AWS
   call, tags and `startedBy`, DescribeTasks status, StopTask, reap by tag with ListTasks and DescribeTasks);
@@ -117,6 +119,9 @@ tagged with the installation and attempt. IAM: `ecs:RunTask`, `StopTask`, `Descr
   local-Docker double (`tools/qualification/ecs/double.ts`) behind a full Compose installation: a finished run, a
   stop and a platform loss (the unknown-status rule is covered by the evidence code only, not run).
   moto lacks `capacityProviderStrategy`, so its script used a launch type shim; the double covers the strategy path. `tools/qualification/ecs/` holds the real-AWS command list, which agents never run.
+  **Experimental:** nothing ran on real AWS, and EP4 found one defect only a real engine id would have shown (the
+  provider reported the runtime name, not a 64-hex id, so retirement of a finished run was refused; fixed in EP4).
+  `tools/qualification/ecs/moto-check.sh` re-runs the moto check through the real provider code.
   Differences from the plan: `create` cannot make a stopped task, so it only checks and `start` is the RunTask;
   `inputs` defaults to `agent` for `docker` so installations with an S3 store do not need engines to reach it;
   ECS has no per-run PID cap and the provider reads no resource samples. EP3 also fixed `captureRuntimeOptions`,
@@ -124,22 +129,47 @@ tagged with the installation and attempt. IAM: `ecs:RunTask`, `StopTask`, `Descr
 
 ### EP4. `kubernetes` provider
 
-One Job per run in one namespace, `backoffLimit: 0`, PodSecurity `restricted`, RBAC on jobs and pods
-in that namespace only, `ttlSecondsAfterFinished` as a backstop to `reap`.
+One Job per run in one namespace, `backoffLimit: 0`, RBAC on jobs and pods in that namespace only,
+`ttlSecondsAfterFinished` as a backstop to `reap`.
 
-- **Accept:** qualification on kind or k3d in CI (a real cluster, free); OOM and stop cases pass.
-
-### EP5. A hosted installation with `ecs`
-
-Backend and agent as long-running services, engines as ECS tasks.
-
-- **Needs:** a setup path without the socket, sign-in before exposure (decision 058), the agent's
-  data on a persistent volume, the agent and engines in one VPC.
+- **Accept:** qualification on kind or k3d (a real cluster, free); OOM and stop cases pass.
+- **Done (EP4):** `agent/src/backends/kubernetes/` is the provider: one Job per run in `engineProvider.kubernetes.namespace`,
+  `backoffLimit: 0`, `ttlSecondsAfterFinished` (default 3600 s), a 10 s termination grace, requests equal to limits,
+  overrides of CPU, memory, environment and command only, labels for installation, attempt, generation and run,
+  refusals before any API call, status from the engine container (exit code, `OOMKilled` as the OOM flag) with a pod the
+  platform ended, an unpullable image or a pod-less Job reading the lost exit (`runtime_lost`), stop as Job deletion with
+  Foreground propagation (kill also deletes the pods with no grace), retirement by label. It speaks to the API server
+  with plain `node:https` (in-cluster config or a kubeconfig token, token file or client certificate, TLS always
+  verified) instead of `@kubernetes/client-node`, whose 2.x tree adds about a dozen packages (a WebSocket client, an
+  OpenID client, SOCKS) for the five calls used; the one new dependency is `yaml` (ISC, no dependencies) for kubeconfig
+  files. Settings: `engineProvider.kubernetes` and the `BEETLE_K8S_*` Compose names
+  ([installation](../../system/contracts/installation.md#the-kubernetes-provider)). The namespace and RBAC ship in
+  `tools/qualification/kubernetes/manifests.yaml`.
+  **PodSecurity: `baseline` is enforced, `restricted` is not possible.** The reporter runs as root with `SETUID` and
+  `SETGID` to drop k6 to uid 1000; `restricted` demands `runAsNonRoot` and no added capability, so it refuses every
+  engine pod. The smallest change that would admit it (a second container for the reporter, talking to the core over a
+  socket on a shared volume) rebuilds EP2's pipes and moves the token's isolation from a uid to a container boundary, so
+  `baseline` was chosen explicitly. The pods still meet the rest of `restricted` (seccomp `RuntimeDefault`, no
+  privilege escalation, other capabilities dropped, read-only root, no service account token), and the namespace
+  warns and audits at `restricted`. An init container with only `CHOWN` gives the three scratch `emptyDir` folders to
+  uid 1000, as the image's own volumes are under Docker (found by the first run: the core could not `chmod` a
+  root-owned folder and hung).
+  Checked on a kind v0.33.0 cluster (Kubernetes 1.37.0, cgroup v2, Linux) through a full Compose installation by
+  `tools/qualification/kubernetes/qualify.sh`: a finished run, a cancel, an out-of-memory run (`memory_limit`), an
+  engine pod force-deleted and one deleted with its grace (`runtime_lost`), and the agent unable to read the cluster for
+  100 s (`runtime_lost`, the unknown-status rule, which EP3 could not run); every Job was gone afterwards. Also fixed:
+  after the cluster answers again the provider stops an engine the supervisor already closed as lost. Not covered:
+  agent restart mid-run, eviction and node loss on a real node (the reading is the same `DisruptionTarget` / deleted-pod
+  path as the pod-deleted cases), NetworkPolicy enforcement, a k3s VPS. A non-required `workflow_dispatch` workflow
+  (`k8s-qualification.yml`) runs the same script on a GitHub runner.
+  Differences from the plan: `create` cannot make a stopped Job, so it only checks and `start` creates it; `inputs`
+  stays `agent` (pods are not given S3 access); no PID cap per run (a kubelet setting) and no resource samples (the
+  metrics API is an add-on); the callback is a fixed address on the kind network locally and a Service in a real cluster.
 
 ## Testing without paid services
 
-`docker`: existing suites. `kubernetes`: kind or k3d. `ecs`: moto server plus the local-Docker
-double. LocalStack is not planned: since March 2026 it needs an account and auth token, and its free
+`docker`: the Compose installation. `kubernetes`: kind (`tools/qualification/kubernetes/qualify.sh`). `ecs`: moto
+server plus the local-Docker double (`tools/qualification/ecs/moto-check.sh`, `double.ts`); never real AWS. LocalStack is not planned: since March 2026 it needs an account and auth token, and its free
 tier is non-commercial ([announcement](https://blog.localstack.cloud/the-road-ahead-for-localstack/),
 [licensing](https://docs.localstack.cloud/aws/licensing/)).
 
@@ -165,6 +195,8 @@ Answered by the owner on 22 December 2026:
 3. **Inputs:** engines read their inputs from the artefact store (decision 044) when S3 is configured, instead of
    through the agent. This also closes the "Inputs on S3" backlog row, in EP2 and EP3, not EP1.
 
-Still open:
+Closed:
 
-4. Is Fargate start latency acceptable, or do hosted installations need warm EC2 capacity?
+4. Is Fargate start latency acceptable, or do hosted installations need warm EC2 capacity? Only an operator on real AWS can
+   answer it (the project has no AWS account and will not pay for testing), so it is not blocking; the `ecs` provider
+   supports both (`capacity: fargate` or `ec2`).

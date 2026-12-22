@@ -10,6 +10,7 @@ import type {
   ProviderLimits,
   RunSize,
 } from '../../engine-provider/types.js';
+import { runtimeIdOf } from '../../engine-provider/runtime-id.js';
 import { isRuntimePlan } from '../docker/prepare.js';
 import type { RuntimePlan } from '../docker/prepare.js';
 import type { EcsApi } from './api.js';
@@ -57,10 +58,10 @@ export class EcsBackend {
   }
   private async observe(plan: RuntimePlan, signal: AbortSignal): Promise<Observation> {
     const entry = this.entry(plan.name);
-    const created: EngineStatus = { id: plan.name, state: 'created', exitCode: null, oomKilled: false };
+    const created: EngineStatus = { id: runtimeIdOf(plan.name), state: 'created', exitCode: null, oomKilled: false };
     if (entry.arn) {
       const found = await describeOne(this.api, this.settings, entry.arn, signal);
-      if (found.kind === 'task') return statusOf(found.task, plan.name, this.settings.container);
+      if (found.kind === 'task') return statusOf(found.task, runtimeIdOf(plan.name), this.settings.container);
       if (found.kind === 'failed') return { state: 'unknown', reason: found.reason };
       const recent = Date.now() - (entry.dispatchedAt ?? 0) < CONSISTENCY_WINDOW_MS;
       return recent ? { ...created, state: 'running' } : { state: 'missing' };
@@ -71,9 +72,10 @@ export class EcsBackend {
     if (task) {
       if (task.taskArn) entry.arn = task.taskArn;
       entry.startClaimed = true;
-      return statusOf(task, plan.name, this.settings.container);
+      return statusOf(task, runtimeIdOf(plan.name), this.settings.container);
     }
-    if (entry.failed) return { id: plan.name, state: 'exited', exitCode: ENGINE_LINK_LOST_EXIT, oomKilled: false };
+    if (entry.failed)
+      return { id: runtimeIdOf(plan.name), state: 'exited', exitCode: ENGINE_LINK_LOST_EXIT, oomKilled: false };
     return created;
   }
   async status(plan: RuntimePlan, operation: Operation): Promise<Observation> {
@@ -124,7 +126,7 @@ export class EcsBackend {
         return known(await this.failedStatus(plan));
       }
       entry.arn = task.taskArn;
-      return known(statusOf(task, plan.name, this.settings.container));
+      return known(statusOf(task, runtimeIdOf(plan.name), this.settings.container));
     } catch (error) {
       const { reason, answered } = classify(error);
       if (!answered) return unknown(reason);
@@ -134,7 +136,12 @@ export class EcsBackend {
   }
   /** A start ECS answered with a refusal: the engine never existed, so it closes as lost. */
   private failedStatus(plan: RuntimePlan): Promise<EngineStatus> {
-    return Promise.resolve({ id: plan.name, state: 'exited', exitCode: ENGINE_LINK_LOST_EXIT, oomKilled: false });
+    return Promise.resolve({
+      id: runtimeIdOf(plan.name),
+      state: 'exited',
+      exitCode: ENGINE_LINK_LOST_EXIT,
+      oomKilled: false,
+    });
   }
   /** StopTask sends SIGTERM, then SIGKILL after the container's `stopTimeout` (set in the task definition). */
   stop(plan: RuntimePlan, operation: Operation): Promise<MutationResult<EngineStatus>> {
@@ -179,7 +186,7 @@ export class EcsBackend {
   /** Retirement stops anything of the attempt still active, found by its tags rather than a remembered ARN. */
   reapRetired(plan: RuntimePlan, operation: Operation, runtimeId: string): Promise<MutationResult<'removed'>> {
     if (!isRuntimePlan(plan)) return Promise.resolve(rejected('invalid_input'));
-    if (runtimeId !== plan.name) return Promise.resolve(rejected('conflict'));
+    if (runtimeId !== runtimeIdOf(plan.name)) return Promise.resolve(rejected('conflict'));
     return this.lane(plan.name, async () => {
       const signal = signalFor(operation);
       const attempt = taskTags(plan).find((tag) => tag.key === 'beetle:attempt');
