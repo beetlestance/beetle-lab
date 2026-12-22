@@ -33,7 +33,7 @@ export class OutputScheduler implements OutputRuntime {
     this.discover = createEventDiscovery(options.outputs.scan);
   }
   own(child: { close(): Promise<void> }): void {
-    if (this.children.length >= 3 || this.stopped) throw new Error('Output child ownership unavailable');
+    if (this.children.length >= 4 || this.stopped) throw new Error('Output child ownership unavailable');
     this.children.push({ child });
   }
   failedChild(error: unknown): void {

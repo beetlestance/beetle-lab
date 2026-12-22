@@ -4,6 +4,13 @@ previous release.
 
 ## Unreleased
 
+### Reload mid-run and keep the whole chart
+
+While a run goes, the backend now keeps the chart so far (the approved live series, thinned to at most 600 windows per run),
+so reloading the run page shows the whole chart from the start, not only the windows received after the reload. When the
+result files are uploaded and the recorded chart exists, the interim copy is removed. A cancelled, errored or `runtime_lost`
+run whose files never arrived keeps it as its chart. Works with every engine provider. Metadata schema 60. See decision 076.
+
 ### A `kubernetes` engine provider; `ecs` is marked experimental
 
 An installation can run each engine as a Kubernetes Job instead of a local Docker container: set

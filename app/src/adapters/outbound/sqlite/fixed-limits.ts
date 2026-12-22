@@ -3,6 +3,8 @@ import { OIDC_OWNER_MESSAGE_BYTES } from './oidc-owner/index.js';
 import { AUTOMATION_TOKEN_MESSAGE_BYTES } from './automation-token/index.js';
 import { ORGANIZATION_OVERVIEW_BYTES } from '../../../application/organization-overview/index.js';
 import { CHART_JOB_REPLY_BYTES, CHART_JOB_REQUEST_BYTES } from './chart-jobs/index.js';
+import { LIVE_HISTORY_FRAME_MESSAGE_BYTES, LIVE_HISTORY_LIST_BYTES } from './live-history/index.js';
+import { LIVE_HISTORY_BYTES } from '@beetle/contracts/api';
 
 export const fixedMessageLimits: Partial<Record<Operation['kind'], number>> = {
   loadLocalSession: 2048,
@@ -20,6 +22,10 @@ export const fixedMessageLimits: Partial<Record<Operation['kind'], number>> = {
   claimChartJob: 1024,
   recoverChartJobs: 1024,
   finishChartJob: CHART_JOB_REQUEST_BYTES,
+  listLiveAttempts: 1024,
+  sweepLiveHistory: 1024,
+  readLiveHistory: 1024,
+  recordLiveFrame: LIVE_HISTORY_FRAME_MESSAGE_BYTES,
 };
 export const fixedReplyLimits: Partial<Record<Operation['kind'], number>> = {
   getOrganizationOverview: ORGANIZATION_OVERVIEW_BYTES,
@@ -39,4 +45,8 @@ export const fixedReplyLimits: Partial<Record<Operation['kind'], number>> = {
   claimChartJob: CHART_JOB_REPLY_BYTES,
   finishChartJob: 1024,
   recoverChartJobs: 1024,
+  listLiveAttempts: LIVE_HISTORY_LIST_BYTES,
+  sweepLiveHistory: 1024,
+  recordLiveFrame: 1024,
+  readLiveHistory: LIVE_HISTORY_BYTES + 4096,
 };

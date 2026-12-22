@@ -35,6 +35,8 @@ import { captureCancelRunReply } from './run-cancellation-reply.js';
 import { Worker } from 'node:worker_threads';
 import type { ChartJobStore } from '../../../ports/chart-jobs.js';
 import { chartJobClient } from './chart-jobs/index.js';
+import { liveHistoryClient } from './live-history/index.js';
+import type { LiveHistoryStore } from '../../../ports/live-history.js';
 import { checkedOperation, largeLane, operationReplyLimit, boundedCopy } from './input.js';
 import { dispatchOperation, captureDispatchReply } from './dispatch-wire.js';
 import type { DispatchOperation } from './dispatch-wire.js';
@@ -155,6 +157,8 @@ export abstract class MetadataWorker {
   }
 
   readonly chartJobs: ChartJobStore = chartJobClient((operation) => this.call(operation));
+  /** Decision 076: the interim history of a run that is still going. */
+  readonly liveHistory: LiveHistoryStore = liveHistoryClient((operation) => this.call(operation));
 
   protected call(operation: Operation): Promise<Value> {
     if (this.closing) return Promise.reject(new StorageError('closed'));

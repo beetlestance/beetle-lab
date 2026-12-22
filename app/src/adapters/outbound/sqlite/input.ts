@@ -16,6 +16,7 @@ import { runEventsOperation, captureRunEventsOperation } from './run-events/inde
 import { hasStoppedHistoryPayload, STOPPED_HISTORY_RPC_BYTES } from './stopped-history-rpc.js';
 import { absenceOperation, captureAbsenceOperation } from './output-absence/index.js';
 import { captureChartJobOperation, chartJobOperation } from './chart-jobs/index.js';
+import { captureLiveHistoryOperation, liveHistoryOperation } from './live-history/index.js';
 import { fixedMessageLimits, fixedReplyLimits } from './fixed-limits.js';
 import { finalizationOperation, captureFinalizationOperation } from './output-finalization/index.js';
 import { resultOperation, captureResultOperation } from './run-results/index.js';
@@ -199,11 +200,19 @@ function checkedDeferredOperation(input: Operation, runtimeTtlMs: number): Opera
   }
   if (absenceOperation(input)) return checkedAbsenceOperation(input);
   if (chartJobOperation(input)) return checkedChartJobOperation(input);
+  if (liveHistoryOperation(input)) return checkedLiveHistoryOperation(input);
   return checkedOutputOperation(input, runtimeTtlMs);
 }
 function checkedChartJobOperation(input: Operation): Operation {
   try {
     return captureChartJobOperation(input);
+  } catch {
+    throw new StorageError('invalid_input');
+  }
+}
+function checkedLiveHistoryOperation(input: Operation): Operation {
+  try {
+    return captureLiveHistoryOperation(input);
   } catch {
     throw new StorageError('invalid_input');
   }
@@ -312,6 +321,7 @@ const interactiveKinds = [
   'listExports',
   'getRunResult',
   'getRunStoppedHistory',
+  'readLiveHistory',
   'getRunEvents',
   'listRunArtifacts',
 ];

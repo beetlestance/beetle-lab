@@ -24,6 +24,7 @@ const reads = new Set<Operation['kind']>([
   'listRunArtifacts',
   'getRunArtifact',
   'getRunStoppedHistory',
+  'readLiveHistory',
   'getSuite',
   'getRevision',
   'listSuites',

@@ -3,6 +3,7 @@ import type { PostgresConnection } from './connection.js';
 import { setAsideClearancesSql } from './baseline/set-asides.js';
 import { outputHeaderFunctionReplaceSql } from './baseline/after-c.js';
 import { chartJobsSql } from './baseline/chart-jobs.js';
+import { liveHistorySql } from './baseline/live-history.js';
 import { step054Sql } from './steps/step054.js';
 import { runtimeLostSql } from './steps/step059.js';
 
@@ -41,6 +42,8 @@ export const postgresMigrations: readonly PostgresMigration[] = [
   { to: 58, sql: chartJobsSql },
   // SQLite migration 059 (decision 075): a run may close as `runtime_lost`.
   { to: 59, sql: runtimeLostSql },
+  // SQLite migration 060 (decision 076): the interim history of a run that is still going.
+  { to: 60, sql: liveHistorySql },
 ];
 
 export class PostgresMigrationError extends Error {

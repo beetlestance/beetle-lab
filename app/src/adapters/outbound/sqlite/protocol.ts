@@ -37,6 +37,7 @@ import type {
 import type { RunEventsQuery } from '../../../ports/run-events.js';
 import type { AbsenceOperation } from './output-absence/operations.js';
 import type { ChartJobOperation } from './chart-jobs/operations.js';
+import type { LiveHistoryOperation, LiveHistoryValue } from './live-history/operations.js';
 import type { ClaimedChartJob } from '../../../ports/chart-jobs.js';
 import type { OutputAbsenceState, OutputAbsenceFinalizationReply } from '../../../ports/output-absence.js';
 import type { OutputFinalizationRequest, OutputFinalizationReply } from '../../../ports/output-finalization.js';
@@ -187,6 +188,7 @@ export type Operation =
   | OutputDeletionOperation
   | AbsenceOperation
   | ChartJobOperation
+  | LiveHistoryOperation
   | { kind: 'outputFinalize'; request: OutputFinalizationRequest }
   | { kind: 'outputClaimArtifact' | 'outputBeginPublication'; request: OutputArtifactClaim }
   | { kind: 'outputRecordProgress' | 'outputRecordPublication'; request: OutputArtifactProgress }
@@ -261,6 +263,7 @@ export type Value =
   | OutputAbsenceState
   | OutputAbsenceFinalizationReply
   | ClaimedChartJob
+  | LiveHistoryValue
   | number
   | OutputFinalizationReply
   | OutputFileRecord
