@@ -1,6 +1,7 @@
 import type { SqlConnection } from '../connection.js';
 import { METADATA_SCHEMA_VERSION } from '../schema.js';
 import { StorageError } from '../protocol.js';
+import { revokedJournal } from '../agents/charge.js';
 import { metadataSchemaNumber, readOnlyConnection } from './dialect.js';
 /**
  * A run an agent up to 3.6.0 left `finalizing` by stopping its engine when it shut down (metadata 063): nothing
@@ -14,31 +15,43 @@ const stoppedByAgent = `SELECT e.attempt_id,e.run_id FROM execution_records e JO
    AND EXISTS(SELECT 1 FROM execution_output_sources o WHERE o.attempt_id=e.attempt_id)))`;
 const stuckRuns = `SELECT run_id FROM (${stoppedByAgent}) stuck`;
 const stuckAttempts = `SELECT attempt_id FROM (${stoppedByAgent}) stuck`;
-const named = [
-  [
-    'runs',
-    `SELECT 1 FROM runs WHERE state NOT IN ('finished','cancelled','errored') AND id NOT IN (${stuckRuns}) LIMIT 1`,
-  ],
-  [
-    'exports',
-    "SELECT 1 FROM export_jobs WHERE state NOT IN ('ready','failed','cancelled') OR execution_charged!=0 LIMIT 1",
-  ],
-  [
-    'executions',
-    `SELECT 1 FROM execution_records WHERE execution_charged!=0
-      OR (event_pending!=0 AND attempt_id NOT IN (${stuckAttempts})) LIMIT 1`,
-  ],
-  ['dispatch_outbox', 'SELECT 1 FROM dispatch_outbox LIMIT 1'],
-  ['input_uploads', "SELECT 1 FROM input_blobs WHERE state IN ('staging','publishing','deleting') LIMIT 1"],
-  ['output_deletions', 'SELECT 1 FROM output_deletion_intents WHERE pending_files!=0 LIMIT 1'],
-  [
-    'output_sources',
-    `SELECT 1 FROM execution_output_sources s WHERE NOT EXISTS(SELECT 1 FROM execution_output_finalizations f
-      WHERE f.attempt_id=s.attempt_id) AND s.attempt_id NOT IN (${stuckAttempts}) LIMIT 1`,
-  ],
-  ['output_slots', "SELECT 1 FROM execution_output_slots s WHERE json_extract(s.slot_json,'$.p')!='published' LIMIT 1"],
-  ['attempt_ownership', 'SELECT 1 FROM attempts WHERE foundation_owned!=1 AND generation IS NOT NULL LIMIT 1'],
-] as const;
+/** What a revoked agent still holds can never finish (decision 078); older schemas have no agents. */
+function named(schema: number): readonly (readonly [string, string])[] {
+  const agents = schema >= AGENTS_SCHEMA_VERSION;
+  const settled = (column: string) => (agents ? ` AND NOT ${revokedJournal(column)}` : '');
+  const bound = (table: string, attempt: string) =>
+    agents
+      ? ` AND NOT EXISTS(SELECT 1 FROM execution_records r WHERE r.attempt_id=${table}.${attempt} AND ${revokedJournal('r.journal_authority')})`
+      : '';
+  return [
+    [
+      'runs',
+      `SELECT 1 FROM runs WHERE state NOT IN ('finished','cancelled','errored') AND id NOT IN (${stuckRuns}) LIMIT 1`,
+    ],
+    [
+      'exports',
+      "SELECT 1 FROM export_jobs WHERE state NOT IN ('ready','failed','cancelled') OR execution_charged!=0 LIMIT 1",
+    ],
+    [
+      'executions',
+      `SELECT 1 FROM execution_records WHERE (execution_charged!=0
+        OR (event_pending!=0 AND attempt_id NOT IN (${stuckAttempts})))${settled('execution_records.journal_authority')} LIMIT 1`,
+    ],
+    ['dispatch_outbox', `SELECT 1 FROM dispatch_outbox o WHERE 1=1${bound('o', 'attempt_id')} LIMIT 1`],
+    ['input_uploads', "SELECT 1 FROM input_blobs WHERE state IN ('staging','publishing','deleting') LIMIT 1"],
+    ['output_deletions', 'SELECT 1 FROM output_deletion_intents WHERE pending_files!=0 LIMIT 1'],
+    [
+      'output_sources',
+      `SELECT 1 FROM execution_output_sources s WHERE NOT EXISTS(SELECT 1 FROM execution_output_finalizations f WHERE f.attempt_id=s.attempt_id)
+        AND s.attempt_id NOT IN (${stuckAttempts})${bound('s', 'attempt_id')} LIMIT 1`,
+    ],
+    [
+      'output_slots',
+      `SELECT 1 FROM execution_output_slots s WHERE json_extract(s.slot_json,'$.p')!='published'${bound('s', 'attempt_id')} LIMIT 1`,
+    ],
+    ['attempt_ownership', 'SELECT 1 FROM attempts WHERE foundation_owned!=1 AND generation IS NOT NULL LIMIT 1'],
+  ];
+}
 /**
  * Unfinished work that no process owns while the services are stopped. An upgrade carries
  * it across: the sealed backup copies its rows and bytes, and the backend's startup recovery
@@ -48,6 +61,8 @@ const CARRIED_ACROSS_UPGRADE: ReadonlySet<string> = new Set(['input_uploads']);
 /** Oldest metadata schema an offline upgrade accepts (the declared predecessor release). */
 export const METADATA_UPGRADE_SOURCE_VERSION = 29;
 export { METADATA_SCHEMA_VERSION };
+/** The schema that added the agents table. */
+const AGENTS_SCHEMA_VERSION = 64;
 function installationSchema(db: SqlConnection, installationId: string): number {
   if (!readOnlyConnection(db)) throw new StorageError('unavailable');
   const schema = metadataSchemaNumber(db);
@@ -67,7 +82,7 @@ export function inspectColdMetadata(db: SqlConnection, installationId: string) {
   if (!readOnlyConnection(db) || metadataSchemaNumber(db) !== METADATA_SCHEMA_VERSION)
     throw new StorageError('unavailable');
   installationSchema(db, installationId);
-  for (const [, sql] of named) if (db.prepare(sql).get()) throw new StorageError('conflict');
+  for (const [, sql] of named(METADATA_SCHEMA_VERSION)) if (db.prepare(sql).get()) throw new StorageError('conflict');
   return Object.freeze({ schema: METADATA_SCHEMA_VERSION, installationId, quiescence: 'cold-terminal-only' as const });
 }
 /**
@@ -79,7 +94,7 @@ export function inspectColdMetadataForUpgrade(db: SqlConnection, installationId:
   const schema = installationSchema(db, installationId);
   if (!Number.isSafeInteger(schema) || schema < METADATA_UPGRADE_SOURCE_VERSION || schema > METADATA_SCHEMA_VERSION)
     throw new StorageError('unavailable');
-  const blockers = named
+  const blockers = named(schema)
     .filter(([name, sql]) => !CARRIED_ACROSS_UPGRADE.has(name) && db.prepare(sql).get() !== undefined)
     .map(([name]) => name);
   return Object.freeze({ schema, installationId, blockers: Object.freeze(blockers) });

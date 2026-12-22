@@ -12,6 +12,8 @@ import { fail, requireTransfer as check, safeError } from './errors.js';
 import { loadSource } from './source.js';
 import { transferArtifact } from './artifact.js';
 
+/** Run outputs hold up to eight, one for each agent; exports the rest. */
+const TRANSFER_LIMIT = 10;
 const parents = new WeakMap<object, OutputTransfers<OutputBinding>>();
 class Transfers implements OutputTransfers<OutputBinding> {
   private readonly jobs = new Set<TransferOwner>();
@@ -46,7 +48,7 @@ class Transfers implements OutputTransfers<OutputBinding> {
     this.rejectCleanup(new OutputTransferError('cleanup'));
   }
   transfer(input: OutputBinding, signal?: AbortSignal): OutputTransferJob<OutputBinding> {
-    if (this.fenced || this.jobs.size >= 2) return refused(this.fenced ? 'closed' : 'busy');
+    if (this.fenced || this.jobs.size >= TRANSFER_LIMIT) return refused(this.fenced ? 'closed' : 'busy');
     const owner = new TransferOwner({
       retire: () => {
         this.jobs.delete(owner);
@@ -120,7 +122,7 @@ class Transfers implements OutputTransfers<OutputBinding> {
 function refused(code: 'closed' | 'busy'): OutputTransferJob<OutputBinding> {
   return { result: Promise.reject(new OutputTransferError(code)), settled: Promise.resolve() };
 }
-/** Owns two serial run producers; injected gateway, metadata and files stay open. */
+/** Owns a bounded set of serial producers; injected gateway, metadata and files stay open. */
 export function createOutputTransfers(options: OutputTransferOptions<OutputBinding>): OutputTransfers<OutputBinding> {
   try {
     const captured: OutputTransferOptions<OutputBinding> = Object.freeze({

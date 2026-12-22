@@ -38,6 +38,14 @@ const freeze = (
   condition: string,
 ) => `CREATE TRIGGER absence_${table}_${action.toLowerCase()}
  BEFORE ${action} ON ${table} WHEN ${condition} BEGIN SELECT RAISE(ABORT,'closed absence custody'); END;`;
+/** `unless` names the one terminal write that needs no receipt (migration 063: revoking an agent). */
+export const absenceTerminalTriggerSql = (
+  unless = '',
+) => `CREATE TRIGGER absence_terminal_run BEFORE UPDATE ON runs WHEN NEW.state IN ('finished','cancelled','errored')${unless}
+ AND EXISTS(SELECT 1 FROM execution_output_absences WHERE run_id=NEW.id AND attempt_id=NEW.active_attempt_id)
+ AND NOT EXISTS(SELECT 1 FROM execution_output_absence_finalizations WHERE run_id=NEW.id AND attempt_id=NEW.active_attempt_id
+ AND run_version=NEW.version AND state=NEW.state AND outcome=NEW.outcome AND validation_status=NEW.validation_status AND reason IS NEW.reason)
+ BEGIN SELECT RAISE(ABORT,'absence terminal requires receipt'); END;`;
 export const absenceGuards = `
 CREATE TRIGGER absence_proof_insert BEFORE INSERT ON execution_output_absences BEGIN
  SELECT CASE WHEN ${proof()} OR EXISTS(SELECT 1 FROM execution_output_sources WHERE attempt_id=NEW.attempt_id)
@@ -82,11 +90,7 @@ CREATE TRIGGER absence_run_update BEFORE UPDATE ON runs WHEN EXISTS(
  NEW.active_attempt_id IS NOT f.attempt_id OR NEW.version IS NOT f.run_version OR NEW.state IS NOT f.state
  OR NEW.outcome IS NOT f.outcome OR NEW.validation_status IS NOT f.validation_status OR NEW.reason IS NOT f.reason
  OR NEW.cancellation_requested IS NOT OLD.cancellation_requested)) BEGIN SELECT RAISE(ABORT,'immutable absence projection'); END;
-CREATE TRIGGER absence_terminal_run BEFORE UPDATE ON runs WHEN NEW.state IN ('finished','cancelled','errored')
- AND EXISTS(SELECT 1 FROM execution_output_absences WHERE run_id=NEW.id AND attempt_id=NEW.active_attempt_id)
- AND NOT EXISTS(SELECT 1 FROM execution_output_absence_finalizations WHERE run_id=NEW.id AND attempt_id=NEW.active_attempt_id
- AND run_version=NEW.version AND state=NEW.state AND outcome=NEW.outcome AND validation_status=NEW.validation_status AND reason IS NEW.reason)
- BEGIN SELECT RAISE(ABORT,'absence terminal requires receipt'); END;
+${absenceTerminalTriggerSql()}
 CREATE TRIGGER absence_event_end BEFORE INSERT ON run_events WHEN EXISTS(
  SELECT 1 FROM execution_output_absences WHERE attempt_id=NEW.attempt_id AND NEW.seq>final_agent_seq)
  BEGIN SELECT RAISE(ABORT,'absence event end'); END;

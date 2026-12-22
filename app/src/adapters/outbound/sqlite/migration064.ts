@@ -1,9 +1,18 @@
 /**
  * Decision 078: the agents one backend drives. The bundled agent is a fixed row; a remote agent
  * is pending until it redeems its join token (digest only), then bound for good to its public
- * key and journal authority. A label requirement belongs to a workspace or a suite. Metadata
+ * key and journal authority. A label requirement belongs to a workspace or a suite. The two
+ * guards that count held executions are recreated to leave a revoked agent's out, and the two
+ * that demand an output receipt for a terminal run let revocation end it without one. Metadata
  * migration 064.
  */
+import { heldCharge, revocationClosing } from './agents/charge.js';
+import { absenceTerminalTriggerSql } from './output-absence/guards.js';
+import { sourceTerminalTriggerSql } from './output-finalization/guards.js';
+import { executionLimitTriggerSql } from './execution-guards.js';
+import { markerBindingSql } from './migration030.js';
+import { workspaceBusySql } from './workspace-retirement/visibility.js';
+
 export const BUNDLED_AGENT_ID = '00000000-0000-4000-8000-0000000000a1';
 export const migration064 = `
 CREATE TABLE agents (
@@ -30,5 +39,15 @@ CREATE TABLE agent_requirements (
  label TEXT NOT NULL CHECK(length(label) BETWEEN 1 AND 40));
 INSERT INTO agents(id,kind,name,labels_json,created_at)
  VALUES('${BUNDLED_AGENT_ID}','bundled','bundled','[]','2026-12-23T00:00:00.000Z');
+DROP TRIGGER execution_record_insert;
+${executionLimitTriggerSql(
+  `(SELECT count(*) FROM execution_records e INDEXED BY execution_charged WHERE ${heldCharge('e')})>=64`,
+)}
+DROP TRIGGER source_terminal_run;
+${sourceTerminalTriggerSql(` AND ${revocationClosing}`)}
+DROP TRIGGER absence_terminal_run;
+${absenceTerminalTriggerSql(` AND ${revocationClosing}`)}
+DROP TRIGGER namespace_marker_binding;
+${markerBindingSql(workspaceBusySql)}
 PRAGMA user_version=64;
 `;

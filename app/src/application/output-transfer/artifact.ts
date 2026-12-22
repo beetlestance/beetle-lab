@@ -2,8 +2,8 @@ import type { OutputBinding } from '../../domain/output-owner/index.js';
 import { verifySourceChunk } from '@beetle/contracts/output-source';
 import type { SourceChunkRequest } from '@beetle/contracts/output-source';
 import type { OutputArtifactKey } from '../../ports/output-artifacts.js';
-import type { OutputFileRecord, OutputFileReceipt } from '../../ports/output-bytes.js';
-import { OUTPUT_CHUNK_BYTES } from '../../ports/output-bytes.js';
+import type { OutputFileRecord, OutputFileReceipt, OutputFileJob } from '../../ports/output-bytes.js';
+import { OUTPUT_CHUNK_BYTES, OutputByteError } from '../../ports/output-bytes.js';
 import type { OutputTransferOptions } from '../../ports/output-transfer.js';
 import type { TransferOwner } from './ownership.js';
 import { client, sourceReply } from './source.js';
@@ -49,6 +49,26 @@ async function progress(
   check(next.artifact.offset === native.offset && next.artifact.identity === native.identity);
   return next;
 }
+/** One run of a transfer asks its agent for this long, then gives the slot up; progress is kept. */
+const SLICE_MS = 60_000;
+/** A source that moves less than this in a slice (17 KiB/s) is backed off. */
+const SLICE_BYTES = 1_048_576;
+function yieldSlice(transfer: ArtifactTransfer, from: { at: number; offset: number }, offset: number): void {
+  if (transfer.clock() - from.at < SLICE_MS) return;
+  fail(offset - from.offset < SLICE_BYTES ? 'transport' : 'busy');
+}
+/** The file store runs two jobs at once; a transfer waits for its turn instead of giving up. */
+async function fileJob<T>(transfer: ArtifactTransfer, work: () => OutputFileJob<T>): Promise<T> {
+  for (;;) {
+    try {
+      return await transfer.owner.file(work);
+    } catch (error) {
+      if (!(error instanceof OutputByteError) || error.code !== 'busy') throw error;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      transfer.owner.check();
+    }
+  }
+}
 async function appendChunks(
   transfer: ArtifactTransfer,
   input: OutputFileRecord<OutputBinding>,
@@ -56,8 +76,10 @@ async function appendChunks(
   let value = input;
   const { options, owner, key } = transfer;
   const output = client(options, owner, value.binding);
+  const from = { at: transfer.clock(), offset: value.artifact.offset };
   while (value.artifact.offset < value.artifact.bytes) {
     owner.check();
+    yieldSlice(transfer, from, value.artifact.offset);
     const offset = value.artifact.offset;
     const selector: SourceChunkRequest = {
       version: 1,
@@ -78,7 +100,7 @@ async function appendChunks(
     const current = value;
     const policy = context(transfer);
     const native = receipt(
-      await owner.file(() => options.files.append({ record: current, offset, bytes }, policy)),
+      await fileJob(transfer, () => options.files.append({ record: current, offset, bytes }, policy)),
       current,
       false,
     );
@@ -94,7 +116,7 @@ async function publish(
   const { owner, options } = transfer;
   // The serial producer has left appendChunks permanently before publication.
   const policy = context(transfer);
-  const native = receipt(await owner.file(() => options.files.publish(value, policy)), value, true);
+  const native = receipt(await fileJob(transfer, () => options.files.publish(value, policy)), value, true);
   const next = record(
     await owner.call(() => options.metadata.recordPublication({ ...request(transfer, value), receipt: native })),
     value,
@@ -111,7 +133,7 @@ export async function transferArtifact(
   let value = input;
   if (value.artifact.phase === 'published') {
     const policy = context(transfer);
-    const native = receipt(await owner.file(() => options.files.prepare(value, policy)), value, true);
+    const native = receipt(await fileJob(transfer, () => options.files.prepare(value, policy)), value, true);
     check(native.identity === value.artifact.identity);
     return;
   }
@@ -128,7 +150,7 @@ export async function transferArtifact(
   if (value.artifact.phase === 'transferring') {
     const current = value;
     const policy = context(transfer);
-    const native = receipt(await owner.file(() => options.files.prepare(current, policy)), current, false);
+    const native = receipt(await fileJob(transfer, () => options.files.prepare(current, policy)), current, false);
     value = await progress(transfer, value, native);
     if (value.artifact.offset < value.artifact.bytes) value = await appendChunks(transfer, value);
     const full = value;

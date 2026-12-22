@@ -1,5 +1,5 @@
 import { namespaceProtectionSql } from './namespace-deletion/protection.js';
-import { workspaceBusySql } from './workspace-retirement/visibility.js';
+import { historicalWorkspaceBusySql } from './workspace-retirement/visibility.js';
 /** Retain FK-linked originals; only public visibility and the private active-name key change. */
 export const migration028 = `
 ALTER TABLE workspaces ADD COLUMN retired INTEGER NOT NULL DEFAULT 0 CHECK(retired IN (0,1));
@@ -13,7 +13,7 @@ CREATE TRIGGER namespace_marker_binding BEFORE INSERT ON namespace_deletions BEG
  THEN RAISE(ABORT,'namespace not empty') END;
  SELECT CASE WHEN NEW.kind='folder' AND EXISTS(SELECT 1 FROM folders target WHERE target.id=NEW.id AND (${namespaceProtectionSql('folder')}))
  THEN RAISE(ABORT,'namespace not empty') END;
- SELECT CASE WHEN NEW.kind='workspace' AND EXISTS(SELECT 1 FROM workspaces target WHERE target.id=NEW.id AND (${workspaceBusySql}))
+ SELECT CASE WHEN NEW.kind='workspace' AND EXISTS(SELECT 1 FROM workspaces target WHERE target.id=NEW.id AND (${historicalWorkspaceBusySql}))
  THEN RAISE(ABORT,'workspace has unfinished work') END;
  SELECT CASE WHEN NOT (
  (NEW.kind='organization' AND NEW.scope_key='installation' AND NEW.root_id IS NULL AND EXISTS(

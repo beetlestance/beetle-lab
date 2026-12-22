@@ -13,11 +13,13 @@ type Handler = (db: SqlConnection, a: Args) => unknown;
 const as = <T>(value: unknown) => value as T;
 const handlers: Record<string, Handler> = {
   list: (db) => records.listAgents(db),
+  get: (db, a) => records.getAgent(db, as(a.id)),
+  revokedAuthorities: (db) => records.revokedAuthorities(db),
   create: (db, a) => records.createAgent(db, as(a.input)),
   pending: (db, a) => records.pendingAgent(db, as(a.tokenDigest), as(a.now)),
   enrol: (db, a) => records.enrolAgent(db, as(a.input)),
   credential: (db, a) => records.agentCredential(db, as(a.id)),
-  rotateKey: (db, a) => records.rotateKey(db, as(a.id), as(a.publicKey)),
+  rotateKey: (db, a) => records.rotateKey(db, as(a.id), as(a.publicKey), as(a.now)),
   seen: (db, a) => records.seenAgent(db, as(a.id), as(a.release), as(a.now)),
   update: (db, a) => records.updateAgent(db, as(a.id), as(a.change)),
   revoke: (db, a) => revocation.revokeAgent(db, as(a.id), as(a.now)),

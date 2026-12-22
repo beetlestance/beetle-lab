@@ -17,8 +17,10 @@ interface RequirementProps {
   locked: boolean;
   /** What applies with nothing set here. */
   fallback: string;
+  /** What still applies beside a label set here. */
+  alongside?: string;
 }
-function Requirement({ queryKey, read, write, locked, fallback }: RequirementProps) {
+function Requirement({ queryKey, read, write, locked, fallback, alongside }: RequirementProps) {
   const query = useQuery({ queryKey, queryFn: ({ signal }) => readResult(read(signal)) });
   const action = useAccessAction([queryKey]);
   const [draft, setDraft] = useState<string | null>(null);
@@ -28,7 +30,18 @@ function Requirement({ queryKey, read, write, locked, fallback }: RequirementPro
   if (draft === null)
     return (
       <p className="agents-requirement">
-        <span>Runs on {current ? <strong>agents labelled {current}</strong> : fallback}.</span>
+        <span>
+          Runs on{' '}
+          {current ? (
+            <>
+              <strong>agents labelled {current}</strong>
+              {alongside}
+            </>
+          ) : (
+            fallback
+          )}
+          .
+        </span>
         {!locked && (
           <Button
             size="sm"
@@ -90,6 +103,7 @@ export function SuiteAgentLabel({ suite }: { suite: Pick<Suite, 'id' | 'scope'> 
       write={(label) => api.putSuiteAgentLabel({ params, body: { label } })}
       locked={locked}
       fallback="any agent the workspace allows"
+      alongside=" that also carry the workspace's label, if it requires one"
     />
   );
 }

@@ -9,6 +9,8 @@ export { AGENT_REPLY_BYTES } from './limits.js';
 
 export const AGENT_COMMANDS: readonly string[] = [
   'list',
+  'get',
+  'revokedAuthorities',
   'create',
   'pending',
   'enrol',

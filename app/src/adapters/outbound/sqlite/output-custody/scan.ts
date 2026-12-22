@@ -6,6 +6,7 @@ import type { EventPage, EventScan } from '../../../../ports/events.js';
 import { requireRule } from '../../../../domain/namespaces/index.js';
 import { boundedCopy } from '../input-values.js';
 import { StorageError } from '../protocol.js';
+import { revokedJournal } from '../agents/charge.js';
 import { closed, cursor, natural, scanQuery } from './values.js';
 type Position = readonly [number, string];
 interface Cursor {
@@ -13,7 +14,8 @@ interface Cursor {
   upper: Position;
   after: Position;
 }
-const condition = 'acknowledged_generation=1 AND event_pending=1';
+/** A revoked agent is never asked for anything again, so what it left pending is not offered. */
+const condition = `acknowledged_generation=1 AND event_pending=1 AND NOT ${revokedJournal('execution_records.journal_authority')}`;
 const columns = 'queue_order,attempt_id,run_id,organization_id,workspace_id,intent_digest,journal_authority';
 /** The exact prepared discovery statements; exported so tests can inspect their query plans. */
 export const outputScanSql = Object.freeze({

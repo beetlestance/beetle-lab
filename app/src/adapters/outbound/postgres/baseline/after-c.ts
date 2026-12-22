@@ -31,6 +31,10 @@ function guarded(
   return refusal(name, condition, message, result) + row(name, timing, table, name, when);
 }
 
+/** The one terminal write with no output receipt: revocation ending a run whose agent is never heard again. */
+const REVOCATION_CLOSING = `NEW.state='errored' AND NEW.reason IS NOT DISTINCT FROM 'runtime_lost' AND EXISTS(
+  SELECT 1 FROM execution_records e JOIN agents x ON x.journal_authority=e.journal_authority
+  WHERE e.attempt_id=NEW.active_attempt_id AND x.revoked_at IS NOT NULL)`;
 /** The run's terminal projection differs from receipt row `f` (finalization_run, absence_run_update). */
 const projectionChanged = (receipts: string) => `EXISTS(SELECT 1 FROM ${receipts} f WHERE f.run_id=OLD.id AND (
   NEW.active_attempt_id IS DISTINCT FROM f.attempt_id OR NEW.version IS DISTINCT FROM f.run_version
@@ -44,6 +48,26 @@ const terminalWithoutReceipt = (facts: string, receipts: string) => `EXISTS(SELE
   AND NOT EXISTS(SELECT 1 FROM ${receipts} WHERE run_id=NEW.id AND attempt_id=NEW.active_attempt_id
   AND run_version=NEW.version AND state=NEW.state AND outcome=NEW.outcome AND validation_status=NEW.validation_status
   AND reason IS NOT DISTINCT FROM NEW.reason)`;
+
+const receipt = (name: string, facts: string, receipts: string, message: string) =>
+  refusal(name, `${terminalWithoutReceipt(facts, receipts)} AND NOT (${REVOCATION_CLOSING})`, message).replace(
+    'CREATE FUNCTION',
+    'CREATE OR REPLACE FUNCTION',
+  );
+/** Step 63: revocation may end a run that has output facts and no receipt; the triggers stay. */
+export const revocationTerminalSql =
+  receipt(
+    'source_terminal_run',
+    'execution_output_sources',
+    'execution_output_finalizations',
+    'source terminal projection requires receipt',
+  ) +
+  receipt(
+    'absence_terminal_run',
+    'execution_output_absences',
+    'execution_output_absence_finalizations',
+    'absence terminal requires receipt',
+  );
 
 const epoch = `
 CREATE FUNCTION beetle_retention_epoch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
@@ -68,7 +92,7 @@ const runs =
   guarded(
     'absence_terminal_run',
     ['BEFORE UPDATE', 'runs'],
-    terminalWithoutReceipt('execution_output_absences', 'execution_output_absence_finalizations'),
+    `${terminalWithoutReceipt('execution_output_absences', 'execution_output_absence_finalizations')} AND NOT (${REVOCATION_CLOSING})`,
     'absence terminal requires receipt',
     `NEW.state IN ${TERMINAL}`,
   ) +
@@ -81,7 +105,7 @@ const runs =
   guarded(
     'source_terminal_run',
     ['BEFORE UPDATE', 'runs'],
-    terminalWithoutReceipt('execution_output_sources', 'execution_output_finalizations'),
+    `${terminalWithoutReceipt('execution_output_sources', 'execution_output_finalizations')} AND NOT (${REVOCATION_CLOSING})`,
     'source terminal projection requires receipt',
     `NEW.state IN ${TERMINAL}`,
   ) +

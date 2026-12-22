@@ -14,6 +14,7 @@ import { hasUntrackedOwnership } from './execution-ownership.js';
 import { chargedFacts, retainedClaim } from './dispatch-candidates.js';
 import type { DispatchFact } from './dispatch-candidates.js';
 import { StorageError } from './protocol.js';
+import { REMOTE_AGENT_RUN_LIMIT } from './agents/limits.js';
 
 type Capacity = ReturnType<Settings['capacity']>;
 /** Decision 078: the one agent this policy instance places onto. Absent: the bundled agent. */
@@ -23,8 +24,6 @@ export interface AgentView {
   owns(authority: string | null): boolean;
   /** False for a remote agent: the installation's pool setting sizes the bundled host only. */
   readonly userPool: boolean;
-  /** Whether a charged delivery still counts at all (a revoked agent's do not). */
-  live(authority: string | null): boolean;
 }
 const costs = ['cpu_millis', 'memory_bytes', 'pids', 'output_bytes', 'staging_bytes'] as const;
 const budgetNames = {
@@ -70,17 +69,16 @@ function checkedCosts(row: ExecutionResourceFact): void {
 }
 /** The bundled agent owns every delivery no remote agent's journal is bound to. */
 export function bundledView(db: SqlConnection, runtime?: Capacity['runtime']): AgentView {
-  const remote = new Map(
+  const remote = new Set(
     db
-      .prepare("SELECT journal_authority,revoked_at FROM agents WHERE kind='remote' AND journal_authority IS NOT NULL")
+      .prepare("SELECT journal_authority FROM agents WHERE kind='remote' AND journal_authority IS NOT NULL")
       .all()
-      .map((row) => [row.journal_authority as string, row.revoked_at !== null] as const),
+      .map((row) => row.journal_authority as string),
   );
   return {
     runtime: runtime ?? null,
     userPool: true,
     owns: (authority) => authority === null || !remote.has(authority),
-    live: (authority) => authority === null || remote.get(authority) !== true,
   };
 }
 function seen(capacity: Capacity, view: AgentView | undefined): Capacity {
@@ -89,7 +87,7 @@ function seen(capacity: Capacity, view: AgentView | undefined): Capacity {
 /** What is charged anywhere, and what of it this agent carries. Exports run on the bundled agent only. */
 function chargedBy(db: SqlConnection, runs: readonly DispatchFact[], view: AgentView) {
   const exported = chargedExportResources(db);
-  const everywhere: ExecutionResourceFact[] = [...runs.filter((row) => view.live(row.journal_authority)), ...exported];
+  const everywhere: ExecutionResourceFact[] = [...runs, ...exported];
   const agent: ExecutionResourceFact[] = [
     ...runs.filter((row) => view.owns(row.journal_authority)),
     ...(view.userPool ? exported : []),
@@ -272,7 +270,7 @@ export class DispatchEligibilityOwner {
   private remaining(row: ExecutionResourceFact): DispatchEligibility {
     const runtime = this.capacity.runtime;
     if (runtime === null) return blocked('capacity_unknown');
-    const own = this.userPool ? this.capacity.installation.values.pool.concurrency : 64;
+    const own = this.userPool ? this.capacity.installation.values.pool.concurrency : REMOTE_AGENT_RUN_LIMIT;
     const concurrency = Math.min(own, runtime.ceilings.pool.concurrency);
     if (this.active.length >= Math.min(64, safe(concurrency)) || this.everywhere.length >= 64)
       return blocked('budget_unavailable');

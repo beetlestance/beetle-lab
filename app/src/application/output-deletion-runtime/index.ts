@@ -7,6 +7,7 @@ import { deletionPage, capacityRefusal, sameDeletion } from './values.js';
 import { Retirements } from './retirements.js';
 import { Reclaims } from './reclaims.js';
 import { CopyReleases } from './copy-releases.js';
+import { AgentCalls } from './agent-calls.js';
 import { deletionStep, deletionContext, check, stalledTurn, storeUnavailable, FileBackoff } from './step.js';
 import type { DeletionContext } from './step.js';
 import { Quarantine, fileRefusal } from './quarantine.js';
@@ -30,12 +31,17 @@ class Deletions implements OutputDeletionRuntime {
   private readonly copyReleases: CopyReleases | undefined;
   private readonly quarantine = new Quarantine();
   private readonly backoff = new FileBackoff();
+  private readonly agents = new AgentCalls();
   private unsubscribe: (() => void) | undefined;
   constructor(private readonly options: OutputDeletionRuntimeOptions) {
-    this.settlements = options.settlement ? new Settlements(options.settlement, this.quarantine) : undefined;
+    this.settlements = options.settlement
+      ? new Settlements(options.settlement, this.quarantine, this.agents)
+      : undefined;
     this.reclaims = options.reclaim ? new Reclaims(options.reclaim) : undefined;
-    this.retirements = options.retirement ? new Retirements(options.retirement, this.quarantine) : undefined;
-    this.copyReleases = options.copyRelease ? new CopyReleases(options.copyRelease) : undefined;
+    this.retirements = options.retirement
+      ? new Retirements(options.retirement, this.quarantine, this.agents)
+      : undefined;
+    this.copyReleases = options.copyRelease ? new CopyReleases(options.copyRelease, this.agents) : undefined;
   }
   start(): void {
     this.unsubscribe = this.options.setAsideClearances?.subscribe((cleared) => {

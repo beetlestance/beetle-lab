@@ -4,7 +4,7 @@ import type { RunConfiguration } from '../../../ports/runs.js';
 import type { RuntimeObservation } from '../../../ports/runtime.js';
 import type { SqlConnection } from './connection.js';
 import type { DispatchFact } from './dispatch-candidates.js';
-import { DispatchEligibilityOwner, blocked, bundledView } from './dispatch-eligibility.js';
+import { DispatchEligibilityOwner, blocked } from './dispatch-eligibility.js';
 import type { Settings } from './settings.js';
 
 /** One agent that may take new runs, with the policy counted against it alone (decision 078). */
@@ -49,7 +49,6 @@ export class Placement {
     config: RunConfiguration,
     exports: ExportConfiguration,
   ) {
-    const bound = bundledView(db);
     this.candidates = agentRows(db).map((row) => {
       const bundled = row.kind === 'bundled';
       const authority = bundled ? null : row.journal_authority;
@@ -58,7 +57,6 @@ export class Placement {
             runtime: settings.remoteRuntime(authority),
             userPool: false,
             owns: (other: string | null) => other === authority,
-            live: bound.live,
           }
         : undefined;
       return {
@@ -70,20 +68,19 @@ export class Placement {
     });
     this.labelled = db.prepare('SELECT 1 FROM agent_requirements LIMIT 1').get() !== undefined;
   }
-  /** The suite's required label, else the workspace's. */
-  private required(runId: string): string | null {
-    if (!this.labelled) return null;
+  /** The workspace's required label and the suite's: a suite narrows the choice, never widens it. */
+  private required(runId: string): string[] {
+    if (!this.labelled) return [];
     const row = this.db
       .prepare(
-        `SELECT COALESCE((SELECT label FROM agent_requirements WHERE scope_id=r.suite_id),
-         (SELECT label FROM agent_requirements WHERE scope_id=r.workspace_id)) label FROM runs r WHERE r.id=?`,
+        `SELECT (SELECT label FROM agent_requirements WHERE scope_id=r.workspace_id) workspace,
+         (SELECT label FROM agent_requirements WHERE scope_id=r.suite_id) suite FROM runs r WHERE r.id=?`,
       )
       .get(runId);
-    return (row?.label as string | null | undefined) ?? null;
+    return [row?.workspace, row?.suite].filter((label): label is string => typeof label === 'string');
   }
   private accepts(candidate: Candidate, row: DispatchFact): boolean {
-    const label = this.required(row.run_id);
-    return label === null || candidate.labels.includes(label);
+    return this.required(row.run_id).every((label) => candidate.labels.includes(label));
   }
   private eligible(row: DispatchFact): Candidate[] {
     return this.candidates

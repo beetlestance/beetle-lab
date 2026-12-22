@@ -7,11 +7,13 @@ export function agentClient(call: (operation: AgentOperation) => Promise<unknown
     call({ kind: 'agents', command, args }) as Promise<never>;
   const store: AgentStore = {
     list: () => c('list'),
+    get: (id) => c('get', { id }),
+    revokedAuthorities: () => c('revokedAuthorities'),
     create: (input) => c('create', { input }),
     pending: (tokenDigest, now) => c('pending', { tokenDigest, now }),
     enrol: (input) => c('enrol', { input }),
     credential: (id) => c('credential', { id }),
-    rotateKey: (id, publicKey) => c('rotateKey', { id, publicKey }),
+    rotateKey: (id, publicKey, now) => c('rotateKey', { id, publicKey, now }),
     seen: (id, release, now) => c('seen', { id, release, now }),
     update: (id, change) => c('update', { id, change }),
     revoke: (id, now) => c('revoke', { id, now }),

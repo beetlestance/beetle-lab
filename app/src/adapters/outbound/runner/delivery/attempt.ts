@@ -11,6 +11,8 @@ export interface DeliveryOperations {
   attempt: DeliveryRuntimeOptions['gateway']['attempt'];
   signal: AbortSignal;
   stopped(): boolean;
+  /** Takes the agent that holds this journal, or null while it is busy with another attempt. */
+  enter(journalAuthority: string): (() => void) | null;
 }
 function sameKey(actual: DispatchKey, expected: DispatchKey): void {
   if (encodeCanonicalJson(actual, 1024) !== encodeCanonicalJson(expected, 1024))
@@ -139,10 +141,25 @@ export async function deliver(operations: DeliveryOperations, key: DispatchKey):
   sameKey(original.key, key);
   const claim = claimValue(await operations.store.claim(key), key);
   if (operations.stopped() || claim.kind === 'blocked') return;
+  // A claim left undelivered is offered again from the reconcile lane, as after a restart.
+  const leave = operations.enter(claim.journalAuthority);
+  if (!leave) return;
+  try {
+    await deliverClaimed(operations, key, claim, original.offer);
+  } finally {
+    leave();
+  }
+}
+async function deliverClaimed(
+  operations: DeliveryOperations,
+  key: DispatchKey,
+  claim: Exclude<DispatchClaim, { kind: 'blocked' }>,
+  offer: Parameters<Client['offer']>[0],
+): Promise<void> {
   const client = clientMethods(operations.attempt({ ...key.attempt, journalAuthority: claim.journalAuthority }));
   const receipt: Receipt = { operations, key, authority: claim.journalAuthority, client };
   const action = await authorizedAction(receipt, claim.kind);
   if (!action) return;
   if (operations.stopped()) return;
-  await observe(checked(await client[action](original.offer, operations.signal)), receipt);
+  await observe(checked(await client[action](offer, operations.signal)), receipt);
 }

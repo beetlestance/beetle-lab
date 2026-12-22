@@ -3,13 +3,18 @@
  * carries. An authority no remote agent owns is the bundled agent's, as are exports and the live pool.
  */
 import type { openGateway } from './gateway.js';
+import { writtenOffGateway } from './written-off.js';
 
 export type AgentGateway = ReturnType<typeof openGateway>;
-/** The remote agent's gateway for this journal, or undefined for the bundled agent. */
-export type AgentRoute = (journalAuthority: string) => AgentGateway | undefined;
+/** The remote agent's gateway for this journal, 'revoked', or undefined for the bundled agent. */
+export type AgentRoute = (journalAuthority: string) => AgentGateway | 'revoked' | undefined;
 
 export function routedGateway(local: AgentGateway, route: AgentRoute): AgentGateway {
-  const to = (authority: string) => route(authority) ?? local;
+  const writtenOff = writtenOffGateway(local);
+  const to = (authority: string) => {
+    const remote = route(authority);
+    return remote === 'revoked' ? writtenOff : (remote ?? local);
+  };
   return Object.freeze({
     capabilities: (signal?: AbortSignal) => local.capabilities(signal),
     capacityPolicy: (authority, change, signal) => local.capacityPolicy(authority, change, signal),

@@ -2,6 +2,7 @@ import type { AgentCredential, AgentEnrolment, AgentRecord } from '../../../../p
 import type { SqlConnection, SqlRow } from '../connection.js';
 import { StorageError } from '../protocol.js';
 import { AGENT_LIMIT } from './limits.js';
+import { audit, SYSTEM } from '../access/common.js';
 
 const text = (row: SqlRow, key: string): string | null => (row[key] as string | null) ?? null;
 /** Runs still going that are charged to the row's journal; the bundled agent also owns unbound ones. */
@@ -28,13 +29,19 @@ function record(row: SqlRow): AgentRecord {
     activeRuns: Number(row.active_runs),
   };
 }
+/** Every agent that still exists, then as many of the most recently revoked as the reply holds. */
 export function listAgents(db: SqlConnection): AgentRecord[] {
-  return db
-    .prepare(`SELECT ${columns} FROM agents a ORDER BY a.kind,a.created_at,a.id LIMIT ?`)
-    .all(AGENT_LIMIT * 2)
+  const live = db
+    .prepare(`SELECT ${columns} FROM agents a WHERE a.revoked_at IS NULL ORDER BY a.kind,a.created_at,a.id LIMIT ?`)
+    .all(AGENT_LIMIT + 1)
     .map(record);
+  const revoked = db
+    .prepare(`SELECT ${columns} FROM agents a WHERE a.revoked_at IS NOT NULL ORDER BY a.revoked_at DESC,a.id LIMIT ?`)
+    .all(AGENT_LIMIT * 2 - live.length)
+    .map(record);
+  return [...live, ...revoked];
 }
-function one(db: SqlConnection, id: string): AgentRecord | null {
+export function getAgent(db: SqlConnection, id: string): AgentRecord | null {
   const row = db.prepare(`SELECT ${columns} FROM agents a WHERE a.id=?`).get(id);
   return row ? record(row) : null;
 }
@@ -54,7 +61,7 @@ export function createAgent(
     `INSERT INTO agents(id,kind,name,labels_json,token_digest,token_expires_at,created_at)
      VALUES(?,'remote',?,?,?,?,?)`,
   ).run(input.id, input.name, JSON.stringify(input.labels), input.tokenDigest, input.expiresAt, input.now);
-  return one(db, input.id);
+  return getAgent(db, input.id);
 }
 export function pendingAgent(db: SqlConnection, tokenDigest: string, now: string): { id: string; name: string } | null {
   const row = db
@@ -79,6 +86,7 @@ export function enrolAgent(db: SqlConnection, input: AgentEnrolment): { id: stri
     `UPDATE agents SET public_key=?,journal_authority=?,release=?,token_digest=NULL,token_expires_at=NULL,
      last_seen_at=? WHERE id=?`,
   ).run(input.publicKey, input.journalAuthority, input.release, input.now, pending.id);
+  auditLink(db, 'enrolAgent', pending.id, input.now);
   return { id: pending.id };
 }
 export function agentCredential(db: SqlConnection, id: string): AgentCredential | null {
@@ -93,11 +101,17 @@ export function agentCredential(db: SqlConnection, id: string): AgentCredential 
     revoked: row.revoked_at !== null,
   };
 }
-export function rotateKey(db: SqlConnection, id: string, publicKey: string): boolean {
+/** What an agent does on its own link has no signed-in actor: the row says `system`. */
+function auditLink(db: SqlConnection, action: string, id: string, now: string): void {
+  audit(db, SYSTEM, { action, targetKind: 'agent', targetId: id, workspaceId: null, detail: null }, now);
+}
+export function rotateKey(db: SqlConnection, id: string, publicKey: string, now: string): boolean {
   const changed = db
     .prepare('UPDATE agents SET public_key=? WHERE id=? AND public_key IS NOT NULL AND revoked_at IS NULL')
     .run(publicKey, id);
-  return Number(changed.changes) === 1;
+  if (Number(changed.changes) !== 1) return false;
+  auditLink(db, 'rotateAgentKey', id, now);
+  return true;
 }
 export function seenAgent(db: SqlConnection, id: string, release: string, now: string): null {
   db.prepare('UPDATE agents SET last_seen_at=?,release=? WHERE id=?').run(now, release, id);
@@ -108,7 +122,7 @@ export function updateAgent(
   id: string,
   change: { name?: string; labels?: string[]; draining?: boolean },
 ): AgentRecord | null {
-  const current = one(db, id);
+  const current = getAgent(db, id);
   if (!current || current.revokedAt !== null) return null;
   if (change.name !== undefined && (current.kind === 'bundled' || nameTaken(db, change.name, id))) return null;
   db.prepare('UPDATE agents SET name=?,labels_json=?,draining=? WHERE id=?').run(
@@ -117,5 +131,12 @@ export function updateAgent(
     Number(change.draining ?? current.draining),
     id,
   );
-  return one(db, id);
+  return getAgent(db, id);
+}
+/** Every journal of a revoked agent, however old: none of them may ever be asked of another agent. */
+export function revokedAuthorities(db: SqlConnection): string[] {
+  return db
+    .prepare('SELECT journal_authority FROM agents WHERE revoked_at IS NOT NULL AND journal_authority IS NOT NULL')
+    .all()
+    .map((row) => row.journal_authority as string);
 }

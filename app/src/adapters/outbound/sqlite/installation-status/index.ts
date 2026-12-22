@@ -12,6 +12,7 @@ import type { RunReads } from '../run-reads.js';
 import { normalizedScope } from '../suites.js';
 import { lower } from '../input-values.js';
 import { StorageError } from '../protocol.js';
+import { heldCharge } from '../agents/charge.js';
 import { storedUuid } from '../stored-values.js';
 import { transaction } from '../transaction.js';
 import { agentWaitReason } from './agent-wait.js';
@@ -39,7 +40,7 @@ const chargedRunsSql = `SELECT e.run_id AS runId,e.organization_id AS organizati
  JOIN execution_intents i ON i.attempt_id=e.attempt_id
  JOIN runs r ON r.id=e.run_id AND r.organization_id=e.organization_id AND r.workspace_id=e.workspace_id
  LEFT JOIN suites s ON s.id=r.suite_id AND s.organization_id=r.organization_id AND s.workspace_id=r.workspace_id
- WHERE e.execution_charged=1 ORDER BY e.queue_order LIMIT ${MAX_CHARGED + 1}`;
+ WHERE ${heldCharge('e')} ORDER BY e.queue_order LIMIT ${MAX_CHARGED + 1}`;
 const chargedExportsSql = `SELECT cpu_millis AS cpu,memory_bytes AS memory FROM export_jobs INDEXED BY exports_charged
  WHERE execution_charged=1 LIMIT ${MAX_CHARGED + 1}`;
 const queuedSql = `SELECT

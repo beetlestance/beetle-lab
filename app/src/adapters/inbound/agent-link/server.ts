@@ -13,6 +13,8 @@ import {
   sendMessage,
   tokenDigest,
 } from '@beetle/contracts/agent-link';
+import { Connections, finish } from './connections.js';
+import type { ConnectionLimits } from './connections.js';
 
 export interface LinkAgent {
   readonly id: string;
@@ -40,7 +42,6 @@ export interface LinkAdmission {
     release: string;
   }): Promise<string | null>;
 }
-const PENDING_LIMIT = 64;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const string = (value: unknown, pattern: RegExp): string => {
@@ -56,26 +57,28 @@ function signedBy(publicKey: string, message: Buffer, signature: unknown): boole
 }
 function refuse(socket: TLSSocket, reason: string): void {
   sendMessage(socket, { type: 'refused', reason });
-  socket.end();
+  finish(socket);
 }
 
 /** `join`: show the pending agent its catalogue, then spend the token on its key and journal. */
-async function join(admission: LinkAdmission, socket: TLSSocket, hello: Record<string, unknown>) {
+async function join(admission: LinkAdmission, socket: TLSSocket, hello: Record<string, unknown>, held: Connections) {
   const digest = tokenDigest(string(hello.token, /^blja_[A-Za-z0-9_.-]{1,195}$/));
   const release = releaseOf(hello.release);
   const pending = await admission.pending(digest);
   if (!pending) return refuse(socket, 'token');
+  // A live token is proof enough to wait for setup to make its key.
+  if (!held.admit(socket)) return;
   const nonce = randomBytes(32).toString('base64url');
   sendMessage(socket, { type: 'bundle', nonce, ...(await admission.bundle(pending.id, pending.name)) });
   const message = await readMessage(socket, undefined, 60_000);
-  if (message.type !== 'enrol') return void socket.end();
+  if (message.type !== 'enrol') return finish(socket);
   const publicKey = publicKeyOf(message.publicKey);
   if (!signedBy(publicKey, proofMessage(socket, nonce, pending.id), message.signature)) return refuse(socket, 'key');
   const journalAuthority = string(message.journalAuthority, UUID);
   const enrolled = await admission.enrol({ digest, publicKey, journalAuthority, release });
   if (!enrolled) return refuse(socket, 'token');
   sendMessage(socket, { type: 'enrolled', agentId: enrolled });
-  socket.end();
+  finish(socket);
 }
 
 interface Challenge {
@@ -113,16 +116,21 @@ function tunnelFacts({ agent, proof, sentAt }: Challenge, release: string): Tunn
   const offsetMs = Math.round(now - (sentAt + received) / 2);
   return { credential, release, clock: { offsetMs, errorMs: Math.ceil((received - sentAt) / 2) } };
 }
-async function authenticated(admission: LinkAdmission, socket: TLSSocket, hello: Record<string, unknown>) {
+async function authenticated(
+  admission: LinkAdmission,
+  socket: TLSSocket,
+  hello: Record<string, unknown>,
+  held: Connections,
+) {
   const release = releaseOf(hello.release);
   const answered = await challenge(admission, socket, string(hello.agentId, UUID));
-  if (!answered) return;
+  if (!answered || !held.admit(socket)) return;
   const { agent, proof } = answered;
   if (proof.nextPublicKey !== undefined && !(await admission.rotate(agent.id, publicKeyOf(proof.nextPublicKey))))
     return refuse(socket, 'credential');
   if (hello.purpose === 'bundle') {
     sendMessage(socket, { type: 'bundle', ...(await admission.bundle(agent.id)) });
-    return void socket.end();
+    return finish(socket);
   }
   const facts = tunnelFacts(answered, release);
   if (!facts) return refuse(socket, 'journal');
@@ -130,26 +138,27 @@ async function authenticated(admission: LinkAdmission, socket: TLSSocket, hello:
   socket.setTimeout(0);
   await admission.tunnel(agent, facts, socket);
 }
-async function serve(admission: LinkAdmission, socket: TLSSocket): Promise<void> {
+async function serve(admission: LinkAdmission, socket: TLSSocket, held: Connections): Promise<void> {
   const hello = await readMessage(socket);
   if (hello.v !== LINK_VERSION) return refuse(socket, 'version');
-  if (hello.type === 'join') return join(admission, socket, hello);
-  if (hello.type === 'hello') return authenticated(admission, socket, hello);
+  if (hello.type === 'join') return join(admission, socket, hello, held);
+  if (hello.type === 'hello') return authenticated(admission, socket, hello, held);
   socket.destroy();
 }
 
-export function createLinkServer(tls: { key: string; cert: string }, admission: LinkAdmission): Server {
-  const handshaking = new Set<TLSSocket>();
+export function createLinkServer(
+  tls: { key: string; cert: string },
+  admission: LinkAdmission,
+  limits?: ConnectionLimits,
+): Server {
+  const held = new Connections(limits);
   const server = createServer({ ...tls, minVersion: 'TLSv1.3', handshakeTimeout: LINK_HANDSHAKE_MS }, (socket) => {
     socket.on('error', () => socket.destroy());
-    if (handshaking.size >= PENDING_LIMIT) return void socket.destroy();
-    handshaking.add(socket);
     socket.setTimeout(75_000, () => socket.destroy());
-    void serve(admission, socket)
-      // Refusals are sent above; anything else is a broken or hostile peer.
-      .catch(() => socket.destroy())
-      .finally(() => handshaking.delete(socket));
+    // Refusals are sent above; anything else is a broken or hostile peer.
+    void serve(admission, socket, held).catch(() => socket.destroy());
   });
+  held.guard(server);
   server.on('tlsClientError', (_error, socket) => socket.destroy());
   return server;
 }

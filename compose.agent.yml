@@ -4,7 +4,9 @@
 # The engine images must be the backend's own: released images are; a source build's are copied
 # over with `docker save` and `docker load`.
 # .env needs BEETLE_BACKEND (host:port), BEETLE_JOIN_TOKEN (first start only, from Settings, Agents),
-# BEETLE_HOME and BEETLE_INSTANCE as the backend has them, and the backend's BEETLE_S3_* store.
+# BEETLE_HOME and BEETLE_INSTANCE as the backend has them, the backend's BEETLE_S3_* store, and
+# BEETLE_AGENT_S3_ACCESS_KEY_ID and _SECRET_ACCESS_KEY: a key of its own that can only read the
+# store's inputs/. Never give an agent host the backend's key.
 # The host needs no inbound port.
 name: beetle-agent-${BEETLE_INSTANCE:-lab}
 
@@ -37,9 +39,9 @@ x-store: &store
   BEETLE_S3_REGION:
   BEETLE_S3_PREFIX:
   BEETLE_S3_FORCE_PATH_STYLE:
-  AWS_ACCESS_KEY_ID:
-  AWS_SECRET_ACCESS_KEY:
-  AWS_SESSION_TOKEN:
+  AWS_ACCESS_KEY_ID: ${BEETLE_AGENT_S3_ACCESS_KEY_ID:-}
+  AWS_SECRET_ACCESS_KEY: ${BEETLE_AGENT_S3_SECRET_ACCESS_KEY:-}
+  AWS_SESSION_TOKEN: ${BEETLE_AGENT_S3_SESSION_TOKEN:-}
   AWS_REGION:
 
 services:

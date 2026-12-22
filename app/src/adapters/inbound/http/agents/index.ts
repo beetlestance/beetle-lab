@@ -16,7 +16,7 @@ export interface AgentRouteOptions {
   readonly authorize: onRequestAsyncHookHandler;
 }
 async function found(store: AgentStore, id: string): Promise<AgentRecord> {
-  const record = (await store.list()).find((entry) => entry.id === id);
+  const record = await store.get(id);
   if (!record) throw new ApiFault('not_found');
   return record;
 }

@@ -63,8 +63,9 @@ export function requireRetention(retained: unknown, maximum: unknown): void {
     !Number.isSafeInteger(retained) ||
     retained < 0 ||
     typeof maximum !== 'number' ||
-    !Number.isSafeInteger(maximum) ||
-    retained > maximum
+    !Number.isSafeInteger(maximum)
   )
     throw new StorageError('unavailable');
+  // The agent reported more than it reserved: a refusal of this attempt, not a broken store.
+  if (retained > maximum) throw new StorageError('capacity_unavailable');
 }

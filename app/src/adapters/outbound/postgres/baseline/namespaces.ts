@@ -1,3 +1,4 @@
+import { heldCharge } from '../../sqlite/agents/charge.js';
 import { byteLength, jsonIsWholeNumber, jsonNumber } from '../dialect.js';
 import { deletedIdentity, frameFences, refuse, row } from './common.js';
 
@@ -87,11 +88,11 @@ CREATE FUNCTION folders_delete_marker() RETURNS trigger LANGUAGE plpgsql AS $$ B
  * namespace_marker_binding (active runs, charged executions, unfinished or charged exports and
  * unsettled inputs), kept in one function so that trigger reads as SQLite's single body.
  */
-const workspaceBusy = `
-CREATE FUNCTION beetle_workspace_busy(org text, ws text) RETURNS boolean LANGUAGE plpgsql AS $$ BEGIN
+export const workspaceBusyFunctionSql = `
+CREATE OR REPLACE FUNCTION beetle_workspace_busy(org text, ws text) RETURNS boolean LANGUAGE plpgsql AS $$ BEGIN
  RETURN EXISTS(SELECT 1 FROM runs WHERE organization_id=org AND workspace_id=ws
   AND state IN ('queued','dispatching','active','finalizing') LIMIT 1)
-  OR EXISTS(SELECT 1 FROM execution_records WHERE organization_id=org AND workspace_id=ws AND execution_charged=1 LIMIT 1)
+  OR EXISTS(SELECT 1 FROM execution_records e WHERE organization_id=org AND workspace_id=ws AND ${heldCharge('e')} LIMIT 1)
   OR EXISTS(SELECT 1 FROM export_jobs WHERE organization_id=org AND workspace_id=ws
   AND (state NOT IN ('ready','failed','cancelled') OR execution_charged=1) LIMIT 1)
   OR EXISTS(SELECT 1 FROM input_blobs WHERE organization_id=org AND workspace_id=ws
@@ -197,4 +198,4 @@ const triggers =
   refuse('namespace_marker_immutable', 'BEFORE UPDATE', 'namespace_deletions', 'retained namespace identity') +
   refuse('namespace_marker_retained', 'BEFORE DELETE', 'namespace_deletions', 'retained namespace identity');
 
-export const namespacesSql = tables + retirement + workspaceBusy + markers + triggers;
+export const namespacesSql = tables + retirement + workspaceBusyFunctionSql + markers + triggers;

@@ -5,7 +5,7 @@ import { BUNDLED_AGENT_ID } from '../migration064.js';
 /**
  * A revoked agent is never heard again, so no later evidence can contradict this: its unfinished
  * runs end `runtime_lost`. Custody rows stay, execution charge included (only the agent's final
- * admission may release it); placement ignores what a revoked agent still holds.
+ * admission may release it); every count of held work leaves them out (`charge.ts`).
  */
 function closeRuns(db: SqlConnection, authority: string): number {
   const closed = db

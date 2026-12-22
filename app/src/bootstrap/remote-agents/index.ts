@@ -29,17 +29,20 @@ const SEEN_MS = 30_000;
 export class RemoteAgents {
   private readonly agents = new Map<string, { authority: string; remote: RemoteAgent }>();
   private readonly seen = new Map<string, number>();
+  private readonly revoked = new Set<string>();
   private server: Server | undefined;
   private pin = '';
   private constructor(private readonly options: RemoteAgentsOptions) {}
   static async open(options: RemoteAgentsOptions): Promise<RemoteAgents> {
     const owner = new RemoteAgents(options);
+    for (const authority of await options.metadata.agents.revokedAuthorities()) owner.revoked.add(authority);
     for (const record of await options.metadata.agents.list())
-      if (record.kind === 'remote' && record.journalAuthority) await owner.add(record.id, record.journalAuthority);
+      if (record.journalAuthority && record.revokedAt === null) await owner.add(record.id, record.journalAuthority);
     return owner;
   }
-  /** Revoked agents keep their entry: their old runs must never be asked of another agent. */
+  /** A revoked agent's journals stay known: its old runs must never be asked of another agent. */
   readonly route: AgentRoute = (authority) => {
+    if (this.revoked.has(authority)) return 'revoked';
     for (const entry of this.agents.values()) if (entry.authority === authority) return entry.remote.gateway();
     return undefined;
   };
@@ -49,8 +52,7 @@ export class RemoteAgents {
       const { connection, dataRoot, metadata } = this.options;
       const remote = await RemoteAgent.open({ journalAuthority: authority, connection, dataRoot, metadata });
       this.agents.set(id, (entry = { authority, remote }));
-      const revoked = (await metadata.agents.credential(id))?.revoked;
-      if (revoked) await remote.close();
+      if (this.revoked.has(authority)) await remote.close();
     }
     return entry.remote;
   }
@@ -93,14 +95,20 @@ export class RemoteAgents {
   }
   async revoke(id: string): Promise<{ closedRuns: number } | null> {
     const closed = await this.options.metadata.agents.revoke(id, new Date().toISOString());
-    if (closed) await this.agents.get(id)?.remote.close();
+    if (!closed) return closed;
+    // A pending agent was deleted and has no journal.
+    const authority = (await this.options.metadata.agents.credential(id))?.journalAuthority;
+    if (authority) this.revoked.add(authority);
+    const entry = this.agents.get(id);
+    this.agents.delete(id);
+    await entry?.remote.close();
     return closed;
   }
   private admission(): LinkAdmission {
     const { metadata, connection, link } = this.options;
     return {
       agent: (id) => metadata.agents.credential(id),
-      rotate: (id, publicKey) => metadata.agents.rotateKey(id, publicKey),
+      rotate: (id, publicKey) => metadata.agents.rotateKey(id, publicKey, new Date().toISOString()),
       pending: (digest) => metadata.agents.pending(digest, new Date().toISOString()),
       bundle: (agentId, name) =>
         Promise.resolve({

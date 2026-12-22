@@ -54,7 +54,10 @@ export interface AgentDirectory {
   revoke(id: string): Promise<{ closedRuns: number } | null>;
 }
 export interface AgentStore {
+  /** Every agent still there, then the most recently revoked. */
   list(): Promise<readonly AgentRecord[]>;
+  get(id: string): Promise<AgentRecord | null>;
+  revokedAuthorities(): Promise<readonly string[]>;
   create(input: {
     id: string;
     name: string;
@@ -68,7 +71,7 @@ export interface AgentStore {
   /** Spends the token once. Null: unknown, expired, used, or a journal already known. */
   enrol(input: AgentEnrolment): Promise<{ id: string } | null>;
   credential(id: string): Promise<AgentCredential | null>;
-  rotateKey(id: string, publicKey: string): Promise<boolean>;
+  rotateKey(id: string, publicKey: string, now: string): Promise<boolean>;
   seen(id: string, release: string, now: string): Promise<null>;
   update(
     id: string,

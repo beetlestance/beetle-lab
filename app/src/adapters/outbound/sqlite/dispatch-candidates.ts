@@ -4,6 +4,7 @@ import type { DispatchKey } from '../../../ports/dispatch.js';
 import { MAX_DISPATCH_CHARGED, MAX_DISPATCH_PENDING } from '../../../ports/dispatch.js';
 import { captureDispatchKey } from './dispatch-values.js';
 import { StorageError } from './protocol.js';
+import { heldCharge } from './agents/charge.js';
 import { checkedJournalAuthority } from './input-values.js';
 import { captureDispatchFact } from './dispatch-fact.js';
 import type { DispatchFact } from './dispatch-fact.js';
@@ -29,7 +30,7 @@ export const pendingFactsSql = `SELECT ${columns} FROM dispatch_outbox d INDEXED
  CROSS JOIN attempts a ON a.id=d.attempt_id ${joins} LIMIT ${MAX_DISPATCH_PENDING + 1}`;
 export const chargedFactsSql = `SELECT ${columns} FROM execution_records c INDEXED BY execution_charged
  CROSS JOIN attempts a ON a.id=c.attempt_id LEFT JOIN dispatch_outbox d ON d.attempt_id=a.id
- ${joins} WHERE c.execution_charged=1 LIMIT ${MAX_DISPATCH_CHARGED + 1}`;
+ ${joins} WHERE ${heldCharge('c')} LIMIT ${MAX_DISPATCH_CHARGED + 1}`;
 
 export function factKey(row: DispatchFact): DispatchKey {
   return captureDispatchKey({

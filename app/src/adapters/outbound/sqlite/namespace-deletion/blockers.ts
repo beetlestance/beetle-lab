@@ -7,6 +7,7 @@ import type { NamespaceBlockersOperation, NamespaceBlockersQuery } from '../../.
 import { requireRule } from '../../../../domain/namespaces/index.js';
 import { requireVisibleOrganization, requireVisibleWorkspace } from '../workspace-retirement/visibility.js';
 import { StorageError } from '../protocol.js';
+import { heldCharge } from '../agents/charge.js';
 import { lower } from '../input-values.js';
 import { transaction } from '../transaction.js';
 
@@ -15,7 +16,7 @@ const owner = 'organization_id=? AND workspace_id=?';
 const activeRuns = "('queued','dispatching','active','finalizing')";
 /** The same indexed predicates as workspaceBusySql: a charged execution keeps its run listed. */
 const busyRuns = `WITH busy(id) AS (SELECT id FROM runs WHERE ${owner} AND state IN ${activeRuns}
- UNION SELECT run_id FROM execution_records INDEXED BY execution_workspace_busy WHERE ${owner} AND execution_charged=1)`;
+ UNION SELECT run_id FROM execution_records INDEXED BY execution_workspace_busy WHERE ${owner} AND ${heldCharge('execution_records')})`;
 const busyExports = `FROM export_jobs e INDEXED BY exports_workspace_busy WHERE e.organization_id=? AND e.workspace_id=?
  AND (e.state NOT IN ('ready','failed','cancelled') OR e.execution_charged=1)`;
 const busyUploads = `FROM input_blobs INDEXED BY inputs_workspace_busy WHERE ${owner} AND state IN ('staging','publishing','deleting')`;
