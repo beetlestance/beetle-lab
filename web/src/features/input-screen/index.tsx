@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Workspace } from '@beetle/contracts/api';
 import { useNavigate } from 'react-router-dom';
 import { routes } from '../../app/routes.js';
+import { useWriteLocked } from '../../app/access.js';
 import { useInputTransfers } from '../../app/api.js';
 import { Button } from '../../components/Button.js';
 import { Dialog } from '../../components/Dialog.js';
@@ -24,7 +25,13 @@ export function WorkspaceInputs({ workspace }: { workspace: Workspace }) {
   const close = () => setOpen(null);
   const openDetail = (id: string) =>
     void navigate(routes.inputDetail(workspace.scope.organizationId, workspace.id, id));
-  const unavailable = transfers ? undefined : 'Input transfer is unavailable for this session.';
+  const locked = useWriteLocked(workspace.id);
+  const unavailable = locked
+    ? 'Your role in this workspace is read-only.'
+    : transfers
+      ? undefined
+      : 'Input transfer is unavailable for this session.';
+  const blocked = !transfers || locked;
   return (
     <>
       <InputInventory
@@ -34,7 +41,7 @@ export function WorkspaceInputs({ workspace }: { workspace: Workspace }) {
           <>
             <Button
               variant="primary"
-              disabled={!transfers}
+              disabled={blocked}
               title={unavailable}
               onClick={() => {
                 setContext(current);
@@ -44,7 +51,7 @@ export function WorkspaceInputs({ workspace }: { workspace: Workspace }) {
               Upload files
             </Button>
             <Button
-              disabled={!transfers}
+              disabled={blocked}
               title={unavailable}
               onClick={() => {
                 setContext(current);
@@ -53,7 +60,7 @@ export function WorkspaceInputs({ workspace }: { workspace: Workspace }) {
             >
               Add a sample file
             </Button>
-            <Button variant="text" disabled={!transfers} title={unavailable} onClick={() => setOpen('directory')}>
+            <Button variant="text" disabled={blocked} title={unavailable} onClick={() => setOpen('directory')}>
               Import a folder
             </Button>
           </>

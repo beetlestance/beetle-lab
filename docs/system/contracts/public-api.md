@@ -1,6 +1,6 @@
 # Public API
 
-The public JSON API under `/api/v2` is the only backend boundary for the web app, scripts and CI with the automation token, and agents following the embedded reference.
+The public JSON API under `/api/v2` is the only backend boundary for the web app, scripts and CI with an access token, and agents following the embedded reference.
 `contracts/src/api/` owns schemas, operation descriptors and the shared client; `app/src/adapters/inbound/http/` registers routes; SQLite metadata enforces scope and versions.
 
 ## Operation catalogue
@@ -59,137 +59,22 @@ One administrator per installation; no accounts, roles or invitations. Network a
   network access), no forwarded trust or CORS, CSRF on every mutation. A GET never
   grants access. Credentials never enter URLs, `localStorage` or public metadata. Bootstrap supplies the guard to every
   protected route; byte routes run it before reading a body.
-- Automation token ([decision 059](../../decisions.md#059-automation-is-http-only-with-one-owner-managed-token)): one per
-  installation, created, replaced and deleted from a session (`GET`, `PUT` and `DELETE` on
-  `/installation/automation-token`; `PUT` returns it once; only its SHA-256 is stored, migration 053).
-  A request with `Authorization` is a token request only: `Bearer` and 43 base64url characters,
-  compared in constant time; exact `Host`, a matching `Origin` if sent, no CSRF, the cookie never
-  read; otherwise 401 `token_invalid`. It reaches every GET except `getBrowserSession` and
-  `getAutomationToken`, the byte reads, and `createRun`, `cancelRun`, `compareRuns`,
-  `createExport`, `createRunExport`; any other route, a session exchange or the token routes
-  refuse it with 403 `forbidden` (`session/automation-scope.ts`).
-- Storage check: `POST /installation/storage-check` (session only) times up to 30 durable
-  commits (16 KiB appends with `fdatasync`) on the backend data root, with `setup check-storage`'s target ([decision 042](../../decisions.md#042-slow-and-stalling-storage)):
-  one at a time (429), at most 10 s, else `storage_unmeasured`; admitted under an upgrade fence.
-
-## Capacity
-
-`GET /capacity` (`getInstallationCapacity`, [decision 047](../../decisions.md#047-public-capacity-a-resumable-run-event-stream-and-run-retry)) is the one JSON route without a session or Host/Origin check; replies are `no-store`. It projects one `getInstallationStatus` read and the upgrade gate (`application/installation-status/capacity.ts`) into `accepting`, `reason` (the first of `upgrade_pending` while draining or fenced, `storage_stalled`, `storage_low` while status carries `storageLow` ([decision 053](../../decisions.md#053-the-backend-watches-its-own-data-root-and-keeps-a-metadata-floor)), `object_store_unreachable` while `storeStatus.artefacts` is `unreachable` ([decision 051](../../decisions.md#051-capacity-names-an-unreachable-artefact-store)), `agent_unavailable` unless the agent is `ready`; else null; `accepting` is true exactly when it is null) and `slots`: `free` with a ready agent, a known effective slot count above use and no queued run; `unknown` without a ready agent or effective count; else `full`. No identifier, count, timestamp or measurement. A backend-wide fixed window admits 60 reads a minute; the rest get 429 `rate_limited` before any storage read. The bundled frontend proxy serves it with the rest of `/api/v2`.
-
-## Hierarchy and scoping
-
-Installation → organisation → workspace → optional nested folders → suites and
-inputs. Folders group; they never grant permissions or create agents.
-
-- Installation routes: organisations, settings, auth, status, [capacity](#capacity), upgrade, runtime pool, `listEngines`; the rest sit under `/organizations/{organizationId}`.
-- Repository methods require scope; an object UUID alone is insufficient. The
-  route resolves scope, never ambient state. Wrong organisation, workspace or
-  parent returns scoped 404. Composite foreign keys enforce parent consistency;
-  the client (`contracts/src/api/client/`) also checks every item's ownership
-  (input usage binds page scope/ID; column discovery binds input/kind; the editor also checks hash/size).
-- Folders: UUID plus `parentId` in one workspace; the root is a real folder and
-  the only one with a null parent. Names are 1 to 128 characters (organisation
-  names 1 to 48), unique
-  among siblings by folded name; depth is at most 8 (`domain/namespaces/`).
-  Moves stay in the workspace, check acyclicity transactionally and compare
-  versions. Folder deletion requires emptiness; workspace/organisation retirement and the workspace [retirement preview](namespaces.md#retirement-preview) follow [namespaces](namespaces.md).
-- Runs keep their suite's immutable scope; moving a suite never rewrites them.
-  Captured [requester labels](authoring.md#run-requester) are display metadata; old absence stays unknown.
-
-## Settings
-
-Installation settings are complete values (pool, reserve, concurrency, profiles); organisation
-and workspace store present overrides only, `null` removing one to inherit; revisions and runs
-carry explicit values snapshotted at acceptance and never changed afterwards.
-
-- Resolution: installation → organisation → workspace → revision → run, then the installed ceilings,
-  with live runtime capability. Leaves carry their source; organisation/workspace leaves add
-  `inherited {value, source}` (the value without their override); PATCH replaces whole groups.
-- PATCH takes `expectedVersion` and returns effective settings and the new version. Out-of-range
-  values fail, never clamp; `invalid_value` `fields` name owned leaves (`/values/perRunCeilings/cpuMillis`,
-  `/overrides/retention`) with a fixed `reason` (`settings/fields.ts`). A ceiling lowered below active
-  reservations blocks admissions and drains, never kills work; above runtime capacity is rejected,
-  but the CPU/memory pool rises live via `requestRuntimePool` ([live pool](resources.md#live-pool-policy)).
-- Retention is an atomic leaf, `manual` by default; preview and apply are explicit.
-
-## Suites and revisions
-
-Routes: `GET`/`POST /suites`, `GET`/`PATCH /suites/{suiteId}`,
-`GET`/`POST /suites/{suiteId}/revisions`, `GET /revisions/{revisionId}`.
-
-- A suite starts at version 1 with `currentRevisionId: null`. PATCH changes name, folder
-  (same workspace) or description with `expectedVersion`; names are unique per folder by
-  folded name. See [authoring](authoring.md), [suite listing](suite-listing.md) and [revision history](revision-listing.md).
-- Creating a revision requires the current suite version, `engineId: k6`,
-  `configVersion: 1` and a complete config ≤ 1 MiB. It atomically appends an
-  immutable revision, optionally saves About `metadata`, increments the suite version
-  once and moves `currentRevisionId`. Ordinals start at 1 per suite. SQL triggers block
-  update, delete and `INSERT OR REPLACE` on revisions.
-- `preflightStatus: passed` means shared k6 schema validation only.
-- The input manifest is derived from dataset and body references, never
-  submitted: at most 64 pins, deduplicated, conflicting pins rejected, each
-  verified against a published input with exact scope, hash and size in the same
-  transaction. Secret references stay opaque and unresolved.
-- The revision digest covers `{engineId, configVersion, config, inputManifest}`
-  only. Replays return the original full revision, never the current one.
-
-## Run history
-
-`listRuns` takes required `limit`, optional `state`, `outcome`, `order` (`newest` default,
-`oldest`), `suiteId`, `pinned` (only `true`), and at most one of `name` or `runIdPrefix`.
-Codecs: `contracts/src/api/run-list.ts`, `run-search.ts`, `run-history-summary.ts`.
-
-- Order is keyset on `requestedAt` then run UUID, both in the chosen direction. The cursor
-  is canonical base64url (≤ 512 characters; ≤ 1024 with `suiteId` or `pinned`) encoding a versioned
-  tuple of scope, limit, filters, order, search fields and the last position. Any mismatch,
-  alias or old UUID-only cursor rejects before storage. A short page has no next cursor.
-- A Run (`getRun`, list items) whose attempt was set aside carries `setAside` (`reason`, `lane`,
-  `setAsideAt`; closed enums, [set-aside attempts](set-aside.md), decision 064); deleting
-  it answers 409 `conflict`.
-- Pages read one snapshot but not an immutable history: state, outcome and current-name
-  membership can change between pages. Refresh starts again.
-- `name` is trimmed, NFKC-folded, lowercased and folded again: 3 or more scalars, ≤ 64 UTF-8
-  bytes, no controls. It matches a substring of the current workspace, suite or ancestor
-  folder name (never a joined path) or of the run's current note. `runIdPrefix` is 8 to 36 characters of UUID layout,
-  matched from the start.
-- Search budgets (`adapters/outbound/sqlite/run-search/`): at most 62 trigrams, 257 postings
-  read per term, 256 folders and 256 suites, 257 prefix candidates. Overflow is 422
-  `search_too_broad` before filtering; no partial results. Unprepared name indexes return
-  503 `search_indexing`; each retry backfills at most 16 documents. Postings change in the
-  same transaction as the namespace mutation, so new, renamed and deleted names apply at
-  once; a folded name over 4096 scalars fails that write rather than truncating; an
-  interrupted batch rolls back postings and checkpoint; a failed document leaves the
-  workspace not ready.
-- Every page carries `summaries`, the same length and order as `items`, each ≤ 2048 bytes
-  and bound to run and active attempt; the page is ≤ 1 MiB. `availability` is `pending`,
-  `ready`, `not_recorded`, `unsupported_format` or `unavailable`; unknown values are null,
-  never zero. Duration is k6's measured test-run duration; RPS is execute HTTP requests
-  divided by it; p95 is a histogram estimate. Published bytes are the verified catalogue
-  sum; retained logical and metadata bytes come from the current attempt allocation.
-  Listing never reads metrics or configs per row ([producer](results.md#derived-presentation)).
-- `pinned=true` reads at most 257 pinned rows of the workspace, then applies the other
-  filters; its cursor is a distinct tuple version, so it never continues an unfiltered list.
-  History pages may include the current workspace name. Optional `includeCounts=true`
-  adds exact snapshot counts/ranges ([contract](history-counts.md)); it never changes cursor membership.
-
-## Run event reads
-
-`listRunEvents` reads durable events of the run's active attempt.
-
-- Limit 1 to 100; page ≤ 262,144 encoded bytes; each event body ≤ 65,536 bytes.
-- The cursor binds scope, run, attempt, generation 1 and `afterSeq`; a foreign or future
-  cursor is 400 `malformed_request`; an old attempt needs a fresh read.
-- `resumeCursor` is the last returned sequence (or `afterSeq`); `nextCursor` equals it only
-  while more durable events exist. `durableThrough` is the storage high-water, not
-  completion. A queued run returns an empty pending page.
-- Reads never ACK, refund or mutate. Corrupt stored events return `storage_unavailable`,
-  never a shortened page. The client checks contiguous sequences and attempt binding
-  (`run-event-ownership.ts`).
+- Access ([decision 077](../../decisions.md#077-many-users-per-workspace-roles-per-user-tokens-and-registered-machine-identities)): every `/api/v2` route maps to one permission
+  (`contracts/src/api/permissions.ts`; the backend refuses to start with an unmapped route and `npm run check:permissions` lists
+  them). Roles come from the store on every request. No role in a workspace is `404 not_found`, too small a role is `403
+forbidden`. Identity: the cookie session's user, or a bearer. `Authorization` means bearer only (the cookie is never read, no
+  CSRF): a Lab token `blt_` + 43 characters (`POST /access/tokens`, shown once, 1 to 365 days, default 90; revoked with
+  `DELETE /access/tokens/{id}`) or a provider-issued JWT of a registered machine identity or of a user, verified as in
+  [OIDC sign-in](oidc-sign-in.md#bearer-tokens). Bearer reaches the reads of the workspace API and `createRun`, `cancelRun`,
+  `compareRuns`, `createExport`, `createRunExport`; any other route refuses it with 403 `forbidden`; an invalid token is 401
+  `token_invalid`; failures are limited to 60 a minute (`429`). `/access/*` holds users, settings, service accounts, seen machine
+  identities, tokens and the audit list; workspace grants are under `/organizations/{o}/workspaces/{w}/access`. The legacy
+  `/installation/automation-token` routes are gone.
 
 ## Automation
 
-There is no command-line client ([decision 059](../../decisions.md#059-automation-is-http-only-with-one-owner-managed-token)).
-Scripts and agents call this API with the automation token; `tools/release/api.sh` holds the
+There is no command-line client ([decision 059](../../decisions.md#059-automation-is-http-only-with-one-owner-managed-token), amended by 077).
+Scripts and agents call this API with a per-user token (or a provider token); `tools/release/api.sh` holds the
 curl helpers the release smoke uses, reading the token from a header file. Recipes are in
 the [automation guide](../../../site/src/content/docs/guides/automation.md).
 

@@ -1,5 +1,5 @@
 import type { FolderPage, Workspace } from '@beetle/contracts/api';
-import { useSessionAccess } from '../../app/session.js';
+import { useWriteLocked } from '../../app/access.js';
 import { Button } from '../../components/Button.js';
 import { LoadingState } from '../../components/States.js';
 import suiteArt from '../../assets/illustrations/suite.svg';
@@ -15,7 +15,7 @@ export function emptySuiteInventory(page: FolderPage | undefined, workspace: Wor
   );
 }
 export function SuitesEmpty({ create }: { create: () => void }) {
-  const { readOnly } = useSessionAccess();
+  const readOnly = useWriteLocked();
   return (
     <section className="suites-empty" aria-labelledby="suites-empty-title">
       <div className="suites-empty-text">
@@ -37,7 +37,7 @@ export function SuitesEmpty({ create }: { create: () => void }) {
 }
 /** A direct-folder summary proves emptiness without confusing it with a filtered page. */
 export function FolderEmpty({ name, create }: { name: string; create: () => void }) {
-  const { readOnly } = useSessionAccess();
+  const readOnly = useWriteLocked();
   return (
     <section className="suites-empty" aria-labelledby="folder-empty-title">
       <div className="suites-empty-text">

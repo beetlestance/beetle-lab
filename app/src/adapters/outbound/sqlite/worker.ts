@@ -36,7 +36,7 @@ function captureReply(operation: Operation, original: Value): Value {
   if (retentionOperation(operation)) return captureRetentionReply(operation, original);
   if (settlementOperation(operation)) return captureSettlementValue(operation, original);
   if (exportOperation(operation)) return captureExportReply(operation, original);
-  if (localSessionOperation(operation)) return captureLocalSessionReply(operation, original);
+  if (localSessionOperation(operation)) return captureLocalSessionReply(operation, original) as Value;
   if (deletionOperation(operation)) return captureDeletionReply(operation, original);
   if (executionOperation(operation)) return captureExecutionReply(operation.key, original);
   return captureCustodyReply(operation, original);

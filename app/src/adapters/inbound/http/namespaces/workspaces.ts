@@ -2,13 +2,14 @@ import type { FastifyInstance } from 'fastify';
 import { getNamespace, listNamespaces, mutateNamespace } from '../../../../application/namespaces/index.js';
 import { requireRule, sameUuid } from '../../../../domain/namespaces/index.js';
 import { registerApiOperation } from '../api-route.js';
+import { visibleTo } from '../access/visibility.js';
 import type { NamespaceRouteOptions } from './types.js';
 
 export function workspaceRoutes(server: FastifyInstance, options: NamespaceRouteOptions): void {
-  registerApiOperation(server, 'listWorkspaces', ({ params, query }) =>
+  registerApiOperation(server, 'listWorkspaces', ({ params, query, principal }) =>
     listNamespaces(
       { kind: 'workspace', scope: { kind: 'organization', organizationId: params.organizationId }, ...query },
-      options.reader,
+      visibleTo(options.reader, principal),
     ),
   );
   registerApiOperation(server, 'getWorkspace', ({ params }) =>

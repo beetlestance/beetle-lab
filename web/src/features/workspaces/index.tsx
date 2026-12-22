@@ -10,11 +10,15 @@ import { routes } from '../../app/routes.js';
 import { NotFound } from '../../components/NotFound.js';
 import type { NotFoundKind } from '../../components/NotFound.js';
 import { QueryState } from '../../components/QueryState.js';
-import { LoadingState } from '../../components/States.js';
+import { EmptyState, LoadingState } from '../../components/States.js';
+import { useAccess } from '../../app/access.js';
 import { useFrameWorkspace } from '../../app/shell/WorkspaceFrame.js';
 import { WorkspaceExports } from '../exports/ExportsTable.js';
 import { WorkspaceList } from './WorkspaceList.js';
 const Settings = lazy(() => import('../settings/index.js').then((module) => ({ default: module.Settings })));
+const WorkspaceAccess = lazy(() =>
+  import('../access/index.js').then((module) => ({ default: module.WorkspaceAccess })),
+);
 const WorkspaceInputs = lazy(() =>
   import('../input-screen/index.js').then((module) => ({ default: module.WorkspaceInputs })),
 );
@@ -24,7 +28,7 @@ const WorkspaceInput = lazy(() =>
 );
 
 /** Workspace sections this feature renders inside the workspace frame (Suites and Runs have their own features). */
-export type WorkspaceView = 'overview' | 'inputs' | 'exports' | 'settings';
+export type WorkspaceView = 'overview' | 'inputs' | 'exports' | 'settings' | 'access';
 
 /** A missing scope is not found, never an empty dashboard. */
 export function isNotFound(error: unknown): boolean {
@@ -97,8 +101,28 @@ export function WorkspaceSection({
   inputId?: string | undefined;
 }) {
   if (view === 'exports') return <WorkspaceExports organizationId={organizationId} workspaceId={workspaceId} />;
+  if (view === 'access')
+    return (
+      <AdminOnly>
+        <WorkspaceAccess organizationId={organizationId} workspaceId={workspaceId} />
+      </AdminOnly>
+    );
   if (view === 'settings') return <Settings scope={{ kind: 'workspace', organizationId, workspaceId }} />;
   return <FramedWorkspace view={view} inputId={inputId} />;
+}
+
+/** The Access tab is for Owners and Admins; anyone else who opens its address is told so. */
+function AdminOnly({ children }: { children: ReactNode }) {
+  const { canManageAccess, ready } = useAccess();
+  if (!ready) return <LoadingState label="Checking your access…" />;
+  if (canManageAccess) return children;
+  return (
+    <section className="content-section">
+      <EmptyState compact title="Only Owners and Admins manage access">
+        Ask an administrator if you need a different role in this workspace.
+      </EmptyState>
+    </section>
+  );
 }
 
 function FramedWorkspace({ view, inputId }: { view: 'overview' | 'inputs'; inputId?: string | undefined }) {

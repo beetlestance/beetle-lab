@@ -268,6 +268,15 @@ when the backend next starts. `setup store move artefacts --to local` does not c
 An unset bound adds no check, so a run admitted before a ceiling was lowered still starts after a restart. The size and the count are checked before `create` and `start`; a run over
 the size is rejected, one over the count is refused `overflow`, and neither reaches the provider.
 
+## Access and users
+
+`BEETLE_ACCESS=local` (the default) is one implicit Owner on a loopback address. `BEETLE_ACCESS=network` needs OpenID
+Connect sign-in; anyone the provider admits may sign in, with per-workspace roles, per-user tokens and registered machine
+identities ([decision 077](../../decisions.md#077-many-users-per-workspace-roles-per-user-tokens-and-registered-machine-identities), [OIDC sign-in](oidc-sign-in.md)). Settings: `BEETLE_OIDC_ISSUER`, `BEETLE_OIDC_CLIENT_ID`,
+`BEETLE_OIDC_CLIENT_SECRET` or `_FILE`, `BEETLE_OIDC_OWNER_EMAIL` (claims the one Owner), `BEETLE_OIDC_BACKCHANNEL_ORIGIN` and
+`BEETLE_OIDC_API_AUDIENCE` (audience required of provider-issued bearer tokens; unset refuses them, and it must differ from the client ID so an ID token never passes). Switching an
+installation from local to network access moves its tokens to the claimed Owner.
+
 ## Compose first boot
 
 `tools/install/compose/` is the setup entrypoint for `docker compose up`; the home (default path `$PWD/.beetle`)

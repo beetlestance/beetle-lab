@@ -22,6 +22,38 @@ previous release.
   blackholed the engine declares itself lost 30 s after its last renewal, exits 75 and the run closes `runtime_lost`, inside
   the 60 s token life (it used to hang for minutes).
 
+### Many users: roles per workspace, personal tokens and machine identities
+
+An installation with network access now lets everyone your OpenID Connect provider admits sign in, instead of one owner.
+Beetle Lab keeps no invitation list: who may sign in is decided at the provider. A user is created on first sign-in (keyed by
+issuer and subject) and sees nothing until given a role. Roles: **Owner** (exactly one, still claimed by
+`BEETLE_OIDC_OWNER_EMAIL`), **Admin** (everything except changing the owner), and per workspace **Member** (edit, run,
+export) and **Viewer** (read only). Owner and Admin manage users, workspace access, service accounts and tokens in
+**Settings** and **Workspace > Access**, and read an audit list of who changed what. A setting "default role for new users"
+(none, or Viewer in every workspace) is off by default. Every route is checked against one permission table; a workspace you
+have no role in answers 404. Local access (`BEETLE_ACCESS=local`) is unchanged: one implicit owner. See decision 077.
+
+Tokens and machines. Each user creates personal tokens (**Profile > My tokens**) with a name and an expiry (90 days by
+default, 365 at most); they are revocable, shown once, and can do at most what their owner can do now. Scripts that run as a
+machine use the identity provider's own access tokens (for example Keycloak client credentials): register the client under
+**Settings > Service accounts** and give it Member or Viewer on chosen workspaces. Beetle Lab does not issue machine
+tokens. New setting `BEETLE_OIDC_API_AUDIENCE` (unset by default: provider bearer tokens are refused; it must differ from the web client ID); with Keycloak add an audience mapper carrying it to the machine client. A machine identity is registered by its token's `sub`. Metadata schema 61 (PostgreSQL step 61).
+
+Breaking and migration notes:
+
+- The installation token is replaced by personal tokens. The existing token keeps working and became a token named
+  "Installation token (migrated)" owned by the Owner, without an expiry; revoke it when you have replaced it.
+- New tokens start with `blt_` (the 43 characters after it are the old format). Tokens now expire.
+- `GET`, `PUT` and `DELETE /api/v2/installation/automation-token` are gone; use `POST /api/v2/access/tokens`.
+- A bearer token (or provider token) reaches only the automation surface: reads, start, cancel, compare and export. It
+  never reaches access management, settings, retention, upgrade or the storage check.
+- The organisation overview and the retention, capacity, upgrade and storage controls are for Owner and Admin only.
+- Bad bearer attempts are limited per client address (60 provider-token failures a minute), never for everyone: a Lab token is
+  never limited and one client's failures do not refuse another's. The bundled proxy now sends the client's address to the
+  backend as `X-Beetle-Client`; behind another proxy in front of it, its clients share that address for this limit.
+- A person who is not the Owner can now sign in (they see an empty state). Disable them in **Settings > Users**, or restrict
+  who can sign in at your provider.
+
 ### Inputs go straight to the artefact store
 
 With an S3 artefact store bound, the backend now publishes each input to the store when it is sealed, and nothing about a

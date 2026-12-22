@@ -1,29 +1,33 @@
 ---
 title: Automate from CI
-description: Start runs, wait for an outcome and fail the build from a pipeline with curl and the installation's automation token.
+description: Start runs, wait for an outcome and fail the build from a pipeline with curl and a personal access token.
 sidebar:
   order: 2
 ---
 
-Pipelines, scripts and AI agents call the same HTTP API as the UI. They sign in with
-the installation's **automation token** and need nothing but `curl`.
+Pipelines, scripts and AI agents call the same HTTP API as the UI. They sign in with a
+**personal access token** (or, with [OpenID Connect sign-in](/guides/sign-in-oidc/), a service
+account's token from your identity provider) and need nothing but `curl`.
 
 ## Create the token
 
-Open **Settings › Installation › Automation** and select **Create token**. The app shows the
-token once, as a header line. Save that line in a file only you can read:
+Open **Profile › My tokens** and select **Create token**. Give it a name and an expiry (90 days
+by default, 365 at most). The app shows the token once, as a header line. Save that line in a
+file only you can read:
 
 ```sh
 umask 077 && printf '%s\n' 'Authorization: Bearer PASTE-THE-TOKEN' > ~/.beetle-lab-token
 ```
 
-- There is one token. **Replace token** issues a new one and the old one stops working at
-  once; **Delete token** turns automation off. Only the owner's browser session can do
-  either: the token cannot read, replace or delete itself.
+- Each user has their own tokens; revoke one at any time. Only a signed-in browser session can
+  create or revoke tokens: a token cannot mint or read tokens.
+- A token can do at most what its owner can do now: if the owner is a Viewer in a workspace, the
+  token cannot start runs there, and if the owner is disabled the token stops working. Owners
+  and admins see and revoke every token under **Settings › Users**.
 - The installation keeps only the token's SHA-256 digest, never the token, and never
   writes it to a log. Store it in your CI's secret store, not in a repository.
-- It works the same on a loopback installation and on one with
-  [OpenID Connect sign-in](/guides/sign-in-oidc/), and it does not expire.
+- It works the same on a loopback installation and on one with OpenID Connect sign-in. The token
+  of earlier releases was kept and now belongs to the Owner; it has no expiry until you replace it.
 
 ## What the token may do
 
@@ -36,7 +40,7 @@ never falls back to a browser cookie and needs no CSRF header. The token may:
 
 Everything else, such as creating suites, uploading inputs, changing settings, upgrades and
 the storage check, answers 403 `forbidden`. Do those in the app. A wrong, replaced or
-deleted token answers 401 `token_invalid`.
+revoked or expired token answers 401 `token_invalid`; a workspace the token's owner cannot see answers 404.
 
 ## Call the API
 

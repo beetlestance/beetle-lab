@@ -53,11 +53,17 @@ export const routes = {
   chooseSettings: () => '/settings?level=organization',
   upgradeSettings: '/settings?view=upgrade',
   capacitySettings: '/settings?view=capacity',
+  /** Decision 077: admin views of Settings (`users`, `service-accounts`, `audit`). */
+  accessSettings: (view: 'users' | 'service-accounts' | 'audit') => `/settings?view=${view}`,
+  /** The signed-in person's personal automation tokens. */
+  profileTokens: '/profile/tokens',
   organizationSettingsPattern: '/organizations/:organizationId/settings',
   workspaceSettingsPattern: '/organizations/:organizationId/workspaces/:workspaceId/settings',
   organizationSettings: (id: string) => `/organizations/${encodeURIComponent(id)}/settings`,
   workspaceSettings: (org: string, id: string) =>
     `/organizations/${encodeURIComponent(org)}/workspaces/${encodeURIComponent(id)}/settings`,
+  workspaceAccess: (org: string, id: string) =>
+    `/organizations/${encodeURIComponent(org)}/workspaces/${encodeURIComponent(id)}/access`,
   organizationPattern: '/organizations/:organizationId',
   /** The bare workspace address redirects to its landing section, Suites. */
   workspacePattern: '/organizations/:organizationId/workspaces/:workspaceId',

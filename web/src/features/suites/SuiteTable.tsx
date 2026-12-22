@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import type { Suite, SuiteListSummary, SuitePage } from '@beetle/contracts/api';
-import { useSessionAccess } from '../../app/session.js';
+import { useWriteLocked } from '../../app/access.js';
 import { useApi, readResult } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
@@ -52,7 +52,7 @@ function SuiteRow({
   start: (suite: Suite) => void;
 }) {
   const { organizationId, workspaceId } = suite.scope;
-  const { readOnly } = useSessionAccess();
+  const readOnly = useWriteLocked();
   return (
     <tr>
       <Td>

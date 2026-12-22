@@ -93,12 +93,28 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | DELETE | /api/v2/installation/upgrade/drain | implemented | none | none | UpgradeDrainRequest | 200 | UpgradeStatus |
 | POST | /api/v2/installation/upgrade/activation | implemented | none | none | UpgradeActivationRequest | 200 | UpgradeStatus |
 | POST | /api/v2/installation/runtime-pool | implemented | none | none | RuntimePoolRequest | 200 | RuntimePoolReply |
-| GET | /api/v2/installation/automation-token | implemented | none | none | none | 200 | AutomationTokenStatus |
-| PUT | /api/v2/installation/automation-token | implemented | none | none | AutomationTokenRequest | 200 | AutomationTokenGrant |
-| DELETE | /api/v2/installation/automation-token | implemented | none | none | AutomationTokenRequest | 200 | AutomationTokenStatus |
 | POST | /api/v2/installation/storage-check | implemented | none | none | StorageCheckRequest | 200 | StorageCheck |
 | GET | /api/v2/engines | implemented | none | none | none | 200 | EngineCatalogue |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/queue | implemented | RunParams | none | none | 200 | RunQueueStatus |
+| GET | /api/v2/access/me | implemented | none | none | none | 200 | AccessMe |
+| GET | /api/v2/access/users | implemented | none | none | none | 200 | AccessUserList |
+| PATCH | /api/v2/access/users/{userId} | implemented | UserParams | none | PatchAccessUserRequest | 200 | AccessUser |
+| POST | /api/v2/access/ownership | implemented | none | none | TransferOwnershipRequest | 200 | AccessReceipt |
+| GET | /api/v2/access/settings | implemented | none | none | none | 200 | AccessSettings |
+| PATCH | /api/v2/access/settings | implemented | none | none | PatchAccessSettingsRequest | 200 | AccessSettings |
+| GET | /api/v2/access/service-accounts | implemented | none | none | none | 200 | ServiceAccountList |
+| POST | /api/v2/access/service-accounts | implemented | none | none | CreateServiceAccountRequest | 201 | ServiceAccount |
+| PATCH | /api/v2/access/service-accounts/{serviceAccountId} | implemented | ServiceAccountParams | none | PatchServiceAccountRequest | 200 | ServiceAccount |
+| DELETE | /api/v2/access/service-accounts/{serviceAccountId} | implemented | ServiceAccountParams | none | EmptyRequest | 200 | AccessReceipt |
+| GET | /api/v2/access/machine-identities | implemented | none | none | none | 200 | SeenMachineIdentityList |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/access | implemented | WorkspaceParams | none | none | 200 | WorkspaceAccessList |
+| PUT | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/access/{principalKind}/{principalId} | implemented | WorkspaceAccessParams | none | PutWorkspaceAccessRequest | 200 | WorkspaceAccessEntry |
+| DELETE | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/access/{principalKind}/{principalId} | implemented | WorkspaceAccessParams | none | EmptyRequest | 200 | AccessReceipt |
+| GET | /api/v2/access/tokens | implemented | none | none | none | 200 | AccessTokenList |
+| GET | /api/v2/access/tokens/all | implemented | none | none | none | 200 | AccessTokenList |
+| POST | /api/v2/access/tokens | implemented | none | none | CreateAccessTokenRequest | 201 | AccessTokenGrant |
+| DELETE | /api/v2/access/tokens/{tokenId} | implemented | AccessTokenParams | none | EmptyRequest | 200 | AccessReceipt |
+| GET | /api/v2/access/audit | implemented | none | PageQuery | none | 200 | AuditPage |
 
 All errors use ApiError. UUID path parameters are validated before URL encoding.
 List queries require an integer limit 1–100 and optional opaque string cursor; HTTP query parsing belongs to the transport adapter.

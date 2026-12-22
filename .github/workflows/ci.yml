@@ -40,6 +40,7 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run check:architecture
+      - run: npm run check:permissions
       - run: npm run build:web
       - run: npm run build:api
       - run: npm run build:agent

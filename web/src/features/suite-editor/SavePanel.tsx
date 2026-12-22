@@ -1,4 +1,4 @@
-import { useSessionAccess } from '../../app/session.js';
+import { useWriteLocked } from '../../app/access.js';
 import { useId } from 'react';
 import type { ApiClientFailure } from '@beetle/contracts/api';
 import { errorMessage } from '../../app/api.js';
@@ -114,7 +114,7 @@ export function SavePanel({
   jump,
 }: SavePanelProps) {
   const titleId = useId();
-  const { readOnly } = useSessionAccess();
+  const readOnly = useWriteLocked();
   const locked = readOnly || write.pending || write.unknown;
   const errors = problems.length > 0 && !write.unknown && !write.pending;
   return (

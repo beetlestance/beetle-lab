@@ -15,7 +15,8 @@ import { ParentRetentionControls } from '../retention/Parent.js';
 import { RetentionControls } from '../retention/index.js';
 import { Capacity } from './Capacity.js';
 import { Upgrade } from '../upgrade/index.js';
-import { AutomationToken } from '../automation-token/index.js';
+import { AccessViews } from '../access/index.js';
+import { useAccess } from '../../app/access.js';
 import { settingsRead } from './intents.js';
 import type { SettingsData } from './intents.js';
 import type { DraftValue, RowFacts } from './model.js';
@@ -29,7 +30,7 @@ import { SettingsScopeChooser, useSettingsChoice } from './ScopeChooser.js';
 import { useScopeName } from './ScopeTabs.js';
 import { useDraft, useSave } from './useSave.js';
 import type { SavePhase } from './useSave.js';
-import { initialView, settingsPresentation, workspaceIntro } from './presentation.js';
+import { initialView, readOnlyNote, settingsPresentation, workspaceIntro } from './presentation.js';
 import type { SettingsView as View } from './presentation.js';
 import './settings.css';
 export { SettingsFrame } from './Frame.js';
@@ -71,7 +72,7 @@ function SettingsQuery({ scope, framed }: { scope: SettingsScope; framed: boolea
   );
 }
 
-function useSettingsForm(data: SettingsData) {
+function useSettingsForm(data: SettingsData, locked: boolean) {
   const client = useQueryClient();
   const scope = data.scope;
   const { draft, change, clear } = useDraft(settingsKey(scope));
@@ -97,7 +98,7 @@ function useSettingsForm(data: SettingsData) {
     value: draft[row.id],
     error: errors[row.id],
     raise: built.raise[row.id],
-    disabled: pending,
+    disabled: pending || locked,
     onChange: (value: DraftValue | undefined) => {
       change(row.id, value);
       if (!pending) save.reset();
@@ -139,11 +140,9 @@ function useSettingsNavigation(scope: SettingsScope) {
 }
 
 function SettingsView({ data, framed }: { data: SettingsData; framed: boolean }) {
-  const name = useScopeName(data.scope);
   const { view, setView, workspace, batch, selectBatch } = useSettingsNavigation(data.scope);
-  const form = useSettingsForm(data);
+  const { isAdmin, canManageAccess } = useAccess();
   const installation = 'values' in data ? data : undefined;
-  const { capacity, upgrade, automation } = settingsPresentation(!!installation, view);
   return (
     <section className="content-section settings-page">
       {!batch && (
@@ -154,15 +153,26 @@ function SettingsView({ data, framed }: { data: SettingsData; framed: boolean })
               <p>{workspaceIntro}</p>
             </header>
           )}
-          {installation && <ViewSwitch view={view} onChange={setView} />}
-          {upgrade && <Upgrade />}
-          {automation && <AutomationToken />}
-          {!upgrade && !automation && <SettingsForm data={data} name={name} capacity={!!capacity} form={form} />}
+          {installation && <ViewSwitch view={view} onChange={setView} access={canManageAccess} />}
+          {!isAdmin && <p className="settings-readonly-note">{readOnlyNote}</p>}
+          <SettingsPanel data={data} view={view} />
         </>
       )}
-      {workspace && <WorkspaceRetention scope={workspace} batch={batch} selectBatch={selectBatch} />}
+      {workspace && isAdmin && <WorkspaceRetention scope={workspace} batch={batch} selectBatch={selectBatch} />}
     </section>
   );
+}
+
+/** The body of the chosen view: Upgrade, an access view, or the editable limits. */
+function SettingsPanel({ data, view }: { data: SettingsData; view: View }) {
+  const name = useScopeName(data.scope);
+  const { isAdmin, canManageAccess } = useAccess();
+  const form = useSettingsForm(data, !isAdmin);
+  const presentation = settingsPresentation('values' in data, view);
+  const access = canManageAccess ? presentation.access : null;
+  if (presentation.upgrade) return isAdmin ? <Upgrade /> : <p>Only an Owner or an Admin can see and run upgrades.</p>;
+  if (access) return <AccessViews view={access} />;
+  return <SettingsForm data={data} name={name} capacity={presentation.capacity} form={form} locked={!isAdmin} />;
 }
 
 function SettingsForm({
@@ -170,11 +180,13 @@ function SettingsForm({
   name,
   capacity,
   form,
+  locked,
 }: {
   data: SettingsData;
   name: string;
   capacity: boolean;
   form: ReturnType<typeof useSettingsForm>;
+  locked: boolean;
 }) {
   const { save, built } = form;
   const count = Object.keys(form.draft).length;
@@ -191,17 +203,19 @@ function SettingsForm({
       ) : (
         <LimitRows data={data} name={name} rowProps={form.rowProps} />
       )}
-      <SaveFailure state={save.state} onReplay={save.replay} />
-      <SaveBar
-        name={name}
-        count={count}
-        invalid={Object.keys(built.errors).length}
-        state={save.state}
-        refused={form.refusal}
-        waitForEdit={form.placed}
-        onDiscard={form.discard}
-        onSave={() => built.patch && save.save(data, built.patch)}
-      />
+      {!locked && <SaveFailure state={save.state} onReplay={save.replay} />}
+      {!locked && (
+        <SaveBar
+          name={name}
+          count={count}
+          invalid={Object.keys(built.errors).length}
+          state={save.state}
+          refused={form.refusal}
+          waitForEdit={form.placed}
+          onDiscard={form.discard}
+          onSave={() => built.patch && save.save(data, built.patch)}
+        />
+      )}
       {conflict && (
         <ChangedElsewhere
           name={name}
@@ -211,7 +225,7 @@ function SettingsForm({
           onReload={() => void form.reload(latest.data).then(save.reset)}
         />
       )}
-      {!capacity && <Retention data={data} />}
+      {!capacity && !locked && <Retention data={data} />}
     </>
   );
 }
@@ -225,7 +239,16 @@ function isConflict(state: SavePhase): boolean {
   return state.phase === 'failed' && state.failure.protocol?.code === 'conflict';
 }
 
-function ViewSwitch({ view, onChange }: { view: View; onChange: (view: View) => void }) {
+function ViewSwitch({
+  view,
+  onChange,
+  access,
+}: {
+  view: View;
+  onChange: (view: View) => void;
+  /** Owners and Admins also get the access views. */
+  access: boolean;
+}) {
   return (
     <SegmentedFilter
       label="Installation settings"
@@ -234,8 +257,14 @@ function ViewSwitch({ view, onChange }: { view: View; onChange: (view: View) => 
       options={[
         { value: 'limits', label: 'Run limits' },
         { value: 'capacity', label: 'Shared capacity' },
-        { value: 'automation', label: 'Automation' },
         { value: 'upgrade', label: 'Upgrade' },
+        ...(access
+          ? [
+              { value: 'users' as const, label: 'Users' },
+              { value: 'service-accounts' as const, label: 'Service accounts' },
+              { value: 'audit' as const, label: 'Audit' },
+            ]
+          : []),
       ]}
     />
   );

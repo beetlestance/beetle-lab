@@ -2,6 +2,7 @@ import type { EngineResult } from '@beetle/contracts';
 import type { Run } from '@beetle/contracts/api';
 import type { ReactNode } from 'react';
 import { PhoneDisclosure } from './PhoneDisclosure.js';
+import { useWriteLocked } from '../../../app/access.js';
 import { RunNote, useResultNote } from './RunNote.js';
 
 export function useResultLayout({
@@ -23,6 +24,7 @@ export function useResultLayout({
   // Incomplete results show Target runtime only when its report was published (or by phase).
   const showTarget = phaseView || !nativeLayout || recordedTarget;
   const state = useResultNote(run);
+  const locked = useWriteLocked(run.scope.workspaceId);
   const note = (
     <PhoneDisclosure
       id="result-notes"
@@ -31,7 +33,7 @@ export function useResultLayout({
       expanded={!phone && !incomplete}
       className="result-note-disclosure"
     >
-      <RunNote state={state} readOnly={readOnly} />
+      <RunNote state={state} readOnly={readOnly || locked} />
     </PhoneDisclosure>
   );
   const notes: Record<'beforeNote' | 'afterNote' | 'phoneNote', ReactNode> = {

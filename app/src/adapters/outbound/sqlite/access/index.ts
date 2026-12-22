@@ -1,0 +1,76 @@
+import type { SqlConnection } from '../connection.js';
+import { transaction } from '../transaction.js';
+import { StorageError } from '../protocol.js';
+import type { AccessOperation } from './wire.js';
+import * as principals from './principals.js';
+import * as directory from './directory.js';
+import * as tokens from './tokens.js';
+import { audit, loadPrincipal } from './common.js';
+import type { Actor, Identity, MachineClaims, NewSession, OwnerClaim } from '../../../../ports/access.js';
+import type { DefaultRole, PrincipalKind, WorkspaceRole } from '../../../../domain/access/index.js';
+
+export {
+  accessOperation,
+  captureAccessOperation,
+  captureAccessReply,
+  ACCESS_MESSAGE_BYTES,
+  ACCESS_REPLY_BYTES,
+} from './wire.js';
+export type { AccessOperation } from './wire.js';
+
+type Args = Record<string, unknown>;
+type Handler = (db: SqlConnection, a: Args) => unknown;
+const as = <T>(value: unknown) => value as T;
+
+const handlers: Record<string, Handler> = {
+  authSession: (db, a) => principals.authSession(db, as(a.digest), as(a.now)),
+  authToken: (db, a) => principals.authToken(db, as(a.digest), as(a.now)),
+  authMachine: (db, a) => principals.authMachine(db, as<MachineClaims>(a.claims), as(a.now)),
+  signIn: (db, a) =>
+    principals.signIn(db, as<Identity>(a.identity), as<OwnerClaim>(a.claim), as<NewSession>(a.session), as(a.now)),
+  logout: (db, a) => principals.logout(db, as(a.digest)),
+  ensureLocalOwner: (db, a) => principals.ensureLocalOwner(db, as(a.now)),
+  principal: (db, a) => loadPrincipal(db, as<PrincipalKind>(a.kind), as(a.id)),
+  listUsers: (db) => directory.listUsers(db),
+  patchUser: (db, a) => directory.patchUser(db, as<Actor>(a.actor), as(a.userId), as(a.change), as(a.now)),
+  transferOwnership: (db, a) => directory.transferOwnership(db, as<Actor>(a.actor), as(a.userId), as(a.now)),
+  getSettings: (db) => directory.getSettings(db),
+  patchSettings: (db, a) => directory.patchSettings(db, as<Actor>(a.actor), as<DefaultRole>(a.defaultRole), as(a.now)),
+  listServiceAccounts: (db) => directory.listServiceAccounts(db),
+  createServiceAccount: (db, a) =>
+    directory.createServiceAccount(db, as<Actor>(a.actor), as(a.input), as(a.id), as(a.now)),
+  patchServiceAccount: (db, a) =>
+    directory.patchServiceAccount(db, as<Actor>(a.actor), as(a.id), as(a.change), as(a.now)),
+  deleteServiceAccount: (db, a) => directory.deleteServiceAccount(db, as<Actor>(a.actor), as(a.id), as(a.now)),
+  listSeenMachines: (db) => directory.listSeenMachines(db),
+  listWorkspaceAccess: (db, a) => directory.listWorkspaceAccess(db, as(a.workspaceId)),
+  putGrant: (db, a) =>
+    directory.putGrant(
+      db,
+      as<Actor>(a.actor),
+      as<{ kind: PrincipalKind; principalId: string; workspaceId: string; role: WorkspaceRole }>(a.grant),
+      as(a.now),
+    ),
+  deleteGrant: (db, a) =>
+    directory.deleteGrant(
+      db,
+      as<Actor>(a.actor),
+      as<{ kind: PrincipalKind; principalId: string; workspaceId: string }>(a.grant),
+      as(a.now),
+    ),
+  listTokens: (db, a) => tokens.listTokens(db, as(a.userId)),
+  createToken: (db, a) => tokens.createToken(db, as<Actor>(a.actor), as(a.token), as(a.now)),
+  revokeToken: (db, a) => tokens.revokeToken(db, as<Actor>(a.actor), as(a.tokenId), as(a.onlyUserId), as(a.now)),
+  recordAudit: (db, a) => audit(db, as<Actor>(a.actor), as(a.entry), as(a.now)),
+  listAudit: (db, a) => tokens.listAudit(db, as(a.before), as(a.limit)),
+};
+
+/** Decision 077: the installation's users, grants, sessions, personal tokens and audit rows; one transaction a call. */
+export class Access {
+  constructor(private readonly db: SqlConnection) {}
+  execute(operation: AccessOperation): unknown {
+    const handler = handlers[operation.command];
+    if (!handler) throw new StorageError('invalid_input');
+    return transaction(this.db, () => handler(this.db, operation.args) ?? null);
+  }
+}

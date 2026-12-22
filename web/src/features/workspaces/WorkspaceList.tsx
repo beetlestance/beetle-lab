@@ -2,6 +2,7 @@ import { DeleteNamespace } from '../namespace-deletion/index.js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router-dom';
 import type { Workspace } from '@beetle/contracts/api';
+import { useAccess } from '../../app/access.js';
 import { useApi, readResult } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
@@ -80,6 +81,7 @@ function useWorkspaceEditor(organizationId: string, organizationName: string) {
 }
 
 function WorkspaceRows({
+  admin,
   organizationId,
   items,
   snapshot,
@@ -87,6 +89,7 @@ function WorkspaceRows({
   edit,
   refresh,
 }: {
+  admin: boolean;
   organizationId: string;
   items: Workspace[];
   snapshot: Snapshot;
@@ -95,36 +98,40 @@ function WorkspaceRows({
   refresh: () => Promise<unknown>;
 }) {
   return (
-    <Table caption="Workspaces" columns={columns}>
+    <Table caption="Workspaces" columns={admin ? columns : [columns[0]!]}>
       {items.map((workspace) => (
         <tr key={workspace.id}>
           <th scope="row">
             <Link to={routes.workspace(organizationId, workspace.id)}>{workspace.name}</Link>
           </th>
-          <Td data-label="Suites" className="organization-count">
-            <WorkspaceSuites snapshot={snapshot} workspaceId={workspace.id} />
-          </Td>
-          <Td data-label="Runs, 24 hours" className="organization-count">
-            <WorkspaceRuns24h snapshot={snapshot} workspaceId={workspace.id} />
-          </Td>
-          <Td data-label="Right now">
-            <WorkspaceNow snapshot={snapshot} workspaceId={workspace.id} />
-          </Td>
-          <Td data-label="Last run">
-            <WorkspaceLastRun snapshot={snapshot} workspaceId={workspace.id} />
-          </Td>
-          <Td className="organization-row-actions">
-            <Button
-              size="sm"
-              variant="text"
-              disabled={busy}
-              aria-label={`Rename ${workspace.name}`}
-              onClick={() => edit(workspace)}
-            >
-              Rename
-            </Button>
-            <DeleteNamespace target={{ kind: 'workspace', entity: workspace }} refresh={refresh} />
-          </Td>
+          {admin && (
+            <>
+              <Td data-label="Suites" className="organization-count">
+                <WorkspaceSuites snapshot={snapshot} workspaceId={workspace.id} />
+              </Td>
+              <Td data-label="Runs, 24 hours" className="organization-count">
+                <WorkspaceRuns24h snapshot={snapshot} workspaceId={workspace.id} />
+              </Td>
+              <Td data-label="Right now">
+                <WorkspaceNow snapshot={snapshot} workspaceId={workspace.id} />
+              </Td>
+              <Td data-label="Last run">
+                <WorkspaceLastRun snapshot={snapshot} workspaceId={workspace.id} />
+              </Td>
+              <Td className="organization-row-actions">
+                <Button
+                  size="sm"
+                  variant="text"
+                  disabled={busy}
+                  aria-label={`Rename ${workspace.name}`}
+                  onClick={() => edit(workspace)}
+                >
+                  Rename
+                </Button>
+                <DeleteNamespace target={{ kind: 'workspace', entity: workspace }} refresh={refresh} />
+              </Td>
+            </>
+          )}
         </tr>
       ))}
     </Table>
@@ -147,6 +154,7 @@ export function WorkspaceList({
 }) {
   const api = useApi();
   const editor = useWorkspaceEditor(organizationId, organizationName);
+  const { isAdmin, ready } = useAccess();
   const page = usePage(queryKeys.workspaces(organizationId));
   const overview = useOrganizationOverview(organizationId);
   const snapshot = overview.isError ? undefined : overview.data;
@@ -156,30 +164,44 @@ export function WorkspaceList({
   });
   return (
     <section className="organization-workspaces" aria-label="Workspaces">
-      <header className="overview-section-head organization-workspaces-head">
-        <Button variant="primary" disabled={editor.busy} onClick={() => editor.edit()}>
-          Create workspace
-        </Button>
-      </header>
+      {isAdmin && (
+        <header className="overview-section-head organization-workspaces-head">
+          <Button variant="primary" disabled={editor.busy} onClick={() => editor.edit()}>
+            Create workspace
+          </Button>
+        </header>
+      )}
       <QueryState query={query} loading={<LoadingState variant="table" rows={3} label="Loading workspaces…" />}>
         {(data) =>
           !data.items.length && !page.cursor ? (
-            <EmptyState
-              compact
-              title={`No workspaces in ${organizationName} yet`}
-              actions={
-                <Link className={buttonClass('secondary', 'sm')} to={routes.organizationSettings(organizationId)}>
-                  Organization settings
-                </Link>
-              }
-            >
-              A workspace holds one team’s or service’s suites, inputs and runs. Create one to start writing suites.
-            </EmptyState>
+            isAdmin || !ready ? (
+              <EmptyState
+                compact
+                title={`No workspaces in ${organizationName} yet`}
+                actions={
+                  <Link className={buttonClass('secondary', 'sm')} to={routes.organizationSettings(organizationId)}>
+                    Organization settings
+                  </Link>
+                }
+              >
+                A workspace holds one team’s or service’s suites, inputs and runs. Create one to start writing suites.
+              </EmptyState>
+            ) : (
+              <EmptyState compact title="You do not have access to any workspace here yet">
+                You do not have access to any workspace yet. Ask an administrator to give you access.
+              </EmptyState>
+            )
           ) : (
             <>
-              <WorkspaceRows organizationId={organizationId} items={data.items} snapshot={snapshot} {...editor} />
+              <WorkspaceRows
+                admin={isAdmin}
+                organizationId={organizationId}
+                items={data.items}
+                snapshot={snapshot}
+                {...editor}
+              />
               <Pagination page={page} next={data.nextCursor} />
-              <OrganizationFooter organizationId={organizationId} />
+              {isAdmin && <OrganizationFooter organizationId={organizationId} />}
             </>
           )
         }

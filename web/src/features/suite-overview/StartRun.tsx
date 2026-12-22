@@ -11,6 +11,7 @@ import { Checkbox, Select, TextInput } from '../../components/Fields.js';
 import { QueryState } from '../../components/QueryState.js';
 import type { RunValues } from '../execution-request/index.js';
 import { captureRequest, initialValues, sizedByBeetle } from '../execution-request/index.js';
+import { useWriteLocked } from '../../app/access.js';
 import { useSubmission } from '../runs/useSubmission.js';
 import { targetOf } from './details.js';
 import { BudgetFacts, BudgetFields, budgetErrors, Preview, RevisionSelect, useBudgetDraft } from './StartFields.js';
@@ -188,6 +189,7 @@ function SubmitBar({
   close: () => void;
 }) {
   const locked = submit.pending || submit.unknown;
+  const unauthorised = useWriteLocked();
   return (
     <>
       {(error || submit.message) && (
@@ -213,7 +215,7 @@ function SubmitBar({
           type="submit"
           loading={submit.pending}
           loadingLabel="Starting…"
-          disabled={!ready || submit.unknown}
+          disabled={!ready || submit.unknown || unauthorised}
         >
           Start run
         </Button>

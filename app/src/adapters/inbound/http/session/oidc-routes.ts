@@ -8,7 +8,9 @@ import type { Identity, OidcClient } from './oidc-client.js';
 import { loginCookie, OIDC_PATH, onSite, presentedLogin, reasonPage } from './oidc-login.js';
 import type { PendingLogins } from './oidc-login.js';
 import type { SignInReason } from './oidc-login.js';
-import type { OidcOwnerGate } from './oidc-owner.js';
+import type { AccessStore, OwnerClaim } from '../../../../ports/access.js';
+import { storedIdentity } from './identity.js';
+import type { UserSessions } from './user-sessions.js';
 
 /** How long a browser session lasts (state.ts SESSION_MS). */
 const SESSION_HOURS = 8;
@@ -19,10 +21,11 @@ export interface OidcRoutesOptions {
   readonly client: OidcClient;
   /** The issuer's host, shown on the sign-in page; never the client id or secret. */
   readonly provider: string;
-  readonly owners: OidcOwnerGate;
+  readonly store: AccessStore;
+  /** Decision 077: every verified sign-in opens its own session row for its user. */
+  readonly sessions: UserSessions;
+  readonly claim: OwnerClaim;
   readonly logins: PendingLogins;
-  /** Persists a new live session, replacing the stored one, before returning its cookie. */
-  signIn(): Promise<Grant>;
   sessionCookie(value: string): string;
 }
 
@@ -55,7 +58,7 @@ function issueFailure(error: unknown): SignInReason {
 export function registerSignInFacts(
   server: FastifyInstance,
   origin: ExternalOrigin,
-  facts: { readonly provider: string; owned(): boolean } | undefined,
+  facts: { readonly provider: string; owned(): Promise<boolean> } | undefined,
 ): void {
   const operation = apiOperations.find((candidate) => candidate.name === 'getOidcSignIn')!;
   server.route({
@@ -66,7 +69,7 @@ export function registerSignInFacts(
       reply.header('Cache-Control', 'no-store');
       checkOrigin(requestHeaders(request), origin, false);
       if (!facts) throw new ApiFault('not_found');
-      return { provider: facts.provider, sessionHours: SESSION_HOURS, owned: facts.owned() };
+      return { provider: facts.provider, sessionHours: SESSION_HOURS, owned: await facts.owned() };
     },
   });
 }
@@ -75,7 +78,10 @@ export function registerSignInFacts(
 export function registerOidcRoutes(server: FastifyInstance, options: OidcRoutesOptions): void {
   const site = new URL(options.origin.origin);
   const callback = new URL(`${OIDC_PATH}/callback`, site);
-  registerSignInFacts(server, options.origin, { provider: options.provider, owned: () => options.owners.owned() });
+  registerSignInFacts(server, options.origin, {
+    provider: options.provider,
+    owned: async () => (await options.store.getSettings()).ownerClaimed,
+  });
   server.get(`${OIDC_PATH}/start`, async (request, reply) => {
     const query = navigation(request, reply, options.origin, 'start').searchParams;
     if (!options.logins.admitStart()) return refuse(reply, site, 'busy');
@@ -98,14 +104,15 @@ export function registerOidcRoutes(server: FastifyInstance, options: OidcRoutesO
     reply.header('Set-Cookie', loginCookie('', true));
     const identity: Identity | undefined = await options.client.identify(url, login).catch(() => undefined);
     if (!identity) return refuse(reply, site, 'failed', login.returnTo);
-    const refused = await options.owners.admit(identity);
-    if (refused) return refuse(reply, site, refused, login.returnTo);
-    let grant: Grant;
+    const known = storedIdentity(identity);
+    if (!known) return refuse(reply, site, 'failed', login.returnTo);
+    let grant: Grant | SignInReason;
     try {
-      grant = await options.signIn();
+      grant = await options.sessions.open(known, options.claim);
     } catch (error) {
       return refuse(reply, site, issueFailure(error), login.returnTo);
     }
+    if (typeof grant === 'string') return refuse(reply, site, grant, login.returnTo);
     reply.header('Set-Cookie', [loginCookie('', true), options.sessionCookie(grant.cookie)]);
     return reply.code(303).header('Location', login.returnTo).send();
   });

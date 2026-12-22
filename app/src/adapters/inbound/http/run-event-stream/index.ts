@@ -1,4 +1,5 @@
 import { PassThrough } from 'node:stream';
+import { markRecheck } from '../access/context.js';
 import { once } from 'node:events';
 import type { FastifyInstance, FastifyReply, FastifyRequest, onRequestAsyncHookHandler } from 'fastify';
 import { apiMessageSchemas, RUN_EVENT_STREAM_LIMITS, RUN_EVENT_STREAM_ROUTE, validateApi } from '@beetle/contracts/api';
@@ -24,6 +25,7 @@ export interface RunEventStreamOptions {
   /** Tests only: shorter bounds than RUN_EVENT_STREAM_LIMITS. */
   readonly limits?: Partial<Limits>;
 }
+const RECHECK_MS = 15_000;
 const terminal = new Set<Run['state']>(['finished', 'cancelled', 'errored']);
 const headers = {
   'Content-Type': 'text/event-stream; charset=utf-8',
@@ -58,6 +60,8 @@ class RunEventStreams {
   private readonly lane = new ReadLane();
   private readonly open = new Set<AbortController>();
   private readonly limits: Limits;
+  /** The scope the route lives in: the guard runs with it as `this`. */
+  instance: FastifyInstance | undefined;
   constructor(private readonly options: RunEventStreamOptions) {
     this.limits = { ...RUN_EVENT_STREAM_LIMITS, ...options.limits };
   }
@@ -96,13 +100,14 @@ class RunEventStreams {
         this.open.delete(controller);
         return reply.code(204).header('Cache-Control', 'no-store').send();
       }
-      return this.stream(reply, controller, first, { page, run });
+      return this.stream(request, reply, controller, first, { page, run });
     } catch (error) {
       this.open.delete(controller);
       throw error;
     }
   }
   private stream(
+    request: FastifyRequest,
     reply: FastifyReply,
     controller: AbortController,
     first: RunEventPage,
@@ -126,6 +131,14 @@ class RunEventStreams {
       },
       Math.min(this.limits.heartbeatMs, 1000),
     );
+    // Decision 077: a stream outlives its request, so the guard (principal, role, CSRF-free reads) runs again every
+    // 15 seconds; a role dropped, a user disabled, a token revoked or expired, or a session ended closes it.
+    const instance = this.instance;
+    const recheck = setInterval(() => {
+      if (!instance) return;
+      markRecheck(request);
+      Promise.resolve(this.options.authorize.call(instance, request, reply)).catch(() => controller.abort());
+    }, RECHECK_MS);
     reply.raw.once('close', () => controller.abort());
     body.write(retryFrame(this.limits.retryMs));
     const dependencies = { ...source, write, code: (error: unknown) => this.code(error), signal, limits: this.limits };
@@ -133,6 +146,7 @@ class RunEventStreams {
       .catch(() => undefined)
       .finally(() => {
         clearInterval(heartbeat);
+        clearInterval(recheck);
         this.open.delete(controller);
         controller.abort();
         body.end();
@@ -148,6 +162,7 @@ export function registerRunEventStreamRoute(
   if (typeof options.authorize !== 'function') throw new Error('Run event stream authorization required');
   const streams = new RunEventStreams(options);
   server.register(async (scoped) => {
+    streams.instance = scoped;
     scoped.addHook('onRequest', options.authorize);
     scoped.addHook('preClose', async () => streams.close());
     scoped.route({

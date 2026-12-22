@@ -98,6 +98,7 @@ x-external: &external
   BEETLE_OIDC_CLIENT_SECRET_FILE:
   BEETLE_OIDC_OWNER_EMAIL:
   BEETLE_OIDC_BACKCHANNEL_ORIGIN:
+  BEETLE_OIDC_API_AUDIENCE:
 
 # Plans EP3, EP4 and EP6: choose the `ecs`, `kubernetes` or `task-runner` engine provider at first setup
 # (docs/system/contracts/installation.md#engine-provider). Unset keeps `docker`. Credentials come from the

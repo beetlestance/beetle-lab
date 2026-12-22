@@ -17,7 +17,7 @@
     "dev": "docker compose up --build",
     "dev:web": "vite --config web/vite.config.ts --host 127.0.0.1",
     "build:web": "vite build --config web/vite.config.ts",
-    "check": "npm run typecheck && npm run format:check && npm run lint && npm run check:architecture",
+    "check": "npm run typecheck && npm run format:check && npm run lint && npm run check:architecture && npm run check:permissions",
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p web/tsconfig.json --noEmit && tsc -p engines/k6/tsconfig.runtime.json --noEmit",
     "lint": "node --import tsx tools/lint.ts",
     "check:architecture": "node --import tsx tools/check-architecture.ts",
@@ -35,7 +35,8 @@
     "start:api": "node app/dist/main.js",
     "build:k6": "node --import tsx tools/build-k6.ts",
     "format": "node --import tsx tools/format.ts --write",
-    "format:check": "node --import tsx tools/format.ts --check"
+    "format:check": "node --import tsx tools/format.ts --check",
+    "check:permissions": "node --import tsx tools/check-permissions.ts"
   },
   "engines": {
     "node": ">=24.12.0"

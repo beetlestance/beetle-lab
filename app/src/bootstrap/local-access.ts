@@ -1,8 +1,7 @@
 import type { LocalSessionOptions, OriginAccess, SessionIngress } from '../adapters/inbound/http/session/index.js';
 import { createLocalSession } from '../adapters/inbound/http/session/index.js';
 import type { LocalSessionStore } from '../ports/local-session.js';
-import type { OidcOwnerStore } from '../ports/oidc-owner.js';
-import type { AutomationTokenStore } from '../ports/automation-token.js';
+import type { AccessStore } from '../ports/access.js';
 import type { OidcSettings } from '../adapters/inbound/http/session/oidc-client.js';
 /** Programmatic clients retain explicit pairing unless automatic access is chosen. */
 export function captureLocalAccess(value: unknown): 'paired' | 'automatic' {
@@ -25,21 +24,24 @@ export async function openApplicationSession(
   reach: {
     readonly access?: OriginAccess | undefined;
     readonly ingress?: SessionIngress | undefined;
-    readonly oidc?: { readonly settings: OidcSettings; readonly owners: OidcOwnerStore };
-    /** Decision 059: the owner-managed automation token; a history viewer has none. */
-    readonly tokens?: AutomationTokenStore | undefined;
+    readonly oidc?: { readonly settings: OidcSettings };
+    /** Decision 077: users, sessions and tokens; a history viewer has none. */
+    readonly accounts?: AccessStore | undefined;
   } = {},
 ) {
   const automatic = mode === 'automatic' ? { initial: await store.load(), store } : undefined;
-  const oidc = reach.oidc && { ...reach.oidc, initialOwner: await reach.oidc.owners.load() };
+  // The loopback profile's implicit owner exists before anything can ask for a token (decision 077).
+  const localOwner = await implicitOwner(reach.accounts, reach.oidc !== undefined);
   return createLocalSession({
     ...historical,
     externalOrigin,
     ...(reach.access ? { access: reach.access } : {}),
     ...(reach.ingress ? { ingress: reach.ingress } : {}),
     ...(automatic ? { automatic } : {}),
-    ...(oidc ? { oidc } : {}),
-    // Decision 059: read on first use, so opening the session issues no metadata operation.
-    ...(reach.tokens ? { automationToken: { store: reach.tokens } } : {}),
+    ...(reach.oidc ? { oidc: reach.oidc } : {}),
+    ...(reach.accounts ? { accounts: { store: reach.accounts, ...(localOwner ? { localOwner } : {}) } } : {}),
   });
+}
+async function implicitOwner(accounts: AccessStore | undefined, oidc: boolean) {
+  return accounts && !oidc ? accounts.ensureLocalOwner(new Date().toISOString()) : undefined;
 }

@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useParams, useLocation } from 'react-router-do
 import type { ApiClient, InputTransferClient } from '@beetle/contracts/api';
 import { ApiContext, InputTransferContext, readResult, useApi } from './api.js';
 import { SessionContext, writableSession } from './session.js';
+import { AccessProvider } from './access.js';
 import type { SessionAccess } from './session.js';
 import { createQueryClient, queryKeys } from './queries.js';
 import { routes, validId } from './routes.js';
@@ -44,6 +45,9 @@ const Engines = lazy(() => import('../features/engines/index.js').then((module) 
 const SuiteScript = lazy(() =>
   import('../features/suite-script/index.js').then((module) => ({ default: module.SuiteScript })),
 );
+const MyTokens = lazy(() =>
+  import('../features/profile-tokens/index.js').then((module) => ({ default: module.MyTokens })),
+);
 const Reference = lazy(() =>
   import('../features/reference/index.js').then((module) => ({ default: module.Reference })),
 );
@@ -69,19 +73,21 @@ export function App({
           <SessionContext.Provider value={session}>
             <InputTransferContext.Provider value={inputTransfers ?? null}>
               <QueryClientProvider client={client}>
-                <div inert={commands.visible} aria-hidden={commands.visible || undefined}>
-                  <ToastProvider>
-                    {/* Outside the shell: the header's organization menu opens the same editor. */}
-                    <EditorProvider>
-                      <NavMemoryContext.Provider value={memory}>
-                        <AppShell onSearch={commands.show}>
-                          <Surface />
-                        </AppShell>
-                      </NavMemoryContext.Provider>
-                    </EditorProvider>
-                  </ToastProvider>
-                </div>
-                {commands.visible && <CommandPalette pathname={location.pathname} close={commands.close} />}
+                <AccessProvider>
+                  <div inert={commands.visible} aria-hidden={commands.visible || undefined}>
+                    <ToastProvider>
+                      {/* Outside the shell: the header's organization menu opens the same editor. */}
+                      <EditorProvider>
+                        <NavMemoryContext.Provider value={memory}>
+                          <AppShell onSearch={commands.show}>
+                            <Surface />
+                          </AppShell>
+                        </NavMemoryContext.Provider>
+                      </EditorProvider>
+                    </ToastProvider>
+                  </div>
+                  {commands.visible && <CommandPalette pathname={location.pathname} close={commands.close} />}
+                </AccessProvider>
               </QueryClientProvider>
             </InputTransferContext.Provider>
           </SessionContext.Provider>
@@ -114,6 +120,7 @@ function AppRoutes() {
     <Routes>
       <Route path={routes.reference} element={<Reference />} />
       <Route path={routes.engines} element={<Engines />} />
+      <Route path={routes.profileTokens} element={<MyTokens />} />
       <Route path={routes.comparisonPattern} element={<ComparisonRoute />} />
       <Route path={routes.suiteScriptPattern} element={<SuiteScriptRoute />} />
       <Route element={<SettingsFrame />}>
@@ -139,6 +146,7 @@ function AppRoutes() {
         <Route path="inputs/:inputId" element={<SectionRoute view="inputs" />} />
         <Route path="exports" element={<SectionRoute view="exports" />} />
         <Route path="settings" element={<SectionRoute view="settings" />} />
+        <Route path="access" element={<SectionRoute view="access" />} />
         <Route path="*" element={<InvalidRoute />} />
       </Route>
       <Route path="*" element={<InvalidRoute />} />

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { useAccess } from '../access.js';
 import { readResult, useApi } from '../api.js';
 import { Button } from '../../components/Button.js';
 import { QueryState } from '../../components/QueryState.js';
@@ -120,6 +121,7 @@ function OrganizationLinks({
 }) {
   const inWorkspaces = path === routes.workspaces || path === routes.organizationWorkspaces(selected ?? '');
   const api = useApi();
+  const { isAdmin } = useAccess();
   const query = useInfiniteQuery({
     queryKey: [...queryKeys.organizations, 'switcher'],
     queryFn: ({ signal, pageParam }) =>
@@ -156,9 +158,11 @@ function OrganizationLinks({
           {query.isFetchingNextPage ? 'Loading…' : 'Show more'}
         </Button>
       )}
-      <Button size="sm" className="shell-scope-create" onClick={create}>
-        Create organization
-      </Button>
+      {isAdmin && (
+        <Button size="sm" className="shell-scope-create" onClick={create}>
+          Create organization
+        </Button>
+      )}
     </nav>
   );
 }

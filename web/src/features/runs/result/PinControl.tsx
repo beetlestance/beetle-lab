@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Run } from '@beetle/contracts/api';
 import { routes } from '../../../app/routes.js';
+import { useWriteLocked } from '../../../app/access.js';
 import { useSessionAccess } from '../../../app/session.js';
 import { Button } from '../../../components/Button.js';
 import { Badge } from '../../../components/Badge.js';
@@ -21,8 +22,9 @@ export function PinControl({
 }) {
   const pin = usePin(run);
   const { readOnly } = useSessionAccess();
+  const locked = useWriteLocked(run.scope.workspaceId);
   if (!terminal(run)) return null;
-  if (readOnly) return run.pinned ? <Badge tone="strong">Pinned at backup</Badge> : null;
+  if (locked) return run.pinned ? <Badge tone="strong">{readOnly ? 'Pinned at backup' : 'Pinned'}</Badge> : null;
   return (
     <span className={compact ? 'history-pin' : 'result-action'}>
       <PinButton pin={pin} compact={compact} label={label} shortLabel={shortLabel} />

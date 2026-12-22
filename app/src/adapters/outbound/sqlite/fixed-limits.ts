@@ -1,6 +1,5 @@
 import type { Operation } from './protocol.js';
-import { OIDC_OWNER_MESSAGE_BYTES } from './oidc-owner/index.js';
-import { AUTOMATION_TOKEN_MESSAGE_BYTES } from './automation-token/index.js';
+import { ACCESS_MESSAGE_BYTES, ACCESS_REPLY_BYTES } from './access/limits.js';
 import { ORGANIZATION_OVERVIEW_BYTES } from '../../../application/organization-overview/index.js';
 import { CHART_JOB_REPLY_BYTES, CHART_JOB_REQUEST_BYTES } from './chart-jobs/index.js';
 import { LIVE_HISTORY_FRAME_MESSAGE_BYTES, LIVE_HISTORY_LIST_BYTES } from './live-history/index.js';
@@ -9,10 +8,7 @@ import { LIVE_HISTORY_BYTES } from '@beetle/contracts/api';
 export const fixedMessageLimits: Partial<Record<Operation['kind'], number>> = {
   loadLocalSession: 2048,
   saveLocalSession: 2048,
-  loadOidcOwner: OIDC_OWNER_MESSAGE_BYTES,
-  saveOidcOwner: OIDC_OWNER_MESSAGE_BYTES,
-  loadAutomationToken: AUTOMATION_TOKEN_MESSAGE_BYTES,
-  saveAutomationToken: AUTOMATION_TOKEN_MESSAGE_BYTES,
+  access: ACCESS_MESSAGE_BYTES,
   settleBackendOutput: 2304,
   readBackendSettlement: 2304,
   runPin: 4096,
@@ -28,6 +24,7 @@ export const fixedMessageLimits: Partial<Record<Operation['kind'], number>> = {
   recordLiveFrame: LIVE_HISTORY_FRAME_MESSAGE_BYTES,
 };
 export const fixedReplyLimits: Partial<Record<Operation['kind'], number>> = {
+  access: ACCESS_REPLY_BYTES,
   getOrganizationOverview: ORGANIZATION_OVERVIEW_BYTES,
   deleteNamespace: 2048,
   getNamespaceBlockers: 16384,

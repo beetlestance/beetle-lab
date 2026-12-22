@@ -28,11 +28,11 @@ R0–R4 (primitives, execution, the k6 path, UI and API, supported installation)
 shipped as 2.0.1; their remaining gaps
 are in the [backlog](backlog.md).
 
-| Phase | Scope                                                               |
-| ----- | ------------------------------------------------------------------- |
-| R5    | Additional engines such as Playwright and mutation adapters         |
-| R6    | Test-case authoring and generation with reviewable outputs          |
-| R7    | Optional shared storage, remote agents and multi-user authorisation |
+| Phase | Scope                                                                                                                                                                                                                                                                   |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R5    | Additional engines such as Playwright and mutation adapters                                                                                                                                                                                                             |
+| R6    | Test-case authoring and generation with reviewable outputs                                                                                                                                                                                                              |
+| R7    | Optional shared storage, remote agents and multi-user authorisation (multi-user authorisation delivered, [decision 077](../decisions.md#077-many-users-per-workspace-roles-per-user-tokens-and-registered-machine-identities); shared storage and remote agents remain) |
 
 ## Ownership and scope
 

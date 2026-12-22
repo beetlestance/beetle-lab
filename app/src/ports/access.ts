@@ -1,0 +1,172 @@
+import type {
+  AccessRefusal,
+  AccessVia,
+  DefaultRole,
+  InstallationRole,
+  PrincipalKind,
+  PrincipalRecord,
+  WorkspaceRole,
+} from '../domain/access/index.js';
+export type { AccessRefusal, PrincipalRecord } from '../domain/access/index.js';
+
+/** Who acted; recorded on every change. */
+export interface Actor {
+  readonly kind: PrincipalKind | 'system';
+  readonly id: string | null;
+  readonly name: string | null;
+  readonly via: AccessVia;
+}
+export interface UserRow {
+  readonly id: string;
+  readonly issuer: string;
+  readonly email: string | null;
+  readonly name: string | null;
+  readonly installationRole: InstallationRole;
+  readonly disabled: boolean;
+  readonly createdAt: string;
+  readonly lastSignInAt: string | null;
+  readonly grantCount: number;
+}
+export interface ServiceAccountRow {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly subject: string | null;
+  readonly clientId: string | null;
+  readonly disabled: boolean;
+  readonly createdAt: string;
+  readonly lastSeenAt: string | null;
+  readonly grantCount: number;
+}
+export interface SeenMachineRow {
+  readonly subject: string;
+  readonly clientId: string | null;
+  readonly displayName: string | null;
+  readonly firstSeenAt: string;
+  readonly lastSeenAt: string;
+  readonly attempts: number;
+}
+export interface WorkspaceAccessRow {
+  readonly principalKind: PrincipalKind;
+  readonly principalId: string;
+  readonly name: string | null;
+  readonly detail: string | null;
+  readonly disabled: boolean;
+  readonly role: WorkspaceRole;
+  readonly grantedAt: string;
+}
+export interface TokenRow {
+  readonly id: string;
+  readonly name: string;
+  readonly prefix: string;
+  readonly ownerId: string;
+  readonly ownerName: string | null;
+  readonly createdAt: string;
+  readonly expiresAt: string | null;
+  readonly lastUsedAt: string | null;
+  readonly revokedAt: string | null;
+}
+export interface AuditRow {
+  readonly seq: number;
+  readonly at: string;
+  readonly actorKind: PrincipalKind | 'system';
+  readonly actorId: string | null;
+  readonly actorName: string | null;
+  readonly via: AccessVia;
+  readonly action: string;
+  readonly targetKind: string | null;
+  readonly targetId: string | null;
+  readonly workspaceId: string | null;
+  readonly detail: string | null;
+}
+export interface Identity {
+  readonly issuer: string;
+  readonly subject: string;
+  readonly email: string | null;
+  readonly emailVerified: boolean;
+  readonly name: string | null;
+}
+export interface OwnerClaim {
+  readonly issuer: string;
+  readonly email: string;
+}
+export type Refused = { readonly refused: AccessRefusal };
+export type SignInResult =
+  { readonly userId: string } | { readonly refused: 'disabled' | 'not_owner' | 'email_unverified' };
+export interface MachineClaims {
+  readonly issuer: string;
+  readonly subject: string;
+  readonly clientId: string | null;
+  readonly displayName: string | null;
+}
+export interface NewSession {
+  readonly digest: string;
+  readonly csrfToken: string;
+  readonly expiresAt: string;
+}
+
+/** Each call is one transaction in the metadata store; roles are read afresh on every call. */
+export interface AccessStore {
+  authSession(digest: string, now: string): Promise<PrincipalRecord | null>;
+  authToken(digest: string, now: string): Promise<PrincipalRecord | null>;
+  authMachine(claims: MachineClaims, now: string): Promise<PrincipalRecord | null>;
+  signIn(identity: Identity, claim: OwnerClaim, session: NewSession, now: string): Promise<SignInResult>;
+  logout(digest: string): Promise<void>;
+  ensureLocalOwner(now: string): Promise<PrincipalRecord>;
+  principal(kind: PrincipalKind, id: string): Promise<PrincipalRecord | null>;
+  listUsers(): Promise<{ items: UserRow[]; truncated: boolean }>;
+  patchUser(
+    actor: Actor,
+    userId: string,
+    change: { role?: 'admin' | 'none'; disabled?: boolean },
+    now: string,
+  ): Promise<UserRow | Refused>;
+  transferOwnership(actor: Actor, userId: string, now: string): Promise<{ done: true } | Refused>;
+  getSettings(): Promise<{ defaultRole: DefaultRole; ownerClaimed: boolean }>;
+  patchSettings(actor: Actor, defaultRole: DefaultRole, now: string): Promise<{ defaultRole: DefaultRole }>;
+  listServiceAccounts(): Promise<{ items: ServiceAccountRow[]; truncated: boolean }>;
+  createServiceAccount(
+    actor: Actor,
+    input: { name: string; description: string; subject?: string; clientId?: string },
+    id: string,
+    now: string,
+  ): Promise<ServiceAccountRow | Refused>;
+  patchServiceAccount(
+    actor: Actor,
+    id: string,
+    change: { name?: string; description?: string; disabled?: boolean },
+    now: string,
+  ): Promise<ServiceAccountRow | Refused>;
+  deleteServiceAccount(actor: Actor, id: string, now: string): Promise<{ done: true } | Refused>;
+  listSeenMachines(): Promise<SeenMachineRow[]>;
+  listWorkspaceAccess(workspaceId: string): Promise<WorkspaceAccessRow[]>;
+  putGrant(
+    actor: Actor,
+    grant: { kind: PrincipalKind; principalId: string; workspaceId: string; role: WorkspaceRole },
+    now: string,
+  ): Promise<WorkspaceAccessRow | Refused>;
+  deleteGrant(
+    actor: Actor,
+    grant: { kind: PrincipalKind; principalId: string; workspaceId: string },
+    now: string,
+  ): Promise<{ done: true } | Refused>;
+  listTokens(userId: string | null): Promise<TokenRow[]>;
+  createToken(
+    actor: Actor,
+    token: { id: string; userId: string; name: string; prefix: string; digest: string; expiresAt: string },
+    now: string,
+  ): Promise<TokenRow | Refused>;
+  revokeToken(actor: Actor, tokenId: string, onlyUserId: string | null, now: string): Promise<{ done: true } | Refused>;
+  recordAudit(
+    actor: Actor,
+    entry: {
+      action: string;
+      targetKind: string | null;
+      targetId: string | null;
+      workspaceId: string | null;
+      detail: string | null;
+    },
+    now: string,
+  ): Promise<void>;
+  listAudit(before: number | null, limit: number): Promise<AuditRow[]>;
+}

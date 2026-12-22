@@ -66,7 +66,7 @@ The skill keeps the agent inside the same rules as the app:
 ## Before you start
 
 - The agent needs to reach the installation's address from where it runs.
-- Give it the [automation token](/guides/automation/#create-the-token) as a header file it
+- Give it a [personal access token](/guides/automation/#create-the-token) as a header file it
   can read, such as `~/.beetle-lab-token` with mode `0600`, and tell it the path. The agent
   passes the file to `curl` with `-H @file` and never prints the token.
 - The token can start, cancel, compare and export runs and read everything. It cannot create

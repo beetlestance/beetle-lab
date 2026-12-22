@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import type { Organization } from '@beetle/contracts/api';
 import type { EditorField } from '../../components/Editor.js';
+import { useAccess } from '../../app/access.js';
 import { useApi, readResult } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
@@ -115,6 +116,16 @@ export function Home() {
 
 function FirstOrganization() {
   const editor = useOrganizationEditor();
+  const { isAdmin, ready } = useAccess();
+  if (!ready) return <LoadingState variant="page" label="Checking your access…" />;
+  if (!isAdmin)
+    return (
+      <section className="content-section">
+        <EmptyState headingLevel={1} title="No workspaces yet">
+          You do not have access to any workspace yet. Ask an administrator to give you access.
+        </EmptyState>
+      </section>
+    );
   return (
     <section className="content-section">
       <EmptyState

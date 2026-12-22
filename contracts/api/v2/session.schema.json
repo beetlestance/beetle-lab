@@ -57,7 +57,7 @@
           "pattern": "^https?://[^/?#@\\s]+$"
         },
         "account": {
-          "description": "Decision 058: only with accessMode oidc. The signed-in owner's name and email as the provider last reported them; either may be null.",
+          "description": "Decisions 058 and 077: only with accessMode oidc. The signed-in user's name and email as the provider last reported them; either may be null.",
           "type": "object",
           "properties": {
             "name": {
@@ -176,64 +176,6 @@
         "provider",
         "sessionHours",
         "owned"
-      ],
-      "additionalProperties": false
-    },
-    "AutomationTokenRequest": {
-      "type": "object",
-      "properties": {},
-      "required": [],
-      "additionalProperties": false
-    },
-    "AutomationTokenStatus": {
-      "description": "Decision 059: whether the installation's one automation token exists, and when the owner created it. The token itself is never readable after creation.",
-      "type": "object",
-      "properties": {
-        "configured": {
-          "type": "boolean"
-        },
-        "createdAt": {
-          "anyOf": [
-            {
-              "type": "string",
-              "format": "date-time",
-              "minLength": 24,
-              "maxLength": 24,
-              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "configured",
-        "createdAt"
-      ],
-      "additionalProperties": false
-    },
-    "AutomationTokenGrant": {
-      "description": "Decision 059: the new automation token, returned once. Send it as Authorization: Bearer <token>; only its SHA-256 is stored, and creating another replaces it.",
-      "type": "object",
-      "properties": {
-        "token": {
-          "type": "string",
-          "minLength": 43,
-          "maxLength": 43,
-          "pattern": "^[A-Za-z0-9_-]{43}$"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "minLength": 24,
-          "maxLength": 24,
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
-        }
-      },
-      "required": [
-        "token",
-        "createdAt"
       ],
       "additionalProperties": false
     }

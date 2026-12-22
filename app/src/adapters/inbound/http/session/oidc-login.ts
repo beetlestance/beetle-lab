@@ -4,7 +4,8 @@ import { sessionCookie } from './headers.js';
 import { equalSecret } from './state.js';
 
 /** Why a sign-in did not finish; the sign-in page explains each one (decision 058). */
-export type SignInReason = 'busy' | 'unavailable' | 'expired' | 'failed' | 'email_unverified' | 'not_owner';
+export type SignInReason =
+  'busy' | 'unavailable' | 'expired' | 'failed' | 'email_unverified' | 'not_owner' | 'disabled';
 
 export const OIDC_PATH = '/api/v2/auth/oidc';
 export const LOGIN_COOKIE = '__Host-beetle_oidc';

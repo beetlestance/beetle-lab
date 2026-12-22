@@ -235,7 +235,7 @@ export class Store {
     }
   }
   private installationOperation(operation: Operation): Value {
-    if (localSessionOperation(operation)) return this.localSessions.execute(operation);
+    if (localSessionOperation(operation)) return this.localSessions.execute(operation) as Value;
     switch (operation.kind) {
       case 'getSettings':
         return this.settings.get(operation.scope);

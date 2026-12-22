@@ -186,3 +186,9 @@
   color: var(--ink);
   font-weight: 500;
 }
+
+.settings-readonly-note {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}

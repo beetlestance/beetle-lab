@@ -87,6 +87,15 @@ export function AppShell({ children, onSearch }: AppShellProps) {
             </button>
             <ThemeSwitch className="shell-theme" />
             {signOut && signedInAs && <span className="shell-account">{signedInAs}</span>}
+            {!readOnly && (
+              <Link
+                className="btn btn-text btn-sm shell-tokens"
+                to={routes.profileTokens}
+                aria-current={pathname === routes.profileTokens ? 'page' : undefined}
+              >
+                My tokens
+              </Link>
+            )}
             {signOut && (
               <button type="button" className="btn btn-text btn-sm shell-sign-out" onClick={signOut}>
                 Sign out

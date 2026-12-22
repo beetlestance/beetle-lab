@@ -61,7 +61,7 @@ The frontend contains static files and reverse-proxy configuration, no Node serv
 | -------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------- |
 | Namespace/settings validation          | app/src/application/settings, namespaces | Scoped repositories; one effective-settings resolver              |
 | Enqueue/cancel run                     | app/src/application/runs                 | Metadata port; explicit agent request/outbox                      |
-| Automation token (decision 059)        | app/src/adapters/inbound/http/session    | Token reaches only its allow-list; curl helpers tools/release     |
+| Access and tokens (decisions 059, 077) | app/src/adapters/inbound/http/access     | One permission per route; bearer reaches only its allow-list      |
 | Validate outcome eligibility/close run | app/src/domain/runs                      | Engine result plus exit/seal evidence; no metric reinterpretation |
 | Metadata transactions and pagination   | app/src/adapters/outbound/sqlite         | One worker connection owner; no engine launch                     |
 | Artifact publication and retention     | app/src/adapters/outbound/files          | Bounded file I/O; no assertion interpretation                     |

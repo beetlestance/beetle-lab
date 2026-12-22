@@ -11,11 +11,19 @@ import {
 } from './page-query.js';
 import { ResponseContractError } from './schema-compilers.js';
 import { ApiFault } from './api-errors.js';
+import { principalOf } from './access/context.js';
+import type { Principal } from '../../../domain/access/index.js';
 
 type NamedOperation<N extends ApiOperation['name']> = Extract<ApiOperation, { name: N }>;
 type OperationInputs = { [O in ApiOperation as O['name']]: ApiOperationInput<O> };
 type OperationReplies = { [O in ApiOperation as O['name']]: ApiTypes[O['response']] };
-export type ApiHandler<N extends ApiOperation['name']> = (input: OperationInputs[N]) => Promise<OperationReplies[N]>;
+/** Decision 077: the caller the guard resolved, for the few handlers whose answer depends on who asks. */
+export interface Caller {
+  readonly principal?: Principal | undefined;
+}
+export type ApiHandler<N extends ApiOperation['name']> = (
+  input: OperationInputs[N] & Caller,
+) => Promise<OperationReplies[N]>;
 export interface ApiRouteOptions {
   bodyLimit?: number;
   /** Transport-owned lifetime; normal request-body completion is not cancellation. */
@@ -26,7 +34,7 @@ function input<N extends ApiOperation['name']>(
   operation: NamedOperation<N>,
   request: FastifyRequest,
   signalFor: ApiRouteOptions['signalFor'],
-): OperationInputs[N] {
+): OperationInputs[N] & Caller {
   const signal = signalFor?.(request);
   if (signal !== undefined && !(signal instanceof AbortSignal)) throw new Error('Invalid operation signal');
   return {
@@ -34,7 +42,8 @@ function input<N extends ApiOperation['name']>(
     ...('query' in operation ? { query: request.query } : {}),
     ...('request' in operation ? { body: request.body } : {}),
     ...(signal === undefined ? {} : { signal }),
-  } as OperationInputs[N];
+    principal: principalOf(request),
+  } as OperationInputs[N] & Caller;
 }
 function bodyLimit(operation: ApiOperation, requested: number | undefined): number | undefined {
   if (

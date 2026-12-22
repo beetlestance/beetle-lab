@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import type { Organization, OrganizationOverview as Snapshot } from '@beetle/contracts/api';
+import { useAccess } from '../../app/access.js';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
@@ -16,8 +17,11 @@ import './organization.css';
 /** One scoped GET per visit; WorkspaceList reads the same cached snapshot for its rows. */
 export function useOrganizationOverview(organizationId: string) {
   const api = useApi();
+  // The overview counts every workspace, so only Owners and Admins may read it.
+  const { isAdmin } = useAccess();
   return useQuery({
     queryKey: [...queryKeys.organization(organizationId), 'overview'],
+    enabled: isAdmin,
     queryFn: ({ signal }) => readResult(api.getOrganizationOverview({ params: { organizationId }, signal })),
   });
 }
@@ -39,10 +43,14 @@ function useWorkspacesFirstPage(organizationId: string) {
 export function OrganizationOverview({ organization, table }: { organization: Organization; table: ReactNode }) {
   const query = useOrganizationOverview(organization.id);
   const first = useWorkspacesFirstPage(organization.id);
+  const { isAdmin, ready } = useAccess();
   const snapshot = query.isError ? undefined : query.data;
   const firstPage = first.isError ? undefined : first.data;
-  if (snapshot && snapshot.counts.runs === 0 && firstPage && firstPage.items.length > 0)
-    return <OrganizationEmpty organization={organization} workspaces={firstPage.items} more={!!firstPage.nextCursor} />;
+  if (!isAdmin) return ready ? <PlainOrganization organization={organization} table={table} /> : <HeroLoading />;
+  if (hasNoRuns(snapshot, firstPage?.items.length))
+    return (
+      <OrganizationEmpty organization={organization} workspaces={firstPage!.items} more={!!firstPage!.nextCursor} />
+    );
   return (
     <>
       {query.isPending ? (
@@ -67,6 +75,25 @@ export function OrganizationOverview({ organization, table }: { organization: Or
           )}
         </section>
       )}
+      {table}
+    </>
+  );
+}
+
+/** Workspaces exist but no run was ever started: the Empty board instead of the hero. */
+function hasNoRuns(snapshot: Snapshot | undefined, workspaces: number | undefined): boolean {
+  return !!snapshot && snapshot.counts.runs === 0 && !!workspaces;
+}
+
+/** Everyone but an Owner or Admin sees the organization's workspaces only: its counts cover all of them. */
+function PlainOrganization({ organization, table }: { organization: Organization; table: ReactNode }) {
+  return (
+    <>
+      <section className="organization-hero" aria-label="Organization">
+        <p className="overview-eyebrow">Organization</p>
+        <h1 className="overview-title">{organization.name}</h1>
+        <p className="overview-lede">The workspaces you can open in this organization.</p>
+      </section>
       {table}
     </>
   );

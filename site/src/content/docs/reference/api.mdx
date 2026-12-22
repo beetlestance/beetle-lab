@@ -25,14 +25,14 @@ Two credentials reach the API, and a request carries exactly one:
   with [OpenID Connect](/guides/sign-in-oidc/) with network access. The HttpOnly cookie lasts
   at most 8 hours; every change needs the CSRF check, and `Host` and `Origin` must be the
   installation's own address. There is no CORS.
-- **Automation token.** Scripts, CI and agents send `Authorization: Bearer TOKEN`. Create
-  it in **Settings › Installation › Automation**; see
+- **Access token.** Scripts, CI and agents send `Authorization: Bearer TOKEN`. Create
+  it in **Profile › My tokens** (or use a registered service account's provider token); see
   [what the token may do](/guides/automation/#what-the-token-may-do). A token request
   needs no CSRF header, never falls back to a cookie, and answers 401 `token_invalid` for
   a wrong token or 403 `forbidden` for a route outside its allow-list.
 
-The owner's session alone manages the token (`GET`, `PUT` and `DELETE`
-`/api/v2/installation/automation-token`; `PUT` returns the new token once) and runs the
+Only a signed-in session manages tokens (`GET`, `POST` and `DELETE` under `/api/v2/access/tokens`; `POST`
+returns the token once). An Owner's or Admin's session runs the
 storage check (`POST /api/v2/installation/storage-check`, 30 timed commits on the data
 volume, one at a time).
 

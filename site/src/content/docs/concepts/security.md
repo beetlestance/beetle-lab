@@ -70,10 +70,15 @@ earlier session.
 A **paired** mode (`BEETLE_LOCAL_ACCESS=paired`) replaces automatic sign-in with a
 single-use startup token that expires after 15 minutes.
 
-Scripts, CI and agents use the **automation token** instead: one bearer token the
-owner creates, replaces or deletes in the app, kept only as a SHA-256 digest. It can
-read, and start, cancel, compare and export runs, but cannot change settings, suites,
-inputs or itself; see [Automate from CI](/guides/automation/#what-the-token-may-do).
+Scripts, CI and agents use a **personal access token** instead: a bearer token each user
+creates and revokes in the app (an expiry, at most 365 days), kept only as a SHA-256 digest. It
+can read, and start, cancel, compare and export runs within what its owner may do, but cannot
+change settings, suites, inputs or itself; see
+[Automate from CI](/guides/automation/#what-the-token-may-do). With network access, people
+sign in through your identity provider and get a role per workspace (Owner, Admin, Member,
+Viewer); a workspace a person has no role in is invisible to them. Machines use their own
+provider tokens, registered as service accounts; see
+[Sign in with your identity provider](/guides/sign-in-oidc/#people-and-roles).
 
 ## The Docker socket
 
