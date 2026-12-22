@@ -158,7 +158,7 @@
       "type": "object",
       "properties": {
         "code": { "enum": ["malformed_request", "unpaired", "forbidden", "not_found", "conflict", "body_limit", "invalid_value", "capacity_unavailable", "storage_unavailable", "cursor_expired", "protected_dependency", "internal_error", "rate_limited", "search_too_broad", "search_indexing", "upgrade_pending", "storage_stalled", "artifact_expired", "sign_in_required", "token_invalid"] },
-        "message": { "enum": ["Malformed request", "Pairing required", "Access denied", "Resource not found", "Version or intent conflict", "Body limit exceeded", "Invalid value", "Capacity unavailable", "Storage unavailable", "Cursor expired", "Protected dependency", "Internal error", "Too many requests", "Search is too broad; refine the query", "Search index is being prepared; retry this query", "Paused for upgrade", "Storage stalled", "Artifact expired", "Sign-in required", "Automation token invalid"] },
+        "message": { "enum": ["Malformed request", "Pairing required", "Access denied", "Resource not found", "Version or intent conflict", "Body limit exceeded", "Invalid value", "Capacity unavailable", "Storage unavailable", "Cursor expired", "Protected dependency", "Internal error", "Too many requests", "Search is too broad; refine the query", "Search index is being prepared; retry this query", "Paused for upgrade", "Storage stalled", "Artifact expired", "Sign-in required", "Automation token invalid", "The change was applied but its audit record could not be written; check before retrying"] },
         "retryable": { "type": "boolean" },
         "requestId": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" },
         "reason": {

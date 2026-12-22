@@ -83,5 +83,16 @@ CREATE TABLE access_settings (
  owner_claim_email text);
 `;
 
+/** SQLite migration 062: who created each run, suite, revision, input and export. */
+export const attributionTableSql = `
+CREATE TABLE access_attribution (
+ resource_kind text NOT NULL CHECK(resource_kind IN ('run','suite','revision','input','export')),
+ resource_id text NOT NULL CHECK(${id('resource_id')}),
+ principal_kind text NOT NULL CHECK(principal_kind IN ('user','service_account')),
+ principal_id text NOT NULL CHECK(${id('principal_id')}),
+ token_id text CHECK(token_id IS NULL OR ${id('token_id')}),
+ PRIMARY KEY(resource_kind,resource_id));
+`;
+
 /** A fresh database has no owner claim to carry over. */
-export const accessSql = `${accessTablesSql}INSERT INTO access_settings(id,default_role) VALUES(1,'none');\n`;
+export const accessSql = `${accessTablesSql}${attributionTableSql}INSERT INTO access_settings(id,default_role) VALUES(1,'none');\n`;

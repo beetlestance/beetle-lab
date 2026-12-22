@@ -1133,7 +1133,7 @@
     "response": "AuditPage",
     "successStatus": 200,
     "error": "ApiError",
-    "query": "PageQuery",
+    "query": "AuditQuery",
     "implementation": "implemented"
   }
 ]

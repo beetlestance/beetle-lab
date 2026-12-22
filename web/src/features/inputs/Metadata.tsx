@@ -39,6 +39,8 @@ export function InputMetadata({ input, folder }: { input: InputRecord; folder?: 
           <dd>{added}</dd>
         </>
       )}
+      <dt>Added by</dt>
+      <dd>{input.createdBy ?? 'Administrator'}</dd>
       {folder && <FolderRow input={input} folder={folder} />}
       <UploadProgress input={input} />
       {/* Not on the board; the version is what a deletion intent freezes, so the read it came from stays visible. */}

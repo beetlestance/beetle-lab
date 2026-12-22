@@ -8,6 +8,7 @@ import { boundedCopy, lower, scopeKey, sha256, uuid } from '../input-values.js';
 import { normalizedScope } from '../suites.js';
 import type { Suites } from '../suites.js';
 import { StorageError } from '../protocol.js';
+import { attributedOne } from '../access/attribution.js';
 import { storedJson } from '../stored-values.js';
 export type ExportRow = Record<string, SqlOutputValue>;
 const header = `id,organization_id,workspace_id,attempt_id,version,state,cancellation_requested,cancelled_by,reason,last_agent_report_at,
@@ -64,7 +65,7 @@ export function projectExport(db: SqlConnection, row: ExportRow): ExportJob {
   };
   const checked = validateApi('ExportJob', value);
   if (!checked.ok) throw new StorageError('unavailable');
-  return checked.value;
+  return attributedOne(db, 'export', checked.value, 'createdBy');
 }
 export class ExportReads {
   constructor(

@@ -14,4 +14,5 @@ marks an engine unavailable. `status.ts` owns the status read (one read per moun
 installation settings. `listEngines` says which engines are planned; `planned.tsx` holds
 the board copy per id, whose bars are captioned as samples, not data. Per-engine run counts and the
 board illustration are not built: no API reports the counts.
-Check: vitest run web/src/features/engines.
+Installation settings are admin-only (077), so other roles list the profiles the status read reports, with no
+Default badge and no link to installation status; with no visible workspace the page says so.

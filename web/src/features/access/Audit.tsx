@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { AuditEntry } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../app/api.js';
@@ -6,6 +7,8 @@ import { Button } from '../../components/Button.js';
 import { QueryState } from '../../components/QueryState.js';
 import { EmptyState, LoadingState } from '../../components/States.js';
 import { Table, Td } from '../../components/Table.js';
+import { AuditFilters, NO_FILTER } from './AuditFilters.js';
+import type { AuditFilter } from './AuditFilters.js';
 import { when } from './format.js';
 
 const columns = [
@@ -27,22 +30,29 @@ const viaLabel = {
 /** Settings / Installation / Audit: the access log, newest first, 50 at a time. */
 export function Audit() {
   const api = useApi();
+  const [filter, setFilter] = useState<AuditFilter>(NO_FILTER);
+  const chosen = Object.fromEntries(Object.entries(filter).filter(([, value]) => value !== ''));
   const query = useInfiniteQuery({
-    queryKey: queryKeys.auditLog,
+    queryKey: [...queryKeys.auditLog, filter],
     queryFn: ({ signal, pageParam }) =>
-      readResult(api.listAuditLog({ query: { limit: 50, ...(pageParam ? { cursor: pageParam } : {}) }, signal })),
+      readResult(
+        api.listAuditLog({ query: { limit: 50, ...chosen, ...(pageParam ? { cursor: pageParam } : {}) }, signal }),
+      ),
     initialPageParam: '',
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
   return (
     <div className="access-view">
+      <AuditFilters value={filter} onChange={setFilter} />
       <QueryState query={query} loading={<LoadingState variant="table" rows={5} label="Loading the audit log…" />}>
         {({ pages }) => {
           const items = pages.flatMap((page) => page.items);
           if (items.length === 0)
             return (
-              <EmptyState compact title="Nothing recorded yet">
-                Sign-ins, role changes, grants, tokens and refusals appear here.
+              <EmptyState compact title={Object.keys(chosen).length ? 'Nothing matches' : 'Nothing recorded yet'}>
+                {Object.keys(chosen).length
+                  ? 'No entry matches these filters.'
+                  : 'Sign-ins, role changes, grants, tokens and changes appear here.'}
               </EmptyState>
             );
           return (
@@ -70,25 +80,31 @@ export function Audit() {
 }
 
 function AuditRow({ entry }: { entry: AuditEntry }) {
-  const who = entry.actorName ?? (entry.actorKind === 'system' ? 'Beetle Lab' : 'Unknown');
-  const target = [entry.targetKind, entry.targetId].filter(Boolean).join(' ');
+  const who = entry.actorName ?? (entry.actorKind === 'system' ? 'Beetle Lab' : (entry.actorId ?? 'Unknown'));
   return (
     <tr>
       <th scope="row">{when(entry.at)}</th>
       <Td data-label="Who">
-        {who}
+        <span title={entry.actorId ?? undefined}>{who}</span>
         <small className="access-sub">{viaLabel[entry.via]}</small>
       </Td>
       <Td data-label="Action">{entry.action}</Td>
-      <Td data-label="Target" className="access-identity">
-        {target || '—'}
+      <Td data-label="Target">
+        <Named name={entry.targetName} id={entry.targetId} kind={entry.targetKind} />
       </Td>
-      <Td data-label="Workspace" className="access-identity">
-        {entry.workspaceId ?? '—'}
+      <Td data-label="Workspace">
+        <Named name={entry.workspaceName} id={entry.workspaceId} />
       </Td>
       <Td data-label="Detail" muted>
         {entry.detail ?? '—'}
       </Td>
     </tr>
   );
+}
+
+/** The current name with the id as its tooltip; a deleted entity is shown by its id alone. */
+function Named({ name, id, kind }: { name: string | null; id: string | null; kind?: string | null }) {
+  if (name) return <span title={id ?? undefined}>{name}</span>;
+  if (id) return <span className="access-identity">{[kind, id].filter(Boolean).join(' ')}</span>;
+  return <>—</>;
 }

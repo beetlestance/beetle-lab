@@ -1,6 +1,6 @@
 import { encodeJson } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
-import type { ApiTypes, RunMetricSamplesQuery, PageQuery } from '@beetle/contracts/api';
+import type { ApiTypes, RunMetricSamplesQuery, PageQuery, AuditQuery } from '@beetle/contracts/api';
 
 export type PageQueryDecodeResult = { readonly ok: true; readonly value: PageQuery } | { readonly ok: false };
 
@@ -28,6 +28,20 @@ export function decodePageQuery(input: unknown): PageQueryDecodeResult {
     if (typeof query.limit !== 'string' || !/^(0|[1-9][0-9]*)$/.test(query.limit)) return { ok: false };
     query.limit = Number(query.limit);
     const checked = validateApi('PageQuery', query);
+    return checked.ok ? checked : { ok: false };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export function decodeAuditQuery(
+  input: unknown,
+): { readonly ok: true; readonly value: AuditQuery } | { readonly ok: false } {
+  try {
+    const query = JSON.parse(encodeJson(rawFields(input), 4096)) as Record<string, unknown>;
+    if (typeof query.limit !== 'string' || !/^(0|[1-9][0-9]*)$/.test(query.limit)) return { ok: false };
+    query.limit = Number(query.limit);
+    const checked = validateApi('AuditQuery', query);
     return checked.ok ? checked : { ok: false };
   } catch {
     return { ok: false };

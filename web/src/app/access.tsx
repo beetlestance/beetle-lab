@@ -19,14 +19,26 @@ export interface Access {
   /** Owner or Admin in a live session: may open the access management views and call their API. */
   canManageAccess: boolean;
   defaultRole: 'none' | 'viewer';
+  /** False only once it is known that no workspace is visible: nothing installation-wide is readable then. */
+  seesAny: boolean;
   /** The role this person holds in one workspace, or null when the workspace is not theirs to see. */
   roleIn(workspaceId: string | undefined): 'owner' | 'admin' | AccessRole | null;
   can(action: 'read' | 'write', workspaceId?: string | undefined): boolean;
 }
 
+/** Whether any workspace is visible to someone who is not an Owner or Admin. */
+function anyWorkspace(me: AccessMe | null): boolean {
+  return me !== null && (me.defaultRole === 'viewer' || me.grants.length > 0);
+}
+
+const mayWrite = (role: ReturnType<Access['roleIn']>): boolean => role !== null && role !== 'viewer';
+
+// A restored backup has no access API: show it as a read-only owner.
+const installationRoleOf = (me: AccessMe | null, readOnly: boolean): InstallationRole =>
+  readOnly ? 'owner' : (me?.installationRole ?? 'none');
+
 function build(me: AccessMe | null, readOnly: boolean, ready: boolean): Access {
-  // A restored backup has no access API: show it as a read-only owner.
-  const installationRole: InstallationRole = readOnly ? 'owner' : (me?.installationRole ?? 'none');
+  const installationRole = installationRoleOf(me, readOnly);
   const isOwner = installationRole === 'owner';
   const isAdmin = isOwner || installationRole === 'admin';
   const defaultRole = me?.defaultRole ?? 'none';
@@ -36,12 +48,8 @@ function build(me: AccessMe | null, readOnly: boolean, ready: boolean): Access {
     if (grant) return grant.role;
     return defaultRole === 'viewer' ? 'viewer' : null;
   };
-  const can: Access['can'] = (action, workspaceId) => {
-    if (readOnly) return action === 'read';
-    const role = roleIn(workspaceId);
-    if (!role) return false;
-    return action === 'read' || role !== 'viewer';
-  };
+  const can: Access['can'] = (action, workspaceId) =>
+    action === 'read' ? readOnly || roleIn(workspaceId) !== null : !readOnly && mayWrite(roleIn(workspaceId));
   return {
     ready: readOnly || ready,
     me,
@@ -50,6 +58,7 @@ function build(me: AccessMe | null, readOnly: boolean, ready: boolean): Access {
     isAdmin,
     canManageAccess: isAdmin && !readOnly,
     defaultRole,
+    seesAny: !(readOnly || ready) || isAdmin || anyWorkspace(me),
     roleIn,
     can,
   };

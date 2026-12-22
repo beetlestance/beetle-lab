@@ -2,14 +2,15 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import type { InstallationSettings, InstallationStatus } from '@beetle/contracts/api';
+import type { InstallationStatus } from '@beetle/contracts/api';
+import { useAccess } from '../../app/access.js';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
 import { Badge, Status } from '../../components/Badge.js';
 import { buttonClass } from '../../components/Button.js';
 import { QueryState } from '../../components/QueryState.js';
-import { LoadingState } from '../../components/States.js';
+import { EmptyState, LoadingState } from '../../components/States.js';
 import { EngineFacts, PlannedEngines } from './planned.js';
 import { agentUnavailable, unavailableText, useEngineCatalogue, useInstallationStatus } from './status.js';
 import { StorageSlowNotice } from './storage-slow.js';
@@ -21,7 +22,16 @@ import './engines.css';
  * installation status read. Planned engines are labelled product copy.
  */
 export function Engines() {
-  const settings = useInstallationSettings();
+  const access = useAccess();
+  if (access.seesAny) return <EnginesPage admin={access.isAdmin} ready={access.ready} />;
+  return (
+    <EmptyState title="No workspaces yet" headingLevel={1}>
+      Engines are shown once you can see a workspace. Ask the Owner or an Admin for access.
+    </EmptyState>
+  );
+}
+
+function EnginesPage({ admin, ready }: { admin: boolean; ready: boolean }) {
   const status = useInstallationStatus();
   const catalogue = useEngineCatalogue();
   const planned = catalogue.data?.engines.filter((engine) => engine.availability === 'planned').map((e) => e.id) ?? [];
@@ -37,13 +47,48 @@ export function Engines() {
       </header>
       <section aria-labelledby="engines-installed" className="engines-section">
         <h2 id="engines-installed">Installed</h2>
-        <QueryState query={settings} loading={<LoadingState label="Loading engines…" variant="cards" rows={1} />}>
-          {(data) => <InstalledEngines settings={data} status={status.data} statusFailed={status.isError} />}
-        </QueryState>
+        {!ready && <LoadingState label="Loading engines…" variant="cards" rows={1} />}
+        {ready && admin && <ConfiguredEngines status={status} />}
+        {ready && !admin && <ReportedEngines status={status} />}
       </section>
       <PlannedEngines ids={planned} />
       {catalogue.isError && <p className="engines-note">Planned engines could not be read.</p>}
     </section>
+  );
+}
+
+type StatusQuery = ReturnType<typeof useInstallationStatus>;
+const loading = <LoadingState label="Loading engines…" variant="cards" rows={1} />;
+
+/** Administrators: the installation's supported profiles, with what the agent reported about each. */
+function ConfiguredEngines({ status }: { status: StatusQuery }) {
+  const settings = useInstallationSettings();
+  return (
+    <QueryState query={settings} loading={loading}>
+      {(data) => (
+        <InstalledEngines
+          profiles={data.values.supportedProfiles}
+          defaultProfile={data.values.runDefaults.engineProfile}
+          status={status.data}
+          statusFailed={status.isError}
+        />
+      )}
+    </QueryState>
+  );
+}
+
+/** Everyone else may not read installation settings: the profiles the agent reported stand for them. */
+function ReportedEngines({ status }: { status: StatusQuery }) {
+  return (
+    <QueryState query={status} loading={loading}>
+      {(data) =>
+        data.engines.length ? (
+          <InstalledEngines profiles={data.engines.map((engine) => engine.profileId)} status={data} />
+        ) : (
+          <p className="engines-note">The agent has not reported an installed engine yet.</p>
+        )
+      }
+    </QueryState>
   );
 }
 
@@ -71,15 +116,16 @@ const k6Facts = {
 };
 
 function InstalledEngines({
-  settings,
+  profiles,
+  defaultProfile,
   status,
-  statusFailed,
+  statusFailed = false,
 }: {
-  settings: InstallationSettings;
+  profiles: readonly string[];
+  defaultProfile?: string | undefined;
   status: InstallationStatus | undefined;
-  statusFailed: boolean;
+  statusFailed?: boolean;
 }) {
-  const profiles = settings.values.supportedProfiles;
   const k6 = profiles.filter((profile) => /^k6([._-]|$)/.test(profile));
   const others = profiles.filter((profile) => !k6.includes(profile));
   const unavailable = status ? agentUnavailable(status.agent.state) : false;
@@ -92,12 +138,12 @@ function InstalledEngines({
               Engine <strong>k6</strong>
             </p>
             <EngineFacts {...k6Facts} />
-            <Profiles profiles={k6} settings={settings} status={status} />
+            <Profiles profiles={k6} defaultProfile={defaultProfile} status={status} />
           </EngineCard>
         )}
         {others.map((profile) => (
           <EngineCard key={profile} title={profile} unavailable={unavailable}>
-            <Profiles profiles={[profile]} settings={settings} status={status} />
+            <Profiles profiles={[profile]} defaultProfile={defaultProfile} status={status} />
           </EngineCard>
         ))}
       </ul>
@@ -126,11 +172,11 @@ function EngineCard({ title, unavailable, children }: { title: string; unavailab
  */
 function Profiles({
   profiles,
-  settings,
+  defaultProfile,
   status,
 }: {
   profiles: readonly string[];
-  settings: InstallationSettings;
+  defaultProfile: string | undefined;
   status: InstallationStatus | undefined;
 }) {
   const single = profiles.length === 1;
@@ -142,7 +188,7 @@ function Profiles({
         return (
           <li key={profile} title={single ? `Profile ${profile}` : undefined}>
             {!single && <span className="mono">{profile}</span>}
-            {!single && profile === settings.values.runDefaults.engineProfile && <Badge>Default</Badge>}
+            {!single && profile === defaultProfile && <Badge>Default</Badge>}
             {image && <ImageFacts image={image} />}
           </li>
         );
@@ -161,12 +207,15 @@ function ImageFacts({ image }: { image: InstallationStatus['engines'][number] })
 }
 
 function UnavailableNotice({ status }: { status: InstallationStatus }) {
+  const { isAdmin } = useAccess();
   return (
     <div className="engine-unavailable" role="status">
       <p>{unavailableText(status)}</p>
-      <Link className={buttonClass('secondary', 'sm')} to={routes.settings}>
-        Installation status
-      </Link>
+      {isAdmin && (
+        <Link className={buttonClass('secondary', 'sm')} to={routes.settings}>
+          Installation status
+        </Link>
+      )}
     </div>
   );
 }

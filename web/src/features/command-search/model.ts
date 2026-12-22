@@ -21,14 +21,16 @@ export function searchContext(pathname: string): SearchContext {
   const org = matchPath({ path: routes.organizationPattern + '/*', end: false }, pathname)?.params.organizationId;
   return validId(org) ? { organizationId: org.toLowerCase() } : {};
 }
-export function navigation(context: SearchContext): CommandItem[] {
+/** Only what the person can open: installation settings are for Owners and Admins. */
+export function navigation(context: SearchContext, admin: boolean): CommandItem[] {
   const item = (label: string, path: string): CommandItem => ({
     id: 'nav:' + path,
     label,
     path,
     description: 'Navigation',
   });
-  const items = [item('Installation settings', routes.settings), item('API reference', routes.reference)];
+  const items = [item('API reference', routes.reference)];
+  if (admin) items.unshift(item('Installation settings', routes.settings));
   const org = context.organizationId;
   const workspace = context.workspaceId;
   if (org) {

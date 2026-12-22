@@ -3,6 +3,7 @@ import { encodeJson } from '@beetle/contracts';
 import { API_MAXIMUM_JSON_BYTES, apiMessageSchemas, apiOperations } from '@beetle/contracts/api';
 import type { ApiOperation, ApiOperationInput, ApiTypes } from '@beetle/contracts/api';
 import {
+  decodeAuditQuery,
   decodeInputColumnsQuery,
   decodePageQuery,
   decodeMetricSamplesQuery,
@@ -12,6 +13,7 @@ import {
 import { ResponseContractError } from './schema-compilers.js';
 import { ApiFault } from './api-errors.js';
 import { principalOf } from './access/context.js';
+import { actingAs } from '../../outbound/sqlite/access/acting.js';
 import type { Principal } from '../../../domain/access/index.js';
 
 type NamedOperation<N extends ApiOperation['name']> = Extract<ApiOperation, { name: N }>;
@@ -97,21 +99,23 @@ export function registerApiOperation<N extends ApiOperation['name']>(
     preValidation: async (request) => {
       if ('query' in operation) {
         const decoded =
-          operation.query === 'InputColumnsQuery'
-            ? decodeInputColumnsQuery(request.query)
-            : operation.query === 'RunMetricSamplesQuery'
-              ? decodeMetricSamplesQuery(request.query)
-              : operation.query === 'RunListQuery'
-                ? decodeRunListQuery(request.query)
-                : operation.query === 'SuiteListQuery'
-                  ? decodeSuiteListQuery(request.query)
-                  : decodePageQuery(request.query);
+          operation.query === 'AuditQuery'
+            ? decodeAuditQuery(request.query)
+            : operation.query === 'InputColumnsQuery'
+              ? decodeInputColumnsQuery(request.query)
+              : operation.query === 'RunMetricSamplesQuery'
+                ? decodeMetricSamplesQuery(request.query)
+                : operation.query === 'RunListQuery'
+                  ? decodeRunListQuery(request.query)
+                  : operation.query === 'SuiteListQuery'
+                    ? decodeSuiteListQuery(request.query)
+                    : decodePageQuery(request.query);
         if (!decoded.ok) throw new ApiFault('malformed_request');
         request.query = decoded.value;
       }
     },
     handler: async (request, reply) => {
-      const value = await handler(input(operation, request, signalFor));
+      const value = await actingAs(principalOf(request), () => handler(input(operation, request, signalFor)));
       const result = jsonObject(value);
       if (options.cacheControl) reply.header('Cache-Control', options.cacheControl(value));
       return reply.code(operation.successStatus).send(result);

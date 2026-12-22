@@ -1,0 +1,89 @@
+import type { SqlConnection } from '../connection.js';
+import type { Acting } from './acting.js';
+
+/** Decision 077: who created or started a resource. Ids are stored; names are resolved on each read. */
+export type AttributedKind = 'run' | 'suite' | 'revision' | 'input' | 'export';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const NAME_LIMIT = 128;
+
+/** The worker runs one operation at a time, so the caller of that operation is plain module state. */
+let acting: Acting | undefined;
+
+function captureActing(input: unknown): Acting | undefined {
+  if (!input || typeof input !== 'object') return undefined;
+  const { kind, id, tokenId } = input as Record<string, unknown>;
+  if ((kind !== 'user' && kind !== 'service_account') || typeof id !== 'string' || !UUID.test(id)) return undefined;
+  return { kind, id, tokenId: typeof tokenId === 'string' && UUID.test(tokenId) ? tokenId : null };
+}
+
+export function withActing<T>(input: unknown, work: () => T): T {
+  acting = captureActing(input);
+  try {
+    return work();
+  } finally {
+    acting = undefined;
+  }
+}
+
+/** Called inside the transaction that creates the resource; loopback and system work record nothing. */
+export function recordAttribution(db: SqlConnection, kind: AttributedKind, resourceId: string): void {
+  if (!acting) return;
+  db.prepare(
+    'INSERT INTO access_attribution(resource_kind,resource_id,principal_kind,principal_id,token_id) VALUES(?,?,?,?,?)',
+  ).run(kind, resourceId.toLowerCase(), acting.kind, acting.id, acting.tokenId);
+}
+
+function printable(value: string): string {
+  return value.replace(/\p{Cc}/gu, ' ').slice(0, NAME_LIMIT);
+}
+
+/** Display names for the recorded creators of these resources; resources without a record are absent. */
+export function creatorNames(db: SqlConnection, kind: AttributedKind, ids: readonly string[]): Map<string, string> {
+  if (ids.length === 0) return new Map();
+  const rows = db
+    .prepare(
+      `SELECT a.resource_id AS resource_id,a.principal_id AS principal_id,
+      coalesce(u.name,u.email,s.name) AS who,t.name AS token
+      FROM access_attribution a
+      LEFT JOIN access_users u ON a.principal_kind='user' AND u.id=a.principal_id
+      LEFT JOIN access_service_accounts s ON a.principal_kind='service_account' AND s.id=a.principal_id
+      LEFT JOIN access_tokens t ON t.id=a.token_id
+      WHERE a.resource_kind=? AND a.resource_id IN (${ids.map(() => '?').join(',')})`,
+    )
+    .all(kind, ...ids.map((id) => id.toLowerCase()));
+  return new Map(
+    rows.map((row) => {
+      const who = typeof row.who === 'string' ? row.who : String(row.principal_id);
+      const via = typeof row.token === 'string' ? ` via token ${row.token}` : '';
+      return [String(row.resource_id), printable(who + via)];
+    }),
+  );
+}
+
+/** The record with its creator's current name in `field`, or unchanged when nobody was recorded. */
+export function attributed<T extends { id: string }, K extends keyof T>(
+  db: SqlConnection,
+  kind: AttributedKind,
+  records: readonly T[],
+  field: K,
+): T[] {
+  const names = creatorNames(
+    db,
+    kind,
+    records.map((record) => record.id),
+  );
+  return records.map((record) => {
+    const name = names.get(record.id);
+    return name === undefined ? record : { ...record, [field]: name };
+  });
+}
+
+export function attributedOne<T extends { id: string }, K extends keyof T>(
+  db: SqlConnection,
+  kind: AttributedKind,
+  record: T,
+  field: K,
+): T {
+  return attributed(db, kind, [record], field)[0]!;
+}

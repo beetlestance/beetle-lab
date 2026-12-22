@@ -109,7 +109,7 @@ export function pageSnapshot<T extends InputList | InputRecoveryPage>(value: T, 
   return copy;
 }
 const recordFields = ['id', 'scope', 'name', 'folderId', 'sha256', 'bytes', 'offset', 'version', 'state', 'reason'];
-const factFields = ['createdAt', 'publishedAt', 'rowCount', 'columnCount', 'usedByCount'];
+const factFields = ['createdAt', 'publishedAt', 'rowCount', 'columnCount', 'usedByCount', 'createdBy'];
 /** Read-only facts: optional for older stores, validated by the shared contract when present. */
 function checkedFacts(copy: InputRecord): void {
   const facts = Object.fromEntries(

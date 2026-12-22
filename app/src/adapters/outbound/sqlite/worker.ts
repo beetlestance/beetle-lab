@@ -1,3 +1,4 @@
+import { withActing } from './access/attribution.js';
 import { captureHistoricalIdentity } from './historical-native.js';
 import { validateHistoricalMode } from './historical.js';
 import { captureNamespaceDeletionReply } from './namespace-deletion/index.js';
@@ -104,8 +105,9 @@ function start(): void {
       return;
     }
     try {
-      const operation = checkedOperation(message as Command, runtimeTtlMs);
-      const original = store.execute(operation);
+      const { acting, ...command } = message as Command & { acting?: unknown };
+      const operation = checkedOperation(command as Command, runtimeTtlMs);
+      const original = withActing(acting, () => store.execute(operation));
       const value = captureReply(operation, original);
       port.postMessage({ kind: 'result', messageId, ok: true, value } satisfies Reply);
       if (operation.kind === 'close') port.close();

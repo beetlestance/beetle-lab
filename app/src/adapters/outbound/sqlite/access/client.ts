@@ -30,7 +30,7 @@ export function accessClient(call: (operation: AccessOperation) => Promise<unkno
     createToken: (actor, token, now) => c('createToken', { actor, token, now }),
     revokeToken: (actor, tokenId, onlyUserId, now) => c('revokeToken', { actor, tokenId, onlyUserId, now }),
     recordAudit: (actor, entry, now) => c('recordAudit', { actor, entry, now }),
-    listAudit: (before, limit) => c('listAudit', { before, limit }),
+    listAudit: (before, limit, filter) => c('listAudit', { before, limit, filter }),
   };
   return Object.freeze(store);
 }

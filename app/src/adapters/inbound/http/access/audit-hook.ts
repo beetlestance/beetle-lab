@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Principal } from '../../../../domain/access/index.js';
 import type { AccessStore, Actor } from '../../../../ports/access.js';
@@ -85,13 +86,14 @@ function recordChange(store: AccessStore) {
     } catch {
       // Fail closed: the caller must not take an unaudited change for a normal success. The change itself is already
       // committed (the store has no shared transaction with the route), so the answer says the record is missing.
-      request.log.error({ code: 'audit_write_failed' }, 'Audit row not written');
+      const requestId = randomUUID();
+      request.log.error({ code: 'audit_write_failed', requestId }, 'Audit row not written');
       reply.code(503);
       return JSON.stringify({
         code: 'storage_unavailable',
         message: 'The change was applied but its audit record could not be written; check before retrying',
         retryable: false,
-        requestId: request.id,
+        requestId,
         fields: [],
       });
     }

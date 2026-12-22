@@ -101,7 +101,8 @@ export function Home() {
   const remembered = useRememberedSettingsScope().organizationId;
   const query = useQuery({
     queryKey: [...queryKeys.organizations, 'home'],
-    queryFn: ({ signal }) => readResult(api.listOrganizations({ query: { limit: 20 }, signal })),
+    // 100, not 20: a page filtered by access reads on only a bounded number of underlying pages.
+    queryFn: ({ signal }) => readResult(api.listOrganizations({ query: { limit: 100 }, signal })),
   });
   return (
     <QueryState query={query} loading={<LoadingState variant="page" label="Opening your organization…" />}>

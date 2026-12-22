@@ -5,9 +5,9 @@ const count = (value: number, noun: string) => `${value} ${noun}${value === 1 ? 
 
 const cancelled = { user: 'cancelled on request', system: 'stopped by the agent', unrecorded: 'cancelled' } as const;
 
-/** Facts the saved revision itself records: who saved it and how many inputs it pins. */
-function revisionFacts(revision: SuiteRevision): string {
-  const parts: string[] = [];
+/** Who exported it, who saved the revision and how many inputs that revision pins. */
+function revisionFacts(job: ExportJob, revision: SuiteRevision): string {
+  const parts: string[] = [`exported by ${job.createdBy ?? 'Administrator'}`];
   if (revision.savedBy) parts.push(`saved by ${revision.savedBy}`);
   if (revision.inputManifest.length) parts.push(count(revision.inputManifest.length, 'input'));
   return parts.join(', ');
@@ -27,5 +27,5 @@ export function rowDetail(job: ExportJob, revision: SuiteRevision | undefined): 
   if (!revision) return '';
   const secrets = secretNames(revision).length;
   if (job.reason === 'unsupported_secrets' && secrets) return `uses ${count(secrets, 'secret')}`;
-  return revisionFacts(revision);
+  return revisionFacts(job, revision);
 }

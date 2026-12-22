@@ -202,7 +202,7 @@
           ]
         },
         "requestedBy": {
-          "description": "Configured administrator display name captured at admission, not an authenticated person identity. Missing or null means not recorded.",
+          "description": "Decision 077: the current name of the user or service account that started the run (with its token's name); under loopback access and for older runs, the administrator display name captured at admission. Missing or null means not recorded.",
           "anyOf": [
             {
               "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Name"

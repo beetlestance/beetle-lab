@@ -5,6 +5,7 @@ import type { InputUsagePage, InputUsageQuery } from '../../../ports/inputs.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import { boundedCopy, lower, scopeKey, sha256, uuid } from './input.js';
 import { inputRecord, inputColumns, inputSource } from './input-row.js';
+import { attributed } from './access/attribution.js';
 import type { InputRecord } from '../../../ports/inputs.js';
 import type { Entities } from './entities.js';
 import { StorageError } from './protocol.js';
@@ -75,7 +76,7 @@ export class InputReads {
             }),
           ).toString('base64url')
         : null;
-    return { items: selected, nextCursor };
+    return { items: attributed(this.db, 'input', selected, 'createdBy'), nextCursor };
   }
   private recovery(query: InputRecoveryPage, after: readonly string[]): InputRecord[] {
     const states = recoveryStates(query);

@@ -8,7 +8,7 @@ const reasons: Readonly<Record<SignInReason, { title: string; text: string }>> =
     title: 'Your email is not verified',
     text: 'Your identity provider has not verified the email address of this account. Verify it with the provider, then sign in again.',
   },
-  disabled: { title: 'Your account is disabled', text: 'Your account is disabled. Ask an administrator.' },
+  disabled: { title: 'Your account is disabled', text: 'Ask an Owner or Admin of this installation to enable it.' },
   not_owner: {
     title: 'This account cannot open Beetle Lab',
     text: 'Only the owner’s account can sign in to this installation. Use another account, or ask the operator which account owns it.',

@@ -66,6 +66,12 @@ export interface TokenRow {
   readonly lastUsedAt: string | null;
   readonly revokedAt: string | null;
 }
+/** Exact matches; null leaves that field unfiltered. */
+export interface AuditFilter {
+  readonly actorId: string | null;
+  readonly action: string | null;
+  readonly workspaceId: string | null;
+}
 export interface AuditRow {
   readonly seq: number;
   readonly at: string;
@@ -78,6 +84,9 @@ export interface AuditRow {
   readonly targetId: string | null;
   readonly workspaceId: string | null;
   readonly detail: string | null;
+  /** Current names, null when the entity is gone. */
+  readonly targetName: string | null;
+  readonly workspaceName: string | null;
 }
 export interface Identity {
   readonly issuer: string;
@@ -168,5 +177,5 @@ export interface AccessStore {
     },
     now: string,
   ): Promise<void>;
-  listAudit(before: number | null, limit: number): Promise<AuditRow[]>;
+  listAudit(before: number | null, limit: number, filter: AuditFilter): Promise<AuditRow[]>;
 }

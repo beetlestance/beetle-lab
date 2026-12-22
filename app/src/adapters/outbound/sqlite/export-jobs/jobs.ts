@@ -1,3 +1,4 @@
+import { attributedOne, recordAttribution } from '../access/attribution.js';
 import type { SqlConnection } from '../connection.js';
 import { validateApi } from '@beetle/contracts/api';
 import type { ExportJob, WorkspaceScope } from '@beetle/contracts/api';
@@ -69,7 +70,8 @@ export class ExportJobs {
     requireRule(validateApi('ExportJob', job).ok);
     const assignment = makeExportAssignment(job, revision, pin, command);
     insertExport(this.db, job, assignment, pin);
-    return job;
+    recordAttribution(this.db, 'export', job.id);
+    return attributedOne(this.db, 'export', job, 'createdBy');
   }
   private reserveMetadata(): void {
     const capacity = this.settings.capacity();

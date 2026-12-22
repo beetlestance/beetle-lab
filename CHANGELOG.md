@@ -4,6 +4,34 @@ previous release.
 
 ## Unreleased
 
+### Fixed: every input upload answered 503
+
+- **Uploading a file no longer fails with `storage_unavailable` ("its audit record could not be written").** The audit
+  action of a chunk upload was the route's path, longer than the 64 characters the store accepts, so the row was refused
+  after the bytes were applied, under both loopback and network access. A chunk now has no audit row of its own: the
+  `createInput` and `sealInput` rows record the upload, and `npm run check:permissions` fails on an action name that is
+  too long.
+
+### Fixed: screens of multi-user access
+
+- Granting a workspace role to a service account without a description (or with one over 254 characters) answered 500
+  and left that workspace's Access tab unreadable.
+- People who are not Owner or Admin are no longer offered what they cannot open (Settings and Engines navigation, the
+  command palette's installation settings and "Start" actions). Engines shows them the engines the agent reported, and
+  installation settings says it is for administrators, instead of "Access denied".
+- When a change is applied but its audit row cannot be written, the screen says so. The 503's message was not in the
+  `ApiError` contract and its `requestId` was not a UUID, so the web app discarded it as "an unreadable response".
+- On a phone, the Users, Service accounts, Access, Audit and token tables are cards with labelled values, and the
+  installation settings tabs wrap instead of widening the page.
+
+### Who created what, and a more readable audit list
+
+- Runs, suites, saved revisions, inputs and exports record the user or service account that created or started them,
+  shown by their current name ("Jane via token ci" for a token). Older ones, and everything made under loopback access,
+  still read as the administrator. Metadata migration 062 (SQLite and PostgreSQL); the upgrade floor is unchanged.
+- The audit list names the workspace, user, service account, token, suite or run of each row (the id is the tooltip,
+  and is shown alone once the thing is deleted) and filters by who, action and workspace.
+
 ### Fixed: upgrades and store moves on PostgreSQL stopped at the audit log
 
 - **Upgrading an installation that keeps its metadata in PostgreSQL, or moving one from SQLite to PostgreSQL, failed with `io`.**

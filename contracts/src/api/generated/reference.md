@@ -114,7 +114,7 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | GET | /api/v2/access/tokens/all | implemented | none | none | none | 200 | AccessTokenList |
 | POST | /api/v2/access/tokens | implemented | none | none | CreateAccessTokenRequest | 201 | AccessTokenGrant |
 | DELETE | /api/v2/access/tokens/{tokenId} | implemented | AccessTokenParams | none | EmptyRequest | 200 | AccessReceipt |
-| GET | /api/v2/access/audit | implemented | none | PageQuery | none | 200 | AuditPage |
+| GET | /api/v2/access/audit | implemented | none | AuditQuery | none | 200 | AuditPage |
 
 All errors use ApiError. UUID path parameters are validated before URL encoding.
 List queries require an integer limit 1–100 and optional opaque string cursor; HTTP query parsing belongs to the transport adapter.
