@@ -9,8 +9,8 @@ export interface OidcSettings {
   readonly clientId: string;
   readonly clientSecret: string;
   readonly ownerEmail: string;
-  /** Decision 077: the audience a provider-issued bearer token must carry; the client id unless configured. */
-  readonly apiAudience: string;
+  /** Decision 077: the audience a provider-issued bearer token must carry; absent refuses provider bearer tokens. */
+  readonly apiAudience?: string;
 }
 export interface LoginChecks {
   readonly state: string;

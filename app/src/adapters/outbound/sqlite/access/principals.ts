@@ -36,8 +36,10 @@ export function authToken(db: SqlConnection, digest: string, now: string): Princ
 }
 
 function noteMachine(db: SqlConnection, claims: MachineClaims, now: string): void {
-  const seen = db.prepare('SELECT attempts FROM access_seen_machines WHERE subject=?').get(claims.subject);
+  const seen = db.prepare('SELECT last_seen_at FROM access_seen_machines WHERE subject=?').get(claims.subject);
   if (seen) {
+    // At most one write a minute per subject, so a flood of valid but unregistered tokens is not a write flood.
+    if (!stale(strOrNull(seen, 'last_seen_at'), now)) return;
     db.prepare(
       'UPDATE access_seen_machines SET attempts=attempts+1,last_seen_at=?,client_id=?,display_name=? WHERE subject=?',
     ).run(now, claims.clientId, claims.displayName, claims.subject);
@@ -58,10 +60,8 @@ export function authMachine(db: SqlConnection, claims: MachineClaims, now: strin
     .get(claims.issuer, claims.subject);
   if (user) return loadPrincipal(db, 'user', str(user, 'id'));
   const account = db
-    .prepare(
-      'SELECT id,last_seen_at FROM access_service_accounts WHERE (subject IS NOT NULL AND subject=?) OR (client_id IS NOT NULL AND client_id=?)',
-    )
-    .get(claims.subject, claims.clientId ?? '');
+    .prepare('SELECT id,last_seen_at FROM access_service_accounts WHERE subject IS NOT NULL AND subject=?')
+    .get(claims.subject);
   if (account) {
     if (stale(strOrNull(account, 'last_seen_at'), now))
       db.prepare('UPDATE access_service_accounts SET last_seen_at=? WHERE id=?').run(now, str(account, 'id'));

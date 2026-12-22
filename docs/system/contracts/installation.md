@@ -274,7 +274,7 @@ the size is rejected, one over the count is refused `overflow`, and neither reac
 Connect sign-in; anyone the provider admits may sign in, with per-workspace roles, per-user tokens and registered machine
 identities ([decision 077](../../decisions.md#077-many-users-per-workspace-roles-per-user-tokens-and-registered-machine-identities), [OIDC sign-in](oidc-sign-in.md)). Settings: `BEETLE_OIDC_ISSUER`, `BEETLE_OIDC_CLIENT_ID`,
 `BEETLE_OIDC_CLIENT_SECRET` or `_FILE`, `BEETLE_OIDC_OWNER_EMAIL` (claims the one Owner), `BEETLE_OIDC_BACKCHANNEL_ORIGIN` and
-`BEETLE_OIDC_API_AUDIENCE` (audience required of provider-issued bearer tokens, default the client ID). Switching an
+`BEETLE_OIDC_API_AUDIENCE` (audience required of provider-issued bearer tokens; unset refuses them, and it must differ from the client ID so an ID token never passes). Switching an
 installation from local to network access moves its tokens to the claimed Owner.
 
 ## Compose first boot

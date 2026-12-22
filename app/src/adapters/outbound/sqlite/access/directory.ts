@@ -200,12 +200,13 @@ export function createServiceAccount(
 ): ServiceAccountRow | Refused {
   if (!requireAdmin(db, actor)) return refuse('forbidden');
   const { subject = null, clientId = null } = input;
-  if (subject === null && clientId === null) return refuse('invalid');
+  // Matching is by `sub` alone: a client id is a label, since any token of that client carries it.
+  if (subject === null) return refuse('invalid');
   if (taken(db, input.name, subject, clientId, id)) return refuse('conflict');
   db.prepare(
     'INSERT INTO access_service_accounts(id,name,description,subject,client_id,disabled,created_at) VALUES(?,?,?,?,?,0,?)',
   ).run(id, input.name, input.description, subject, clientId, now);
-  if (subject !== null) db.prepare('DELETE FROM access_seen_machines WHERE subject=?').run(subject);
+  db.prepare('DELETE FROM access_seen_machines WHERE subject=?').run(subject);
   audit(
     db,
     actor,

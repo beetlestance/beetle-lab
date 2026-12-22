@@ -54,6 +54,10 @@ export function allows(role: WorkspaceRole | 'admin' | undefined, need: Workspac
   if (role === undefined) return false;
   return need === 'read' || role === 'member' || role === 'admin';
 }
+/** Whether the principal can see at least one workspace. */
+export function seesAnyWorkspace(principal: Principal): boolean {
+  return readsAll(principal) || principal.grants.length > 0;
+}
 /** Whether any workspace of the organization is visible to the principal. */
 export function seesOrganization(principal: Principal, organizationId: string): boolean {
   if (readsAll(principal)) return true;

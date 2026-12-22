@@ -18,7 +18,7 @@ export interface OidcAccess {
   readonly scope: string;
   readonly sessions: UserSessions;
   /** Decision 077: verifies provider-issued bearer tokens for this installation's audience. */
-  readonly verifier: MachineTokenVerifier;
+  readonly verifier: MachineTokenVerifier | undefined;
   register(server: FastifyInstance, session: Pick<OidcRoutesOptions, 'sessionCookie'>): void;
   close(): void;
 }
@@ -40,7 +40,10 @@ export function openOidcAccess(
   return Object.freeze({
     scope,
     sessions,
-    verifier: new MachineTokenVerifier(() => client.provider(), settings.apiAudience, clocks.wallNow),
+    verifier:
+      settings.apiAudience === undefined
+        ? undefined
+        : new MachineTokenVerifier(() => client.provider(), settings.apiAudience, clocks.wallNow),
     register: (server: FastifyInstance, session: Pick<OidcRoutesOptions, 'sessionCookie'>) =>
       registerOidcRoutes(server, {
         origin,

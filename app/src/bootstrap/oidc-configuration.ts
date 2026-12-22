@@ -35,7 +35,8 @@ export const oidcConfigurationHints: Readonly<Record<OidcConfigurationReason, st
     'Set exactly one of BEETLE_OIDC_CLIENT_SECRET and BEETLE_OIDC_CLIENT_SECRET_FILE; the secret is 1 to 1024 printable ASCII characters and the file a regular file of at most 1 KiB.\n',
   owner_email: 'BEETLE_OIDC_OWNER_EMAIL must be one email address.\n',
   backchannel: 'BEETLE_OIDC_BACKCHANNEL_ORIGIN must be an http:// or https:// origin only (scheme, host and port).\n',
-  api_audience: 'BEETLE_OIDC_API_AUDIENCE must be 1 to 256 printable ASCII characters.\n',
+  api_audience:
+    'BEETLE_OIDC_API_AUDIENCE must be 1 to 256 printable ASCII characters and differ from BEETLE_OIDC_CLIENT_ID; leave it unset to refuse provider bearer tokens.\n',
 });
 export interface OidcEnvironment {
   readonly BEETLE_OIDC_ISSUER?: string | undefined;
@@ -128,15 +129,17 @@ export async function readOidcSettings(
     ownerEmail !== undefined && ownerEmail.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(ownerEmail),
     'owner_email',
   );
-  const apiAudience = value(environment, 'BEETLE_OIDC_API_AUDIENCE') ?? clientId;
-  refuseUnless(printable(apiAudience, 256), 'api_audience');
+  // Provider bearer tokens are accepted only for an audience set on purpose and not the web client's own: an ID token
+  // is issued to that client, so it must never pass as an API token.
+  const apiAudience = value(environment, 'BEETLE_OIDC_API_AUDIENCE');
+  refuseUnless(apiAudience === undefined || (printable(apiAudience, 256) && apiAudience !== clientId), 'api_audience');
   const backchannelOrigin = backchannelOf(value(environment, 'BEETLE_OIDC_BACKCHANNEL_ORIGIN'));
   return Object.freeze({
     issuer,
     clientId,
     clientSecret: await clientSecret(environment),
     ownerEmail,
-    apiAudience,
+    ...(apiAudience === undefined ? {} : { apiAudience }),
     ...(backchannelOrigin ? { backchannelOrigin } : {}),
   });
 }

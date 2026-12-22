@@ -15,6 +15,7 @@ export function visibleTo(reader: NamespaceReader, principal: Principal | undefi
   return {
     get: (key) => reader.get(key),
     async list(query) {
+      let cursor = query.cursor;
       let page = await reader.list(query);
       for (let round = 0; round < MAX_ROUNDS; round += 1) {
         const items = page.items.filter((item) =>
@@ -25,9 +26,11 @@ export function visibleTo(reader: NamespaceReader, principal: Principal | undefi
               : true,
         );
         if (items.length > 0 || page.nextCursor === null) return { ...page, items };
-        page = await reader.list({ ...query, cursor: page.nextCursor });
+        cursor = page.nextCursor;
+        page = await reader.list({ ...query, cursor });
       }
-      return { ...page, items: [] };
+      // Rounds ran out: nothing after the last examined page was read, so its cursor resumes exactly there.
+      return { ...page, items: [], nextCursor: cursor ?? null };
     },
   };
 }

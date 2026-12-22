@@ -19,6 +19,18 @@ const ALGORITHMS: Readonly<Record<string, { hash: string; family: 'RSA' | 'EC'; 
   ES512: { hash: 'sha512', family: 'EC', curve: 'P-521' },
 };
 type Jwk = JsonWebKey & { kid?: string; use?: string; alg?: string };
+/** Only an access token is a bearer: an ID token (typ `ID`, a nonce, `at_hash`) or a logout token (`events`) is not. */
+const ACCESS_TYPES = new Set(['jwt', 'at+jwt']);
+const notAccessToken = (header: Record<string, unknown>, claims: Record<string, unknown>): boolean =>
+  (header.typ !== undefined && (typeof header.typ !== 'string' || !ACCESS_TYPES.has(header.typ.toLowerCase()))) ||
+  claims.nonce !== undefined ||
+  claims.at_hash !== undefined ||
+  claims.events !== undefined;
+/** The signing algorithm of an access token's header, or undefined for anything that must not be verified at all. */
+function usable(header: Record<string, unknown> | undefined, claims: Record<string, unknown> | undefined) {
+  if (!header || !claims || header.crit !== undefined || notAccessToken(header, claims)) return undefined;
+  return typeof header.alg === 'string' ? ALGORITHMS[header.alg] : undefined;
+}
 interface Cache {
   readonly keys: readonly Jwk[];
   readonly fetchedAt: number;
@@ -42,6 +54,8 @@ const text = (value: unknown, max: number): string | null =>
  */
 export class MachineTokenVerifier {
   private cache: Cache | undefined;
+  /** When the key set last failed to load: a broken or slow provider is not asked again for 30 seconds. */
+  private failedAt = Number.NEGATIVE_INFINITY;
   constructor(
     private readonly provider: () => Promise<ProviderKeys>,
     private readonly audience: string,
@@ -52,8 +66,8 @@ export class MachineTokenVerifier {
       const [head, body, signature] = token.split('.') as [string, string, string];
       const header = segment(head);
       const claims = segment(body);
-      const algorithm = typeof header?.alg === 'string' ? ALGORITHMS[header.alg] : undefined;
-      if (!header || !claims || !algorithm || header.crit !== undefined) return undefined;
+      const algorithm = usable(header, claims);
+      if (!header || !claims || !algorithm) return undefined;
       const provider = await this.provider();
       const key = await this.keyFor(provider, header, algorithm);
       if (!key || !this.signed(key, algorithm, `${head}.${body}`, signature)) return undefined;
@@ -112,7 +126,14 @@ export class MachineTokenVerifier {
   private async keys(provider: ProviderKeys, force: boolean): Promise<readonly Jwk[]> {
     const now = this.wallNow();
     if (!force && this.cache && now - this.cache.fetchedAt < KEY_TTL_MS) return this.cache.keys;
-    const set = record(await provider.fetchJson(provider.jwksUri));
+    if (now - this.failedAt < REFETCH_MS) throw new Error('key set unavailable');
+    let set: Record<string, unknown> | undefined;
+    try {
+      set = record(await provider.fetchJson(provider.jwksUri));
+    } catch (error) {
+      this.failedAt = now;
+      throw error;
+    }
     const keys = Array.isArray(set?.keys) ? (set.keys as unknown[]).slice(0, 64).filter((key) => record(key)) : [];
     this.cache = { keys: keys as Jwk[], fetchedAt: now };
     return this.cache.keys;

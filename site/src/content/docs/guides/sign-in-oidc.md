@@ -26,15 +26,15 @@ authorization code flow:
 
 ## Configure the installation
 
-| Variable                         | Purpose                                                                             |
-| -------------------------------- | ----------------------------------------------------------------------------------- |
-| `BEETLE_OIDC_ISSUER`             | The issuer URL, starting with `https://`                                            |
-| `BEETLE_OIDC_CLIENT_ID`          | The client ID                                                                       |
-| `BEETLE_OIDC_CLIENT_SECRET`      | The client secret, or use the file form below                                       |
-| `BEETLE_OIDC_CLIENT_SECRET_FILE` | Path inside the containers of a file holding only the secret                        |
-| `BEETLE_OIDC_OWNER_EMAIL`        | The owner's verified email, which claims the Owner role once                        |
-| `BEETLE_OIDC_API_AUDIENCE`       | Optional: audience required of provider tokens for scripts (default: the client ID) |
-| `BEETLE_OIDC_BACKCHANNEL_ORIGIN` | Optional: where the backend reaches the issuer, if not at its own URL               |
+| Variable                         | Purpose                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| `BEETLE_OIDC_ISSUER`             | The issuer URL, starting with `https://`                                       |
+| `BEETLE_OIDC_CLIENT_ID`          | The client ID                                                                  |
+| `BEETLE_OIDC_CLIENT_SECRET`      | The client secret, or use the file form below                                  |
+| `BEETLE_OIDC_CLIENT_SECRET_FILE` | Path inside the containers of a file holding only the secret                   |
+| `BEETLE_OIDC_OWNER_EMAIL`        | The owner's verified email, which claims the Owner role once                   |
+| `BEETLE_OIDC_API_AUDIENCE`       | Optional: audience required of provider tokens for scripts; unset refuses them |
+| `BEETLE_OIDC_BACKCHANNEL_ORIGIN` | Optional: where the backend reaches the issuer, if not at its own URL          |
 
 Set exactly one of the two secret variables. A secret file must be a regular file of at most
 1 KiB, not a link, owned by `1000:1000` with mode `0600`, mounted into both `setup` and
@@ -117,9 +117,9 @@ releases became a token of the Owner.
 
 Beetle Lab does not issue tokens for machines; your provider does. Create a client with service
 accounts enabled (in Keycloak, "Client authentication" on and "Service accounts roles" on), add an
-audience mapper so its access token carries `BEETLE_OIDC_API_AUDIENCE` (Keycloak: the client's
+audience mapper so its access token carries `BEETLE_OIDC_API_AUDIENCE`, a value of your choosing that is not the web client's ID (Keycloak: the client's
 dedicated scope, "Add mapper", "Audience", included client audience, add to access token), then
-register it under **Settings > Service accounts** by client ID or subject and give it Member or
+register it under **Settings > Service accounts** by its subject (the `sub` of its service-account user; the list of "seen" tokens shows it after one refused call) and give it Member or
 Viewer on chosen workspaces. A machine can never be an admin, mint tokens or manage access. Until
 it is registered, its token is refused and appears under "seen" so you can register it.
 
@@ -140,14 +140,14 @@ becomes an Admin.
 
 The backend refuses to start with a fixed reason and a hint, never the value:
 
-| Reason          | Meaning                                                                        |
-| --------------- | ------------------------------------------------------------------------------ |
-| `required`      | `BEETLE_ACCESS=network` without the OIDC variables                             |
-| `not_network`   | An OIDC variable is set on a loopback installation                             |
-| `origin`        | `BEETLE_ORIGIN` is not `https://`                                              |
-| `issuer`        | The issuer is not an `https://` URL                                            |
-| `client_id`     | The client ID is empty or not printable ASCII                                  |
-| `client_secret` | Neither or both secret variables, or the file is unreadable, a link or too big |
-| `owner_email`   | The owner email is not an email address                                        |
-| `backchannel`   | The backchannel is not a bare `http://` or `https://` origin                   |
-| `api_audience`  | `BEETLE_OIDC_API_AUDIENCE` is empty, too long or not printable ASCII           |
+| Reason          | Meaning                                                                             |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `required`      | `BEETLE_ACCESS=network` without the OIDC variables                                  |
+| `not_network`   | An OIDC variable is set on a loopback installation                                  |
+| `origin`        | `BEETLE_ORIGIN` is not `https://`                                                   |
+| `issuer`        | The issuer is not an `https://` URL                                                 |
+| `client_id`     | The client ID is empty or not printable ASCII                                       |
+| `client_secret` | Neither or both secret variables, or the file is unreadable, a link or too big      |
+| `owner_email`   | The owner email is not an email address                                             |
+| `backchannel`   | The backchannel is not a bare `http://` or `https://` origin                        |
+| `api_audience`  | `BEETLE_OIDC_API_AUDIENCE` is too long, not printable ASCII or equals the client ID |

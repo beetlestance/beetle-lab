@@ -1,5 +1,13 @@
 import type { FastifyRequest } from 'fastify';
-import { allows, bearerOnly, isAdmin, isOwner, roleIn, seesOrganization } from '../../../../domain/access/index.js';
+import {
+  allows,
+  bearerOnly,
+  isAdmin,
+  isOwner,
+  roleIn,
+  seesAnyWorkspace,
+  seesOrganization,
+} from '../../../../domain/access/index.js';
 import type { Principal } from '../../../../domain/access/index.js';
 import { ApiFault } from '../api-errors.js';
 import { BEARER_NEEDS } from '@beetle/contracts/api';
@@ -27,6 +35,7 @@ const rules: Readonly<Record<Need, Rule>> = {
   session: nothing,
   any: nothing,
   filtered: nothing,
+  seen: (principal) => refuseUnless(seesAnyWorkspace(principal)),
   owner: (principal) => refuseUnless(isOwner(principal)),
   admin: (principal, request) => {
     if (isAdmin(principal)) return;

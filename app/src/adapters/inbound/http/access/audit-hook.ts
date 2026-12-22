@@ -83,8 +83,17 @@ function recordChange(store: AccessStore) {
         new Date().toISOString(),
       );
     } catch {
-      // The change is made; a lost audit row is reported, never hidden.
+      // Fail closed: the caller must not take an unaudited change for a normal success. The change itself is already
+      // committed (the store has no shared transaction with the route), so the answer says the record is missing.
       request.log.error({ code: 'audit_write_failed' }, 'Audit row not written');
+      reply.code(503);
+      return JSON.stringify({
+        code: 'storage_unavailable',
+        message: 'The change was applied but its audit record could not be written; check before retrying',
+        retryable: false,
+        requestId: request.id,
+        fields: [],
+      });
     }
     return payload;
   };

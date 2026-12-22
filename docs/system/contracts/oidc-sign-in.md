@@ -12,7 +12,7 @@ provider admits, with roles); loopback access keeps automatic access as one impl
 offline installer and recovery skip it). An empty value counts as unset. A refusal exits with
 `configuration` and one fixed hint per reason, never the value: `required`, `not_network`,
 `origin` (not HTTPS), `issuer`, `client_id`, `client_secret` (neither or both, or the file is not
-a regular non-link file of at most 1 KiB), `owner_email`, `backchannel`, `api_audience` (`BEETLE_OIDC_API_AUDIENCE`, at most 255 characters, default the client ID). `BackendApplication`
+a regular non-link file of at most 1 KiB), `owner_email`, `backchannel`, `api_audience` (`BEETLE_OIDC_API_AUDIENCE`: optional, at most 256 printable characters, never the client ID). `BackendApplication`
 refuses `network` without OIDC and OIDC without `network`; the historical view refuses OIDC.
 
 ## Routes
@@ -90,26 +90,27 @@ surface only (reads of the workspace API plus start, cancel, compare and export;
 - A provider-issued JWT (`machine-token.ts`). The signature is verified with the issuer's JWKS (found through
   discovery, cached 10 minutes, refetched at most every 30 s for an unknown `kid`); only RS256/384/512, PS256/384/512 and
   ES256/384/512 with a matching key type and curve; `crit` is refused; `iss` must equal the issuer, `exp` and `nbf` are
-  checked with 30 s of skew, and `aud` must contain `BEETLE_OIDC_API_AUDIENCE`. The identity is issuer and `sub`. A `sub` of a
-  signed-in user acts as that user (`idp_token`). Otherwise a registered, enabled service account (matched by `sub` or by
-  `azp` / `client_id`) acts with its grants; an unregistered identity gets `403 forbidden` and is kept in
-  `access_seen_machines` (at most 100) for the Owner or Admin to register.
+  checked with 30 s of skew, and `aud` must contain `BEETLE_OIDC_API_AUDIENCE`, which must be set on purpose and differ from the client ID (unset: provider bearer tokens are refused). Only an access token passes: a `typ` other than `JWT` or `at+jwt` (case-insensitive), or a `nonce`, `at_hash` or logout `events` claim, is refused. The identity is issuer and `sub`. A `sub` of a
+  signed-in user acts as that user (`idp_token`). Otherwise a registered, enabled service account (matched by `sub` alone; the client id is a label, since any token of that client carries it) acts with its grants; an unregistered identity gets `403 forbidden` and is kept in
+  `access_seen_machines` (at most 100, one write a minute per subject) for the Owner or Admin to register. A key-set fetch that fails is not retried for 30 s.
 
-An invalid, expired or revoked token is `401 token_invalid`; more than 60 failures a minute are `429`.
+An invalid, expired or revoked token is `401 token_invalid`. Failures, a valid but unregistered provider token included, share one window: once 60 are counted in a minute every bearer answers `429` before any lookup or signature check, until the minute ends.
+
+An open event stream re-runs the guard every 15 s and closes when the role, token, session or user no longer allows it.
 
 Keycloak: a client with service accounts enabled gets machine tokens by client credentials, but its access token only
-carries `aud` of the client ID when the client has an audience mapper (client scopes, dedicated scope, "Audience",
+carries `aud` of the API audience when the client has an audience mapper (client scopes, dedicated scope, "Audience",
 included client audience set to `BEETLE_OIDC_API_AUDIENCE`, add to access token). Other providers: configure the
-audience the same way, or set `BEETLE_OIDC_API_AUDIENCE` to what they issue.
+audience the same way, or set `BEETLE_OIDC_API_AUDIENCE` to what they issue. The audience must not be the web client's ID, or ID tokens would qualify.
 
 ## Anchors
 
 | Code                                                     | Reviewed       |
 | -------------------------------------------------------- | -------------- |
-| `app/src/bootstrap/oidc-configuration.ts`                | `c930a8486e3a` |
+| `app/src/bootstrap/oidc-configuration.ts`                | `c735384c19fd` |
 | `app/src/adapters/inbound/http/session/oidc-login.ts`    | `ea799f849eeb` |
 | `app/src/adapters/inbound/http/session/user-sessions.ts` | `4fe3b18762f1` |
-| `app/src/adapters/inbound/http/access/machine-token.ts`  | `1dccc550abca` |
-| `app/src/adapters/inbound/http/access/authenticate.ts`   | `a52e2c40e8d8` |
-| `app/src/adapters/outbound/sqlite/access/principals.ts`  | `62f0d22c3972` |
+| `app/src/adapters/inbound/http/access/machine-token.ts`  | `8462b38f8e36` |
+| `app/src/adapters/inbound/http/access/authenticate.ts`   | `75dccfe2efbc` |
+| `app/src/adapters/outbound/sqlite/access/principals.ts`  | `0a17b30456c7` |
 | `app/src/adapters/outbound/sqlite/migration061.ts`       | `4b71b2d8b4dc` |

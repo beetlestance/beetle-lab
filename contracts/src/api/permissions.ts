@@ -13,6 +13,8 @@ const routePath = (path: string): string => path.replace(/\{([A-Za-z]+)\}/g, ':$
  * - `public`: no sign-in (sign-in facts, capacity). `exchange`: a session exchange with its own guard.
  * - `session`: a signed-in browser session, never a bearer. `any`: any signed-in principal, a bearer included.
  * - `filtered`: any signed-in principal; the handler returns only what the principal may see.
+ * - `seen`: a principal that can see at least one workspace (a grant, the Viewer default, Owner or Admin); for the
+ *   installation health and engine facts a person needs to start a run.
  * - `owner`, `admin`: the Owner; the Owner or an Admin. Browser session only.
  * - `org`: a principal that sees the organization. `ws:read`, `ws:write`, `ws:run`: that role in the workspace;
  *   `ws:run` also starts and exports. `folder:write`: Member in the workspace the folder belongs to.
@@ -24,6 +26,7 @@ export type Need =
   | 'session'
   | 'any'
   | 'filtered'
+  | 'seen'
   | 'owner'
   | 'admin'
   | 'org'
@@ -33,7 +36,15 @@ export type Need =
   | 'folder:write';
 
 /** Decision 059's automation surface, kept: reads, and start, cancel, compare and export. */
-export const BEARER_NEEDS: ReadonlySet<Need> = new Set(['public', 'any', 'filtered', 'org', 'ws:read', 'ws:run']);
+export const BEARER_NEEDS: ReadonlySet<Need> = new Set([
+  'public',
+  'any',
+  'filtered',
+  'seen',
+  'org',
+  'ws:read',
+  'ws:run',
+]);
 
 const operationNeeds: Readonly<Record<string, Need>> = {
   // Namespaces
@@ -52,7 +63,7 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   patchFolder: 'folder:write',
   deleteFolder: 'folder:write',
   // Settings and retention
-  getInstallationSettings: 'any',
+  getInstallationSettings: 'admin',
   patchInstallationSettings: 'admin',
   getOrganizationSettings: 'org',
   patchOrganizationSettings: 'admin',
@@ -126,7 +137,7 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   // Overviews and the installation
   getWorkspaceOverview: 'ws:read',
   getOrganizationOverview: 'admin',
-  getInstallationStatus: 'any',
+  getInstallationStatus: 'seen',
   getInstallationCapacity: 'public',
   getUpgradeStatus: 'admin',
   startUpgradeDrain: 'admin',
@@ -134,7 +145,7 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   activateUpgrade: 'admin',
   requestRuntimePool: 'admin',
   checkInstallationStorage: 'admin',
-  listEngines: 'any',
+  listEngines: 'seen',
   // Access (decision 077)
   getAccessMe: 'any',
   listAccessUsers: 'admin',

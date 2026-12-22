@@ -37,8 +37,7 @@ Tokens and machines. Each user creates personal tokens (**Profile > My tokens**)
 default, 365 at most); they are revocable, shown once, and can do at most what their owner can do now. Scripts that run as a
 machine use the identity provider's own access tokens (for example Keycloak client credentials): register the client under
 **Settings > Service accounts** and give it Member or Viewer on chosen workspaces. Beetle Lab does not issue machine
-tokens. New setting `BEETLE_OIDC_API_AUDIENCE` (default: the client ID); with Keycloak add an audience mapper to the machine
-client. Metadata schema 61 (PostgreSQL step 61).
+tokens. New setting `BEETLE_OIDC_API_AUDIENCE` (unset by default: provider bearer tokens are refused; it must differ from the web client ID); with Keycloak add an audience mapper carrying it to the machine client. A machine identity is registered by its token's `sub`. Metadata schema 61 (PostgreSQL step 61).
 
 Breaking and migration notes:
 

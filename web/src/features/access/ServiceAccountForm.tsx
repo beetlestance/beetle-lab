@@ -31,14 +31,12 @@ function useServiceAccountForm(draft: ServiceAccountDraft, onClose: () => void) 
   const subject = fields.subject.trim();
   const clientId = fields.clientId.trim();
   const description = fields.description.trim();
-  const ready = name !== '' && (editing !== null || subject !== '' || clientId !== '');
+  const ready = name !== '' && (editing !== null || subject !== '');
   const save = () => {
     const call = () =>
       editing
         ? api.patchServiceAccount({ params: { serviceAccountId: editing.id }, body: { name, description } })
-        : api.createServiceAccount({
-            body: { name, description, ...(subject ? { subject } : {}), ...(clientId ? { clientId } : {}) },
-          });
+        : api.createServiceAccount({ body: { name, description, subject, ...(clientId ? { clientId } : {}) } });
     void action.run(call).then((done) => {
       if (!done) return;
       toast.show(editing ? `${name} is saved.` : `${name} is registered.`);
@@ -59,7 +57,7 @@ export function ServiceAccountForm({ draft, onClose }: { draft: ServiceAccountDr
       description={
         editing
           ? 'The subject and client id cannot change. Delete and register again to use another identity.'
-          : 'Register the machine identity your provider issues tokens for. Give its subject (the token’s sub), its client id, or both.'
+          : 'Register the machine identity your provider issues tokens for. Give its subject (the token’s sub; the seen list shows it). The client id is only a label.'
       }
       actions={
         <>
@@ -105,7 +103,7 @@ function IdentityFields({
   return (
     <>
       <TextInput
-        label="Subject (sub)"
+        label="Subject (sub), required"
         value={subject}
         maxLength={255}
         spellCheck={false}
@@ -113,7 +111,7 @@ function IdentityFields({
         onChange={(event) => set('subject')(event.target.value)}
       />
       <TextInput
-        label="Client id (azp or client_id)"
+        label="Client id (label only)"
         value={clientId}
         maxLength={255}
         spellCheck={false}
