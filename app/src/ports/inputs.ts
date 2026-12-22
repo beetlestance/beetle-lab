@@ -31,6 +31,8 @@ export interface InputRecord extends InputKey {
   columnCount?: number | null;
   /** Revisions whose immutable manifests pin this input, observed at read time. */
   usedByCount?: number;
+  /** Decision 077: the current name of who created it; missing when not recorded. */
+  createdBy?: string;
 }
 /** CSV header plus records, or a JSON array (columns only for uniform objects). */
 export interface InputShape {

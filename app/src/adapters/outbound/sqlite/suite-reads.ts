@@ -1,4 +1,5 @@
 import { sqlIntegerColumn } from './sql-columns.js';
+import { attributed } from './access/attribution.js';
 import { captureRevisionSummary, revisionSummaryColumns } from './suite-row.js';
 import { StorageError } from './protocol.js';
 import type { SqlConnection } from './connection.js';
@@ -57,7 +58,7 @@ export class SuiteReads {
       .prepare(bound === null ? firstRevisionPageSql : revisionPageSql)
       .all(...values, ...(bound === null ? [] : [bound]), query.limit + 1)
       .map((row) => captureRevisionSummary(row, query.scope, query.suiteId));
-    const items = rows.slice(0, query.limit);
+    const items = attributed(this.db, 'revision', rows.slice(0, query.limit), 'savedBy');
     const last = items.at(-1);
     const nextCursor =
       rows.length > query.limit && last

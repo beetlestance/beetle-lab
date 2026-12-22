@@ -1,6 +1,7 @@
 import type { SqlConnection, SqlOutputValue } from './connection.js';
 import type { Run, WorkspaceScope } from '@beetle/contracts/api';
 import { requireRule } from '../../../domain/namespaces/index.js';
+import { creatorNames } from './access/attribution.js';
 import { captureRunRow, runColumns } from './run-row.js';
 import {
   captureRunNote,
@@ -98,12 +99,15 @@ export function projectRuns(db: SqlConnection, scope: WorkspaceScope, ids: reado
   const times = runTimeRows(db, scope, attempts);
   const pins = pinRows(db, scope, ids);
   const setAsides = setAsideRows(db, scope, ids);
+  const requesters = creatorNames(db, 'run', ids);
   return ids.map((id) => () => {
     const row = only(runs, id);
     requireRule(row !== undefined, 'not_found');
     const attemptId = String(row.active_attempt_id);
     const annotations = { ...captureRunNote(only(notes, id)), ...attemptTimes(times, attemptId, id) };
-    const run = captureRunRow(row, { scope, id }, annotations);
+    const captured = captureRunRow(row, { scope, id }, annotations);
+    const requester = requesters.get(captured.id);
+    const run = requester === undefined ? captured : { ...captured, requestedBy: requester };
     const pinnedAt = capturePinnedAt(only(pins, run.id));
     const pinned = pinnedAt === null ? { ...run, pinned: false } : { ...run, pinned: true, pinnedAt };
     const setAside = captureSetAside(setAsides.get(id), attemptId);

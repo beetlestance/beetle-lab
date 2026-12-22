@@ -1,4 +1,5 @@
 import { normalizedRunNote } from '../../../application/runs/index.js';
+import { attributedOne, recordAttribution } from './access/attribution.js';
 import { reserveCleanupControl } from './cleanup-control/index.js';
 import { checkExecutionQueue } from './execution-queue.js';
 import { checkRevisionPins } from './revision-pins.js';
@@ -79,7 +80,8 @@ export class Runs {
     requireRule(validateApi('Run', run).ok);
     this.insert(run, makeRunOffer(run, revision, profile), profile);
     insertAttemptTarget(this.db, run.activeAttemptId, revision.config);
-    return queuedReply(run, null);
+    recordAttribution(this.db, 'run', run.id);
+    return attributedOne(this.db, 'run', queuedReply(run, null), 'requestedBy');
   }
   /** The trusted installed pin for a profile, bound to the revision's engine and config version. */
   private profile(profileId: string, revision: SuiteRevision): RunProfilePin {
@@ -142,8 +144,9 @@ export class Runs {
         )
         .run(run.id, scope.organizationId, scope.workspaceId, note, command.requestedAt);
     if (note !== null) writeNoteGrams(this.db, { ...scope, runId: run.id }, note, { kind: 'insert' });
+    recordAttribution(this.db, 'run', run.id);
     // The persisted snapshot stays pure intent; the response carries the fresh read annotations.
-    return queuedReply(run, note);
+    return attributedOne(this.db, 'run', queuedReply(run, note), 'requestedBy');
   }
   private insert(run: Run, offer: string, profile: RunProfilePin): void {
     const parsedOffer = JSON.parse(offer) as Offer;

@@ -12,6 +12,7 @@ import {
 import { ResponseContractError } from './schema-compilers.js';
 import { ApiFault } from './api-errors.js';
 import { principalOf } from './access/context.js';
+import { actingAs } from '../../../application/access/acting.js';
 import type { Principal } from '../../../domain/access/index.js';
 
 type NamedOperation<N extends ApiOperation['name']> = Extract<ApiOperation, { name: N }>;
@@ -111,7 +112,7 @@ export function registerApiOperation<N extends ApiOperation['name']>(
       }
     },
     handler: async (request, reply) => {
-      const value = await handler(input(operation, request, signalFor));
+      const value = await actingAs(principalOf(request), () => handler(input(operation, request, signalFor)));
       const result = jsonObject(value);
       if (options.cacheControl) reply.header('Cache-Control', options.cacheControl(value));
       return reply.code(operation.successStatus).send(result);

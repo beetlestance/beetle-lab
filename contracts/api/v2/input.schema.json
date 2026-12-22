@@ -6,6 +6,7 @@
     "InputRecord": {
       "type": "object",
       "properties": {
+        "createdBy": {"description": "Decision 077: the current name of the user or service account that created it (with its token's name). Missing means not recorded.", "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Name"},
         "id": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"
         },

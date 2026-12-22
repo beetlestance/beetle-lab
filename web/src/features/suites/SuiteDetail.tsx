@@ -295,7 +295,8 @@ function CurrentDraft({
 
 /** "Revision 4, saved Nov 14, 11:40 by Meera." as on the Suite / Overview board. */
 function savedFacts(suite: Suite, current: SuiteRevision | null) {
-  return current
+  const creator = `Created by ${suite.createdBy ?? 'Administrator'}.`;
+  const saved = current
     ? [
         `Revision ${current.ordinal}`,
         [current.savedAt ? `saved ${when(current.savedAt)}` : null, current.savedBy ? `by ${current.savedBy}` : null]
@@ -307,4 +308,5 @@ function savedFacts(suite: Suite, current: SuiteRevision | null) {
     : suite.currentRevisionId
       ? null
       : 'No saved revision yet.';
+  return saved === null ? null : `${saved} ${creator}`;
 }

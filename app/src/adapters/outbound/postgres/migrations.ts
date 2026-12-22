@@ -7,6 +7,7 @@ import { liveHistorySql } from './baseline/live-history.js';
 import { step054Sql } from './steps/step054.js';
 import { runtimeLostSql } from './steps/step059.js';
 import { accessStepSql } from './steps/step061.js';
+import { attributionStepSql } from './steps/step062.js';
 
 /**
  * The PostgreSQL metadata migration chain (decision 067). A fresh database is created at the
@@ -47,6 +48,8 @@ export const postgresMigrations: readonly PostgresMigration[] = [
   { to: 60, sql: liveHistorySql },
   // SQLite migration 061 (decision 077): multi-user access; the 052 owner and the 053 token carry over.
   { to: 61, sql: accessStepSql },
+  // SQLite migration 062 (decision 077): who created each resource.
+  { to: 62, sql: attributionStepSql },
 ];
 
 export class PostgresMigrationError extends Error {

@@ -1,3 +1,4 @@
+import { attributedOne, recordAttribution } from './access/attribution.js';
 import { sqlIntegerColumn } from './sql-columns.js';
 import { StorageError } from './protocol.js';
 import { captureSuiteRow, captureRevisionRow, suiteColumns, revisionProjection } from './suite-row.js';
@@ -37,7 +38,7 @@ export class Suites {
       .prepare(`SELECT ${suiteColumns} FROM suites WHERE organization_id=? AND workspace_id=? AND id=?`)
       .get(scope.organizationId, scope.workspaceId, lower(key.id));
     requireRule(row !== undefined, 'not_found');
-    return captureSuiteRow(row, { scope, id: key.id });
+    return attributedOne(this.db, 'suite', captureSuiteRow(row, { scope, id: key.id }), 'createdBy');
   }
   getRevision(key: SuiteKey, count: RevisionRunCount = 'stored'): SuiteRevision {
     const scope = normalizedScope(key.scope);
@@ -46,7 +47,9 @@ export class Suites {
       .prepare(`SELECT ${projection} FROM suite_revisions WHERE organization_id=? AND workspace_id=? AND id=?`)
       .get(scope.organizationId, scope.workspaceId, lower(key.id));
     requireRule(row !== undefined, 'not_found');
-    return captureRevisionRow(row, { scope, id: key.id });
+    const revision = captureRevisionRow(row, { scope, id: key.id });
+    // Intake reads copy the content only and never return the revision.
+    return count === 'omit' ? revision : attributedOne(this.db, 'revision', revision, 'savedBy');
   }
   change(command: SuiteCommand): Suite | SuiteRevision {
     if (command.kind === 'createSuiteRevision') return this.append(command);
@@ -70,6 +73,7 @@ export class Suites {
       VALUES (?,?,?,?,?,?,?,1)`,
         )
         .run(lower(command.id), scope.organizationId, scope.workspaceId, folder, name, foldedName(name), description);
+    if (!previous) recordAttribution(this.db, 'suite', command.id);
     this.writeGrams(scope, command.id, name, previous);
     return this.getSuite({ scope, id: command.id });
   }
@@ -127,6 +131,7 @@ export class Suites {
     const insertPin = this.db.prepare('INSERT INTO revision_input_pins VALUES(?,?,?,?,?,?)');
     for (const pin of manifest)
       insertPin.run(lower(command.id), scope.organizationId, scope.workspaceId, pin.id, pin.sha256, pin.bytes);
+    recordAttribution(this.db, 'revision', command.id);
     const version = nextVersion(suite.version);
     if (metadata)
       this.db

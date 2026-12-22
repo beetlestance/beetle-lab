@@ -27,7 +27,7 @@ import { setAsidesSql } from './set-asides.js';
 import { suitesSql } from './suites.js';
 
 /**
- * The PostgreSQL baseline: one script that creates metadata schema 61 directly, in place of the
+ * The PostgreSQL baseline: one script that creates metadata schema 62 directly, in place of the
  * SQLite migration chain. It is the same number as `METADATA_SCHEMA_VERSION` in `sqlite/schema.ts`;
  * `app/test/storage/dialect-equivalence.test.ts` holds the two together.
  *
@@ -37,7 +37,7 @@ import { suitesSql } from './suites.js';
  * triggers that read (c) tables (`after-c.ts`), the (c) FKs to (b) parents with runs'
  * history_summary_capture (`after-b.ts`), and the closure evidence views (`evidence-views.ts`).
  */
-export const POSTGRES_BASELINE_SCHEMA_VERSION = 61;
+export const POSTGRES_BASELINE_SCHEMA_VERSION = 62;
 
 export interface BaselineDomain {
   readonly name: string;
@@ -67,6 +67,7 @@ export const baselineDomains: readonly BaselineDomain[] = [
       'access_seen_machines',
       'access_audit',
       'access_settings',
+      'access_attribution',
       'suites',
       'suite_revisions',
       'suite_revision_run_counts',

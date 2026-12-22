@@ -1,4 +1,5 @@
 import { inputRecord, inputColumns, inputSource } from './input-row.js';
+import { attributedOne, recordAttribution } from './access/attribution.js';
 import { StorageError } from './protocol.js';
 import { storageFits } from '../../../domain/settings/index.js';
 import type { SqlConnection } from './connection.js';
@@ -36,7 +37,7 @@ export class Inputs {
     requireRule(row !== undefined, 'not_found');
     const result = inputRecord(row, scope);
     if (result.id !== id) throw new StorageError('unavailable');
-    return result;
+    return attributedOne(this.db, 'input', result, 'createdBy');
   }
   storage(): InputStorage {
     const row = this.db.prepare('SELECT charged_bytes FROM installation_storage_usage WHERE id=1').get();
@@ -124,6 +125,7 @@ export class Inputs {
         lower(request.requestId),
         this.now(),
       );
+    recordAttribution(this.db, 'input', key.id);
     return this.get(key);
   }
   advance(command: InputAdvance): InputRecord {
