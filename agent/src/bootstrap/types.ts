@@ -28,7 +28,7 @@ export interface AgentRuntimeOptions {
   readonly providers: Providers;
   /** Installed engine provider and its bounds; omitted means `docker` with the existing ceilings. */
   readonly engineProvider?: EngineProviderSettings;
-  /** The artefact store from `BEETLE_S3_*`, where reporting engines may read their inputs (plan EP3). */
+  /** The artefact store from `BEETLE_S3_*`, where reporting engines may read their inputs (decision 061). */
   readonly objectStore?: ObjectStoreSettings;
   readonly credential: string;
   readonly minimumFreeBytes: number;

@@ -106,7 +106,7 @@ pending; corrupt or contradictory evidence fails. It requires, in order:
 | Durable system stop or explicit wrapper system reason with known exit                                | errored / inconclusive / that cause (unknown exit stays pending) |
 | Persisted user cancellation                                                                          | cancelled / inconclusive                                         |
 | Missing wrapper exit code or OOM flag                                                                | pending `exit_evidence`                                          |
-| Cancelled wrapper or child, or a stop request, without persisted user intent                         | pending `exit_evidence`                                          |
+| Cancelled wrapper or child without persisted user intent (the agent stopped it)                      | errored / inconclusive / `artifact_incomplete`                   |
 | Reporting engine lost (exit 75, 137 or 143, no other cause, or status unknown for 90 s)              | errored / inconclusive / `runtime_lost`                          |
 | Reporting engine refused an input (exit 77: size or SHA-256 not as offered, or the store refused it) | errored / inconclusive / `setup_failed`                          |
 | Nonzero wrapper exit                                                                                 | errored / inconclusive / explicit reason, else `engine_crash`    |
@@ -133,7 +133,9 @@ impossible request → `budget_unavailable`. A never-started original reports it
 `setup_failed`; a settled one with failed collection its typed stop or exit reason, else
 `artifact_incomplete`. Outcomes are cancelled or errored/inconclusive, never finished. An exact exited header with a
 settled admission and a positive final sequence gives verified OOM priority over the proof's cause and
-user cancellation. Without OOM, a system cause wins, and a `cancelled` proof requires persisted intent.
+user cancellation. Without OOM, a system cause wins, and a `cancelled` proof without persisted intent closes
+errored as `artifact_incomplete`: only a user's cancel reads `cancelled`. An agent up to 3.6.0 recorded its own
+shutdown as such a proof and the Run stayed `finalizing`; metadata migration 063 closes those.
 The backend (`app/src/ports/output-absence.ts`, ≤ 4096 bytes) adopts one canonical proof only without
 source, manifest or slot. Finalisation requires header `lastSeq` = `finalAgentSeq` and full ACK. The refund is P − (C + R + H), with H the verified stopped-history bytes that fit.
 

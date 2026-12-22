@@ -100,7 +100,7 @@ x-external: &external
   BEETLE_OIDC_BACKCHANNEL_ORIGIN:
   BEETLE_OIDC_API_AUDIENCE:
 
-# Plans EP3, EP4 and EP6: choose the `ecs`, `kubernetes` or `task-runner` engine provider at first setup
+# Decision 061: choose the `ecs`, `kubernetes` or `task-runner` engine provider at first setup
 # (docs/system/contracts/installation.md#engine-provider). Unset keeps `docker`. Credentials come from the
 # standard AWS chain on the agent (`ecs`) or from the kubeconfig file or service account (`kubernetes`);
 # nothing here is a secret.
@@ -128,6 +128,7 @@ x-engine-provider: &engine-provider
   BEETLE_TASK_RUNNER_SERVICE:
   BEETLE_TASK_RUNNER_TASK:
   BEETLE_TASK_RUNNER_AUTH_HEADER:
+  BEETLE_TASK_RUNNER_AUTH_HEADER_FILE:
   BEETLE_TASK_RUNNER_TIMEOUT_SECONDS:
   BEETLE_TASK_RUNNER_HOLD_SECONDS:
 
@@ -144,6 +145,9 @@ x-agent-aws: &agent-aws
   AWS_SESSION_TOKEN:
   AWS_REGION:
   AWS_ENDPOINT_URL_ECS:
+  # Read by the agent at start and never written to agent.json; mount the file yourself (0600, uid 1000).
+  BEETLE_TASK_RUNNER_AUTH_HEADER:
+  BEETLE_TASK_RUNNER_AUTH_HEADER_FILE:
 
 x-maintenance: &maintenance
   image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:3.6.0}

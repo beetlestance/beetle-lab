@@ -2,19 +2,39 @@ import type { SqlConnection } from '../connection.js';
 import { METADATA_SCHEMA_VERSION } from '../schema.js';
 import { StorageError } from '../protocol.js';
 import { metadataSchemaNumber, readOnlyConnection } from './dialect.js';
+/**
+ * A run an agent up to 3.6.0 left `finalizing` by stopping its engine when it shut down (metadata 063): nothing
+ * runs it and no user cancelled it, so it waits only for the new release to close it and never blocks the upgrade.
+ */
+const stoppedByAgent = `SELECT e.attempt_id,e.run_id FROM execution_records e JOIN runs x ON x.id=e.run_id
+ WHERE x.state='finalizing' AND x.cancellation_requested=0 AND e.execution_charged=0 AND e.output_pending=1
+ AND (EXISTS(SELECT 1 FROM execution_output_absences a WHERE a.attempt_id=e.attempt_id
+   AND json_extract(a.proof_json,'$.reason')='cancelled')
+  OR (json_extract(e.snapshot_json,'$.cancelRequested')=1
+   AND EXISTS(SELECT 1 FROM execution_output_sources o WHERE o.attempt_id=e.attempt_id)))`;
+const stuckRuns = `SELECT run_id FROM (${stoppedByAgent}) stuck`;
+const stuckAttempts = `SELECT attempt_id FROM (${stoppedByAgent}) stuck`;
 const named = [
-  ['runs', "SELECT 1 FROM runs WHERE state NOT IN ('finished','cancelled','errored') LIMIT 1"],
+  [
+    'runs',
+    `SELECT 1 FROM runs WHERE state NOT IN ('finished','cancelled','errored') AND id NOT IN (${stuckRuns}) LIMIT 1`,
+  ],
   [
     'exports',
     "SELECT 1 FROM export_jobs WHERE state NOT IN ('ready','failed','cancelled') OR execution_charged!=0 LIMIT 1",
   ],
-  ['executions', 'SELECT 1 FROM execution_records WHERE execution_charged!=0 OR event_pending!=0 LIMIT 1'],
+  [
+    'executions',
+    `SELECT 1 FROM execution_records WHERE execution_charged!=0
+      OR (event_pending!=0 AND attempt_id NOT IN (${stuckAttempts})) LIMIT 1`,
+  ],
   ['dispatch_outbox', 'SELECT 1 FROM dispatch_outbox LIMIT 1'],
   ['input_uploads', "SELECT 1 FROM input_blobs WHERE state IN ('staging','publishing','deleting') LIMIT 1"],
   ['output_deletions', 'SELECT 1 FROM output_deletion_intents WHERE pending_files!=0 LIMIT 1'],
   [
     'output_sources',
-    'SELECT 1 FROM execution_output_sources s WHERE NOT EXISTS(SELECT 1 FROM execution_output_finalizations f WHERE f.attempt_id=s.attempt_id) LIMIT 1',
+    `SELECT 1 FROM execution_output_sources s WHERE NOT EXISTS(SELECT 1 FROM execution_output_finalizations f
+      WHERE f.attempt_id=s.attempt_id) AND s.attempt_id NOT IN (${stuckAttempts}) LIMIT 1`,
   ],
   ['output_slots', "SELECT 1 FROM execution_output_slots s WHERE json_extract(s.slot_json,'$.p')!='published' LIMIT 1"],
   ['attempt_ownership', 'SELECT 1 FROM attempts WHERE foundation_owned!=1 AND generation IS NOT NULL LIMIT 1'],

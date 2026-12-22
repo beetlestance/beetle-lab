@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Qualifies the `task-runner` engine provider (plan EP6) against a runner built from a local checkout and the local
+# Qualifies the `task-runner` engine provider (decision 061) against a runner built from a local checkout and the local
 # Docker daemon. Free. It builds Lab's images from this checkout, starts a task-owned S3 double, image registry and
 # runner, registers the engine as a task, installs Lab with Compose and the provider set to `task-runner`, and runs
 # five cases through Lab's public API: a finished run, a cancel, an out-of-memory run, an engine container killed
@@ -77,10 +77,10 @@ runner_up() {
   cd "$SOURCE"
   until curl -fsS "http://127.0.0.1:$RUNNER_PORT/api/services" >/dev/null 2>&1; do sleep 1; done
 }
-# Registers the engine task: the image's own entrypoint, root with only SETUID and SETGID, a read-only root, the three
+# Registers the engine task with the image the install pinned (never rebuilt: the agent refuses a missing image).
+# The task runs the image's own entrypoint, root with only SETUID and SETGID, a read-only root, the three
 # scratch folders, /tmp in memory, Lab's targets network, and ceilings and environment keys for what Lab overrides.
 register() {
-  docker build -q -t "$BEETLE_ENGINE_IMAGE" --target engine -f "$SOURCE/engines/k6/Dockerfile" "$SOURCE" >/dev/null
   docker tag "$BEETLE_ENGINE_IMAGE" "$ENGINE_REF" && docker push "$ENGINE_REF" >/dev/null
   cat >"$WORK/taskdef.json" <<JSON
 {"service":"$SERVICE","containers":[],"tasks":[{"name":"$TASK","image":"$ENGINE_REF","user":"0:0",

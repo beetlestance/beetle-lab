@@ -1,4 +1,4 @@
-# Engine provider port (decision 061, plan EP1)
+# Engine provider port (decision 061)
 types.ts is the one port: create, start, status, stop, kill, reap, reapRetired, limits and the
 optional sampleResources/readLive. It names no Docker type; `Plan` is the provider's opaque run.
 Neutral results (Operation, MutationResult, Observation, FailureReason) are owned here;

@@ -1,6 +1,6 @@
 /**
  * Where `task-runner` starts engines: any service that speaks the task runner contract
- * ([docs/system/contracts/task-runner.md](../../../docs/system/contracts/task-runner.md), plan EP6). One
+ * ([docs/system/contracts/task-runner.md](../../../docs/system/contracts/task-runner.md), decision 061). One
  * service and one task name on it; the operator registered the engine image, its security settings and the
  * ceilings Lab may ask for there.
  */

@@ -23,7 +23,9 @@ never retried on start; a blocked prepare changes nothing and names the previous
   current, every format in `upgrade/state.ts` from its floor version to this release's (else
   `upgrade_blocked state_schema`), with no nonterminal runs, exports, executions, dispatch outbox rows, output
   deletions, output sources or slots, attempt ownership, Journal reservations, admission
-  queue, attempts, delivery or staging. An attempt with an output absence closure is terminal
+  queue, attempts, delivery or staging. A `finalizing` run that an agent up to 3.6.0 left by stopping its
+  engine on shutdown (no user cancel, nothing running) is not a blocker: the new release closes it
+  ([settlement](outputs-settlement.md)). An attempt with an output absence closure is terminal
   even though the closure freezes it before `exited` (a never-started or refused attempt). Unfinished input uploads, publications and deletions
   are not blockers: no process owns them while the services are stopped, so the sealed copy
   carries their rows and bytes, and the backend's startup recovery resumes or finishes them

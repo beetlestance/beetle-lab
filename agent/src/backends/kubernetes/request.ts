@@ -6,6 +6,17 @@ const variable = /^[A-Za-z_][A-Za-z0-9_]{0,254}$/u;
 const scratch = ['/beetle/input', '/beetle/output', '/beetle/secrets'];
 /** The engine stops within this many seconds of SIGTERM, then gets SIGKILL; the reporter's own grace is 8 s. */
 export const TERMINATION_GRACE_SECONDS = 10;
+/**
+ * How long an engine pod stays on a node the cluster has stopped hearing from, instead of the default 300 s: its
+ * link to the agent is lost after 30 s, so the run is over, and it must close `runtime_lost` before its own timeout.
+ */
+export const NODE_LOST_TOLERATION_SECONDS = 30;
+const tolerations = ['node.kubernetes.io/not-ready', 'node.kubernetes.io/unreachable'].map((key) => ({
+  key,
+  operator: 'Exists',
+  effect: 'NoExecute',
+  tolerationSeconds: NODE_LOST_TOLERATION_SECONDS,
+}));
 export type Request =
   { readonly ok: true; readonly job: object } | { readonly ok: false; readonly reason: FailureReason };
 const refuse = (reason: FailureReason): Request => ({ ok: false, reason });
@@ -66,7 +77,7 @@ function expressible(plan: RuntimePlan): boolean {
 /**
  * The engine container's security context. The reporter starts as root and drops the run to uid 1000 so k6
  * cannot read the run's token (decision 074); that needs SETUID and SETGID, which PodSecurity `restricted`
- * refuses, so the namespace enforces `baseline` (plan EP4). Everything else baseline allows is still closed.
+ * refuses, so the namespace enforces `baseline` (decision 061). Everything else baseline allows is still closed.
  */
 const securityContext = {
   runAsUser: 0,
@@ -155,6 +166,7 @@ export function jobFor(plan: RuntimePlan, settings: KubernetesSettings): Request
             automountServiceAccountToken: false,
             enableServiceLinks: false,
             terminationGracePeriodSeconds: TERMINATION_GRACE_SECONDS,
+            tolerations,
             securityContext: { seccompProfile: { type: 'RuntimeDefault' } },
             ...(settings.imagePullSecret ? { imagePullSecrets: [{ name: settings.imagePullSecret }] } : {}),
             initContainers: [ownership(settings)],

@@ -25,7 +25,7 @@ export interface ProvisionRequest {
   readonly agentContainer: string;
   readonly agentImage: string;
   readonly agentIdentity?: 'socket-group-drop-v1';
-  /** Plan EP1: optional; absent means `docker` with the admission ceilings. */
+  /** Decision 061: optional; absent means `docker` with the admission ceilings. */
   readonly engineProvider?: EngineProviderSettings;
   readonly engineImage: string;
   readonly targetNetwork: string;

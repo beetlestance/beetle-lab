@@ -7,9 +7,10 @@ import type { KubeApi } from '../backends/kubernetes/index.js';
 import type { EcsApi } from '../backends/ecs/index.js';
 import type { DockerTransport, RuntimePlan } from '../backends/docker/index.js';
 import { EngineCount, withLimits } from './limits.js';
+import { withOfflineProvider } from './offline.js';
 import { DEFAULT_ENGINE_PROVIDER, resolveLimits } from './settings.js';
 import type { EngineProviderSettings } from './settings.js';
-import type { EngineProvider, LiveReadReply } from './types.js';
+import type { EngineProvider, LiveReadReply, ProviderLimits } from './types.js';
 
 export {
   parseEngineProviderSettings,
@@ -61,25 +62,39 @@ export function engineProviderFactory(options: EngineProviderOptions): () => Eng
   const settings = options.settings ?? DEFAULT_ENGINE_PROVIDER;
   const limits = resolveLimits(settings);
   const count = new EngineCount();
+  const chosen = providerFor(settings, limits, options);
+  // The Docker daemon runs what no other provider can (the offline export engine).
+  const make =
+    settings.provider === 'docker'
+      ? chosen
+      : () => withOfflineProvider(chosen(), dockerProvider(options.transport, limits));
+  return () => withLimits(withLive(make(), options.readLive), count);
+}
+/** The installed provider's own factory; the API client is made once and shared. */
+function providerFor(
+  settings: EngineProviderSettings,
+  limits: ProviderLimits,
+  options: EngineProviderOptions,
+): () => EngineProvider<RuntimePlan> {
   switch (settings.provider) {
     case 'docker':
-      return () => withLimits(withLive(dockerProvider(options.transport, limits), options.readLive), count);
+      return () => dockerProvider(options.transport, limits);
     case 'ecs': {
       const ecs = settings.ecs!;
       const api = options.ecsApi ?? sdkApi(ecs);
-      return () => withLimits(withLive(ecsProvider(api, ecs, limits), options.readLive), count);
+      return () => ecsProvider(api, ecs, limits);
     }
     case 'kubernetes': {
       const kubernetes = settings.kubernetes!;
       const api =
         options.kubeApi ??
         httpsApi(kubernetes.kubeconfig ? kubeconfigAccess(kubernetes.kubeconfig) : inClusterAccess());
-      return () => withLimits(withLive(kubernetesProvider(api, kubernetes, limits), options.readLive), count);
+      return () => kubernetesProvider(api, kubernetes, limits);
     }
     case 'task-runner': {
       const taskRunner = settings.taskRunner!;
       const api = options.runnerApi ?? httpApi(taskRunner);
-      return () => withLimits(withLive(taskRunnerProvider(api, taskRunner, limits), options.readLive), count);
+      return () => taskRunnerProvider(api, taskRunner, limits);
     }
   }
 }

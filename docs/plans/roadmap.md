@@ -18,7 +18,7 @@ single-host profile, or an operator's own S3 artefact store and PostgreSQL metad
 installation's data; running several backend instances on the same data is not planned.
 For hosted execution, the agent asks a provider (ECS or Kubernetes) for one engine container per
 run, so nothing holds the Docker socket; the Docker provider stays the single-host default
-([decision 061](../decisions.md#061-engine-containers-come-from-a-provider), [plan](active/engine-providers.md)).
+([decision 061](../decisions.md#061-engine-containers-come-from-a-provider)).
 No legacy application data migration is required. Preserve existing rewrite data
 when implementing supported resource or installation changes.
 

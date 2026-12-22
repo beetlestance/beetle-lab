@@ -206,7 +206,7 @@ function tagMap(...tags: (Tag | undefined)[]): Record<string, string> {
   return Object.fromEntries(tags.flatMap((tag) => (tag?.key && tag.value ? [[tag.key, tag.value]] : [])));
 }
 
-/** The `ecs` provider: one RunTask per run on the operator's task definition family (decision 061, plan EP3). */
+/** The `ecs` provider: one RunTask per run on the operator's task definition family (decision 061). */
 export function ecsProvider(api: EcsApi, settings: EcsSettings, limits: ProviderLimits): EngineProvider<RuntimePlan> {
   const backend = new EcsBackend(api, settings);
   return {

@@ -12,6 +12,10 @@ ports. One active launch/tick call owns all original work; concurrent calls reje
 busy. Budgets snapshot synchronously after ownership reservation. Cancellation is
 independent of that lane and uses supervisor clocked durable intent before signalling.
 
+Close is not a stop. An engine that was started (running, exited or unreadable) is left to
+run, and the next agent reattaches to it. One created but never started, or not yet created, is
+stopped or aborted, recorded as `artifact_incomplete`, never as a user's cancellation.
+
 Stopped intake requires definitive launch settlement and a created/exited runtime.
 Each wrapper batch commits through the journal before reader acknowledgement.
 Collection waits for original reader/collector quiescence and cached close results.

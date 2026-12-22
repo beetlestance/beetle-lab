@@ -87,7 +87,7 @@ export function composeOptions(environment: Readonly<Record<string, string | und
   const storeEnvironment = composeStoreEnvironment(environment);
   return { home, options, loopbackDefault, instance, hostHome, storeEnvironment, ...backendImageOf(values) };
 }
-/** Plan EP3: `BEETLE_ENGINE_PROVIDER` and `BEETLE_ECS_*` choose `ecs` at first setup; unset keeps `docker`. */
+/** Decision 061: `BEETLE_ENGINE_PROVIDER` and `BEETLE_ECS_*` choose `ecs` at first setup; unset keeps `docker`. */
 function engineProviderOption(environment: Readonly<Record<string, string | undefined>>) {
   try {
     const engineProvider = engineProviderFromEnvironment(environment);

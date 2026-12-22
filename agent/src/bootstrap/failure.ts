@@ -1,5 +1,6 @@
 const knownCodes = new Set<unknown>([
   'configuration',
+  'task_runner_auth',
   'data_directory',
   'listener',
   'invalid_input',

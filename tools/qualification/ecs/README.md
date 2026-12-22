@@ -61,8 +61,8 @@ aws ecs list-tasks --cluster "$CLUSTER" --desired-status RUNNING
 | Inputs from S3            | a suite with a dataset                                                                    | objects appear under `engine-inputs/<installation>/<run>/` and are gone after completion            |
 | Reap                      | stop the agent, `aws ecs run-task` a leftover tagged task, start the agent                | retirement stops it                                                                                 |
 | Concurrency bound         | `maxConcurrentEngines: 2`, start four runs                                                | two tasks at a time                                                                                 |
-| Fargate start latency     | time `RunTask` to first `RUNNING` and to first live frame over ten runs                   | records plan question 4 (Fargate against warm EC2 capacity); no pass/fail                           |
-| Ephemeral storage         | an output near the 64 MiB ceiling                                                         | the volumes hold it; records plan question 4                                                        |
+| Fargate start latency     | time `RunTask` to first `RUNNING` and to first live frame over ten runs                   | records the open question of decision 061 (Fargate against warm EC2 capacity); no pass/fail                           |
+| Ephemeral storage         | an output near the 64 MiB ceiling                                                         | the volumes hold it; answers the same Fargate question of decision 061                                                        |
 | Capabilities and volumes  | read the engine's log for the reporter's start                                            | SETUID/SETGID work with the listed `drop`; `/beetle/*` volumes are writable by uid 1000 (to verify) |
 
 Clean up: `aws ecs deregister-task-definition`, `aws ecs delete-cluster`, the policy, the bucket objects, the ECR image.

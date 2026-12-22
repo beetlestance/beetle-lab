@@ -6,8 +6,8 @@ service, a bridge to a platform Lab has no provider for). Lab adapts to the runn
 the set of calls and fields Lab uses from an existing task-run API of this shape, so a runner that already offers one
 needs no change. Everything else a runner does (schedules, logs, retention, metrics) is outside the contract.
 
-Decision: [061](../../decisions.md#061-engine-containers-come-from-a-provider); plan:
-[EP6](../../plans/active/engine-providers.md#ep6-task-runner-provider). Provider code: `agent/src/backends/task-runner/`.
+Decision: [061](../../decisions.md#061-engine-containers-come-from-a-provider). Provider code:
+`agent/src/backends/task-runner/`.
 
 ## What the operator registers on the runner
 
@@ -31,7 +31,8 @@ engine, so it carries what Lab's Docker spec carries (the provider cannot send t
 ## Calls
 
 All bodies are JSON. Paths are relative to the runner's base URL (`engineProvider.taskRunner.url`). If the operator
-sets `authHeader`, every call carries it verbatim as `Authorization`. Lab sends no cookies, follows no redirects and
+sets an authorization value ([Authentication](#authentication)), every call carries it verbatim as `Authorization`.
+Lab sends no cookies, follows no redirects and
 makes one attempt per call (the start's own retries are described below).
 
 ### Start: `POST /api/services/{service}/tasks/{task}/runs`
@@ -54,12 +55,13 @@ runner stores them on the run and can filter by one `key=value`. `env` carries o
 sets; the image's own variables come from the registered task. Lab sends no `command`: the image's entrypoint is the
 engine profile's. Unknown fields are never sent.
 
-| Answer                                        | Lab reads it as                                                                                                                                                                                                  |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `201` run, or `200` replay                    | started; the run's `id` is remembered, its `state` is read as in [Status](#status)                                                                                                                               |
-| `429` or `503` (`Retry-After`)                | **held**: the same request is sent again after `Retry-After` (default 5 s, at most 10 s) for at most `holdSeconds`, see [Capacity](#capacity)                                                                    |
-| `422`, `409`, `400`, `404`                    | a final refusal (the task does not allow this plan, idempotency conflict or no active revision, unknown name): nothing started and nothing will; the run closes `runtime_lost`, as a refused Job or RunTask does |
-| `401`, `403`, other `5xx`, timeout, no answer | unknown: nothing is assumed; `status` finds the run by its labels (below)                                                                                                                                        |
+| Answer                          | Lab reads it as                                                                                                                                                                                                  |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `201` run, or `200` replay      | started; the run's `id` is remembered, its `state` is read as in [Status](#status)                                                                                                                               |
+| `429` or `503` (`Retry-After`)  | **held**: the same request is sent again after `Retry-After` (default 5 s, at most 10 s) for at most `holdSeconds`, see [Capacity](#capacity)                                                                    |
+| `422`, `409`, `400`, `404`      | a final refusal (the task does not allow this plan, idempotency conflict or no active revision, unknown name): nothing started and nothing will; the run closes `runtime_lost`, as a refused Job or RunTask does |
+| `401`, `403`                    | the authorization value is refused: the run closes at once, errored `setup_failed`, and the agent logs `engine_start_refused` (below)                                                                            |
+| other `5xx`, timeout, no answer | unknown: nothing is assumed; `status` finds the run by its labels (below)                                                                                                                                        |
 
 ### Status: `GET /api/runs/{id}`
 
@@ -89,7 +91,7 @@ Mapping to the engine status Lab settles on:
 | `exited`, reason `stopped` Lab did not ask for, or any other reason, or no exit code | lost (exit 75)                                                                                                                         | `runtime_lost`                |
 | `failed_to_start`                                                                    | lost (exit 75)                                                                                                                         | `runtime_lost`                |
 | `404`, or no run of the attempt long after the start                                 | lost (exit 75)                                                                                                                         | `runtime_lost`                |
-| `429`, `5xx`, `401`, `403`, no answer                                                | unknown (kept; past the token's life plus 30 s the run closes lost and the provider asks the runner to stop it, as for every provider) | `runtime_lost`                |
+| `429`, `5xx`, `401`, `403`, no answer, after the start                               | unknown (kept; past the token's life plus 30 s the run closes lost and the provider asks the runner to stop it, as for every provider) | `runtime_lost`                |
 
 The exit code alone never decides the outcome (decision 005); an out-of-memory kill needs the runner's flag, not
 exit 137.
@@ -123,8 +125,25 @@ The idempotency key is the attempt id, so an agent that restarts and sends the s
 POST is sent at most once per run (plus the held retries above, which carry the same key and body). A body that changed
 between two starts of one attempt (another generation label) is a `409`, reported as a refusal.
 
+## Authentication
+
+The contract has one optional header value, sent as `Authorization` on every call. Give it to the agent in one of two
+ways in `.env`; neither is written into the installation:
+
+- `BEETLE_TASK_RUNNER_AUTH_HEADER`, the value itself (for example `Bearer …`);
+- `BEETLE_TASK_RUNNER_AUTH_HEADER_FILE`, the absolute path in the agent's container of a private file holding it
+  (mode 0600, owned by uid 1000, at most 2048 characters, one trailing newline ignored). Mount the file yourself.
+
+The agent reads it at start, so a new value takes effect when the agent is recreated. Setting both, an unreadable or
+shared file, or a value that is not a header stops the agent with `task_runner_auth`. An installation set up before these
+names existed keeps the `authHeader` in its `agent.json`; either name overrides it.
+
+A `401` or `403` answer to the start (or to the lookup that precedes it) is final: waiting cannot fix a wrong value, so
+the run does not sit out the unknown-status rule. A runner that starts refusing while a run is under way leaves its
+status unknown like any other unanswered call, and the run closes `runtime_lost` after that rule's 90 s.
+
 ## Not part of the contract
 
-Authentication beyond one optional header value; log retrieval (`/api/runs/{id}/logs` is not called); resource
+Authentication beyond that one header value; log retrieval (`/api/runs/{id}/logs` is not called); resource
 readings (the run's resource summary stays unmeasured); schedules; the runner's own metrics. A runner that offers more
 than this is still a runner.

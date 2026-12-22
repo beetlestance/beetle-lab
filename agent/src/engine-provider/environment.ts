@@ -26,10 +26,12 @@ export const ENGINE_PROVIDER_ENVIRONMENT = [
   'BEETLE_TASK_RUNNER_SERVICE',
   'BEETLE_TASK_RUNNER_TASK',
   'BEETLE_TASK_RUNNER_AUTH_HEADER',
+  'BEETLE_TASK_RUNNER_AUTH_HEADER_FILE',
   'BEETLE_TASK_RUNNER_TIMEOUT_SECONDS',
   'BEETLE_TASK_RUNNER_HOLD_SECONDS',
 ] as const;
 type Environment = Readonly<Record<string, string | undefined>>;
+const AUTH_NAMES = ['BEETLE_TASK_RUNNER_AUTH_HEADER', 'BEETLE_TASK_RUNNER_AUTH_HEADER_FILE'] as const;
 
 const set = (environment: Environment, name: string): string | undefined => environment[name] || undefined;
 const split = (value: string | undefined): string[] | undefined =>
@@ -71,7 +73,6 @@ function groups(environment: Environment, provider: string) {
     url: set(environment, 'BEETLE_TASK_RUNNER_URL'),
     service: set(environment, 'BEETLE_TASK_RUNNER_SERVICE'),
     task: set(environment, 'BEETLE_TASK_RUNNER_TASK'),
-    authHeader: set(environment, 'BEETLE_TASK_RUNNER_AUTH_HEADER'),
     requestTimeoutSeconds: integer(set(environment, 'BEETLE_TASK_RUNNER_TIMEOUT_SECONDS')),
     holdSeconds: integer(set(environment, 'BEETLE_TASK_RUNNER_HOLD_SECONDS')),
   });
@@ -93,6 +94,9 @@ export function engineProviderFromEnvironment(environment: Environment): EngineP
       throw new Error('engine_provider_environment');
     return undefined;
   }
+  // The auth header is the agent's to read at start, never setup's to record; only `task-runner` takes one.
+  if (provider !== 'task-runner' && AUTH_NAMES.some((name) => set(environment, name)))
+    throw new Error('engine_provider_environment');
   const parsed = parseEngineProviderSettings(
     present({
       provider,
