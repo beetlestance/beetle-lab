@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAccess } from '../../app/access.js';
+import type { Access } from '../../app/access.js';
 import { matching, navigation, searchContext } from './model.js';
 import type { CommandItem, SearchContext } from './model.js';
 import { useCommandItems } from './items.js';
@@ -10,8 +11,14 @@ import { commandKeys } from './keyboard.js';
 import './search.css';
 export { useCommandNavigation } from './controller.js';
 const RESULT_LIMIT = 40;
+/** The address may name a workspace or organization this person cannot see: offer and read nothing under it. */
+function visible(context: SearchContext, { seesAny, can }: Access): SearchContext {
+  const { organizationId, workspaceId } = context;
+  if (!organizationId || !seesAny) return {};
+  return workspaceId && can('read', workspaceId) ? context : { organizationId };
+}
 export function CommandPalette({ pathname, close }: { pathname: string; close: (navigate?: boolean) => void }) {
-  const context = searchContext(pathname);
+  const context = visible(searchContext(pathname), useAccess());
   return context.organizationId ? (
     <ScopedPalette context={context} close={close} organizationId={context.organizationId} />
   ) : (

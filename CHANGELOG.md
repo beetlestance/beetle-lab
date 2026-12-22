@@ -19,6 +19,8 @@ previous release.
 - People who are not Owner or Admin are no longer offered what they cannot open (Settings and Engines navigation, the
   command palette's installation settings and "Start" actions). Engines shows them the engines the agent reported, and
   installation settings says it is for administrators, instead of "Access denied".
+- On a phone, the Users, Service accounts, Access, Audit and token tables are cards with labelled values, and the
+  installation settings tabs wrap instead of widening the page.
 
 ### Who created what, and a more readable audit list
 

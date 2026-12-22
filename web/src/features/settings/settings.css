@@ -21,6 +21,11 @@
 .settings-page > .segmented {
   margin-top: var(--s-32);
 }
+/* Six installation views do not fit a phone's width: they wrap instead of widening the page. */
+.settings-page > .segmented {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
 /* Whatever loads under the level tabs keeps the same gap as loaded content. */
 .settings-page .skeleton,
 .settings-choose {

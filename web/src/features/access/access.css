@@ -64,3 +64,42 @@
 .settings-page > .access-view {
   margin-top: var(--s-24);
 }
+@media (max-width: 760px) {
+  /* Phone: each row is a card of labelled values, so names stay whole and actions stay on screen. */
+  .access-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .access-table .data-table,
+  .access-table .data-table tbody,
+  .access-table .data-table tr {
+    display: block;
+  }
+  .access-table .data-table tbody tr {
+    padding: var(--s-12) var(--s-14);
+    border-radius: var(--r-sm);
+  }
+  .access-table .data-table tbody tr > * {
+    display: block;
+    height: auto;
+    padding: var(--s-2) 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .access-table .data-table td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--mute);
+    font-family: var(--font-sans);
+  }
+  .access-table .data-table .access-row-actions:empty {
+    display: none;
+  }
+  .access-table .data-table .access-identity span {
+    display: inline;
+    margin-right: var(--s-8);
+  }
+}
