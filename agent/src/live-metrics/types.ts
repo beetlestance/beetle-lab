@@ -1,5 +1,6 @@
 import type { LiveMetricScope, LiveMetricSnapshot, LiveMetricSubset } from '@beetle/contracts/api';
-import type { MailboxArchiveReply, Operation } from '../backends/docker/index.js';
+import type { LiveReadReply } from '../engine-provider/index.js';
+import type { Operation } from '../backends/docker/index.js';
 /** Supplied by trusted compile/launch authority, never inferred from a received frame. */
 export interface LiveMetricApproval {
   readonly scope: LiveMetricScope;
@@ -11,7 +12,7 @@ export interface LiveMetricApproval {
 export interface LiveMetricReaderOptions {
   readonly approval: LiveMetricApproval;
   /** This port owns the actual HTTP request/response originals through physical close. */
-  read(operation: Operation): Promise<MailboxArchiveReply>;
+  read(operation: Operation): Promise<LiveReadReply>;
   readonly clock?: { wall(): number; monotonic(): number };
 }
 export type LiveMetricReadFailure =

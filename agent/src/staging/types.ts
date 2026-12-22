@@ -74,6 +74,8 @@ export interface StagerOptions {
   readonly validation: Omit<ValidationIdentity, 'configDigest'>;
   readonly journal: Journal;
   readonly providers: Providers;
+  /** Present for a reporting engine: where it finds the agent, and the launch credential for one run. */
+  readonly report?: { readonly url: string; launch(name: string): string };
   readonly wallNow?: () => number;
 }
 export interface PrepareRequest {

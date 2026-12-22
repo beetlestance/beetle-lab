@@ -1,4 +1,5 @@
 import { K6_LIVE_METRIC_IMAGE_ENV } from '@beetle/contracts/k6-live';
+import { K6_REPORT_IMAGE_ENV } from '@beetle/contracts/engine-link';
 import { createK6ConfigSchema } from '@beetle/contracts/engine-config/k6';
 import { createEngineCatalog } from '../../../agent/src/catalog/index.js';
 import type { EngineRegistration } from '../../../agent/src/catalog/index.js';
@@ -46,6 +47,7 @@ function registration(input: {
     user: `${r.uid}:${r.gid}`,
     stagingRoot: r.root + '/agent/staging',
     ...(!offline && image.environment.includes(`${K6_LIVE_METRIC_IMAGE_ENV}=1`) ? { liveMetricMailbox: true } : {}),
+    ...(!offline && image.environment.includes(K6_REPORT_IMAGE_ENV) ? { report: true } : {}),
     network: offline
       ? { profile: 'none' as const, name: 'none' }
       : { profile: 'target-egress' as const, name: r.targetNetwork },

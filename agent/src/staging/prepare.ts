@@ -97,7 +97,7 @@ function checkPlan(plan: RuntimePlan, authorized: Authorized, options: StagerOpt
   const labels = plan.spec.Labels;
   if (
     plan.spec.Image !== authorized.offer.engine.imageDigest ||
-    plan.spec.User !== options.profile.user ||
+    plan.stagingUser !== options.profile.user ||
     labels['dev.beetle.intent'] !== authorized.offer.intentDigest ||
     labels['dev.beetle.generation'] !== String(authorized.authority.generation) ||
     labels['dev.beetle.spec'] !== plan.specDigest
@@ -207,6 +207,9 @@ function preparePlan(options: StagerOptions, request: PrepareRequest, authorized
     profile: options.profile,
     generation: request.key.generation,
     staged,
+    ...(options.report
+      ? { report: { url: options.report.url, launch: `${name}:${options.report.launch(name)}` } }
+      : {}),
     ...(authorized.assignment
       ? { assignment: { purpose: 'standalone_export', assignmentDigest: authorized.assignment.assignmentDigest } }
       : {}),

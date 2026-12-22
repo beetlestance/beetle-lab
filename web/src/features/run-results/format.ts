@@ -83,6 +83,7 @@ const reasons: Partial<Record<NonNullable<Run['reason']>, string>> = {
   timeout: 'Timed out',
   engine_crash: 'Engine crashed',
   execution_lost: 'Execution lost',
+  runtime_lost: 'Engine lost',
   setup_failed: 'Setup failed',
   invalid_config: 'Invalid configuration',
   budget_unavailable: 'Budget unavailable',

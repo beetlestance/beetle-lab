@@ -3,7 +3,7 @@ import type { DockerTransport, RuntimePlan } from '../backends/docker/index.js';
 import { EngineCount, withLimits } from './limits.js';
 import { DEFAULT_ENGINE_PROVIDER, resolveLimits } from './settings.js';
 import type { EngineProviderSettings } from './settings.js';
-import type { EngineProvider } from './types.js';
+import type { EngineProvider, LiveReadReply } from './types.js';
 
 export { parseEngineProviderSettings, resolveLimits, DEFAULT_ENGINE_PROVIDER } from './settings.js';
 export type { EngineProviderSettings } from './settings.js';
@@ -26,6 +26,8 @@ export type {
 export interface EngineProviderOptions {
   readonly settings?: EngineProviderSettings;
   readonly transport: DockerTransport;
+  /** Where a reporting engine's pushed live frames are read from; every provider gets it, none reads a mailbox. */
+  readonly readLive?: (plan: RuntimePlan) => LiveReadReply;
 }
 /**
  * Picks the installed provider (default `docker`). One count is shared by every provider the
@@ -37,6 +39,14 @@ export function engineProviderFactory(options: EngineProviderOptions): () => Eng
   const count = new EngineCount();
   switch (settings.provider) {
     case 'docker':
-      return () => withLimits(dockerProvider(options.transport, limits), count);
+      return () => withLimits(withLive(dockerProvider(options.transport, limits), options.readLive), count);
   }
+}
+
+function withLive(
+  provider: EngineProvider<RuntimePlan>,
+  read: EngineProviderOptions['readLive'],
+): EngineProvider<RuntimePlan> {
+  if (!read) return provider;
+  return { ...provider, readLive: (plan) => Promise.resolve(read(plan)) };
 }

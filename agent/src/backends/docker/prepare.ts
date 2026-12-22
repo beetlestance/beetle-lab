@@ -7,8 +7,17 @@ import { RUNNER_MAXIMUM_OFFER_BYTES, encodeJson, validate, validatePrimitive } f
 import type { EngineManifest, Offer } from '@beetle/contracts';
 import { failure } from './types.js';
 import { validImageBaseline } from './image-baseline.js';
-import { validTemporaryProfile, temporaryMounts, mailboxMount } from './live-channel.js';
-import type { CreateSpec, DockerMount, InstallationProfile, PrepareInput, Result, StagedRoots } from './types.js';
+import { temporaryMounts, validTemporaryProfile } from './temporary.js';
+import type {
+  CreateSpec,
+  DockerMount,
+  InstallationProfile,
+  PrepareInput,
+  ReportBinding,
+  Result,
+  StagedRoots,
+} from './types.js';
+import { ENGINE_LINK_LAUNCH_ENV, ENGINE_LINK_REPORT_URL_ENV } from '@beetle/contracts/engine-link';
 
 const budgetKeys = ['cpuMillis', 'memoryBytes', 'pids', 'timeoutMs', 'outputBytes'] as const;
 const hash = (input: unknown): string => createHash('sha256').update(encodeJson(input, 65_536)).digest('hex');
@@ -41,6 +50,10 @@ function validProfile(profile: InstallationProfile): boolean {
     validImageBaseline(profile) &&
     budgetKeys.every((key) => Number.isSafeInteger(profile.maximumBudget[key]) && profile.maximumBudget[key] > 0)
   );
+}
+const reportUrl = /^http:\/\/[A-Za-z0-9][A-Za-z0-9_.-]{0,127}:[1-9][0-9]{0,4}$/u;
+function validReport(report: ReportBinding | undefined): report is ReportBinding {
+  return !!report && reportUrl.test(report.url) && /^beetle-[0-9a-f]{64}:[0-9a-f]{64}$/u.test(report.launch);
 }
 function approved(offer: Offer, manifest: EngineManifest, profile: InstallationProfile): boolean {
   if (offer.engine.id !== manifest.engineId || offer.engine.imageDigest !== manifest.imageDigest) return false;
@@ -119,13 +132,18 @@ function mounts(roots: StagedRoots, profile: InstallationProfile, name: string):
   const result: DockerMount[] = [];
   for (const key of ['input', 'output', 'secrets'] as const) {
     const source = roots[key];
-    if (key === 'secrets' && source === undefined) continue;
+    if (key === 'secrets' && source === undefined && !profile.report) continue;
     if (source !== join(taskRoot, key) || !validRoot(source)) return undefined;
-    const mount = stagedMount(roots, key, name);
+    // A reporting engine mounts nothing from staging: the agent fills its own folders over HTTP, and the
+    // engine's three folders are disk-backed anonymous volumes the daemon removes with the container.
+    const mount = profile.report ? scratchMount(key) : stagedMount(roots, key, name);
     if (!mount) return undefined;
     result.push(mount);
   }
-  return [...result, ...mailboxMount(profile, name)];
+  return result;
+}
+function scratchMount(key: 'input' | 'output' | 'secrets'): DockerMount {
+  return { Type: 'volume', Target: `/beetle/${key}`, ReadOnly: false };
 }
 /**
  * The agent's own view of a plan's output folder: the bind source, or for a volume subpath
@@ -134,11 +152,17 @@ function mounts(roots: StagedRoots, profile: InstallationProfile, name: string):
 export function planOutputDirectory(plan: RuntimePlan): string | undefined {
   const mount = plan.spec.HostConfig.Mounts.find((value) => value.Target === '/beetle/output');
   if (!mount || mount.ReadOnly) return undefined;
+  // A reporting engine's folder is its own; the agent fills the staged folder from the engine's uploads.
+  if (plan.reporting) return scratchOutput(mount) ? plan.directories.output : undefined;
   if (mount.Type === 'bind') return mount.Source;
-  return 'Subpath' in mount.VolumeOptions && mount.VolumeOptions.Subpath.endsWith(`/${plan.name}/output`)
-    ? plan.directories.output
-    : undefined;
+  return stagedSubpath(mount, plan.name) ? plan.directories.output : undefined;
 }
+const scratchOutput = (mount: DockerMount): boolean => mount.Type === 'volume' && !('Source' in mount);
+const stagedSubpath = (mount: DockerMount, name: string): boolean =>
+  mount.Type === 'volume' &&
+  'VolumeOptions' in mount &&
+  'Subpath' in mount.VolumeOptions &&
+  mount.VolumeOptions.Subpath.endsWith(`/${name}/output`);
 
 /** Immutable private handle. Config and secret values are deliberately absent from the Docker specification. */
 const planToken = Symbol('runtime-plan');
@@ -146,16 +170,32 @@ const plans = new WeakSet<object>();
 export function isRuntimePlan(value: unknown): value is RuntimePlan {
   return value !== null && typeof value === 'object' && plans.has(value);
 }
+interface PlanFields {
+  readonly name: string;
+  readonly specDigest: string;
+  readonly spec: CreateSpec;
+  readonly directories: RuntimePlan['directories'];
+  readonly stagingUser: string;
+  readonly reporting: boolean;
+}
 export class RuntimePlan {
-  private constructor(
-    readonly name: string,
-    readonly specDigest: string,
-    readonly spec: CreateSpec,
-    /** Agent-view staged folders; not part of the Docker specification or its digest. */
-    readonly directories: Readonly<{ input: string; output: string; secrets?: string }>,
-    token: symbol,
-  ) {
+  readonly name: string;
+  readonly specDigest: string;
+  readonly spec: CreateSpec;
+  /** Agent-view staged folders; not part of the Docker specification or its digest. */
+  readonly directories: Readonly<{ input: string; output: string; secrets?: string }>;
+  /** The user that owns the staged folders on the agent side; the engine's own user may differ. */
+  readonly stagingUser: string;
+  /** The engine reports over HTTP (decision 074); its output arrives in the staged folder from uploads. */
+  readonly reporting: boolean;
+  private constructor(fields: PlanFields, token: symbol) {
     if (token !== planToken) throw new Error('invalid_runtime_plan');
+    this.name = fields.name;
+    this.specDigest = fields.specDigest;
+    this.spec = fields.spec;
+    this.directories = fields.directories;
+    this.stagingUser = fields.stagingUser;
+    this.reporting = fields.reporting;
     plans.add(this);
     freeze(this);
   }
@@ -163,16 +203,22 @@ export class RuntimePlan {
     try {
       const snapshot = prepareSnapshot(input);
       if (!snapshot.ok) return snapshot;
-      const { name, spec, directories } = snapshot.value;
-      return { ok: true, value: RuntimePlan.#create(name, spec, directories) };
+      const { name, spec, directories, stagingUser, reporting } = snapshot.value;
+      return { ok: true, value: RuntimePlan.#create(name, spec, directories, stagingUser, reporting) };
     } catch {
       return failure('invalid_input');
     }
   }
-  static #create(name: string, spec: CreateSpec, directories: RuntimePlan['directories']): RuntimePlan {
-    const digest = hash(spec);
-    const labelled = { ...spec, Labels: { ...spec.Labels, 'dev.beetle.spec': digest } };
-    return new RuntimePlan(name, digest, labelled, directories, planToken);
+  static #create(
+    name: string,
+    spec: CreateSpec,
+    directories: RuntimePlan['directories'],
+    stagingUser: string,
+    reporting: boolean,
+  ): RuntimePlan {
+    const specDigest = hash(spec);
+    const labelled = { ...spec, Labels: { ...spec.Labels, 'dev.beetle.spec': specDigest } };
+    return new RuntimePlan({ name, specDigest, spec: labelled, directories, stagingUser, reporting }, planToken);
   }
 }
 
@@ -181,32 +227,55 @@ const stagedDirectories = (staged: StagedRoots): RuntimePlan['directories'] => (
   output: staged.output,
   ...(staged.secrets === undefined ? {} : { secrets: staged.secrets }),
 });
+/** A reporting profile needs its binding, and any other profile must not carry one. */
+const reportMatches = (profile: InstallationProfile, report: ReportBinding | undefined): boolean =>
+  profile.report === true ? validReport(report) : !report;
+const snapshotReport = (value: ReportBinding | undefined): ReportBinding | undefined =>
+  value ? (JSON.parse(encodeJson(value, 4096)) as ReportBinding) : undefined;
+const reportEnvironment = (report: ReportBinding | undefined): string[] =>
+  report ? [`${ENGINE_LINK_REPORT_URL_ENV}=${report.url}`, `${ENGINE_LINK_LAUNCH_ENV}=${report.launch}`] : [];
+function bindings(staged: StagedRoots, profile: InstallationProfile, name: string) {
+  const boundMounts = mounts(staged, profile, name);
+  const network = networkName(profile);
+  return boundMounts && network ? { boundMounts, network } : undefined;
+}
 function prepareSnapshot(
   input: PrepareInput,
-): Result<{ name: string; spec: CreateSpec; directories: RuntimePlan['directories'] }> {
+): Result<{
+  name: string;
+  spec: CreateSpec;
+  directories: RuntimePlan['directories'];
+  stagingUser: string;
+  reporting: boolean;
+}> {
   const raw: unknown = JSON.parse(encodeJson(input.offer, RUNNER_MAXIMUM_OFFER_BYTES));
   const rawManifest: unknown = JSON.parse(encodeJson(input.manifest, 65_536));
   const profile = JSON.parse(encodeJson(input.profile, 65_536)) as InstallationProfile;
   const staged = JSON.parse(encodeJson(input.staged, 4096)) as StagedRoots;
+  const report = snapshotReport(input.report);
   const offer = validate('Offer', raw);
   const manifest = validate('EngineManifest', rawManifest);
   if (!offer.ok || !manifest.ok) return failure('invalid_input');
-  if (!validProfile(profile)) return failure('invalid_input');
-  if (!validGeneration(input.generation)) return failure('invalid_input');
-  if (input.requireHardOutputQuota) return failure('unsupported');
-  if (!approved(offer.value, manifest.value, profile)) return failure('unsupported');
-  const environment = exportEnvironment(input.assignment, offer.value, manifest.value, profile);
+  if (!validProfile(profile) || !validGeneration(input.generation) || !reportMatches(profile, report))
+    return failure('invalid_input');
+  if (input.requireHardOutputQuota || !approved(offer.value, manifest.value, profile)) return failure('unsupported');
+  const environment = [
+    ...exportEnvironment(input.assignment, offer.value, manifest.value, profile),
+    ...reportEnvironment(report),
+  ];
   const nanoCpus = offer.value.budget.cpuMillis * 1_000_000;
   if (!Number.isSafeInteger(nanoCpus)) return failure('unsupported');
   const name = runtimeName({ installationId: profile.installationId, ...offer.value, generation: input.generation });
-  const boundMounts = mounts(staged, profile, name);
-  const network = networkName(profile);
-  if (!boundMounts || !network) return failure('invalid_input');
+  const bound = bindings(staged, profile, name);
+  if (!bound) return failure('invalid_input');
+  const { boundMounts, network } = bound;
   return {
     ok: true,
     value: {
       name,
       directories: stagedDirectories(staged),
+      stagingUser: profile.user,
+      reporting: profile.report === true,
       spec: createSpec({
         offer: offer.value,
         profile,
@@ -233,7 +302,8 @@ function createSpec(input: CreateSpecInput): CreateSpec {
   const { offer, profile } = input;
   return {
     Image: profile.imageDigest,
-    User: profile.user,
+    // A reporting engine starts as root with only SETUID and SETGID; its entrypoint runs k6 as the staging user.
+    User: profile.report ? '0:0' : profile.user,
     Entrypoint: [profile.entrypoint.executable],
     Cmd: [...profile.entrypoint.arguments],
     Env: [...input.environment],
@@ -257,7 +327,7 @@ function createSpec(input: CreateSpecInput): CreateSpec {
       ReadonlyRootfs: true,
       Privileged: false,
       CapDrop: ['ALL'],
-      CapAdd: [],
+      CapAdd: profile.report ? ['SETUID', 'SETGID'] : [],
       Runtime: profile.effectiveImage.defaultRuntime,
       OomKillDisable: false,
       Init: false,

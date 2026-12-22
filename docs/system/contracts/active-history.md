@@ -9,7 +9,7 @@ advisory read, without publication, result, release or crash-durability authorit
 - The backend resolves the scoped run and physical execution binding before and
   after the remote read. Terminal, cancelled, changed or foreign owners refuse it.
 - The agent uses an existing running supervisor actor. Installed policy independently
-  approves scope, producer epoch and subset; mailbox bytes cannot establish approval.
+  approves scope, producer epoch and subset; frame bytes cannot establish approval. A reporting engine's prefix files reach the agent only when the run's files are uploaded after k6 exits, so a live history read during such a run finds no prefix and is unavailable until then.
 - A prefix becomes visible only after both data and index writes finish. File IDs
   stay fixed; count, extents and end advance together. Equal counts retain hashes.
 - Native reads use retained no-follow descriptors, exact UID/mode and dev/inode

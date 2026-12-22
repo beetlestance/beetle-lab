@@ -2,6 +2,7 @@ import { migration026 } from './migration026.js';
 import { registerStoppedHistory } from './stopped-history-store.js';
 import { migration030 } from './migration030.js';
 import { migration031 } from './migration031.js';
+import { migration032 } from './migration032.js';
 import { migration029 } from './migration029.js';
 import { migration028 } from './migration028.js';
 import { migration027 } from './migration027.js';
@@ -41,7 +42,7 @@ import { migration013 } from './migration013.js';
 import { migration014 } from './migration014.js';
 import { migration015 } from './migration015.js';
 
-export const JOURNAL_SCHEMA_VERSION = 31;
+export const JOURNAL_SCHEMA_VERSION = 32;
 
 // Rebuild only the foundation's fixed sequence constraint. Copy immutable JSON and
 // row IDs verbatim, including original UUID spellings and durable cancel intent.
@@ -154,6 +155,7 @@ const steps: readonly Step[] = [
     migration029,
     migration030,
     migration031,
+    migration032,
   ].map((statements, index) => ({ to: 16 + index, run: sql(statements) })),
 ];
 

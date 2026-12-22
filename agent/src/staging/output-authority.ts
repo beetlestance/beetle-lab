@@ -49,7 +49,7 @@ export function outputAuthority(root: VerifiedRoot, input: OutputScanRequest): O
   const spec = snapshot(data(plan, 'spec'), 65_536) as CreateSpec;
   const name = runtimeName({ ...key, installationId: config.installationId });
   const directory = join(config.stagingRoot, name, 'output');
-  if (data(plan, 'name') !== name || spec.User !== config.user) throw new ScanFailure('invalid_input');
+  if (data(plan, 'name') !== name || plan.stagingUser !== config.user) throw new ScanFailure('invalid_input');
   if (
     !labels(spec, {
       'dev.beetle.installation': config.installationId.toLowerCase(),

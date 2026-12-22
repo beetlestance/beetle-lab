@@ -35,6 +35,9 @@ export function recover(
     ...(assignment
       ? { assignment: { purpose: 'standalone_export', assignmentDigest: assignment.assignmentDigest } }
       : {}),
+    ...(catalog.report && engine.profile.report
+      ? { report: { url: catalog.report.url, launch: `${name}:${catalog.report.launch(name)}` } }
+      : {}),
     staged: {
       input: join(root, 'input'),
       output: join(root, 'output'),

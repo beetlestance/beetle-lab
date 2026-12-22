@@ -120,7 +120,7 @@ after the matching charged reservation exists, within the
 - The wrapper reserves the Offer output budget up front: control journal
   `clamp(total/32, 64 KiB, 64 MiB)`; numeric, warnings, diagnostics and raw log 1 MiB;
   result 64 KiB; summary 1 MiB; reports 512 KiB; optional target observations
-  1 MiB; optional live mailbox `min(8 MiB, total/8)`; active target recording
+  1 MiB; optional live frames `min(8 MiB, total/8)`; active target recording
   1 MiB when sampling and live are enabled ([recording](target-recording.md));
   history a quarter of the remainder (≤ 256 MiB); build the rest (≤ 89 MiB). Either below 64 KiB fails
   `output_limit` (`engines/k6/wrapper/attempt/reservation.ts`).

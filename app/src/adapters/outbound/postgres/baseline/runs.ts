@@ -18,7 +18,7 @@ CREATE TABLE runs (
  validation_status text NOT NULL CHECK(validation_status IN ('pending','passed','failed')),
  cancellation_requested bigint NOT NULL CHECK(cancellation_requested IN (0,1)),
  reason text CHECK(reason IS NULL OR reason IN ('invalid_config','unsupported_capability','budget_unavailable','setup_failed',
- 'engine_crash','memory_limit','timeout','clock_integrity','output_limit','cancelled','execution_lost','artifact_incomplete','cursor_expired','conflicting_digest','invalid_protocol')),
+ 'engine_crash','memory_limit','timeout','clock_integrity','output_limit','cancelled','execution_lost','runtime_lost','artifact_incomplete','cursor_expired','conflicting_digest','invalid_protocol')),
  requested_at text NOT NULL CHECK(length(requested_at)<=64),
  snapshot_json text NOT NULL CHECK(${jsonValid('snapshot_json')} AND ${byteLength('snapshot_json')}<=65536),
  history_summary_json text CHECK(history_summary_json IS NULL OR (${byteLength('history_summary_json')}<=2048 AND ${jsonValid('history_summary_json')})),

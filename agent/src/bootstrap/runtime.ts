@@ -6,7 +6,7 @@ import type { TaskPlanObservation } from '../task-inventory/index.js';
 import type { RuntimeAbsent } from '../runtime-retirement/index.js';
 import type { ProducerBarrier } from '../producer-retirement/index.js';
 import type { Operation } from '../backends/docker/index.js';
-import { engineProviderFactory } from '../engine-provider/index.js';
+import { EngineCallback } from './engine-callback.js';
 import { ProducerGate } from '../producer-gate/index.js';
 import { installedLiveMetricApproval } from './live-metrics.js';
 import { performance } from 'node:perf_hooks';
@@ -71,6 +71,7 @@ class RuntimeOwner {
   private scheduler?: Scheduler;
   private policy?: CapacityPolicyService;
   private server?: FastifyInstance;
+  private callback?: EngineCallback;
   private readonly stagers = new Map<object, Stager>();
   private readonly waits = new AdmissionWaits();
   private closed = false;
@@ -88,7 +89,9 @@ class RuntimeOwner {
     this.check(captured);
     if (!verified.ok) throw new AgentRuntimeError('startup');
     // Engine plans mount staging the way the agent's own root is mounted (decision 037).
-    const options = { ...captured, catalog: withStagingVolume(captured.catalog, stagingVolume(verified.value)) };
+    const callback = (this.callback = new EngineCallback(captured, () => this.installation));
+    const staged = withStagingVolume(captured.catalog, stagingVolume(verified.value));
+    const options = { ...captured, catalog: callback.catalog(staged) };
     if (
       !(await verifyInstalledImages({
         catalog: options.catalog,
@@ -127,6 +130,7 @@ class RuntimeOwner {
     this.check(options);
     this.compose(options, this.policy.configuration(), verified.value, authority, mode);
     this.check(options);
+    await this.callback!.start(options.catalog);
     this.output!.start();
     this.timeout!.start();
     this.publisher!.start();
@@ -205,10 +209,7 @@ class RuntimeOwner {
       namespaceIdentity: boundRootNamespace(root).namespaceIdentity,
     }));
     const transport = options.transport;
-    const engines = engineProviderFactory({
-      transport,
-      ...(options.engineProvider ? { settings: options.engineProvider } : {}),
-    });
+    const engines = this.callback!.provider(transport);
     const liveApproval = installedLiveMetricApproval(options.catalog);
     const supervisor = (this.supervisor = new Supervisor({
       journal,
@@ -220,11 +221,13 @@ class RuntimeOwner {
     }));
     createStagers(this.stagers, options, root, journal, gate);
     const overhead = addResources(configuration.controlReserve, configuration.headroom);
-    this.output = createOutputGuard({
-      root,
-      minimumFreeBytes: Math.max(options.minimumFreeBytes, overhead.outputBytes + overhead.stagingBytes),
-      stop: (key, reason) => this.installation!.stop(key, reason),
-    });
+    this.output = this.callback!.guard(
+      createOutputGuard({
+        root,
+        minimumFreeBytes: Math.max(options.minimumFreeBytes, overhead.outputBytes + overhead.stagingBytes),
+        stop: (key, reason) => this.installation!.stop(key, reason),
+      }),
+    );
     this.timeout = createTimeoutGuard({ stop: (key, reason) => this.installation!.stop(key, reason) });
     this.installation = createInstallationController({
       journal,
@@ -330,6 +333,7 @@ class RuntimeOwner {
     const first: Close[] = [];
     if (this.namespace) first.push(() => this.namespace!.close());
     if (this.server) first.push(() => this.server!.close());
+    if (this.callback) first.push(() => this.callback!.close());
     if (this.policy) first.push(() => this.policy!.close());
     if (this.publisher) first.push(() => this.publisher!.close());
     if (this.scheduler) first.push(() => this.scheduler!.close());

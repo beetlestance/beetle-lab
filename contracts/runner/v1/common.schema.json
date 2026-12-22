@@ -108,6 +108,7 @@
         "output_limit",
         "cancelled",
         "execution_lost",
+        "runtime_lost",
         "artifact_incomplete",
         "cursor_expired",
         "conflicting_digest",

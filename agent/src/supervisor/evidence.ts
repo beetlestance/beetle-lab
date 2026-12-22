@@ -1,4 +1,5 @@
 import { K6_EXIT_PROTOCOL_IMAGE_ENV, K6_WRAPPER_OUTPUT_LIMIT_EXIT } from '@beetle/contracts/k6-diagnostics';
+import { ENGINE_LINK_LOST_EXIT, K6_REPORT_IMAGE_ENV } from '@beetle/contracts/engine-link';
 import type { ResourceSummary } from '../telemetry/index.js';
 import type { Observation } from '../backends/docker/index.js';
 import type { Scope } from '../admission/index.js';
@@ -9,6 +10,10 @@ type LifecycleKind = 'runtime.started' | 'cancellation.requested' | 'runtime.exi
 type Draft = Extract<SupervisorInput['event'], { kind: LifecycleKind | 'resource.summary' }>;
 type Pending = { event: Draft; input?: SupervisorInput };
 /** Capture never awaits delivery. One immutable first observation per lifecycle kind. */
+const stopCauses = ['cancelled', 'timeout', 'output_limit', 'artifact_incomplete'] as const;
+/** A reporting engine that died without sealing a result: the engine, not the test, was lost (decision 075). */
+const engineLost = (exitCode: number | null): boolean =>
+  exitCode === ENGINE_LINK_LOST_EXIT || exitCode === 137 || exitCode === 143;
 export class RuntimeEvidence {
   // At most four entries, even if delivery fails indefinitely. Repeated inspections
   // coalesce to the first captured event; this generation can never restart.
@@ -105,7 +110,8 @@ export class RuntimeEvidence {
   }
   observe(observation: Observation, now: number, cause: LaunchState['cancellation'], engineId?: string): void {
     const usesK6ExitProtocol = engineId === 'k6' && this.imageEnvironment.includes(K6_EXIT_PROTOCOL_IMAGE_ENV);
-    const event = this.event(observation, now, cause, usesK6ExitProtocol);
+    const reports = engineId === 'k6' && this.imageEnvironment.includes(K6_REPORT_IMAGE_ENV);
+    const event = this.event(observation, now, cause, usesK6ExitProtocol, reports);
     if (event) this.capture(event);
   }
   private base(now: number) {
@@ -122,6 +128,7 @@ export class RuntimeEvidence {
     now: number,
     cause: LaunchState['cancellation'],
     usesK6ExitProtocol: boolean,
+    reports: boolean,
   ): Extract<Draft, { kind: LifecycleKind }> | undefined {
     const base = this.base(now);
     if (observation.state === 'missing')
@@ -134,7 +141,7 @@ export class RuntimeEvidence {
     if (observation.state === 'running')
       return { ...base, kind: 'runtime.started', payload: { runtimeId: observation.id } };
     if (observation.state !== 'exited') return undefined;
-    const reason = this.exitCause(observation, cause, usesK6ExitProtocol);
+    const reason = this.exitCause(observation, cause, usesK6ExitProtocol, reports);
     return {
       ...base,
       kind: 'runtime.exited',
@@ -150,14 +157,15 @@ export class RuntimeEvidence {
     observation: Extract<Observation, { id: string }>,
     cause: LaunchState['cancellation'],
     usesK6ExitProtocol: boolean,
+    reports: boolean,
   ) {
     if (observation.oomKilled) return 'memory_limit' as const;
     // Replay the same physical wrapper exit after restart, even if a stop
     // request arrived in the meantime. Closure applies the durable stop policy.
     if (usesK6ExitProtocol && observation.exitCode === K6_WRAPPER_OUTPUT_LIMIT_EXIT) return 'output_limit' as const;
     if (usesK6ExitProtocol && observation.exitCode === null) return undefined;
-    if (cause === 'cancelled' || cause === 'timeout' || cause === 'output_limit' || cause === 'artifact_incomplete')
-      return cause;
-    return undefined;
+    const stop = stopCauses.find((value) => value === cause);
+    if (stop) return stop;
+    return reports && engineLost(observation.exitCode) ? ('runtime_lost' as const) : undefined;
   }
 }

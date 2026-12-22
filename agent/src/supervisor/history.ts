@@ -97,5 +97,5 @@ function validOperation(operation: Operation): boolean {
 function outputLocation(input: LaunchInput): { directory: string; uid: number } | undefined {
   const directory = planOutputDirectory(input.plan);
   if (directory === undefined) return undefined;
-  return { directory, uid: Number(input.plan.spec.User.split(':')[0]) };
+  return { directory, uid: Number(input.plan.stagingUser.split(':')[0]) };
 }

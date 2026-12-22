@@ -8,7 +8,10 @@ export interface EngineProviderSettings {
   readonly maxRunSize?: Partial<RunSize>;
   /** A hard bound on engines held at once. Omitted adds no check beyond admission's `maxConcurrent`. */
   readonly maxConcurrentEngines?: number;
+  /** Port of the agent's private callback listener, reached on the engine network (decision 061). */
+  readonly callbackPort?: number;
 }
+export const DEFAULT_CALLBACK_PORT = 4313;
 export const DEFAULT_ENGINE_PROVIDER: EngineProviderSettings = Object.freeze({ provider: 'docker' });
 const sizeKeys = ['cpuMillis', 'memoryBytes', 'pids'] as const;
 
@@ -38,6 +41,12 @@ function parseConcurrency(raw: unknown): { maxConcurrentEngines?: number } | und
   if (raw === undefined) return {};
   return positive(raw) ? { maxConcurrentEngines: raw } : undefined;
 }
+function parsePort(raw: unknown): { callbackPort?: number } | undefined {
+  if (raw === undefined) return {};
+  return typeof raw === 'number' && Number.isSafeInteger(raw) && raw >= 1024 && raw <= 65535
+    ? { callbackPort: raw }
+    : undefined;
+}
 function parseMaxSize(raw: unknown): { maxRunSize?: Partial<RunSize> } | undefined {
   if (raw === undefined) return {};
   const size = parseSize(raw);
@@ -46,11 +55,12 @@ function parseMaxSize(raw: unknown): { maxRunSize?: Partial<RunSize> } | undefin
 /** Strict parse of the installed `engineProvider` value; undefined means it is invalid. */
 export function parseEngineProviderSettings(raw: unknown): EngineProviderSettings | undefined {
   if (raw === undefined) return DEFAULT_ENGINE_PROVIDER;
-  const input = plain(raw, ['provider', 'maxRunSize', 'maxConcurrentEngines']);
+  const input = plain(raw, ['provider', 'maxRunSize', 'maxConcurrentEngines', 'callbackPort']);
   const provider = input && parseProvider(input.provider);
   const size = input && parseMaxSize(input.maxRunSize);
   const concurrency = input && parseConcurrency(input.maxConcurrentEngines);
-  return provider && size && concurrency ? { provider, ...size, ...concurrency } : undefined;
+  const port = input && parsePort(input.callbackPort);
+  return provider && size && concurrency && port ? { provider, ...size, ...concurrency, ...port } : undefined;
 }
 /**
  * Unset bounds add no check: admission already holds new runs to the per-run ceilings and

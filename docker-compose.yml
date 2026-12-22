@@ -230,7 +230,8 @@ services:
         target: ${BEETLE_HOME:-${PWD}/.beetle}/data/backend/inputs/published
         read_only: true
         volume: {nocopy: true, subpath: data/backend/inputs/published}
-    networks: [control]
+    # `targets` carries the callback that reporting engines make to the agent (decision 074).
+    networks: [control, targets]
 
   backend:
     <<: *runtime

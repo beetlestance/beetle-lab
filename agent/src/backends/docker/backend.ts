@@ -17,12 +17,6 @@ import {
   known,
 } from './runtime-state.js';
 import type { Entry, Inspection } from './runtime-state.js';
-import {
-  captureRuntimeAssociationPersistence,
-  restoreRetiredAssociation,
-  persistRetiredAssociation,
-} from './runtime-association.js';
-import type { RuntimeAssociationPersistence } from './runtime-association.js';
 import { captureRetiredRuntimeBinding } from './retirement-binding.js';
 import type { RetiredRuntimeBinding } from './retirement-binding.js';
 import { performance } from 'node:perf_hooks';
@@ -36,7 +30,6 @@ import type {
   DockerTransport,
   FailureReason,
   InspectEvidence,
-  MailboxArchiveReply,
   MutationResult,
   Observation,
   Operation,
@@ -89,52 +82,6 @@ export class DockerBackend {
     }
   }
 
-  /** Active-plan read; ownership and telemetry credit survive actual HTTP close. */
-  async readMailbox(plan: RuntimePlan, operation: Operation): Promise<MailboxArchiveReply> {
-    const context = operationContext(operation);
-    if (!context || !isRuntimePlan(plan)) return { ok: false, reason: 'invalid_input', dispatched: false };
-    const entry = this.mailboxOwner(plan);
-    const read = this.transport.readMailboxArchive?.bind(this.transport);
-    if (!entry || !read) {
-      return { ok: false, reason: 'unavailable', dispatched: false };
-    }
-    if (entry.readers || this.active >= 62) return { ok: false, reason: 'overflow', dispatched: false };
-    const id = entry.runtimeId!;
-    entry.readers++;
-    this.active++;
-    try {
-      const reply = await read({ ...context, containerId: id });
-      if (!this.currentMailbox(entry, id)) return { ok: false, reason: 'unsafe_state', dispatched: true };
-      return reply;
-    } catch {
-      return { ok: false, reason: 'unavailable', dispatched: true };
-    } finally {
-      entry.readers--;
-      this.active--;
-    }
-  }
-  private currentMailbox(entry: Entry, id: string): boolean {
-    return entry.volumeVerified && this.resourceOwner(entry) && entry.runtimeId === id;
-  }
-  private mailboxOwner(plan: RuntimePlan): Entry | undefined {
-    const entry = this.entries.get(plan.name);
-    return entry && entry.digest === plan.specDigest && entry.volumeVerified && this.resourceOwner(entry)
-      ? entry
-      : undefined;
-  }
-  private removeOrphan(entry: Entry, context: Operation): Promise<MutationResult<'removed'>> {
-    if (!entry.removalClaimed && !(entry.volume && entry.createClaimed && entry.creationSettled)) {
-      return Promise.resolve(rejected('cleanup_guard'));
-    }
-    entry.removed = true;
-    entry.terminal = true;
-    return this.removeVolume(entry, context);
-  }
-  private async removeVolume(entry: Entry, context: Operation): Promise<MutationResult<'removed'>> {
-    const volume = await entry.volume?.remove(context);
-    return volume && volume.outcome !== 'known' ? volume : known('removed');
-  }
-
   private resourceOwner(entry: Entry): boolean {
     return entry.running && !entry.terminal && !entry.removed && entry.runtimeId !== undefined;
   }
@@ -145,8 +92,6 @@ export class DockerBackend {
       const before = current(entry, await this.observe(plan, context));
       if (before.state !== 'missing') return existing(before);
       if (entry.createClaimed) return uncertain('unavailable');
-      const volume = await entry.volume?.prepare(context);
-      if (volume && volume.outcome !== 'known') return volume;
       entry.createClaimed = true;
       return this.createContainer(plan, entry, context);
     });
@@ -217,21 +162,24 @@ export class DockerBackend {
     if (evidence?.sealed !== true || evidence.applicationAcknowledged !== true) return rejected('cleanup_guard');
     return this.run(plan, operation, async (entry, context) => {
       const before = current(entry, await this.observe(plan, context));
-      if (entry.readers !== 0) return rejected('cleanup_guard');
-      if (before.state === 'missing') return this.removeOrphan(entry, context);
+      if (before.state === 'missing') {
+        entry.removed = true;
+        entry.terminal = true;
+        return known('removed');
+      }
       if (!stopped(before)) return rejected('cleanup_guard');
       entry.removalClaimed = true;
       const reply = await requestDocker(this.transport, {
         ...context,
         method: 'DELETE',
-        path: `/v1.47/containers/${before.id}?force=false&v=false`,
+        path: `/v1.47/containers/${before.id}?force=false&v=true`,
       });
       if (!reply.ok) return failedMutation(reply);
       if (reply.status !== 204) return statusFailure(reply.status);
       entry.removed = true;
       entry.terminal = true;
       const after = current(entry, await this.observe(plan, context));
-      return after.state === 'missing' ? this.removeVolume(entry, context) : uncertain('unavailable');
+      return after.state === 'missing' ? known('removed') : uncertain('unavailable');
     });
   }
 
@@ -240,38 +188,34 @@ export class DockerBackend {
     plan: RuntimePlan,
     operation: Operation,
     input: RetiredRuntimeBinding,
-    associations?: RuntimeAssociationPersistence,
   ): Promise<MutationResult<'removed'>> {
     const binding = captureRetiredRuntimeBinding(input);
     if (!binding) return rejected('invalid_input');
-    const persistence = captureRuntimeAssociationPersistence(associations);
     return this.run(
       plan,
       operation,
       async (entry, context) => {
-        if (entry.readers !== 0) return rejected('cleanup_guard');
         if (entry.runtimeId && entry.runtimeId !== binding.runtimeId) return rejected('conflict');
         entry.retiredRuntimeId = binding.runtimeId;
         entry.runtimeId = binding.runtimeId;
         const before = current(entry, await this.observe(plan, context));
         if (before.state === 'missing') {
-          await restoreRetiredAssociation(entry.volume, plan, binding, persistence);
-          return this.removeRetiredVolume(entry, context);
+          entry.removed = true;
+          entry.terminal = true;
+          return known('removed');
         }
         if (!stopped(before)) return this.retiredObservationFailure(before);
-        if (!(await persistRetiredAssociation(entry.volume, plan, binding, persistence)))
-          return rejected('cleanup_guard');
         const reply = await requestDocker(this.transport, {
           ...context,
           method: 'DELETE',
-          path: `/v1.47/containers/${binding.runtimeId}?force=false&v=false`,
+          path: `/v1.47/containers/${binding.runtimeId}?force=false&v=true`,
         });
         if (!reply.ok) return failedMutation(reply);
         if (reply.status !== 204) return statusFailure(reply.status);
         entry.removed = true;
         entry.terminal = true;
         const after = current(entry, await this.observe(plan, context));
-        return after.state === 'missing' ? this.removeRetiredVolume(entry, context) : uncertain('unavailable');
+        return after.state === 'missing' ? known('removed') : uncertain('unavailable');
       },
       binding.daemonId,
     );
@@ -281,13 +225,6 @@ export class DockerBackend {
       ? uncertain('reason' in before ? before.reason : 'unsafe_state')
       : rejected('cleanup_guard');
   }
-  private async removeRetiredVolume(entry: Entry, context: Operation): Promise<MutationResult<'removed'>> {
-    const result = await entry.volume?.removeRetired(context);
-    if (result && result.outcome !== 'known') return result;
-    entry.removed = true;
-    entry.terminal = true;
-    return known('removed');
-  }
 
   private terminate(
     plan: RuntimePlan,
@@ -295,7 +232,7 @@ export class DockerBackend {
     action: (entry: Entry) => string | undefined,
   ): Promise<MutationResult<InspectEvidence>> {
     return this.run(plan, operation, async (entry, context) => {
-      const before = current(entry, await this.observe(plan, context, false));
+      const before = current(entry, await this.observe(plan, context));
       if (stopped(before)) return known(before);
       if (before.state === 'unknown') return existing(before);
       if (before.state !== 'running' && before.state !== 'restarting') return rejected('unsafe_state');
@@ -308,7 +245,7 @@ export class DockerBackend {
       });
       if (!reply.ok) return failedMutation(reply);
       if (![204, 304, 409].includes(reply.status)) return statusFailure(reply.status);
-      const after = current(entry, await this.observe(plan, context, false));
+      const after = current(entry, await this.observe(plan, context));
       return stopped(after) && after.id === before.id ? known(after) : uncertain('unsafe_state');
     });
   }
@@ -338,11 +275,11 @@ export class DockerBackend {
     const existing = this.entries.get(plan.name);
     if (existing) return existing.digest === plan.specDigest ? existing : 'conflict';
     if (this.entries.size >= 64) return 'overflow';
-    const entry = createEntry(plan, this.transport);
+    const entry = createEntry(plan);
     this.entries.set(plan.name, entry);
     return entry;
   }
-  private async observe(plan: RuntimePlan, context: Operation, verifyVolume = true): Promise<Inspection> {
+  private async observe(plan: RuntimePlan, context: Operation): Promise<Inspection> {
     const entry = this.entries.get(plan.name);
     const runtimeIdAtIssue = entry?.runtimeId;
     const view = (observation: Observation): Inspection => ({ observation, runtimeIdAtIssue });
@@ -361,8 +298,7 @@ export class DockerBackend {
       ? remember(entry, checked.value)
       : { state: 'unknown' as const, reason: 'overflow' as const };
     if (observed.state === 'unknown') return view(observed);
-    const volumeReason = await this.verifyVolume(entry, context, verifyVolume);
-    return view(volumeReason ? { state: 'unknown', reason: volumeReason } : observed);
+    return view(observed);
   }
   private observationPath(plan: RuntimePlan, entry: Entry | undefined): string {
     return `/v1.47/containers/${entry?.retiredRuntimeId ?? plan.name}/json`;
@@ -383,15 +319,5 @@ export class DockerBackend {
       if (named.status !== 404) return { state: 'unknown', reason: 'conflict' };
     }
     return absent(entry, atIssue);
-  }
-  private async verifyVolume(
-    entry: Entry | undefined,
-    context: Operation,
-    required: boolean,
-  ): Promise<FailureReason | undefined> {
-    if (!entry?.volume || !required) return undefined;
-    const volume = await entry.volume.verify(context);
-    entry.volumeVerified = volume.outcome === 'known';
-    return volume.outcome === 'known' ? undefined : volume.reason;
   }
 }

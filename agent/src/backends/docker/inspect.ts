@@ -76,9 +76,14 @@ function additionalHostDefaults(host: Record<string, unknown>, spec: CreateSpec)
     return key === 'Annotations' && optionalEmptyObject(value);
   });
 }
+/** The daemon reports capability names with the CAP_ prefix, in its own order. */
+function capabilities(value: unknown): unknown {
+  return Array.isArray(value)
+    ? value.map((name) => (typeof name === 'string' && !name.startsWith('CAP_') ? `CAP_${name}` : name)).sort()
+    : value;
+}
 function controls(host: Record<string, unknown>, spec: CreateSpec): boolean {
   const arrays = [
-    'CapAdd',
     'Devices',
     'DeviceRequests',
     'Binds',
@@ -92,12 +97,19 @@ function controls(host: Record<string, unknown>, spec: CreateSpec): boolean {
     'DnsSearch',
   ];
   const objects = ['PortBindings', 'Sysctls', 'StorageOpt'];
-  const excluded = ['Mounts', ...arrays, ...objects];
+  const excluded = ['Mounts', 'CapAdd', ...arrays, ...objects];
   const fixed = Object.fromEntries(Object.entries(spec.HostConfig).filter(([key]) => !excluded.includes(key)));
   // Moby clears this nullable pointer when the kernel cannot disable the OOM killer.
   const actual = host.OomKillDisable === null ? { ...host, OomKillDisable: false } : host;
   if (!exactFields(actual, fixed)) return false;
   if (!arrays.every((key) => empty(host[key]))) return false;
+  // Only a reporting engine adds capabilities, and exactly the ones its plan names.
+  if (
+    spec.HostConfig.CapAdd.length === 0
+      ? !empty(host.CapAdd)
+      : !same(capabilities(host.CapAdd), capabilities(spec.HostConfig.CapAdd))
+  )
+    return false;
   return objects.every((key) => optionalEmptyObject(host[key])) && additionalHostDefaults(host, spec);
 }
 function bindOptions(input: unknown, expected: DockerBindMount): boolean {
@@ -163,11 +175,17 @@ function mountEvidence(value: unknown, spec: CreateSpec): boolean {
 }
 // Docker's volume summary uses z for its shared SELinux label; RW/driver/name/options stay independently bound.
 const volumeSummaryModes = new Set<unknown>(['', 'rw', 'z']);
+// A scratch volume has no source of its own: Docker names it with 64 hex digits.
+function volumeName(mount: Record<string, unknown>, expected: DockerMount): boolean {
+  if (expected.Type === 'volume' && !('Source' in expected))
+    return typeof mount.Name === 'string' && /^[0-9a-f]{64}$/u.test(mount.Name);
+  return mount.Name === (expected as { Source?: string }).Source;
+}
 function volumeSummary(mount: Record<string, unknown>, expected: DockerMount): boolean {
   const allowed = ['Type', 'Name', 'Source', 'Destination', 'Driver', 'Mode', 'RW', 'Propagation'];
   return (
     mount.Type === 'volume' &&
-    mount.Name === expected.Source &&
+    volumeName(mount, expected) &&
     mount.Driver === 'local' &&
     mount.RW === !expected.ReadOnly &&
     mount.Propagation === '' &&

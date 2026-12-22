@@ -5,6 +5,13 @@ import { StorageError } from './protocol.js';
 const oldCheck = `reason TEXT CHECK(reason IS NULL OR reason IN ('invalid_config','unsupported_capability','budget_unavailable','setup_failed',
  'engine_crash','memory_limit','timeout','output_limit','cancelled','execution_lost','artifact_incomplete','cursor_expired','conflicting_digest','invalid_protocol'))`;
 const newCheck = oldCheck.replace("'timeout','output_limit'", "'timeout','clock_integrity','output_limit'");
+/** One edit of the runs reason CHECK: the exact old spelling becomes the new one, nothing else changes. */
+export interface RunsCheckEdit {
+  readonly oldCheck: string;
+  readonly newCheck: string;
+  readonly absent: string;
+  readonly version: number;
+}
 const cap = 16_384;
 function requireFact(value: unknown): asserts value {
   if (!value) throw new StorageError('unavailable');
@@ -31,7 +38,7 @@ function requireProtected(db: DatabaseSync): void {
   }
   requireFact(denied && pragma(db, 'writable_schema') === 0 && pragma(db, 'foreign_keys') === 1);
 }
-function revisedSql(db: DatabaseSync): { old: string; revised: string } {
+function revisedSql(db: DatabaseSync, change: RunsCheckEdit): { old: string; revised: string } {
   const row = db
     .prepare(
       `SELECT CASE WHEN length(CAST(sql AS BLOB))<=${cap} THEN sql END AS sql
@@ -41,8 +48,8 @@ function revisedSql(db: DatabaseSync): { old: string; revised: string } {
   requireFact(typeof row?.sql === 'string');
   const old = row.sql;
   requireFact(old.startsWith('CREATE TABLE runs (') && !old.includes(';'));
-  requireFact(old.split(oldCheck).length === 2 && !old.includes("'clock_integrity'"));
-  const revised = old.replace(oldCheck, newCheck);
+  requireFact(old.split(change.oldCheck).length === 2 && !old.includes(change.absent));
+  const revised = old.replace(change.oldCheck, change.newCheck);
   requireFact(Buffer.byteLength(revised) <= cap);
   const probe = new DatabaseSync(':memory:', { defensive: true, enableForeignKeyConstraints: true });
   try {
@@ -73,11 +80,14 @@ function edit(db: DatabaseSync, sql: { old: string; revised: string }, version: 
 }
 /** Caller owns the exclusive migration transaction and retires the connection on failure. */
 export function migrate020(db: DatabaseSync): void {
+  rewriteRunsCheck(db, { oldCheck, newCheck, absent: "'clock_integrity'", version: 20 });
+}
+export function rewriteRunsCheck(db: DatabaseSync, change: RunsCheckEdit): void {
   requireFact(db.isTransaction && db.prepare('PRAGMA locking_mode').get()?.locking_mode === 'exclusive');
   requireProtected(db);
   const version = pragma(db, 'schema_version');
   requireFact(version >= 0 && version < 2_147_483_647);
-  const sql = revisedSql(db);
+  const sql = revisedSql(db, change);
   edit(db, sql, version);
   requireProtected(db);
   requireFact(pragma(db, 'schema_version') === version + 1);
@@ -86,5 +96,5 @@ export function migrate020(db: DatabaseSync): void {
   requireFact(
     db.prepare("SELECT sql FROM sqlite_schema WHERE type='table' AND name='runs'").get()?.sql === sql.revised,
   );
-  db.exec('PRAGMA user_version=20');
+  db.exec(`PRAGMA user_version=${change.version}`);
 }

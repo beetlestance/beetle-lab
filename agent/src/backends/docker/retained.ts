@@ -1,7 +1,7 @@
 import { requestDocker } from './daemon-client.js';
 import { daemonResources } from './capacity.js';
 import { containerId, record } from './inspect.js';
-import { mailboxVolumeName } from './live-channel.js';
+import { mailboxVolumeName } from './legacy-volume.js';
 import { runtimeName, normalizeIdentity } from './prepare.js';
 import type { DockerTransport, Operation } from './types.js';
 
@@ -109,8 +109,8 @@ export async function qualifyRetainedDaemon(
   if (!daemonResources(version, info, daemonId).ok) throw new RetainedRuntimeError('conflict');
 }
 /**
- * Deletes the stopped original (force=false, v=false), confirms ID and name absence, then its
- * unused live-mailbox volume when every dev.beetle.* label matches. Docker refuses an in-use
+ * Deletes the stopped original (force=false, v=true: its anonymous scratch volumes go with it), confirms ID and
+ * name absence, then a leftover live-mailbox volume of an earlier release when every dev.beetle.* label matches. Docker refuses an in-use
  * volume because force is never set. Idempotent: an absent container or volume is success.
  */
 export async function removeRetained(
@@ -119,7 +119,7 @@ export async function removeRetained(
   runtime: RetainedRuntime,
 ): Promise<void> {
   if ((await inspectRetained(transport, operation, runtime)) === 'stopped') {
-    await remove(transport, operation, `/v1.47/containers/${runtime.runtimeId}?force=false&v=false`);
+    await remove(transport, operation, `/v1.47/containers/${runtime.runtimeId}?force=false&v=true`);
     if ((await inspectRetained(transport, operation, runtime)) !== 'missing')
       throw new RetainedRuntimeError('unavailable');
   }
