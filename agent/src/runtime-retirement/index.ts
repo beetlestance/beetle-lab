@@ -115,7 +115,7 @@ export class RuntimeRetirement {
       owner.backend ??= this.options.backend();
       check();
       const associations = this.options.journal.runtimeAssociations;
-      const result = await owner.backend.removeRetired(
+      const result = await owner.backend.reapRetired(
         runtime.plan,
         operation,
         { runtimeId: runtime.runtimeId, daemonId },

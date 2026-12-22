@@ -1,29 +1,17 @@
-export type FailureReason =
-  | 'invalid_input'
-  | 'unsupported'
-  | 'conflict'
-  | 'unavailable'
-  | 'deadline'
-  | 'aborted'
-  | 'request_limit'
-  | 'response_limit'
-  | 'malformed'
-  | 'overflow'
-  | 'start_fenced'
-  | 'unsafe_state'
-  | 'cleanup_guard'
-  | 'rejected';
-export interface Failure {
-  readonly ok: false;
-  readonly reason: FailureReason;
-}
-export type Result<T> = { readonly ok: true; readonly value: T } | Failure;
-export const failure = (reason: FailureReason): Failure => ({ ok: false, reason });
+import { failure } from '../../engine-provider/types.js';
+import type { Failure, LiveReadReply, Operation } from '../../engine-provider/types.js';
+export { failure };
+export type {
+  CleanupEvidence,
+  Failure,
+  FailureReason,
+  MutationResult,
+  Observation,
+  Operation,
+  Result,
+} from '../../engine-provider/types.js';
+export type { EngineStatus as InspectEvidence } from '../../engine-provider/types.js';
 
-export interface Operation {
-  readonly deadline: number;
-  readonly signal?: AbortSignal;
-}
 export interface DockerRequest extends Operation {
   readonly method: 'GET' | 'POST' | 'DELETE';
   readonly path: string;
@@ -34,9 +22,7 @@ export type DockerReply =
 export interface MailboxArchiveRequest extends Operation {
   readonly containerId: string;
 }
-export type MailboxArchiveReply =
-  | { readonly ok: true; readonly status: number; readonly image: Uint8Array | null }
-  | (Failure & { readonly dispatched: boolean });
+export type MailboxArchiveReply = LiveReadReply;
 export interface DockerTransport {
   request(input: DockerRequest): Promise<DockerReply>;
   readMailboxArchive?(input: MailboxArchiveRequest): Promise<MailboxArchiveReply>;
@@ -176,19 +162,3 @@ export interface CreateSpec {
     readonly LogConfig: { readonly Type: 'none'; readonly Config: Readonly<Record<string, string>> };
   };
 }
-export interface CleanupEvidence {
-  readonly sealed: true;
-  readonly applicationAcknowledged: true;
-}
-export interface InspectEvidence {
-  readonly id: string;
-  readonly state: 'created' | 'running' | 'exited' | 'restarting' | 'unknown';
-  readonly exitCode: number | null;
-  readonly oomKilled: boolean;
-}
-export type Observation =
-  InspectEvidence | { readonly state: 'missing' } | { readonly state: 'unknown'; readonly reason: FailureReason };
-export type MutationResult<T> =
-  | { readonly outcome: 'known'; readonly value: T }
-  | { readonly outcome: 'unknown'; readonly reason: FailureReason }
-  | { readonly outcome: 'rejected'; readonly reason: FailureReason };

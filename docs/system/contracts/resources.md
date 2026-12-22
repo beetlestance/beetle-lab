@@ -63,17 +63,18 @@ closed `admission.reason` enum in `contracts/src/generated/`.
 `CapacityObservation` in `contracts/src/generated/`. It is built only from
 `ObservationPublisher.snapshot` in `agent/src/bootstrap/capacity-observation.ts`.
 
-| Invariant        | Value                                                                                                 |
-| ---------------- | ----------------------------------------------------------------------------------------------------- |
-| Expiry           | min(publisher expiry, sample start + `observationTtlMs`)                                              |
-| Ordering         | sample start ≤ observed time ≤ expiry; guards are never future-dated                                  |
-| Refusal          | absent, expired, malformed or exhausted facts return 503, never an empty catalogue                    |
-| Renewal          | GET and acknowledgement never renew a source; repeated reads preserve times and digest                |
-| Clock model      | `local-shared-wall`: one host/VM wall clock is assumed, not proven                                    |
-| Pool             | total allowed capacity before active reservations, including staging, minus reserve and headroom once |
-| Per-run          | clipped to the pool; staging allowance = min(pool staging, per-run staging)                           |
-| Concurrency      | `maxConcurrent` as configured (≤ 64); the CPU queue limits runs below it (decision 063)               |
-| Runtime controls | filtered to `cpu`, `memory`, `pids`                                                                   |
+| Invariant        | Value                                                                                                                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Expiry           | min(publisher expiry, sample start + `observationTtlMs`)                                                                                                                                      |
+| Ordering         | sample start ≤ observed time ≤ expiry; guards are never future-dated                                                                                                                          |
+| Refusal          | absent, expired, malformed or exhausted facts return 503, never an empty catalogue                                                                                                            |
+| Renewal          | GET and acknowledgement never renew a source; repeated reads preserve times and digest                                                                                                        |
+| Clock model      | `local-shared-wall`: one host/VM wall clock is assumed, not proven                                                                                                                            |
+| Pool             | total allowed capacity before active reservations, including staging, minus reserve and headroom once                                                                                         |
+| Per-run          | clipped to the pool; staging allowance = min(pool staging, per-run staging)                                                                                                                   |
+| Concurrency      | `maxConcurrent` as configured (≤ 64); the CPU queue limits runs below it (decision 063)                                                                                                       |
+| Engine bounds    | optional `engineProvider.maxRunSize` and `maxConcurrentEngines` are hard bounds when set, unset by default; checked before `create`/`start` ([installation](installation.md#engine-provider)) |
+| Runtime controls | filtered to `cpu`, `memory`, `pids`                                                                                                                                                           |
 
 `policyDigest` is lowercase SHA-256 of the UTF-8 prefix
 `beetle-lab.capacity-policy.v1`, LF, then canonical JSON (≤ 128 KiB) of

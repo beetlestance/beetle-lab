@@ -1,6 +1,7 @@
 import type { EngineManifest } from '@beetle/contracts';
 import type { InstallationValues } from '@beetle/contracts/api';
 import type { PoolConfiguration } from '../../agent/src/admission/index.js';
+import type { EngineProviderSettings } from '../../agent/src/engine-provider/index.js';
 import type { DockerTransport } from '../../agent/src/backends/docker/index.js';
 import type { ArtefactStoreSettings } from '../../app/src/bootstrap/store-binding.js';
 import type { MetadataStoreSettings } from '../../app/src/bootstrap/metadata-store.js';
@@ -24,6 +25,8 @@ export interface ProvisionRequest {
   readonly agentContainer: string;
   readonly agentImage: string;
   readonly agentIdentity?: 'socket-group-drop-v1';
+  /** Plan EP1: optional; absent means `docker` with the admission ceilings. */
+  readonly engineProvider?: EngineProviderSettings;
   readonly engineImage: string;
   readonly targetNetwork: string;
   readonly installationValues: InstallationValues;

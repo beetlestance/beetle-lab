@@ -1,5 +1,6 @@
 export { mailboxVolumeName } from './live-channel.js';
 export { DockerBackend } from './backend.js';
+export { dockerProvider } from './provider.js';
 export {
   prepareRuntime,
   runtimeName,

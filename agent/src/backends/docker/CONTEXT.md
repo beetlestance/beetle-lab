@@ -1,4 +1,6 @@
 # Docker adapter private contract
+This is the `docker` engine provider (decision 061): provider.ts adapts DockerBackend to the port in
+engine-provider/types.ts (create/start/status/stop/kill/reap/reapRetired); neutral result types live there.
 Public index.ts; staging, durable start and capacity release belong to supervisor.
 prepareRuntime snapshots Offer/EngineManifest (1 MiB/64 KiB), validates image/engine,
 minimum/install ceilings and manifest-matching entrypoint. InstallationProfile is

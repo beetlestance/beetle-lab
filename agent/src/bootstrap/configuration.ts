@@ -88,6 +88,7 @@ export async function loadAgentConfiguration(
         catalog: config.catalog,
         configuration: config.configuration,
         providers: owned,
+        engineProvider: config.engineProvider,
         credential,
         minimumFreeBytes: config.minimumFreeBytes,
         ...(signal ? { signal } : {}),

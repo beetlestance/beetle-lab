@@ -6,6 +6,7 @@ const entrypoints = new Set([
   'agent/src/catalog/index.js',
   'agent/src/admission/index.js',
   'agent/src/backends/docker/index.js',
+  'agent/src/engine-provider/index.js', // Plan EP1: the installed provider setting is validated as the agent does.
   'app/src/domain/settings/index.js', // Pure settings validation for offline capacity planning.
   'app/src/domain/storage-probe/index.js', // Decision 059: the storage report shared with the backend storage check.
   'app/src/domain/upgrade-checks/index.js', // Decision 071: the free-space margin shared with the backend's pre-check.

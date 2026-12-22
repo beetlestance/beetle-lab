@@ -5,7 +5,8 @@ import type { RetirementRequest } from '@beetle/contracts/output-retirement';
 import type { TaskPlanObservation } from '../task-inventory/index.js';
 import type { RuntimeAbsent } from '../runtime-retirement/index.js';
 import type { ProducerBarrier } from '../producer-retirement/index.js';
-import { type Operation, DockerBackend } from '../backends/docker/index.js';
+import type { Operation } from '../backends/docker/index.js';
+import { engineProviderFactory } from '../engine-provider/index.js';
 import { ProducerGate } from '../producer-gate/index.js';
 import { installedLiveMetricApproval } from './live-metrics.js';
 import { performance } from 'node:perf_hooks';
@@ -204,6 +205,10 @@ class RuntimeOwner {
       namespaceIdentity: boundRootNamespace(root).namespaceIdentity,
     }));
     const transport = options.transport;
+    const engines = engineProviderFactory({
+      transport,
+      ...(options.engineProvider ? { settings: options.engineProvider } : {}),
+    });
     const liveApproval = installedLiveMetricApproval(options.catalog);
     const supervisor = (this.supervisor = new Supervisor({
       journal,
@@ -211,7 +216,7 @@ class RuntimeOwner {
       liveHistoryReader: readLiveHistory,
       requireResourceTelemetry: true,
       installationId: options.installation.installationId,
-      backendFactory: () => new DockerBackend(transport),
+      backendFactory: engines,
     }));
     createStagers(this.stagers, options, root, journal, gate);
     const overhead = addResources(configuration.controlReserve, configuration.headroom);
@@ -241,6 +246,7 @@ class RuntimeOwner {
       root,
       catalog: options.catalog,
       transport,
+      provider: engines,
       installation: this.installation,
     });
     if (mode === 'reconcile') return;

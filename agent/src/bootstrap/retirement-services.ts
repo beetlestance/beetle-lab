@@ -7,7 +7,8 @@ import { NativeRemoval } from '../native-removal/index.js';
 import { TaskInventory } from '../task-inventory/index.js';
 import { RuntimeRetirement } from '../runtime-retirement/index.js';
 import { ProducerRetirement } from '../producer-retirement/index.js';
-import { DockerBackend, type DockerTransport } from '../backends/docker/index.js';
+import type { DockerTransport, RuntimePlan } from '../backends/docker/index.js';
+import type { EngineProvider } from '../engine-provider/index.js';
 import type { ProducerGate } from '../producer-gate/index.js';
 import type { Journal } from '../journal/index.js';
 import type { VerifiedRoot } from '../staging/index.js';
@@ -23,6 +24,7 @@ export interface RetirementServiceOptions {
   readonly root: VerifiedRoot;
   readonly catalog: Catalog;
   readonly transport: DockerTransport;
+  readonly provider: () => EngineProvider<RuntimePlan>;
   readonly installation: Pick<InstallationController, 'retireOutput'>;
 }
 
@@ -57,7 +59,7 @@ export class RetirementServices {
       root,
       catalog: options.catalog,
       transport,
-      backend: () => new DockerBackend(transport),
+      backend: options.provider,
     });
     this.taskInventory = new TaskInventory({ journal, root });
     this.nativeRemoval = new NativeRemoval({ journal, root });

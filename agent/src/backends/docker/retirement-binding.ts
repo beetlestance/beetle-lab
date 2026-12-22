@@ -1,10 +1,7 @@
 import { encodeJson } from '@beetle/contracts';
 import { containerId } from './inspect.js';
-/** Trusted retirement composition derives this from the exact released Journal original. */
-export interface RetiredRuntimeBinding {
-  readonly runtimeId: string;
-  readonly daemonId: string;
-}
+import type { RetiredRuntimeBinding } from '../../engine-provider/types.js';
+export type { RetiredRuntimeBinding };
 export function captureRetiredRuntimeBinding(input: RetiredRuntimeBinding): RetiredRuntimeBinding | undefined {
   try {
     const raw: unknown = JSON.parse(encodeJson(input, 512));

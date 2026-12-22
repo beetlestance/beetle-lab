@@ -22,7 +22,8 @@ app/src/
 agent/src/
   admission/                 # Capacity, reservation and exclusivity rules
   supervisor/                # Attempt lifecycle, cancel and reconciliation
-  backends/docker/           # Approved runtime creation/inspection/termination
+  engine-provider/           # The provider port, installed limits and provider selection (decision 061)
+  backends/docker/           # The `docker` provider: approved runtime creation/inspection/termination
   journal/                   # Independent agent SQLite journal owner
   <capability>/              # Output, cleanup, retirement and installation owners
   telemetry/                 # Resource collection and scoped sample mapping

@@ -7,10 +7,8 @@ import type {
 } from '../../runtime-association/index.js';
 import type { RuntimePlan } from './prepare.js';
 import type { RetiredRuntimeBinding } from './retirement-binding.js';
-export interface RuntimeAssociationPersistence {
-  read(): Promise<RuntimeAssociation | null>;
-  commit(observed: ObservedRuntimeAssociation): Promise<RuntimeAssociation>;
-}
+import type { RuntimeAssociationPersistence } from '../../engine-provider/types.js';
+export type { RuntimeAssociationPersistence };
 const observations = new WeakMap<object, RuntimeAssociationObservation>();
 const resumes = new WeakMap<object, object>();
 export function observeRuntimeAssociation(

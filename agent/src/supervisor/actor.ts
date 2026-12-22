@@ -263,7 +263,7 @@ export class LaunchActor {
       await this.gate();
       return;
     }
-    const created = await this.mutate(() => this.backend.ensureCreated(this.input.plan, operation));
+    const created = await this.mutate(() => this.backend.create(this.input.plan, operation));
     this.createKnown = created.outcome === 'known';
     if (created.outcome !== 'known') {
       await this.recover();
@@ -294,7 +294,7 @@ export class LaunchActor {
       return;
     }
     this.startSent = true;
-    const started = await this.mutate(() => this.backend.dispatchStartOnce(this.input.plan, operation));
+    const started = await this.mutate(() => this.backend.start(this.input.plan, operation));
     if (started.outcome === 'known') {
       this.record(started.value);
       this.startKnown = started.value.state === 'running' || started.value.state === 'exited';
@@ -336,7 +336,7 @@ export class LaunchActor {
   private async recover(): Promise<void> {
     let view: Observation;
     try {
-      view = await this.backend.inspect(this.input.plan, this.time.operation());
+      view = await this.backend.status(this.input.plan, this.time.operation());
     } catch {
       throw new SupervisorError('backend_unavailable');
     }

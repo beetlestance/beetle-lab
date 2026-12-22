@@ -2,6 +2,7 @@ import { starterExport } from './starter/export.js';
 import { performance } from 'node:perf_hooks';
 import { ProvisionError } from './types.js';
 import type { ProvisionRequest } from './types.js';
+import type { EngineProviderSettings } from '../../agent/src/engine-provider/index.js';
 import { canonical, capture, fields } from './src/capture.js';
 import { starterPolicy } from './starter/policy.js';
 import type { DaemonTotals } from './capacity/share.js';
@@ -17,6 +18,7 @@ export interface StarterOptions {
   readonly agentContainer: string;
   readonly agentImage: string;
   readonly agentIdentity?: 'socket-group-drop-v1';
+  readonly engineProvider?: EngineProviderSettings;
   readonly engineImage: string;
   readonly exportEngineImage?: string;
   readonly targetNetwork: string;
@@ -42,6 +44,7 @@ export function createStarterRequest(options: StarterOptions, daemon?: DaemonTot
       'targetNetwork',
       ...(Object.hasOwn(capturedOptions, 'exportEngineImage') ? ['exportEngineImage'] : []),
       ...(Object.hasOwn(capturedOptions, 'agentIdentity') ? ['agentIdentity'] : []),
+      ...(Object.hasOwn(capturedOptions, 'engineProvider') ? ['engineProvider'] : []),
     ]);
     const { exportEngineImage, ...baseOptions } = capturedOptions;
     const policy = starterPolicy(daemon);

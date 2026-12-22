@@ -35,7 +35,7 @@ export async function inspectReleased(input: {
 }
 async function inspect(backend: BackendPort, launch: LaunchInput, operation: Operation): Promise<Observation> {
   try {
-    return await backend.inspect(launch.plan, operation);
+    return await backend.status(launch.plan, operation);
   } catch {
     throw new SupervisorError('backend_unavailable');
   }
