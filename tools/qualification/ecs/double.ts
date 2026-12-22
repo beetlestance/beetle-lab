@@ -1,7 +1,8 @@
 /**
- * A stand-in for the ECS API that runs each task as a local Docker container (decision 061). It speaks just enough of the ECS JSON protocol for the `ecs` provider: RunTask,
- * DescribeTasks, ListTasks and StopTask. Point the agent at it with `AWS_ENDPOINT_URL_ECS`. It never
- * contacts AWS and ignores credentials. Not a test suite: a tool the maintainer runs by hand.
+ * A stand-in for the ECS API that runs each task as a local Docker container (decision 061). It speaks just enough of
+ * the ECS JSON protocol for the `ecs` provider: RunTask, DescribeTasks, ListTasks and StopTask. Point the agent at it
+ * with `AWS_ENDPOINT_URL_ECS`. It never contacts AWS and ignores credentials. Not a test suite: a tool the maintainer
+ * runs by hand.
  *
  *   node --import tsx tools/qualification/ecs/double.ts --port 4599 --image <engine image> --network <docker network>
  *
