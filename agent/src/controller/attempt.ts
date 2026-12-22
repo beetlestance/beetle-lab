@@ -1,4 +1,4 @@
-import { reservation, runtimeStopped, unstartedCancelled } from './runtime-state.js';
+import { checkAborted, reservation, runtimeStopped, survivesShutdown, unstartedCancelled } from './runtime-state.js';
 import { CollectionSession } from './collection-session.js';
 import { performance } from 'node:perf_hooks';
 import { JournalError, type StopReason } from '../journal/index.js';
@@ -11,7 +11,7 @@ import { collectionAuthority, reportedResult, type CollectionAuthority } from '.
 import { CollectionReadBusy, busyActor } from './launch-contention.js';
 import { releaseEvidence } from './release.js';
 import { SourceSession } from './source-session.js';
-import { checkReleased, sameSourceFact } from './source-recovery.js';
+import { checkReleased } from './source-recovery.js';
 import { budgetCopy, checkBudget } from './budget.js';
 import {
   ControllerError,
@@ -294,32 +294,14 @@ export class AttemptController {
     const current = reservation(
       await this.options.journal.admission({ kind: 'abortUnstarted', key: this.options.input.key }),
     );
-    const key = {
-      organizationId: current.organizationId,
-      workspaceId: current.workspaceId,
-      attemptId: current.attemptId,
-      generation: current.generation,
-    };
-    const empty = [
-      'createToken',
-      'specDigest',
-      'runtimeId',
-      'startToken',
-      'startClaimedAt',
-      'launchSettlement',
-      'releaseEvidence',
-    ] as const;
-    if (
-      current.status !== 'released' ||
-      current.aborted !== true ||
-      current.launchClosed !== true ||
-      current.launchEpoch !== 0 ||
-      !sameSourceFact(key, this.options.input.key) ||
-      !empty.every((field) => current[field] === null)
-    )
-      throw new ControllerError('journal');
+    checkAborted(current, this.options.input.key);
     this.released = true;
     return { kind: 'released', collection: 'failed' };
+  }
+  private async survives(createToken: string | null): Promise<boolean> {
+    if (!createToken) return false;
+    this.actor ??= this.options.supervisor.actor(this.options.input);
+    return !this.cancelRequested && survivesShutdown(await this.actor.tick());
   }
   private async finishShutdown(): Promise<void> {
     if (this.released || this.source.hasCustody) return;
@@ -330,13 +312,11 @@ export class AttemptController {
       this.released = true;
       return;
     }
-    if (!current.createToken) {
-      await this.abortUnstarted();
-      return;
-    }
-    this.actor ??= this.options.supervisor.actor(this.options.input);
-    await this.actor.cancel(this.cancelReason);
-    if (!runtimeStopped(await this.actor.tick())) throw new ControllerError('cleanup');
+    if (await this.survives(current.createToken)) return;
+    // Nobody asked for this stop, so it is never recorded as a user's cancellation.
+    await this.cancel(this.cancelRequested ? this.cancelReason : 'artifact_incomplete');
+    if (!current.createToken) await this.abortUnstarted();
+    else if (!runtimeStopped(await this.actor!.tick())) throw new ControllerError('cleanup');
   }
   cancel(reason: StopReason = 'cancelled'): Promise<void> {
     if (this.released || this.source.hasCustody) return Promise.resolve();
@@ -376,15 +356,15 @@ export class AttemptController {
       return Promise.reject(error);
     }
   }
+  /** Lets go of the attempt for shutdown: a started engine is left running for the next agent to reattach to. */
   close(): Promise<void> {
     if (this.closing) return this.closing;
     this.closed = true;
-    this.cancelRequested = true;
     this.pendingLaunch = false;
     this.closing = Promise.resolve().then(async () => {
       await this.source.load();
       const outcomes = await Promise.allSettled([
-        this.cancel(),
+        this.cancellation,
         this.collectionSession.closeReader(),
         Promise.resolve().then(() => this.collectionSession.closeOutputs()),
         this.active?.catch(() => undefined),
