@@ -4,6 +4,12 @@ previous release.
 
 ## Unreleased
 
+### Fixed: upgrades and store moves on PostgreSQL stopped at the audit log
+
+- **Upgrading an installation that keeps its metadata in PostgreSQL, or moving one from SQLite to PostgreSQL, failed with `io`.**
+  The audit log's numbering column (added with multi-user access, not yet released) refuses copied numbers unless the
+  copy says so. Both copies now do, and keep the original numbers.
+
 ### Changed: the agent and chart worker run under schedulers other than Compose
 
 - The agent's check of its own container accepts an unset Docker init flag (it still proves it is PID 1) and capability
