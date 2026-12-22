@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAccess } from '../../app/access.js';
 import { matching, navigation, searchContext } from './model.js';
 import type { CommandItem, SearchContext } from './model.js';
 import { useCommandItems } from './items.js';
@@ -33,8 +34,8 @@ function ScopedPalette({
  * A typed query that names a suite also offers "Start <suite>", which opens the
  * suite where its Start run control lives (navigation only, nothing starts here).
  */
-export function withActions(items: readonly CommandItem[], query: string): CommandItem[] {
-  if (!query.trim()) return items.slice(0, RESULT_LIMIT);
+export function withActions(items: readonly CommandItem[], query: string, mayStart: boolean): CommandItem[] {
+  if (!query.trim() || !mayStart) return items.slice(0, RESULT_LIMIT);
   return items
     .flatMap((item) =>
       item.id.startsWith('suite:')
@@ -81,8 +82,9 @@ function Palette({ context, groups, close }: PaletteProps) {
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
-  const matches = matching([...navigation(context), ...groups.flatMap((group) => group.items)], query);
-  const results = withActions(matches.items, query);
+  const { isAdmin, can } = useAccess();
+  const matches = matching([...navigation(context, isAdmin), ...groups.flatMap((group) => group.items)], query);
+  const results = withActions(matches.items, query, can('write', context.workspaceId));
   useFocusInside(dialog, input);
   const pick = (item: CommandItem | undefined) => {
     if (item) {

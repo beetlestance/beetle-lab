@@ -5,7 +5,8 @@ import { routes } from '../routes.js';
 import { useSessionAccess } from '../session.js';
 import { SettingsScopeContext, useSettingsScope } from '../settings-scope.js';
 import { badgeScope, navItems, shellScope } from '../navigation.js';
-import type { ShellScope } from '../navigation.js';
+import type { NavItem, ShellScope } from '../navigation.js';
+import { useAccess } from '../access.js';
 import { useNavMemory, useRememberLocation } from '../nav-memory.js';
 import { Badge, Status } from '../../components/Badge.js';
 import { ThemeSwitch } from '../../components/ThemeSwitch.js';
@@ -164,22 +165,31 @@ function ShellNav({
   onNavigate: () => void;
 }) {
   const { recall } = useNavMemory();
+  const access = useAccess();
+  // Engines needs a visible workspace; Settings outside an organization is the installation's, for Owners and Admins.
+  const offered = (item: NavItem) => {
+    if (item.key === 'engines') return access.seesAny;
+    if (item.key !== 'settings' || access.isAdmin || !access.ready) return true;
+    return access.seesAny && item.to.startsWith('/organizations/');
+  };
   return (
     <nav aria-label="Main navigation" className="shell-nav">
       <ul role="list">
-        {navItems(pathname, recall, remembered).map((item) => (
-          <li key={item.key}>
-            <Link
-              to={item.to}
-              reloadDocument={item.key === 'docs'}
-              aria-current={item.current ? 'page' : undefined}
-              onClick={onNavigate}
-            >
-              {item.label}
-              {item.key === 'workspaces' && <ActiveRunBadge {...badgeScope(pathname)} />}
-            </Link>
-          </li>
-        ))}
+        {navItems(pathname, recall, remembered)
+          .filter(offered)
+          .map((item) => (
+            <li key={item.key}>
+              <Link
+                to={item.to}
+                reloadDocument={item.key === 'docs'}
+                aria-current={item.current ? 'page' : undefined}
+                onClick={onNavigate}
+              >
+                {item.label}
+                {item.key === 'workspaces' && <ActiveRunBadge {...badgeScope(pathname)} />}
+              </Link>
+            </li>
+          ))}
       </ul>
     </nav>
   );
