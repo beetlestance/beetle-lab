@@ -2,6 +2,16 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### Engines report to the agent over HTTP
+
+The `k6` engine container no longer mounts the agent's staging folders. It fetches its inputs from the agent,
+sends live charts while the test runs, and uploads its result files when k6 exits; the agent checks each file's
+size and SHA-256 before it counts. A run whose engine disappears now ends as `runtime_lost` ("Engine lost") instead
+of `artifact_incomplete`. Installations upgrade without changes; the agent also joins the targets network to
+take the callback. See decisions 074 and 075.
+
 ## 3.4.0 — 2026-12-22
 
 ### Engine containers come from a provider port

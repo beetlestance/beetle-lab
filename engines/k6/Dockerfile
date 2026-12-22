@@ -27,6 +27,7 @@ COPY engines/k6/aggregation ./engines/k6/aggregation
 COPY engines/k6/plan ./engines/k6/plan
 COPY engines/k6/runtime ./engines/k6/runtime
 COPY engines/k6/wrapper ./engines/k6/wrapper
+COPY engines/k6/link ./engines/k6/link
 COPY engines/k6/report ./engines/k6/report
 RUN npm run build:k6
 
@@ -81,5 +82,10 @@ CMD []
 FROM engine-base AS export-engine
 ENTRYPOINT ["node", "/beetle/bootstrap/export-main.js"]
 
+# The reporting engine (decision 061): the entrypoint runs as root with only SETUID and SETGID, holds the
+# run's token and talks to the agent; it starts the wrapper and k6 as 1000:1000 through pipes, so neither can
+# read the token. Its three folders are disk-backed anonymous volumes the agent creates, not staging mounts.
 FROM engine-base AS engine
-ENV BEETLE_K6_LIVE_METRICS_V2=1 BEETLE_K6_EXIT_PROTOCOL_V1=1
+USER 0:0
+RUN chmod 0700 /beetle/input /beetle/secrets /beetle/output
+ENV BEETLE_K6_LIVE_METRICS_V2=1 BEETLE_K6_EXIT_PROTOCOL_V1=1 BEETLE_K6_REPORT_V1=1

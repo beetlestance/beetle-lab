@@ -78,8 +78,18 @@ listener, first with the `docker` provider and no shared staging mount.
   keep the approved subset (decision 014) and the `final` frame (048); a stale or replayed token
   refuses; a lost runtime closes by the rule above; OOM from `memory.events` gives `memory_limit`.
 - **Needs:** amendments to decision 013 and the settlement table.
-- **Open:** upload while k6 runs or after exit for large history; the reason for a lost runtime
-  (`artifact_incomplete` or a new `runtime_lost`).
+- **Decided (decisions 074, 075):** frames are pushed during the run; result files upload after k6 exits, ordered, with
+  byte counts and SHA-256, counted against the output budget as they arrive; a lost engine closes as the new
+  `runtime_lost`; the token is one per attempt, 60 s, renewed every 15 s, and k6 cannot read it because the reporter
+  holds it as root while the wrapper and k6 run as uid 1000; one path, with staged mounts kept only for the offline
+  export engine.
+- **Done (EP2):** `engines/k6/link/` and `bootstrap/` (reporter and core), `agent/src/engine-report/` (listener, hub,
+  credentials, upload), `contracts/src/engine-link/`, the docker provider's anonymous-volume scratch folders, the
+  journal 32, SQLite 59 and PostgreSQL 59 `runtime_lost` reason. Checked by the repository gates and four end-to-end runs on
+  local Docker (finished, cancelled, output limit, engine killed), not by suites.
+- **Left for later:** closing a run on status that stays unknown past token expiry plus a grace (needs a journal stop
+  reason); live history for a reporting run before its files upload; reading inputs from S3 behind the one input
+  function in `engines/k6/link/` (EP3); a `memory.events` OOM read for providers that have no Docker evidence.
 
 ### EP3. `ecs` provider
 

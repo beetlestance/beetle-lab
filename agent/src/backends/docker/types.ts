@@ -1,5 +1,5 @@
 import { failure } from '../../engine-provider/types.js';
-import type { Failure, LiveReadReply, Operation } from '../../engine-provider/types.js';
+import type { Failure, Operation } from '../../engine-provider/types.js';
 export { failure };
 export type {
   CleanupEvidence,
@@ -19,13 +19,8 @@ export interface DockerRequest extends Operation {
 }
 export type DockerReply =
   { readonly ok: true; readonly status: number; readonly body: unknown } | (Failure & { readonly dispatched: boolean });
-export interface MailboxArchiveRequest extends Operation {
-  readonly containerId: string;
-}
-export type MailboxArchiveReply = LiveReadReply;
 export interface DockerTransport {
   request(input: DockerRequest): Promise<DockerReply>;
-  readMailboxArchive?(input: MailboxArchiveRequest): Promise<MailboxArchiveReply>;
 }
 export interface EntryPoint {
   readonly executable: string;
@@ -45,8 +40,10 @@ export interface InstallationProfile {
   readonly stagingRoot: string;
   readonly network: { readonly profile: 'none' | 'target-egress'; readonly name: string };
   readonly tmpfsBytes: number;
-  /** Trusted image-install opt-in; never derived from an Offer or browser config. */
+  /** Trusted image-install opt-in: the engine publishes live frames. Never derived from an Offer or browser config. */
   readonly liveMetricMailbox?: boolean;
+  /** Trusted image-install opt-in: the engine reports over HTTP and mounts nothing from staging (decision 074). */
+  readonly report?: boolean;
   readonly maximumBudget: Readonly<Record<'cpuMillis' | 'memoryBytes' | 'pids' | 'timeoutMs' | 'outputBytes', number>>;
 }
 /**
@@ -65,6 +62,11 @@ export interface StagedRoots {
   /** Present when staging is a volume: engine folders mount as volume subpaths, not binds. */
   readonly volume?: StagingVolume;
 }
+/** Where a reporting engine finds the agent, and the one-time credential it registers with. */
+export interface ReportBinding {
+  readonly url: string;
+  readonly launch: string;
+}
 export interface ExportBinding {
   readonly purpose: 'standalone_export';
   readonly assignmentDigest: string;
@@ -72,6 +74,7 @@ export interface ExportBinding {
 export interface PrepareInput {
   readonly offer: unknown;
   readonly assignment?: ExportBinding;
+  readonly report?: ReportBinding;
   readonly manifest: unknown;
   readonly profile: InstallationProfile;
   readonly generation: number;
@@ -91,12 +94,11 @@ export interface DockerBindMount {
     readonly ReadOnlyForceRecursive: boolean;
   };
 }
-export interface DockerVolumeMount {
+/** A disk-backed volume the daemon names and removes with the container (a reporting engine's scratch). */
+export interface DockerScratchMount {
   readonly Type: 'volume';
-  readonly Source: string;
-  readonly Target: '/beetle/live';
+  readonly Target: '/beetle/input' | '/beetle/output' | '/beetle/secrets';
   readonly ReadOnly: false;
-  readonly VolumeOptions: { readonly NoCopy: true };
 }
 /** An engine staging folder mounted from the installation data volume (decision 037). */
 export interface DockerStagingVolumeMount {
@@ -106,7 +108,7 @@ export interface DockerStagingVolumeMount {
   readonly ReadOnly: boolean;
   readonly VolumeOptions: { readonly NoCopy: true; readonly Subpath: string };
 }
-export type DockerMount = DockerBindMount | DockerVolumeMount | DockerStagingVolumeMount;
+export type DockerMount = DockerBindMount | DockerScratchMount | DockerStagingVolumeMount;
 export interface CreateSpec {
   readonly Image: string;
   readonly User: string;
@@ -130,7 +132,7 @@ export interface CreateSpec {
     readonly Init: false;
     readonly ShmSize: number;
     readonly CapDrop: readonly ['ALL'];
-    readonly CapAdd: readonly [];
+    readonly CapAdd: readonly ('SETUID' | 'SETGID')[];
     readonly SecurityOpt: readonly ['no-new-privileges:true'];
     readonly PidMode: '';
     readonly IpcMode: 'private';

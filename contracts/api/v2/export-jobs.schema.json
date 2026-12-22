@@ -157,6 +157,7 @@
                 "output_limit",
                 "cancelled",
                 "execution_lost",
+                "runtime_lost",
                 "artifact_incomplete",
                 "conflicting_digest",
                 "invalid_protocol",

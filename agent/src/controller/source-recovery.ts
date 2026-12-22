@@ -16,7 +16,7 @@ export function sameSourceFact(left: unknown, right: unknown): boolean {
 export function outputLocation(options: ControllerPorts): { directory: string; uid: number } {
   const directory = planOutputDirectory(options.input.plan);
   if (directory === undefined) throw new ControllerError('invalid_input');
-  return { directory, uid: Number(options.input.plan.spec.User.split(':')[0]) };
+  return { directory, uid: Number(options.input.plan.stagingUser.split(':')[0]) };
 }
 export function checkRoot(options: ControllerPorts, root: Readonly<OutputRootIdentity>): void {
   const expected = outputLocation(options);

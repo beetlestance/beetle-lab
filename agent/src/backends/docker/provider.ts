@@ -24,9 +24,7 @@ export function dockerProvider(transport: DockerTransport, limits: ProviderLimit
     stop: (plan, operation, graceDeadline) => backend.stop(plan, operation, graceDeadline),
     kill: (plan, operation) => backend.kill(plan, operation),
     reap: (plan, operation, evidence) => backend.remove(plan, operation, evidence),
-    reapRetired: (plan, operation, binding, associations) =>
-      backend.removeRetired(plan, operation, binding, associations),
+    reapRetired: (plan, operation, binding) => backend.removeRetired(plan, operation, binding),
     sampleResources: (plan, operation) => backend.sampleResources(plan, operation),
-    readLive: (plan, operation) => backend.readMailbox(plan, operation),
   };
 }

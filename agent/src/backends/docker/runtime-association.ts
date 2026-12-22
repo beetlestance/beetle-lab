@@ -1,4 +1,4 @@
-import { mailboxVolumeName } from './live-channel.js';
+import { mailboxVolumeName } from './legacy-volume.js';
 import { captureRuntimeAssociation } from '../../runtime-association/index.js';
 import type {
   RuntimeAssociation,
@@ -7,10 +7,8 @@ import type {
 } from '../../runtime-association/index.js';
 import type { RuntimePlan } from './prepare.js';
 import type { RetiredRuntimeBinding } from './retirement-binding.js';
-import type { RuntimeAssociationPersistence } from '../../engine-provider/types.js';
-export type { RuntimeAssociationPersistence };
+export type { RuntimeAssociationPersistence } from '../../engine-provider/types.js';
 const observations = new WeakMap<object, RuntimeAssociationObservation>();
-const resumes = new WeakMap<object, object>();
 export function observeRuntimeAssociation(
   plan: RuntimePlan,
   binding: RetiredRuntimeBinding,
@@ -55,46 +53,4 @@ export function matchRuntimeAssociation(
     if (value.original[key].toLowerCase() !== expected.original[key]) throw Error('Runtime original mismatch');
   if (value.original.intentDigest !== expected.original.intentDigest) throw Error('Runtime intent mismatch');
   return value;
-}
-/** Internal resume capability is tied to this exact mailbox owner after trusted metadata read. */
-export function resumeRuntimeAssociation(owner: object): object {
-  const token = Object.freeze({});
-  resumes.set(token, owner);
-  return token;
-}
-export function requireRuntimeAssociationResume(token: object, owner: object): void {
-  if (resumes.get(token) !== owner) throw Error('Invalid runtime association resume');
-}
-export function captureRuntimeAssociationPersistence(
-  input: RuntimeAssociationPersistence | undefined,
-): RuntimeAssociationPersistence | undefined {
-  if (input === undefined) return undefined;
-  return Object.freeze({ read: input.read.bind(input), commit: input.commit.bind(input) });
-}
-
-interface AssociationMailbox {
-  restoreAssociation(token: object): void;
-}
-export async function restoreRetiredAssociation(
-  volume: AssociationMailbox | undefined,
-  plan: RuntimePlan,
-  binding: RetiredRuntimeBinding,
-  persistence: RuntimeAssociationPersistence | undefined,
-): Promise<void> {
-  if (!volume || !persistence) return;
-  const stored = await persistence.read();
-  if (!stored) return;
-  matchRuntimeAssociation(stored, plan, binding);
-  volume.restoreAssociation(resumeRuntimeAssociation(volume));
-}
-export async function persistRetiredAssociation(
-  volume: AssociationMailbox | undefined,
-  plan: RuntimePlan,
-  binding: RetiredRuntimeBinding,
-  persistence: RuntimeAssociationPersistence | undefined,
-): Promise<boolean> {
-  if (!volume) return true;
-  if (!persistence) return false;
-  matchRuntimeAssociation(await persistence.commit(observeRuntimeAssociation(plan, binding)), plan, binding);
-  return true;
 }

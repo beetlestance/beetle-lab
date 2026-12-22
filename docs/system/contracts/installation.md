@@ -15,15 +15,19 @@ The identity checks below reduce privileges; they do not sandbox socket access.
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------- |
 | frontend        | ingress + control; only `<bind>:<port>` → 8080 published (bind is loopback unless [decision 032](../../decisions.md#032-one-administrator-may-reach-an-installation-over-a-private-network) network access) | UID/GID 101                                                                                       | 0.1 / 64 MiB / 32            | none                                                           |
 | backend         | control (internal)                                                                                                                                                                                          | 1000:1000                                                                                         | 1 / 256 MiB / 64             | config ro, backend data rw                                     |
-| agent           | control (internal)                                                                                                                                                                                          | starts root with only `SETUID`/`SETGID`, drops to 1000:1000 + socket group                        | 1 / 256 MiB / 64             | config ro, journal rw, staging rw, published inputs ro, socket |
+| agent           | control (internal) + `beetle-<instance>-targets` (callback)                                                                                                                                                 | starts root with only `SETUID`/`SETGID`, drops to 1000:1000 + socket group                        | 1 / 256 MiB / 64             | config ro, journal rw, staging rw, published inputs ro, socket |
 | setup           | targets; `agent` → loopback for the upgrade health check                                                                                                                                                    | starts root with `CHOWN`, `FOWNER`, `SETUID`, `SETGID` for empty-skeleton preparation, then drops | 1 / 256 MiB / 64             | home, socket                                                   |
 | engine attempts | `beetle-<instance>-targets` bridge, never control                                                                                                                                                           | non-root, per-attempt spec                                                                        | admission budget             | staged inputs, output, scratch                                 |
 
 All services: read-only root filesystem, `cap_drop: ALL` plus the listed additions,
 `no-new-privileges`, bounded `/tmp` (16 MiB) and logs. Every engine attempt container
 (`agent/src/backends/docker/prepare.ts`) likewise has a read-only root, no privileged mode,
-all capabilities dropped and none added, `no-new-privileges`, the admitted PID limit and a
-bounded tmpfs; it joins only the target network and never gets the socket. The upgrade health check runs agent and backend in setup's network namespace for at most 120 s ([upgrade](upgrade.md#command)). Sources:
+all capabilities dropped, `no-new-privileges`, the admitted PID limit and a
+bounded tmpfs; it joins only the target network and never gets the socket. A reporting engine
+(the `k6` image) is the one with additions: its PID 1 is the reporter, which runs as root with only
+`SETUID` and `SETGID`, holds the run's token in memory, and starts the wrapper and k6 as 1000:1000 behind
+pipes, so k6 cannot read the token. Its folders are anonymous volumes deleted with the container, not staging
+mounts ([decision 074](../../decisions.md#074-the-engine-reports-to-the-agent-over-http-with-a-one-run-token)). The upgrade health check runs agent and backend in setup's network namespace for at most 120 s ([upgrade](upgrade.md#command)). Sources:
 `docker-compose.yml` (ordinary first boot) and `compose.rewrite.yml` (explicit setup
 profile). Built from source, images are tagged `beetle-lab-<role>:<version>` in `docker-compose.yml`, so a source installation runs `setup upgrade` once after building a new version, as for any upgrade; the release files pin image digests. The frontend proxies only `/api/v2/` to `backend:4311` with buffering and upstream
 retries off and a 2 MiB body limit (`web/container/nginx.conf`). All Compose data lives in the volume `beetle-<instance>-data` ([decision 037](../../decisions.md#037-installation-data-lives-in-a-docker-volume)),
@@ -77,6 +81,23 @@ installation ID, `created`/`unchanged` and paths; never a credential.
   journal, catalog, admission, Docker backend, engine provider and backend configuration; runtime services
   never import the installer (`npm run check:architecture`).
 
+## Engine callback
+
+An installation with a reporting engine opens the agent's callback listener (default port 4313, `engineProvider.callbackPort`)
+on the targets network, which the agent joins for it. The listener serves only `/engine/v1/*` and trusts only a token
+(`agent/src/engine-report/`, [decision 074](../../decisions.md#074-the-engine-reports-to-the-agent-over-http-with-a-one-run-token)):
+
+| Request                                | Effect                                                                                                             |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `POST /engine/v1/register`             | the single-use launch value from the container environment becomes a 60 s session token, once per run              |
+| `POST /engine/v1/renew`                | rotates the token every 15 s; the previous token stays valid 30 s; an expired or replayed token gets 401           |
+| `GET /engine/v1/files/{input,secret}/` | one staged input or secret file                                                                                    |
+| `PUT /engine/v1/live`                  | the latest live frame (≤ 1 MiB), held for the live read                                                            |
+| `PUT /engine/v1/output/{n}?path=`      | the n-th result file, in order, with `x-beetle-sha256` and length; counted against the output budget as it arrives |
+| `POST /engine/v1/complete`             | the exit code and the ordered file list, which must equal what was uploaded                                        |
+
+An engine that cannot renew its token within its life hard-stops k6 and exits 75; the run closes as `runtime_lost`.
+
 ## Engine provider
 
 The agent gets, watches, stops and removes engine containers through one provider port
@@ -95,6 +116,7 @@ load as `docker`), also accepted as `engineProvider` in the installer's provisio
 | `provider`             | `docker` (the only value)                                                                 | `docker`                                     |
 | `maxRunSize`           | largest run, any of `cpuMillis`, `memoryBytes`, `pids`; each a positive integer           | no bound beyond admission's per-run ceilings |
 | `maxConcurrentEngines` | most engines the installation holds at once, from `create` until stopped, gone or removed | no bound beyond admission's `maxConcurrent`  |
+| `callbackPort`         | the agent's callback port for reporting engines, 1024 to 65535                            | 4313                                         |
 
 An unset bound adds no check, so a run admitted before a ceiling was lowered still starts after a restart. The size and the count are checked before `create` and `start`; a run over
 the size is rejected, one over the count is refused `overflow`, and neither reaches the provider.

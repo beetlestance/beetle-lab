@@ -43,6 +43,7 @@ function diagnostic(db: DatabaseSync, row: Row, fallback: OutputAbsence['reason'
     'setup_failed',
     'unsupported_capability',
     'budget_unavailable',
+    'runtime_lost',
   ].includes(String(reason))
     ? (reason as OutputAbsence['reason'])
     : fallback;

@@ -1,15 +1,10 @@
 import type { RuntimePlan } from './prepare.js';
-import type { DockerTransport } from './types.js';
-import { MailboxVolumeOwner } from './mailbox-volume.js';
 import { performance } from 'node:perf_hooks';
 
 import { containerId, record } from './inspect.js';
 import type { DockerReply, FailureReason, InspectEvidence, MutationResult, Observation, Operation } from './types.js';
 export interface Entry {
   readonly digest: string;
-  readonly volume: MailboxVolumeOwner | undefined;
-  volumeVerified: boolean;
-  readers: number;
   removalClaimed: boolean;
   busy: boolean;
   createClaimed: boolean;
@@ -94,14 +89,9 @@ export function statusFailure(status: number): MutationResult<never> {
   return [400, 401, 403, 404, 409].includes(status) ? rejected('rejected') : uncertain('unavailable');
 }
 
-export function createEntry(plan: RuntimePlan, transport: DockerTransport): Entry {
+export function createEntry(plan: RuntimePlan): Entry {
   return {
     digest: plan.specDigest,
-    volume: plan.spec.HostConfig.Mounts.some((mount) => mount.Type === 'volume' && mount.Target === '/beetle/live')
-      ? new MailboxVolumeOwner(plan, transport)
-      : undefined,
-    volumeVerified: false,
-    readers: 0,
     removalClaimed: false,
     busy: false,
     createClaimed: false,

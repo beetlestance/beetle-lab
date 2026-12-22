@@ -39,6 +39,7 @@ export function permitsRuntime(offer: Offer, engine: EngineRegistration): boolea
     ...(manifest.schemas.result.endsWith('/export-result')
       ? { assignment: { purpose: 'standalone_export' as const, assignmentDigest: 'f'.repeat(64) } }
       : {}),
+    ...(profile.report ? { report: { url: 'http://agent:4313', launch: `${name}:${'f'.repeat(64)}` } } : {}),
     requireHardOutputQuota: offer.requiredCapabilities.includes('hard-output-quota'),
     staged: { input: join(root, 'input'), output: join(root, 'output'), secrets: join(root, 'secrets') },
   }).ok;

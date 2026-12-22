@@ -1,4 +1,4 @@
-export { mailboxVolumeName } from './live-channel.js';
+export { mailboxVolumeName } from './legacy-volume.js';
 export { DockerBackend } from './backend.js';
 export { dockerProvider } from './provider.js';
 export {
@@ -38,7 +38,6 @@ export type {
   StagedRoots,
   StagingVolume,
 } from './types.js';
-export type { MailboxArchiveRequest, MailboxArchiveReply } from './types.js';
 
 export type { ResourceReading } from './resource-types.js';
 

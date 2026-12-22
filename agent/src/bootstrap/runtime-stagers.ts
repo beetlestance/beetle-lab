@@ -11,6 +11,7 @@ export function createStagers(
   journal: Journal,
   gate: ProducerGate,
 ): void {
+  const report = options.catalog.report;
   for (const engine of options.catalog.engines)
     stagers.set(
       engine,
@@ -22,6 +23,7 @@ export function createStagers(
         manifest: engine.manifest,
         validation: engine.validation,
         providers: options.providers,
+        ...(engine.profile.report && report ? { report } : {}),
       }),
     );
 }

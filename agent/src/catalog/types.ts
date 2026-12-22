@@ -19,10 +19,16 @@ export interface PreflightOffer {
   readonly engine: Readonly<InstalledEngine>;
   readonly validation: Readonly<ValidationIdentity>;
 }
+export interface ReportSource {
+  readonly url: string;
+  launch(name: string): string;
+}
 export interface Catalog {
   readonly engines: readonly Readonly<InstalledEngine>[];
   /** The verified staging volume (decision 037); set at startup, never from configuration. */
   readonly stagingVolume?: StagingVolume;
+  /** Where reporting engines find the agent and how their launch credential is made (decision 074); set at startup. */
+  readonly report?: ReportSource;
   preflight(input: unknown): PreflightOffer;
   preflightExport(input: unknown): PreflightOffer & { readonly assignment: StandaloneExportAssignment };
   /** Recovery resolves exact persisted identity; never silently upgrades. */

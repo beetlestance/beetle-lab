@@ -6,10 +6,12 @@ prepareRuntime snapshots Offer/EngineManifest (1 MiB/64 KiB), validates image/en
 minimum/install ceilings and manifest-matching entrypoint. InstallationProfile is
 trusted: installation UUID, immutable image, numeric non-root UID:GID, approved
 none/beetle-* network, bounded temporary allocation, absolute stagingRoot, ceilings.
-Live mailbox opt-in is trusted install metadata, never job/browser config. Its
-local-driver tmpfs volume uses NoCopy and exact per-plan labels/options; its 128 KiB
-comes from /tmp. No default profile enables it. Cold missing orphans without
-creation-settlement proof remain charged; durable recovery precedes enablement.
+Report opt-in (profile.report, from the image's BEETLE_K6_REPORT_V1 marker) is trusted install
+metadata, never job/browser config: the engine reports over HTTP (decision 074), mounts no staging,
+gets anonymous-volume /beetle/input, /output and /beetle/secrets, runs PID 1 as root with only
+SETUID/SETGID, and receives the callback URL and a single-use launch value in its environment (both
+in the spec digest, derived statelessly). The mailbox volume is gone; legacy-volume.ts only names
+volumes older releases left for the reaper. Cold missing orphans without creation-settlement proof remain charged.
 effectiveImage pins imageDigest/defaultRuntime/public environment (64 unique entries,
 4096 chars each/16 KiB total), from approved daemon/image only; inherited PATH matches.
 Create pins Env/Runtime/SIGTERM and disables healthcheck; known NONE timings accepted.
@@ -21,14 +23,11 @@ Inspect normalizes only known API 1.47 defaults/omissions; unknown overrides,
 nonempty default-ulimits and disabled OOM killer fail: OomKillDisable false or null (Moby clears it when unsupported) passes; missing, true or nonboolean rejects.
 UnixDockerTransport uses explicit local socket/API 1.47, ordinary64 slots, JSON
 64 KiB request/1 MiB response/4096 fragments/16 KiB headers and one<=30 s deadline.
-Mailbox archive uses <=2 ordinary slots with control headroom, <=5 s, 96 KiB actual
-stream/256 fragments. It retains both request/response originals through physical
-close after cancel/error. Fixed container-ID path; no retry, extraction or links.
-TAR permits one bounded PAX header and exact regular mailbox extent. Frame semantic
-validation and active-plan authorization belong to the caller, not raw transport.
+Live frames never cross this transport: the agent's engine-report hub holds them and the
+provider's readLive option serves them. Container removal uses v=true to drop anonymous volumes.
 ensureCreated never starts. <=64 non-evicted lifetime entries retain exact adopted
 runtime ID/history/claims; each404 is issue-ID-bound and rechecked before use.
-Retain positive identity before async volume verification; its failure cannot let old404s recreate work.
+Retain positive identity at once; a failure cannot let old404s recreate work.
 No same-attempt recreation after observation; dispatchStartOnce is created-only,
 one dispatch; stale404 returns unknown, terminal/removal history wins over late IO.
 Persist start intent first. One exclusive supervisor/journal owns recovery,

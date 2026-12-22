@@ -55,6 +55,7 @@ export function engineStopTitle(stop: EngineStop): string {
 export function engineStopSentence(stop: EngineStop): string {
   if (stop.kind === 'exited') {
     const code = stop.exitCode === null ? 'without an exit code' : `with code ${stop.exitCode}`;
+    if (stop.reason === 'runtime lost') return `The engine was lost before the run finished (it exited ${code}).`;
     return `The engine exited ${code}: ${stop.reason}.`;
   }
   if (stop.confirmed) return `The agent stopped k6 at the memory limit: ${memoryFigures(stop)}.`;

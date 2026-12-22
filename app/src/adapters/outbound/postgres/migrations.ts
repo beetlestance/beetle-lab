@@ -4,6 +4,7 @@ import { setAsideClearancesSql } from './baseline/set-asides.js';
 import { outputHeaderFunctionReplaceSql } from './baseline/after-c.js';
 import { chartJobsSql } from './baseline/chart-jobs.js';
 import { step054Sql } from './steps/step054.js';
+import { runtimeLostSql } from './steps/step059.js';
 
 /**
  * The PostgreSQL metadata migration chain (decision 067). A fresh database is created at the
@@ -38,6 +39,8 @@ export const postgresMigrations: readonly PostgresMigration[] = [
   { to: 57, sql: `DROP TRIGGER attempt_set_aside_retained ON attempt_set_asides;\n${setAsideClearancesSql}` },
   // SQLite migration 058 (decisions 065 and 073): the stopped-run chart worker's queue and results.
   { to: 58, sql: chartJobsSql },
+  // SQLite migration 059 (decision 075): a run may close as `runtime_lost`.
+  { to: 59, sql: runtimeLostSql },
 ];
 
 export class PostgresMigrationError extends Error {

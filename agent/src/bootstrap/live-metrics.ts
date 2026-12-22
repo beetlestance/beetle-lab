@@ -11,18 +11,8 @@ export function installedLiveMetricApproval(
   catalog: Catalog,
 ): (offer: Offer, input: LaunchInput) => K6LiveApproval | undefined {
   return (offer, input) => {
-    if (
-      !input.plan.spec.HostConfig.Mounts.some(
-        (mount) =>
-          mount.Type === 'volume' &&
-          mount.Target === '/beetle/live' &&
-          mount.Source === `${input.plan.name}-live` &&
-          mount.ReadOnly === false &&
-          mount.VolumeOptions?.NoCopy === true,
-      )
-    )
-      return undefined;
-
+    // Frames arrive from a reporting engine; an engine with no report channel has none to approve.
+    if (!input.plan.reporting) return undefined;
     const { engine, offer: validated } = catalog.preflight(offer);
     if (engine.manifest.engineId !== 'k6' || engine.profile.liveMetricMailbox !== true) return undefined;
     const { organizationId, workspaceId, attemptId, generation } = input.key;

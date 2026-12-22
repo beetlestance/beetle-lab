@@ -127,7 +127,7 @@ async function captureRoot(input: Request, ports: OutputPorts) {
   checkBudget(input.operation);
   if (!sameDirectory(anchor.directories.task, taskStat) || !sameDirectory(anchor.directories.output, stat))
     return undefined;
-  const uid = Number(plan.spec.User.split(':')[0]);
+  const uid = Number(plan.stagingUser.split(':')[0]);
   const root = snapshotRootIdentity(path, uid, stat);
   return !input.source || sameEvidence(root, input.source.root) ? root : undefined;
 }

@@ -22,6 +22,15 @@ container, an event ACK, CPU release or a timeout never substitutes for a step.
 | Transfer          | `app/src/application/output-transfer`                 | artifact slots, native files             | artifact publication                   | terminal Run                       |
 | Download          | `app/src/adapters/inbound/http/run-artifacts`         | none                                     | verified bytes of a published artifact | anything else                      |
 
+## Engine upload
+
+A reporting engine's files do not appear in the agent's staged output folder by a shared mount. The engine uploads them after k6 exits
+([installation](installation.md#engine-callback)). Each file is written to `output/.part-N` (0600), counted against the attempt's output budget
+as the bytes arrive (a breach answers 413 and requests `output_limit`), checked for size and SHA-256, and renamed into place. Uploads run in order,
+a replayed index is refused, `engine-result.json` goes last, and `complete` must name exactly the uploaded files. A torn, refused or short upload
+is never renamed into place and the run closes without a sealed result. After that the guard, collection and custody read the folder as before.
+The offline export engine keeps a staged mount: it has no network to call back on.
+
 ## Live output guard
 
 A soft stop, not a hard quota: enumeration is not linearizable and cannot contain a hostile same-UID

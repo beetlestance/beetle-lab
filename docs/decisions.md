@@ -53,6 +53,8 @@ Finish the current functional rewrite plan before starting a separate UI audit a
 
 ## 013. Bounded live mailbox custody
 
+Amended by decision 074: live frames now travel over HTTP and no mailbox volume exists. This record stands for the engines that still read staged mounts.
+
 The live snapshot writer cannot safely replace/delete child names in the engine's shared writable output root. Directory descriptors pin a directory but do not make child identity checks and rename/unlink conditional. Review identified a foreign file race; the unintegrated adapter draft was retained privately and retired.
 
 ## 014. Live metric approval authority
@@ -300,3 +302,21 @@ Growth is measured from trial 1 to trial 3.
 A hold, not a publication. [Results](system/contracts/results.md#sealed-artefact-set) keeps partial files on the agent: no manifest names them and only a published manifest authorises reads. Decision 065 needs the worker to read the stopped run's partial metric files, so one narrow exception is allowed. When a run stops, the agent freezes the newest approved prefix as a stopped archive hold: the files' identity, sizes and an expiry 15 minutes ahead. The backend reads that held byte range, 1 MiB per request, and only for the chart worker, which writes them to a private spool and never serves or publishes them. The agent refuses the read once the hold expires or a file's identity changes.
 
 Failures are reasons, not retries. The worker's result is a chart history or one reason: `timeout`, `limit`, `malformed`, `queue_full`, `missing` or `interrupted` (the backend restarted while the job ran). A queued job whose hold has expired records `missing`; holds do not wait for the queue. The agent no longer rebuilds a history itself. Observations stored before the upgrade stay readable.
+
+## 074. The engine reports to the agent over HTTP with a one-run token
+
+Amends 013; extends 061. The `k6` engine image now has a reporting entrypoint. It fetches the run's inputs and secrets from the agent, pushes live frames while k6 runs, and uploads the result files after k6 exits. The agent writes them into its own staged output folder, so custody, the output guard, collection and settlement read what they read before. No staging folder is mounted into the engine and no `-live` volume exists. The engine's scratch folders are anonymous volumes deleted with the container.
+
+Frames keep the approved subset (014) and the `final` frame (048). The agent holds the latest frame and serves it where the mailbox read used to.
+
+Uploads are ordered, with byte counts and SHA-256, and `engine-result.json` goes last. Each file lands as a `.part` file, is counted against the run's output budget as the bytes arrive (413 and a stop with `output_limit` on a breach), and is renamed into place only when its size and hash match. A torn or partial upload never publishes. The run then closes as `artifact_incomplete`.
+
+The agent and the engines share a private network (`targets`), so the callback is private and the token is the authority. A launch value in the container environment registers once and yields a session token that lasts 60 s and is renewed every 15 s. Renewal rotates the token, and the previous one stays valid for 30 s, so a lost reply does not strand the engine. A stale, expired or replayed token gets 401. Tokens are HMAC-derived from the agent credential and the runtime name, so an agent restart accepts a valid one and the container spec digest stays stable.
+
+k6 cannot read the token. The image's PID 1 is the reporter, which runs as root with every capability dropped except `SETUID` and `SETGID`, a read-only root filesystem and no-new-privileges. It keeps the token in memory only and starts the wrapper and k6 as uid 1000 behind pipes. The other uid owns the staged folders and k6; neither can read the reporter's memory or environment.
+
+One path. The mailbox, its volume and the tar read are removed. The staged mounts stay only for the offline export engine: it runs with network `none`, so it cannot call back, and its input and output are the files it was given.
+
+## 075. A lost engine closes as `runtime_lost`
+
+A run whose engine vanished closes as `runtime_lost`, not `artifact_incomplete`: the test did not fail and the results were not merely cut short; the engine was lost. A reporting engine exits 75 when it cannot renew its token within the token's life, after it hard-stops k6. The agent also records `runtime_lost` when a reporting engine exits 137 or 143 with no cancellation, timeout or output stop on record. The settlement table gets one row and the API and web show one plain sentence. Status that stays unknown past the token's expiry plus a grace is not closed by the agent yet, because that needs a new journal stop reason.

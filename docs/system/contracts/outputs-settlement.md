@@ -107,6 +107,7 @@ pending; corrupt or contradictory evidence fails. It requires, in order:
 | Persisted user cancellation                                                  | cancelled / inconclusive                                         |
 | Missing wrapper exit code or OOM flag                                        | pending `exit_evidence`                                          |
 | Cancelled wrapper or child, or a stop request, without persisted user intent | pending `exit_evidence`                                          |
+| Reporting engine lost (exit 75, 137 or 143, no other cause)                  | errored / inconclusive / `runtime_lost`                          |
 | Nonzero wrapper exit                                                         | errored / inconclusive / explicit reason, else `engine_crash`    |
 | Explicit wrapper failure reason at exit 0                                    | errored / inconclusive / that reason                             |
 | Sealed child error or lost                                                   | errored / inconclusive / its reason or `execution_lost`          |

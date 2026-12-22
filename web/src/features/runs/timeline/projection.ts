@@ -58,6 +58,7 @@ const resourceText = (p: ResourcePayload) =>
 const exitText = (p: ExitedPayload) => {
   const code = p.exitCode === null ? 'without an exit code' : `with code ${p.exitCode}`;
   if (p.oomKilled === true || p.reason === 'memory_limit') return `k6 was stopped by the memory limit (exited ${code})`;
+  if (p.reason === 'runtime_lost') return `The engine was lost before it finished (exited ${code})`;
   return p.reason ? `k6 exited ${code}: ${p.reason.replaceAll('_', ' ')}` : `k6 exited ${code}`;
 };
 

@@ -41,6 +41,7 @@ function exportProfile(offer: Offer, manifest: EngineManifest, profile: Installa
     JSON.stringify(manifest.entrypoint.arguments) === JSON.stringify(['/beetle/bootstrap/export-main.js']) &&
     profile.network.profile === 'none' &&
     !manifest.network.required &&
-    !profile.liveMetricMailbox
+    !profile.liveMetricMailbox &&
+    !profile.report
   );
 }

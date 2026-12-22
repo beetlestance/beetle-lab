@@ -1,38 +1,32 @@
-import { stdoutEvents } from './event-output.js';
-import { encodeJson } from '@beetle/contracts';
-import { K6_WRAPPER_OUTPUT_LIMIT_EXIT } from '@beetle/contracts/k6-diagnostics';
-import { runStagedK6 } from '../wrapper/attempt/index.js';
-import { imageOptions } from './profile.js';
+import {
+  ENGINE_LINK_LAUNCH_ENV,
+  ENGINE_LINK_LOST_EXIT,
+  ENGINE_LINK_REPORT_URL_ENV,
+} from '@beetle/contracts/engine-link';
+import { ENGINE_LINK_TOKEN_TTL_MS } from '@beetle/contracts/engine-link';
+import { fileURLToPath } from 'node:url';
+import { reportRun } from '../link/reporter.js';
 
-/** One container/job. The enclosing agent owns hard containment of unresponsive original IO. */
+/**
+ * One container, one run. This process holds the run's token and speaks HTTP to the agent; the
+ * wrapper and k6 run in `core-main.js` as another user and talk to it only through pipes.
+ */
 async function main(): Promise<void> {
-  if (process.platform !== 'linux') {
+  const url = process.env[ENGINE_LINK_REPORT_URL_ENV];
+  const launch = process.env[ENGINE_LINK_LAUNCH_ENV];
+  if (process.platform !== 'linux' || !url || !launch) {
     process.stderr.write('{"kind":"wrapper.error","reason":"profile"}\n');
     process.exitCode = 1;
     return;
   }
   process.umask(0o077);
-  const cancel = new AbortController();
-  const hard = new AbortController();
-  const stop = () => (cancel.signal.aborted ? hard : cancel).abort();
-  const output = stdoutEvents();
-  process.on('SIGINT', stop);
-  process.on('SIGTERM', stop);
-  try {
-    const receipt = await runStagedK6({
-      ...imageOptions(hard.signal),
-      gracefulCancellation: cancel.signal,
-      onEvent: (event) => output.send(event),
-    });
-    process.exitCode = receipt.ok ? 0 : receipt.reason === 'output_limit' ? K6_WRAPPER_OUTPUT_LIMIT_EXIT : 1;
-    if (!receipt.ok) process.stderr.write(encodeJson({ kind: 'wrapper.error', reason: receipt.reason }, 1024) + '\n');
-  } finally {
-    process.removeListener('SIGINT', stop);
-    process.removeListener('SIGTERM', stop);
-    output.close();
-  }
+  process.exitCode = await reportRun({
+    url,
+    launch,
+    coreScript: fileURLToPath(new URL('./core-main.js', import.meta.url)),
+    ttlMs: ENGINE_LINK_TOKEN_TTL_MS,
+  });
 }
 void main().catch(() => {
-  process.stderr.write('{"kind":"wrapper.error","reason":"profile"}\n');
-  process.exitCode = 1;
+  process.exitCode = ENGINE_LINK_LOST_EXIT;
 });

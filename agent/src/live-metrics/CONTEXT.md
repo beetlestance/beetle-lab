@@ -1,4 +1,5 @@
 # Advisory live mailbox reader
+The image is read from the agent's engine-report hub, not from a mounted volume (decision 074); the envelope is unchanged.
 Public LiveMetricReader; construction requires a trusted compile/launch approval
 (scope, producer UUID, exact subset). Never learn approval from a received frame.
 The read port resolves only after actual request/response close. Reader retains
