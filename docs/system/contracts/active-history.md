@@ -9,7 +9,7 @@ advisory read, without publication, result, release or crash-durability authorit
 - The backend resolves the scoped run and physical execution binding before and
   after the remote read. Terminal, cancelled, changed or foreign owners refuse it.
 - The agent uses an existing running supervisor actor. Installed policy independently
-  approves scope, producer epoch and subset; frame bytes cannot establish approval. A reporting engine's prefix files reach the agent only when the run's files are uploaded after k6 exits, so a live history read during such a run finds no prefix and is unavailable until then.
+  approves scope, producer epoch and subset; frame bytes cannot establish approval. A reporting engine's prefix files reach the agent only when the run's files are uploaded after k6 exits, so the agent's own prefix read finds nothing during such a run; the backend serves the [interim history](#interim-history) it kept from the pushed frames instead.
 - A prefix becomes visible only after both data and index writes finish. File IDs
   stay fixed; count, extents and end advance together. Equal counts retain hashes.
 - Native reads use retained no-follow descriptors, exact UID/mode and dev/inode
@@ -133,3 +133,27 @@ backend use matching release images.
 | `contracts/src/api/live-history.ts`                  | `019e342ddd15` |
 | `web/src/features/runs/live/current.ts`              | `3b7b190f7469` |
 | `web/src/features/runs/live/target-history.ts`       | `bffc0d996bc2` |
+
+## Interim history
+
+[Decision 076](../../decisions.md#076-a-run-that-is-still-going-keeps-its-chart-so-far). While a run goes, the backend's
+recorder takes the agent's newest live frame about every 2 s (the same verified read the page polls) and keeps its one
+window in `execution_live_history` and `execution_live_windows` (metadata schema 60). The live-history route reads that
+store first and only then asks the agent. The reply is an ordinary `LiveMetricHistory`: the prefix is the newest archive
+prefix a frame carried without its target half (no `targetSamples`), `sequence` is the frame's source sequence, and
+`sampled` is true unless every window was kept. A sampled history may start after window 1 and stop before the prefix's
+end; the validator still requires ascending, non-overlapping windows inside the prefix, and still checks a complete
+history exactly.
+
+| Bound            | Value                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| Windows kept     | 600 per attempt                                                                      |
+| Series JSON      | 1.5 MB per attempt                                                                   |
+| JSON nodes       | 60 000 per attempt (the reply allows 65 536)                                         |
+| Thinning         | a stride of 2 s doubled each time a bound is passed; rows closer than it are dropped |
+| Attempts tracked | 32 per turn, one frame read each                                                     |
+
+A new producer epoch or subset digest starts the history over. The recorder is advisory: a failed turn is logged by code
+and the next one starts afresh. The history is deleted when the attempt's files are finalised and no chart job is queued,
+running or failed (see [chart worker](chart-worker.md#read)); a stopped run without a usable recorded chart keeps it as
+its chart until the run is deleted.

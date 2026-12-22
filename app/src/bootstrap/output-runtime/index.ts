@@ -15,6 +15,7 @@ import { openOutputFiles } from './roots.js';
 import type { ExternalOutputStore, OutputFiles } from './roots.js';
 import { requireValue } from './validation.js';
 import { startChartQueue } from '../chart-worker/queue.js';
+import { startLiveHistoryRecorder } from '../live-history-recorder.js';
 import { join } from 'node:path';
 
 function capabilities({ absences, observations, gateway }: OutputRuntimeOptions): void {
@@ -32,6 +33,7 @@ function capture(options: OutputRuntimeOptions): OutputRuntimeOptions {
   const {
     dataRoot,
     chartJobs,
+    liveHistory,
     outputs,
     finalizations,
     absences,
@@ -55,6 +57,19 @@ function capture(options: OutputRuntimeOptions): OutputRuntimeOptions {
             claim: chartJobs.claim.bind(chartJobs),
             finish: chartJobs.finish.bind(chartJobs),
             recover: chartJobs.recover.bind(chartJobs),
+          }),
+        }
+      : {}),
+    ...(liveHistory
+      ? {
+          liveHistory: Object.freeze({
+            store: Object.freeze({
+              attempts: liveHistory.store.attempts.bind(liveHistory.store),
+              record: liveHistory.store.record.bind(liveHistory.store),
+              read: liveHistory.store.read.bind(liveHistory.store),
+              sweep: liveHistory.store.sweep.bind(liveHistory.store),
+            }),
+            liveMetrics: liveHistory.liveMetrics,
           }),
         }
       : {}),
@@ -135,6 +150,13 @@ export async function openOutputRuntime(
           onFailure: async (error) => {
             owner.failedChild(error);
           },
+        }),
+      );
+    if (captured.liveHistory)
+      owner.own(
+        startLiveHistoryRecorder({
+          ...captured.liveHistory,
+          hash: (value) => createHash('sha256').update(value).digest('hex'),
         }),
       );
     const publishedBytes = readGuard(files, owner, store);

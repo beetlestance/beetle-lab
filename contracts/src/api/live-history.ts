@@ -79,10 +79,18 @@ function samplesMatch(value: LiveMetricHistory, subset: LiveMetricHistory['subse
     previousEnd = sample.endTimeMs;
     previousSequence = sample.sequence;
   }
+  return reachesPrefix(value, previousEnd);
+}
+/**
+ * A history that covers every window runs from window 1 exactly to the prefix's end. A sampled one may start after
+ * window 1 and stop before it: the interim history the backend keeps from pushed live frames (decision 076) holds
+ * the frames it saw, not the first and last window.
+ */
+function reachesPrefix(value: LiveMetricHistory, lastEnd: number): boolean {
+  const last = value.samples.at(-1)!;
+  if (value.sampled) return last.sequence <= value.prefix.windows && lastEnd <= value.prefix.endTimeMs;
   return (
-    value.samples[0]!.sequence === 1 &&
-    value.samples.at(-1)!.sequence === value.prefix.windows &&
-    previousEnd === value.prefix.endTimeMs
+    value.samples[0]!.sequence === 1 && last.sequence === value.prefix.windows && lastEnd === value.prefix.endTimeMs
   );
 }
 

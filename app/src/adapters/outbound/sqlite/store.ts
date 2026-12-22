@@ -40,7 +40,7 @@ import { DispatchObservations } from './dispatch-observations.js';
 import { dispatchOperation, type DispatchOperation } from './dispatch-wire.js';
 import { RunReads } from './run-reads.js';
 import { readInstallationStatus, statusOperation } from './installation-status/index.js';
-import { ChartJobs, chartJobOperation } from './chart-jobs/index.js';
+import { backgroundJobOperation, executeBackgroundJob } from './background-jobs.js';
 import { Inputs } from './inputs.js';
 import { InputReads } from './input-reads.js';
 import { INPUT_OPERATION_KINDS } from './input-validation.js';
@@ -291,7 +291,7 @@ export class Store {
     }
   }
   private executeOutput(operation: Operation): Value {
-    if (chartJobOperation(operation)) return new ChartJobs(this.db).execute(operation);
+    if (backgroundJobOperation(operation)) return executeBackgroundJob(this.db, operation);
     if (operation.kind === 'deleteNamespace') return deleteNamespaceRows(this.db, operation.command, this.entities);
     if (operation.kind === 'getNamespaceBlockers') return readNamespaceBlockers(this.db, operation.query);
     if (operation.kind === 'getWorkspaceRetirementPreview') return readRetirementPreview(this.db, operation);

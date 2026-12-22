@@ -11,6 +11,7 @@ import { readSourceStoppedHistory } from '../output-finalization/stopped-history
 import { readRetainedStoppedHistory } from '../output-absence/stopped-history.js';
 import { readEnvelope, loadOutput } from '../output-custody/index.js';
 import { OutputAbsences } from '../output-absence/index.js';
+import { readInterimHistory } from '../live-history/index.js';
 import { transaction } from '../transaction.js';
 import { StorageError } from '../protocol.js';
 import { captureArtifactReadOperation, captureArtifactReadReply } from './wire.js';
@@ -27,6 +28,16 @@ function chartState(job: Row): unknown {
   if (job.state === 'failed') return { state: 'failed', reason: job.reason };
   requireEvidence(typeof job.history_json === 'string');
   return { state: 'ready', history: JSON.parse(job.history_json) as unknown };
+}
+/**
+ * The chart of a stopped run: the worker's while it waits or once it succeeded; otherwise the interim history kept
+ * while the run went (decision 076), then the worker's failure.
+ */
+function stoppedChart(db: SqlConnection, attemptId: string, job: Row | undefined): unknown {
+  if (job && job.state !== 'failed') return chartState(job);
+  const interim = readInterimHistory(db, attemptId);
+  if (interim) return { state: 'ready', history: interim };
+  return job ? chartState(job) : undefined;
 }
 function matches(row: Row, binding: EventBinding): void {
   const a = binding.key.attempt;
@@ -114,7 +125,8 @@ export class RunArtifacts {
     const job = this.db
       .prepare('SELECT state,reason,history_json FROM execution_stopped_chart_jobs WHERE attempt_id=?')
       .get(key.attemptId);
-    if (job) return chartState(job);
+    const chart = stoppedChart(this.db, key.attemptId, job);
+    if (chart) return chart;
     // A history an earlier release stored with the finalisation.
     const observation = sourceReceipt
       ? this.sourceStoppedHistory(binding, sourceReceipt)

@@ -88,8 +88,9 @@ listener, first with the `docker` provider and no shared staging mount.
   credentials, upload), `contracts/src/engine-link/`, the docker provider's anonymous-volume scratch folders, the
   journal 32, SQLite 59 and PostgreSQL 59 `runtime_lost` reason. Checked by the repository gates and four end-to-end runs on
   local Docker (finished, cancelled, output limit, engine killed), not by suites.
-- **Left for later:** live history for a reporting run before its files upload. The other three items left after EP2
-  (unknown status past expiry, inputs from S3, OOM for providers without Docker evidence) are done in EP3.
+- **Done after EP2 (decision 076):** live history for a reporting run before its files upload, kept by the backend from the
+  pushed frames (SQLite 060, PostgreSQL 60). The other three items left after EP2 (unknown status past expiry, inputs from S3,
+  OOM for providers without Docker evidence) are done in EP3.
 
 ### EP3. `ecs` provider
 

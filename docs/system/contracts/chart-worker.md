@@ -56,7 +56,9 @@ backend empties the spool and marks every `running` job `interrupted`.
 
 `getRunStoppedHistory` returns `{state: 'pending'}` while the job is queued or running,
 `{state: 'ready', history}`, or `{state: 'failed', reason}`. A run with no job and no earlier observation
-returns 404 `not_found`. Rows written by earlier releases still read as `ready`. Results polls about every 3 s
+returns 404 `not_found`. Rows written by earlier releases still read as `ready`. When the job failed (any reason) or
+there is none, and the run kept an [interim history](active-history.md#interim-history) while it went, that history is
+returned as `ready`, so a stop with no recoverable files still shows the chart so far. Results polls about every 3 s
 while pending, shows "Chart being rebuilt" and, on failure, one sentence for the reason with no retry control.
 
 ## Invariants

@@ -73,6 +73,13 @@ function deletionLanes(
     copyRelease: { metadata: deletions, gateway },
   };
 }
+/** The chart worker's queue, and the recorder of interim histories, which reads the agent's frame (decision 076). */
+function backgroundOptions(metadata: Metadata, gateway: ReturnType<typeof createRunnerGateway>) {
+  return {
+    chartJobs: metadata.chartJobs,
+    liveHistory: { store: metadata.liveHistory, liveMetrics: gateway.liveMetrics.bind(gateway) },
+  };
+}
 /** Capacity and delivery share one installation-owned gateway and its credits. `outputStore` is
  * the bound external artefact store (decision 044); absent, outputs stay in local files. */
 export async function openAgentRuntime(
@@ -130,7 +137,7 @@ export async function openAgentRuntime(
           dataRoot,
           ...outputMetadata,
           gateway: outputGateway,
-          chartJobs: metadata.chartJobs,
+          ...backgroundOptions(metadata, gateway),
           freeSpaceReserveBytes,
           onFailure,
           exports: { executions: metadata.exportExecutions, outputs: metadata.exportOutputs, gateway },

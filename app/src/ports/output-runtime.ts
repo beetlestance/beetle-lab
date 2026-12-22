@@ -14,6 +14,8 @@ import type { RunnerRetirementGateway } from './runner-retirement.js';
 import type { SetAsideClearanceFeed } from './runs.js';
 import type { OutputDeletionMetadata } from './output-deletion-metadata.js';
 import type { ChartJobStore } from './chart-jobs.js';
+import type { LiveHistoryStore } from './live-history.js';
+import type { RunnerLiveMetricGateway } from './run-live-metrics.js';
 
 export interface OutputRuntimeState {
   readonly status: 'running' | 'failed' | 'closed';
@@ -65,6 +67,11 @@ export interface OutputRuntimeOptions {
   };
   /** The stopped-run chart worker's queue (decision 065); absent, stopped holds are never fetched. */
   readonly chartJobs?: ChartJobStore;
+  /** The interim history of runs that are still going (decision 076); absent, none is kept. */
+  readonly liveHistory?: {
+    readonly store: LiveHistoryStore;
+    readonly liveMetrics: RunnerLiveMetricGateway['liveMetrics'];
+  };
   readonly dataRoot: string;
   readonly outputs: OutputArtifactStore;
   readonly finalizations: OutputFinalizations;

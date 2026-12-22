@@ -2,6 +2,15 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### Reload mid-run and keep the whole chart
+
+While a run goes, the backend now keeps the chart so far (the approved live series, thinned to at most 600 windows per run),
+so reloading the run page shows the whole chart from the start, not only the windows received after the reload. When the
+result files are uploaded and the recorded chart exists, the interim copy is removed. A cancelled, errored or `runtime_lost`
+run whose files never arrived keeps it as its chart. Works with every engine provider. Metadata schema 60. See decision 076.
+
 ## 3.6.0 — 2026-12-22
 
 ### An `ecs` engine provider, and engines read inputs from S3

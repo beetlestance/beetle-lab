@@ -341,6 +341,7 @@ function metricRoutes(
     service: createRunLiveHistoryService({
       executions: store.executions,
       ...(agent?.liveHistory ? { gateway: { liveHistory: agent.liveHistory } } : {}),
+      interim: store.liveHistory,
       hash: digest,
     }),
   });
