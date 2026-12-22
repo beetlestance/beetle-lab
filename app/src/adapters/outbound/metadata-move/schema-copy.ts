@@ -1,8 +1,9 @@
 import type { PostgresConnection } from '../postgres/connection.js';
-import { MARKER_TABLE, readMarker } from '../postgres/marker.js';
+import { insertMarkerSql, MARKER_TABLE, readMarker } from '../postgres/marker.js';
+import { POSTGRES_BASELINE_SCHEMA_VERSION } from '../postgres/baseline/index.js';
 import { runPostgresMigrations } from '../postgres/migrations.js';
 import { inTransaction } from '../postgres/setup/session.js';
-import { createMetadataSchema, PostgresSetupError } from '../postgres/setup/target.js';
+import { PostgresSetupError } from '../postgres/setup/target.js';
 import { digestTable } from './copy.js';
 import { mismatched } from './digest.js';
 import type { TableDigest } from './digest.js';
@@ -10,6 +11,7 @@ import { identityMarks, sameMarks, setIdentityMarks } from './identity.js';
 import type { IdentityMark } from './identity.js';
 import { MetadataMoveError, postgresSide, quoted } from './sides.js';
 import type { MoveSide } from './sides.js';
+import { carriedTables, copySchemaNumber, schemaStructure } from './schema-structure.js';
 import { catalogTables, keepIdentity } from './tables.js';
 import type { MoveTable } from './tables.js';
 import { finishPostgresTarget, preparePostgresTarget } from './targets.js';
@@ -17,15 +19,14 @@ import { finishPostgresTarget, preparePostgresTarget } from './targets.js';
 /**
  * Plan P7: an upgrade's copy of the metadata schema, server-side, inside one database (decision
  * 044). The session opens on the bound schema (the source). One transaction drops this
- * installation's older upgrade schemas, creates `beetle_<operation>` with the baseline and a
+ * installation's older upgrade schemas, creates `beetle_<operation>` with the source's structure and a
  * marker naming the operation, copies every carried table with `INSERT … SELECT`, carries the
  * identity marks, verifies each table's row count and digest and the marks against the source,
  * then migrates the copy, and only then commits. Any difference rolls it all back; the source is
- * never written. A rerun over a committed copy of the same operation verifies it again.
+ * never written. A rerun over a committed copy of the same operation checks it again.
  *
- * The copy is created with this release's baseline, so it verifies only against a source at that
- * number; `migrateCopy` then runs the chain (`postgres/migrations.ts`), which has no step yet. Once a
- * step exists the copy must be created at the source's number for the chain to carry it. Without
+ * The copy starts at the source's schema number, whichever release made it (`schema-structure.ts`), so
+ * it is verified like for like and `migrateCopy` runs the chain (`postgres/migrations.ts`) on it. Without
  * `CREATE` the upgrade migrates the bound schema in place instead (`schema-in-place.ts`).
  */
 export interface SchemaCopyIds {
@@ -114,8 +115,6 @@ function useSchema(db: Native, name: string): void {
 function copyTables(db: Native, source: string, tables: readonly MoveTable[]): void {
   for (const table of tables) {
     const columns = table.columns.map((column) => quoted(column.name)).join(',');
-    // The baseline seeds some rows (settings, usage); the source's replace them, as a move does.
-    db.execNative(`DELETE FROM ${quoted(table.name)}`);
     const into = `${quoted(table.name)}(${columns})${keepIdentity({ dialect: 'postgres' }, table)}`;
     db.execNative(`INSERT INTO ${into} SELECT ${columns} FROM ${quoted(source)}.${quoted(table.name)}`);
   }
@@ -132,10 +131,13 @@ interface Copying {
 function createCopy(run: Copying, tables: readonly MoveTable[], expected: ReturnType<typeof sourceSummary>): void {
   const { db, ids, source } = run;
   const side = postgresSide(db);
+  const structure = schemaStructure(db);
   db.execNative(`CREATE SCHEMA ${quoted(ids.target)}`);
   useSchema(db, ids.target);
-  createMetadataSchema(db, ids.installationId, ids.operationId);
-  const targetTables = catalogTables(side);
+  db.execNative(structure);
+  db.queryNative(insertMarkerSql, [ids.installationId, ids.operationId]);
+  copySchemaNumber(db, source);
+  const targetTables = catalogTables(side, carriedTables(db));
   if (JSON.stringify(targetTables) !== JSON.stringify(tables)) throw new MetadataMoveError('shape');
   const prepared = preparePostgresTarget(side, tables);
   copyTables(db, source, tables);
@@ -144,6 +146,15 @@ function createCopy(run: Copying, tables: readonly MoveTable[], expected: Return
   finishPostgresTarget(side, tables, prepared);
   verify(side, tables, expected);
   migrateCopy(db, run.version);
+}
+
+/** A committed copy was verified before it was migrated; migrated rows no longer compare with an older source's. */
+function checkCommittedCopy(run: Copying, tables: readonly MoveTable[], expected: ReturnType<typeof sourceSummary>) {
+  const { db, ids } = run;
+  if (!hasSchemaCopy(db, ids.target, ids)) throw new PostgresSetupError('not_empty');
+  useSchema(db, ids.target);
+  if (schemaVersion(db) !== POSTGRES_BASELINE_SCHEMA_VERSION) throw new MetadataMoveError('shape');
+  if (run.version === POSTGRES_BASELINE_SCHEMA_VERSION) verify(postgresSide(db), tables, expected);
 }
 
 function summary(run: Copying, expected: ReturnType<typeof sourceSummary>, dropped: string[]): SchemaCopySummary {
@@ -167,14 +178,10 @@ export function copyMetadataSchema(
     if (version === null) throw new MetadataMoveError('shape');
     const run: Copying = { db, ids, source, version, seam };
     const side = postgresSide(db);
-    const tables = catalogTables(side);
+    const tables = catalogTables(side, carriedTables(db));
     const expected = sourceSummary(side, tables);
     if (schemaExists(db, ids.target)) {
-      const marker = markerIn(db, ids.target);
-      if (marker?.installationId !== ids.installationId || marker.operationId !== ids.operationId)
-        throw new PostgresSetupError('not_empty');
-      useSchema(db, ids.target);
-      verify(side, tables, expected);
+      checkCommittedCopy(run, tables, expected);
       return summary(run, expected, []);
     }
     const dropped = pruneUpgradeSchemas(db, ids.installationId, [source, ids.target]);
