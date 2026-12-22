@@ -173,7 +173,8 @@ export function WorkspaceList({
       )}
       <QueryState query={query} loading={<LoadingState variant="table" rows={3} label="Loading workspaces…" />}>
         {(data) =>
-          !data.items.length && !page.cursor ? (
+          // An empty filtered page with a cursor is not the end of the list: keep its Next.
+          !data.items.length && !page.cursor && !data.nextCursor ? (
             isAdmin || !ready ? (
               <EmptyState
                 compact
