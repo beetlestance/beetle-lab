@@ -65,9 +65,9 @@ original receipt instead of acting twice, while a new ID could start a second ru
 
 ## The API answers `token_invalid` or `forbidden`
 
-`401 token_invalid`: the automation token is wrong, replaced or deleted; create one in
-**Settings › Installation › Automation**. `403 forbidden`: the token may not make that
-change ([what it may do](/guides/automation/#what-the-token-may-do)); do it in the app.
+`401 token_invalid`: the token is wrong, expired or revoked, or its owner is disabled; create one in
+**Profile › My tokens**. `403 forbidden`: the token or its owner's role may not make that change, or a
+provider token is unregistered ([what it may do](/guides/automation/#what-the-token-may-do)). No role: `404`.
 
 ## The UI says read-only
 

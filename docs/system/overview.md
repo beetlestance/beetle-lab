@@ -38,7 +38,7 @@ Long deferred export/generation work runs as a separately admitted task.
 ```text
 Browser ---- Frontend static server / API proxy
                               |
-                     private Backend API <---- curl with the automation token
+                     private Backend API <---- curl with an access token
                          |           |
                   SQLite metadata   artifact volumes
                          |
@@ -153,7 +153,7 @@ mapping and documentation. No runtime marketplace or automatic plugin download.
 Single-host: frontend + backend + agent, SQLite/files; only frontend ingress,
 loopback by default. Users can build from source or pull matched versioned images via Compose.
 CI starts backend + agent without frontend and calls the same HTTP contract with curl and
-the automation token (decision 059); no host app installation. Reports export on completion.
+an access token (decisions 059 and 077); no host app installation. Reports export on completion.
 Shared deployments need an addendum for identity, tenancy, ownership leases,
 shared stores and backup/restore; their correctness is not implied by the single-host profile.
 

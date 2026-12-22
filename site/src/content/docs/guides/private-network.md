@@ -102,7 +102,7 @@ differs from `BEETLE_ORIGIN`, often by the port, or the proxy rewrote `Host`.
 Setup refuses an address or bind on another host without `BEETLE_ACCESS=network`
 (`network_access_required`). The local launcher, the
 [history viewer](/guides/backup-and-restore/) work only with a loopback address.
-[Automation](/guides/automation/) calls the `https://` address with the automation token.
+[Automation](/guides/automation/) calls the `https://` address with a personal access token.
 
 ## Change the address of an existing installation
 

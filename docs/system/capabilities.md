@@ -55,9 +55,13 @@ measurements live in evidence.
   any release at or above the floor (043), with a sealed backup and rollback until activation; the app drains work before it and activates after it,
   explains the pause (`upgrade_pending`) and shows release, its floor, schema, unfinished work and backup size. Downgrade and mutable restore are not claimed.
 - Opt-in HTTPS access for one administrator over a private network (decision 032) and an
-  offline `setup origin` address change (decision 033). Automation is HTTP only (decision 059): one
-  owner-managed bearer token, stored as a SHA-256 digest, reads and starts, cancels, compares and
-  exports runs; the owner's session also runs the data-volume storage check over HTTP.
+  offline `setup origin` address change (decision 033). Automation is HTTP only (decisions 059 and 077): per-user
+  `blt_` bearer tokens (SHA-256 digest, an expiry, revocable) and provider-issued tokens of registered machine identities
+  read and start, cancel, compare and export runs within their owner's roles; the Owner's session also runs the data-volume
+  storage check over HTTP.
+- Multi-user access with network access (decision 077): anyone the OpenID Connect provider admits can sign in; Owner and
+  Admin are installation-wide, Member and Viewer are per workspace; Owner and Admin manage users, workspace access,
+  machine identities, tokens and read an audit list; a new user sees nothing until granted (or a "default role" is set).
 - All installation data lives in one Docker volume; `setup move-data` moves an older host folder
   into it once (decision 037), and deleting moved runs removes their copied outputs (038).
   The agent removes settled engine containers from its Journal facts (039). Image references

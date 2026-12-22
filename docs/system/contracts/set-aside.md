@@ -66,7 +66,7 @@ reason, the lane, the time and the reason code (`SetAsideNotice`).
 
 `POST …/runs/{runId}/set-aside-clearance` (`clearRunSetAside`, body `scope`, `requestId`,
 `attemptId`) is the only way to clear a marker. It needs the owner's browser session and CSRF; the
-automation token is refused (not on the decision 059 allow-list) and the upgrade fence refuses it.
+bearer token is refused (not on the decision 059 and 077 allow-list) and the upgrade fence refuses it.
 One metadata transaction (`sqlite/set-aside-clearance/`) checks the Run is visible and ended
 (`run_active` otherwise) and that `attemptId` is its active attempt (`not_found` otherwise), then:
 

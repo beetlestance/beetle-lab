@@ -139,7 +139,7 @@ note, and a chart shows one chosen metric for each run.
 
 A comparison states differences; it never claims two runs were equivalent. The
 `compareRuns` API operation returns the same comparison as JSON, also with the
-[automation token](/guides/automation/).
+[personal access token](/guides/automation/).
 
 ## Exports
 

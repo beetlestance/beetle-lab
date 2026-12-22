@@ -22,13 +22,12 @@ Decision 058 (oidc-*.ts): network access is OIDC-only. oidc-access.ts opens it (
 sessions, HTTPS); oidc-client.ts wraps openid-client (lazy discovery, PKCE/state/nonce,
 optional backchannel with redirect refusal); oidc-login.ts holds pending logins (5 min,
 1,024, 10 starts/min global) behind `__Host-beetle_oidc` and same-site return_to;
-oidc-owner.ts claims by verified owner email, then admits by issuer+subject; oidc-routes.ts
+user-sessions.ts opens one session row per sign-in for the user (issuer+subject, created on first sign-in; the owner email claims the Owner once, in the store's `signIn`); oidc-routes.ts
 redirects with fixed reasons. The digest scope (issuer+client) separates its sessions.
-Decision 059 (automation-*.ts): one owner-managed token, SHA-256 stored (migration 053), read
-on first use. A request with `Authorization` is a token request only: `Bearer` + 43 base64url,
-constant-time digest compare, exact Host, matching Origin if sent, no CSRF, cookie never read;
-automation-scope.ts allow-lists reads (not session/token views) plus createRun, cancelRun,
-compareRuns, createExport, createRunExport; anything else 403. Exchanges refuse a token.
-GET/PUT/DELETE installation/automation-token are session-only; PUT returns the plaintext once.
+Decision 077 (authentication.ts, ../access/): one guard (`createGuard`) turns the request into a principal (cookie session via user-sessions.ts,
+or bearer: a `blt_` token or a provider JWT, ../access/authenticate.ts and machine-token.ts) and enforces the route's single
+permission from contracts/src/api/permissions.ts (../access/enforce.ts), deny by default; roles are read from the store on every
+request. `Authorization` means bearer only (cookie never read, no CSRF) and bearer reaches only BEARER_NEEDS (reads, createRun,
+cancelRun, compareRuns, createExport, createRunExport). Local access has one implicit Owner (`accounts.localOwner`).
 Focused tests: app/src/adapters/inbound/http/session, app/test/local-session, app/test/oidc.
 Real browser/proxy/image qualification remains separate from inject/TCP/jsdom.

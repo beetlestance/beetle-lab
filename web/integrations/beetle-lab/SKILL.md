@@ -16,8 +16,7 @@ the target, workspace and resource budget the user asked for.
 2. Download `/reference/public-api.json` (operations, schemas) and `/reference/k6-config.json`
    (the suite schema). Keep them on disk; extract only the operations and `$ref`
    definitions you need. Use only operations marked `implementation: implemented`.
-3. Ask for the user's automation token file (one `Authorization: Bearer …` line, mode 600, from Settings › Installation ›
-   Automation); send it as `curl -H @FILE` and never print it. It may read and `createRun`, `cancelRun`, `compareRuns`,
+3. Ask for the user's token file (one `Authorization: Bearer …` line, mode 600, created under Profile › My tokens); send it as `curl -H @FILE` and never print it. It may read and `createRun`, `cancelRun`, `compareRuns`,
    `createExport`, `createRunExport`; else 403. To save suites, revisions or inputs on loopback, POST `{}` to `/api/v2/auth/local`
    with a cookie jar, `X-Beetle-Local: 1` and `Origin`, sending its CSRF value as `X-Beetle-CSRF`; with OIDC the user saves suites in the app.
 4. `listOrganizations`, then `listWorkspaces`; use the workspace the user names.

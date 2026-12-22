@@ -1,8 +1,9 @@
 # OIDC sign-in
 
-With `BEETLE_ACCESS=network`, the one owner signs in through an OpenID Connect provider
-([decision 058](../../decisions.md#058-network-access-requires-openid-connect-sign-in-as-the-owner)); loopback access keeps
-automatic access. The session itself (cookie, CSRF, lifetime, CAS persistence) is the
+With `BEETLE_ACCESS=network`, people sign in through an OpenID Connect provider
+([decision 058](../../decisions.md#058-network-access-requires-openid-connect-sign-in-as-the-owner), amended by
+[077](../../decisions.md#077-many-users-per-workspace-roles-per-user-tokens-and-registered-machine-identities): anyone the
+provider admits, with roles); loopback access keeps automatic access as one implicit Owner. The session itself (cookie, CSRF, lifetime, CAS persistence) is the
 [administrator session](storage.md#administrator-session); this page covers what OIDC adds.
 
 ## Configuration
@@ -11,7 +12,7 @@ automatic access. The session itself (cookie, CSRF, lifetime, CAS persistence) i
 offline installer and recovery skip it). An empty value counts as unset. A refusal exits with
 `configuration` and one fixed hint per reason, never the value: `required`, `not_network`,
 `origin` (not HTTPS), `issuer`, `client_id`, `client_secret` (neither or both, or the file is not
-a regular non-link file of at most 1 KiB), `owner_email`, `backchannel`. `BackendApplication`
+a regular non-link file of at most 1 KiB), `owner_email`, `backchannel`, `api_audience` (`BEETLE_OIDC_API_AUDIENCE`, at most 255 characters, default the client ID). `BackendApplication`
 refuses `network` without OIDC and OIDC without `network`; the historical view refuses OIDC.
 
 ## Routes
@@ -33,12 +34,13 @@ configured Host (`403 forbidden` otherwise), refuse URLs over 8 KiB, and send `n
 | `expired`          | no, a doubled or an unknown login cookie, a wrong state, or over 5 min                                                              |
 | `failed`           | the code exchange, PKCE, nonce, issuer, audience, signature, expiry or subject check                                                |
 | `email_unverified` | an unclaimed installation and `email_verified` is not `true`                                                                        |
-| `not_owner`        | another owner email, or another issuer and subject than the claim                                                                   |
+| `not_owner`        | the owner claim is held by another issuer and subject (a user whose email matches is still a normal user)                           |
+| `disabled`         | an Owner or Admin disabled this user                                                                                                |
 
 `return_to` must be a same-origin path that is not under `/api/`, without `//`, backslashes or
 control characters; anything else becomes `/`. With OIDC, protected routes and
 `POST /auth/local` answer `401 sign_in_required`, pairing is `403 forbidden`, and
-`getBrowserSession` reports `accessMode: oidc` with `account {name, email}`.
+`getBrowserSession` reports `accessMode: oidc` with `account {name, email}`; `getAccessMe` reports the caller's roles.
 
 ## Login state
 
@@ -50,31 +52,64 @@ rewrites the backend's requests to the issuer's origin and refuses redirects. Pe
 `__Host-beetle_oidc` cookie (Secure, HttpOnly, SameSite=Lax, Path=/); a callback takes its login
 once, and restart forgets them.
 
-## Owner record
+## Users, owner and roles
 
-`oidc_owner` (migration 052; the PostgreSQL baseline mirrors it, domain (a)) holds one row,
-id 1: issuer (≤ 1024), subject (≤ 255), the owner email it was claimed with, the email and name
-last shown, `claimed_at`, and a CAS `version`. Triggers require version 1 on insert, exactly
-one more on update, refuse delete, and refuse writes inside retention and settlement frames.
-The record is ≤ 6.5 KiB and worker messages ≤ 7 KiB; a malformed row reads as unavailable.
+[Decision 077](../../decisions.md#077-many-users-per-workspace-roles-per-user-tokens-and-registered-machine-identities)
+replaces the `oidc_owner` row (migration 052, left unused) with `access_users` (migration 061; the PostgreSQL
+baseline mirrors it, domain (a)). Anyone the provider admits and who passes the checks above gets a user row on first
+sign-in, keyed by issuer and `sub`; email and name are refreshed on each sign-in and are display only. A user's
+installation role is `owner`, `admin` or `none`; per-workspace roles (`admin`, `member`, `viewer`) are rows of `access_grants`.
+Roles are read from the store on every request. The store's `access` operation family (`sqlite/access/`) is one
+transaction per command, bounded in the metadata worker like the credential operations.
 
-- The first claim needs `email_verified: true` and the email equal, ignoring case, to
-  `BEETLE_OIDC_OWNER_EMAIL`.
-- After that, the owner is the claim's issuer and subject; email and name are refreshed.
-- A claim under another issuer or owner email than configured is reclaimable: changing either
-  setting is the operator's reset path.
+- Exactly one Owner (a unique partial index). The first claim needs `email_verified: true` and the email equal,
+  ignoring case, to `BEETLE_OIDC_OWNER_EMAIL`; the claim is recorded in `access_settings`. Until then every other
+  sign-in is a normal user.
+- Changing `BEETLE_OIDC_OWNER_EMAIL` or the issuer makes the claim pending again; the next matching verified sign-in takes
+  ownership and the previous Owner becomes an Admin (the operator's reset path). Ownership moves otherwise only by
+  `transferOwnership`, called by the Owner.
+- An Owner or Admin can disable a user (sessions and tokens end at once) and make another user an Admin. Nobody
+  can change the Owner but the Owner, and the last Owner cannot be demoted or disabled.
+- A local installation that is switched to network access keeps its tokens: the implicit local owner (`beetle:local`)
+  is replaced by the claimed Owner and its tokens move to them.
 
 ## Sessions
 
-The stored cookie digest is scoped by `oidc <issuer> <client ID>`, so a cookie from automatic
-access or from another provider never matches. A sign-in replaces the single stored session,
-ending any other browser's. Logout ends the Beetle Lab session only.
+Each sign-in opens its own row in `access_sessions` (at most 20 per user; the oldest ends first), the cookie digest
+scoped by `oidc <issuer> <client ID>` so a cookie from automatic access or from another provider never matches, 8 h
+absolute. Logout ends that session only. Disabling a user deletes their sessions. CSRF is unchanged.
+
+## Bearer tokens
+
+`Authorization: Bearer` selects bearer and the cookie is never read. Two kinds are accepted, on the automation
+surface only (reads of the workspace API plus start, cancel, compare and export; the table is
+`contracts/src/api/permissions.ts`):
+
+- A Lab token `blt_` + 43 characters (a migrated installation token has no prefix): SHA-256 compared in constant time,
+  expiry and revocation checked, `last_used_at` touched at most once a minute. A token acts with its owner's current roles.
+- A provider-issued JWT (`machine-token.ts`). The signature is verified with the issuer's JWKS (found through
+  discovery, cached 10 minutes, refetched at most every 30 s for an unknown `kid`); only RS256/384/512, PS256/384/512 and
+  ES256/384/512 with a matching key type and curve; `crit` is refused; `iss` must equal the issuer, `exp` and `nbf` are
+  checked with 30 s of skew, and `aud` must contain `BEETLE_OIDC_API_AUDIENCE`. The identity is issuer and `sub`. A `sub` of a
+  signed-in user acts as that user (`idp_token`). Otherwise a registered, enabled service account (matched by `sub` or by
+  `azp` / `client_id`) acts with its grants; an unregistered identity gets `403 forbidden` and is kept in
+  `access_seen_machines` (at most 100) for the Owner or Admin to register.
+
+An invalid, expired or revoked token is `401 token_invalid`; more than 60 failures a minute are `429`.
+
+Keycloak: a client with service accounts enabled gets machine tokens by client credentials, but its access token only
+carries `aud` of the client ID when the client has an audience mapper (client scopes, dedicated scope, "Audience",
+included client audience set to `BEETLE_OIDC_API_AUDIENCE`, add to access token). Other providers: configure the
+audience the same way, or set `BEETLE_OIDC_API_AUDIENCE` to what they issue.
 
 ## Anchors
 
-| Code                                                  | Reviewed       |
-| ----------------------------------------------------- | -------------- |
-| `app/src/bootstrap/oidc-configuration.ts`             | `36eac1c6601e` |
-| `app/src/adapters/inbound/http/session/oidc-login.ts` | `95437e505d05` |
-| `app/src/adapters/inbound/http/session/oidc-owner.ts` | `7f3dc67ec019` |
-| `app/src/adapters/outbound/sqlite/migration052.ts`    | `2a180fb2ee0a` |
+| Code                                                     | Reviewed       |
+| -------------------------------------------------------- | -------------- |
+| `app/src/bootstrap/oidc-configuration.ts`                | `c930a8486e3a` |
+| `app/src/adapters/inbound/http/session/oidc-login.ts`    | `ea799f849eeb` |
+| `app/src/adapters/inbound/http/session/user-sessions.ts` | `4fe3b18762f1` |
+| `app/src/adapters/inbound/http/access/machine-token.ts`  | `1dccc550abca` |
+| `app/src/adapters/inbound/http/access/authenticate.ts`   | `a52e2c40e8d8` |
+| `app/src/adapters/outbound/sqlite/access/principals.ts`  | `62f0d22c3972` |
+| `app/src/adapters/outbound/sqlite/migration061.ts`       | `4b71b2d8b4dc` |

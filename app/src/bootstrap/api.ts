@@ -144,14 +144,17 @@ class ApplicationOwner {
   private monitors(): StatusMonitors {
     return { objectStore: this.objectStore?.health, dataRoot: () => this.dataRoot };
   }
+  private async openAdmission() {
+    const binding = this.options.artefactStore;
+    if (binding) this.objectStore = await openObjectStoreHealth(binding, (e) => this.options.onStorageFailure?.(e));
+    const low = () => this.dataRoot?.level() ?? null;
+    return guardAdmission(this.server, this.options, { store: this.objectStore?.health, low });
+  }
   async open(): Promise<Application> {
     try {
       this.mode.protect(this.server);
       this.recovery = await servingControl(this.options);
-      const binding = this.options.artefactStore;
-      if (binding) this.objectStore = await openObjectStoreHealth(binding, (e) => this.options.onStorageFailure?.(e));
-      const low = () => this.dataRoot?.level() ?? null;
-      const gate = await guardAdmission(this.server, this.options, { store: this.objectStore?.health, low });
+      const gate = await this.openAdmission();
       configureSchemaCompilers(this.server, {
         schemas: apiSchemas,
         encodeJson,

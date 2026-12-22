@@ -88,7 +88,7 @@ never retried on start; a blocked prepare changes nothing and names the previous
 upgrade_pending`, before body parsing, so nothing is written (the input chunk upload included);
   the exceptions are matched as Fastify registers the route (`:param`); reads continue and
   `/health/ready` reports `not_ready` with reason `upgrade_pending`, ahead of a storage stall, whose
-  refusal (`storage_stalled`, [storage](storage.md#metadata-worker)) runs in the same `onRequest` admission pattern. Capacity changes refuse with `upgrade_blocked`. Automation token writes are refused like other metadata writes; the storage check, which writes no metadata, is admitted (decision 059). Releases that predate the fence
+  refusal (`storage_stalled`, [storage](storage.md#metadata-worker)) runs in the same `onRequest` admission pattern. Capacity changes refuse with `upgrade_blocked`. Token and access writes are refused like other metadata writes; the storage check, which writes no metadata, is admitted (decision 059). Releases that predate the fence
   refuse the selector outright, because their receipt capture rejects unknown fields.
 - `activate` requires the selected configuration to match freshly inspected images, removes
   the fence and records `activated`; it is idempotent. Images that moved again refuse with
