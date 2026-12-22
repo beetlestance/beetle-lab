@@ -1,7 +1,6 @@
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
-import type { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
+import type { IncomingMessage } from 'node:http';
 import { encode, presignGet, signHeaders } from './sigv4.js';
 import type { Credentials } from './sigv4.js';
 
@@ -34,25 +33,37 @@ export function objectStoreFromEnvironment(environment: Environment): ObjectStor
   return { bucket, ...(endpoint ? { endpoint } : {}), region, prefix, forcePathStyle: style === 'true' };
 }
 const URL_LIFETIME_SECONDS = 600;
+const sha256Empty = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 interface Address {
   readonly scheme: string;
   readonly host: string;
   readonly path: string;
 }
+/** An input the backend published to the artefact store, as the offer names it. */
+export interface StoredInput {
+  readonly organizationId: string;
+  readonly workspaceId: string;
+  readonly id: string;
+  readonly sha256: string;
+  readonly bytes: number;
+}
 /**
- * Engine inputs in the artefact store (decision 044, plan EP3). The agent puts each staged input under
- * `<prefix>/engine-inputs/<installation>/<run>/` and hands the engine a short-lived signed read URL, so
- * the engine fetches the bytes from the store and never carries store credentials. Secrets never go here.
+ * Engine inputs in the artefact store (decision 044). With a store bound the backend publishes each
+ * input to `<prefix>/inputs/<organisation>/<workspace>/<input>/<sha256>` when it is uploaded, and the
+ * agent never copies it: it hands the engine a short-lived signed read URL (inputs read from the
+ * store) or streams the object itself (inputs read through the agent). Secrets never go here, and no
+ * object belongs to a run, so none is left behind by one.
  */
-export class ObjectInputs {
+export class StoredInputs {
   constructor(
     private readonly store: ObjectStoreSettings,
-    private readonly installationId: string,
     private readonly credentials: () => Promise<Credentials>,
     private readonly now: () => Date = () => new Date(),
   ) {}
-  private address(run: string, name: string): Address {
-    const key = [this.store.prefix, 'engine-inputs', this.installationId, run, name].filter(Boolean).join('/');
+  private address(input: StoredInput): Address {
+    const key = [this.store.prefix, 'inputs', input.organizationId, input.workspaceId, input.id, input.sha256]
+      .filter(Boolean)
+      .join('/');
     const encoded = encode(key, true);
     const endpoint = new URL(this.store.endpoint ?? `https://s3.${this.store.region}.amazonaws.com`);
     const virtual = !this.store.forcePathStyle && this.store.endpoint === undefined;
@@ -60,59 +71,40 @@ export class ObjectInputs {
       ? { scheme: endpoint.protocol.slice(0, -1), host: `${this.store.bucket}.${endpoint.host}`, path: `/${encoded}` }
       : { scheme: endpoint.protocol.slice(0, -1), host: endpoint.host, path: `/${this.store.bucket}/${encoded}` };
   }
-  private send(
-    method: 'PUT' | 'DELETE',
-    place: Address,
-    headers: Record<string, string>,
-    body?: Readable,
-  ): Promise<number> {
+  private async signer() {
+    return { credentials: await this.credentials(), region: this.store.region, now: this.now() };
+  }
+  private async send(method: 'GET' | 'HEAD', input: StoredInput): Promise<IncomingMessage> {
+    const place = this.address(input);
+    const headers = signHeaders({ method, host: place.host, path: place.path }, {}, sha256Empty, await this.signer());
     const open = place.scheme === 'https' ? httpsRequest : httpRequest;
-    return new Promise((resolve, reject) => {
-      const req = open(
-        `${place.scheme}://${place.host}${place.path}`,
-        { method, headers, timeout: 30_000 },
-        (response) => {
-          response.resume();
-          response.on('end', () => resolve(response.statusCode ?? 0));
-        },
-      );
+    const response = await new Promise<IncomingMessage>((resolve, reject) => {
+      const req = open(`${place.scheme}://${place.host}${place.path}`, { method, headers, timeout: 30_000 }, resolve);
       req.on('timeout', () => req.destroy(new Error('timeout')));
       req.on('error', reject);
-      if (body) void pipeline(body, req).catch(reject);
-      else req.end();
+      req.end();
     });
-  }
-  /** Uploads one staged input and returns the URL the engine reads it from. */
-  async publish(
-    run: string,
-    file: { readonly name: string; readonly size: number; readonly sha256: string },
-    body: Readable,
-  ): Promise<string> {
-    const place = this.address(run, file.name);
-    const credentials = await this.credentials();
-    const signer = { credentials, region: this.store.region, now: this.now() };
-    const headers = signHeaders(
-      { method: 'PUT', host: place.host, path: place.path },
-      {
-        'content-length': String(file.size),
-        'x-amz-checksum-sha256': Buffer.from(file.sha256, 'hex').toString('base64'),
-      },
-      file.sha256,
-      signer,
-    );
-    const status = await this.send('PUT', place, headers, body);
-    if (status !== 200) throw new Error('object_store');
-    return presignGet({ host: place.host, path: place.path }, place.scheme, signer, URL_LIFETIME_SECONDS);
-  }
-  /** Best effort once the run is over; the operator's lifecycle rule on `engine-inputs/` is the backstop. */
-  async remove(run: string, names: readonly string[]): Promise<void> {
-    const credentials = await this.credentials();
-    for (const name of names) {
-      const place = this.address(run, name);
-      const signer = { credentials, region: this.store.region, now: this.now() };
-      const headers = signHeaders({ method: 'DELETE', host: place.host, path: place.path }, {}, sha256Empty, signer);
-      await this.send('DELETE', place, headers).catch(() => undefined);
+    if (response.statusCode !== 200) {
+      response.resume();
+      throw new Error('object_store');
     }
+    return response;
+  }
+  /** The object is there with the offered size and the SHA-256 the backend recorded; nothing is read. */
+  async verify(input: StoredInput): Promise<void> {
+    const response = await this.send('HEAD', input);
+    response.resume();
+    const recorded = response.headers['x-amz-meta-beetle-sha256'];
+    if (Number(response.headers['content-length']) !== input.bytes || recorded !== input.sha256)
+      throw new Error('object_store');
+  }
+  /** The URL the engine reads the object from, with no token. */
+  async url(input: StoredInput): Promise<string> {
+    const place = this.address(input);
+    return presignGet({ host: place.host, path: place.path }, place.scheme, await this.signer(), URL_LIFETIME_SECONDS);
+  }
+  /** The object's bytes, for an engine that reads through the agent; the caller checks the SHA-256 as it streams. */
+  open(input: StoredInput): Promise<IncomingMessage> {
+    return this.send('GET', input);
   }
 }
-const sha256Empty = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';

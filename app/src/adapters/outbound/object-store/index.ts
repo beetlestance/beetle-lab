@@ -30,6 +30,8 @@ export type { S3Seam } from './connection.js';
 export { openS3ArtefactMover, ArtefactConflictError } from './mover.js';
 export type { S3ArtefactMover, PlacedObject, MoveOperation } from './mover.js';
 export { MARKER_FORMAT } from './marker.js';
+export { openS3InputBytes } from './inputs.js';
+export type { S3InputBytes } from './inputs.js';
 
 export interface S3OutputOptions {
   /** The local staging half: the same roots and lease as the local store. */

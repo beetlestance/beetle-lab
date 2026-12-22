@@ -75,6 +75,11 @@ export interface StagerOptions {
   readonly journal: Journal;
   readonly providers: Providers;
   /** Present for a reporting engine: where it finds the agent, and the launch credential for one run. */
+  /**
+   * Decision 044: with an artefact store bound the backend publishes inputs there and a reporting engine reads
+   * them from it, so staging only proves each object is present and writes nothing to the agent's disk.
+   */
+  readonly storedInputs?: { verify(request: InputRequest): Promise<void> };
   readonly report?: { readonly url: string; launch(name: string): string };
   readonly wallNow?: () => number;
 }

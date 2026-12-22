@@ -14,8 +14,12 @@ import type {
   EngineLinkRegistration,
 } from '@beetle/contracts/engine-link';
 import type { EngineReportHub } from './hub.js';
-import type { ObjectInputs } from './object-inputs.js';
+import { createHash } from 'node:crypto';
+import { Transform } from 'node:stream';
+import type { StoredInputs } from './object-inputs.js';
 import { inventory, staged } from './inventory.js';
+import { described, storedFiles } from './stored.js';
+import type { StoredFile } from './stored.js';
 import type { Session } from './session.js';
 import { receiveFile, UploadError } from './upload.js';
 
@@ -44,45 +48,66 @@ async function readBody(request: IncomingMessage, limit: number): Promise<Buffer
   }
   return Buffer.concat(chunks);
 }
-/** With an artefact store, each input file is put there and the engine gets a signed URL; secrets stay with the agent. */
-async function toStore(objects: ObjectInputs, session: Session, files: readonly EngineLinkDownload[]) {
-  const result: EngineLinkDownload[] = [];
-  for (const file of files) {
-    if (file.kind !== 'input') {
-      result.push(file);
-      continue;
-    }
-    const opened = await staged(session.folders.input, file.name);
-    try {
-      result.push({ ...file, url: await objects.publish(session.name, file, opened.stream) });
-      session.published.push(file.name);
-    } finally {
-      await opened.handle.close().catch(() => undefined);
-    }
-  }
+/** What the listener knows of the artefact store: the reader, and whether engines are handed signed URLs. */
+export interface ListenerStore {
+  readonly inputs: StoredInputs;
+  readonly presign: boolean;
+}
+/** Inputs the backend published to the store are not on the agent's disk; the engine reads them by URL or through the agent. */
+async function withStored(store: ListenerStore, session: Session, listed: readonly EngineLinkDownload[]) {
+  const files = await storedFiles(session.folders.input, new Set(listed.map((file) => file.name)));
+  const result = [...listed];
+  for (const file of files)
+    result.push(described(file, store.presign ? await store.inputs.url(file.input) : undefined));
+  if (result.length > ENGINE_LINK_MAX_FILES) throw new Error('inventory');
   return result;
 }
 async function register(
   hub: EngineReportHub,
   request: IncomingMessage,
   response: ServerResponse,
-  objects?: ObjectInputs,
+  store?: ListenerStore,
 ): Promise<void> {
   const name = /^Bearer ([A-Za-z0-9-]{1,128}):/u.exec(request.headers.authorization ?? '')?.[1] ?? '';
   const launch = (request.headers.authorization ?? '').slice(`Bearer ${name}:`.length);
   const found = hub.register(name, launch);
   if (!found) return reply(response, 401);
   const listed = await inventory(found.session.folders).catch(() => undefined);
-  const files = listed && (objects ? await toStore(objects, found.session, listed).catch(() => undefined) : listed);
+  const files = listed && (store ? await withStored(store, found.session, listed).catch(() => undefined) : listed);
   if (!files) return reply(response, 500);
   const value: EngineLinkRegistration = { token: found.token, expiresInMs: found.expiresAt - Date.now(), files };
   reply(response, 200, value);
 }
-async function download(session: Session, kind: EngineLinkKind, name: string, response: ServerResponse) {
+/** Streams the stored object, counting its bytes and hashing them; a mismatch breaks the response, as a short body would. */
+function checked(file: StoredFile): Transform {
+  const hash = createHash('sha256');
+  let size = 0;
+  return new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      size += chunk.length;
+      hash.update(chunk);
+      done(null, chunk);
+    },
+    flush(done) {
+      done(size === file.input.bytes && hash.digest('hex') === file.input.sha256 ? null : new Error('integrity'));
+    },
+  });
+}
+async function fromStore(store: ListenerStore, session: Session, name: string, response: ServerResponse) {
+  // The file is not on the agent's disk, which is why the download came here.
+  const file = (await storedFiles(session.folders.input, new Set()).catch(() => [])).find((item) => item.name === name);
+  const object = file && (await store.inputs.open(file.input).catch(() => undefined));
+  if (!file || !object) return reply(response, 404);
+  response.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': file.input.bytes });
+  await pipeline(object, checked(file), response).catch(() => response.destroy());
+}
+async function download(call: Call, kind: EngineLinkKind, name: string) {
+  const { session, response } = call;
   const folder = kind === 'input' ? session.folders.input : session.folders.secrets;
   if (!folder || !ENGINE_LINK_NAME.test(name)) return reply(response, 404);
   const file = await staged(folder, name).catch(() => undefined);
-  if (!file) return reply(response, 404);
+  if (!file)
+    return kind === 'input' && call.store ? fromStore(call.store, session, name, response) : reply(response, 404);
   const size = (await file.handle.stat()).size;
   response.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': size });
   await pipeline(file.stream, response).catch(() => undefined);
@@ -119,13 +144,13 @@ interface Call {
   readonly request: IncomingMessage;
   readonly response: ServerResponse;
   readonly match: RegExpExecArray;
-  readonly objects: ObjectInputs | undefined;
+  readonly store: ListenerStore | undefined;
 }
 const routes: readonly { method: string; path: RegExp; handle(call: Call): Promise<void> | void }[] = [
   {
     method: 'GET',
     path: /^\/engine\/v1\/files\/(input|secret)\/([^/]+)$/u,
-    handle: (c) => download(c.session, c.match[1] as EngineLinkKind, decodeURIComponent(c.match[2]!), c.response),
+    handle: (c) => download(c, c.match[1] as EngineLinkKind, decodeURIComponent(c.match[2]!)),
   },
   {
     method: 'POST',
@@ -150,7 +175,6 @@ const routes: readonly { method: string; path: RegExp; handle(call: Call): Promi
     handle: async (c) => {
       const body = (await readBody(c.request, MAX_JSON_BYTES)).toString('utf8');
       const done = c.hub.complete(c.session, JSON.parse(body) as EngineLinkCompletion);
-      if (done) void c.objects?.remove(c.session.name, c.session.published);
       reply(c.response, done ? 204 : 409);
     },
   },
@@ -159,24 +183,24 @@ async function authorized(
   hub: EngineReportHub,
   request: IncomingMessage,
   response: ServerResponse,
-  objects?: ObjectInputs,
+  store?: ListenerStore,
 ): Promise<void> {
   const auth = hub.authenticate(bearer(request));
   if (!auth.ok) return reply(response, 401);
   const pathname = new URL(request.url ?? '', 'http://engine').pathname;
   for (const route of routes) {
     const match = request.method === route.method ? route.path.exec(pathname) : null;
-    if (match) return route.handle({ hub, session: auth.session, request, response, match, objects });
+    if (match) return route.handle({ hub, session: auth.session, request, response, match, store });
   }
   reply(response, 404);
 }
 /** The callback listener on the private engine network. Authority is the token alone. */
-export function createEngineListener(hub: EngineReportHub, objects?: ObjectInputs): Server {
+export function createEngineListener(hub: EngineReportHub, store?: ListenerStore): Server {
   const server = createServer((request, response) => {
     const route =
       request.method === 'POST' && request.url === '/engine/v1/register'
-        ? register(hub, request, response, objects)
-        : authorized(hub, request, response, objects);
+        ? register(hub, request, response, store)
+        : authorized(hub, request, response, store);
     route.catch(() => reply(response, 400));
   });
   server.requestTimeout = 120_000;

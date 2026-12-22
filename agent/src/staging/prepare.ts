@@ -117,6 +117,12 @@ async function stageInputs(input: StageInput): Promise<void> {
   for (const [index, reference] of authorized.offer.inputs.entries()) {
     await input.check();
     const request = Object.freeze({ authority: authorized.authority, input: reference, signal: boundary.signal });
+    if (options.storedInputs) {
+      // The object is in the artefact store; the engine reads it there and it never touches this disk.
+      const stored = options.storedInputs;
+      await boundary.wait(() => stored.verify(request));
+      continue;
+    }
     const source = await boundary.wait(() => options.providers.input(request));
     const hash = createHash('sha256');
     const size = await files.file(
