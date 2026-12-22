@@ -79,11 +79,22 @@ function bootstrapRecipe(raw: Record<string, unknown>, config: Record<string, un
   safe(args.length === 0 ? config.Cmd === null || ordered(config.Cmd, []) : ordered(config.Cmd, args));
   bootstrapPrivileges(record(raw.HostConfig));
 }
+/** Docker records a capability as the creator wrote it, with or without `CAP_`. */
+function exactCapabilities(actual: unknown, expected: readonly string[]): boolean {
+  return (
+    Array.isArray(actual) &&
+    exact(
+      actual.map((name) => String(name).replace(/^CAP_/, '')),
+      expected,
+    )
+  );
+}
 function bootstrapPrivileges(host: Record<string, unknown>): void {
-  safe(host.Init === false && host.Privileged === false && host.PidMode === '');
+  // Unset means the daemon's default; droppedProcess proves no init runs, as the agent is PID 1.
+  safe(host.Init !== true && host.Privileged === false && host.PidMode === '');
   safe(
     exact(host.CapDrop, ['ALL']) &&
-      exact(host.CapAdd, ['CAP_SETGID', 'CAP_SETUID']) &&
+      exactCapabilities(host.CapAdd, ['SETGID', 'SETUID']) &&
       exact(host.SecurityOpt, ['no-new-privileges:true']),
   );
 }

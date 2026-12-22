@@ -4,6 +4,13 @@ previous release.
 
 ## Unreleased
 
+### Changed: the agent and chart worker run under schedulers other than Compose
+
+- The agent's check of its own container accepts an unset Docker init flag (it still proves it is PID 1) and capability
+  names without the `CAP_` prefix. Both describe the same container that Compose creates.
+- The backend image's built-in health check now checks the chart worker's heartbeat when the image runs as the chart
+  worker, so a scheduler that cannot replace the check no longer reports it unhealthy.
+
 ### Fixed: runs on the local launcher install could not reach the agent
 
 - **Every run on an install made by `deploy/local/beetle up` closed errored (`runtime_lost`).** Since decision 074 an engine
