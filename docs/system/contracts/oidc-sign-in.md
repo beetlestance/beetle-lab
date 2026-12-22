@@ -72,6 +72,10 @@ transaction per command, bounded in the metadata worker like the credential oper
   can change the Owner but the Owner, and the last Owner cannot be demoted or disabled.
 - A local installation that is switched to network access keeps its tokens: the implicit local owner (`beetle:local`)
   is replaced by the claimed Owner and its tokens move to them.
+- Runs, suites, revisions, inputs and exports record the principal that created or started them in
+  `access_attribution` (migration 062); the name is resolved on each read ("<who> via token <name>" for a token). A
+  record without a row (older, loopback or system work) reads as the administrator. The audit list likewise shows
+  current names, and a deleted entity by its id.
 
 ## Sessions
 
