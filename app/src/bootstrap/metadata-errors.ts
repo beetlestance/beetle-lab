@@ -14,6 +14,8 @@ const codes = {
   closed: 'storage_unavailable',
   read_only: 'forbidden',
   unavailable: 'storage_unavailable',
+  // A statement the store could not run fails that request only; the backend stays up.
+  internal: 'internal_error',
   owned: 'storage_unavailable',
   schema_newer: 'storage_unavailable',
   protected_dependency: 'protected_dependency',

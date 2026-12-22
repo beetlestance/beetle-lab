@@ -16,8 +16,9 @@ const SET_ASIDE_LIMIT = 1024;
 /**
  * Item refusals: the Run changed, began deletion or is not funded, and the next start retries it;
  * or metadata set its attempt aside (decision 064), and the release scan no longer offers it.
+ * `internal` is a statement the metadata store could not run: it fails this release, never the backend.
  */
-const ITEM_CODES = new Set(['conflict', 'not_found', 'capacity_unavailable', 'attempt_set_aside']);
+const ITEM_CODES = new Set(['conflict', 'not_found', 'capacity_unavailable', 'attempt_set_aside', 'internal']);
 
 /**
  * Decision 057: acknowledges finalised performance attempts to the agent with the ordinary

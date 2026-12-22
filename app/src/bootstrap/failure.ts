@@ -14,6 +14,7 @@ const knownCodes = new Set<unknown>([
   'queue_full',
   'closed',
   'unavailable',
+  'internal',
   'owned',
   'schema_newer',
   'stale_generation',

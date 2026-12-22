@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { once } from 'node:events';
 import type { Readable, Writable } from 'node:stream';
 import {
+  ENGINE_LINK_INPUT_EXIT,
   ENGINE_LINK_LAUNCH_ENV,
   ENGINE_LINK_LOST_EXIT,
   ENGINE_LINK_RENEW_MS,
@@ -11,7 +11,7 @@ import {
   ENGINE_LINK_UPLOAD_EXIT,
 } from '@beetle/contracts/engine-link';
 import type { EngineLinkUpload } from '@beetle/contracts/engine-link';
-import { AgentLink } from './client.js';
+import { AgentLink, InputRefused, unreachable } from './client.js';
 import { encodeFrame, readFrames } from './frames.js';
 
 const ENGINE_USER = 1000;
@@ -23,9 +23,27 @@ interface Settings {
   readonly coreScript: string;
   readonly ttlMs: number;
 }
-/** Awaits a write on a pipe; the pipe's own back-pressure paces a download. */
-async function write(stream: Writable, frame: Buffer): Promise<void> {
-  if (!stream.write(frame)) await once(stream, 'drain');
+/**
+ * Awaits a write on a pipe or a request; its own back-pressure paces a transfer. A stream that is gone, or
+ * goes while waiting, fails the write: a destroyed request never drains, and nothing else would wake this.
+ */
+function write(stream: Writable, frame: Buffer): Promise<void> {
+  if (stream.destroyed) return Promise.reject(new Error('closed'));
+  if (stream.write(frame)) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const settle = (error?: Error) => {
+      stream.off('drain', drained);
+      stream.off('error', settle);
+      stream.off('close', closed);
+      if (error) reject(error);
+      else resolve();
+    };
+    const drained = () => settle();
+    const closed = () => settle(new Error('closed'));
+    stream.on('drain', drained);
+    stream.on('error', settle);
+    stream.on('close', closed);
+  });
 }
 async function pushInputs(link: AgentLink, files: readonly Parameters<AgentLink['download']>[0][], core: Writable) {
   for (const file of files) {
@@ -39,7 +57,8 @@ async function pushInputs(link: AgentLink, files: readonly Parameters<AgentLink[
       for (let at = 0; at < chunk.length; at += 262_144)
         await write(core, encodeFrame('D', chunk.subarray(at, at + 262_144)));
     }
-    if (size !== file.size || hash.digest('hex') !== file.sha256) throw new Error('download');
+    // The object may have changed under its recorded size and metadata; only its bytes say so.
+    if (size !== file.size || hash.digest('hex') !== file.sha256) throw new InputRefused('integrity');
     await write(core, encodeFrame('Z'));
   }
   await write(core, encodeFrame('S'));
@@ -124,27 +143,50 @@ async function relay(link: AgentLink, pipe: Readable): Promise<Outcome | undefin
 interface Control {
   stop(): void;
   lost(): boolean;
+  /** Settles when the agent has not heard from this engine for most of its token's life. */
+  readonly whenLost: Promise<'lost'>;
 }
+/** How often silence is checked, so a hung renewal cannot hide it. */
+const WATCH_MS = 1000;
+/**
+ * Renews the token every 15 s (two tries, 12 s at most, so renewals never pile up) and declares the engine lost once
+ * a renewal has not worked for the token's life less two renewal periods: k6 is then hard-stopped, and the agent
+ * closes the run as `runtime_lost` before the token would have expired.
+ */
 function supervise(link: AgentLink, core: ChildProcess, settings: Settings): Control {
   let lastGood = Date.now();
   let lostFlag = false;
+  let renewing = false;
   let stops = 0;
-  const timer = setInterval(() => {
+  let markLost: (value: 'lost') => void = () => undefined;
+  const whenLost = new Promise<'lost'>((resolve) => (markLost = resolve));
+  const declareLost = () => {
+    if (lostFlag) return;
+    lostFlag = true;
+    core.stdin?.write(encodeFrame('K'));
+    markLost('lost');
+  };
+  const silent = () => Date.now() - lastGood > settings.ttlMs - 2 * ENGINE_LINK_RENEW_MS;
+  const renewal = setInterval(() => {
+    if (renewing) return;
+    renewing = true;
     void link
       .renew()
       .then(() => {
         lastGood = Date.now();
       })
-      .catch(() => {
-        // A refusal can never recover, and silence past the token's life means the agent cannot hear this engine.
-        if (Date.now() - lastGood > settings.ttlMs - 2 * ENGINE_LINK_RENEW_MS) {
-          lostFlag = true;
-          core.stdin?.write(encodeFrame('K'));
-        }
+      .catch(() => undefined)
+      .finally(() => {
+        renewing = false;
       });
   }, ENGINE_LINK_RENEW_MS);
-  timer.unref();
-  core.once('exit', () => clearInterval(timer));
+  const watchdog = setInterval(() => silent() && declareLost(), WATCH_MS);
+  renewal.unref();
+  watchdog.unref();
+  core.once('exit', () => {
+    clearInterval(renewal);
+    clearInterval(watchdog);
+  });
   return {
     stop() {
       stops++;
@@ -152,35 +194,57 @@ function supervise(link: AgentLink, core: ChildProcess, settings: Settings): Con
       if (stops === 1) setTimeout(() => core.stdin?.write(encodeFrame('K')), GRACE_MS - 1000).unref();
     },
     lost: () => lostFlag,
+    whenLost,
   };
 }
-/** The reporting entrypoint: register, run the core, relay, upload and report the wrapper's exit. */
+const delay = (ms: number): Promise<null> => new Promise((resolve) => setTimeout(() => resolve(null), ms).unref());
+/** What the reporter exits with when its work failed: the agent unreachable, an input untrusted, or an upload refused. */
+function failureExit(error: unknown): number {
+  if (error instanceof InputRefused) return ENGINE_LINK_INPUT_EXIT;
+  return unreachable(error) ? ENGINE_LINK_LOST_EXIT : ENGINE_LINK_UPLOAD_EXIT;
+}
+/** Inputs down, k6 run, outputs up, completion sent; resolves with the wrapper's exit once the core has gone quiet. */
+async function transfer(
+  link: AgentLink,
+  registration: Awaited<ReturnType<AgentLink['register']>>,
+  core: ChildProcess,
+  exited: Promise<number | null>,
+): Promise<number> {
+  await pushInputs(link, registration.files, core.stdin!);
+  const outcome = await relay(link, core.stdio[3] as Readable);
+  if (!outcome) throw new Error('upload');
+  await link.complete({ exitCode: outcome.exitCode, files: outcome.files });
+  core.stdin?.end();
+  await Promise.race([exited, delay(GRACE_MS)]);
+  return outcome.exitCode;
+}
+/**
+ * The reporting entrypoint: register, run the core, relay, upload and report the wrapper's exit. Every call to the
+ * agent is bounded (client.ts), so this settles: with the wrapper's exit, or with 75 (lost), 76 (upload refused)
+ * or 77 (an input could not be trusted). The caller then ends the process, which ends the core with it.
+ */
 export async function reportRun(settings: Settings): Promise<number> {
   const link = new AgentLink(settings.url, settings.launch);
   const registration = await link.register();
   const core = launchCore(settings);
+  core.stdin?.on('error', () => undefined);
   const control = supervise(link, core, settings);
   process.on('SIGTERM', () => control.stop());
   process.on('SIGINT', () => control.stop());
   const exited = new Promise<number | null>((resolve) =>
     core.once('exit', (code, signal) => resolve(signal ? null : code)),
   );
-  core.stdin?.on('error', () => undefined);
   try {
-    await pushInputs(link, registration.files, core.stdin!);
-    const outcome = await relay(link, core.stdio[3] as Readable);
-    if (!outcome) throw new Error('upload');
-    await link.complete({ exitCode: outcome.exitCode, files: outcome.files });
-    core.stdin?.end();
-    await exited;
-    return control.lost() ? ENGINE_LINK_LOST_EXIT : outcome.exitCode;
-  } catch {
+    const result = await Promise.race([transfer(link, registration, core, exited), control.whenLost]);
+    return result === 'lost' ? ENGINE_LINK_LOST_EXIT : control.lost() ? ENGINE_LINK_LOST_EXIT : result;
+  } catch (error) {
     core.stdin?.write(encodeFrame('K'));
-    const code = await Promise.race([
-      exited,
-      new Promise<number | null>((resolve) => setTimeout(() => resolve(null), GRACE_MS)),
-    ]);
-    core.kill('SIGKILL');
-    return control.lost() ? ENGINE_LINK_LOST_EXIT : code === null ? ENGINE_LINK_UPLOAD_EXIT : ENGINE_LINK_UPLOAD_EXIT;
+    await Promise.race([exited, delay(GRACE_MS)]);
+    try {
+      core.kill('SIGKILL');
+    } catch {
+      /* The reporter has no right to signal another user's process; ending this one ends the container. */
+    }
+    return control.lost() ? ENGINE_LINK_LOST_EXIT : failureExit(error);
   }
 }

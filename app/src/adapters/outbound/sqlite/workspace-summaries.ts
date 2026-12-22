@@ -4,9 +4,9 @@ import { validateApi, workspaceSummaryLimit } from '@beetle/contracts/api';
 import { StorageError } from './protocol.js';
 
 const visiblePage = `SELECT id FROM workspaces INDEXED BY workspaces_visible
-  WHERE retired=0 AND organization_id=?1 ORDER BY id LIMIT ${workspaceSummaryLimit}`;
+  WHERE retired=0 AND organization_id=? ORDER BY id LIMIT ${workspaceSummaryLimit}`;
 const historicalPage = `SELECT id FROM workspaces INDEXED BY workspaces_page
-  WHERE organization_id=?1 ORDER BY id LIMIT ${workspaceSummaryLimit}`;
+  WHERE organization_id=? ORDER BY id LIMIT ${workspaceSummaryLimit}`;
 
 /**
  * One statement for the workspace list's first page (identifier order, 100 rows):
@@ -16,14 +16,14 @@ const historicalPage = `SELECT id FROM workspaces INDEXED BY workspaces_page
 export function workspaceSummariesSql(historical: boolean): string {
   return `WITH page AS (${historical ? historicalPage : visiblePage}),
   summary AS (SELECT page.id AS workspaceId,
-    (SELECT COUNT(*) FROM suites INDEXED BY suites_page WHERE organization_id=?1 AND workspace_id=page.id) AS suites,
-    (SELECT COUNT(*) FROM runs INDEXED BY runs_overview_recent WHERE organization_id=?1 AND workspace_id=page.id
-      AND requested_at>=?2 AND requested_at<?3) AS submitted24h,
-    (SELECT COUNT(*) FROM runs INDEXED BY runs_history_outcome WHERE organization_id=?1 AND workspace_id=page.id
-      AND outcome='failed' AND requested_at>=?2 AND requested_at<?3) AS failed24h,
-    (SELECT COUNT(*) FROM runs INDEXED BY runs_overview_active WHERE organization_id=?1 AND workspace_id=page.id
+    (SELECT COUNT(*) FROM suites INDEXED BY suites_page WHERE organization_id=? AND workspace_id=page.id) AS suites,
+    (SELECT COUNT(*) FROM runs INDEXED BY runs_overview_recent WHERE organization_id=? AND workspace_id=page.id
+      AND requested_at>=? AND requested_at<?) AS submitted24h,
+    (SELECT COUNT(*) FROM runs INDEXED BY runs_history_outcome WHERE organization_id=? AND workspace_id=page.id
+      AND outcome='failed' AND requested_at>=? AND requested_at<?) AS failed24h,
+    (SELECT COUNT(*) FROM runs INDEXED BY runs_overview_active WHERE organization_id=? AND workspace_id=page.id
       AND state='active') AS active,
-    (SELECT id FROM runs INDEXED BY runs_overview_active WHERE organization_id=?1 AND workspace_id=page.id
+    (SELECT id FROM runs INDEXED BY runs_overview_active WHERE organization_id=? AND workspace_id=page.id
       AND state='active' ORDER BY requested_at DESC,id DESC LIMIT 1) AS runId
     FROM page)
   SELECT summary.*,runs.suite_id AS suiteId,suites.name AS suiteName FROM summary
@@ -46,13 +46,17 @@ function running(row: Row): OrganizationWorkspaceSummary['running'] {
   return { runId: row.runId, suiteId: row.suiteId, suiteName: row.suiteName };
 }
 
+/** The placeholders in text order: the page, then each per-workspace count (the adapter binds positionally). */
+function summaryValues(query: { organizationId: string; from: string; to: string }): string[] {
+  const { organizationId: o, from, to } = query;
+  return [o, o, o, from, to, o, from, to, o, o];
+}
+
 export function readWorkspaceSummaries(
   db: SqlConnection,
   query: { organizationId: string; from: string; to: string; historical: boolean },
 ): OrganizationWorkspaceSummary[] {
-  const rows = db
-    .prepare(workspaceSummariesSql(query.historical))
-    .all(query.organizationId, query.from, query.to) as unknown as Row[];
+  const rows = db.prepare(workspaceSummariesSql(query.historical)).all(...summaryValues(query)) as unknown as Row[];
   return rows.map((row) => {
     const summary = validateApi('OrganizationWorkspaceSummary', {
       workspaceId: row.workspaceId,

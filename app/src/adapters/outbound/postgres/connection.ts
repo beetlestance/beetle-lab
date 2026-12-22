@@ -10,12 +10,13 @@ import type {
 } from '../sqlite/connection.js';
 import { guardRowKey } from '../sqlite/guard-state/index.js';
 import type { GuardName, GuardState } from '../sqlite/guard-state/index.js';
-import { SyncBridge } from './bridge.js';
+import { BridgeError, SyncBridge } from './bridge.js';
+import { StorageError } from '../sqlite/protocol.js';
 import type { BridgeOptions, BridgeResult } from './bridge.js';
 import { setGuardFrameSql } from './dialect.js';
 
 const GUARD_FLAG = /^[a-z_]+(:[a-z_]+)*$/;
-import { postgresError } from './sqlstate.js';
+import { postgresError, reportStatementFailure } from './sqlstate.js';
 import { TranslationCache, bind } from './translate.js';
 import type { Translated } from './translate.js';
 
@@ -83,7 +84,7 @@ export class PostgresConnection implements SqlConnection {
   exec(sql: string): void {
     const translated = this.translated(sql);
     if (translated.constant) return;
-    this.round(() => this.bridge.exec(translated.text, !this.transactionOpen));
+    this.round(() => this.bridge.exec(translated.text, !this.transactionOpen), translated.text);
     this.track(translated);
   }
 
@@ -155,24 +156,35 @@ export class PostgresConnection implements SqlConnection {
     try {
       return this.cache.get(sql);
     } catch (error) {
-      throw postgresError(error);
+      // A statement the translator refuses is a defect in that operation, not a lost store.
+      reportStatementFailure('untranslatable', sql);
+      throw new StorageError('internal', [], { cause: error });
     }
   }
 
   private run(translated: Translated, values: readonly unknown[]): BridgeResult {
     if (translated.constant) return { rows: [translated.constant], rowCount: 0 };
     const statement = bind(translated, values);
-    const result = this.round(() => this.bridge.query(statement.text, statement.values, !this.transactionOpen));
+    const result = this.round(
+      () => this.bridge.query(statement.text, statement.values, !this.transactionOpen),
+      statement.text,
+    );
     this.track(translated);
     return result;
   }
 
-  private round<T>(work: () => T): T {
+  private round<T>(work: () => T, statement?: string): T {
     const start = performance.now();
     try {
       return work();
     } catch (error) {
-      throw postgresError(error);
+      const failure = postgresError(error);
+      if (statement !== undefined && failure instanceof StorageError && failure.code === 'internal')
+        reportStatementFailure(
+          error instanceof BridgeError && error.failure.reason === 'sql' ? (error.failure.sqlstate ?? 'sql') : 'sql',
+          statement,
+        );
+      throw failure;
     } finally {
       this.timing(performance.now() - start);
     }

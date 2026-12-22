@@ -7,6 +7,8 @@ export const K6_REPORT_IMAGE_ENV = 'BEETLE_K6_REPORT_V1=1';
 export const ENGINE_LINK_LOST_EXIT = 75;
 /** Exit of the reporter when an upload was refused or torn; nothing partial was published. */
 export const ENGINE_LINK_UPLOAD_EXIT = 76;
+/** Exit of the reporter when an input file could not be trusted: refused by its store, or not the size and bytes offered. */
+export const ENGINE_LINK_INPUT_EXIT = 77;
 export const ENGINE_LINK_TOKEN_TTL_MS = 60_000;
 export const ENGINE_LINK_RENEW_MS = 15_000;
 export const ENGINE_LINK_RESULT_FILE = 'engine-result.json';
