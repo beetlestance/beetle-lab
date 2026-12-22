@@ -4,6 +4,14 @@ previous release.
 
 ## Unreleased
 
+### Fixed: runs on the local launcher install could not reach the agent
+
+- **Every run on an install made by `deploy/local/beetle up` closed errored (`runtime_lost`).** Since decision 074 an engine
+  reports to the agent over HTTP on the `targets` network, but `compose.rewrite.yml` (the launcher's Compose file) kept the
+  agent on `control` only, so the engine could not resolve the agent's name (`getaddrinfo ENOTFOUND`), exited 75 and the run
+  closed errored. The agent now joins `targets` there too, as it does in `docker-compose.yml`. Existing launcher installs
+  need the agent container recreated with the new source (a new directory, as the launcher requires for changed source).
+
 ### Fixed: PostgreSQL backend restart, engine input integrity, engine link timeouts
 
 - **PostgreSQL installs no longer crash-loop on restart.** A finished run with no result files (errored `artifact_incomplete`,
