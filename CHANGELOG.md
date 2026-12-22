@@ -19,8 +19,8 @@ previous release.
 - People who are not Owner or Admin are no longer offered what they cannot open (Settings and Engines navigation, the
   command palette's installation settings and "Start" actions). Engines shows them the engines the agent reported, and
   installation settings says it is for administrators, instead of "Access denied".
-- When a change is applied but its audit row cannot be written, the screen says so. The 503's `requestId` was not a
-  UUID, so the web app discarded the explanation as "an unreadable response".
+- When a change is applied but its audit row cannot be written, the screen says so. The 503's message was not in the
+  `ApiError` contract and its `requestId` was not a UUID, so the web app discarded it as "an unreadable response".
 - On a phone, the Users, Service accounts, Access, Audit and token tables are cards with labelled values, and the
   installation settings tabs wrap instead of widening the page.
 
