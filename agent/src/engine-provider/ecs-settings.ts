@@ -1,4 +1,4 @@
-/** Where `ecs` runs engines: one cluster, one operator-registered task definition family (plan EP3). */
+/** Where `ecs` runs engines: one cluster, one operator-registered task definition family (decision 061). */
 export interface EcsSettings {
   readonly region: string;
   readonly cluster: string;

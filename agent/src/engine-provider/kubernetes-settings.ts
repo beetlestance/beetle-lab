@@ -1,6 +1,6 @@
 import { isAbsolute, normalize } from 'node:path';
 
-/** Where `kubernetes` runs engines: one namespace, one image, one cluster login (plan EP4). */
+/** Where `kubernetes` runs engines: one namespace, one image, one cluster login (decision 061). */
 export interface KubernetesSettings {
   /** The one namespace the agent creates Jobs in; its RBAC and PodSecurity labels are the operator's. */
   readonly namespace: string;

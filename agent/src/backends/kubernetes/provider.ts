@@ -259,7 +259,7 @@ export class KubernetesBackend {
   }
 }
 
-/** The `kubernetes` provider: one Job per run in one namespace (decision 061, plan EP4). */
+/** The `kubernetes` provider: one Job per run in one namespace (decision 061). */
 export function kubernetesProvider(
   api: KubeApi,
   settings: KubernetesSettings,

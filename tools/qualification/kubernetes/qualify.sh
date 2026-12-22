@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Qualifies the `kubernetes` engine provider on a task-owned kind cluster (plan EP4). Free: kind runs in
+# Qualifies the `kubernetes` engine provider on a task-owned kind cluster (decision 061). Free: kind runs in
 # Docker. It builds Lab's images from this checkout, installs Lab with Compose and the provider set to
 # `kubernetes`, and runs these cases through the public API: a finished run, a cancel, an out-of-memory run,
 # an engine pod deleted mid-run (twice: forced, and with the default grace), an agent that cannot read the

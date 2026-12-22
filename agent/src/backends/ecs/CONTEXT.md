@@ -1,4 +1,4 @@
-# ECS engine provider (decision 061, plan EP3)
+# ECS engine provider (decision 061)
 provider.ts is the `ecs` provider behind the engine-provider port; it takes the same RuntimePlan as `docker` and
 makes one RunTask of it. request.ts builds the call and refuses, before any AWS call, a plan ECS cannot express
 (staged mounts, binds, no network, privileged, bad environment, no Fargate size, overrides over 8000 characters);

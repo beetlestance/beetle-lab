@@ -45,6 +45,21 @@ previous release.
 - The backend image's built-in health check now checks the chart worker's heartbeat when the image runs as the chart
   worker, so a scheduler that cannot replace the check no longer reports it unhealthy.
 
+### Fixed: agent restarts stopped runs, exports under other providers
+
+- **Restarting the agent stopped every running test**, and the run then stayed `finalizing`. The agent now leaves running
+  engines alone when it shuts down and the next one reattaches. A restart shorter than 30 s is invisible to the run; an
+  engine that ends or gives up while no agent is there closes `runtime_lost`. A run stuck in `finalizing` by an earlier
+  restart is not repaired.
+- **Script exports never finished under `kubernetes`, `ecs` or `task-runner`.** They now run on the agent's Docker under
+  every provider; only runs go to the chosen one.
+
+### Changed: the task runner's authorization value
+
+- `BEETLE_TASK_RUNNER_AUTH_HEADER`, or `BEETLE_TASK_RUNNER_AUTH_HEADER_FILE` naming a private file, is read by the agent
+  at start and no longer written into `agent.json`. Installations that have it there keep working.
+- A runner that answers 401 or 403 to a start now fails the run at once as `setup_failed`, instead of after 90 s.
+
 ### Fixed: runs on the local launcher install could not reach the agent
 
 - **Every run on an install made by `deploy/local/beetle up` closed errored (`runtime_lost`).** Since decision 074 an engine

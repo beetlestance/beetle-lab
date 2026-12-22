@@ -1,6 +1,5 @@
 /**
- * A stand-in for the ECS API that runs each task as a local Docker container (plan EP3, "Testing without
- * paid services"). It speaks just enough of the ECS JSON protocol for the `ecs` provider: RunTask,
+ * A stand-in for the ECS API that runs each task as a local Docker container (decision 061). It speaks just enough of the ECS JSON protocol for the `ecs` provider: RunTask,
  * DescribeTasks, ListTasks and StopTask. Point the agent at it with `AWS_ENDPOINT_URL_ECS`. It never
  * contacts AWS and ignores credentials. Not a test suite: a tool the maintainer runs by hand.
  *

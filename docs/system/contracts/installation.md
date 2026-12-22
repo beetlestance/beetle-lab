@@ -136,17 +136,17 @@ load as `docker`), also accepted as `engineProvider` in the installer's provisio
 
 `engineProvider.ecs` (`agent/src/engine-provider/ecs-settings.ts`):
 
-| Field              | Meaning                                                                                            | Default   |
-| ------------------ | -------------------------------------------------------------------------------------------------- | --------- |
-| `region`           | AWS region of the cluster                                                                          | required  |
-| `cluster`          | ECS cluster name or ARN                                                                            | required  |
-| `family`           | task definition family the operator registered; RunTask uses its latest active revision            | required  |
-| `container`        | the container in that family that the overrides apply to                                           | `engine`  |
-| `subnets`          | 1 to 16 subnet IDs for the tasks' network interfaces                                               | required  |
-| `securityGroups`   | 1 to 5 security group IDs; they must let the engine reach the agent's callback port                | required  |
-| `capacity`         | `fargate`, `fargate-spot` or `ec2` (warm capacity, [plan](../../plans/active/engine-providers.md)) | `fargate` |
-| `capacityProvider` | the EC2 capacity provider's name; required with `ec2`, refused otherwise                           | none      |
-| `assignPublicIp`   | give tasks a public address (the callback is private; leave off)                                   | `false`   |
+| Field              | Meaning                                                                                 | Default   |
+| ------------------ | --------------------------------------------------------------------------------------- | --------- |
+| `region`           | AWS region of the cluster                                                               | required  |
+| `cluster`          | ECS cluster name or ARN                                                                 | required  |
+| `family`           | task definition family the operator registered; RunTask uses its latest active revision | required  |
+| `container`        | the container in that family that the overrides apply to                                | `engine`  |
+| `subnets`          | 1 to 16 subnet IDs for the tasks' network interfaces                                    | required  |
+| `securityGroups`   | 1 to 5 security group IDs; they must let the engine reach the agent's callback port     | required  |
+| `capacity`         | `fargate`, `fargate-spot` or `ec2` (warm capacity)                                      | `fargate` |
+| `capacityProvider` | the EC2 capacity provider's name; required with `ec2`, refused otherwise                | none      |
+| `assignPublicIp`   | give tasks a public address (the callback is private; leave off)                        | `false`   |
 
 Compose chooses the provider at first setup from `BEETLE_ENGINE_PROVIDER` (`docker` or `ecs`) and, for `ecs`,
 `BEETLE_ECS_REGION` (else `AWS_REGION`), `BEETLE_ECS_CLUSTER`, `BEETLE_ECS_FAMILY`, `BEETLE_ECS_CONTAINER`,
@@ -155,10 +155,27 @@ Compose chooses the provider at first setup from `BEETLE_ENGINE_PROVIDER` (`dock
 `BEETLE_ENGINE_INPUTS`. For `kubernetes`: `BEETLE_K8S_NAMESPACE`, `BEETLE_K8S_IMAGE`, `BEETLE_K8S_CONTAINER`,
 `BEETLE_K8S_KUBECONFIG`, `BEETLE_K8S_IMAGE_PULL_POLICY`, `BEETLE_K8S_IMAGE_PULL_SECRET` and `BEETLE_K8S_TTL_SECONDS`. For
 `task-runner`: `BEETLE_TASK_RUNNER_URL`, `BEETLE_TASK_RUNNER_SERVICE`, `BEETLE_TASK_RUNNER_TASK`,
-`BEETLE_TASK_RUNNER_AUTH_HEADER`, `BEETLE_TASK_RUNNER_TIMEOUT_SECONDS` and `BEETLE_TASK_RUNNER_HOLD_SECONDS`.
+`BEETLE_TASK_RUNNER_TIMEOUT_SECONDS` and `BEETLE_TASK_RUNNER_HOLD_SECONDS`. `BEETLE_TASK_RUNNER_AUTH_HEADER` or `_FILE`
+is read by the agent at every start and never written down ([authentication](task-runner.md#authentication)).
 A wrong value, or a name of a provider that was not chosen, is `invalid_input`. The agent gets
 `AWS_*` and `BEETLE_S3_*` from the same `.env`, so the SDK's credential chain finds its credentials and the agent
 finds the artefact store; the engine image needs neither. An installation set up earlier keeps its provider.
+
+### Script exports run on Docker
+
+A script export is not a run: its engine has no network and reads staged mounts, which only Docker can give it. Under
+every provider, plans without a reporting engine go to the Docker daemon the agent already uses, for every operation
+including status, stop and removal after an agent restart; only runs go to the chosen provider. The agent needs that
+daemon to start at all (it verifies its engine images there), so no installation has a provider and no Docker.
+
+### Agent restart
+
+Stopping or restarting the agent leaves running engines alone. The next agent finds them again (Docker by container
+identity, `ecs` by `startedBy`, `kubernetes` by label, `task-runner` by the attempt label) and the engine renews its
+session, so the run finishes. Only a run whose engine was never started is stopped, as `artifact_incomplete`. An engine
+declares itself lost after 30 s without a renewal, so a longer outage, or an engine that ends while no agent is there to
+take its result, closes the run errored `runtime_lost` and its results are gone. A backend restart does not affect the
+engine, which talks only to the agent.
 
 ### The `ecs` provider (experimental)
 
@@ -419,14 +436,14 @@ API as it stands. Checked against a runner built from a local checkout and the l
 
 `engineProvider.taskRunner` (`agent/src/engine-provider/task-runner-settings.ts`):
 
-| Field                   | Meaning                                                                             | Default  |
-| ----------------------- | ----------------------------------------------------------------------------------- | -------- |
-| `url`                   | the runner's base URL, `http` or `https`, no credentials or query                   | required |
-| `service`               | the runner's service that owns the task                                             | required |
-| `task`                  | the task that runs one engine                                                       | required |
-| `authHeader`            | sent verbatim as `Authorization` when the runner wants one (stored in `agent.json`) | none     |
-| `requestTimeoutSeconds` | longest one call, 1 to 30                                                           | 10       |
-| `holdSeconds`           | how long `start` keeps asking while the runner answers 429 or 503, 1 to 25          | 25       |
+| Field                   | Meaning                                                                         | Default  |
+| ----------------------- | ------------------------------------------------------------------------------- | -------- |
+| `url`                   | the runner's base URL, `http` or `https`, no credentials or query               | required |
+| `service`               | the runner's service that owns the task                                         | required |
+| `task`                  | the task that runs one engine                                                   | required |
+| `authHeader`            | sent verbatim as `Authorization`; new installations use the environment (below) | none     |
+| `requestTimeoutSeconds` | longest one call, 1 to 30                                                       | 10       |
+| `holdSeconds`           | how long `start` keeps asking while the runner answers 429 or 503, 1 to 25      | 25       |
 
 - **Status mapping, refusals and holds** are in the contract. In short: `pending` and `running` read `running`; an exit
   with the runner's out-of-memory flag reads OOM (`memory_limit`); a run the runner ended itself, one that failed to
@@ -437,8 +454,9 @@ API as it stands. Checked against a runner built from a local checkout and the l
 - **Callback.** The agent runs where the runner's containers can reach `callbackHost`:`callbackPort`; there is no public
   callback. A plan that wants a staged mount, a bind, no network or a privileged container is refused `unsupported`
   before any call, as for the other providers.
-- **Credentials.** `authHeader` is a secret the installation file holds in clear, like any setting; prefer a runner that
-  is reachable only on a private network.
+- **Credentials.** Give the authorization value by environment or private file
+  ([authentication](task-runner.md#authentication)); `authHeader` in the settings table is the older form, held in clear
+  in `agent.json`, and still works. A runner that refuses the value fails the run at once as `setup_failed`.
 
 ## Anchors
 

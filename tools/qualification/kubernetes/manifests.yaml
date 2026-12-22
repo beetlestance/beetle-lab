@@ -1,4 +1,4 @@
-# The cluster side of the `kubernetes` engine provider (plan EP4): one namespace for engine Jobs, one
+# The cluster side of the `kubernetes` engine provider (decision 061): one namespace for engine Jobs, one
 # ServiceAccount for the agent and the smallest Role that lets it work. Apply with `kubectl apply -f`.
 #
 # PodSecurity: the namespace enforces `baseline`, not `restricted`. The engine's reporter starts as root with

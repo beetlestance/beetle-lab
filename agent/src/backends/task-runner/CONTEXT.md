@@ -1,4 +1,4 @@
-# Task runner engine provider (decision 061, plan EP6)
+# Task runner engine provider (decision 061)
 provider.ts is the `task-runner` provider behind the engine-provider port; it takes the same RuntimePlan as `docker`
 and makes one run of it on any HTTP service that speaks docs/system/contracts/task-runner.md. request.ts builds the
 POST body (CPU, memory rounded up to MiB, PID cap, only the two link variables Lab sets, labels; no command, the image's

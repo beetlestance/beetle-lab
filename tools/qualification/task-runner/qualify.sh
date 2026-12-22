@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Qualifies the `task-runner` engine provider (plan EP6) against a runner built from a local checkout and the local
+# Qualifies the `task-runner` engine provider (decision 061) against a runner built from a local checkout and the local
 # Docker daemon. Free. It builds Lab's images from this checkout, starts a task-owned S3 double, image registry and
 # runner, registers the engine as a task, installs Lab with Compose and the provider set to `task-runner`, and runs
 # five cases through Lab's public API: a finished run, a cancel, an out-of-memory run, an engine container killed

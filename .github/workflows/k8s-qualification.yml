@@ -1,7 +1,7 @@
 name: Kubernetes qualification
 
 # On demand only, never a required check: builds Lab's images, creates a kind cluster and runs the `kubernetes`
-# engine provider through a finished run, a cancel, an out-of-memory run and lost engines (plan EP4).
+# engine provider through a finished run, a cancel, an out-of-memory run and lost engines (decision 061).
 on:
   workflow_dispatch:
 

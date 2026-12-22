@@ -66,7 +66,7 @@ function expressible(plan: RuntimePlan): boolean {
 /**
  * The engine container's security context. The reporter starts as root and drops the run to uid 1000 so k6
  * cannot read the run's token (decision 074); that needs SETUID and SETGID, which PodSecurity `restricted`
- * refuses, so the namespace enforces `baseline` (plan EP4). Everything else baseline allows is still closed.
+ * refuses, so the namespace enforces `baseline` (decision 061). Everything else baseline allows is still closed.
  */
 const securityContext = {
   runAsUser: 0,

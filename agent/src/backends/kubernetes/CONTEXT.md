@@ -1,4 +1,4 @@
-# Kubernetes engine provider (decision 061, plan EP4)
+# Kubernetes engine provider (decision 061)
 provider.ts is the `kubernetes` provider behind the engine-provider port; it takes the same RuntimePlan as `docker`
 and makes one Job of it in one namespace. request.ts builds the Job and refuses, before any API call, a plan a pod
 cannot express (staged mounts, binds, no network, privileged, a capability beyond SETUID and SETGID, bad

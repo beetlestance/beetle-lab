@@ -262,7 +262,7 @@ export class TaskRunnerBackend {
   }
 }
 
-/** The `task-runner` provider: one run per engine on any service that speaks the task runner contract (plan EP6). */
+/** The `task-runner` provider: one run per engine on any service that speaks the task runner contract (decision 061). */
 export function taskRunnerProvider(
   api: RunnerApi,
   settings: TaskRunnerSettings,

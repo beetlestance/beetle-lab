@@ -100,7 +100,7 @@ x-external: &external
   BEETLE_OIDC_BACKCHANNEL_ORIGIN:
   BEETLE_OIDC_API_AUDIENCE:
 
-# Plans EP3, EP4 and EP6: choose the `ecs`, `kubernetes` or `task-runner` engine provider at first setup
+# Decision 061: choose the `ecs`, `kubernetes` or `task-runner` engine provider at first setup
 # (docs/system/contracts/installation.md#engine-provider). Unset keeps `docker`. Credentials come from the
 # standard AWS chain on the agent (`ecs`) or from the kubeconfig file or service account (`kubernetes`);
 # nothing here is a secret.
