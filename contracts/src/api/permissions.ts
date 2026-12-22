@@ -1,0 +1,199 @@
+import { apiOperations } from './generated/operations.js';
+import { EXPORT_CONTENT_ROUTE } from './export-content.js';
+import { INPUT_CHUNK_ROUTE, INPUT_CONTENT_ROUTE } from './input-content.js';
+import { RUN_ARTIFACT_CONTENT_ROUTE } from './artifact-content.js';
+import { RUN_EVENT_STREAM_ROUTE } from './event-stream.js';
+
+const routePath = (path: string): string => path.replace(/\{([A-Za-z]+)\}/g, ':$1');
+
+/**
+ * Decision 077: the one permission each route needs. A route without an entry here is refused
+ * (deny by default), and `tools/check-permissions.ts` fails when an operation or byte route has none.
+ *
+ * - `public`: no sign-in (sign-in facts, capacity). `exchange`: a session exchange with its own guard.
+ * - `session`: a signed-in browser session, never a bearer. `any`: any signed-in principal, a bearer included.
+ * - `filtered`: any signed-in principal; the handler returns only what the principal may see.
+ * - `owner`, `admin`: the Owner; the Owner or an Admin. Browser session only.
+ * - `org`: a principal that sees the organization. `ws:read`, `ws:write`, `ws:run`: that role in the workspace;
+ *   `ws:run` also starts and exports. `folder:write`: Member in the workspace the folder belongs to.
+ * A bearer (personal token or provider token) reaches only the needs in `BEARER_NEEDS`.
+ */
+export type Need =
+  | 'public'
+  | 'exchange'
+  | 'session'
+  | 'any'
+  | 'filtered'
+  | 'owner'
+  | 'admin'
+  | 'org'
+  | 'ws:read'
+  | 'ws:write'
+  | 'ws:run'
+  | 'folder:write';
+
+/** Decision 059's automation surface, kept: reads, and start, cancel, compare and export. */
+export const BEARER_NEEDS: ReadonlySet<Need> = new Set(['public', 'any', 'filtered', 'org', 'ws:read', 'ws:run']);
+
+const operationNeeds: Readonly<Record<string, Need>> = {
+  // Namespaces
+  listOrganizations: 'filtered',
+  createOrganization: 'admin',
+  getOrganization: 'org',
+  patchOrganization: 'admin',
+  deleteOrganization: 'admin',
+  listWorkspaces: 'org',
+  createWorkspace: 'admin',
+  getWorkspace: 'ws:read',
+  patchWorkspace: 'admin',
+  deleteWorkspace: 'admin',
+  listFolders: 'ws:read',
+  createFolder: 'ws:write',
+  patchFolder: 'folder:write',
+  deleteFolder: 'folder:write',
+  // Settings and retention
+  getInstallationSettings: 'any',
+  patchInstallationSettings: 'admin',
+  getOrganizationSettings: 'org',
+  patchOrganizationSettings: 'admin',
+  getWorkspaceSettings: 'ws:read',
+  patchWorkspaceSettings: 'admin',
+  previewInstallationRetention: 'admin',
+  previewOrganizationRetention: 'admin',
+  previewWorkspaceRetention: 'admin',
+  applyWorkspaceRetention: 'admin',
+  listWorkspaceRetention: 'admin',
+  getWorkspaceRetentionStatus: 'admin',
+  discardWorkspaceRetention: 'admin',
+  getWorkspaceRetentionPreview: 'admin',
+  getWorkspaceRetirementPreview: 'admin',
+  // Session
+  openLocalBrowserSession: 'exchange',
+  pairBrowserSession: 'exchange',
+  getBrowserSession: 'session',
+  logoutBrowserSession: 'session',
+  getOidcSignIn: 'public',
+  // Suites
+  listSuites: 'ws:read',
+  createSuite: 'ws:write',
+  getSuite: 'ws:read',
+  patchSuite: 'ws:write',
+  listSuiteRevisions: 'ws:read',
+  createSuiteRevision: 'ws:write',
+  getSuiteRevision: 'ws:read',
+  // Inputs
+  createInput: 'ws:write',
+  listInputs: 'ws:read',
+  getInput: 'ws:read',
+  getInputColumns: 'ws:read',
+  listInputUsage: 'ws:read',
+  sealInput: 'ws:write',
+  deleteInput: 'ws:write',
+  patchInput: 'ws:write',
+  // Runs
+  createRun: 'ws:run',
+  listRuns: 'ws:read',
+  getRun: 'ws:read',
+  getRunResult: 'ws:read',
+  cancelRun: 'ws:run',
+  retryRun: 'ws:write',
+  setRunNote: 'ws:write',
+  pinRun: 'ws:write',
+  unpinRun: 'ws:write',
+  clearRunSetAside: 'admin',
+  previewRunDeletion: 'ws:write',
+  getRunQueue: 'ws:read',
+  listRunEvents: 'ws:read',
+  listRunArtifacts: 'ws:read',
+  listRunMetricSeries: 'ws:read',
+  getRunMetricSamples: 'ws:read',
+  getRunMetricOverview: 'ws:read',
+  getRunChartHistory: 'ws:read',
+  getRunStoppedHistory: 'ws:read',
+  getRunLatencyAttribution: 'ws:read',
+  getRunLiveMetrics: 'ws:read',
+  getRunLiveHistory: 'ws:read',
+  compareRuns: 'ws:read',
+  // Exports
+  createExport: 'ws:run',
+  createRunExport: 'ws:run',
+  getLatestRevisionExport: 'ws:read',
+  getRevisionScript: 'ws:read',
+  listExports: 'ws:read',
+  getExport: 'ws:read',
+  cancelExport: 'ws:write',
+  getExportProfiles: 'ws:read',
+  // Overviews and the installation
+  getWorkspaceOverview: 'ws:read',
+  getOrganizationOverview: 'admin',
+  getInstallationStatus: 'any',
+  getInstallationCapacity: 'public',
+  getUpgradeStatus: 'admin',
+  startUpgradeDrain: 'admin',
+  cancelUpgradeDrain: 'admin',
+  activateUpgrade: 'admin',
+  requestRuntimePool: 'admin',
+  checkInstallationStorage: 'admin',
+  listEngines: 'any',
+  // Access (decision 077)
+  getAccessMe: 'any',
+  listAccessUsers: 'admin',
+  patchAccessUser: 'admin',
+  transferOwnership: 'owner',
+  getAccessSettings: 'admin',
+  patchAccessSettings: 'admin',
+  listServiceAccounts: 'admin',
+  createServiceAccount: 'admin',
+  patchServiceAccount: 'admin',
+  deleteServiceAccount: 'admin',
+  listSeenMachineIdentities: 'admin',
+  listWorkspaceAccess: 'admin',
+  putWorkspaceAccess: 'admin',
+  deleteWorkspaceAccess: 'admin',
+  listMyTokens: 'session',
+  listAllTokens: 'admin',
+  createAccessToken: 'session',
+  revokeAccessToken: 'session',
+  listAuditLog: 'admin',
+};
+/** Routes outside the JSON catalogue: the byte transfers. */
+const byteNeeds: Readonly<Record<string, Need>> = {
+  [`GET ${RUN_ARTIFACT_CONTENT_ROUTE}`]: 'ws:read',
+  [`GET ${RUN_EVENT_STREAM_ROUTE}`]: 'ws:read',
+  [`GET ${EXPORT_CONTENT_ROUTE}`]: 'ws:read',
+  [`GET ${INPUT_CONTENT_ROUTE}`]: 'ws:read',
+  [`PUT ${INPUT_CHUNK_ROUTE}`]: 'ws:write',
+};
+/** Operations whose handler or the store writes its own audit row; the generic hook skips them. */
+export const SELF_AUDITED: ReadonlySet<string> = new Set([
+  'patchAccessUser',
+  'transferOwnership',
+  'patchAccessSettings',
+  'createServiceAccount',
+  'patchServiceAccount',
+  'deleteServiceAccount',
+  'putWorkspaceAccess',
+  'deleteWorkspaceAccess',
+  'createAccessToken',
+  'revokeAccessToken',
+]);
+
+const routeKeys: ReadonlyMap<string, { name: string; need: Need | undefined }> = new Map([
+  ...apiOperations.map(
+    (operation) =>
+      [
+        `${operation.method} ${routePath(operation.path)}`,
+        { name: operation.name as string, need: operationNeeds[operation.name] },
+      ] as const,
+  ),
+  ...Object.entries(byteNeeds).map(([key, need]) => [key, { name: key, need }] as const),
+]);
+export function routeNeed(method: string, url: string | undefined): { name: string; need: Need } | undefined {
+  const entry = routeKeys.get(`${method === 'HEAD' ? 'GET' : method} ${url ?? ''}`);
+  return entry?.need === undefined ? undefined : { name: entry.name, need: entry.need };
+}
+/** For the check script: every operation and byte route with the need it maps to, or undefined. */
+export function permissionTable(): { key: string; name: string; need: Need | undefined }[] {
+  return [...routeKeys].map(([key, value]) => ({ key, ...value }));
+}
+export const mappedOperationNames: readonly string[] = Object.keys(operationNeeds);

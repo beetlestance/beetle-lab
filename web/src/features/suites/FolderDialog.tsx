@@ -8,7 +8,7 @@ import type {
   Workspace,
 } from '@beetle/contracts/api';
 import { useApi } from '../../app/api.js';
-import { useSessionAccess } from '../../app/session.js';
+import { useWriteLocked } from '../../app/access.js';
 import { queryKeys } from '../../app/queries.js';
 import { Button } from '../../components/Button.js';
 import { useToast } from '../../components/Toast.js';
@@ -51,7 +51,7 @@ function useFolderForm(props: Props) {
   const [name, setName] = useState(folder?.name ?? '');
   const [parent, setParent] = useState(initialParent(props));
   const [selectedFolder, setSelectedFolder] = useState<Folder | null>(null);
-  const { readOnly } = useSessionAccess();
+  const readOnly = useWriteLocked();
   const { write, refresh } = useFolderWrite(props);
   const issue = folderRefusal(write.failure);
   const parentName =

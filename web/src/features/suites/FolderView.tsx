@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import type { FolderSummary, Suite, SuiteGroup, SuiteListQuery, Workspace } from '@beetle/contracts/api';
-import { useSessionAccess } from '../../app/session.js';
+import { useWriteLocked } from '../../app/access.js';
 import { useApi, readResult } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
@@ -31,7 +31,7 @@ const initial: Filters = { group: 'all', engine: 'all', order: 'recent_run', tex
 /** Suites / Folder: one folder's suites with status, engine, name and order filters, a bounded expandable window. */
 export function FolderView({ workspace, folderId }: { workspace: Workspace; folderId: string }) {
   const folders = useFolders(workspace);
-  const { readOnly } = useSessionAccess();
+  const readOnly = useWriteLocked();
   const [creating, setCreating] = useState(false);
   return (
     <QueryState query={folders} loading={<LoadingState variant="page" label="Loading folder…" />}>

@@ -55,6 +55,29 @@ function retention(operation: ApiOperation): boolean {
 /** These installation-wide session, credential and storage DTOs have no namespace SettingsScope.
  * Their exact local-admin scope and shapes are enforced by shipped schemas.
  */
+/** Decision 077: the access operations carry no namespace scope; their schemas are exact. */
+const ACCESS_OPERATIONS: ReadonlySet<string> = new Set([
+  'getAccessMe',
+  'listAccessUsers',
+  'patchAccessUser',
+  'transferOwnership',
+  'getAccessSettings',
+  'patchAccessSettings',
+  'listServiceAccounts',
+  'createServiceAccount',
+  'patchServiceAccount',
+  'deleteServiceAccount',
+  'listSeenMachineIdentities',
+  'listWorkspaceAccess',
+  'putWorkspaceAccess',
+  'deleteWorkspaceAccess',
+  'listMyTokens',
+  'listAllTokens',
+  'createAccessToken',
+  'revokeAccessToken',
+  'listAuditLog',
+]);
+const accessOperation = (name: string): boolean => ACCESS_OPERATIONS.has(name);
 function session(operation: ApiOperation): boolean {
   return (
     operation.name === 'openLocalBrowserSession' ||
@@ -62,9 +85,7 @@ function session(operation: ApiOperation): boolean {
     operation.name === 'getBrowserSession' ||
     operation.name === 'logoutBrowserSession' ||
     operation.name === 'getOidcSignIn' ||
-    operation.name === 'getAutomationToken' ||
-    operation.name === 'createAutomationToken' ||
-    operation.name === 'deleteAutomationToken' ||
+    accessOperation(operation.name) ||
     operation.name === 'checkInstallationStorage'
   );
 }

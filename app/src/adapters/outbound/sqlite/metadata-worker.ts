@@ -289,7 +289,7 @@ export abstract class MetadataWorker {
     if (pending.retention) return captureRetentionReply(pending.retention, value);
     if (pending.settlement) return captureSettlementValue(pending.settlement, value);
     if (pending.exportJob) return captureExportReply(pending.exportJob, value);
-    if (pending.localSession) return captureLocalSessionReply(pending.localSession, value);
+    if (pending.localSession) return captureLocalSessionReply(pending.localSession, value) as Value;
     if (pending.deletion) return captureDeletionReply(pending.deletion, value);
     if (pending.execution) return captureExecutionReply(pending.execution, value);
     if (pending.artifacts) return captureArtifactReadReply(pending.artifacts, value);

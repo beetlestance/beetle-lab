@@ -1,0 +1,62 @@
+.access-view {
+  display: grid;
+  gap: var(--s-16);
+  max-width: 100%;
+}
+.access-intro p,
+.access-panel p,
+.access-note {
+  margin: 0;
+  max-width: 80ch;
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+.access-panel {
+  display: grid;
+  gap: var(--s-12);
+  padding: var(--s-20);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.access-panel h2 {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+.access-toolbar {
+  display: flex;
+  gap: var(--s-8);
+}
+.access-sub {
+  display: block;
+  margin-top: var(--s-2);
+  color: var(--mute);
+  font-weight: normal;
+}
+.access-you {
+  margin-left: var(--s-8);
+}
+.access-identity {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+.access-identity span {
+  display: block;
+}
+.access-row-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+.access-form {
+  display: grid;
+  gap: var(--s-12);
+}
+.access-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-12);
+  align-items: flex-end;
+}
+.access-add > .banner {
+  flex-basis: 100%;
+}

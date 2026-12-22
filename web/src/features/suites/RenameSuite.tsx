@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { ApiClientFailure, PatchSuiteRequest, Suite, Workspace } from '@beetle/contracts/api';
 import { useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
-import { useSessionAccess } from '../../app/session.js';
+import { useWriteLocked } from '../../app/access.js';
 import { Banner } from '../../components/Banner.js';
 import { Button } from '../../components/Button.js';
 import { Dialog } from '../../components/Dialog.js';
@@ -16,7 +16,7 @@ import './folder-dialog.css';
 /** "Rename" on the suite header; opens Overlay / Rename. */
 export function RenameSuiteButton({ suite, workspace }: { suite: Suite; workspace: Workspace }) {
   const [open, setOpen] = useState(false);
-  const { readOnly } = useSessionAccess();
+  const readOnly = useWriteLocked();
   return (
     <>
       <Button variant="text" disabled={readOnly} onClick={() => setOpen(true)}>

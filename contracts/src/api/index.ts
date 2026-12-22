@@ -137,3 +137,5 @@ export {
 export { runMetricOverviewMatches } from './metric-overview.js';
 
 export { chartSampleOrdinals, runChartHistoryMatches, recordedValueMean } from './run-chart-history.js';
+export { BEARER_NEEDS, SELF_AUDITED, routeNeed, permissionTable, mappedOperationNames } from './permissions.js';
+export type { Need } from './permissions.js';

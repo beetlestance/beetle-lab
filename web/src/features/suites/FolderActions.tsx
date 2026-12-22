@@ -2,14 +2,14 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Folder, Workspace } from '@beetle/contracts/api';
 import { queryKeys } from '../../app/queries.js';
-import { useSessionAccess } from '../../app/session.js';
+import { useWriteLocked } from '../../app/access.js';
 import { Button } from '../../components/Button.js';
 import { DeleteNamespace } from '../namespace-deletion/index.js';
 import { FolderDialog } from './FolderDialog.js';
 
 export function NewFolderButton({ workspace, parentFolderId }: { workspace: Workspace; parentFolderId?: string }) {
   const [open, setOpen] = useState(false);
-  const { readOnly } = useSessionAccess();
+  const readOnly = useWriteLocked();
   return (
     <>
       <Button disabled={readOnly} onClick={() => setOpen(true)}>
@@ -46,7 +46,7 @@ export function FolderActions({ workspace, folder }: { workspace: Workspace; fol
     };
   }, [open]);
   const client = useQueryClient();
-  const { readOnly } = useSessionAccess();
+  const readOnly = useWriteLocked();
   if (!folder || folder.id.toLowerCase() === workspace.rootFolderId.toLowerCase()) return null;
   function closeMenu() {
     trigger.current?.focus();

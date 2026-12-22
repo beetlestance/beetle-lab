@@ -2,7 +2,7 @@ import { RawDraftContext } from '../suite-editor/raw-drafts.js';
 import { encodeJson } from '@beetle/contracts';
 import { normalizedMetadata } from '../suite-editor/metadata.js';
 import { MetadataFields } from '../suite-editor/MetadataFields.js';
-import { useSessionAccess } from '../../app/session.js';
+import { useWriteLocked } from '../../app/access.js';
 import type { Suite, SuiteRevision, Workspace } from '@beetle/contracts/api';
 import { ConflictDialog } from '../suite-editor/ConflictDialog.js';
 import { EditorPageHeader } from '../suite-editor/EditorPageHeader.js';
@@ -58,7 +58,7 @@ export function RevisionEditor({
   baseVersion?: number;
 }) {
   const draft = useRevisionDraft(suite, initial, refresh, baseVersion);
-  const { readOnly } = useSessionAccess();
+  const readOnly = useWriteLocked();
   const { page, update } = useSuitePage();
   const view: EditorView = { mode: page.view, request: page.request };
   const setView = (next: EditorView) => update({ view: next.mode, request: next.request }, { push: true });

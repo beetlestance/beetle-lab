@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Run, RunSetAside } from '@beetle/contracts/api';
+import { useAccess } from '../../../app/access.js';
 import { Banner } from '../../../components/Banner.js';
 import { Button } from '../../../components/Button.js';
 import { Dialog } from '../../../components/Dialog.js';
@@ -28,10 +29,11 @@ const LANES: Readonly<Record<RunSetAside['lane'], string>> = {
 /**
  * A Run whose attempt the backend set aside: its stored records failed an integrity check, so
  * background release, deletion and settlement leave it alone while everything else keeps running.
- * The owner may ask for the checks to run again once the records were repaired (`readOnly` hides it).
+ * An Owner or Admin may ask for the checks to run again once the records were repaired (`readOnly` hides it).
  */
 export function SetAsideNotice({ run, readOnly = true }: { run: Run; readOnly?: boolean }) {
   const setAside = run.setAside;
+  const { isAdmin } = useAccess();
   if (!setAside) return null;
   return (
     <Banner tone="warning" live={false} title="This run was set aside" className="result-set-aside">
@@ -43,7 +45,7 @@ export function SetAsideNotice({ run, readOnly = true }: { run: Run; readOnly?: 
       <p>
         Reason <code>{setAside.reason}</code>
       </p>
-      {!readOnly && <ClearSetAside run={run} />}
+      {!readOnly && isAdmin && <ClearSetAside run={run} />}
     </Banner>
   );
 }

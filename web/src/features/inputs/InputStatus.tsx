@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { InputParams, InputRecord } from '@beetle/contracts/api';
 import { ApiFailure, readResult, useApi } from '../../app/api.js';
+import { useWriteLocked } from '../../app/access.js';
 import { queryKeys } from '../../app/queries.js';
 import { Button } from '../../components/Button.js';
 import { QueryState } from '../../components/QueryState.js';
@@ -172,9 +173,11 @@ function DeleteInputAction({
   query: UseQueryResult<InputRecord>;
   deletion: ReturnType<typeof useDeletion>;
 }) {
+  const locked = useWriteLocked();
   const input = query.data;
   if (!input || deletion.phase !== 'idle') return null;
-  const blocked = query.isFetching || query.isError || input.state === 'deleted' || input.state === 'deleting';
+  const blocked =
+    locked || query.isFetching || query.isError || input.state === 'deleted' || input.state === 'deleting';
   return (
     <Button variant="danger" size="sm" disabled={blocked} onClick={() => deletion.prepare(input)}>
       Delete input

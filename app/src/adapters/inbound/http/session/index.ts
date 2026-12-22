@@ -1,5 +1,7 @@
 import { AutomaticSessions } from './automatic.js';
 import type { LocalSessionRecord, LocalSessionStore } from '../../../../ports/local-session.js';
+import type { AccessStore } from '../../../../ports/access.js';
+import type { Principal, PrincipalRecord } from '../../../../domain/access/index.js';
 import { performance } from 'node:perf_hooks';
 import type { FastifyInstance, FastifyRequest, onRequestAsyncHookHandler } from 'fastify';
 import { encodeJson } from '@beetle/contracts';
@@ -15,10 +17,12 @@ import type { SessionIngress } from './disclosure.js';
 import { openOidcAccess } from './oidc-access.js';
 import { registerSignInFacts } from './oidc-routes.js';
 import type { OidcAccessOptions } from './oidc-access.js';
-import { AutomationTokens } from './automation-token.js';
-import { automationRoute } from './automation-scope.js';
-import { registerAutomationTokenRoutes } from './automation-token-routes.js';
-import type { AutomationTokenRecord, AutomationTokenStore } from '../../../../ports/automation-token.js';
+import { BearerAuthenticator } from '../access/authenticate.js';
+import { enforce } from '../access/enforce.js';
+import { routeNeed } from '@beetle/contracts/api';
+import { sessionViewOf, setPrincipal, setSessionView } from '../access/context.js';
+import { localSessionAuth, userSessionAuth } from './authentication.js';
+import type { SessionAuth } from './authentication.js';
 
 export type { SessionClocks } from './state.js';
 export interface LocalSessionOptions {
@@ -35,10 +39,13 @@ export interface LocalSessionOptions {
   readonly automatic?: { readonly initial: LocalSessionRecord; readonly store: LocalSessionStore };
   /** Trusted test clocks only; cryptographic randomness is never injectable. */
   readonly clocks?: SessionClocks;
-  /** Decision 058: network access signs the owner in through OIDC; needs `automatic` persistence. */
+  /** Decisions 058 and 077: network access signs people in through OIDC. */
   readonly oidc?: OidcAccessOptions;
-  /** Decision 059: the owner-managed automation token; absent, an `Authorization` header is refused. */
-  readonly automationToken?: { readonly initial?: AutomationTokenRecord; readonly store: AutomationTokenStore };
+  /**
+   * Decision 077: the access store (users, sessions, tokens). Absent for a history viewer, which admits one
+   * read-only owner and no bearer. `localOwner` is the loopback profile's implicit owner.
+   */
+  readonly accounts?: { readonly store: AccessStore; readonly localOwner?: PrincipalRecord };
 }
 export interface LocalSession {
   /** Secret for explicit local startup output only. Never log through HTTP. */
@@ -95,8 +102,20 @@ function sessionView(options: LocalSessionOptions, liveOrigin: string | undefine
       ...(options.restoredBackup ? { restoredBackup: { ...options.restoredBackup } } : {}),
       ...(liveOrigin ? { liveOrigin } : {}),
       ...(options.automatic ? { accessMode: oidc ? 'oidc' : 'automatic' } : {}),
-      ...(oidc?.account() ? { account: oidc.account() } : {}),
     });
+}
+/** A history viewer has no users: one read-only owner who can see everything the archive holds. */
+const ARCHIVE_OWNER: PrincipalRecord = {
+  kind: 'user',
+  id: '00000000-0000-4000-8000-000000000000',
+  name: null,
+  email: null,
+  installationRole: 'owner',
+  defaultRole: 'none',
+  grants: [],
+};
+function localPrincipal(options: LocalSessionOptions): Principal {
+  return { ...(options.accounts?.localOwner ?? ARCHIVE_OWNER), via: 'local' };
 }
 /** Decision 058: with OIDC, a browser without a session must sign in rather than pair. */
 function authenticator(authority: SessionAuthority, automatic: AutomaticSessions | undefined, oidc: boolean) {
@@ -113,7 +132,8 @@ export function createLocalSession(options: LocalSessionOptions): LocalSession {
   const name = cookieName(options);
   const liveOrigin = historyDestination(options, origin.origin);
   const clocks = options.clocks ?? { monotonicNow: () => performance.now(), wallNow: () => Date.now() };
-  const oidc = options.oidc ? openOidcAccess(options.oidc, origin, options.automatic !== undefined, clocks) : undefined;
+  if (options.oidc && !options.accounts) throw new TypeError('OIDC access needs the access store');
+  const oidc = options.oidc ? openOidcAccess(options.oidc, options.accounts!.store, origin, clocks) : undefined;
   const authority = new SessionAuthority(clocks, oidc?.scope);
   const automatic = options.automatic
     ? new AutomaticSessions(authority, options.automatic.store, options.automatic.initial)
@@ -122,15 +142,14 @@ export function createLocalSession(options: LocalSessionOptions): LocalSession {
   const authenticate = authenticator(authority, automatic, oidc !== undefined);
   const ingress = sessionIngress(options.ingress);
   const exchanges = { automatic: automatic !== undefined, oidc: oidc !== undefined };
-  const tokens = openTokens(options.automationToken, clocks);
-  const guard = createGuard({ origin, ingress, name, authority, ...exchanges, authenticate, tokens });
+  const sessions: SessionAuth = oidc
+    ? userSessionAuth(oidc.sessions)
+    : localSessionAuth(authenticate, localPrincipal(options));
+  const bearer = options.accounts && new BearerAuthenticator(options.accounts.store, oidc?.verifier, clocks.wallNow);
+  const guard = createGuard({ origin, ingress, name, authority, ...exchanges, sessions, bearer });
   const authorize = guard();
   const registerRoutes = (server: FastifyInstance): void => {
-    if (oidc)
-      oidc.register(server, {
-        signIn: () => automatic!.signIn(),
-        sessionCookie: (value) => cookie(value, origin.secure, name),
-      });
+    if (oidc) oidc.register(server, { sessionCookie: (value) => cookie(value, origin.secure, name) });
     else registerSignInFacts(server, origin, undefined);
     server.route({
       ...routeSchema('openLocalBrowserSession'),
@@ -158,14 +177,16 @@ export function createLocalSession(options: LocalSessionOptions): LocalSession {
       ...routeSchema('getBrowserSession'),
       onRequest: authorize,
       handler: async (request) => {
-        return view(authenticate(requestCookie(request, name)));
+        const authenticated = sessionViewOf(request);
+        return view(authenticated ?? (await sessions(requestCookie(request, name), false)).view);
       },
     });
     server.route({
       ...routeSchema('logoutBrowserSession'),
       onRequest: guard(undefined, true),
       handler: async (request, reply) => {
-        if (automatic) {
+        if (oidc) await oidc.sessions.logout(requestCookie(request, name));
+        else if (automatic) {
           try {
             await automatic.logout(requestCookie(request, name));
             automatic.confirmLogout();
@@ -176,19 +197,14 @@ export function createLocalSession(options: LocalSessionOptions): LocalSession {
         return reply.header('Set-Cookie', cookie('', origin.secure, name, true)).send(jsonObject({ loggedOut: true }));
       },
     });
-    registerAutomationTokenRoutes(server, authorize, tokens);
   };
   return Object.freeze({
     bootstrapToken: authority.bootstrapToken,
     authorize,
     registerRoutes,
-    close: () => [tokens, oidc, automatic, authority].forEach((owner) => owner?.close()),
+    close: () => [oidc, automatic, authority].forEach((owner) => owner?.close()),
   });
 }
-function openTokens(token: LocalSessionOptions['automationToken'], clocks: SessionClocks) {
-  return token && new AutomationTokens(token.store, token.initial, clocks.wallNow);
-}
-
 export { externalOrigin as captureLocalExternalOrigin, loopbackOrigin } from './headers.js';
 export type { OriginAccess } from './headers.js';
 export type { SessionIngress } from './disclosure.js';
@@ -246,23 +262,9 @@ interface GuardOptions {
   authority: SessionAuthority;
   automatic: boolean;
   oidc: boolean;
-  authenticate(value: string | undefined, logoutReplay?: boolean): ReturnType<SessionAuthority['authenticate']>;
-  tokens: AutomationTokens | undefined;
+  sessions: SessionAuth;
+  bearer: BearerAuthenticator | undefined;
 }
-/**
- * Decision 059: a request that carries `Authorization` is an automation token request and nothing
- * else; its cookie is never read. It needs no Origin or CSRF (no ambient credential), keeps the
- * exact Host and a matching Origin when one is sent, and reaches only the allow-listed routes.
- */
-async function admitToken(request: FastifyRequest, headers: Headers, options: GuardOptions): Promise<void> {
-  await (options.tokens ?? refusedTokens).authenticate(singleHeader(headers, 'authorization'));
-  if (!automationRoute(request.method, request.routeOptions.url)) throw new ApiFault('forbidden');
-}
-const refusedTokens = {
-  authenticate: async () => {
-    throw new ApiFault('token_invalid');
-  },
-};
 type Headers = ReadonlyMap<string, readonly string[]>;
 function checkRequestOrigin(request: FastifyRequest, headers: Headers, options: GuardOptions, mutation: boolean) {
   try {
@@ -270,6 +272,23 @@ function checkRequestOrigin(request: FastifyRequest, headers: Headers, options: 
   } catch (error) {
     throw originRefusal(error, request, headers, options.origin, options.ingress);
   }
+}
+/** Deny by default: a route without a permission entry is refused, whoever asks. */
+function permit(request: FastifyRequest, principal: Principal): void {
+  setPrincipal(request, principal);
+  const route = routeNeed(request.method, request.routeOptions.url);
+  if (!route) throw new ApiFault('forbidden');
+  enforce(principal, route.need, request);
+}
+/**
+ * Decisions 059 and 077: a request that carries `Authorization` is a bearer request and nothing else; its cookie is
+ * never read. It needs no Origin or CSRF (no ambient credential) and keeps the exact Host and a matching Origin when
+ * one is sent. Whether the route accepts a bearer at all is the permission table's `BEARER_NEEDS`.
+ */
+async function admitBearer(request: FastifyRequest, headers: Headers, options: GuardOptions): Promise<void> {
+  const header = singleHeader(headers, 'authorization');
+  if (!options.bearer) throw new ApiFault('token_invalid');
+  permit(request, await options.bearer.authenticate(header));
 }
 function createGuard(options: GuardOptions) {
   return (exchange?: 'pair' | 'local', logoutReplay = false): onRequestAsyncHookHandler =>
@@ -282,14 +301,34 @@ function createGuard(options: GuardOptions) {
       if (token) {
         // Session exchanges never take a token, and a token never opens a session.
         if (exchange) throw new ApiFault('forbidden');
-        return admitToken(request, headers, options);
+        return admitBearer(request, headers, options);
       }
       if (exchange) {
         admitExchange(exchange, headers, options.authority, options);
         return;
       }
-      const view = options.authenticate(sessionCookie(headers, options.name), logoutReplay);
-      if (mutation && !equalSecret(singleHeader(headers, 'x-beetle-csrf'), view.csrfToken))
+      const authenticated = await admitSession(request, headers, options, logoutReplay);
+      if (authenticated && mutation && !equalSecret(singleHeader(headers, 'x-beetle-csrf'), authenticated.csrfToken))
         throw new ApiFault('forbidden');
     };
+}
+/** The session's CSRF token once the browser session and its permission are admitted; undefined when there is none to sign out. */
+async function admitSession(
+  request: FastifyRequest,
+  headers: Headers,
+  options: GuardOptions,
+  logoutReplay: boolean,
+): Promise<{ csrfToken: string } | undefined> {
+  try {
+    const { view, principal } = await options.sessions(sessionCookie(headers, options.name), logoutReplay);
+    setSessionView(request, view);
+    if (logoutReplay) setPrincipal(request, principal);
+    else permit(request, principal);
+    return view;
+  } catch (error) {
+    // Signing out with a session that is already gone is a no-op that still clears the cookie.
+    if (logoutReplay && options.oidc && error instanceof ApiFault && error.code === 'sign_in_required')
+      return undefined;
+    throw error;
+  }
 }

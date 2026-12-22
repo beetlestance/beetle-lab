@@ -1,12 +1,14 @@
 import { buttonClass } from '../../components/Button.js';
 
 /** Why a sign-in did not finish (decision 058); the service puts only this code in the address. */
-export type SignInReason = 'busy' | 'unavailable' | 'expired' | 'failed' | 'email_unverified' | 'not_owner';
+export type SignInReason =
+  'busy' | 'unavailable' | 'expired' | 'failed' | 'email_unverified' | 'not_owner' | 'disabled';
 const reasons: Readonly<Record<SignInReason, { title: string; text: string }>> = {
   email_unverified: {
     title: 'Your email is not verified',
     text: 'Your identity provider has not verified the email address of this account. Verify it with the provider, then sign in again.',
   },
+  disabled: { title: 'Your account is disabled', text: 'Your account is disabled. Ask an administrator.' },
   not_owner: {
     title: 'This account cannot open Beetle Lab',
     text: 'Only the owner’s account can sign in to this installation. Use another account, or ask the operator which account owns it.',

@@ -9,6 +9,8 @@ export interface OidcSettings {
   readonly clientId: string;
   readonly clientSecret: string;
   readonly ownerEmail: string;
+  /** Decision 077: the audience a provider-issued bearer token must carry; the client id unless configured. */
+  readonly apiAudience: string;
 }
 export interface LoginChecks {
   readonly state: string;
@@ -30,6 +32,13 @@ export interface OidcClient {
   /** `again` asks the provider to show its sign-in form even when it has a session of its own. */
   authorize(callback: URL, checks: LoginChecks, again?: boolean): Promise<URL>;
   identify(callback: URL, checks: LoginChecks): Promise<Identity>;
+  /** Decision 077: the issuer's own name and key-set address, and a fetch that honours the backchannel. */
+  provider(): Promise<ProviderKeys>;
+}
+export interface ProviderKeys {
+  readonly issuer: string;
+  readonly jwksUri: string;
+  readonly fetchJson: (url: string) => Promise<unknown>;
 }
 /** Seconds of clock difference tolerated on exp, iat and nbf. */
 export const OIDC_CLOCK_TOLERANCE_SECONDS = 30;
@@ -86,7 +95,30 @@ export function oidcClient(settings: OidcSettings): OidcClient {
         configuration = undefined;
         throw error;
       }));
+  const keyFetch: typeof fetch = (input, init) => {
+    const target = new URL(input instanceof Request ? input.url : String(input));
+    return settings.backchannelOrigin && target.origin === settings.issuer.origin
+      ? backchannelFetch(settings.issuer, settings.backchannelOrigin)(target.href, {
+          ...init,
+          method: 'GET',
+          headers: {},
+        } as never)
+      : fetch(target, { ...init, redirect: 'error' });
+  };
   return Object.freeze({
+    async provider(): Promise<ProviderKeys> {
+      const metadata = (await discover()).serverMetadata();
+      if (!metadata.jwks_uri || !metadata.issuer) throw new Error('provider publishes no key set');
+      return {
+        issuer: metadata.issuer,
+        jwksUri: metadata.jwks_uri,
+        fetchJson: async (url: string) => {
+          const reply = await keyFetch(url, { signal: AbortSignal.timeout(OIDC_REQUEST_TIMEOUT_SECONDS * 1000) });
+          if (!reply.ok) throw new Error('key set unavailable');
+          return reply.json();
+        },
+      };
+    },
     async authorize(callback: URL, checks: LoginChecks, again?: boolean) {
       const config = await discover();
       return oidc.buildAuthorizationUrl(config, {

@@ -3,7 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Outlet, useLocation } from 'react-router-dom';
 import type { Workspace } from '@beetle/contracts/api';
+import { useAccess } from '../access.js';
 import { ApiFailure, readResult, useApi } from '../api.js';
+import { Banner } from '../../components/Banner.js';
 import { namespaceStaleTime, queryKeys } from '../queries.js';
 import { routes } from '../routes.js';
 import { workspaceSection } from '../navigation.js';
@@ -77,6 +79,7 @@ export function WorkspaceFrame({ organizationId, workspaceId }: { organizationId
           title={!ownsTitle(pathname, search)}
         />
         <WorkspaceTabs organizationId={organizationId} workspaceId={workspaceId} current={workspaceSection(pathname)} />
+        <ViewerNotice workspaceId={workspaceId} />
         <Suspense fallback={<LoadingState label="Loading view…" />}>
           <PageTransition motionKey={pathname}>
             <Outlet />
@@ -84,5 +87,17 @@ export function WorkspaceFrame({ organizationId, workspaceId }: { organizationId
         </Suspense>
       </div>
     </FrameWorkspace.Provider>
+  );
+}
+
+/** A Viewer cannot change anything: say so once, so disabled buttons are not a mystery. */
+function ViewerNotice({ workspaceId }: { workspaceId: string }) {
+  const { ready, roleIn } = useAccess();
+  if (!ready || roleIn(workspaceId) !== 'viewer') return null;
+  return (
+    <Banner tone="neutral" title="You have read-only access to this workspace">
+      A Viewer can read suites, runs, inputs and results. Ask an administrator for the Member role to start runs or
+      change anything.
+    </Banner>
   );
 }

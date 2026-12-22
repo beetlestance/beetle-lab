@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import type { Run } from '@beetle/contracts/api';
+import { useWriteLocked } from '../../../app/access.js';
 import { useApi } from '../../../app/api.js';
 import { queryKeys } from '../../../app/queries.js';
 import { routes } from '../../../app/routes.js';
@@ -49,7 +50,8 @@ export function ResultHeader({
       Refresh run
     </Button>
   );
-  const deleteButton = !readOnly && (
+  const locked = useWriteLocked(run.scope.workspaceId);
+  const deleteButton = !readOnly && !locked && (
     <Button variant="text" size="sm" onClick={onDelete}>
       Delete run…
     </Button>
@@ -183,7 +185,8 @@ function RunAgain({ run, phone }: { run: Run; phone: boolean }) {
   const navigate = useNavigate();
   const { organizationId, workspaceId } = run.scope;
   const write = useWrite(`${organizationId}/${workspaceId}/${run.id}/again`);
-  if (!terminal(run)) return null;
+  const locked = useWriteLocked(workspaceId);
+  if (!terminal(run) || locked) return null;
   function start() {
     const body = { scope: run.scope, requestId: crypto.randomUUID() };
     write.start(

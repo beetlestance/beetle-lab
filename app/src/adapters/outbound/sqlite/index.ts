@@ -21,8 +21,7 @@ import { checkedOverview, checkedOverviewQuery } from '../../../application/over
 import type { OverviewReader, OrganizationOverviewReader } from '../../../ports/overview.js';
 import type { ExportArtifacts, ExportExecutionStore, ExportStore } from '../../../ports/exports.js';
 import type { LocalSessionStore } from '../../../ports/local-session.js';
-import { oidcOwnerClient } from './oidc-owner/client.js';
-import { automationTokenClient } from './automation-token/client.js';
+import { accessClient } from './access/client.js';
 import type { OutputDeletionMetadata, OutputDeletionOperation } from '../../../ports/output-deletion-metadata.js';
 import type { RunExecutionReader } from '../../../ports/run-live-metrics.js';
 import type { RunArtifactsReader, RunAttemptReadKey } from '../../../ports/run-artifacts.js';
@@ -133,8 +132,7 @@ export class Metadata extends MetadataWorker {
     save: (expectedVersion, session) =>
       this.call({ kind: 'saveLocalSession', expectedVersion, session }) as ReturnType<LocalSessionStore['save']>,
   };
-  readonly oidcOwners = oidcOwnerClient((operation) => this.call(operation)); // Decision 058
-  readonly automationTokens = automationTokenClient((operation) => this.call(operation)); // Decision 059
+  readonly access = accessClient((operation) => this.call(operation)); // Decision 077
 
   readonly outputSettlements: OutputSettlementMetadata = {
     settle: (request) =>

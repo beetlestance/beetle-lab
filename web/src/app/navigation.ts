@@ -4,7 +4,7 @@ import { routes, validId } from './routes.js';
 export type ShellScope = { organizationId?: string; workspaceId?: string };
 export type NavKey = 'workspaces' | 'engines' | 'settings' | 'docs';
 export type NavItem = { key: NavKey; label: string; to: string; current: boolean };
-export type WorkspaceSection = 'overview' | 'suites' | 'runs' | 'inputs' | 'exports' | 'settings';
+export type WorkspaceSection = 'overview' | 'suites' | 'runs' | 'inputs' | 'exports' | 'settings' | 'access';
 /** The last location (pathname + search) remembered under a key, if any. */
 export type Recall = (key: string) => string | undefined;
 
@@ -19,6 +19,7 @@ export const workspaceSections: readonly WorkspaceSection[] = [
   'inputs',
   'exports',
   'settings',
+  'access',
 ];
 
 function decoded(segment: string | undefined) {
@@ -62,6 +63,7 @@ export function workspaceSection(pathname: string): WorkspaceSection | undefined
 export function sectionRoot(organizationId: string, workspaceId: string, section: WorkspaceSection): string {
   if (section === 'overview') return routes.workspaceOverview(organizationId, workspaceId);
   if (section === 'settings') return routes.workspaceSettings(organizationId, workspaceId);
+  if (section === 'access') return routes.workspaceAccess(organizationId, workspaceId);
   return routes[section](organizationId, workspaceId);
 }
 

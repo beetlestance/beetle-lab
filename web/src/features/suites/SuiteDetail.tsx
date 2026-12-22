@@ -1,4 +1,4 @@
-import { useSessionAccess } from '../../app/session.js';
+import { useWriteLocked } from '../../app/access.js';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
@@ -159,7 +159,7 @@ function OverviewPanel({
   ordinals: ReadonlyMap<string, number>;
   write: () => void;
 }) {
-  const { readOnly } = useSessionAccess();
+  const readOnly = useWriteLocked();
   return (
     <TabPanel idBase="suite" id="overview">
       {!suite.currentRevisionId ? (
@@ -195,7 +195,7 @@ function SuiteHeader({
   subeditor: boolean;
 }) {
   const folders = useFolders(workspace);
-  const { readOnly } = useSessionAccess();
+  const readOnly = useWriteLocked();
   const folder = folders.data ? findFolder(folders.data, suite.folderId) : undefined;
   const org = workspace.scope.organizationId;
   const saved = savedFacts(suite, current);

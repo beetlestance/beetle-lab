@@ -25,7 +25,7 @@ export type SessionState =
       allowedOrigin?: string | undefined;
     }
   | {
-      /** Decision 058: a network installation signs its owner in through the OIDC provider. */
+      /** Decisions 058 and 077: a network installation signs people in through the OIDC provider. */
       kind: 'sign-in';
       message: string;
       screen?: 'signed-out' | 'expired' | undefined;
@@ -50,7 +50,8 @@ const pairingFailed =
 const unreachable =
   'The page loaded but the Beetle service did not reply. It may be starting, stopped, or upgrading. Nothing is retried in the background except this check.';
 const addressDenied = 'Beetle only signs in a browser that opens it at the address it was started on.';
-const signInIntro = 'This installation signs its owner in through your identity provider.';
+const signInIntro =
+  'This installation signs people in through your identity provider. Anyone the provider admits can sign in; an administrator then grants access to workspaces.';
 const signInAgain = {
   'signed-out':
     'You signed out of Beetle Lab. Your provider may keep you signed in there; use another account to choose again.',

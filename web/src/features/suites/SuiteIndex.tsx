@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { Folder, FolderPage, FolderSummary, Suite, Workspace } from '@beetle/contracts/api';
 import { useSessionAccess } from '../../app/session.js';
+import { useWriteLocked } from '../../app/access.js';
 import { useApi, readResult } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
@@ -89,7 +90,7 @@ function SuiteIndexHeader({
   empty: boolean;
   create: () => void;
 }) {
-  const { readOnly } = useSessionAccess();
+  const readOnly = useWriteLocked();
   return (
     <>
       {/* The workspace frame above owns the eyebrow, the workspace name (h1) and the section tabs. */}

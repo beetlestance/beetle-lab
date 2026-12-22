@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import type { InputParams, InputRecord } from '@beetle/contracts/api';
 import { useApi } from '../../app/api.js';
+import { useWriteLocked } from '../../app/access.js';
 import { Button } from '../../components/Button.js';
 import { useOptionalEditor } from '../../components/Editor.js';
 
@@ -33,6 +34,7 @@ function RenameButton({
 }: Omit<Props, 'input'> & { editor: Editor; input: InputRecord }) {
   const api = useApi();
   const { pathname } = useLocation();
+  const locked = useWriteLocked();
   const open = () =>
     editor.open({
       path: pathname,
@@ -47,7 +49,7 @@ function RenameButton({
       refresh,
     });
   return (
-    <Button size="sm" variant="text" disabled={disabled || editor.busy} onClick={open}>
+    <Button size="sm" variant="text" disabled={disabled || locked || editor.busy} onClick={open}>
       Rename input
     </Button>
   );

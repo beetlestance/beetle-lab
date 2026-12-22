@@ -2,6 +2,7 @@ import { useNavMemory } from '../nav-memory.js';
 import { sectionMemoryKey, sectionRoot, workspaceSections } from '../navigation.js';
 import type { WorkspaceSection } from '../navigation.js';
 import { NavTabs } from '../../components/Tabs.js';
+import { useAccess } from '../access.js';
 
 export type { WorkspaceSection } from '../navigation.js';
 
@@ -12,10 +13,11 @@ const labels: Record<WorkspaceSection, string> = {
   inputs: 'Inputs',
   exports: 'Exports',
   settings: 'Settings',
+  access: 'Access',
 };
 
 /**
- * The one workspace section bar: Overview, Suites, Runs, Inputs, Exports and Settings.
+ * The one workspace section bar: Overview, Suites, Runs, Inputs, Exports and Settings, plus Access for administrators.
  * The current tab leads to its section's root; every other tab returns to the last
  * location visited inside its section in this workspace, else to its root.
  */
@@ -29,10 +31,14 @@ export function WorkspaceTabs({
   current: WorkspaceSection | undefined;
 }) {
   const { recall } = useNavMemory();
-  const items = workspaceSections.map((section) => {
-    const root = sectionRoot(organizationId, workspaceId, section);
-    const memory = section === current ? undefined : recall(sectionMemoryKey(organizationId, workspaceId, section));
-    return { key: section, to: memory ?? root, label: labels[section], current: section === current };
-  });
+  // Access is for Owners and Admins only; everyone else never sees the tab.
+  const { canManageAccess } = useAccess();
+  const items = workspaceSections
+    .filter((section) => section !== 'access' || canManageAccess || current === 'access')
+    .map((section) => {
+      const root = sectionRoot(organizationId, workspaceId, section);
+      const memory = section === current ? undefined : recall(sectionMemoryKey(organizationId, workspaceId, section));
+      return { key: section, to: memory ?? root, label: labels[section], current: section === current };
+    });
   return <NavTabs label="Workspace sections" items={items} />;
 }

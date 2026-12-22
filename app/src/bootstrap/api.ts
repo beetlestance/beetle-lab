@@ -38,6 +38,8 @@ import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import { createApiServer } from '../adapters/inbound/http/api-errors.js';
 import { configureSchemaCompilers } from '../adapters/inbound/http/schema-compilers.js';
 import { workspaceVisibility } from '../adapters/inbound/http/workspace-visibility.js';
+import { registerAccessHooks } from '../adapters/inbound/http/access/audit-hook.js';
+import { registerAccessRoutes } from '../adapters/inbound/http/access/routes.js';
 import { captureLocalExternalOrigin } from '../adapters/inbound/http/session/index.js';
 import { storageChecker } from '../adapters/inbound/http/installation-status/storage-check.js';
 import { probeDataRoot } from '../adapters/outbound/storage-probe/index.js';
@@ -157,7 +159,7 @@ class ApplicationOwner {
       });
       this.metadata = await openMetadata({ ...this.configuredMetadata, onFailure: this.options.onStorageFailure });
       const store = this.metadata;
-      this.session = await this.mode.session(store.localSessions, store.oidcOwners, store.automationTokens);
+      this.session = await this.mode.session(store.localSessions, store.access);
       this.historicalInputs = this.mode.inputs(store.inputs);
       if (this.inputsDirectory !== undefined)
         this.inputRuntime = await openInputRuntime(this.inputsDirectory, store.inputs, this.objectStore?.output);
@@ -166,8 +168,10 @@ class ApplicationOwner {
       if (this.agent)
         this.agentRuntime = await openAgentRuntime(this.agent, store, this.objectStore?.output, clearances);
       this.dataRoot = await this.openDataRoot();
+      registerAccessHooks(this.server, this.mode.historical ? undefined : store.access);
       this.session.registerRoutes(this.server);
       const publicAuthorize = workspaceVisibility(this.session.authorize, store, this.mode.historical);
+      this.registerAccess(publicAuthorize, store);
       registerAuthoring(this.server, store, publicAuthorize, clearances);
       this.artifactHttp = downloadRoutes(
         this.server,
@@ -216,6 +220,10 @@ class ApplicationOwner {
     } catch (error) {
       return this.failed(error);
     }
+  }
+  /** Decision 077: the access operations exist only where there are users to manage (not in a history viewer). */
+  private registerAccess(authorize: onRequestAsyncHookHandler, store: Metadata): void {
+    if (!this.mode.historical) registerAccessRoutes(this.server, authorize, store.access);
   }
   private async finish(store: Metadata, session: LocalSession, gate: UpgradeGate): Promise<Application> {
     const storage = () =>

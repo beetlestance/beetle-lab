@@ -4,7 +4,15 @@ import type { OidcSettings } from '../adapters/inbound/http/session/oidc-client.
 
 /** Decision 058: why the OIDC settings refused startup; each reason has one fixed operator hint. */
 export type OidcConfigurationReason =
-  'required' | 'not_network' | 'origin' | 'issuer' | 'client_id' | 'client_secret' | 'owner_email' | 'backchannel';
+  | 'required'
+  | 'not_network'
+  | 'origin'
+  | 'issuer'
+  | 'client_id'
+  | 'client_secret'
+  | 'owner_email'
+  | 'backchannel'
+  | 'api_audience';
 export class OidcConfigurationError extends Error {
   readonly code = 'configuration';
   constructor(
@@ -27,6 +35,7 @@ export const oidcConfigurationHints: Readonly<Record<OidcConfigurationReason, st
     'Set exactly one of BEETLE_OIDC_CLIENT_SECRET and BEETLE_OIDC_CLIENT_SECRET_FILE; the secret is 1 to 1024 printable ASCII characters and the file a regular file of at most 1 KiB.\n',
   owner_email: 'BEETLE_OIDC_OWNER_EMAIL must be one email address.\n',
   backchannel: 'BEETLE_OIDC_BACKCHANNEL_ORIGIN must be an http:// or https:// origin only (scheme, host and port).\n',
+  api_audience: 'BEETLE_OIDC_API_AUDIENCE must be 1 to 256 printable ASCII characters.\n',
 });
 export interface OidcEnvironment {
   readonly BEETLE_OIDC_ISSUER?: string | undefined;
@@ -35,6 +44,7 @@ export interface OidcEnvironment {
   readonly BEETLE_OIDC_CLIENT_SECRET_FILE?: string | undefined;
   readonly BEETLE_OIDC_OWNER_EMAIL?: string | undefined;
   readonly BEETLE_OIDC_BACKCHANNEL_ORIGIN?: string | undefined;
+  readonly BEETLE_OIDC_API_AUDIENCE?: string | undefined;
 }
 const NAMES = [
   'BEETLE_OIDC_ISSUER',
@@ -43,6 +53,7 @@ const NAMES = [
   'BEETLE_OIDC_CLIENT_SECRET_FILE',
   'BEETLE_OIDC_OWNER_EMAIL',
   'BEETLE_OIDC_BACKCHANNEL_ORIGIN',
+  'BEETLE_OIDC_API_AUDIENCE',
 ] as const;
 /** An empty value counts as unset, as Compose passes unset names. */
 const value = (environment: OidcEnvironment, name: (typeof NAMES)[number]) => environment[name] || undefined;
@@ -117,12 +128,15 @@ export async function readOidcSettings(
     ownerEmail !== undefined && ownerEmail.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(ownerEmail),
     'owner_email',
   );
+  const apiAudience = value(environment, 'BEETLE_OIDC_API_AUDIENCE') ?? clientId;
+  refuseUnless(printable(apiAudience, 256), 'api_audience');
   const backchannelOrigin = backchannelOf(value(environment, 'BEETLE_OIDC_BACKCHANNEL_ORIGIN'));
   return Object.freeze({
     issuer,
     clientId,
     clientSecret: await clientSecret(environment),
     ownerEmail,
+    apiAudience,
     ...(backchannelOrigin ? { backchannelOrigin } : {}),
   });
 }

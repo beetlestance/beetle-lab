@@ -5,26 +5,37 @@ export const workspaceIntro =
   'Values set here apply to this workspace only. Anything left to inherit follows the organization and installation settings.';
 const upgradeIntro =
   'Which release this installation runs and how to upgrade it. Upgrades run on the host, in one step.';
-const automationIntro =
-  'The token scripts, CI and AI agents use to call this installation. Only you can create, replace or delete it, here.';
 const capacityIntro =
   'Capacity every run on this installation shares. A run that does not fit waits in the queue; nothing running is ever stopped to make room.';
+const usersIntro =
+  'Everyone who signed in through the identity provider. Anyone the provider admits can sign in; what they can see is granted here, per workspace.';
+const serviceAccountsIntro =
+  'Machine identities of the identity provider that scripts and CI use. Register one here to let its tokens in; Lab issues no tokens for them.';
+const auditIntro = 'Who changed access, tokens and settings, and who was refused. Newest first.';
+/** Shown to everyone who is not an Owner or Admin: Settings are read-only for them. */
+export const readOnlyNote = 'Only an Owner or an Admin can change settings. You can read them here.';
 
-export type SettingsView = 'limits' | 'capacity' | 'automation' | 'upgrade';
+/** Installation views that manage access; only an Owner or Admin sees them. */
+export const accessViews = ['users', 'service-accounts', 'audit'] as const;
+export type AccessView = (typeof accessViews)[number];
+export type SettingsView = 'limits' | 'capacity' | 'upgrade' | AccessView;
 /** `?view=upgrade` opens Upgrade directly, as the paused-for-upgrade banner links. */
 export function initialView(search: string): SettingsView {
   const view = new URLSearchParams(search).get('view');
-  return view === 'capacity' || view === 'automation' || view === 'upgrade' ? view : 'limits';
+  if (view === 'capacity' || view === 'upgrade') return view;
+  return accessViews.find((candidate) => candidate === view) ?? 'limits';
 }
 
 export function settingsPresentation(installation: boolean, view: SettingsView) {
   const capacity = installation && view === 'capacity';
   const upgrade = installation && view === 'upgrade';
-  const automation = installation && view === 'automation';
-  return { capacity, upgrade, automation, description: description(upgrade, capacity, automation) };
+  const access = installation ? (accessViews.find((candidate) => candidate === view) ?? null) : null;
+  return { capacity, upgrade, access, description: description(upgrade, capacity, access) };
 }
-function description(upgrade: boolean, capacity: boolean, automation: boolean): string {
+function description(upgrade: boolean, capacity: boolean, access: AccessView | null): string {
   if (upgrade) return upgradeIntro;
-  if (automation) return automationIntro;
+  if (access === 'users') return usersIntro;
+  if (access === 'service-accounts') return serviceAccountsIntro;
+  if (access === 'audit') return auditIntro;
   return capacity ? capacityIntro : intro;
 }
