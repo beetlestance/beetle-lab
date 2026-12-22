@@ -175,7 +175,12 @@ const byteNeeds: Readonly<Record<string, Need>> = {
   [`GET ${INPUT_CONTENT_ROUTE}`]: 'ws:read',
   [`PUT ${INPUT_CHUNK_ROUTE}`]: 'ws:write',
 };
-/** Operations whose handler or the store writes its own audit row; the generic hook skips them. */
+/** The names byte routes go by, for the ones that change something and so reach the audit list. */
+const byteNames: Readonly<Record<string, string>> = { [`PUT ${INPUT_CHUNK_ROUTE}`]: 'uploadInputChunk' };
+/**
+ * Operations the generic audit hook skips: the handler or the store writes its own row, or, for
+ * `uploadInputChunk`, the rows of the `createInput` and `sealInput` around it record the upload.
+ */
 export const SELF_AUDITED: ReadonlySet<string> = new Set([
   'patchAccessUser',
   'transferOwnership',
@@ -187,6 +192,7 @@ export const SELF_AUDITED: ReadonlySet<string> = new Set([
   'deleteWorkspaceAccess',
   'createAccessToken',
   'revokeAccessToken',
+  'uploadInputChunk',
 ]);
 
 const routeKeys: ReadonlyMap<string, { name: string; need: Need | undefined }> = new Map([
@@ -197,7 +203,7 @@ const routeKeys: ReadonlyMap<string, { name: string; need: Need | undefined }> =
         { name: operation.name as string, need: operationNeeds[operation.name] },
       ] as const,
   ),
-  ...Object.entries(byteNeeds).map(([key, need]) => [key, { name: key, need }] as const),
+  ...Object.entries(byteNeeds).map(([key, need]) => [key, { name: byteNames[key] ?? key, need }] as const),
 ]);
 export function routeNeed(method: string, url: string | undefined): { name: string; need: Need } | undefined {
   const entry = routeKeys.get(`${method === 'HEAD' ? 'GET' : method} ${url ?? ''}`);

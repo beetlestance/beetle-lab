@@ -4,6 +4,22 @@ previous release.
 
 ## Unreleased
 
+### Fixed: every input upload answered 503
+
+- **Uploading a file no longer fails with `storage_unavailable` ("its audit record could not be written").** The audit
+  action of a chunk upload was the route's path, longer than the 64 characters the store accepts, so the row was refused
+  after the bytes were applied, under both loopback and network access. A chunk now has no audit row of its own: the
+  `createInput` and `sealInput` rows record the upload, and `npm run check:permissions` fails on an action name that is
+  too long.
+
+### Who created what, and a more readable audit list
+
+- Runs, suites, saved revisions, inputs and exports record the user or service account that created or started them,
+  shown by their current name ("Jane via token ci" for a token). Older ones, and everything made under loopback access,
+  still read as the administrator. Metadata migration 062 (SQLite and PostgreSQL); the upgrade floor is unchanged.
+- The audit list names the workspace, user, service account, token, suite or run of each row (the id is the tooltip,
+  and is shown alone once the thing is deleted) and filters by who, action and workspace.
+
 ### Fixed: runs on the local launcher install could not reach the agent
 
 - **Every run on an install made by `deploy/local/beetle up` closed errored (`runtime_lost`).** Since decision 074 an engine
