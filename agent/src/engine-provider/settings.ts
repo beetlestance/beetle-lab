@@ -1,5 +1,7 @@
 import { parseEcsSettings } from './ecs-settings.js';
 import type { EcsSettings } from './ecs-settings.js';
+import { parseKubernetesSettings } from './kubernetes-settings.js';
+import type { KubernetesSettings } from './kubernetes-settings.js';
 import { ENGINE_PROVIDERS } from './types.js';
 import type { EngineProviderName, ProviderLimits, RunSize } from './types.js';
 
@@ -16,11 +18,13 @@ export interface EngineProviderSettings {
   readonly callbackHost?: string;
   /**
    * Where engines read their input files when an S3 artefact store is configured: `store` (the engine
-   * fetches them from the store) or `agent` (through the agent's callback). Default `store` for `ecs`, `agent` for `docker`.
+   * fetches them from the store) or `agent` (through the agent's callback). Default `store` for `ecs`, `agent` for `docker` and `kubernetes`.
    */
   readonly inputs?: 'agent' | 'store';
   /** Required by `ecs`, refused by `docker`. */
   readonly ecs?: EcsSettings;
+  /** Required by `kubernetes`, refused by the others. */
+  readonly kubernetes?: KubernetesSettings;
 }
 export const DEFAULT_CALLBACK_PORT = 4313;
 export const DEFAULT_ENGINE_PROVIDER: EngineProviderSettings = Object.freeze({ provider: 'docker' });
@@ -77,6 +81,16 @@ function parseEcs(provider: EngineProviderName | undefined, raw: unknown): { ecs
   }
   return raw === undefined ? {} : undefined;
 }
+function parseKubernetes(
+  provider: EngineProviderName | undefined,
+  raw: unknown,
+): { kubernetes?: KubernetesSettings } | undefined {
+  if (provider === 'kubernetes') {
+    const kubernetes = parseKubernetesSettings(raw);
+    return kubernetes ? { kubernetes } : undefined;
+  }
+  return raw === undefined ? {} : undefined;
+}
 function parseMaxSize(raw: unknown): { maxRunSize?: Partial<RunSize> } | undefined {
   if (raw === undefined) return {};
   const size = parseSize(raw);
@@ -93,6 +107,7 @@ export function parseEngineProviderSettings(raw: unknown): EngineProviderSetting
     'callbackHost',
     'inputs',
     'ecs',
+    'kubernetes',
   ]);
   if (!input) return undefined;
   const provider = parseProvider(input.provider);
@@ -103,6 +118,7 @@ export function parseEngineProviderSettings(raw: unknown): EngineProviderSetting
     parseHost(input.callbackHost),
     parseInputs(input.inputs),
     parseEcs(provider, input.ecs),
+    parseKubernetes(provider, input.kubernetes),
   ];
   if (!provider || parts.some((part) => part === undefined)) return undefined;
   return Object.assign({ provider }, ...parts) as EngineProviderSettings;

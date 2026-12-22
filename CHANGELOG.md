@@ -2,6 +2,22 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### A `kubernetes` engine provider; `ecs` is marked experimental
+
+An installation can run each engine as a Kubernetes Job instead of a local Docker container: set
+`BEETLE_ENGINE_PROVIDER=kubernetes`, `BEETLE_K8S_NAMESPACE` and `BEETLE_K8S_IMAGE` at first setup (and
+`BEETLE_K8S_KUBECONFIG`, or run the agent in the cluster). One Job per run, `backoffLimit: 0`, only CPU, memory,
+environment and command set by Lab; the namespace, ServiceAccount and a Role limited to jobs and pods come from
+`tools/qualification/kubernetes/manifests.yaml`. The namespace enforces PodSecurity `baseline` (not `restricted`): the
+engine's reporter needs root with `SETUID` and `SETGID` so k6 cannot read the run's token. A pod Kubernetes evicts or
+deletes, or whose status stays unknown past the token's life plus 30 seconds, closes the run as `runtime_lost`; an
+`OOMKilled` engine closes it as `memory_limit`. Engines reach the agent over a private address. It was qualified on a
+kind cluster (`tools/qualification/kubernetes/qualify.sh`: finished, cancel, out of memory, pod deleted, unknown status).
+Fixed: the `ecs` provider reported a runtime id the Journal refused at retirement. The `ecs` provider is now documented as
+**experimental**: it has only been checked against moto and a local Docker double, never on real AWS. See decision 061.
+
 ## 3.6.0 — 2026-12-22
 
 ### An `ecs` engine provider, and engines read inputs from S3
