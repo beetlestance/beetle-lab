@@ -14,6 +14,7 @@ import { captureRequest, initialValues, sizedByBeetle } from '../execution-reque
 import { useWriteLocked } from '../../app/access.js';
 import { useSubmission } from '../runs/useSubmission.js';
 import { targetOf } from './details.js';
+import { RecordingFields, useRecordings } from './RecordingChoice.js';
 import { BudgetFacts, BudgetFields, budgetErrors, Preview, RevisionSelect, useBudgetDraft } from './StartFields.js';
 
 type StartProps = {
@@ -94,6 +95,7 @@ function StartForm({
   const submit = useSubmission();
   const locked = submit.pending || submit.unknown;
   const revision = useSuiteRevision(suite, revisionId);
+  const recordings = useRecordings(revision.data?.config);
   const listed = revisions.some((item) => item.id === revisionId);
   const options = listed || !revision.data ? revisions : [revision.data, ...revisions];
   const overBudget = changing && Object.values(budgetErrors(settings, draft.text)).some(Boolean);
@@ -105,6 +107,7 @@ function StartForm({
         captureRequest({ revision: revision.data, settings, values: run, requestId: crypto.randomUUID() }),
       );
       if (note.trim()) body.note = note;
+      recordings.attach(body);
       setError(null);
       void submit.send(body);
     } catch (failure) {
@@ -133,6 +136,7 @@ function StartForm({
           target={revision.data ? targetOf(revision.data.config) : null}
         />
         <RunOptions settings={settings} values={values} setValues={setValues} />
+        <RecordingFields recordings={recordings} />
         {changing && <BudgetFields settings={settings} text={draft.text} change={draft.change} />}
         <TextInput
           label="Note for this run (optional)"

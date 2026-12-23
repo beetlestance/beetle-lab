@@ -12,9 +12,12 @@ const refused: Readonly<Record<number, string>> = {
   404: 'The workspace or saved revision is unavailable.',
   409: 'The request conflicts with an existing intent. Check run history.',
 };
+/** A refusal whose own numbers say what to change. */
+const sized = (failure: ApiClientFailure) =>
+  Boolean(failure.protocol?.largestRun) || Boolean(failure.protocol?.outputRoom);
 function failureText(failure: ApiClientFailure) {
   const named = failure.protocol?.code === 'upgrade_pending' || failure.protocol?.code === 'storage_stalled';
-  if (named || failure.protocol?.largestRun) return errorMessage(failure);
+  if (named || sized(failure)) return errorMessage(failure);
   if (unknownOutcome(failure))
     return 'The submission outcome is unknown. A run may have been queued. Check history or replay the original request.';
   return (
