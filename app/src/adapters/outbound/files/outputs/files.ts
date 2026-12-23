@@ -61,6 +61,14 @@ export async function receipt(
     identity: identity(record, roots, stat, published),
   };
 }
+/** One link, the recorded identity (or an untouched empty file) and a size inside the record's bounds. */
+async function requireStaged(file: PhysicalFile, roots: Roots, record: OutputFileRecord<OutputBinding>): Promise<void> {
+  file.requireLinks(1n);
+  if (record.artifact.identity === null) {
+    if (record.artifact.offset !== 0 || file.size !== 0n) fail('integrity');
+  } else await match(file, roots, record, false);
+  if (file.size < BigInt(record.artifact.offset) || file.size > BigInt(record.artifact.bytes)) fail('integrity');
+}
 /**
  * The checked staging file of a transferring record. `recorded` says the caller writes to a file whose
  * identity is already stored: its directories were made and flushed before that, so this neither makes
@@ -79,11 +87,7 @@ export async function stage(
     if (record.artifact.identity !== null || record.artifact.offset !== 0) fail('custody_missing');
     file = await PhysicalFile.create(job.tree, places.stage);
   }
-  file.requireLinks(1n);
-  if (record.artifact.identity === null) {
-    if (record.artifact.offset !== 0 || file.size !== 0n) fail('integrity');
-  } else await match(file, roots, record, false);
-  if (file.size < BigInt(record.artifact.offset) || file.size > BigInt(record.artifact.bytes)) fail('integrity');
+  await requireStaged(file, roots, record);
   if (!recorded) {
     await file.sync();
     await job.tree.sync(places.stage.parent);
