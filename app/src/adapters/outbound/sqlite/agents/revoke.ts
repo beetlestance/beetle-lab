@@ -1,4 +1,3 @@
-import type { RunAgent } from '../../../../ports/agents.js';
 import type { SqlConnection } from '../connection.js';
 import { BUNDLED_AGENT_ID } from '../migration064.js';
 
@@ -48,20 +47,4 @@ export function putRequirement(
       'INSERT INTO agent_requirements(scope_id,scope_kind,organization_id,workspace_id,label) VALUES(?,?,?,?,?)',
     ).run(input.scopeId, input.scopeKind, input.organizationId, input.workspaceId, input.label);
   return null;
-}
-export function runAgent(
-  db: SqlConnection,
-  input: { runId: string; organizationId: string; workspaceId: string },
-): RunAgent | null {
-  const row = db
-    .prepare(
-      `SELECT e.journal_authority FROM execution_records e JOIN runs r ON r.id=e.run_id
-       AND r.active_attempt_id=e.attempt_id WHERE r.id=? AND r.organization_id=? AND r.workspace_id=?`,
-    )
-    .get(input.runId, input.organizationId, input.workspaceId);
-  if (!row) return null;
-  const agent =
-    db.prepare('SELECT id,name,kind FROM agents WHERE journal_authority=?').get(row.journal_authority as string) ??
-    db.prepare('SELECT id,name,kind FROM agents WHERE id=?').get(BUNDLED_AGENT_ID);
-  return agent ? { id: agent.id as string, name: agent.name as string, kind: agent.kind as RunAgent['kind'] } : null;
 }

@@ -110,6 +110,13 @@ function observation(value: RuntimeObservation): void {
   thermalObservation(value);
   guardObservation(value);
   hostUsageObservation(value);
+  platformObservation(value);
+}
+function platformObservation(value: RuntimeObservation): void {
+  if (value.platform === undefined) return;
+  requireValid(value.status === 'known' && value.platform && typeof value.platform === 'object');
+  const names = ['architecture', 'operatingSystem', 'dockerVersion'];
+  requireValid(Object.entries(value.platform).every(([name, fact]) => names.includes(name) && text(fact)));
 }
 function hostUsageObservation(value: RuntimeObservation): void {
   if (value.hostUsage === undefined) return;

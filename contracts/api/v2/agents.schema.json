@@ -135,6 +135,31 @@
       "required": ["label"],
       "additionalProperties": false
     },
+    "RunAgentRef": {
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["bundled", "remote"] },
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$" }
+      },
+      "required": ["kind", "name"],
+      "additionalProperties": false
+    },
+    "RunHostRecord": {
+      "description": "Where a run ran, as it was when the run was dispatched. A null fact was not measured.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" },
+        "kind": { "type": "string", "enum": ["bundled", "remote"] },
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$" },
+        "cpuMillis": { "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 9007199254740991 }, { "type": "null" }] },
+        "memoryBytes": { "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 9007199254740991 }, { "type": "null" }] },
+        "architecture": { "anyOf": [{ "type": "string", "maxLength": 128 }, { "type": "null" }] },
+        "operatingSystem": { "anyOf": [{ "type": "string", "maxLength": 128 }, { "type": "null" }] },
+        "dockerVersion": { "anyOf": [{ "type": "string", "maxLength": 128 }, { "type": "null" }] }
+      },
+      "required": ["id", "kind", "name", "cpuMillis", "memoryBytes", "architecture", "operatingSystem", "dockerVersion"],
+      "additionalProperties": false
+    },
     "RunAgentView": {
       "type": "object",
       "properties": {

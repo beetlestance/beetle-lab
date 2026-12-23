@@ -28,6 +28,7 @@ CREATE TABLE execution_records (
  event_pending bigint NOT NULL DEFAULT 1 CHECK(event_pending IN (0,1)),
  result_observed bigint NOT NULL DEFAULT 0 CHECK(result_observed IN (0,1)),
  output_pending bigint NOT NULL DEFAULT 1 CHECK(output_pending=1),
+ host_json text CHECK(host_json IS NULL OR length(host_json) BETWEEN 2 AND 1024),
  CHECK(delivery_attempt_id IS NULL OR delivery_attempt_id=attempt_id),
  CHECK((acknowledged_generation IS NULL AND snapshot_json IS NULL AND delivery_attempt_id IS NOT NULL) OR
   (acknowledged_generation=1 AND snapshot_json IS NOT NULL)),

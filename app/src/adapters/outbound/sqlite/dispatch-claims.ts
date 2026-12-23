@@ -26,6 +26,7 @@ import { Placement } from './dispatch-placement.js';
 import { captureScan, comparePosition, encodeCursor, decodeCursor } from './dispatch-cursors.js';
 import { reserveRunOutput } from './output-reservations.js';
 import { StorageError } from './protocol.js';
+import { hostSnapshot } from './agents/run-host.js';
 
 class CapacityLost extends Error {}
 function eligibility(placed: ReturnType<Placement['evaluate']>) {
@@ -141,7 +142,7 @@ export class DispatchClaims {
     const placed = this.placement().evaluate(row, pendingFacts(this.db));
     if (placed.kind === 'blocked') return placed;
     const authority = placed.runtime.journalAuthority;
-    this.persist(key, row, placed.storage, authority);
+    this.persist(key, row, placed, authority);
     // RuntimeCapacity returns the same frozen original only while its original lease remains valid.
     const current = placed.remote ? this.settings.remoteRuntime(placed.remote) : this.settings.capacity().runtime;
     if (current !== placed.runtime) throw new CapacityLost();
@@ -150,14 +151,14 @@ export class DispatchClaims {
   private persist(
     key: DispatchKey,
     row: DispatchFact,
-    storage: { allocationBytes: number; reserveBytes: number },
+    { storage, runtime }: Extract<ReturnType<Placement['evaluate']>, { kind: 'ready' }>,
     authority: string,
   ): void {
     const version = nextVersion(row.version);
     this.db
       .prepare(
         `INSERT INTO execution_records(attempt_id,queue_order,run_id,organization_id,workspace_id,
-      intent_digest,delivery_attempt_id,output_attempt_id,journal_authority) VALUES(?,?,?,?,?,?,?,?,?)`,
+      intent_digest,delivery_attempt_id,output_attempt_id,journal_authority,host_json) VALUES(?,?,?,?,?,?,?,?,?,?)`,
       )
       .run(
         key.attempt.attemptId,
@@ -169,6 +170,7 @@ export class DispatchClaims {
         key.attempt.attemptId,
         key.attempt.attemptId,
         authority,
+        hostSnapshot(this.db, authority, runtime.host),
       );
     reserveRunOutput(this.db, key, storage);
     this.db

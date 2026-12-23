@@ -3,6 +3,8 @@ import { encodeCanonicalJson } from '../../json.js';
 import type { RunComparisonItem } from '../generated/types.js';
 type Field = RunComparisonItem['differences']['fields'][number];
 type Warning = RunComparisonItem['warnings'][number];
+type Host = NonNullable<RunComparisonItem['agent']>;
+const hostFacts = ['cpuMillis', 'memoryBytes', 'architecture', 'operatingSystem', 'dockerVersion'] as const;
 const fields: readonly [Field, (item: RunComparisonItem) => unknown][] = [
   ['revision', (item) => item.run.revisionDigest],
   ['engine', (item) => item.run.engine],
@@ -19,9 +21,44 @@ export function comparisonFields(baseline: RunComparisonItem, item: RunCompariso
     .filter(([, select]) => encodeCanonicalJson(select(baseline), 8192) !== encodeCanonicalJson(select(item), 8192))
     .map(([field]) => field);
 }
+/** A fact as it is shown: memory to a tenth of a GiB, so a few pages' difference is not a change. */
+function shown(host: Host, fact: (typeof hostFacts)[number]): unknown {
+  const value = host[fact];
+  return fact === 'memoryBytes' && typeof value === 'number' ? Math.round((value / 2 ** 30) * 10) : value;
+}
+/** A fact one of them did not record says nothing about a change. */
+function hostChanged(reference: Host, host: Host): boolean {
+  return hostFacts.some(
+    (fact) => reference[fact] !== null && host[fact] !== null && shown(reference, fact) !== shown(host, fact),
+  );
+}
+function agentReference(baseline: RunComparisonItem, items: readonly RunComparisonItem[]): RunComparisonItem {
+  return baseline.agent ? baseline : (items.find((item) => item.agent) ?? baseline);
+}
+/** `reference` is the baseline, or when it recorded no agent the first run that did. */
+function agentWarnings(item: RunComparisonItem, reference: RunComparisonItem): Warning[] {
+  if (!item.agent) return ['agent_not_recorded'];
+  if (!reference.agent) return [];
+  if (reference.agent.id.toLowerCase() === item.agent.id.toLowerCase())
+    return hostChanged(reference.agent, item.agent) ? ['agent_host_changed'] : [];
+  const reaches = [reference.environment.targetReach, item.environment.targetReach];
+  if (reaches.includes('machine_local')) return ['different_agent', 'machine_local_target'];
+  return reaches.includes('private_network') ? ['different_agent', 'private_network_target'] : ['different_agent'];
+}
+function sizeDiffers(item: RunComparisonItem, baseline: RunComparisonItem): boolean {
+  const left = baseline.run.budget;
+  const right = item.run.budget;
+  return left.cpuMillis !== right.cpuMillis || left.memoryBytes !== right.memoryBytes;
+}
 /** One warning policy shared by the application and semantic response checker. */
-export function comparisonWarnings(item: RunComparisonItem): Warning[] {
-  const result: Warning[] = ['unknown_target_revision', 'unknown_contention'];
+export function comparisonWarnings(
+  item: RunComparisonItem,
+  baseline: RunComparisonItem,
+  items: readonly RunComparisonItem[],
+): Warning[] {
+  const where = agentWarnings(item, agentReference(baseline, items));
+  const result: Warning[] = ['unknown_target_revision', 'unknown_contention', ...where];
+  if (sizeDiffers(item, baseline)) result.push('different_run_size');
   if (item.environment.secretVersions === 'unknown') result.push('unknown_secret_version');
   if (item.environment.targetSampler === 'disabled') result.push('target_sampler_disabled');
   if (item.result === null) result.push('missing_result');

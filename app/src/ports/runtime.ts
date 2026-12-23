@@ -9,6 +9,14 @@ export interface RuntimeObservation {
   execution: { stagingBytes: number; perRunStagingBytes: number };
   observedAtMs: number;
   expiresAtMs: number;
+  /** The daemon host, when Docker info measured it: recorded with each run claimed on this sample. */
+  host?: {
+    cpuMillis: number;
+    memoryBytes: number;
+    architecture?: string;
+    operatingSystem?: string;
+    dockerVersion?: string;
+  };
 }
 
 /** One original sample at a time. Unknown does not authorize dispatch. */

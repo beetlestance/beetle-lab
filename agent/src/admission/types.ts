@@ -58,6 +58,8 @@ export interface RuntimeObservation {
   thermal?: { source: string; observedAt: number; celsius: number | null };
   /** Daemon-host use from procfs, present only when it matched Docker info's totals. */
   hostUsage?: { cpuUsedMillis?: number; memoryAvailableBytes: number };
+  /** What the daemon host is, from Docker info: recorded with each run that starts on it. */
+  platform?: { architecture?: string; operatingSystem?: string; dockerVersion?: string };
 }
 /** Trusted installed-schema/metadata preflight identity, not full engine compilation evidence. */
 export interface ValidationIdentity {

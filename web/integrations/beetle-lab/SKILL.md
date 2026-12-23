@@ -121,7 +121,9 @@ A deadline passing does not cancel the run. Use `cancelRun` only when the user a
 ### Compare runs
 
 `compareRuns` with `scope`, `runIds` (2 to 4 finished runs, baseline first), `"metric": null`.
-Say what changed between revisions, and when budgets or engine profiles differ.
+Say what changed between revisions, and when budgets or engine profiles differ. `agent` says where each ran
+(null: not recorded). Repeat warnings about the agent, its host or the run size. With `machine_local_target` say the
+agents probably tested different services, so the figures do not show a change in the service.
 
 ### Find the saturation rate
 

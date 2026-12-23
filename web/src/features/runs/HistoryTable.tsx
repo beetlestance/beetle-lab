@@ -4,6 +4,7 @@ import { routes } from '../../app/routes.js';
 import { Badge, Status } from '../../components/Badge.js';
 import { Table, Td } from '../../components/Table.js';
 import { formatTime, runStatus, startedAt } from '../run-results/format.js';
+import { agentLabel } from './comparison/agent-text.js';
 import { HistorySummaryCells } from './HistorySummaryCells.js';
 import { PinControl } from './result/PinControl.js';
 import { comparisonRunLabels } from './comparison/run-labels.js';
@@ -40,6 +41,8 @@ export function HistoryTable({
   stale: boolean;
 }) {
   const labels = comparisonRunLabels(page.items.map((run) => run.id));
+  // One agent needs no telling; with a remote one among the listed runs, each row says where it ran.
+  const agents = page.contexts?.some((context) => context.agent?.kind === 'remote') ?? false;
   return (
     <Table caption={caption} columns={columns} className="history-table" scrollLabel="Run history table">
       {page.items.map((run, index) => {
@@ -65,6 +68,7 @@ export function HistoryTable({
               scope={scope}
               position={position}
               fallbackName={name(run.suiteId)}
+              agents={agents}
             />
             <Td>
               <Status tone={status.tone}>{status.label}</Status>
@@ -94,8 +98,10 @@ function HistoryIdentity({
   position,
   fallbackName,
   label,
+  agents,
 }: {
   run: Run;
+  agents: boolean;
   context: RunListContext | undefined;
   scope: RunScope;
   position: number;
@@ -111,6 +117,11 @@ function HistoryIdentity({
         <span className="sr-only">, run {run.id}</span>
       </Link>
       {position === 0 && <Badge tone="accent">Baseline</Badge>}
+      {agents && (
+        <span className="history-cell-note">
+          {context?.agent ? `on ${agentLabel(context.agent)}` : 'agent not recorded'}
+        </span>
+      )}
       {run.note && <span className="history-note">{run.note}</span>}
     </th>
   );

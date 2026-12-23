@@ -100,6 +100,8 @@ export const apiMessageSchemas = freezeSchema({
   AgentRevocation: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentRevocation' },
   AgentParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentParams' },
   AgentRequirement: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentRequirement' },
+  RunAgentRef: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunAgentRef' },
+  RunHostRecord: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunHostRecord' },
   RunAgentView: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunAgentView' },
   InstallationCapacity: { $ref: 'https://beetle-lab.dev/contracts/api/v2/capacity#/$defs/InstallationCapacity' },
   StorageCheckRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/capacity#/$defs/StorageCheckRequest' },

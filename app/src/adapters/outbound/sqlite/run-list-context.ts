@@ -17,7 +17,8 @@ export function readRunListContexts(db: SqlConnection, scope: WorkspaceScope, ru
     ${sqlTextColumn('revision_id', 45, false, 'r.')},
     ${sqlTextColumn('name', 512, false, 's.', 'suite_name')},
     ${sqlIntegerColumn('ordinal', false, 'v.', 'revision_ordinal')},
-    ${sqlTextColumn('digest', 64, false, 'v.')}
+    ${sqlTextColumn('digest', 64, false, 'v.')},
+    (SELECT e.host_json FROM execution_records e WHERE e.attempt_id=r.active_attempt_id AND e.run_id=r.id) host_json
     FROM runs r JOIN suites s ON s.id=r.suite_id AND s.organization_id=r.organization_id AND s.workspace_id=r.workspace_id
     JOIN suite_revisions v ON v.id=r.revision_id AND v.suite_id=r.suite_id
       AND v.organization_id=r.organization_id AND v.workspace_id=r.workspace_id
@@ -40,6 +41,12 @@ export function readRunListContexts(db: SqlConnection, scope: WorkspaceScope, ru
   });
 }
 
+function recordedAgent(stored: unknown) {
+  if (typeof stored !== 'string') return {};
+  const { kind, name } = JSON.parse(stored) as { kind: unknown; name: unknown };
+  return { agent: { kind, name } };
+}
+
 function capture(row: Record<string, unknown>): { context: RunListContext; digest: string } {
   const parsed = validateApi('RunListContext', {
     runId: row.run_id,
@@ -47,6 +54,7 @@ function capture(row: Record<string, unknown>): { context: RunListContext; diges
     revisionId: row.revision_id,
     suiteName: row.suite_name,
     revisionOrdinal: row.revision_ordinal,
+    ...recordedAgent(row.host_json),
   });
   if (!parsed.ok || typeof row.digest !== 'string' || !/^[a-f0-9]{64}$/.test(row.digest))
     throw new StorageError('unavailable');

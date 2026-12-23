@@ -14,6 +14,8 @@ import { RecordedComparisonCharts } from './RecordedCharts.js';
 import { ComparisonTargetRuntime } from './TargetRuntime.js';
 import { ComparisonFailedSlos } from './FailedSlos.js';
 import { ComparisonHeadline } from './Headline.js';
+import { ComparisonAgentWarnings } from './AgentWarnings.js';
+import { agentName } from './agent-text.js';
 import compareArt from '../../../assets/illustrations/compare.svg';
 import './comparison.css';
 
@@ -84,6 +86,7 @@ function Comparison({ scope, ids }: { scope: RunScope; ids: string[] }) {
       {state.view.error && <p role="alert">Comparison could not be loaded. Use Refresh comparison to retry.</p>}
       {snapshot && (
         <>
+          <ComparisonAgentWarnings items={snapshot.items} />
           <ComparisonFailedSlos items={snapshot.items} inlinePeers />
           <ComparisonDeltas
             key={'summary:' + ids.join(',')}
@@ -203,6 +206,7 @@ function RunColumn({
         </Link>
         <Status tone={status.tone}>{status.label}</Status>
       </span>
+      <span className="compare-column-agent">{item.agent ? `on ${agentName(item)}` : 'agent not recorded'}</span>
       <span className="sr-only">{context ? `revision ${context.revisionOrdinal}` : 'Revision unknown'}</span>
       {index === 0 ? (
         <Badge tone="accent">Baseline</Badge>

@@ -6,6 +6,8 @@ run/suite/revision bind to the captured run; no extra metadata requests. Collidi
 four-character IDs expand to source prefix+suffix or the full UUID.
 Empty selection reads one history page for its workspace name; invalid runs rejects.
 Layout: one table owns run headers, eight primary figures and paged native SLOs.
+AgentWarnings.tsx puts the warnings about where runs ran above the figures; each column names its agent, and
+`What was different` adds agent, host and run size.
 Baseline controls only reorder the URL; client deltas preserve unknowns and zeros.
 Additional figures, saved settings and per-series exploration use disclosures; catalogue errors open exploration.
 SettingsTable owns the primary revision/executor/rate/VUs/note comparison.

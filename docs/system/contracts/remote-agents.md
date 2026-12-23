@@ -30,6 +30,22 @@ between one backend and many agents. The runner requests themselves are the
   installation's pool setting and the live pool controls apply to the bundled agent only.
 - Draining: no new runs; current ones finish. Draining the bundled agent also holds exports.
 
+## Where a run ran
+
+The claim writes `execution_records.host_json` (metadata migration 066): agent id, kind and name, and the daemon host's
+CPU, memory, architecture, operating system and Docker version from the capacity sample the claim used (the last three
+from `CapacityObservation.platform`; never the daemon's name). It is not updated. Null, for every earlier claim, reads as
+not recorded. The backend takes a platform text only when it is at most 64 characters of the agent's own
+fixed set, and records nothing for one that is not. `getRunAgent` answers from it, else from the journal's agent; `compareRuns` (`agent`) and the history
+list's contexts answer from it alone.
+
+`compareRuns` adds facts and warnings, never a verdict: `agent_not_recorded`; `different_agent`; `agent_host_changed`
+(same agent, a fact both recorded differs); `different_run_size` (CPU or memory budget); and with a different agent,
+`machine_local_target` or `private_network_target` from `environment.targetReach`, read from the saved address without
+resolving it (`application/run-comparison/target-reach.ts`). A baseline with no record is replaced, for the agent and
+target warnings only, by the first run that has one. The same-target dispatch rule still compares addresses
+alone: two agents' machines may forward one local name to the same service.
+
 ## Inputs
 
 A remote agent has neither the backend's disk nor its S3 store. Before the offer, the backend brings the run's
