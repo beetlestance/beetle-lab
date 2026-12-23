@@ -131,7 +131,7 @@ const configuration: Tool[] = [
       name: 'update_settings',
       title: 'Change settings',
       description:
-        'Changes installation, organisation (organizationId) or workspace (both IDs) settings; the audit log records old and new values. To change the installation CPU or memory use set_capacity. Lowering an organisation capacity cancels its queued runs that reserved more. A retention policy can later delete results. Confirm either with the user first.',
+        'Changes installation, organisation (organizationId) or workspace (both IDs) settings; the audit log records old and new values. To change the installation CPU or memory use set_capacity. Lowering an installation per-run ceiling or an organisation capacity cancels queued runs created with more. A retention policy can later delete results. Confirm either with the user first.',
       annotations: alters,
       run: updateSettings,
     },
@@ -143,7 +143,7 @@ const configuration: Tool[] = [
       name: 'set_capacity',
       title: 'Change CPU and memory for runs',
       description:
-        'Lowers or raises the CPU and memory all runs may use together, as the Settings page does, applied at once. expectedVersion is version from get_settings (installation). Running runs finish. Lowering cancels queued runs and exports that reserved more (see pool.queuedReservations in get_installation_status): confirm with the user first. The installation pool does not limit the total of remote agents.',
+        'Lowers or raises the CPU and memory all runs may use together, as the Settings page does, applied at once. expectedVersion is version from get_settings (installation). Running runs finish. Lowering cancels queued runs and exports created with more (pool.queuedReservations in get_installation_status groups them by size): confirm with the user first. The installation pool does not limit the total of remote agents.',
       annotations: alters,
       run: setCapacity,
     },

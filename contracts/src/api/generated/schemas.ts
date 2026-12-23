@@ -108,6 +108,7 @@ export const apiMessageSchemas = freezeSchema({
   StorageCheck: { $ref: 'https://beetle-lab.dev/contracts/api/v2/capacity#/$defs/StorageCheck' },
   Uuid: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid' },
   Budget: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Budget' },
+  QueuedReservation: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/QueuedReservation' },
   Version: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Version' },
   Count: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count' },
   PositiveInteger: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/PositiveInteger' },

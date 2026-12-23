@@ -150,8 +150,8 @@
         "queuedExports": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
         "queuedReservations": {
           "type": "array",
-          "items": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/RuntimePoolAmounts" },
-          "maxItems": 128
+          "items": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/QueuedReservation" },
+          "maxItems": 8192
         },
         "limit": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/PoolLimit" },
         "policy": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/RuntimePoolPolicy" }

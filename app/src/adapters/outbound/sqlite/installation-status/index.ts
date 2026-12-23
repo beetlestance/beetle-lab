@@ -15,6 +15,7 @@ import { StorageError } from '../protocol.js';
 import { heldCharge } from '../agents/charge.js';
 import { storedUuid } from '../stored-values.js';
 import { transaction } from '../transaction.js';
+import { queuedReservations } from '../queued-work.js';
 import { agentWaitReason } from './agent-wait.js';
 import { metadataUpgradePath } from './upgrade-path.js';
 import type { StatusOperation } from './wire.js';
@@ -46,12 +47,6 @@ const chargedExportsSql = `SELECT cpu_millis AS cpu,memory_bytes AS memory FROM 
 const queuedSql = `SELECT
  (SELECT count(*) FROM runs r INDEXED BY runs_pending WHERE ${runPending} AND r.state='queued') AS runs,
  (SELECT count(*) FROM export_jobs INDEXED BY exports_pending WHERE ${exportPending} AND state='queued') AS exports`;
-// What each queued run or export reserved, so Settings can say what a lower pool would cancel.
-const reservationsSql = `SELECT i.cpu_millis AS cpu,i.memory_bytes AS memory
- FROM runs r INDEXED BY runs_pending JOIN execution_intents i ON i.attempt_id=r.active_attempt_id
- WHERE ${runPending} AND r.state='queued' AND r.cancellation_requested=0
- UNION ALL SELECT cpu_millis AS cpu,memory_bytes AS memory FROM export_jobs INDEXED BY exports_pending
- WHERE ${exportPending} AND state='queued' AND cancellation_requested=0 LIMIT 128`;
 const aheadSql = `SELECT
  (SELECT count(*) FROM runs r INDEXED BY runs_pending JOIN execution_intents i ON i.attempt_id=r.active_attempt_id
    WHERE ${runPending} AND r.state='queued' AND r.cancellation_requested=0 AND i.queue_order<?) +
@@ -130,10 +125,6 @@ class InstallationStatusReads {
         poolMemoryBytes: pool ? Math.min(values.memoryBytes, pool.memoryBytes) : null,
         queuedRuns: count(queued.runs),
         queuedExports: count(queued.exports),
-        queuedReservations: this.db
-          .prepare(reservationsSql)
-          .all()
-          .map((row) => ({ cpuMillis: count(row.cpu), memoryBytes: count(row.memory) })),
       },
       storage: {
         chargedBytes: count(usage?.charged_bytes),
@@ -208,7 +199,11 @@ export function readInstallationStatus(
   if (operation.kind === 'getMetadataUpgradePath') return { path: metadataUpgradePath(db) };
   const reads = new InstallationStatusReads(db, settings, runReads, capacityReason);
   return transaction(db, () => {
-    if (operation.kind === 'getPoolUsage') return reads.pool();
+    if (operation.kind === 'getPoolUsage') {
+      const usage = reads.pool();
+      // Only Settings needs the sizes; a run's queue read does not pay for them.
+      return { ...usage, pool: { ...usage.pool, queuedReservations: queuedReservations(db, settings) } };
+    }
     return operation.kind === 'getUnfinishedWork' ? reads.unfinished() : reads.queue(operation.key);
   });
 }

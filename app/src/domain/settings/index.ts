@@ -8,7 +8,13 @@ export type {
   RunResolution,
 } from './resolve.js';
 export { patchScopedOverrides, patchInstallationValues } from './patch.js';
-export { validateInstallation, validateRetention, installationDefaults, poolLowered } from './validation.js';
+export {
+  validateInstallation,
+  validateRetention,
+  installationDefaults,
+  poolLowered,
+  withinPool,
+} from './validation.js';
 export type { RuntimeCeilings } from './validation.js';
 export { decideSettingsChange } from './transition.js';
 export { checkedSettingsFields } from './fields.js';
