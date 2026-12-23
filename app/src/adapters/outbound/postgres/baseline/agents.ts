@@ -1,5 +1,10 @@
-/** Domain (a): SQLite migration 064 (decision 078), the agents and label requirements. Step 64 reuses it. */
-export const agentsSql = `
+import { agentSizeStepSql } from '../steps/step067.js';
+
+/**
+ * Domain (a): SQLite migration 064 (decision 078), the agents and label requirements. Step 64 reuses it, so it stays
+ * frozen: a later column goes into a step of its own, which the baseline adds after these tables.
+ */
+export const agentTablesSql = `
 CREATE TABLE agents (
  id text PRIMARY KEY CHECK(length(id)=36),
  kind text NOT NULL CHECK(kind IN ('bundled','remote')),
@@ -13,9 +18,7 @@ CREATE TABLE agents (
  release text CHECK(release IS NULL OR length(release) BETWEEN 1 AND 64),
  created_at text NOT NULL CHECK(length(created_at)=24),
  last_seen_at text CHECK(last_seen_at IS NULL OR length(last_seen_at)=24),
- revoked_at text CHECK(revoked_at IS NULL OR length(revoked_at)=24),
- run_cpu_millis bigint CHECK(run_cpu_millis IS NULL OR run_cpu_millis>=0),
- run_memory_bytes bigint CHECK(run_memory_bytes IS NULL OR run_memory_bytes>=0));
+ revoked_at text CHECK(revoked_at IS NULL OR length(revoked_at)=24));
 CREATE UNIQUE INDEX agents_name ON agents(name) WHERE revoked_at IS NULL;
 CREATE UNIQUE INDEX agents_authority ON agents(journal_authority) WHERE journal_authority IS NOT NULL;
 CREATE TABLE agent_requirements (
@@ -27,3 +30,4 @@ CREATE TABLE agent_requirements (
 INSERT INTO agents(id,kind,name,labels_json,created_at)
  VALUES('00000000-0000-4000-8000-0000000000a1','bundled','bundled','[]','2026-12-23T00:00:00.000Z');
 `;
+export const agentsSql = `${agentTablesSql}${agentSizeStepSql}`;
