@@ -186,7 +186,7 @@ call tree depth-first: at most 1500 frames of 0.2% of the whole or more, 128 dee
 
 Identity, version, active attempt and pinned revision are rechecked after source
 reads. Differences are facts with fixed warnings (unknown secret version, target
-revision or contention, sampler disabled, missing or partial result, limited diff,
+revision or contention, sampler disabled, different recordings, missing or partial result, limited diff,
 metric unavailable or partial); they never claim runs are comparable. Engine result
 summaries never override a Run's application outcome. Without a metric selection no
 metric bytes are read, and a series ordinal is never a cross-run identity. Equal
