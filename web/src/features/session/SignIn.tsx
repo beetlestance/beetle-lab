@@ -26,10 +26,11 @@ const reasons: Readonly<Record<SignInReason, { title: string; text: string }>> =
 };
 
 /** The reason and return path a failed sign-in put in this page's address, if they are well formed. */
-export function signInRedirect(search: string): { reason?: SignInReason; returnTo: string } {
+export function signInRedirect(search: string, path = '/'): { reason?: SignInReason; returnTo: string } {
   const query = new URLSearchParams(search);
   const code = query.get('sign_in');
-  const back = query.get('return_to');
+  // A browser sign-in for MCP (decision 082) arrives signed out: it has to come back to its own request.
+  const back = query.get('return_to') ?? (path === '/connect' ? `${path}${search}` : null);
   const returnTo = back && back.startsWith('/') && !back.startsWith('//') && !back.startsWith('/api/') ? back : '/';
   return code && Object.hasOwn(reasons, code) ? { reason: code as SignInReason, returnTo } : { returnTo };
 }

@@ -9,7 +9,7 @@ import {
   seesOrganization,
 } from '../../../../domain/access/index.js';
 import type { Principal } from '../../../../domain/access/index.js';
-import { ApiFault, ManageRequired } from '../api-errors.js';
+import { ApiFault, PermissionRequired } from '../api-errors.js';
 import { tokenAccess } from '@beetle/contracts/api';
 import type { Need } from '@beetle/contracts/api';
 
@@ -54,13 +54,11 @@ const rules: Readonly<Record<Need, Rule>> = {
   // Checked against the body's workspace in enforceBody, once the body is parsed.
   'folder:write': nothing,
 };
-/** Decision 079: whether this bearer may ask for the operation at all, before any role is looked at. */
+/** Decision 081: the bearer's permissions are asked first, before any role is looked at. Missing means none. */
 function admitBearer(principal: Principal, operation: string): void {
-  const access = tokenAccess(operation);
-  if (access === 'token') return;
-  if (access !== 'manage') throw new ApiFault('forbidden');
-  // Only a personal token carries the permission: a provider token never does.
-  if (principal.via !== 'token' || principal.canManage !== true) throw new ManageRequired();
+  const needed = tokenAccess(operation);
+  if (needed === 'never') throw new ApiFault('forbidden');
+  if (!principal.permissions?.includes(needed)) throw new PermissionRequired(needed);
 }
 /** Deny by default: the single place that turns a principal and a route into allow or refuse. */
 export function enforce(principal: Principal, route: { name: string; need: Need }, request: FastifyRequest): void {

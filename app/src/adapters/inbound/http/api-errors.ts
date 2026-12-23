@@ -2,7 +2,8 @@ import { MetricReadError } from '../../../ports/run-metrics.js';
 import { randomUUID } from 'node:crypto';
 import Fastify from 'fastify';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { ApiError } from '@beetle/contracts/api';
+import { TOKEN_PERMISSION_LABELS } from '@beetle/contracts/api';
+import type { ApiError, TokenPermission } from '@beetle/contracts/api';
 import { SemanticError } from '../../../domain/namespaces/index.js';
 import { checkedSettingsFields } from '../../../domain/settings/index.js';
 import { InputByteError } from '../../../ports/input-bytes.js';
@@ -56,11 +57,11 @@ export class OriginRefusal extends ApiFault {
     this.name = 'OriginRefusal';
   }
 }
-/** Decision 079: a token without "Can manage" asked for an operation that needs it. Same code, a plainer message. */
-export class ManageRequired extends ApiFault {
-  constructor() {
+/** Decision 081: a token without a permission asked for an operation that needs it. Same code, a plainer message. */
+export class PermissionRequired extends ApiFault {
+  constructor(readonly permission: TokenPermission) {
     super('forbidden');
-    this.name = 'ManageRequired';
+    this.name = 'PermissionRequired';
   }
 }
 /** An invalid value whose fields are already named in the public, value-free form. */
@@ -266,7 +267,11 @@ function sendFailure(error: unknown, reply: FastifyReply, options: ApiErrorOptio
   const reason = code === 'conflict' || code === 'protected_dependency' ? reasonFor(error, options.explain) : undefined;
   const failure = apiErrorResponse(code, reason);
   Object.assign(failure.body, fieldErrors(error, code, options), tooLarge(error, code, options));
-  if (error instanceof ManageRequired) failure.body.message = 'This token does not have the Can manage permission';
+  if (error instanceof PermissionRequired)
+    failure.body.message =
+      `This token does not have the ${TOKEN_PERMISSION_LABELS[error.permission]} permission` as NonNullable<
+        ApiError['message']
+      >;
   const detailed = code === 'protected_dependency' || code === 'conflict';
   const result = detailed
     ? { ...failure, body: { ...failure.body, ...dependencies(error) } }

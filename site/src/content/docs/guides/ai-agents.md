@@ -73,7 +73,7 @@ The skill keeps the agent inside the same rules as the app:
 - Give it a [personal access token](/guides/automation/#create-the-token) as a header file it
   can read, such as `~/.beetle-lab-token` with mode `0600`, and tell it the path. The agent
   passes the file to `curl` with `-H @file` and never prints the token.
-- The token can start, cancel, compare and export runs and read what you can read. To let the agent create
-  suites, save revisions or upload inputs, create it with [**Can manage**](/guides/automation/#can-manage).
+- With the default [permissions](/guides/automation/#permissions) the token reads what you can read and starts,
+  cancels and exports runs. To let the agent create suites, save revisions or upload inputs, tick **Edit suites**.
 - For pipelines that only start a saved suite and fail the build, the
   [curl recipes](/guides/automation/) are simpler and need no agent.

@@ -21,6 +21,8 @@ const oneOf =
   (...values: string[]): Check =>
   (v) =>
     typeof v === 'string' && values.includes(v);
+const permissionList: Check = (v) =>
+  Array.isArray(v) && v.length <= 5 && v.every(oneOf('read', 'run', 'edit', 'settings', 'agents'));
 const nullable =
   (check: Check): Check =>
   (v) =>
@@ -75,7 +77,29 @@ const identity = shape({
   name: nullable(text(256)),
 });
 
+const client = shape({
+  id: uuid,
+  name: text(128),
+  redirectUris: (v) => Array.isArray(v) && v.length >= 1 && v.length <= 5 && v.every(text(512)),
+});
+const secrets = { accessDigest: digest, accessExpiresAt: ts, refreshDigest: digest };
+const connection = shape({
+  ...secrets,
+  id: uuid,
+  userId: uuid,
+  clientId: uuid,
+  name: text(128),
+  familyDigest: digest,
+  expiresAt: ts,
+  permissions: permissionList,
+});
+const refresh = shape({ clientId: uuid, familyDigest: digest, refreshDigest: digest, next: shape(secrets) });
+
 const specs: Record<string, Record<string, Check>> = {
+  registerClient: { client, now: ts },
+  getClient: { id: uuid },
+  createConnection: { actor, connection, now: ts },
+  refreshConnection: { refresh, now: ts },
   authSession: { digest, now: ts },
   authToken: { digest, now: ts },
   authMachine: { claims, now: ts },
@@ -125,7 +149,15 @@ const specs: Record<string, Record<string, Check>> = {
   listTokens: { userId: nullable(uuid) },
   createToken: {
     actor,
-    token: shape({ id: uuid, userId: uuid, name: text(128), prefix: text(16), digest, expiresAt: ts, canManage: bool }),
+    token: shape({
+      id: uuid,
+      userId: uuid,
+      name: text(128),
+      prefix: text(16),
+      digest,
+      expiresAt: ts,
+      permissions: permissionList,
+    }),
     now: ts,
   },
   revokeToken: { actor, tokenId: uuid, onlyUserId: nullable(uuid), now: ts },

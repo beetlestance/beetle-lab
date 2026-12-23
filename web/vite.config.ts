@@ -18,6 +18,8 @@ export default defineConfig({
     proxy: {
       '/api/v2': { target: 'http://127.0.0.1:4311', changeOrigin: false },
       '/mcp': { target: 'http://127.0.0.1:4311', changeOrigin: false },
+      '/oauth': { target: 'http://127.0.0.1:4311', changeOrigin: false },
+      '/.well-known/oauth-': { target: 'http://127.0.0.1:4311', changeOrigin: false },
     },
   },
   build: {

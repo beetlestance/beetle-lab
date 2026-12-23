@@ -114,6 +114,8 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | GET | /api/v2/access/tokens/all | implemented | none | none | none | 200 | AccessTokenList |
 | POST | /api/v2/access/tokens | implemented | none | none | CreateAccessTokenRequest | 201 | AccessTokenGrant |
 | DELETE | /api/v2/access/tokens/{tokenId} | implemented | AccessTokenParams | none | EmptyRequest | 200 | AccessReceipt |
+| GET | /api/v2/access/oauth-requests/{requestId} | implemented | OAuthRequestParams | none | none | 200 | OAuthRequestView |
+| POST | /api/v2/access/oauth-requests/{requestId}/decision | implemented | OAuthRequestParams | none | OAuthDecisionRequest | 200 | OAuthDecision |
 | GET | /api/v2/access/audit | implemented | none | AuditQuery | none | 200 | AuditPage |
 | GET | /api/v2/installation/agents | implemented | none | none | none | 200 | AgentList |
 | POST | /api/v2/installation/agents | implemented | none | none | CreateAgentRequest | 201 | AgentEnrolment |

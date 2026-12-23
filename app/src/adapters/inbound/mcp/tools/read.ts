@@ -18,7 +18,7 @@ const namespaces: Tool[] = [
     {
       name: 'whoami',
       title: 'Who am I',
-      description: 'The user behind this token, its roles, and whether the token may manage.',
+      description: 'The user behind this token, its roles, and the permissions of the token.',
       run: (lab) => value(lab.api.getAccessMe()),
     },
     {},
@@ -218,7 +218,7 @@ const installation: Tool[] = [
       name: 'get_settings',
       title: 'Read settings',
       description:
-        'Settings and the version update_settings expects. No IDs: the installation (needs Can manage). organizationId: that organisation. Both IDs: that workspace.',
+        'Settings and the version update_settings expects. No IDs: the installation (needs Change settings). organizationId: that organisation. Both IDs: that workspace.',
       run: (lab, args) => {
         if (args.workspaceId !== undefined)
           return value(lab.api.getWorkspaceSettings({ params: workspaceParams(args) }));

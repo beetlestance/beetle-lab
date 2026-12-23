@@ -2,6 +2,19 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+- Tokens have separate permissions instead of **Can manage**: Read, Run tests, Edit suites, Change settings and Manage
+  agents. Existing tokens keep what they had, and none may manage agents. A refusal names the missing permission.
+- API: `createAccessToken` takes `permissions`; `canManage` still works without it. Token records and `getAccessMe`
+  list the permissions. `canManage` and `tokenCanManage` now mean "may do more than read and run tests".
+- MCP: tools are offered by permission, with new `list_agents`, `update_agent` and `revoke_agent`.
+- MCP: sign in through the browser. Add only the URL, sign in, pick permissions and you are connected, with no token
+  file. Connections are listed and revoked under **My tokens**. Lab serves `/oauth/` and `/.well-known/oauth-*` for
+  this, so your own reverse proxy must forward them. Set `BEETLE_MCP_ORIGIN` if programs use another address than
+  people do; it needs the new `docker-compose.yml`.
+- API: token records have `kind` (`token` or `connection`).
+
 ## 3.8.0 — 2026-12-23
 
 ### Upgrading from 3.7.0
