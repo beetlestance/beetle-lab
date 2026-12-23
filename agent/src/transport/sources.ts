@@ -1,11 +1,11 @@
-import { SOURCE_CHUNK_REQUEST_BYTES } from '@beetle/contracts/output-source';
+import { SOURCE_BUNDLE_REQUEST_BYTES, SOURCE_CHUNK_REQUEST_BYTES } from '@beetle/contracts/output-source';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { OutputSourceReader } from '../output-transfer/index.js';
 import type { AgentHttpOptions } from './types.js';
 import { AgentHttpError } from './types.js';
 import type { RequestIdentity } from './request-identity.js';
 import type { RequestWork } from './work.js';
-import { chunkRequest, sendChunk, sendSource } from './source-json.js';
+import { bundleRequest, chunkRequest, sendChunk, sendSource } from './source-json.js';
 import { readAbsence, readStoppedClosure, sendAbsence } from './absence.js';
 import { readStoppedRange } from './stopped-archive.js';
 import { snapshotBody } from './json.js';
@@ -18,6 +18,7 @@ export function sourceRoute(request: FastifyRequest): boolean {
   return (
     request.routeOptions.url === path ||
     request.routeOptions.url === `${path}/chunk` ||
+    request.routeOptions.url === `${path}/bundle` ||
     request.routeOptions.url === `${path}/absence` ||
     request.routeOptions.url === historyPath ||
     request.routeOptions.url === deliveryHistoryPath ||
@@ -96,5 +97,11 @@ export function registerSources(
     const value = await operations.source(request, (budget) => reader(options.outputs).chunk(scope, body, budget));
     sendChunk(reply, value, body);
     return reply;
+  });
+  server.post(`${path}/bundle`, { bodyLimit: SOURCE_BUNDLE_REQUEST_BYTES }, async (request, reply) => {
+    const scope = identity.key(request);
+    const body = bundleRequest(request.body);
+    const value = await operations.source(request, (budget) => reader(options.outputs).bundle(scope, body, budget));
+    return reply.type('application/octet-stream').send(value);
   });
 }

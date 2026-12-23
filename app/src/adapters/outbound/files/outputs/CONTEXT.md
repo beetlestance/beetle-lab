@@ -6,7 +6,7 @@ adds local publication. `remote.ts` lends the half to `object-store/` as `Remote
 Existing private sibling roots share the permanent namespace lease's parent.
 The factory reserves process ownership before capture and acquires the lease first.
 Jobs reserve global 2/token1 credits synchronously; no callback queue exists.
-Closed records are <=4096 bytes; append snapshots only intrinsic 1..65536-byte views.
+Closed records are <=4096 bytes; append snapshots only intrinsic 1..1048576-byte views.
 Intrinsic signal checks and monotonic deadlines fence subsequent work. A deadline is a
 no-progress window: each returned native operation renews it, and each operation is timed
 for stall health as owner `output_files` (`custody/stalls.ts`).

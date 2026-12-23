@@ -3,7 +3,8 @@ import { request } from 'node:http';
 import type { ClientRequest, IncomingMessage, RequestOptions } from 'node:http';
 import { isIP } from 'node:net';
 import type { Socket } from 'node:net';
-import { receiveJson } from './response.js';
+import { receiveBytes, receiveJson } from './response.js';
+import type { ByteSink } from './response.js';
 import { endSpan, startAgentCallSpan } from '@beetle/contracts/otel-export';
 
 interface Address {
@@ -28,6 +29,8 @@ export interface NativeInput {
   readonly body: string | Uint8Array | undefined;
   readonly signal: AbortSignal;
   readonly responseBytes: number;
+  /** Takes a 200 `application/octet-stream` reply as it arrives; any other reply stays JSON. */
+  readonly sink?: ByteSink;
 }
 export type NativeResult =
   { ok: true; status: number; value: unknown; liveFreshForMs?: string } | { ok: false; kind: 'transport' | 'response' };
@@ -137,7 +140,7 @@ function ownSocket(input: NativeInput, io: NativeIo, address: Address): Promise<
       });
       if (input.signal.aborted) stop();
     });
-    req.once('response', (response) => ownResponse(owner, response, { finish, fail, stop }, input.responseBytes));
+    req.once('response', (response) => ownResponse(owner, response, { finish, fail, stop }, input));
     req.once('close', () => {
       owner.requestClosed = true;
       finish();
@@ -160,7 +163,7 @@ function ownResponse(
   owner: SocketOwner,
   response: IncomingMessage,
   callbacks: { finish(): void; fail(): void; stop(): void },
-  responseBytes: number,
+  input: NativeInput,
 ): void {
   owner.response = response;
   owner.responseClosed = false;
@@ -171,19 +174,18 @@ function ownResponse(
   });
   response.on('error', callbacks.fail);
   response.once('aborted', callbacks.fail);
-  receiveJson(
-    response,
-    responseBytes,
-    (value) => {
-      const freshForMs = response.headers['x-beetle-live-fresh-for-ms'];
-      owner.result = {
-        ok: true,
-        status: response.statusCode ?? 0,
-        value,
-        ...(typeof freshForMs === 'string' ? { liveFreshForMs: freshForMs } : {}),
-      };
-      callbacks.stop();
-    },
-    callbacks.fail,
-  );
+  const complete = (value: unknown) => {
+    const freshForMs = response.headers['x-beetle-live-fresh-for-ms'];
+    owner.result = {
+      ok: true,
+      status: response.statusCode ?? 0,
+      value,
+      ...(typeof freshForMs === 'string' ? { liveFreshForMs: freshForMs } : {}),
+    };
+    callbacks.stop();
+  };
+  const octets = response.headers['content-type'] === 'application/octet-stream';
+  if (input.sink && response.statusCode === 200 && octets)
+    receiveBytes(response, input.responseBytes, input.sink, complete, callbacks.fail);
+  else receiveJson(response, input.responseBytes, complete, callbacks.fail);
 }

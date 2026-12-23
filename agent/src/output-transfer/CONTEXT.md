@@ -11,6 +11,9 @@ range owner retains result/quiesced/cached-close custody before service settleme
 Public replies require the current physical Journal, source and complete closure
 receipt; no private root/runtime/checkpoint escapes. Chunk selection rejects ambiguous
 or differently spelled IDs and serializes only checked owned <=65536-byte ranges.
+`bundle.ts` serves several such ranges as one gzip stream after checking every entry against
+the manifest. Each range takes its own producer lease, because a lease holds four originals.
+The compressed reply (<=4259840 bytes) is held until the last range is read.
 An absent source followed by a released/rejected snapshot is re-read once after
 that terminal fact before unavailable is allowed. Existing-source and pending
 paths add no query; source/closure proofs and request budget fences still apply.

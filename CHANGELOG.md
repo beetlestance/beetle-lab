@@ -31,6 +31,9 @@ previous release.
   Owner role. Sign in again after upgrading to claim it.
 - Fixed: an upgrade of an installation with network access on a loopback origin failed its health check and was rolled
   back.
+- A run finishes sooner. After the test ends, the backend now takes the result files from the agent as compressed
+  bundles of up to 4 MiB instead of 64 KiB at a time, stores two files at once, and checks its file directories far
+  less often. Nothing to do on upgrade; an older agent keeps working the earlier way.
 
 ## 3.8.0 — 2026-12-23
 

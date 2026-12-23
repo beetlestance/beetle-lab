@@ -16,7 +16,8 @@ effects. Errors never return raw config, credentials, exception text or URLs.
 
 RequestWork shares 32 originals across metadata and source operations. Source GET
 and chunk POST atomically reserve a maximum-two subset before body parsing; chunks
-are limited to 1024 bytes. SourceWork retains the issued service and request/response/
+are limited to 1024 bytes. Bundle POST shares that subset; its request is <=16384 bytes and its
+reply is the reader's gzip body. SourceWork retains the issued service and request/response/
 socket cleanup together, including after stop hints. Source replies use Connection:
 close, 75776/90112-byte caps and shared content validators before serialization.
 Live GET independently reserves two of the same 32 credits and a fixed 5 s lifetime.

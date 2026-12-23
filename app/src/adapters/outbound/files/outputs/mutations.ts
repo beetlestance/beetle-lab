@@ -1,6 +1,6 @@
 import type { OutputBinding } from '../../../../domain/output-owner/index.js';
 import type { OutputFileReceipt, OutputFileRecord } from '../../../../ports/output-bytes.js';
-import { PhysicalFile, promoteVerifiedFile } from '../custody/index.js';
+import { FILE_CHUNK_BYTES, PhysicalFile, promoteVerifiedFile } from '../custody/index.js';
 import type { Roots } from '../custody/index.js';
 import type { FileJob } from './job.js';
 import { locations, match, mutation, published, receipt, stage } from './files.js';
@@ -33,7 +33,8 @@ export async function prepare(
 async function compare(file: PhysicalFile, bytes: Uint8Array, offset: number): Promise<void> {
   let compared = 0;
   while (compared < bytes.length) {
-    const current = await file.read(offset + compared, bytes.length - compared);
+    const length = Math.min(FILE_CHUNK_BYTES, bytes.length - compared);
+    const current = await file.read(offset + compared, length);
     for (let index = 0; index < current.length; index++)
       if (current[index] !== bytes[compared + index]) fail('integrity');
     compared += current.length;
@@ -49,15 +50,15 @@ export async function append(
   if (record.artifact.identity === null || request.offset !== record.artifact.offset) fail('invalid_input');
   const end = request.offset + request.bytes.length;
   if (!Number.isSafeInteger(end) || end > record.artifact.bytes) fail('invalid_input');
-  const file = await stage(job, roots, record);
+  const file = await stage(job, roots, record, true);
   const overlap = Math.min(request.bytes.length, Number(file.size) - request.offset);
   await compare(file, request.bytes.subarray(0, overlap), request.offset);
   const suffix = request.bytes.subarray(overlap);
   if (suffix.length) {
     await job.tree.reserve(suffix.length);
+    // `write` flushes, the overlap it extends included.
     await file.write(suffix, Number(file.size));
-  }
-  await file.sync();
+  } else await file.sync();
   return receipt(job, roots, record, file, false);
 }
 export async function publish(
