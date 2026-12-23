@@ -16,8 +16,8 @@ What you must do:
   `depends_on` for them.
 - With a private registry, run `docker compose pull` first: setup does not use your `docker login`.
 
-What is new, all of it off or unchanged until you use it: remote agents, an MCP server, and the **Can manage**
-permission for tokens (existing tokens do not get it).
+What is new: comparisons say where each run ran. Remote agents, an MCP server and the **Can manage** permission for
+tokens change nothing until you use them (existing tokens do not get the permission).
 
 What behaves differently:
 
@@ -26,6 +26,7 @@ What behaves differently:
 - A suite that cannot be turned into a k6 script ends the run as `setup_failed`, not `artifact_incomplete`.
 - A run whose engine image was removed from the Docker host waits instead of failing.
 - Setup downloads images that the Docker host does not have.
+- Fixed: on PostgreSQL, 3.7.0's run history page failed with "Internal error".
 
 ### Remote agents: run tests from other hosts (decision 078)
 
@@ -85,10 +86,11 @@ What behaves differently:
   gave each run the whole machine share, so lowering was refused as "Below the per-run ceiling". Per-run CPU and memory
   ceilings, run defaults and organisation caps above the pool now count as the pool and apply again when it is raised.
 - Settings, Shared capacity has one action for both directions: **CPU and memory for runs**.
-- Lowering the pool, a per-run ceiling (CPU, memory, processes, time limit or output) or an organisation's cap cancels
-  the queued runs that fitted before and no longer fit, with a note on each naming who lowered it and an audit entry
-  with the count; queued exports likewise. Settings says how many before you save an installation value. Running runs
-  are never stopped, and other saves cancel nothing.
+- Lowering the pool or a per-run ceiling (CPU, memory, processes, time limit or output) cancels the queued runs and
+  exports that fitted before and no longer fit. Lowering an organisation's cap does the same for its queued runs; caps
+  do not apply to exports. Each cancelled run has a note naming who lowered the value, and an audit entry has the
+  count. Settings says how many before you save an installation value. Running runs are never stopped, and other saves
+  cancel nothing.
 - A new CPU or memory value above the pool is refused. So is a pool or organisation cap below the smallest run the
   installed engine accepts. Values saved earlier stay saved and are limited to the pool.
 - The offline capacity tool refuses a per-run memory above a lowered pool, and `--share auto` says when it replaces
@@ -120,8 +122,8 @@ What behaves differently:
 
 ### Fixed: run history on PostgreSQL
 
-- **On PostgreSQL the run history page showed "Internal error"** and `listRuns` with `includeCounts=true` returned 500,
-  on the first page of any workspace. SQLite installations were not affected.
+- **In 3.7.0, on PostgreSQL, the run history page failed with "Internal error"** and `listRuns` with
+  `includeCounts=true` returned 500, on the first page of any workspace. SQLite installations were not affected.
 
 ## 3.7.0 — 2026-12-23
 
