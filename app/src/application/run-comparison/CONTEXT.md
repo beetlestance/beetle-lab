@@ -17,7 +17,8 @@ Fingerprint target, inline/uploaded inputs and secret references only; never res
 secrets or infer target revision/contention. Shared contracts own warning/diff facts.
 Each item's `agent` is what its claim recorded (`agents.runHost`), null when nothing was. target-reach.ts classifies the
 saved address as machine-local, private or other, without resolving it; docs/system/contracts/remote-agents.md.
-Equal revision pins skip diff traversal only after canonical content equality.
+Equal revision pins skip diff traversal only after canonical content equality. A run in an
+environment compares what it stored, so configuration paths can differ within one revision.
 Other config diffs cap 65536 visited/4096 pending pairs,depth 64,100 pointers and512
 encoded bytes per pointer; limits become explicit root/parent limited changes.
 Output schema, semantic binding and262144-byte encoding all validate before return.

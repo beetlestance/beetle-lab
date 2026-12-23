@@ -140,7 +140,7 @@ function StartForm({
           change={() => setChanging(true)}
           target={targetFor(revision.data, environment)}
         />
-        <EnvironmentChoice start={environment} agents={runOn.items} />
+        <EnvironmentChoice scope={suite.scope} start={environment} agents={runOn.items} />
         <RunOptions settings={settings} values={values} setValues={setValues} />
         <RunOnSelect runOn={runOn} />
         <RecordingFields recordings={recordings} />

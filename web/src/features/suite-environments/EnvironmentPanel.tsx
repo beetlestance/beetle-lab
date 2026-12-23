@@ -38,7 +38,7 @@ function Facts({ item }: { item: WorkspaceEnvironment }) {
     </dl>
   );
 }
-function MyValues({ environment }: { environment: Environment }) {
+function MyValues({ scope, environment }: { scope: WorkspaceScope; environment: Environment }) {
   const [open, setOpen] = useState(false);
   return (
     <p className="editor-note">
@@ -46,7 +46,7 @@ function MyValues({ environment }: { environment: Environment }) {
       <Button variant="text" size="sm" onClick={() => setOpen(true)}>
         My local values
       </Button>
-      {open && <LocalValuesDialog environment={environment} close={() => setOpen(false)} />}
+      {open && <LocalValuesDialog environment={environment} workspace={scope} close={() => setOpen(false)} />}
     </p>
   );
 }
@@ -85,7 +85,7 @@ function Supported({ scope, item, environments, config, draft, change, savedRevi
           { from: 'workspace', values: item.values },
         ]}
       />
-      {environment.type === 'local' && <MyValues environment={environment} />}
+      {environment.type === 'local' && <MyValues scope={scope} environment={environment} />}
       <OnlyTicks environment={environment} environments={environments} config={config} draft={draft} change={change} />
       <Facts item={item} />
     </>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { RunPreview } from '@beetle/contracts/api';
+import type { RunPreview, WorkspaceScope } from '@beetle/contracts/api';
 import { Banner } from '../../components/Banner.js';
 import { Button } from '../../components/Button.js';
 import { Select, TextInput } from '../../components/Fields.js';
@@ -100,7 +100,7 @@ function PreviewFacts({ preview, agents }: { preview: RunPreview; agents: readon
     </dl>
   );
 }
-function MyValues({ preview, agents }: { preview: RunPreview; agents: readonly AgentOption[] }) {
+function MyValues({ preview, scope }: { preview: RunPreview; scope: WorkspaceScope }) {
   const [open, setOpen] = useState(false);
   if (preview.environment.type !== 'local') return null;
   return (
@@ -110,11 +110,12 @@ function MyValues({ preview, agents }: { preview: RunPreview; agents: readonly A
       <Button variant="text" size="sm" onClick={() => setOpen(true)}>
         My local values
       </Button>
-      {open && <LocalValuesDialog environment={preview.environment} agents={agents} close={() => setOpen(false)} />}
+      {open && <LocalValuesDialog environment={preview.environment} workspace={scope} close={() => setOpen(false)} />}
     </p>
   );
 }
-export function EnvironmentChoice({ start, agents }: { start: StartEnvironment; agents: readonly AgentOption[] }) {
+type ChoiceProps = { scope: WorkspaceScope; start: StartEnvironment; agents: readonly AgentOption[] };
+export function EnvironmentChoice({ scope, start, agents }: ChoiceProps) {
   if (!start.needed) return null;
   const { environment, preview } = start;
   return (
@@ -138,7 +139,7 @@ export function EnvironmentChoice({ start, agents }: { start: StartEnvironment; 
               <Refusals preview={data} />
               <PreviewFacts preview={data} agents={agents} />
               <p className="start-run-note">Values are not secret: everyone who can read the workspace sees them.</p>
-              <MyValues preview={data} agents={agents} />
+              <MyValues preview={data} scope={scope} />
             </>
           )}
         </QueryState>

@@ -25,6 +25,7 @@ export function AgentDefault({
   value,
   change,
   agents = [],
+  named = false,
 }: {
   label: string;
   /** What choosing nothing means here. */
@@ -32,6 +33,8 @@ export function AgentDefault({
   value: AgentChoice;
   change: (value: AgentChoice) => void;
   agents?: readonly AgentOption[];
+  /** A local run has to name an agent or a label, so "any" is not offered. */
+  named?: boolean;
 }) {
   const selected = valueOf(value);
   const known = !selected.startsWith('agent:') || agents.some((agent) => `agent:${agent.id}` === selected);
@@ -39,7 +42,7 @@ export function AgentDefault({
     <>
       <Select label={label} value={selected} onChange={(event) => change(choiceOf(event.target.value, ''))}>
         <option value="">{none}</option>
-        <option value="any">Any shared agent</option>
+        {(!named || selected === 'any') && <option value="any">Any shared agent</option>}
         <option value="label">Agents with a label</option>
         {agents.map((agent) => (
           <option key={agent.id} value={`agent:${agent.id}`}>

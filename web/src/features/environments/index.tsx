@@ -40,7 +40,9 @@ function Listing({ scope, items }: { scope: WorkspaceScope; items: readonly Work
         actions={(line) => actions(items.find((item) => item.environment.id === line.environment.id)!)}
       />
       {open?.kind === 'values' && <WorkspaceValuesDialog scope={scope} item={open.item} close={close} />}
-      {open?.kind === 'mine' && <LocalValuesDialog environment={open.item.environment} close={close} />}
+      {open?.kind === 'mine' && (
+        <LocalValuesDialog environment={open.item.environment} workspace={scope} close={close} />
+      )}
     </>
   );
 }

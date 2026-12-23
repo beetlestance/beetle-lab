@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Environment, LocalValues } from '@beetle/contracts/api';
+import type { Environment, LocalValues, WorkspaceScope } from '@beetle/contracts/api';
 import { useAccess } from '../../app/access.js';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
@@ -17,29 +17,40 @@ import { ValuesField } from './ValuesField.js';
 type Draft = { values: string; agent: AgentChoice };
 type Props = {
   environment: Environment;
-  /** Agents offered as your default; your own personal agents when the caller knows no workspace. */
-  agents?: readonly AgentOption[] | undefined;
+  /** Where the dialog was opened: its agents are offered as your default, else only your own personal ones. */
+  workspace?: WorkspaceScope | undefined;
   close: () => void;
 };
 
-function useMyAgents(wanted: boolean): readonly AgentOption[] {
+function useAgentOptions(workspace: WorkspaceScope | undefined): readonly AgentOption[] {
   const api = useApi();
   const { me } = useAccess();
-  const query = useQuery({
+  const run = useQuery({
+    queryKey: queryKeys.runAgents(workspace?.organizationId ?? '', workspace?.workspaceId ?? ''),
+    enabled: !!workspace,
+    queryFn: ({ signal }) =>
+      readResult(
+        api.listRunAgents({
+          params: { organizationId: workspace!.organizationId, workspaceId: workspace!.workspaceId },
+          signal,
+        }),
+      ),
+  });
+  const mine = useQuery({
     queryKey: ['my-agents-options'],
-    enabled: wanted && !!me && me.via !== 'local',
+    enabled: !workspace && !!me && me.via !== 'local',
     queryFn: ({ signal }) => readResult(api.listMyAgents({ signal })),
   });
-  return query.data?.items ?? [];
+  return (workspace ? run.data?.items : mine.data?.items) ?? [];
 }
-function Form({ environment, agents, close, saved }: Props & { saved: LocalValues }) {
+function Form({ environment, workspace, close, saved }: Props & { saved: LocalValues }) {
   const api = useApi();
   const client = useQueryClient();
   const toast = useToast();
   const { organizationId } = environment.scope;
   const [draft, setDraft] = useState<Draft>({ values: saved.values, agent: saved.agent });
   const [errors, setErrors] = useState<string[]>([]);
-  const mine = useMyAgents(!agents);
+  const agents = useAgentOptions(workspace);
   const write = useWrite<Draft & { requestId: string }, LocalValues>(
     (body, signal) =>
       api.putLocalValues({
@@ -84,7 +95,8 @@ function Form({ environment, agents, close, saved }: Props & { saved: LocalValue
         none="The environment’s default"
         value={draft.agent}
         change={(agent) => change({ agent })}
-        agents={agents ?? mine}
+        agents={agents}
+        named
       />
     </SaveDialog>
   );

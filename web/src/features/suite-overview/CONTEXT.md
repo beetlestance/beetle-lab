@@ -1,4 +1,5 @@
 # Suite overview context
+
 Overview, LoadShape and StartRun render an already-loaded saved revision. `plan.ts`,
 `details.ts` and `changes.ts` are bounded literal projections of the k6 config: no
 compiler, secrets or request bodies. Executor labels share lib/k6-executors.ts. The target shows its origin only, and input names

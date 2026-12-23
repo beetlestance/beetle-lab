@@ -95,7 +95,13 @@ export function EnvironmentFields({ form, change, fixed }: Props & { fixed: bool
         change={(values) => change({ values })}
       />
       <SecretRows rows={form.secrets} change={(secrets) => change({ secrets })} />
-      <AgentDefault label="Default agent" none="No default" value={form.agent} change={(agent) => change({ agent })} />
+      <AgentDefault
+        label="Default agent"
+        none="No default"
+        value={form.agent}
+        change={(agent) => change({ agent })}
+        named={form.type === 'local'}
+      />
       <Limits form={form} change={change} />
       <Protection form={form} change={change} />
     </>

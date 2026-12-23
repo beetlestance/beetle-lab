@@ -1,4 +1,5 @@
 # Bounded browser primitives
+
 responseBody owns a finite response stream (default <=1 MiB, <=4096 fragments),
 with explicit history/API, 64 MiB export and 32 MiB artifact-preview profiles.
 optional exact length, and actual cancellation/closed/lock cleanup before return.
