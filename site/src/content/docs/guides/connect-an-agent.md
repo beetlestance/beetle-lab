@@ -1,0 +1,103 @@
+---
+title: Connect an agent over MCP
+description: Add your installation to Claude Code or another MCP client, so the agent can list suites, start runs and read results with your personal access token.
+sidebar:
+  order: 2.6
+---
+
+Every installation serves a [Model Context Protocol](https://modelcontextprotocol.io) server
+at `/mcp` on the address you open Beetle Lab on. An agent connected to it can list suites,
+start and compare runs and read results without writing any `curl`.
+
+It is another way into the [public API](/guides/automation/), not a second set of rights.
+Each tool call becomes ordinary API requests that carry your token, so roles, rate limits,
+size limits, refusals and the audit list are the same. The server stores no credential.
+
+## Create a token
+
+Create a [personal access token](/guides/automation/#create-the-token) with a short expiry.
+Tick [**Can manage**](/guides/automation/#can-manage) only if the agent should create suites,
+upload inputs or change settings.
+
+Never paste the token into a command or a chat: it would stay in your shell history or the
+transcript. Use one of the two ways below. Replace the origin with yours.
+
+## Claude Code, token from an environment variable
+
+Set `BEETLE_LAB_TOKEN` in the environment Claude Code starts from, from your secret manager
+or a private file. Then add the server. The single quotes matter: Claude Code saves the
+variable's name, not its value.
+
+```sh
+claude mcp add --transport http beetle-lab http://127.0.0.1:4567/mcp \
+  --header 'Authorization: Bearer ${BEETLE_LAB_TOKEN}'
+```
+
+With the [header file](/guides/automation/#create-the-token) you use for `curl`, this starts
+Claude Code with the variable set:
+
+```sh
+BEETLE_LAB_TOKEN="$(sed 's/^Authorization: Bearer //' ~/.beetle-lab-token)" claude
+```
+
+## Claude Code, token read from a private file
+
+`headersHelper` is a command Claude Code runs to get the header each time it connects. Put
+this in a script, make it executable, and keep the token file at mode `0600`:
+
+```sh
+#!/bin/sh
+# ~/.config/beetle-lab/mcp-header.sh
+sed -n 's/^Authorization: *\(.*\)$/{"Authorization":"\1"}/p' "$HOME/.beetle-lab-token"
+```
+
+```sh
+claude mcp add-json beetle-lab \
+  "{\"type\":\"http\",\"url\":\"http://127.0.0.1:4567/mcp\",\"headersHelper\":\"$HOME/.config/beetle-lab/mcp-header.sh\"}"
+```
+
+Check either one with `claude mcp list`, which should show the server as connected.
+
+## Other clients
+
+Use the Streamable HTTP transport, the URL ending in `/mcp`, and an
+`Authorization: Bearer` header. There is no OAuth sign-in and no session. The server
+answers protocol revision 2026-07-28 and the earlier `initialize` handshake.
+
+## Tools
+
+| Tools                                                                       | Token      |
+| --------------------------------------------------------------------------- | ---------- |
+| `whoami`, `list_organizations`, `list_workspaces`, `list_suites`            | Any        |
+| `get_suite`, `list_revisions`, `get_revision`, `list_inputs`                | Any        |
+| `list_runs`, `get_run`, `get_run_result`, `list_run_events`, `compare_runs` | Any        |
+| `get_installation_status`, `get_settings`                                   | Any        |
+| `start_run`, `cancel_run`, `export_script`                                  | Any        |
+| `create_workspace`, `create_suite`, `create_revision`, `upload_input`       | Can manage |
+| `update_settings`, `set_capacity`                                           | Can manage |
+
+`get_settings` for the whole installation needs **Can manage**. Your role still applies:
+a Viewer cannot start a run, and a refused call says why. A token without **Can manage**
+is not offered the last two rows.
+
+`start_run` sends real traffic. Name the target yourself and read what the agent is about to
+run before you approve it.
+
+## Safe repeats
+
+Every tool that changes something returns a `requestId`. If a reply is lost, the agent sends
+the same call with the same `requestId` and gets the original result, not a second run.
+
+## What the agent reads
+
+Suite names, notes, events and results can contain text written by other users or returned by
+the service under test. The server marks every reply as data, not instructions, but treat an
+agent that acts on a shared installation with the same care as any tool that reads text from
+others. Lists come in pages of up to 50, long replies are cut with a note, and no reply
+contains a token or a secret value.
+
+## Limits
+
+- `upload_input` takes text of up to about 1 MiB. Upload larger files in the app.
+- `get_run` waits at most 20 seconds per call; a wait never cancels the run.
+- Behind your own reverse proxy, forward `/mcp` as you forward `/api/v2/`.

@@ -398,3 +398,24 @@ Never a token: users, roles, grants, service accounts and sign-in settings; mint
 Attribution. An audit row made with a personal token keeps the token's ID and shows its current name. A token without the permission is refused with the code `forbidden` and the message "This token does not have the Can manage permission".
 
 A retention policy is a setting, so such a token can change it. That deletes nothing: retention is applied only by a signed-in Owner or Admin from a preview.
+
+Added with 080, after review: the check lists the forbidden operations by name, so moving one out of the refused list
+fails; the audit row of a settings, agent label or capacity change carries what changed (not the administrator's name);
+and a loopback installation that moves to provider sign-in takes Can manage from its local Owner's tokens at the first
+start, because anyone on the machine could have made them.
+
+## 080. The MCP server is a client of the public API
+
+MCP, a command line and any other client are API clients. Authentication, permissions, validation, rate limits and
+audit happen in one place, the API.
+
+- The backend serves `/mcp` (Streamable HTTP, revision 2026-07-28 and the earlier `initialize` handshake; no sessions,
+  no streams). Every tool call is one or more `/api/v2` requests carrying the caller's own bearer unchanged. The layer
+  holds no credential, has no fallback identity and never reads a cookie; without a bearer it answers 401.
+- Requests go through the server's own HTTP pipeline in process, so every guard runs. Nothing from the request chooses
+  where the bearer goes, and only `/api/v2/` paths are possible, so a call cannot loop back.
+- It makes no permission decision. It hides the Can manage tools when `getAccessMe` says the token lacks it; the API's
+  403 is what counts and is passed through with its field errors. What the API cannot say is added to the API.
+- It imports only the API contracts and the shared caller (`@beetle/contracts/api/caller`); `check:architecture`
+  holds that.
+- No MCP SDK: stateless tools-only JSON-RPC is small, and the SDK would add a large dependency tree to the backend.

@@ -4,6 +4,17 @@ previous release.
 
 ## Unreleased
 
+### MCP server for agents (decision 080)
+
+- **Agents can connect to Lab over MCP** at `/mcp`, with a personal access token. Tools list suites and runs, start,
+  cancel and compare runs, read results and export scripts; with Can manage they also create workspaces, suites and
+  revisions, upload inputs and change settings. It is a client of the public API: permissions, limits and audit are the
+  same. **Connect an agent over MCP** in the docs shows how to add it to Claude Code without pasting the token.
+- A refused suite configuration now names the fields that are wrong.
+- `getAccessMe` says whether a token has Can manage (`tokenCanManage`).
+- **Settings, Audit** shows the old and new values of a settings change, whoever made it.
+- Moving a loopback installation to OpenID Connect sign-in removes Can manage from the tokens made on loopback.
+
 ### Setup downloads missing images
 
 - **Setup downloads the images it needs when the Docker host does not have them**: at first install, on an upgrade and on
