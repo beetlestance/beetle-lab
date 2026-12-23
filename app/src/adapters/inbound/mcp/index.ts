@@ -9,10 +9,13 @@ import { inProcessFetch } from './in-process.js';
 import type { Arrival } from './in-process.js';
 import { answer, rpcError } from './protocol.js';
 import type { Answer, Context } from './protocol.js';
+import { waitingCalls } from './waiting.js';
 
 export const MCP_PATH = '/mcp';
 /** The headers of the MCP request that its API requests arrive with. */
 const CARRIED = ['authorization', 'host', 'origin', 'x-beetle-client'];
+/** A forwarder's marks, which may repeat. The API withholds its allowed origin from a relayed request. */
+const RELAYED = ['forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-real-ip', 'via'];
 
 function send(reply: FastifyReply, outcome: Answer): FastifyReply {
   reply.header('Cache-Control', 'no-store').code(outcome.status);
@@ -26,6 +29,10 @@ function carried(request: FastifyRequest): Arrival | undefined {
     const values = request.raw.headersDistinct[name];
     if (values && values.length > 1) return undefined;
     if (values) headers[name] = values[0]!;
+  }
+  for (const name of RELAYED) {
+    const values = request.raw.headersDistinct[name];
+    if (values) headers[name] = values.join(', ');
   }
   return { headers, remoteAddress: request.socket.remoteAddress ?? 'unknown' };
 }
@@ -44,8 +51,15 @@ function refused(error: unknown): Answer {
   const message = failure?.error?.message ?? 'Request refused';
   return rpcError(failure?.status ?? 502, null, -32001, message, failure?.error);
 }
+type Waiting = ReturnType<typeof waitingCalls>;
+type Admitted = Omit<Context, 'signal'>;
 /** Asks the API who is calling: its refusal (bearer, Host, rate limit) is this request's refusal. */
-async function admit(server: FastifyInstance, origin: string, request: FastifyRequest): Promise<Context | Answer> {
+async function admit(
+  server: FastifyInstance,
+  origin: string,
+  waiting: Waiting,
+  request: FastifyRequest,
+): Promise<Admitted | Answer> {
   const arrival = arrivalOf(origin, request);
   if ('status' in arrival) return arrival;
   const lab = createLabClient({
@@ -55,7 +69,12 @@ async function admit(server: FastifyInstance, origin: string, request: FastifyRe
   });
   try {
     const me = await value(lab.api.getAccessMe());
-    return { lab, canManage: me.tokenCanManage, header: (name) => request.raw.headersDistinct[name]?.[0] };
+    return {
+      lab,
+      canManage: me.tokenCanManage,
+      header: (name) => request.raw.headersDistinct[name]?.[0],
+      startWaiting: await waiting(arrival.headers.authorization!),
+    };
   } catch (error) {
     return refused(error);
   }
@@ -64,15 +83,19 @@ async function admit(server: FastifyInstance, origin: string, request: FastifyRe
 export function registerMcp(server: FastifyInstance, options: { readonly externalOrigin: string }): void {
   const origin = new URL(options.externalOrigin).origin;
   const admitted = new WeakMap<FastifyRequest, Context>();
+  const waiting = waitingCalls();
   server.route({
     method: 'POST',
     url: MCP_PATH,
     bodyLimit: API_MAXIMUM_JSON_BYTES,
     // Before the body is read, so an unknown caller costs no parsing.
     onRequest: async (request, reply) => {
-      const outcome = await admit(server, origin, request);
+      // Also fires after a finished reply, when nothing is waiting any more.
+      const gone = new AbortController();
+      reply.raw.once('close', () => gone.abort());
+      const outcome = await admit(server, origin, waiting, request);
       if ('status' in outcome) return send(reply, outcome);
-      admitted.set(request, outcome);
+      admitted.set(request, { ...outcome, signal: gone.signal });
     },
     errorHandler: (error: { statusCode?: number }, _request, reply) => {
       const status = error.statusCode ?? 500;

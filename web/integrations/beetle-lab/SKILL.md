@@ -175,8 +175,8 @@ Queued or accepted is not passed. Keep missing metrics and partial coverage visi
 
 ## Changes and retries
 
-Each change carries a new UUID `requestId`, plus `expectedVersion` where asked. If a
-reply is lost, send the same body with the same `requestId` once; a new ID can start
+Each change carries its own UUID `requestId` (the MCP tools require it too), plus
+`expectedVersion` where asked. If a reply is lost, send the same body with the same `requestId` once; a new ID can start
 a second run. Report anything still unknown after that one retry.
 
 Download artifacts through `listRunArtifacts` and their content routes, within their

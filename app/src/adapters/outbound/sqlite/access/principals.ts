@@ -89,20 +89,21 @@ export function ensureLocalOwner(db: SqlConnection, now: string): PrincipalRecor
 }
 
 /**
- * Decision 079: a token made while anyone on this machine was the Owner keeps no "Can manage" permission once
- * sign-in moves to a provider. The Owner grants it again with a new token.
+ * Decision 079: with sign-in on a provider, "Can manage" stays only on a token made in a signed-in session. One
+ * made while anyone on this machine was the Owner loses it at every such start, whoever owns it by then; the
+ * audit log, which is never pruned, says how each token was made.
  */
 export function dropLocalManage(db: SqlConnection, now: string): void {
   const tokens = db
     .prepare(
-      "SELECT t.id FROM access_tokens t JOIN access_users u ON u.id=t.user_id WHERE u.issuer='beetle:local' AND t.can_manage=1",
+      "SELECT t.id FROM access_tokens t WHERE t.can_manage=1 AND NOT EXISTS (SELECT 1 FROM access_audit a WHERE a.action='token.create' AND a.target_id=t.id AND a.via='session')",
     )
     .all();
   for (const token of tokens) {
     const id = str(token, 'id');
     db.prepare('UPDATE access_tokens SET can_manage=0 WHERE id=?').run(id);
     const entry = { action: 'token.manage_removed', targetKind: 'token', targetId: id, workspaceId: null };
-    audit(db, SYSTEM, { ...entry, detail: 'Sign-in moved to a provider' }, now);
+    audit(db, SYSTEM, { ...entry, detail: 'Not made in a signed-in session' }, now);
   }
 }
 

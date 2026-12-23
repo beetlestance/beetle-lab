@@ -85,8 +85,10 @@ run before you approve it.
 
 ## Safe repeats
 
-Every tool that changes something returns a `requestId`. If a reply is lost, the agent sends
-the same call with the same `requestId` and gets the original result, not a second run.
+Every tool that changes something needs a `requestId`: a UUID the agent chooses once for each
+change it means to make, and gets back in the reply. If a reply is lost, the agent sends the
+same call with the same `requestId` and gets the original result, not a second run. A new
+`requestId` is a new change.
 
 ## What the agent reads
 
@@ -99,5 +101,9 @@ contains a token or a secret value.
 ## Limits
 
 - `upload_input` takes text of up to about 1 MiB. Upload larger files in the app.
-- `get_run` waits at most 20 seconds per call; a wait never cancels the run.
+- `get_run` waits at most 20 seconds per call; a wait never cancels the run. It stops early if
+  the client disconnects, and one token can have 4 calls waiting at a time (`get_run` with
+  `waitSeconds`, and `export_script`).
+- `export_script` returns a long script in parts: the agent asks again with `offset` set to
+  `nextOffset`. `download` in the reply is the API path of the whole file.
 - Behind your own reverse proxy, forward `/mcp` as you forward `/api/v2/`.

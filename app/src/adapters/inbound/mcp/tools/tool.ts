@@ -16,10 +16,13 @@ export interface Tool {
   readonly annotations: Readonly<Record<string, boolean>>;
   /** Needs a token with Can manage: left out of the list for a token known to lack it. */
   readonly manage?: boolean;
-  /** Takes a `requestId`: one is made when the caller gives none, and it is returned either way. */
+  /** Changes something: the caller must name a `requestId`, which the answer repeats. */
   readonly replay?: boolean;
+  /** Whether this call holds the connection while something finishes; such calls are limited per token. */
+  readonly waits?: (args: Args) => boolean;
   /** The arguments have been checked against `inputSchema`'s names and simple types; the API checks the rest. */
-  run(lab: LabClient, args: Args): Promise<unknown>;
+  /** `signal` ends when the client has gone: stop waiting then. */
+  run(lab: LabClient, args: Args, signal: AbortSignal): Promise<unknown>;
 }
 
 export const text = (description: string): Schema => ({ type: 'string', description });
@@ -36,7 +39,7 @@ export const PAGE = {
 };
 export const REQUEST_ID = {
   requestId: uuid(
-    'Makes a repeat safe: resend a call whose outcome you do not know with the same requestId and the same arguments',
+    'A UUID you choose once for this intended change. Retry with the same one and the same arguments; a new one is a new change.',
   ),
 };
 

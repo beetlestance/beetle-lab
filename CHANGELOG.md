@@ -13,7 +13,8 @@ previous release.
 - A refused suite configuration now names the fields that are wrong.
 - `getAccessMe` says whether a token has Can manage (`tokenCanManage`).
 - **Settings, Audit** shows the old and new values of a settings change, whoever made it.
-- Moving a loopback installation to OpenID Connect sign-in removes Can manage from the tokens made on loopback.
+- With OpenID Connect sign-in, every start removes Can manage from tokens that were not made in a signed-in session,
+  so a token made while the installation was on loopback never keeps it.
 
 ### Setup downloads missing images
 

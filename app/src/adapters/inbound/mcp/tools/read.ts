@@ -5,7 +5,7 @@ import type { Args, Tool } from './tool.js';
 
 const SUITE = { ...WORKSPACE, suiteId: uuid('Suite ID, from list_suites') };
 const RUN = { ...WORKSPACE, runId: uuid('Run ID, from list_runs or start_run') };
-type Fields = Pick<Tool, 'name' | 'title' | 'description' | 'run'>;
+type Fields = Pick<Tool, 'name' | 'title' | 'description' | 'run' | 'waits'>;
 const read = (fields: Fields, properties: Tool['inputSchema']['properties'], required: readonly string[]): Tool => ({
   ...fields,
   inputSchema: input(properties, required),
@@ -136,7 +136,9 @@ const runs: Tool[] = [
       name: 'get_run',
       title: 'Read a run',
       description: 'State and outcome of one run. waitSeconds waits for it to end; waiting never cancels it.',
-      run: (lab, args) => waitForRun(lab.api, runParams(args), 1000 * Math.min(20, Number(args.waitSeconds ?? 0))),
+      waits: (args) => Number(args.waitSeconds ?? 0) > 0,
+      run: (lab, args, signal) =>
+        waitForRun(lab.api, runParams(args), 1000 * Math.min(20, Number(args.waitSeconds ?? 0)), signal),
     },
     { ...RUN, waitSeconds: whole('Wait up to this many seconds (at most 20) for the run to end') },
     [...WORKSPACE_IDS, 'runId'],

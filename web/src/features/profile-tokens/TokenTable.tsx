@@ -50,7 +50,7 @@ function TokenRow({ token, owners }: { token: AccessToken; owners: boolean }) {
     <tr>
       <th scope="row">{token.name}</th>
       {owners && <Td data-label="Owner">{token.ownerName ?? 'Unnamed'}</Td>}
-      <Td data-label="Token" className="access-identity">
+      <Td data-label="Token" className="access-identity profile-token-prefix">
         {token.prefix}…
       </Td>
       <Td data-label={manageLabel}>{token.canManage ? <Status tone="warn">Yes</Status> : 'No'}</Td>

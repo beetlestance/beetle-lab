@@ -5,6 +5,7 @@ import { createInputTransferClient } from '../input-transfer/index.js';
 import { INPUT_CHUNK_BYTES } from '../input-content.js';
 import type { InputTransferOptions } from '../input-transfer-types.js';
 import { LabCallError, value } from './failure.js';
+import { pause } from './runs.js';
 
 /** The seal is its own change, so it needs its own request ID; deriving it keeps a repeated upload safe. */
 function sealRequestId(requestId: string): string {
@@ -65,14 +66,31 @@ export async function uploadInput(
 
 export interface ScriptExport {
   readonly job: ExportJob;
-  /** Present once the job is ready. */
+  /** Both present once the job is ready: the script, and the API path that serves it. */
   readonly script?: string;
+  readonly contentPath?: string;
+}
+const UNSETTLED: ReadonlySet<ExportJob['state']> = new Set(['queued', 'dispatching', 'generating', 'publishing']);
+/** Reads the job until it is no longer being made, the wait is over or the caller has gone. */
+async function settled(
+  api: ApiClient,
+  params: { organizationId: string; workspaceId: string; exportId: string },
+  deadline: number,
+  signal: AbortSignal | undefined,
+): Promise<ExportJob> {
+  let job = await value(api.getExport({ params }));
+  while (UNSETTLED.has(job.state) && Date.now() < deadline && !signal?.aborted) {
+    await pause(1000, signal);
+    if (signal?.aborted) break;
+    job = await value(api.getExport({ params }));
+  }
+  return job;
 }
 /** Asks for a standalone script of what a run executed, waits a while for it, and reads it. */
 export async function exportRunScript(
   api: ApiClient,
   options: InputTransferOptions,
-  request: { scope: WorkspaceScope; runId: string; requestId: string; waitMs: number },
+  request: { scope: WorkspaceScope; runId: string; requestId: string; waitMs: number; signal?: AbortSignal },
 ): Promise<ScriptExport> {
   const { organizationId, workspaceId } = request.scope;
   const made = await value(
@@ -83,16 +101,13 @@ export async function exportRunScript(
   );
   const params = { organizationId, workspaceId, exportId: made.id };
   const deadline = Date.now() + request.waitMs;
-  let job = await value(api.getExport({ params }));
-  while (['queued', 'dispatching', 'generating', 'publishing'].includes(job.state) && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    job = await value(api.getExport({ params }));
-  }
-  if (job.state !== 'ready') return { job };
-  const reply = await (options.fetch ?? fetch)(new URL(exportContentPath(params), options.baseUrl), {
+  const job = await settled(api, params, deadline, request.signal);
+  if (job.state !== 'ready' || request.signal?.aborted) return { job };
+  const contentPath = exportContentPath(params);
+  const reply = await (options.fetch ?? fetch)(new URL(contentPath, options.baseUrl), {
     headers: { ...options.headers },
     redirect: 'error',
   });
   if (!reply.ok) throw new LabCallError({ kind: 'response', status: reply.status });
-  return { job, script: await reply.text() };
+  return { job, contentPath, script: await reply.text() };
 }

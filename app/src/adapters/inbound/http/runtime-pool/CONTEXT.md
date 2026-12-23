@@ -7,6 +7,7 @@ shared pool settings (`invalid_value`) before contacting the agent, then forward
 idempotent request to the agent, which owns the receipt (pending/adopted/refused).
 No agent runtime, no observed journal authority or a failed agent call is
 `capacity_unavailable`; a reused requestId with a different body is `conflict`.
+The audit row gives the pool the agent had adopted when asked, and the pool asked for (`RuntimePoolAgent.adopted`).
 While an upgrade fence is set the request is refused earlier with `upgrade_pending`.
 Contract: docs/system/contracts/resources.md#live-pool-policy.
 Check: npx vitest run app/test/runtime-pool --maxWorkers=2

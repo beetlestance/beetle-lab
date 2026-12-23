@@ -84,6 +84,7 @@ function backgroundOptions(metadata: Metadata, gateway: ReturnType<typeof create
 /** Live pool requests stay on the bundled agent, bound to the journal it last showed. */
 function bundledPool(board: AgentStatusBoard, gateway: ReturnType<typeof createRunnerGateway>): RuntimePoolAgent {
   return Object.freeze<RuntimePoolAgent>({
+    adopted: () => board.snapshot().lastFacts?.capacityPolicy?.adopted,
     request: async (change, signal) => {
       const authority = board.snapshot().lastFacts?.journalAuthority;
       if (authority === undefined) return { ok: false, error: { kind: 'unavailable' } };

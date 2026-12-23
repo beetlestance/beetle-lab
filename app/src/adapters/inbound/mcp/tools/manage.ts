@@ -9,7 +9,7 @@ const EXAMPLE =
 type Fields = Pick<Tool, 'name' | 'title' | 'description' | 'annotations' | 'run'>;
 const manage = (fields: Fields, properties: Tool['inputSchema']['properties'], required: readonly string[]): Tool => ({
   ...fields,
-  inputSchema: input({ ...properties, ...REQUEST_ID }, required),
+  inputSchema: input({ ...properties, ...REQUEST_ID }, [...required, 'requestId']),
   manage: true,
   replay: true,
 });

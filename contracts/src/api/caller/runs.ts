@@ -32,18 +32,32 @@ export async function startRun(api: ApiClient, run: StartRun): Promise<Run> {
 }
 
 const ENDED: ReadonlySet<Run['state']> = new Set(['finished', 'cancelled', 'errored']);
-const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+/** Resolves after `ms`, or as soon as the caller gives up. */
+export function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal?.aborted) return resolve();
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener('abort', done, { once: true });
+  });
+}
 
 /** Reads a run until it ends or the wait is over, whichever comes first. A wait never cancels the run. */
 export async function waitForRun(
   api: ApiClient,
   params: { organizationId: string; workspaceId: string; runId: string },
   waitMs: number,
+  signal?: AbortSignal,
 ): Promise<Run> {
   const deadline = Date.now() + waitMs;
   let run = await value(api.getRun({ params }));
-  while (!ENDED.has(run.state) && Date.now() < deadline) {
-    await pause(Math.min(1000, Math.max(250, deadline - Date.now())));
+  while (!ENDED.has(run.state) && Date.now() < deadline && !signal?.aborted) {
+    await pause(Math.min(1000, Math.max(250, deadline - Date.now())), signal);
+    if (signal?.aborted) break;
     run = await value(api.getRun({ params }));
   }
   return run;

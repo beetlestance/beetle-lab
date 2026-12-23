@@ -63,3 +63,7 @@
   flex-basis: 100%;
   max-width: 72ch;
 }
+/* A token prefix is read as one word. */
+.profile-token-prefix {
+  white-space: nowrap;
+}

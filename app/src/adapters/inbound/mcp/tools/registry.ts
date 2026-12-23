@@ -32,7 +32,7 @@ function result(body: unknown, isError: boolean): ToolResult {
   const bounded =
     json.length <= MAXIMUM_TEXT
       ? json
-      : `${json.slice(0, MAXIMUM_TEXT)}\n[cut at ${MAXIMUM_TEXT} of ${json.length} characters: ask for a smaller page]`;
+      : `${json.slice(0, MAXIMUM_TEXT)}\n[cut: only ${MAXIMUM_TEXT} of ${json.length} characters are shown. For a list ask for a smaller page; otherwise read the rest from the API or the web UI]`;
   return { content: [{ type: 'text', text: `${NOTICE}\n${bounded}` }], isError };
 }
 
@@ -61,17 +61,30 @@ function failure(error: unknown): Record<string, unknown> {
   if (kind === 'request') return { message: 'The arguments do not fit the API contract', issues };
   return { status, kind, message: 'No usable reply from the API; the change may or may not have been applied' };
 }
+/** What one call may use of its request. */
+export interface Call {
+  readonly lab: LabClient;
+  readonly signal: AbortSignal;
+  /** A place among this token's waiting calls, and how to give it back; undefined when all are taken. */
+  startWaiting(): (() => void) | undefined;
+}
+const BUSY = 'Too many calls of this token are already waiting. Let one finish, or call get_run without waitSeconds.';
+/** A call that does not wait needs no place. */
+const place = (tool: Tool, call: Call, sent: Args): (() => void) | undefined =>
+  tool.waits?.(sent) ? call.startWaiting() : () => {};
 /** Runs one tool. Permission is the API's to decide: its refusal comes back as the tool's error. */
-export async function callTool(tool: Tool, lab: LabClient, sent: Args): Promise<ToolResult> {
+export async function callTool(tool: Tool, call: Call, sent: Args): Promise<ToolResult> {
   const found = problems(tool.inputSchema, sent);
   if (found.length) return result({ message: found.join('; ') }, true);
-  const kept = tool.replay
-    ? { requestId: (sent.requestId as string | undefined) ?? globalThis.crypto.randomUUID() }
-    : undefined;
+  const kept = tool.replay ? { requestId: sent.requestId } : undefined;
+  const release = place(tool, call, sent);
+  if (!release) return result({ ...kept, message: BUSY }, true);
   try {
-    const reply = await tool.run(lab, { ...sent, ...kept });
+    const reply = await tool.run(call.lab, sent, call.signal);
     return result(kept ? { ...kept, reply } : reply, false);
   } catch (error) {
     return result({ ...kept, ...failure(error) }, true);
+  } finally {
+    release();
   }
 }

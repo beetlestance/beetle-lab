@@ -401,8 +401,8 @@ A retention policy is a setting, so such a token can change it. That deletes not
 
 Added with 080, after review: the check lists the forbidden operations by name, so moving one out of the refused list
 fails; the audit row of a settings, agent label or capacity change carries what changed (not the administrator's name);
-and a loopback installation that moves to provider sign-in takes Can manage from its local Owner's tokens at the first
-start, because anyone on the machine could have made them.
+and with provider sign-in every start takes Can manage from each token the audit log does not show as made in a
+signed-in session, because anyone on a loopback machine could have made it.
 
 ## 080. The MCP server is a client of the public API
 
@@ -418,4 +418,6 @@ audit happen in one place, the API.
   403 is what counts and is passed through with its field errors. What the API cannot say is added to the API.
 - It imports only the API contracts and the shared caller (`@beetle/contracts/api/caller`); `check:architecture`
   holds that.
+- Every changing tool requires a `requestId` from the caller, so a repeat is never a second change. A waiting call
+  (`get_run` with a wait, `export_script`) stops when the client disconnects, and one token has at most 4.
 - No MCP SDK: stateless tools-only JSON-RPC is small, and the SDK would add a large dependency tree to the backend.
