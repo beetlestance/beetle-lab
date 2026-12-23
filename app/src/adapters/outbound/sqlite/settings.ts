@@ -27,11 +27,15 @@ import { RuntimeCapacity } from './runtime.js';
 
 export class Settings {
   private readonly runtime: RuntimeCapacity;
+  /** Decision 078: one capacity lease per remote agent, keyed by its journal authority. */
+  private readonly remotes = new Map<string, RuntimeCapacity>();
+  private readonly ttl: number | undefined;
   constructor(
     private readonly db: SqlConnection,
     bootstrap: Bootstrap,
   ) {
     this.runtime = new RuntimeCapacity(bootstrap);
+    this.ttl = bootstrap.runtimeTtlMs;
     const existing = db.prepare("SELECT id FROM settings WHERE scope_key='installation'").get();
     if (existing) requireRule(existing.id === lower(bootstrap.installation.id), 'conflict');
     else {
@@ -40,8 +44,21 @@ export class Settings {
       this.insert(bootstrap.installation);
     }
   }
-  updateRuntime(runtime: RuntimeObservation | null): null {
-    return this.runtime.update(runtime);
+  updateRuntime(runtime: RuntimeObservation | null, agent?: string): null {
+    if (agent === undefined) return this.runtime.update(runtime);
+    if (runtime === null) {
+      this.remotes.delete(agent);
+      return null;
+    }
+    let lease = this.remotes.get(agent);
+    if (!lease) {
+      const ttl = this.ttl === undefined ? {} : { runtimeTtlMs: this.ttl };
+      this.remotes.set(agent, (lease = new RuntimeCapacity({ runtime: null, ...ttl } as Bootstrap)));
+    }
+    return lease.update(runtime);
+  }
+  remoteRuntime(authority: string): Readonly<RuntimeObservation> | null {
+    return this.remotes.get(authority)?.currentObservation() ?? null;
   }
   /** Claim reads current policy with the original cache lease; no new observation. */
   capacity(): Readonly<{ installation: InstallationRecord; runtime: Readonly<RuntimeObservation> | null }> {

@@ -25,6 +25,7 @@ import type { ExportOperation, ExportValue } from './export-jobs/protocol.js';
 import type { ExportConfiguration } from '../../../ports/exports.js';
 import type { LocalSessionOperation, LocalSessionRecord } from '../../../ports/local-session.js';
 import type { AccessOperation } from './access/limits.js';
+import type { AgentOperation } from './agents/limits.js';
 import type { OutputDeletionOperation, OutputDeletionValue } from '../../../ports/output-deletion-metadata.js';
 import type { RunExecutionSnapshot } from '../../../ports/run-live-metrics.js';
 import type {
@@ -184,6 +185,7 @@ export type Operation =
   | ExportOperation
   | LocalSessionOperation
   | AccessOperation
+  | AgentOperation
   | OutputDeletionOperation
   | AbsenceOperation
   | ChartJobOperation
@@ -239,7 +241,7 @@ export type Operation =
   | { kind: 'list'; query: ListQuery }
   | { kind: 'getSettings'; scope: SettingsScope }
   | { kind: 'getSettingsIdentity'; scope: SettingsScope }
-  | { kind: 'runtime'; runtime: RuntimeObservation | null }
+  | { kind: 'runtime'; runtime: RuntimeObservation | null; agent?: string | undefined }
   | { kind: 'close' };
 export type Value =
   | OrganizationOverview

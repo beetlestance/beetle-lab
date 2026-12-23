@@ -5,6 +5,7 @@ import { encodeCanonicalJson } from '@beetle/contracts';
 import type { AttemptSnapshot } from '@beetle/contracts';
 import type { DispatchKey } from '../../../../ports/dispatch.js';
 import { storedJson, storedRecord } from '../stored-values.js';
+import { StorageError } from '../protocol.js';
 import { HEADER_BYTES, MANIFEST_BYTES, RESULT_BYTES, payloadResult, requirePayload, splitSnapshot } from './values.js';
 export { remainingEventAllowance } from './quota.js';
 interface Header {
@@ -55,8 +56,9 @@ export function persistSnapshot(
   const split = splitSnapshot(snapshot);
   if (split.result !== null) {
     const body = payload(db, key);
-    if (body) requirePayload(encodeCanonicalJson(body.result, RESULT_BYTES) === split.result);
-    else
+    // The first stored result stands, whether it arrived in a snapshot or in the adopted manifest.
+    if (body && encodeCanonicalJson(body.result, RESULT_BYTES) !== split.result) throw new StorageError('conflict');
+    if (!body)
       db.prepare("INSERT INTO execution_output_payloads(attempt_id,kind,canonical_json) VALUES(?,'result',?)").run(
         key.attempt.attemptId,
         split.result,

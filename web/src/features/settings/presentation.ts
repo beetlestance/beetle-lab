@@ -11,12 +11,14 @@ const usersIntro =
   'Everyone who signed in through the identity provider. Anyone the provider admits can sign in; what they can see is granted here, per workspace.';
 const serviceAccountsIntro =
   'Machine identities of the identity provider that scripts and CI use. Register one here to let its tokens in; Lab issues no tokens for them.';
+const agentsIntro =
+  'The machines that run load engines. The bundled agent is part of this installation; a remote agent runs on another host and dials in, so that host needs no inbound port.';
 const auditIntro = 'Who changed access, tokens and settings, and who was refused. Newest first.';
 /** Shown to everyone who is not an Owner or Admin: Settings are read-only for them. */
 export const readOnlyNote = 'Only an Owner or an Admin can change settings. You can read them here.';
 
 /** Installation views that manage access; only an Owner or Admin sees them. */
-export const accessViews = ['users', 'service-accounts', 'audit'] as const;
+export const accessViews = ['agents', 'users', 'service-accounts', 'audit'] as const;
 export type AccessView = (typeof accessViews)[number];
 export type SettingsView = 'limits' | 'capacity' | 'upgrade' | AccessView;
 /** `?view=upgrade` opens Upgrade directly, as the paused-for-upgrade banner links. */
@@ -34,6 +36,7 @@ export function settingsPresentation(installation: boolean, view: SettingsView) 
 }
 function description(upgrade: boolean, capacity: boolean, access: AccessView | null): string {
   if (upgrade) return upgradeIntro;
+  if (access === 'agents') return agentsIntro;
   if (access === 'users') return usersIntro;
   if (access === 'service-accounts') return serviceAccountsIntro;
   if (access === 'audit') return auditIntro;

@@ -13,6 +13,7 @@ import { schema as TargetRuntimeReport } from '../../generated/target-runtime-re
 import { schema as TargetRuntimeUnits } from '../../generated/target-runtime-units.js';
 import { schema as ApiAccessTokens } from './access-tokens.js';
 import { schema as ApiAccess } from './access.js';
+import { schema as ApiAgents } from './agents.js';
 import { schema as ApiCapacity } from './capacity.js';
 import { schema as ApiCommon } from './common.js';
 import { schema as ApiEngineCatalogue } from './engine-catalogue.js';
@@ -54,7 +55,7 @@ import { schema as ApiSuiteRequests } from './suite-requests.js';
 import { schema as ApiSuite } from './suite.js';
 import { schema as ApiUpgrade } from './upgrade.js';
 /** Complete reference closure; runner result schemas are shared, never copied. */
-export const apiSchemas = freezeSchema([Common, EngineResult, StandaloneExportResult, ResultEvidence, ResultExecution, AgentEvent, EventEnvelope, WrapperEvents, SupervisorEvents, TargetRuntimeReport, TargetRuntimeUnits, ApiAccessTokens, ApiAccess, ApiCapacity, ApiCommon, ApiEngineCatalogue, ApiExportJobs, ApiInputColumns, ApiInputRequests, ApiInput, ApiInstallationStatus, LiveHistoryPrefix, LiveHistory, LiveMetrics, ApiNamespaceRequests, ApiNamespace, ApiOrganizationWorkspaceSummary, ApiOverview, ApiParameters, ApiRetentionStatus, ApiRetentionTraversal, ApiRetention, ApiRevisionScript, ApiRunArtifacts, ApiRunChartHistory, ApiRunComparison, ApiRunEventStream, ApiRunEvents, ApiRunHistoryCounts, ApiRunHistory, ApiRunMetricOverview, ApiRunMetrics, ApiRunRequests, ApiRunResult, ApiRun, ApiSession, ApiSettingsOverrides, ApiSettingsValues, ApiSettings, ApiSuiteListing, ApiSuiteRequests, ApiSuite, ApiUpgrade] as const);
+export const apiSchemas = freezeSchema([Common, EngineResult, StandaloneExportResult, ResultEvidence, ResultExecution, AgentEvent, EventEnvelope, WrapperEvents, SupervisorEvents, TargetRuntimeReport, TargetRuntimeUnits, ApiAccessTokens, ApiAccess, ApiAgents, ApiCapacity, ApiCommon, ApiEngineCatalogue, ApiExportJobs, ApiInputColumns, ApiInputRequests, ApiInput, ApiInstallationStatus, LiveHistoryPrefix, LiveHistory, LiveMetrics, ApiNamespaceRequests, ApiNamespace, ApiOrganizationWorkspaceSummary, ApiOverview, ApiParameters, ApiRetentionStatus, ApiRetentionTraversal, ApiRetention, ApiRevisionScript, ApiRunArtifacts, ApiRunChartHistory, ApiRunComparison, ApiRunEventStream, ApiRunEvents, ApiRunHistoryCounts, ApiRunHistory, ApiRunMetricOverview, ApiRunMetrics, ApiRunRequests, ApiRunResult, ApiRun, ApiSession, ApiSettingsOverrides, ApiSettingsValues, ApiSettings, ApiSuiteListing, ApiSuiteRequests, ApiSuite, ApiUpgrade] as const);
 export const apiMessageSchemas = freezeSchema({
   AccessToken: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/AccessToken' },
   AccessTokenList: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/AccessTokenList' },
@@ -90,6 +91,16 @@ export const apiMessageSchemas = freezeSchema({
   WorkspaceAccessParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/WorkspaceAccessParams' },
   UserParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/UserParams' },
   ServiceAccountParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/ServiceAccountParams' },
+  AgentLabelName: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentLabelName' },
+  AgentItem: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentItem' },
+  AgentList: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentList' },
+  CreateAgentRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/CreateAgentRequest' },
+  AgentEnrolment: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentEnrolment' },
+  PatchAgentRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/PatchAgentRequest' },
+  AgentRevocation: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentRevocation' },
+  AgentParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentParams' },
+  AgentRequirement: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentRequirement' },
+  RunAgentView: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunAgentView' },
   InstallationCapacity: { $ref: 'https://beetle-lab.dev/contracts/api/v2/capacity#/$defs/InstallationCapacity' },
   StorageCheckRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/capacity#/$defs/StorageCheckRequest' },
   StorageCheck: { $ref: 'https://beetle-lab.dev/contracts/api/v2/capacity#/$defs/StorageCheck' },

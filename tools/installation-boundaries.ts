@@ -5,6 +5,7 @@ const entrypoints = new Set([
   'agent/src/journal/index.js',
   'agent/src/catalog/index.js',
   'agent/src/admission/index.js',
+  'agent/src/link/index.js', // Decision 078: remote agent setup enrols over the link the agent uses.
   'agent/src/backends/docker/index.js',
   'agent/src/engine-provider/index.js', // Decision 061: the installed provider setting is validated as the agent does.
   'agent/src/engine-provider/runtime-id.js', // Decision 061: qualification tools derive the engine id as providers do.

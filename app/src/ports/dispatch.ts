@@ -21,6 +21,7 @@ export interface DispatchKey {
 }
 export type DispatchBlockReason =
   | 'capacity_unknown'
+  | 'no_matching_agent'
   | 'profile_unavailable'
   | 'per_run_ceiling'
   | 'budget_unavailable'

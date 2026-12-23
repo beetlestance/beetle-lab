@@ -5,6 +5,7 @@ import { RUN_OUTPUT_METADATA_BYTES } from '../../../ports/dispatch.js';
 import { storageFits } from '../../../domain/settings/index.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import { storedInteger } from './stored-values.js';
+import { claimableUsage } from './agents/charge.js';
 
 /** Caller owns the immediate claim transaction and supplies freshly resolved caps. */
 export function reserveRunOutput(
@@ -31,7 +32,7 @@ export function reserveRunOutput(
   requireRule(row !== undefined, 'not_found');
   const maximumPayloadBytes = storedInteger(row.output_bytes);
   const outputBytes = maximumPayloadBytes + RUN_OUTPUT_METADATA_BYTES;
-  const chargedBytes = storedInteger(row.charged_bytes);
+  const chargedBytes = claimableUsage(db, storedInteger(row.charged_bytes));
   const requestedBytes = outputBytes + missingCleanupControlBytes(db, { runId: key.runId, ...key.attempt });
   requireRule(
     storageFits({

@@ -9,6 +9,10 @@ import { runtimeLostSql } from './steps/step059.js';
 import { accessStepSql } from './steps/step061.js';
 import { attributionStepSql } from './steps/step062.js';
 import { closureViewsSql } from './steps/step063.js';
+import { agentsSql } from './baseline/agents.js';
+import { executionLimitFunctionSql } from './baseline/execution.js';
+import { workspaceBusyFunctionSql } from './baseline/namespaces.js';
+import { revocationTerminalSql } from './baseline/after-c.js';
 
 /**
  * The PostgreSQL metadata migration chain (decision 067). A fresh database is created at the
@@ -53,6 +57,9 @@ export const postgresMigrations: readonly PostgresMigration[] = [
   { to: 62, sql: attributionStepSql },
   // SQLite migration 063: a run the agent stopped on its own shutdown closes instead of staying `finalizing`.
   { to: 63, sql: closureViewsSql },
+  // SQLite migration 064 (decision 078): agents and label requirements, and the two counts of held
+  // executions that leave a revoked agent's out.
+  { to: 64, sql: `${agentsSql}${executionLimitFunctionSql}${workspaceBusyFunctionSql}${revocationTerminalSql}` },
 ];
 
 export class PostgresMigrationError extends Error {

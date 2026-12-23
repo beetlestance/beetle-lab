@@ -1,5 +1,5 @@
 import { namespaceProtectionSql } from './namespace-deletion/protection.js';
-import { workspaceBusySql } from './workspace-retirement/visibility.js';
+import { historicalWorkspaceBusySql } from './workspace-retirement/visibility.js';
 /**
  * Organisation retirement. An organisation whose workspaces are all retired is retired
  * instead of deleted: FK-linked originals and its settings stay; only public visibility
@@ -10,17 +10,15 @@ const activeWorkspace =
   'EXISTS(SELECT 1 FROM workspaces INDEXED BY workspaces_visible WHERE retired=0 AND organization_id=target.id LIMIT 1)';
 const retiredOrganization = (column: string) =>
   `EXISTS(SELECT 1 FROM organizations o WHERE o.id=${column} AND o.retired=1)`;
-export const migration030 = `
-ALTER TABLE organizations ADD COLUMN retired INTEGER NOT NULL DEFAULT 0 CHECK(retired IN (0,1));
-ALTER TABLE organizations ADD COLUMN retired_slug TEXT CHECK(retired_slug IS NULL OR length(CAST(retired_slug AS BLOB))<=128);
-CREATE INDEX organizations_visible ON organizations(id) WHERE retired=0;
-DROP TRIGGER namespace_marker_binding;
-CREATE TRIGGER namespace_marker_binding BEFORE INSERT ON namespace_deletions BEGIN
+/** Migration 063 recreates this trigger with its own busy predicate. */
+export const markerBindingSql = (
+  busy: string,
+) => `CREATE TRIGGER namespace_marker_binding BEFORE INSERT ON namespace_deletions BEGIN
  SELECT CASE WHEN NEW.kind='organization' AND EXISTS(SELECT 1 FROM organizations target WHERE target.id=NEW.id AND (${activeWorkspace}))
  THEN RAISE(ABORT,'namespace not empty') END;
  SELECT CASE WHEN NEW.kind='folder' AND EXISTS(SELECT 1 FROM folders target WHERE target.id=NEW.id AND (${namespaceProtectionSql('folder')}))
  THEN RAISE(ABORT,'namespace not empty') END;
- SELECT CASE WHEN NEW.kind='workspace' AND EXISTS(SELECT 1 FROM workspaces target WHERE target.id=NEW.id AND (${workspaceBusySql}))
+ SELECT CASE WHEN NEW.kind='workspace' AND EXISTS(SELECT 1 FROM workspaces target WHERE target.id=NEW.id AND (${busy}))
  THEN RAISE(ABORT,'workspace has unfinished work') END;
  SELECT CASE WHEN NOT (
  (NEW.kind='organization' AND NEW.scope_key='installation' AND NEW.root_id IS NULL AND EXISTS(
@@ -33,7 +31,13 @@ CREATE TRIGGER namespace_marker_binding BEFORE INSERT ON namespace_deletions BEG
  WHERE f.id=NEW.id AND f.parent_id IS NOT NULL AND f.version=NEW.version-1 AND NEW.scope_key='workspace:'||f.organization_id||':'||f.workspace_id)))
  THEN RAISE(ABORT,'namespace marker binding') END;
 END;
-DROP TRIGGER namespace_marker_charge;
+`;
+export const migration030 = `
+ALTER TABLE organizations ADD COLUMN retired INTEGER NOT NULL DEFAULT 0 CHECK(retired IN (0,1));
+ALTER TABLE organizations ADD COLUMN retired_slug TEXT CHECK(retired_slug IS NULL OR length(CAST(retired_slug AS BLOB))<=128);
+CREATE INDEX organizations_visible ON organizations(id) WHERE retired=0;
+DROP TRIGGER namespace_marker_binding;
+${markerBindingSql(historicalWorkspaceBusySql)}DROP TRIGGER namespace_marker_charge;
 CREATE TRIGGER namespace_marker_charge AFTER INSERT ON namespace_deletions BEGIN
  UPDATE installation_storage_usage SET charged_bytes=charged_bytes+2048 WHERE id=1;
  UPDATE workspaces SET retired=1,folded_name=char(1)||id WHERE NEW.kind='workspace' AND id=NEW.id;

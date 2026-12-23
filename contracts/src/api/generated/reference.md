@@ -115,6 +115,15 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | POST | /api/v2/access/tokens | implemented | none | none | CreateAccessTokenRequest | 201 | AccessTokenGrant |
 | DELETE | /api/v2/access/tokens/{tokenId} | implemented | AccessTokenParams | none | EmptyRequest | 200 | AccessReceipt |
 | GET | /api/v2/access/audit | implemented | none | AuditQuery | none | 200 | AuditPage |
+| GET | /api/v2/installation/agents | implemented | none | none | none | 200 | AgentList |
+| POST | /api/v2/installation/agents | implemented | none | none | CreateAgentRequest | 201 | AgentEnrolment |
+| PATCH | /api/v2/installation/agents/{agentId} | implemented | AgentParams | none | PatchAgentRequest | 200 | AgentItem |
+| DELETE | /api/v2/installation/agents/{agentId} | implemented | AgentParams | none | none | 200 | AgentRevocation |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/agent-label | implemented | WorkspaceParams | none | none | 200 | AgentRequirement |
+| PUT | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/agent-label | implemented | WorkspaceParams | none | AgentRequirement | 200 | AgentRequirement |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId}/agent-label | implemented | SuiteParams | none | none | 200 | AgentRequirement |
+| PUT | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId}/agent-label | implemented | SuiteParams | none | AgentRequirement | 200 | AgentRequirement |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/agent | implemented | RunParams | none | none | 200 | RunAgentView |
 
 All errors use ApiError. UUID path parameters are validated before URL encoding.
 List queries require an integer limit 1–100 and optional opaque string cursor; HTTP query parsing belongs to the transport adapter.

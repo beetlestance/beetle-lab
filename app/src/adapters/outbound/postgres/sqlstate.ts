@@ -9,16 +9,18 @@ import type { BridgeFailure } from './bridge.js';
  * `conflict`, as SQLite's constraint codes are: class 23 (CHECK, UNIQUE, FOREIGN KEY, NOT NULL and
  * the baseline's `beetle_abort`, 23000) and 22P02, a non-integer bound to a `bigint` column
  * (postgres/CONTEXT.md). A lost or refused server is `unavailable`: class 08 and 57P01–57P05.
- * A statement the server cannot run (syntax, an undefined name or a type, class 42; a data exception, class 22;
- * an unsupported feature, 0A) is a defect in that one operation, not a lost store: `internal`, which fails the
- * operation and leaves the backend up. Every other SQLSTATE takes `safeCode`'s mapping, `unavailable`.
+ * A statement the server cannot run (syntax, an undefined name or a type, class 42; a data or cardinality
+ * exception, classes 22 and 21; a program limit such as an oversized row or too deep a value, class 54; an
+ * unsupported feature, 0A) is about that one operation, not a lost store: `internal`, which fails the operation
+ * and leaves the backend up. Every other SQLSTATE takes `safeCode`'s mapping, `unavailable`: a full disk or
+ * exhausted server (class 53) stays fatal.
  */
 export const SQLSTATE_CODES: readonly (readonly [pattern: RegExp, code: ErrorCode])[] = Object.freeze([
   [/^23[0-9A-Z]{3}$/, 'conflict'],
   [/^22P02$/, 'conflict'],
   [/^08[0-9A-Z]{3}$/, 'unavailable'],
   [/^57P0[1-5]$/, 'unavailable'],
-  [/^(42[0-9A-Z]{3}|22[0-9A-Z]{3}|0A000)$/, 'internal'],
+  [/^(21[0-9A-Z]{3}|22[0-9A-Z]{3}|42[0-9A-Z]{3}|54[0-9A-Z]{3}|0A000)$/, 'internal'],
 ]);
 
 /** The adapter code for a SQLSTATE, or undefined when it takes the internal mapping. */

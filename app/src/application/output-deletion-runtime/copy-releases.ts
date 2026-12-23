@@ -1,5 +1,4 @@
 import { encodeCanonicalJson } from '@beetle/contracts';
-import type { ClientResult } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
 import { captureOutputRetirementRequest, captureOutputRetirementReply } from '@beetle/contracts/output-retirement';
 import type { RetirementRequest } from '@beetle/contracts/output-retirement';
@@ -9,6 +8,7 @@ import type { CopyReleaseProgress } from './types.js';
 import { transportRetry } from './retirements.js';
 import { check } from './step.js';
 import type { DeletionContext } from './step.js';
+import type { AgentCalls } from './agent-calls.js';
 export const COPY_RELEASE_LIMIT = 32;
 /** A full pass that found nothing to release waits this long before walking again. */
 export const COPY_RELEASE_IDLE_MS = 30000;
@@ -31,9 +31,10 @@ export class CopyReleases {
   private readonly setAside = new Set<string>();
   private foundInPass = 0;
   private idleUntil = 0;
-  private retryAt = 0;
-  private delay = 1000;
-  constructor(private readonly options: CopyReleaseProgress) {}
+  constructor(
+    private readonly options: CopyReleaseProgress,
+    private readonly agents: AgentCalls,
+  ) {}
   /**
    * Decision 064: the owner cleared this attempt's marker; it is no longer skipped in this start,
    * and an idle pass ends so the next scan offers it.
@@ -41,32 +42,35 @@ export class CopyReleases {
   forget(attemptId: string): void {
     if (this.setAside.delete(attemptId.toLowerCase())) this.idleUntil = 0;
   }
-  /** False while idle or backing off, so the runtime gives the turn to file removal. */
+  /** False while idle, so the runtime gives the turn to file removal. */
   idle(): boolean {
-    const now = performance.now();
-    return now < this.idleUntil || now < this.retryAt;
+    return performance.now() < this.idleUntil;
   }
   async step(context: DeletionContext): Promise<void> {
     check(context);
     const key = await this.discover(context);
-    if (!key || this.setAside.has(key.attemptId)) return;
+    if (!key || this.setAside.has(key.attemptId) || this.agents.waiting(key.attemptId)) return;
     const request = await this.request(key);
     check(context);
     if (!request) return;
-    const result = await this.options.gateway.retireOutput(request, context.signal);
+    const reply = await this.agents.ask({
+      lane: 'copy_release',
+      agent: request.journalAuthority,
+      item: key.attemptId,
+      call: () => this.options.gateway.retireOutput(request, context.signal),
+      retryable: (result) => transportRetry(result, request),
+      accept: (value) => captureOutputRetirementReply(value, request, this.options.digest),
+    });
     check(context);
-    if (!result.ok) {
-      if (transportRetry(result, request)) return this.backOff(key, retryOutcome(result.error));
-      return this.refuse(key, 'agent_refused');
-    }
-    const reply = captureOutputRetirementReply(result.value, request, this.options.digest);
-    if (reply.state === 'pending') return this.backOff(key, 'pending');
-    this.retryAt = 0;
-    this.delay = 1000;
+    if (!reply) return;
+    // Not finished on the agent: a later pass asks again.
+    if (reply.state === 'pending') return this.agents.hold(key.attemptId);
     try {
       await this.options.metadata.recordCopyRelease({ key, reply });
     } catch (error) {
-      this.refuse(key, itemCode(error) ?? rethrow(error));
+      const code = itemCode(error);
+      if (code) this.refuse(key, code);
+      else this.agents.refused('copy_release', key.attemptId, error);
     }
     check(context);
   }
@@ -79,17 +83,6 @@ export class CopyReleases {
       this.refuse(key, itemCode(error) ?? rethrow(error));
       return undefined;
     }
-  }
-  /**
-   * Pending or unreachable: keep the item first and wait, 1 s doubling to 30 s. Each wait is
-   * reported, so a release the agent never completes is visible rather than silently retried.
-   */
-  private backOff(key: OutputCopyReleaseKey, outcome: string): void {
-    this.candidates = [key, ...this.candidates];
-    this.retryAt = performance.now() + this.delay;
-    const line = { component: 'backend', event: 'copy_release_retry', attemptId: key.attemptId, outcome };
-    process.stderr.write(`${JSON.stringify({ ...line, retryMs: this.delay })}\n`);
-    this.delay = Math.min(this.delay * 2, 30000);
   }
   private refuse(key: OutputCopyReleaseKey, code: string): void {
     if (this.setAside.size >= SET_ASIDE_LIMIT) throw Error('Too many refused copy releases');
@@ -114,10 +107,6 @@ export class CopyReleases {
     this.candidates = this.candidates.slice(1);
     return next;
   }
-}
-/** The retryable failure as a fixed word: the transport kind or the agent's protocol reason. */
-function retryOutcome(error: Extract<ClientResult<unknown>, { ok: false }>['error']): string {
-  return error.kind === 'protocol' ? (error.protocol?.reason ?? 'protocol') : error.kind;
 }
 function itemCode(error: unknown): string | undefined {
   if (typeof error !== 'object' || error === null) return undefined;

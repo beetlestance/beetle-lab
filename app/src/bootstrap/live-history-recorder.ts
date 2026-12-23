@@ -43,10 +43,18 @@ export function startLiveHistoryRecorder(options: LiveHistoryRecorderOptions): {
     const bindings = await options.store.attempts();
     const going = new Set(bindings.map((binding) => binding.key.attempt.attemptId));
     for (const id of seen.keys()) if (!going.has(id)) seen.delete(id);
-    for (const binding of bindings) {
-      if (abort.signal.aborted) return;
-      await record(binding).catch(logFailure);
-    }
+    // One queue for each agent, so a slow one does not delay the others' frames.
+    const agents = new Map<string, EventBinding[]>();
+    for (const binding of bindings)
+      agents.set(binding.journalAuthority, [...(agents.get(binding.journalAuthority) ?? []), binding]);
+    await Promise.all(
+      [...agents.values()].map(async (own) => {
+        for (const binding of own) {
+          if (abort.signal.aborted) return;
+          await record(binding).catch(logFailure);
+        }
+      }),
+    );
     await options.store.sweep();
   }
   const running = (async () => {

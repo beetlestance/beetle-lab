@@ -1,4 +1,16 @@
 /** Enqueue identity, monotonic custody and matched remote evidence fences. */
+/** Migration 063 recreates this trigger with a count that leaves revoked agents out. */
+export const executionLimitTriggerSql = (
+  full: string,
+) => `CREATE TRIGGER execution_record_insert BEFORE INSERT ON execution_records BEGIN
+ SELECT CASE WHEN EXISTS(SELECT 1 FROM execution_records WHERE attempt_id=NEW.attempt_id)
+ THEN RAISE(ABORT,'retained execution record') END;
+ SELECT CASE WHEN NEW.execution_charged!=1 OR NEW.snapshot_json IS NOT NULL OR NEW.acknowledged_generation IS NOT NULL
+ OR NEW.delivery_attempt_id IS NOT NEW.attempt_id OR
+ NOT EXISTS(SELECT 1 FROM dispatch_outbox WHERE attempt_id=NEW.attempt_id AND possible_delivery=0 AND execution_intent_id=NEW.attempt_id)
+ THEN RAISE(ABORT,'invalid initial execution record') END;
+ SELECT CASE WHEN ${full}
+ THEN RAISE(ABORT,'execution ownership limit') END; END;`;
 export const executionGuards = `
 CREATE TRIGGER attempts_foundation_insert BEFORE INSERT ON attempts WHEN NEW.foundation_owned!=1 OR NEW.execution_intent_id IS NOT NULL
  BEGIN SELECT RAISE(ABORT,'new attempt requires owned foundation'); END;
@@ -41,15 +53,7 @@ CREATE TRIGGER outbox_requires_reservation BEFORE UPDATE OF possible_delivery ON
  WHERE e.attempt_id=NEW.attempt_id AND e.intent_digest=NEW.intent_digest AND e.execution_charged=1
  AND e.delivery_attempt_id=NEW.attempt_id AND e.snapshot_json IS NULL)
  BEGIN SELECT RAISE(ABORT,'delivery requires owned reservations'); END;
-CREATE TRIGGER execution_record_insert BEFORE INSERT ON execution_records BEGIN
- SELECT CASE WHEN EXISTS(SELECT 1 FROM execution_records WHERE attempt_id=NEW.attempt_id)
- THEN RAISE(ABORT,'retained execution record') END;
- SELECT CASE WHEN NEW.execution_charged!=1 OR NEW.snapshot_json IS NOT NULL OR NEW.acknowledged_generation IS NOT NULL
- OR NEW.delivery_attempt_id IS NOT NEW.attempt_id OR
- NOT EXISTS(SELECT 1 FROM dispatch_outbox WHERE attempt_id=NEW.attempt_id AND possible_delivery=0 AND execution_intent_id=NEW.attempt_id)
- THEN RAISE(ABORT,'invalid initial execution record') END;
- SELECT CASE WHEN (SELECT count(*) FROM execution_records INDEXED BY execution_charged WHERE execution_charged=1)>=64
- THEN RAISE(ABORT,'execution ownership limit') END; END;
+${executionLimitTriggerSql('(SELECT count(*) FROM execution_records INDEXED BY execution_charged WHERE execution_charged=1)>=64')}
 CREATE TRIGGER execution_record_identity BEFORE UPDATE ON execution_records
  WHEN NEW.attempt_id IS NOT OLD.attempt_id OR NEW.queue_order IS NOT OLD.queue_order OR NEW.run_id IS NOT OLD.run_id
  OR NEW.organization_id IS NOT OLD.organization_id OR NEW.workspace_id IS NOT OLD.workspace_id OR NEW.intent_digest IS NOT OLD.intent_digest

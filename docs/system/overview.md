@@ -150,6 +150,10 @@ Built-in plugins are installed manifests plus immutable engine image digests.
 Adding an engine requires conformance tests, schemas, resource profile, exit/result
 mapping and documentation. No runtime marketplace or automatic plugin download.
 
+More hosts: one backend drives several agents. A remote agent dials the backend over TLS and
+runs only the engines of the runs it is given; labels choose the agent
+([remote agents](contracts/remote-agents.md), decision 078). There is one backend, never several.
+
 Single-host: frontend + backend + agent, SQLite/files; only frontend ingress,
 loopback by default. Users can build from source or pull matched versioned images via Compose.
 CI starts backend + agent without frontend and calls the same HTTP contract with curl and

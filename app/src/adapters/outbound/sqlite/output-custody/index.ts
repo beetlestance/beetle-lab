@@ -43,6 +43,18 @@ export class OutputCustody {
     });
     return captureOutputReply(operation, result);
   }
+  /** What the source declares, with the events kept so far, fits what the run reserved. */
+  private requireReservation(attemptId: string, manifest: string, artifacts: readonly { bytes: number }[]): void {
+    const row = this.db
+      .prepare(
+        `SELECT a.maximum_payload_bytes maximum,coalesce(c.retained_bytes,0) events
+         FROM attempt_output_allocations a LEFT JOIN event_cursors c ON c.attempt_id=a.attempt_id WHERE a.attempt_id=?`,
+      )
+      .get(attemptId);
+    const declared = artifacts.reduce((sum, artifact) => sum + artifact.bytes, Buffer.byteLength(manifest));
+    if (typeof row?.maximum !== 'number' || declared + Number(row.events) > row.maximum)
+      throw new StorageError('capacity_unavailable');
+  }
   private adopt(request: OutputAdoptRequest): OutputCustodyState {
     const checked = captureOutputOperation({ kind: 'outputAdopt', request });
     if (checked.kind !== 'outputAdopt') throw new StorageError('invalid_input');
@@ -57,6 +69,7 @@ export class OutputCustody {
     }
     const attempt = binding.key.attempt;
     const text = encodeCanonicalJson(envelope.manifest, 73728);
+    this.requireReservation(attempt.attemptId, text, executionArtifacts(envelope.manifest.result));
     const old = this.db.prepare('SELECT kind FROM execution_output_payloads WHERE attempt_id=?').get(attempt.attemptId);
     if (old)
       this.db

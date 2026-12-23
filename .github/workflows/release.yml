@@ -192,7 +192,8 @@ jobs:
           } >> "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" -R "$GH_REPOSITORY" --target "$REVISION" \
             --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-            "$RUNNER_TEMP/release/docker-compose.yml" "$RUNNER_TEMP/release/env.example"
+            "$RUNNER_TEMP/release/docker-compose.yml" "$RUNNER_TEMP/release/env.example" \
+            "$RUNNER_TEMP/release/compose.agent.yml" "$RUNNER_TEMP/release/compose.agents.yml"
 
   # The images carry GPL and AGPL software (busybox, apk-tools, gcc's runtime libraries, k6), so
   # each release offers the matching source. A separate job: a failed download can be rerun

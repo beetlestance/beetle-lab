@@ -8,12 +8,36 @@ import type { OutputRuntime, OutputRuntimeOptions, OutputRuntimeState } from '..
 import { OutputTransferError } from '../../ports/output-transfer.js';
 import type { OutputTransfers, OutputTransferOutcome } from '../../ports/output-transfer.js';
 import { finalizeWithSourceHistory } from './source-history.js';
-import { requireValue, sameBinding, transferValue } from './validation.js';
+import { Backoff, logRefusal } from '../../application/backoff/index.js';
+import { storeFailed } from '../../ports/store-failure.js';
+import { OutputByteError } from '../../ports/output-bytes.js';
+import { requireValue, transferValue } from './validation.js';
 
+type Verdict = 'fatal' | 'retry' | 'attempt' | 'transport' | 'source_unavailable' | 'store_unavailable';
+function judged(error: unknown, stopped: boolean): Verdict {
+  if (error instanceof OutputTransferError) return judgedTransfer(error, stopped);
+  // A native file failure that no agent can cause stays fatal, as the store failing does.
+  if (error instanceof OutputByteError)
+    return ['integrity', 'custody_missing'].includes(error.code)
+      ? 'attempt'
+      : error.code === 'busy'
+        ? 'retry'
+        : 'fatal';
+  return storeFailed(error) ? 'fatal' : 'attempt';
+}
+function judgedTransfer({ code }: OutputTransferError, stopped: boolean): Verdict {
+  if (code === 'busy' || (stopped && ['cancelled', 'closed'].includes(code))) return 'retry';
+  if (code === 'storage' || code === 'cleanup' || code === 'closed') return 'fatal';
+  if (code === 'transport' || code === 'source_unavailable' || code === 'store_unavailable') return code;
+  return 'attempt';
+}
+/** Publications in hand at once; each agent has one of them at most (decision 078). */
+const ACTIVE_LIMIT = 8;
 /** Private composition seam: production always supplies the real transfer/files owners. */
 export class OutputScheduler implements OutputRuntime {
   private readonly discover: ReturnType<typeof createEventDiscovery>;
   private readonly active = new Map<EventBinding, { abort: AbortController; original: Promise<void> }>();
+  private readonly backoff = new Backoff();
   private timer: ReturnType<typeof setTimeout> | undefined;
   private scanner: Promise<void> | undefined;
   private closing?: Promise<void>;
@@ -93,11 +117,16 @@ export class OutputScheduler implements OutputRuntime {
     this.scanner = scan;
   }
   private async scan(): Promise<void> {
-    if (this.stopped || this.active.size >= 2) return;
-    const candidate = await this.discover();
+    if (this.stopped || this.active.size >= ACTIVE_LIMIT) return;
+    const busy = new Set([...this.active.keys()].map((value) => value.journalAuthority));
+    const candidate = await this.discover(
+      (binding) =>
+        busy.has(binding.journalAuthority) ||
+        this.backoff.waiting(binding.journalAuthority) ||
+        this.backoff.waiting(binding.key.attempt.attemptId),
+    );
     if (this.stopped || !candidate) return;
     const binding = candidate.binding;
-    if ([...this.active.keys()].some((value) => sameBinding(value, binding))) return;
     const abort = new AbortController();
     const original = Promise.resolve()
       .then(() => this.run(binding, abort.signal))
@@ -105,15 +134,18 @@ export class OutputScheduler implements OutputRuntime {
       .finally(() => this.active.delete(binding));
     this.active.set(binding, { abort, original });
   }
-  private transferFailure(error: unknown): void {
-    if (error instanceof OutputTransferError) {
-      if (error.code === 'busy' || (this.stopped && ['cancelled', 'closed'].includes(error.code))) return;
-      if (error.code === 'transport' || error.code === 'source_unavailable' || error.code === 'store_unavailable') {
-        this.problem = error.code;
-        return;
-      }
-    }
-    this.fail(error);
+  /**
+   * The store or the local files failing stops publication. Anything else came from the agent:
+   * an unreachable one is backed off as a whole, a bad source holds back its own attempt.
+   */
+  private transferFailure(binding: EventBinding, error: unknown): void {
+    const verdict = judged(error, this.stopped);
+    if (verdict === 'fatal') return this.fail(error);
+    if (verdict === 'retry') return;
+    if (verdict !== 'attempt') this.problem = verdict;
+    if (verdict === 'store_unavailable') return;
+    const held = verdict === 'transport' ? binding.journalAuthority : binding.key.attempt.attemptId;
+    logRefusal('outputs', { attemptId: binding.key.attempt.attemptId }, error, this.backoff.failed(held));
   }
   private async run(binding: EventBinding, signal: AbortSignal): Promise<void> {
     if (this.stopped) return;
@@ -126,7 +158,7 @@ export class OutputScheduler implements OutputRuntime {
       })
       .catch((error) => {
         if (error instanceof OutputTransferError && error.code === 'source_absent') absent = true;
-        else this.transferFailure(error);
+        else this.transferFailure(binding, error);
       });
     const settled = job.settled.catch((error) => this.fail(error));
     await Promise.all([result, settled]);
@@ -135,15 +167,16 @@ export class OutputScheduler implements OutputRuntime {
       try {
         await handoffAbsence(this.options, binding, signal);
       } catch (error) {
-        this.transferFailure(error);
+        this.transferFailure(binding, error);
       }
       return;
     }
     if (outcome?.kind !== 'published') return;
+    this.backoff.succeeded(binding.journalAuthority);
     try {
       await this.finalizeSource(binding, outcome, signal);
     } catch (error) {
-      this.transferFailure(error);
+      this.transferFailure(binding, error);
     }
   }
   private async finalizeSource(

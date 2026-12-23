@@ -10,18 +10,17 @@ import type { DeletionContext } from './step.js';
 import { transportRetry } from './retirements.js';
 import { setAsideRefusal } from './quarantine.js';
 import type { Quarantine } from './quarantine.js';
+import type { AgentCalls } from './agent-calls.js';
 /** Serial reconciliation; uncertain agent delivery preserves all remaining backend debt. */
 export class Settlements {
   private cursor: string | undefined;
   private candidates: readonly OutputDeletionSummary[] = [];
-  private retryAt = 0;
-  private delay = 1000;
   constructor(
     private readonly options: SettlementProgress,
     private readonly quarantine: Quarantine,
+    private readonly agents: AgentCalls,
   ) {}
   async step(context: DeletionContext): Promise<void> {
-    if (performance.now() < this.retryAt) return;
     check(context);
     const candidate = await this.discover(context);
     if (!candidate || this.quarantine.has(candidate.id)) return;
@@ -43,19 +42,16 @@ export class Settlements {
     const { retirement, state } = read;
     check(context);
     const request = captureSettlementRequest({ version: 1, retirement, cleanupReplyDigest: state.ack.replyDigest });
-    const result = await this.options.gateway.settleOutput(request, context.signal);
+    const agentReply = await this.agents.ask({
+      lane: 'settlement',
+      agent: retirement.journalAuthority,
+      item: candidate.id,
+      call: () => this.options.gateway.settleOutput(request, context.signal),
+      retryable: (result) => transportRetry(result, retirement),
+      accept: (value) => captureSettlementReply(value, request, this.options.digest),
+    });
     check(context);
-    if (!result.ok) {
-      if (transportRetry(result, retirement)) {
-        this.retryAt = performance.now() + this.delay;
-        this.delay = Math.min(30000, this.delay * 2);
-        return;
-      }
-      throw Error('Settlement gateway refused');
-    }
-    const agentReply = captureSettlementReply(result.value, request, this.options.digest);
-    this.retryAt = 0;
-    this.delay = 1000;
+    if (!agentReply) return;
     await this.settle(candidate, { key, agentReply });
     check(context);
   }
@@ -79,7 +75,8 @@ export class Settlements {
     try {
       await this.options.store.settle(write);
     } catch (error) {
-      if (!this.quarantine.admit('settlement', candidate, error)) throw error;
+      if (!this.quarantine.admit('settlement', candidate, error))
+        this.agents.refused('settlement', candidate.id, error);
     }
   }
   private async discover(context: DeletionContext) {
@@ -91,8 +88,9 @@ export class Settlements {
       this.cursor = page.nextCursor ?? undefined;
       this.candidates = page.items;
     }
-    const next = this.candidates[0];
-    this.candidates = this.candidates.slice(1);
+    const at = this.candidates.findIndex((item) => !this.agents.waiting(item.id));
+    const next = this.candidates[at];
+    this.candidates = at === -1 ? [] : this.candidates.slice(at + 1);
     return next;
   }
 }

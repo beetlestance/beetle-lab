@@ -9,18 +9,17 @@ import { check } from './step.js';
 import { copyReleaseId } from '../../domain/copy-release/index.js';
 import type { DeletionContext } from './step.js';
 import type { Quarantine } from './quarantine.js';
+import type { AgentCalls } from './agent-calls.js';
 /** Advisory bounded discovery only; durable metadata remains recovery authority. */
 export class Retirements {
   private cursor: string | undefined;
   private candidates: readonly OutputDeletionSummary[] = [];
-  private retryAt = 0;
-  private delay = 1000;
   constructor(
     private readonly options: RetirementProgress,
     private readonly quarantine: Quarantine,
+    private readonly agents: AgentCalls,
   ) {}
   async step(context: DeletionContext): Promise<void> {
-    if (performance.now() < this.retryAt) return;
     check(context);
     const candidate = await this.discover(context);
     if (!candidate) return;
@@ -30,25 +29,22 @@ export class Retirements {
     const request = await this.request(candidate);
     if (!request) return;
     check(context);
-    const result = await this.options.gateway.retireOutput(request, context.signal);
+    const reply = await this.agents.ask({
+      lane: 'retirement',
+      agent: request.journalAuthority,
+      item: candidate.id,
+      call: () => this.options.gateway.retireOutput(request, context.signal),
+      retryable: (result) => transportRetry(result, request),
+      accept: (value) => captureOutputRetirementReply(value, request, this.options.digest),
+    });
     check(context);
-    if (!result.ok) {
-      if (transportRetry(result, request)) {
-        this.retryAt = performance.now() + this.delay;
-        this.delay = Math.min(this.delay * 2, 30000);
-        return;
-      }
-      throw Error('Retirement gateway refused');
-    }
-    const reply = captureOutputRetirementReply(result.value, request, this.options.digest);
-    this.retryAt = 0;
-    this.delay = 1000;
-    if (reply.state === 'pending') return;
+    if (!reply || reply.state === 'pending') return;
     // Keep the exact immutable reply alive until the metadata carrier actually settles.
     try {
       await this.options.metadata.recordCleanupAck({ key, reply });
     } catch (error) {
-      if (!this.quarantine.admit('retirement', candidate, error)) throw error;
+      if (!this.quarantine.admit('retirement', candidate, error))
+        this.agents.refused('retirement', candidate.id, error);
     }
     check(context);
   }
@@ -74,8 +70,10 @@ export class Retirements {
       this.cursor = page.nextCursor ?? undefined;
       this.candidates = page.items;
     }
-    const candidate = this.candidates[0];
-    this.candidates = this.candidates.slice(1);
+    // An item held back is passed over; a later pass offers it again.
+    const next = this.candidates.findIndex((item) => !this.agents.waiting(item.id));
+    const candidate = this.candidates[next];
+    this.candidates = next === -1 ? [] : this.candidates.slice(next + 1);
     return candidate;
   }
   /** False for a capacity refusal or a deletion already set aside in this start (decision 064). */

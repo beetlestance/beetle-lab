@@ -26,6 +26,7 @@ class Refused extends Error {
     super(`Chart job ${reason} ${detail}`.trim());
   }
 }
+const FETCH_DEADLINE_MS = 120_000;
 const identityOf = ({ binding }: ClaimedChartJob): RunnerAttemptIdentity => ({
   organizationId: binding.key.attempt.organizationId,
   workspaceId: binding.key.attempt.workspaceId,
@@ -49,6 +50,7 @@ async function fetchExtent(
 ): Promise<void> {
   const client = options.output(identityOf(job));
   if (!client.stoppedArchiveRange) throw new Refused('missing');
+  const until = Date.now() + FETCH_DEADLINE_MS;
   for (const file of hold.files) {
     const handle = await open(
       join(directory, file.lane),
@@ -58,6 +60,8 @@ async function fetchExtent(
     try {
       for (let offset = 0; offset < file.bytes;) {
         if (signal.aborted) throw new Refused('interrupted');
+        // One job at a time: a slow agent may not hold the queue.
+        if (Date.now() > until) throw new Refused('timeout');
         const length = Math.min(STOPPED_RANGE_BYTES, file.bytes - offset);
         const reply = await client.stoppedArchiveRange({ lane: file.lane, offset, length }, signal);
         if (!reply.ok) throw new Refused('missing', JSON.stringify(reply.error).slice(-150));

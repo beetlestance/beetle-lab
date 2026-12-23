@@ -20,6 +20,14 @@ const match = [
   .join(' AND ');
 const finalized = (row = 'NEW') =>
   `EXISTS(SELECT 1 FROM execution_output_finalizations WHERE attempt_id=${row}.attempt_id)`;
+/** `unless` names the one terminal write that needs no receipt (migration 063: revoking an agent). */
+export const sourceTerminalTriggerSql = (
+  unless = '',
+) => `CREATE TRIGGER source_terminal_run BEFORE UPDATE ON runs WHEN NEW.state IN ('finished','cancelled','errored')${unless}
+ AND EXISTS(SELECT 1 FROM execution_output_sources WHERE run_id=NEW.id AND attempt_id=NEW.active_attempt_id)
+ AND NOT EXISTS(SELECT 1 FROM execution_output_finalizations WHERE run_id=NEW.id AND attempt_id=NEW.active_attempt_id
+  AND run_version=NEW.version AND state=NEW.state AND outcome=NEW.outcome AND validation_status=NEW.validation_status AND reason IS NEW.reason)
+ BEGIN SELECT RAISE(ABORT,'source terminal projection requires receipt'); END;`;
 /** The receipt is the sole credit authority; no mutable allocation or applied flag. */
 export const finalizationGuards = `
 CREATE TRIGGER finalization_insert BEFORE INSERT ON execution_output_finalizations BEGIN
@@ -55,11 +63,7 @@ CREATE TRIGGER finalization_run BEFORE UPDATE ON runs WHEN EXISTS(
  OR NEW.outcome IS NOT f.outcome OR NEW.validation_status IS NOT f.validation_status OR NEW.reason IS NOT f.reason
  OR NEW.cancellation_requested IS NOT OLD.cancellation_requested))
  BEGIN SELECT RAISE(ABORT,'immutable terminal projection'); END;
-CREATE TRIGGER source_terminal_run BEFORE UPDATE ON runs WHEN NEW.state IN ('finished','cancelled','errored')
- AND EXISTS(SELECT 1 FROM execution_output_sources WHERE run_id=NEW.id AND attempt_id=NEW.active_attempt_id)
- AND NOT EXISTS(SELECT 1 FROM execution_output_finalizations WHERE run_id=NEW.id AND attempt_id=NEW.active_attempt_id
-  AND run_version=NEW.version AND state=NEW.state AND outcome=NEW.outcome AND validation_status=NEW.validation_status AND reason IS NEW.reason)
- BEGIN SELECT RAISE(ABORT,'source terminal projection requires receipt'); END;
+${sourceTerminalTriggerSql()}
 CREATE TRIGGER finalized_event_insert BEFORE INSERT ON run_events WHEN ${finalized()}
  BEGIN SELECT RAISE(ABORT,'finalized event custody'); END;
 CREATE TRIGGER finalized_cursor_insert BEFORE INSERT ON event_cursors WHEN ${finalized()}

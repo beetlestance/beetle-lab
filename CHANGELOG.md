@@ -2,6 +2,24 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### Remote agents: run tests from other hosts (decision 078)
+
+- **One backend can drive several agents.** A remote agent is another Docker host that dials the backend over TLS 1.3
+  and needs no inbound port. Add it under Settings, Agents with a single-use join token, then start it with
+  `compose.agent.yml`. The bundled agent and a single-host installation work as before.
+- Agents carry labels; a workspace or a suite can require one. Each queued run goes to the least busy matching agent,
+  a run stays with its agent to the end, and capacity is counted per agent. Agents can be drained and revoked.
+- Turn it on with `compose.agents.yml` and `BEETLE_AGENT_LINK_URL`. It needs the external S3 store. Releases now also
+  carry `compose.agent.yml` and `compose.agents.yml`.
+- Give agent hosts their own S3 key that can only read `<prefix>/inputs/` (`BEETLE_AGENT_S3_*`), and only add hosts you
+  trust: an agent can read every workspace's inputs and can attract unlabelled runs by overstating its capacity.
+- What one agent sends or how slowly it answers affects its own runs only; the others keep running and publishing.
+- One join token holds one waiting connection, a full share of unproven connections closes its oldest, and a revoked
+  agent's unfinished runs no longer keep the storage they never filled from new runs.
+- The metadata schema is 64 (SQLite migration 064, PostgreSQL step 64).
+
 ## 3.7.0 — 2026-12-23
 
 ### Fixed: every input upload answered 503

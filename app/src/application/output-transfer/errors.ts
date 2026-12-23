@@ -1,6 +1,7 @@
 import { OutputByteError } from '../../ports/output-bytes.js';
 import { OutputSourceError } from '@beetle/contracts/output-source';
 import { OutputTransferError } from '../../ports/output-transfer.js';
+import { storeFailed } from '../../ports/store-failure.js';
 import type { OutputTransferCode } from '../../ports/output-transfer.js';
 
 export function fail(code: OutputTransferCode): never {
@@ -23,7 +24,7 @@ function classify(error: unknown): OutputTransferError {
     return byteError(error);
   }
   if (error instanceof Error) {
-    return metadataError(error);
+    return refusalError(error);
   }
   return new OutputTransferError('storage');
 }
@@ -44,10 +45,14 @@ function transferError(error: OutputTransferError): OutputTransferError {
   ];
   return new OutputTransferError(codes.includes(error.code) ? error.code : 'storage');
 }
-/** A full metadata mailbox refused the call before it was sent: retry on a later turn. */
-function metadataError(error: Error): OutputTransferError {
+/**
+ * A full metadata mailbox refused the call before it was sent: retry on a later turn. Only the
+ * store failing is `storage`; any other refusal is about this source's evidence (decision 078).
+ */
+function refusalError(error: Error): OutputTransferError {
   const code: unknown = Object.getOwnPropertyDescriptor(error, 'code')?.value;
-  return new OutputTransferError(code === 'conflict' ? 'conflict' : code === 'queue_full' ? 'busy' : 'storage');
+  if (storeFailed(error)) return new OutputTransferError('storage');
+  return new OutputTransferError(code === 'conflict' ? 'conflict' : code === 'queue_full' ? 'busy' : 'integrity');
 }
 
 function byteError(error: OutputByteError): OutputTransferError {

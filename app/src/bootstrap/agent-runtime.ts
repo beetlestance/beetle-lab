@@ -3,7 +3,8 @@ import { encodeJson } from '@beetle/contracts';
 import { immutableSnapshot, requireRule } from '../domain/namespaces/index.js';
 import type { LoadedAgentConfiguration } from '../ports/runner.js';
 import type { CapacitySource } from '../ports/runtime.js';
-import { createRunnerGateway } from '../adapters/outbound/runner/index.js';
+import { createRunnerGateway, routedGateway } from '../adapters/outbound/runner/index.js';
+import type { AgentRoute } from '../adapters/outbound/runner/index.js';
 import { openCapacitySource } from '../adapters/outbound/capacity/index.js';
 import type { Metadata, MetadataOptions } from '../adapters/outbound/sqlite/index.js';
 import { openAgentOwners } from './agent-owners.js';
@@ -80,6 +81,16 @@ function backgroundOptions(metadata: Metadata, gateway: ReturnType<typeof create
     liveHistory: { store: metadata.liveHistory, liveMetrics: gateway.liveMetrics.bind(gateway) },
   };
 }
+/** Live pool requests stay on the bundled agent, bound to the journal it last showed. */
+function bundledPool(board: AgentStatusBoard, gateway: ReturnType<typeof createRunnerGateway>): RuntimePoolAgent {
+  return Object.freeze<RuntimePoolAgent>({
+    request: async (change, signal) => {
+      const authority = board.snapshot().lastFacts?.journalAuthority;
+      if (authority === undefined) return { ok: false, error: { kind: 'unavailable' } };
+      return gateway.capacityPolicy(authority, change, signal);
+    },
+  });
+}
 /** Capacity and delivery share one installation-owned gateway and its credits. `outputStore` is
  * the bound external artefact store (decision 044); absent, outputs stay in local files. */
 export async function openAgentRuntime(
@@ -87,13 +98,16 @@ export async function openAgentRuntime(
   metadata: Metadata,
   outputStore?: ExternalOutputStore,
   setAsideClearances?: SetAsideClearanceFeed,
+  remote?: AgentRoute,
 ): Promise<AgentRuntime> {
   const dataRoot = options.dataRoot;
   const configuration = options.connection.configuration;
   const outputMetadata = captureOutputMetadata(metadata);
   const deliveryMetadata = captureDeliveryMetadata(metadata);
   const freeSpaceReserveBytes = configuration.freeSpaceReserveBytes;
-  const gateway = createRunnerGateway(options.connection);
+  const local = createRunnerGateway(options.connection);
+  // Decision 078: everything about a run goes to the agent whose journal holds it.
+  const gateway = remote ? routedGateway(local, remote) : local;
   if (typeof gateway.output !== 'function' || typeof gateway.attempt !== 'function')
     throw new Error('Missing output gateway capability');
   const capturedGateway = captureGateway(gateway);
@@ -153,12 +167,5 @@ export async function openAgentRuntime(
       return outputs;
     },
   });
-  const runtimePool: RuntimePoolAgent = {
-    request: async (change, signal) => {
-      const authority = board.snapshot().lastFacts?.journalAuthority;
-      if (authority === undefined) return { ok: false, error: { kind: 'unavailable' } };
-      return gateway.capacityPolicy(authority, change, signal);
-    },
-  };
-  return Object.freeze({ ...runtime, agentStatus: () => board.snapshot(), runtimePool: Object.freeze(runtimePool) });
+  return Object.freeze({ ...runtime, agentStatus: () => board.snapshot(), runtimePool: bundledPool(board, gateway) });
 }

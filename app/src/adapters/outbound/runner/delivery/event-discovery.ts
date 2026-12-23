@@ -1,3 +1,4 @@
+import type { EventBinding } from '../../../../ports/events.js';
 import { encodeJson } from '@beetle/contracts';
 import { captureEventBinding, captureEventKey } from '../../../../domain/events/index.js';
 import { EVENT_CURSOR_BYTES, EVENT_PAGE_BYTES, EVENT_SCAN_LIMIT } from '../../../../ports/events.js';
@@ -62,9 +63,13 @@ function page(input: EventPage): EventPage {
 /** One finite captured pass; unbound diagnostics advance without inventing authority. */
 export function eventDiscovery(scan: EventCustodyStore['scan']) {
   let after: string | undefined;
-  return async (): Promise<Extract<EventCandidate, { kind: 'ready' }> | undefined> => {
+  return async (
+    skip: (binding: EventBinding) => boolean = () => false,
+  ): Promise<Extract<EventCandidate, { kind: 'ready' }> | undefined> => {
     const value = page(await scan({ limit: EVENT_SCAN_LIMIT, ...(after === undefined ? {} : { cursor: after }) }));
-    const selected = value.items.find((item) => item.kind === 'ready');
+    const selected = value.items.find(
+      (item): item is Extract<EventCandidate, { kind: 'ready' }> => item.kind === 'ready' && !skip(item.binding),
+    );
     after = selected?.after ?? value.nextCursor ?? undefined;
     return selected;
   };

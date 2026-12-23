@@ -14,7 +14,9 @@ const methods = (method: string | readonly string[]): string[] => (typeof method
 function createdId(payload: unknown): string | null {
   if (typeof payload !== 'string' || payload.length > 65536) return null;
   try {
-    const id = (JSON.parse(payload) as { id?: unknown }).id;
+    const reply = JSON.parse(payload) as { id?: unknown; agent?: { id?: unknown } };
+    // A new agent's id is nested beside its join token.
+    const id = reply.id ?? reply.agent?.id;
     return typeof id === 'string' && UUID.test(id) ? id : null;
   } catch {
     return null;

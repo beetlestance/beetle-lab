@@ -5,6 +5,7 @@ import type { DispatchCandidate, DispatchKey, DispatchPage, DispatchScan } from 
 type Lane = DispatchScan['lane'];
 const reasons = [
   'capacity_unknown',
+  'no_matching_agent',
   'profile_unavailable',
   'per_run_ceiling',
   'budget_unavailable',
@@ -73,14 +74,14 @@ function page(input: DispatchPage): DispatchPage {
 export function discovery(scan: (query: DispatchScan) => Promise<DispatchPage>) {
   const cursors: Record<Lane, string | undefined> = { queued: undefined, reconcile: undefined };
   let lane: Lane = 'queued';
-  return async (): Promise<DispatchCandidate | undefined> => {
+  return async (skip: (key: DispatchKey) => boolean = () => false): Promise<DispatchCandidate | undefined> => {
     const selectedLane = lane;
     lane = lane === 'queued' ? 'reconcile' : 'queued';
     const after = cursors[selectedLane];
     const value = page(
       await scan({ lane: selectedLane, limit: DISPATCH_SCAN_LIMIT, ...(after === undefined ? {} : { cursor: after }) }),
     );
-    const selected = value.items.find((item) => item.eligibility.kind === 'ready');
+    const selected = value.items.find((item) => item.eligibility.kind === 'ready' && !skip(item.key));
     // A selected final-page item can still have unread successors. Its after
     // cursor also carries the captured upper order through removals/new arrivals.
     cursors[selectedLane] = selected?.after ?? value.nextCursor ?? undefined;

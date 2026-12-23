@@ -31,6 +31,7 @@ export type DispatchValue = DispatchPage | DispatchOffer | DispatchClaim | Dispa
 const kinds = ['dispatchScan', 'dispatchReadOffer', 'dispatchClaim', 'dispatchObserve'];
 const reasons = [
   'capacity_unknown',
+  'no_matching_agent',
   'profile_unavailable',
   'per_run_ceiling',
   'budget_unavailable',

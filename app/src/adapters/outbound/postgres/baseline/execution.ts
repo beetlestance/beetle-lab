@@ -1,3 +1,4 @@
+import { heldCharge } from '../../sqlite/agents/charge.js';
 import { byteLength, globMatch, jsonNumber, jsonText, jsonType, jsonValid } from '../dialect.js';
 import { jsonKey } from '../dialect-json.js';
 import { jsonString } from '../dialect-values.js';
@@ -61,23 +62,26 @@ const sameText = (path: string, column: string) => `${jsonText(S, path)} IS DIST
 const seqBounds = (path: string) =>
   `${jsonType(S, path)} IS DISTINCT FROM 'integer' OR ${jsonNumber(S, path)} NOT BETWEEN 0 AND 9007199254740991`;
 
-const recordFunctions = `
-CREATE FUNCTION execution_first_ack() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
- IF NOT EXISTS(SELECT 1 FROM dispatch_outbox WHERE attempt_id=OLD.attempt_id AND intent_digest=OLD.intent_digest
-  AND execution_intent_id=OLD.attempt_id AND possible_delivery=1 AND first_delivery_at IS NOT NULL)
- THEN PERFORM beetle_abort('ack requires prior possible delivery'); END IF;
- RETURN NEW; END $$;
-CREATE FUNCTION execution_record_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+/** Shared with step 63: the limit leaves a revoked agent's held executions out (decision 078). */
+export const executionLimitFunctionSql = `CREATE OR REPLACE FUNCTION execution_record_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  IF EXISTS(SELECT 1 FROM execution_records WHERE attempt_id=NEW.attempt_id)
  THEN PERFORM beetle_abort('retained execution record'); END IF;
  IF NEW.execution_charged<>1 OR NEW.snapshot_json IS NOT NULL OR NEW.acknowledged_generation IS NOT NULL
   OR NEW.delivery_attempt_id IS DISTINCT FROM NEW.attempt_id
   OR NOT EXISTS(SELECT 1 FROM dispatch_outbox WHERE attempt_id=NEW.attempt_id AND possible_delivery=0 AND execution_intent_id=NEW.attempt_id)
  THEN PERFORM beetle_abort('invalid initial execution record'); END IF;
- IF (SELECT count(*) FROM execution_records WHERE execution_charged=1)>=64
+ IF (SELECT count(*) FROM execution_records e WHERE ${heldCharge('e')})>=64
  THEN PERFORM beetle_abort('execution ownership limit'); END IF;
  RETURN NEW; END $$;
-CREATE FUNCTION execution_snapshot() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+`;
+
+const recordFunctions = `
+CREATE FUNCTION execution_first_ack() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM dispatch_outbox WHERE attempt_id=OLD.attempt_id AND intent_digest=OLD.intent_digest
+  AND execution_intent_id=OLD.attempt_id AND possible_delivery=1 AND first_delivery_at IS NOT NULL)
+ THEN PERFORM beetle_abort('ack requires prior possible delivery'); END IF;
+ RETURN NEW; END $$;
+${executionLimitFunctionSql}CREATE FUNCTION execution_snapshot() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  IF ${jsonString(S, '$.protocolVersion')} IS DISTINCT FROM '1.0'
   OR ${sameText('$.attemptId', 'attempt_id')} OR ${sameText('$.organizationId', 'organization_id')}
   OR ${sameText('$.workspaceId', 'workspace_id')} OR ${sameText('$.intentDigest', 'intent_digest')}

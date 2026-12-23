@@ -31,6 +31,7 @@ rereads the contract, corrects it and runs `npm run docs:stamp -- <file>`.
 | Capacity, reservations, resource observations, timeouts              | [Resources](resources.md)                               |
 | Opt-in OpenTelemetry export of own metrics, traces and logs          | [Telemetry export](telemetry-export.md)                 |
 | Installing, packaging, starting and identity binding                 | [Installation](installation.md)                         |
+| Agents on other hosts: the TLS link, ownership, placement, failure   | [Remote agents](remote-agents.md)                       |
 | Running engines through any service that speaks the runner contract  | [Task runner](task-runner.md)                           |
 | Offline image upgrade, upgrade fence, pre-activation rollback        | [Upgrade](upgrade.md)                                   |
 | Changing an installation's browser origin offline                    | [Origin change](origin-change.md)                       |

@@ -55,6 +55,11 @@ export const queryKeys = {
   /** Installation-wide; never scoped to a workspace. */
   installationStatus: ['installation', 'status'] as const,
   upgradeStatus: ['installation', 'upgrade'] as const,
+  agents: ['installation', 'agents'] as const,
+  /** The agent label a workspace (or one of its suites) requires. */
+  agentLabel: (org: string, workspace: string, suite = '') =>
+    ['installation', 'agent-label', org.toLowerCase(), workspace.toLowerCase(), suite.toLowerCase()] as const,
+  runAgent: (runId: string) => ['installation', 'run-agent', runId.toLowerCase()] as const,
   accessMe: ['access', 'me'] as const,
   accessUsers: ['access', 'users'] as const,
   accessSettings: ['access', 'settings'] as const,
