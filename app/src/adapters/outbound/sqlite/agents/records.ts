@@ -56,7 +56,7 @@ function nameTaken(db: SqlConnection, name: string, except: string): boolean {
 /** A person's own agents are few, so that one person cannot take every place. */
 function requirePersonalRoom(db: SqlConnection, userId: string): void {
   const own = db.prepare('SELECT count(*) n FROM agents WHERE owner_user_id=? AND revoked_at IS NULL').get(userId);
-  if (Number(own?.n) >= PERSONAL_AGENT_LIMIT) throw new StorageError('queue_full');
+  if (Number(own?.n) >= PERSONAL_AGENT_LIMIT) throw new StorageError('capacity_unavailable');
 }
 export function createAgent(
   db: SqlConnection,
@@ -71,7 +71,7 @@ export function createAgent(
   },
 ): AgentRecord | null {
   const live = db.prepare('SELECT count(*) n FROM agents WHERE revoked_at IS NULL').get();
-  if (Number(live?.n) >= AGENT_LIMIT) throw new StorageError('queue_full');
+  if (Number(live?.n) >= AGENT_LIMIT) throw new StorageError('capacity_unavailable');
   if (input.ownerUserId !== null) requirePersonalRoom(db, input.ownerUserId);
   if (nameTaken(db, input.name, input.id)) return null;
   db.prepare(
