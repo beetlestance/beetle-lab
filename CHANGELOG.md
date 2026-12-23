@@ -142,6 +142,12 @@ What behaves differently:
 - The `engine-image` and `export-image` containers are gone; they only existed to bring those images in. The Compose files
   keep both names at `scale: 0`, so `docker compose pull` and `up --build` work as before.
 
+### Fixed: a restart of the agent could still lose running tests
+
+- **When the agent was restarted while the cleanup of an earlier run was failing** (the cluster or task runner had not
+  answered for a moment), it did not exit until Docker killed it, up to 45 s later. Running engines give up after 30 s
+  without an agent, so their runs ended `runtime_lost`. The agent now exits at once and the next one carries on.
+
 ### Fixed: run history on PostgreSQL
 
 - **In 3.7.0, on PostgreSQL, the run history page failed with "Internal error"** and `listRuns` with

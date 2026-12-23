@@ -114,15 +114,16 @@ const suites = (target: string, rows: object) => ({
   ok: config(target, { executor: 'constant-vus', vus: 2, duration: '20s' }, '/'),
   long: config(target, { executor: 'constant-vus', vus: 2, duration: '130s' }, '/'),
   // A suite that reads an uploaded file, so the engine fetches it (from the agent or the artefact store).
-  data: config(target, { executor: 'constant-vus', vus: 2, duration: '20s' }, '/', [
+  data: config(target, { executor: 'constant-vus', vus: 2, duration: '20s' }, '/{{data.rows.id}}', [
     { id: 'rows', selection: 'random', kind: 'csv', input: rows },
   ]),
   // Many virtual users with a small memory budget: the engine's container is killed for memory.
   oom: config(target, { executor: 'constant-vus', vus: 400, duration: '120s' }, '/big'),
 });
-/** Uploads one small CSV as a workspace input and waits for it to be published. */
+/** Uploads a CSV of about 5 MiB (data over 256 KiB leaves the k6 script) and waits for it to be published. */
 async function upload(): Promise<{ id: string; sha256: string; bytes: number }> {
-  const bytes = Buffer.from(`name\n${Array.from({ length: 2000 }, (_, at) => `user-${at}`).join('\n')}\n`);
+  const rows = Array.from({ length: 9000 }, (_, at) => `${at},${String(at).padEnd(580, 'x')}`);
+  const bytes = Buffer.from(`id,text\n${rows.join('\n')}\n`);
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   const created = unwrap(
     await must('POST', `${base()}/inputs`, {
@@ -134,7 +135,8 @@ async function upload(): Promise<{ id: string; sha256: string; bytes: number }> 
     }),
     'input',
   );
-  await must('PUT', `${base()}/inputs/${created.id}/chunks?offset=0`, bytes);
+  for (let at = 0; at < bytes.length; at += 65_536)
+    await must('PUT', `${base()}/inputs/${created.id}/chunks?offset=${at}`, bytes.subarray(at, at + 65_536));
   const staged = unwrap(await must('GET', `${base()}/inputs/${created.id}`), 'input');
   await must('POST', `${base()}/inputs/${created.id}/seal`, {
     scope: scope(),

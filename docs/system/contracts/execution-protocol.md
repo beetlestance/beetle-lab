@@ -196,7 +196,7 @@ agent cannot leave an unbounded engine running. Clock-integrity faults fence dis
 | Exit 137                            | Not proof of OOM without Docker or kernel evidence                      |
 | Wrapper crash or invalid result     | Engine error; exit 0 alone never passes                                 |
 | Artifact transfer fails             | Retry transfer from the sealed spool, never the test                    |
-| Startup or shutdown cleanup unknown | Journal and process owner retained; no clean-shutdown claim             |
+| Startup or shutdown cleanup unknown | No clean-shutdown claim; the process exits 1 and the next agent resumes |
 
 Typed reasons and retry classes are in `common.schema.json` and `error.schema.json`;
 retry applies only to transport or setup, and a new execution needs explicit intent.
