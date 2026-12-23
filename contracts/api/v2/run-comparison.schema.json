@@ -6,9 +6,20 @@
     "RunComparisonRequest": {
       "type": "object",
       "properties": {
-        "scope": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/WorkspaceScope"},
-        "runIds": {"type": "array", "minItems": 2, "maxItems": 4, "items": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"}, "uniqueItems": true},
-        "metric": {"anyOf": [{"$ref": "https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunMetricKey"}, {"type": "null"}]}
+        "scope": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/WorkspaceScope" },
+        "runIds": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" },
+          "uniqueItems": true
+        },
+        "metric": {
+          "anyOf": [
+            { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunMetricKey" },
+            { "type": "null" }
+          ]
+        }
       },
       "required": ["scope", "runIds", "metric"],
       "additionalProperties": false
@@ -16,28 +27,50 @@
     "RunComparisonBinding": {
       "type": "object",
       "properties": {
-        "requestId": {"anyOf": [{"$ref": "https://beetle-lab.dev/contracts/runner/v1/common#/$defs/token"}, {"type": "null"}]},
-        "assertionId": {"anyOf": [{"$ref": "https://beetle-lab.dev/contracts/runner/v1/common#/$defs/token"}, {"type": "null"}]}
+        "requestId": {
+          "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/runner/v1/common#/$defs/token" }, { "type": "null" }]
+        },
+        "assertionId": {
+          "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/runner/v1/common#/$defs/token" }, { "type": "null" }]
+        }
       },
       "required": ["requestId", "assertionId"],
       "additionalProperties": false
     },
     "RunComparisonSloLimit": {
-      "type": "object", "additionalProperties": false,
+      "type": "object",
+      "additionalProperties": false,
       "properties": {
-        "metric": {"$ref": "https://beetle-lab.dev/contracts/runner/v1/result-evidence#/$defs/threshold/properties/reading/properties/metric"},
-        "stat": {"$ref": "https://beetle-lab.dev/contracts/runner/v1/result-evidence#/$defs/threshold/properties/reading/properties/stat"},
-        "operator": {"enum": ["<", "<=", ">", ">="]},
-        "value": {"type": "number", "minimum": 0, "maximum": 1000000000000}
+        "metric": {
+          "$ref": "https://beetle-lab.dev/contracts/runner/v1/result-evidence#/$defs/threshold/properties/reading/properties/metric"
+        },
+        "stat": {
+          "$ref": "https://beetle-lab.dev/contracts/runner/v1/result-evidence#/$defs/threshold/properties/reading/properties/stat"
+        },
+        "operator": { "enum": ["<", "<=", ">", ">="] },
+        "value": { "type": "number", "minimum": 0, "maximum": 1000000000000 }
       },
       "required": ["metric", "stat", "operator", "value"]
     },
     "RunComparisonFailedSlo": {
-      "type": "object", "additionalProperties": false,
+      "type": "object",
+      "additionalProperties": false,
       "properties": {
-        "id": {"$ref": "https://beetle-lab.dev/contracts/runner/v1/common#/$defs/token"},
-        "reading": {"anyOf": [{"$ref": "https://beetle-lab.dev/contracts/runner/v1/result-evidence#/$defs/threshold/properties/reading"}, {"type": "null"}]},
-        "limit": {"anyOf": [{"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonSloLimit"}, {"type": "null"}]}
+        "id": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/common#/$defs/token" },
+        "reading": {
+          "anyOf": [
+            {
+              "$ref": "https://beetle-lab.dev/contracts/runner/v1/result-evidence#/$defs/threshold/properties/reading"
+            },
+            { "type": "null" }
+          ]
+        },
+        "limit": {
+          "anyOf": [
+            { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonSloLimit" },
+            { "type": "null" }
+          ]
+        }
       },
       "required": ["id", "reading", "limit"]
     },
@@ -45,51 +78,47 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "id": {
-          "$ref": "https://beetle-lab.dev/contracts/runner/v1/common#/$defs/token"
-        },
+        "id": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/common#/$defs/token" },
         "reading": {
           "anyOf": [
             {
               "$ref": "https://beetle-lab.dev/contracts/runner/v1/result-evidence#/$defs/threshold/properties/reading"
             },
-            {
-              "type": "null"
-            }
+            { "type": "null" }
           ]
         },
         "limit": {
           "anyOf": [
-            {
-              "$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonSloLimit"
-            },
-            {
-              "type": "null"
-            }
+            { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonSloLimit" },
+            { "type": "null" }
           ]
         },
-        "passed": {
-          "type": "boolean"
-        }
+        "passed": { "type": "boolean" }
       },
-      "required": [
-        "id",
-        "passed",
-        "reading",
-        "limit"
-      ]
+      "required": ["id", "passed", "reading", "limit"]
     },
     "RunComparisonResult": {
       "type": "object",
       "properties": {
-        "outcome": {"enum": ["passed", "failed", "inconclusive"]},
-        "completeness": {"enum": ["complete", "partial", "missing"]},
-        "execution": {"$ref": "https://beetle-lab.dev/contracts/runner/v1/result-execution#/$defs/any"},
-        "requiredAssertions": {"$ref": "https://beetle-lab.dev/contracts/runner/v1/result-evidence#/$defs/base/properties/requiredAssertions"},
-        "firstFailedSlo": {"anyOf": [{"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonFailedSlo"}, {"type": "null"}]},
-        "slos": {"type": "array", "maxItems": 256, "items": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonSlo"}},
-        "failedSloCount": {"type": "integer", "minimum": 0, "maximum": 256},
-        "discoveryReached": {"anyOf": [{"type": "boolean"}, {"type": "null"}]}
+        "outcome": { "enum": ["passed", "failed", "inconclusive"] },
+        "completeness": { "enum": ["complete", "partial", "missing"] },
+        "execution": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/result-execution#/$defs/any" },
+        "requiredAssertions": {
+          "$ref": "https://beetle-lab.dev/contracts/runner/v1/result-evidence#/$defs/base/properties/requiredAssertions"
+        },
+        "firstFailedSlo": {
+          "anyOf": [
+            { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonFailedSlo" },
+            { "type": "null" }
+          ]
+        },
+        "slos": {
+          "type": "array",
+          "maxItems": 256,
+          "items": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonSlo" }
+        },
+        "failedSloCount": { "type": "integer", "minimum": 0, "maximum": 256 },
+        "discoveryReached": { "anyOf": [{ "type": "boolean" }, { "type": "null" }] }
       },
       "required": ["outcome", "completeness", "execution", "requiredAssertions", "failedSloCount", "discoveryReached"],
       "additionalProperties": false
@@ -97,23 +126,42 @@
     "RunComparisonEnvironment": {
       "type": "object",
       "properties": {
-        "targetReach": {"description": "Whether the saved target address can mean another service on another machine.", "enum": ["machine_local", "private_network", "other"]},
-        "targetDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "inputsDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "secretBindingsDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "secretVersions": {"enum": ["known", "unknown"]},
-        "targetSampler": {"enum": ["configured", "disabled"]},
-        "targetRevision": {"const": "unknown"},
-        "contention": {"const": "unknown"}
+        "targetReach": {
+          "description": "Whether the saved target address can mean another service on another machine.",
+          "enum": ["machine_local", "private_network", "other"]
+        },
+        "targetDigest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "inputsDigest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "secretBindingsDigest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "secretVersions": { "enum": ["known", "unknown"] },
+        "targetSampler": { "enum": ["configured", "disabled"] },
+        "recordings": {
+          "type": "array",
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": { "enum": ["cpuProfile", "memoryProfile"] }
+        },
+        "targetRevision": { "const": "unknown" },
+        "contention": { "const": "unknown" }
       },
-      "required": ["targetReach", "targetDigest", "inputsDigest", "secretBindingsDigest", "secretVersions", "targetSampler", "targetRevision", "contention"],
+      "required": [
+        "targetReach",
+        "targetDigest",
+        "inputsDigest",
+        "secretBindingsDigest",
+        "secretVersions",
+        "targetSampler",
+        "recordings",
+        "targetRevision",
+        "contention"
+      ],
       "additionalProperties": false
     },
     "RunComparisonConfigChange": {
       "type": "object",
       "properties": {
-        "path": {"type": "string", "maxLength": 512, "pattern": "^(/.*)?$"},
-        "change": {"enum": ["added", "removed", "changed"]}
+        "path": { "type": "string", "maxLength": 512, "pattern": "^(/.*)?$" },
+        "change": { "enum": ["added", "removed", "changed"] }
       },
       "required": ["path", "change"],
       "additionalProperties": false
@@ -121,9 +169,31 @@
     "RunComparisonDifferences": {
       "type": "object",
       "properties": {
-        "fields": {"type": "array", "minItems": 0, "maxItems": 8, "items": {"enum": ["revision", "engine", "budget", "execution_policy", "target", "inputs", "secret_bindings", "settings"]}, "uniqueItems": true},
-        "configChanges": {"type": "array", "minItems": 0, "maxItems": 100, "items": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonConfigChange"}},
-        "limited": {"type": "boolean"}
+        "fields": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 8,
+          "items": {
+            "enum": [
+              "revision",
+              "engine",
+              "budget",
+              "execution_policy",
+              "target",
+              "inputs",
+              "secret_bindings",
+              "settings"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "configChanges": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 100,
+          "items": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonConfigChange" }
+        },
+        "limited": { "type": "boolean" }
       },
       "required": ["fields", "configChanges", "limited"],
       "additionalProperties": false
@@ -131,12 +201,34 @@
     "RunComparisonMetricRead": {
       "type": "object",
       "properties": {
-        "availability": {"enum": ["not_requested", "ready", "missing", "not_applicable", "unavailable"]},
-        "reason": {"enum": [null, "result_absent", "not_recorded", "unsupported_format", "source_absent", "not_observed", "logical_input_absent"]},
-        "series": {"anyOf": [{"$ref": "https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunMetricSeries"}, {"type": "null"}]},
-        "manifestDigest": {"anyOf": [{"type": "string", "pattern": "^[a-f0-9]{64}$"}, {"type": "null"}]},
-        "measurementSourceTimeMs": {"anyOf": [{"type": "integer", "minimum": 0, "maximum": 8640000000000000}, {"type": "null"}]},
-        "coverage": {"anyOf": [{"$ref": "https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunMetricCoverage"}, {"type": "null"}]}
+        "availability": { "enum": ["not_requested", "ready", "missing", "not_applicable", "unavailable"] },
+        "reason": {
+          "enum": [
+            null,
+            "result_absent",
+            "not_recorded",
+            "unsupported_format",
+            "source_absent",
+            "not_observed",
+            "logical_input_absent"
+          ]
+        },
+        "series": {
+          "anyOf": [
+            { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunMetricSeries" },
+            { "type": "null" }
+          ]
+        },
+        "manifestDigest": { "anyOf": [{ "type": "string", "pattern": "^[a-f0-9]{64}$" }, { "type": "null" }] },
+        "measurementSourceTimeMs": {
+          "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 8640000000000000 }, { "type": "null" }]
+        },
+        "coverage": {
+          "anyOf": [
+            { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunMetricCoverage" },
+            { "type": "null" }
+          ]
+        }
       },
       "required": ["availability", "reason", "series", "manifestDigest", "measurementSourceTimeMs", "coverage"],
       "additionalProperties": false
@@ -145,12 +237,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$"
-        },
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$" },
         "executor": {
           "enum": [
             "constant-arrival-rate",
@@ -164,23 +251,13 @@
         },
         "arrivalRate": {
           "anyOf": [
-            {
-              "type": "null"
-            },
+            { "type": "null" },
             {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "initial": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 1000000
-                },
-                "maximum": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 1000000
-                },
+                "initial": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+                "maximum": { "type": "integer", "minimum": 1, "maximum": 1000000 },
                 "timeUnit": {
                   "type": "string",
                   "minLength": 1,
@@ -188,11 +265,7 @@
                   "pattern": "^(0|[1-9][0-9]{0,8})(ms|s|m|h)$"
                 }
               },
-              "required": [
-                "initial",
-                "maximum",
-                "timeUnit"
-              ]
+              "required": ["initial", "maximum", "timeUnit"]
             }
           ]
         },
@@ -200,41 +273,71 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "initial": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100000
-            },
-            "maximum": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100000
-            }
+            "initial": { "type": "integer", "minimum": 0, "maximum": 100000 },
+            "maximum": { "type": "integer", "minimum": 0, "maximum": 100000 }
           },
-          "required": [
-            "initial",
-            "maximum"
-          ]
+          "required": ["initial", "maximum"]
         }
       },
-      "required": [
-        "id",
-        "executor",
-        "arrivalRate",
-        "vus"
-      ]
+      "required": ["id", "executor", "arrivalRate", "vus"]
     },
     "RunComparisonItem": {
       "type": "object",
       "properties": {
-        "scenarioIntents": {"type":"array", "minItems":1, "maxItems":64, "items":{"$ref":"https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonScenarioIntent"}},
-        "run": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run#/$defs/Run"},
-        "agent": {"anyOf": [{"$ref": "https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunHostRecord"}, {"type": "null"}]},
-        "result": {"anyOf": [{"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonResult"}, {"type": "null"}]},
-        "environment": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonEnvironment"},
-        "differences": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonDifferences"},
-        "warnings": {"type": "array", "minItems": 0, "maxItems": 15, "items": {"enum": ["agent_not_recorded", "different_agent", "agent_host_changed", "machine_local_target", "private_network_target", "different_run_size", "unknown_secret_version", "unknown_target_revision", "unknown_contention", "target_sampler_disabled", "missing_result", "partial_result", "limited_config_diff", "metric_unavailable", "partial_metric_windows"]}, "uniqueItems": true},
-        "metric": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonMetricRead"}
+        "scenarioIntents": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonScenarioIntent"
+          }
+        },
+        "run": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run#/$defs/Run" },
+        "agent": {
+          "anyOf": [
+            { "$ref": "https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunHostRecord" },
+            { "type": "null" }
+          ]
+        },
+        "result": {
+          "anyOf": [
+            { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonResult" },
+            { "type": "null" }
+          ]
+        },
+        "environment": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonEnvironment"
+        },
+        "differences": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonDifferences"
+        },
+        "warnings": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 16,
+          "items": {
+            "enum": [
+              "agent_not_recorded",
+              "different_agent",
+              "agent_host_changed",
+              "machine_local_target",
+              "private_network_target",
+              "different_run_size",
+              "unknown_secret_version",
+              "unknown_target_revision",
+              "unknown_contention",
+              "target_sampler_disabled",
+              "missing_result",
+              "partial_result",
+              "limited_config_diff",
+              "metric_unavailable",
+              "partial_metric_windows",
+              "different_recordings"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "metric": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonMetricRead" }
       },
       "required": ["run", "agent", "result", "environment", "differences", "warnings", "metric"],
       "additionalProperties": false
@@ -242,11 +345,26 @@
     "RunComparisonSnapshot": {
       "type": "object",
       "properties": {
-        "scope": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/WorkspaceScope"},
-        "baselineRunId": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"},
-        "metric": {"anyOf": [{"$ref": "https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunMetricKey"}, {"type": "null"}]},
-        "metricBinding": {"anyOf": [{"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonBinding"}, {"type": "null"}]},
-        "items": {"type": "array", "minItems": 2, "maxItems": 4, "items": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonItem"}}
+        "scope": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/WorkspaceScope" },
+        "baselineRunId": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" },
+        "metric": {
+          "anyOf": [
+            { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunMetricKey" },
+            { "type": "null" }
+          ]
+        },
+        "metricBinding": {
+          "anyOf": [
+            { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonBinding" },
+            { "type": "null" }
+          ]
+        },
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonItem" }
+        }
       },
       "required": ["scope", "baselineRunId", "metric", "metricBinding", "items"],
       "additionalProperties": false

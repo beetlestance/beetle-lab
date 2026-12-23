@@ -2,6 +2,7 @@ import { count, expect, Functions, list, PROFILE_LIMITS, record, safe } from './
 import type { ProfileSummary } from './frames.js';
 import { accumulate, leading } from './summary.js';
 import type { TreeNode } from './summary.js';
+import { flameGraph } from './flame.js';
 
 /** A sampling heap profile is a nested tree; it is read with an explicit stack. */
 export function summarizeMemory(input: unknown): ProfileSummary {
@@ -26,7 +27,7 @@ export function summarizeMemory(input: unknown): ProfileSummary {
       pending.push([next, child]);
     }
   }
-  accumulate(root);
+  const totals = accumulate(root);
   const samples = (input as { samples?: unknown }).samples;
   return {
     unit: 'bytes',
@@ -34,6 +35,7 @@ export function summarizeMemory(input: unknown): ProfileSummary {
     idle: 0,
     samples: Array.isArray(samples) ? Math.min(samples.length, PROFILE_LIMITS.samples) : 0,
     nodes,
+    flame: flameGraph(root, totals),
     functions: leading(functions.all()).map((item) => ({ ...item })),
   };
 }

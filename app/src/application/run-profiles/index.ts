@@ -5,6 +5,7 @@ import type { RunArtifactPage, RunProfiles } from '@beetle/contracts/api';
 import type { RunArtifactsReader, RunAttemptReadKey } from '../../ports/run-artifacts.js';
 import type { RunReader } from '../../ports/runs.js';
 import type { ProfileSummarizer } from '../../ports/profiles.js';
+import type { ProfileSummary } from '../../domain/profiles/index.js';
 
 type Recording = RunProfiles['recordings'][number];
 type Artifact = RunArtifactPage['items'][number];
@@ -45,6 +46,15 @@ async function summarized(options: RunProfilesOptions, key: RunAttemptReadKey, n
   });
 }
 
+/** The reply owns its arrays; the summary is kept and reused. */
+function mutable({ functions, flame, ...summary }: ProfileSummary): NonNullable<Recording['summary']> {
+  return {
+    ...summary,
+    functions: [...functions],
+    flame: { functions: [...flame.functions], frames: [...flame.frames] },
+  };
+}
+
 async function recorded(
   options: RunProfilesOptions,
   key: RunAttemptReadKey,
@@ -57,7 +67,7 @@ async function recorded(
     artifactId: file.artifactId,
     bytes: file.bytes,
     summaryState: result.state,
-    summary: result.state === 'ready' ? { ...result.summary, functions: [...result.summary.functions] } : null,
+    summary: result.state === 'ready' ? mutable(result.summary) : null,
   };
 }
 

@@ -116,7 +116,17 @@ async function queueReason(lab: LabClient, args: Args) {
 /** The profiles of the run's current attempt. */
 async function attemptProfiles(lab: LabClient, args: Args) {
   const { activeAttemptId } = await value(lab.api.getRun({ params: runParams(args) }));
-  return value(lab.api.getRunProfiles({ params: { ...runParams(args), attemptId: activeAttemptId } }));
+  const reply = await value(lab.api.getRunProfiles({ params: { ...runParams(args), attemptId: activeAttemptId } }));
+  // The flame graph is for the page; an agent reads the ranked functions.
+  return {
+    ...reply,
+    recordings: reply.recordings.map((item) => {
+      if (!item.summary) return item;
+      const summary = { ...item.summary };
+      delete summary.flame;
+      return { ...item, summary };
+    }),
+  };
 }
 const runs: Tool[] = [
   read(

@@ -1,6 +1,6 @@
 # CPU and memory profiles in a run
 
-Status: approved 23 December 2026. Steps 2 and 3 are built (decision 084); 4 to 6 are not started. Step 1 is partly done: file
+Status: approved 23 December 2026. Steps 2 to 4 are built (decision 084); 5 and 6 are not started. Step 1 is partly done: file
 sizes are measured, the cost of recording is not (the machine was never quiet enough). Defaults: CPU every 10 ms, memory
 every 32 KiB.
 

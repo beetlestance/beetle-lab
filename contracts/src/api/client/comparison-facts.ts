@@ -45,10 +45,15 @@ function agentWarnings(item: RunComparisonItem, reference: RunComparisonItem): W
   if (reaches.includes('machine_local')) return ['different_agent', 'machine_local_target'];
   return reaches.includes('private_network') ? ['different_agent', 'private_network_target'] : ['different_agent'];
 }
-function sizeDiffers(item: RunComparisonItem, baseline: RunComparisonItem): boolean {
+/** What differs in how the runs were made. Recording costs the service something, so it counts. */
+function setupWarnings(item: RunComparisonItem, baseline: RunComparisonItem): Warning[] {
   const left = baseline.run.budget;
   const right = item.run.budget;
-  return left.cpuMillis !== right.cpuMillis || left.memoryBytes !== right.memoryBytes;
+  const result: Warning[] = [];
+  if (left.cpuMillis !== right.cpuMillis || left.memoryBytes !== right.memoryBytes) result.push('different_run_size');
+  if (item.environment.recordings.join() !== baseline.environment.recordings.join())
+    result.push('different_recordings');
+  return result;
 }
 /** One warning policy shared by the application and semantic response checker. */
 export function comparisonWarnings(
@@ -58,7 +63,7 @@ export function comparisonWarnings(
 ): Warning[] {
   const where = agentWarnings(item, agentReference(baseline, items));
   const result: Warning[] = ['unknown_target_revision', 'unknown_contention', ...where];
-  if (sizeDiffers(item, baseline)) result.push('different_run_size');
+  result.push(...setupWarnings(item, baseline));
   if (item.environment.secretVersions === 'unknown') result.push('unknown_secret_version');
   if (item.environment.targetSampler === 'disabled') result.push('target_sampler_disabled');
   if (item.result === null) result.push('missing_result');

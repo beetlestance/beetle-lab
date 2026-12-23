@@ -3,6 +3,7 @@ import type { RunRecording } from '@beetle/contracts/api';
 import { SegmentedFilter } from '../../../components/SegmentedFilter.js';
 import { Table, Td } from '../../../components/Table.js';
 import { amount, share } from './words.js';
+import { FlameGraph } from './FlameGraph.js';
 
 type Summary = NonNullable<RunRecording['summary']>;
 type Order = 'self' | 'total';
@@ -22,6 +23,7 @@ export function ProfileTable({ title, summary }: { title: string; summary: Summa
   const rows = [...summary.functions].sort((a, b) => b[order] - a[order]).slice(0, SHOWN);
   return (
     <>
+      {summary.flame && <FlameGraph flame={summary.flame} unit={summary.unit} title={title} />}
       <p className="result-muted">
         {cpu
           ? `${amount(whole, summary.unit)} spent running code, ${amount(summary.idle, summary.unit)} idle.`

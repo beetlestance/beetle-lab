@@ -293,6 +293,7 @@ export const apiMessageSchemas = freezeSchema({
   RunLatencyRise: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunLatencyRise' },
   RunLatencyAttribution: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunLatencyAttribution' },
   ProfileFunction: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/ProfileFunction' },
+  ProfileFlame: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/ProfileFlame' },
   ProfileSummary: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/ProfileSummary' },
   RunRecording: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/RunRecording' },
   RunProfiles: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/RunProfiles' },

@@ -7,6 +7,10 @@ export const PROFILE_LIMITS = Object.freeze({
   urlLength: 300,
   /** Functions listed by own value, and again by total. */
   listed: 50,
+  /** Frames of a flame graph, how deep it goes, and the smallest share of the whole drawn. */
+  frames: 1500,
+  frameDepth: 128,
+  frameShare: 0.002,
 });
 
 export class ProfileError extends Error {
@@ -76,4 +80,14 @@ export interface ProfileSummary {
   readonly samples: number;
   readonly nodes: number;
   readonly functions: readonly ProfileFunction[];
+  readonly flame: ProfileFlame;
+}
+
+/**
+ * The call tree, pruned, in depth-first order: a frame's parent is the nearest frame before it
+ * with a smaller depth. `fn` indexes `functions`.
+ */
+export interface ProfileFlame {
+  readonly functions: readonly { readonly name: string; readonly url: string; readonly line: number }[];
+  readonly frames: readonly { readonly depth: number; readonly fn: number; self: number; total: number }[];
 }

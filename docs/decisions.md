@@ -532,6 +532,8 @@ are off unless chosen.
   limit and refuses, with both numbers, a run the ceiling or pool cannot hold. An over-limit file is dropped whole.
 - The files come from the target, so only the chart worker's child parses them, with limits on bytes, nodes, samples
   and depth. The API serves a prepared summary. Downloads are the ordinary artifact route and permission.
+- The summary holds the flame graph already pruned (1500 frames of 0.2% or more, no idle time), so the page never
+  reads a profile. A comparison warns when its runs chose different recordings.
 - The choice travels on the offer only when a run chose a recording. Older agents have other engine image pins and
   receive no work after the upgrade until they are updated.
 

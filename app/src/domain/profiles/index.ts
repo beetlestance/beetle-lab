@@ -5,7 +5,7 @@ import type { ProfileSummary } from './frames.js';
 
 export { PROFILE_LIMITS, ProfileError } from './frames.js';
 export type ProfileKind = 'cpuProfile' | 'memoryProfile';
-export type { ProfileSummary } from './frames.js';
+export type { ProfileFlame, ProfileSummary } from './frames.js';
 /** Parses a `.cpuprofile` or `.heapprofile` within the limits, or says why it cannot. */
 export function summarizeProfile(kind: ProfileKind, text: string): ProfileSummary {
   let value: unknown;
