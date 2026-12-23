@@ -148,6 +148,7 @@ function AppRoutes() {
         <Route path="runs/:runId" element={<RunsRoute />} />
         <Route path="inputs" element={<SectionRoute view="inputs" />} />
         <Route path="inputs/:inputId" element={<SectionRoute view="inputs" />} />
+        <Route path="environments" element={<SectionRoute view="environments" />} />
         <Route path="exports" element={<SectionRoute view="exports" />} />
         <Route path="settings" element={<SectionRoute view="settings" />} />
         <Route path="access" element={<SectionRoute view="access" />} />

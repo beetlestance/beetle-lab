@@ -6,6 +6,11 @@ import { captureRequest, initialValues } from '../execution-request/index.js';
 export const defaultExportOptions = { maximumBuildBytes: 1048576 } as const;
 const resultOverhead = 73728;
 
+/** A revision whose script is for one environment, when the suite has environments. */
+export type ScriptRevision = SuiteRevision & { environmentId?: string };
+export const environmentQuery = (revision: ScriptRevision) =>
+  revision.environmentId ? { environmentId: revision.environmentId } : {};
+
 /** Secret names a revision references. Revisions with secrets are never exported. */
 export function secretNames(revision: SuiteRevision): string[] {
   const secrets = (revision.config as { secrets?: unknown }).secrets;
@@ -21,7 +26,7 @@ export function secretNames(revision: SuiteRevision): string[] {
  * workspace allows, and the default options. Throws a readable message when defaults cannot fit.
  */
 export function exportRequest(
-  revision: SuiteRevision,
+  revision: ScriptRevision,
   settings: WorkspaceSettings,
   profiles: readonly string[],
   requestId: string,
@@ -43,7 +48,7 @@ export function exportRequest(
     throw new Error(
       'The workspace run timeout exceeds the supported script limit. Choose a timeout of at most 48 hours in workspace settings.',
     );
-  return { ...base, options: options.value };
+  return { ...base, ...environmentQuery(revision), options: options.value };
 }
 
 export const exportTerminalStates: readonly ExportJob['state'][] = ['ready', 'failed', 'cancelled'];

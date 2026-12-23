@@ -11,8 +11,10 @@ export type RevisionSubmission = {
   message: string;
   metadata: MetadataValues;
   patch: SuiteMetadataChanges | undefined;
+  /** The `environments` field of the save, empty when the suite never had one. */
+  part: Pick<CreateSuiteRevisionRequest, 'environments'>;
 };
-export type AcknowledgedRevision = RevisionSubmission & { version: number };
+export type AcknowledgedRevision = RevisionSubmission & { version: number; revisionId?: string };
 /** Owns the frozen optimistic version, one mutation attempt and its actual receipt. */
 export function useRevisionSave(
   suite: Suite,
@@ -41,7 +43,7 @@ export function useRevisionSave(
     setVersion(submitted.current.version + 1);
     setNext(write.value.ordinal + 1);
     setSaved(write.value.ordinal);
-    setAcknowledged(submitted.current);
+    setAcknowledged({ ...submitted.current, revisionId: write.value.id });
   }, [write.value]);
   useEffect(() => {
     const failure = write.failure?.protocol;
@@ -63,6 +65,7 @@ export function useRevisionSave(
       engineId: 'k6',
       configVersion: 1,
       config: draft.config,
+      ...draft.part,
       ...(note ? { message: note } : {}),
       ...(draft.patch ? { metadata: draft.patch } : {}),
     });

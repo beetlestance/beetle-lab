@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { ExportJob, SuiteRevision } from '@beetle/contracts/api';
+import type { ExportJob } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
-import { exportRequest, exportTerminalStates } from './prepare.js';
+import { environmentQuery, exportRequest, exportTerminalStates } from './prepare.js';
+import type { ScriptRevision } from './prepare.js';
 import { useExportWrite } from './useWrite.js';
 
 const live = (job: ExportJob | undefined) => !!job && !exportTerminalStates.includes(job.state);
 
 /** Settings and installed export profiles, read only once someone asks to prepare a script. */
-function usePrepareInputs(revision: SuiteRevision, enabled: boolean) {
+function usePrepareInputs(revision: ScriptRevision, enabled: boolean) {
   const api = useApi();
   const { organizationId, workspaceId } = revision.scope;
   const params = { organizationId, workspaceId };
@@ -27,14 +28,20 @@ function usePrepareInputs(revision: SuiteRevision, enabled: boolean) {
 }
 
 /** The latest accepted job for the exact revision, then that job (or one just created) polled. */
-function useJob(revision: SuiteRevision, created: string | null) {
+function useJob(revision: ScriptRevision, created: string | null) {
   const api = useApi();
   const { organizationId, workspaceId } = revision.scope;
   const params = { organizationId, workspaceId };
   const listing = useQuery({
-    queryKey: queryKeys.latestRevisionExport(organizationId, workspaceId, revision.id),
+    queryKey: queryKeys.latestRevisionExport(organizationId, workspaceId, revision.id, revision.environmentId),
     queryFn: ({ signal }) =>
-      readResult(api.getLatestRevisionExport({ params: { ...params, revisionId: revision.id }, query: {}, signal })),
+      readResult(
+        api.getLatestRevisionExport({
+          params: { ...params, revisionId: revision.id },
+          query: environmentQuery(revision),
+          signal,
+        }),
+      ),
     refetchInterval: (query) =>
       query.state.status !== 'error' && live(query.state.data?.job ?? undefined) ? 2000 : false,
   });
@@ -55,7 +62,7 @@ function useJob(revision: SuiteRevision, created: string | null) {
 }
 
 /** Builds and sends the create request; one made before settings and profiles arrive is sent once they do. */
-function usePrepare(revision: SuiteRevision, create: ReturnType<typeof useExportWrite>) {
+function usePrepare(revision: ScriptRevision, create: ReturnType<typeof useExportWrite>) {
   const [asked, setAsked] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [problem, setProblem] = useState('');
@@ -92,7 +99,7 @@ function usePrepare(revision: SuiteRevision, create: ReturnType<typeof useExport
 /**
  * The script export of one revision: reads its exact scoped latest accepted job, follows a job this view creates, and polls only while it is preparing.
  */
-export function useRevisionExport(revision: SuiteRevision) {
+export function useRevisionExport(revision: ScriptRevision) {
   const create = useExportWrite();
   const cancel = useExportWrite();
   const job = useJob(revision, create.id);

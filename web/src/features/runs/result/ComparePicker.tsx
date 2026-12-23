@@ -15,6 +15,8 @@ import { HeaderIcon } from '../live/HeaderIcon.js';
 import { terminal } from '../terminal.js';
 import './compare-picker.css';
 
+type Filter = 'environment' | 'suite' | 'all';
+
 export function ResultCompare({ run, suiteName }: { run: Run; suiteName: string | undefined }) {
   const [open, setOpen] = useState(false);
   if (!terminal(run)) return null;
@@ -29,7 +31,8 @@ export function ResultCompare({ run, suiteName }: { run: Run; suiteName: string 
 }
 
 function ComparePicker({ run, suiteName, onClose }: { run: Run; suiteName: string | undefined; onClose(): void }) {
-  const [filter, setFilter] = useState<'suite' | 'all'>('suite');
+  // A run in an environment is compared with runs of the same one first.
+  const [filter, setFilter] = useState<Filter>(run.environment ? 'environment' : 'suite');
   return (
     <Dialog
       className="result-compare-dialog"
@@ -80,16 +83,17 @@ function useCandidates(run: Run, all: boolean) {
 
 type CandidateProps = {
   run: Run;
-  filter: 'suite' | 'all';
+  filter: Filter;
   suiteName: string | undefined;
-  onFilter(value: 'suite' | 'all'): void;
+  onFilter(value: Filter): void;
   onClose(): void;
 };
 function Candidates({ run, filter, suiteName, onFilter, onClose }: CandidateProps) {
   const all = filter === 'all';
   const { page, query } = useCandidates(run, all);
   const data = query.isError ? undefined : query.data;
-  const candidates = candidateItems(data, run);
+  const listed = candidateItems(data, run);
+  const candidates = inFilter(listed, run, filter);
   const previous = previousCandidate(candidates, run, !all && page.position === 1);
   return (
     <>
@@ -98,10 +102,11 @@ function Candidates({ run, filter, suiteName, onFilter, onClose }: CandidateProp
         value={filter}
         onChange={onFilter}
         options={[
+          ...environmentOption(run),
           {
             value: 'suite',
             label: suiteName ?? 'This suite',
-            count: knownSuiteCount(data, candidates, { all, first: page.position === 1 }),
+            count: knownSuiteCount(data, listed, { all, first: page.position === 1 }),
           },
           { value: 'all', label: 'Every suite' },
         ]}
@@ -141,6 +146,11 @@ function Candidates({ run, filter, suiteName, onFilter, onClose }: CandidateProp
   );
 }
 
+const environmentOption = (run: Run) =>
+  run.environment ? [{ value: 'environment' as const, label: run.environment.name }] : [];
+const inFilter = (items: CandidateItem[], run: Run, filter: Filter) =>
+  filter === 'environment' ? items.filter((item) => item.run.environment?.id === run.environment?.id) : items;
+
 function candidateItems(data: RunPage | undefined, current: Run): CandidateItem[] {
   if (!data) return [];
   return data.items.flatMap((run, index) => {
@@ -161,6 +171,7 @@ function older(candidate: Run, current: Run): boolean {
   );
 }
 
+const environmentText = (run: Run) => (run.environment ? `, ${run.environment.name}` : '');
 type CandidateItem = { run: Run; summary: RunHistorySummary; context: RunListContext | undefined };
 function Candidate({
   current,
@@ -187,6 +198,7 @@ function Candidate({
           <span>
             {previous && <span className="result-previous">Previous</span>}run {shortId(run.id)},{' '}
             {item.context ? `revision ${item.context.revisionOrdinal}` : 'revision number not recorded'}
+            {environmentText(run)}
             {!sameSuite && <span className="result-compare-sub">{item.context?.suiteName ?? 'Another suite'}</span>}
             {sameSuite && run.revisionId.toLowerCase() !== current.revisionId.toLowerCase() && (
               <span className="result-compare-revision"> (different revision)</span>

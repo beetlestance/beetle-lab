@@ -1,0 +1,42 @@
+.suite-environment {
+  display: grid;
+  gap: var(--s-16);
+}
+.suite-environment-service {
+  display: grid;
+  gap: var(--s-4);
+  max-width: 40rem;
+}
+.suite-environment-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--s-4) var(--s-16);
+  margin: 0;
+}
+.suite-environment-facts dt {
+  color: var(--mute);
+}
+.suite-environment-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.suite-environment-facts small {
+  display: block;
+  color: var(--status-warning);
+}
+.suite-environment-gaps {
+  margin: 0;
+  padding-left: var(--s-16);
+}
+.suite-environment-requests {
+  list-style: none;
+  padding: 0;
+}
+.suite-environment-file {
+  display: flex;
+  gap: var(--s-12);
+  align-items: end;
+}
+.suite-environment-file .field {
+  flex: 1;
+}

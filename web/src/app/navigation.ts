@@ -4,7 +4,8 @@ import { routes, validId } from './routes.js';
 export type ShellScope = { organizationId?: string; workspaceId?: string };
 export type NavKey = 'workspaces' | 'engines' | 'settings' | 'docs';
 export type NavItem = { key: NavKey; label: string; to: string; current: boolean };
-export type WorkspaceSection = 'overview' | 'suites' | 'runs' | 'inputs' | 'exports' | 'settings' | 'access';
+export type WorkspaceSection =
+  'overview' | 'suites' | 'runs' | 'inputs' | 'environments' | 'exports' | 'settings' | 'access';
 /** The last location (pathname + search) remembered under a key, if any. */
 export type Recall = (key: string) => string | undefined;
 
@@ -17,6 +18,7 @@ export const workspaceSections: readonly WorkspaceSection[] = [
   'suites',
   'runs',
   'inputs',
+  'environments',
   'exports',
   'settings',
   'access',

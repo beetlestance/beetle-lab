@@ -20,6 +20,9 @@ export const routes = {
   inputDetailPattern: '/organizations/:organizationId/workspaces/:workspaceId/inputs/:inputId',
   inputDetail: (org: string, workspace: string, id: string) =>
     `${routes.inputs(org, workspace)}/${encodeURIComponent(id)}`,
+  environmentsPattern: '/organizations/:organizationId/workspaces/:workspaceId/environments',
+  environments: (org: string, workspace: string) =>
+    `/organizations/${encodeURIComponent(org)}/workspaces/${encodeURIComponent(workspace)}/environments`,
   exportsPattern: '/organizations/:organizationId/workspaces/:workspaceId/exports',
   exports: (org: string, workspace: string) =>
     `/organizations/${encodeURIComponent(org)}/workspaces/${encodeURIComponent(workspace)}/exports`,

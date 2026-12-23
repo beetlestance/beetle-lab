@@ -4,6 +4,7 @@ import type { Suite, SuiteRevision, SuiteRevisionSummary } from '@beetle/contrac
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { useSavedScript } from './useSavedScript.js';
+import type { ScriptRevision } from '../exports/prepare.js';
 import { sourceState } from './comparison-state.js';
 import { configChanges } from './changes.js';
 import type { Comparison, ScriptSide } from './comparison-model.js';
@@ -22,6 +23,11 @@ function defaultOther(suite: Suite, revision: SuiteRevision, choices: readonly S
 }
 
 /** Compare-with choices (first page of revisions) and the diff from the chosen one to this revision. */
+/** Two scripts are compared for the same environment; a revision without environments has one script. */
+function forEnvironment(other: SuiteRevision | undefined, revision: ScriptRevision) {
+  if (!other?.environments || !revision.environmentId) return other;
+  return { ...other, environmentId: revision.environmentId };
+}
 export function useComparison(
   suite: Suite,
   revision: SuiteRevision,
@@ -55,7 +61,7 @@ export function useComparison(
       return value;
     },
   });
-  const compared = useSavedScript(suite.scope, other.data);
+  const compared = useSavedScript(suite.scope, forEnvironment(other.data, revision));
   const computed = useMemo(
     () =>
       current.text.data === undefined || compared.text.data === undefined

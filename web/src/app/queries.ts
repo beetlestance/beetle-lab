@@ -24,10 +24,10 @@ export const queryKeys = {
       cursor,
     ] as const;
   },
-  latestRevisionExport: (org: string, workspace: string, revision: string) =>
-    [...queryKeys.exports(org, workspace), 'latest', 'revision', revision.toLowerCase()] as const,
-  revisionScript: (org: string, workspace: string, revision: string) =>
-    [...queryKeys.exports(org, workspace), 'script', 'revision', revision.toLowerCase()] as const,
+  latestRevisionExport: (org: string, workspace: string, revision: string, environment = '') =>
+    [...queryKeys.exports(org, workspace), 'latest', 'revision', revision.toLowerCase(), environment] as const,
+  revisionScript: (org: string, workspace: string, revision: string, environment = '') =>
+    [...queryKeys.exports(org, workspace), 'script', 'revision', revision.toLowerCase(), environment] as const,
   exports: (org: string, workspace: string) => [...queryKeys.workspace(org, workspace), 'exports'] as const,
   export: (org: string, workspace: string, id: string) =>
     [...queryKeys.exports(org, workspace), id.toLowerCase()] as const,
@@ -45,6 +45,11 @@ export const queryKeys = {
   inputs: (org: string, workspace: string) => [...queryKeys.workspace(org, workspace), 'inputs'] as const,
   input: (org: string, workspace: string, id: string) =>
     [...queryKeys.inputs(org, workspace), id.toLowerCase()] as const,
+  environments: (org: string, workspace: string) => [...queryKeys.workspace(org, workspace), 'environments'] as const,
+  runPreview: (org: string, workspace: string, revision: string, environment: string) =>
+    [...queryKeys.workspace(org, workspace), 'preview', revision.toLowerCase(), environment.toLowerCase()] as const,
+  runConfig: (org: string, workspace: string, run: string) =>
+    [...queryKeys.run(org, workspace, run), 'config'] as const,
   suites: (org: string, workspace: string) => [...queryKeys.workspace(org, workspace), 'suites'] as const,
   suite: (org: string, workspace: string, id: string) =>
     [...queryKeys.suites(org, workspace), id.toLowerCase()] as const,

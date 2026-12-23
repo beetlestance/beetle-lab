@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { RevisionScript, SuiteRevision } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
+import { environmentQuery } from '../exports/prepare.js';
+import type { ScriptRevision } from '../exports/prepare.js';
 
 export type EarlierScript = { source: NonNullable<RevisionScript['source']>; text: string | null };
 
@@ -24,11 +26,14 @@ async function verified(reply: RevisionScript, revision: SuiteRevision): Promise
  * The newest ready script of this revision from the read-only script read. Used only while the
  * latest export is not ready, so a failed or running newer attempt does not hide an older script.
  */
-export function useRevisionScript(revision: SuiteRevision, enabled: boolean) {
+export function useRevisionScript(revision: ScriptRevision, enabled: boolean) {
   const api = useApi();
   const { organizationId, workspaceId } = revision.scope;
   return useQuery({
-    queryKey: [...queryKeys.revisionScript(organizationId, workspaceId, revision.id), revision.digest],
+    queryKey: [
+      ...queryKeys.revisionScript(organizationId, workspaceId, revision.id, revision.environmentId),
+      revision.digest,
+    ],
     enabled,
     retry: false,
     queryFn: async ({ signal }) =>
@@ -36,7 +41,7 @@ export function useRevisionScript(revision: SuiteRevision, enabled: boolean) {
         await readResult(
           api.getRevisionScript({
             params: { organizationId, workspaceId, revisionId: revision.id },
-            query: {},
+            query: environmentQuery(revision),
             signal,
           }),
         ),

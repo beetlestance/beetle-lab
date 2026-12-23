@@ -86,11 +86,17 @@ function useLabels(scope: Scope, jobs: readonly ExportJob[]) {
     const revision = revisions[ids.indexOf(job.revisionId.toLowerCase())]?.data;
     const ordinal = revision?.ordinal;
     return {
-      title: `${suite?.name ?? 'Suite'} · ${ordinal ? `revision ${ordinal}` : 'saved revision'}`,
+      title: rowTitle(job, suite?.name, ordinal),
       detail: rowDetail(job, revision),
       filename: suite ? scriptFileName(suite.name, ordinal, 'js') : (job.artifact?.name ?? 'suite.js'),
     };
   };
+}
+
+/** "Checkout · revision 3 · stage"; the environment only for a suite that has them. */
+function rowTitle(job: ExportJob, suite: string | undefined, ordinal: number | undefined): string {
+  const revision = ordinal ? `revision ${ordinal}` : 'saved revision';
+  return [suite ?? 'Suite', revision, ...(job.environment ? [job.environment.name] : [])].join(' · ');
 }
 
 function RowAction({ job, filename }: { job: ExportJob; filename: string }) {
@@ -114,7 +120,9 @@ function RowAction({ job, filename }: { job: ExportJob; filename: string }) {
   return (
     <Link
       className={buttonClass('text', 'sm')}
-      to={routes.suiteScript(job.scope.organizationId, job.scope.workspaceId, job.suiteId, job.revisionId)}
+      to={`${routes.suiteScript(job.scope.organizationId, job.scope.workspaceId, job.suiteId, job.revisionId)}${
+        job.environment ? `?environment=${job.environment.id}` : ''
+      }`}
     >
       Details
     </Link>

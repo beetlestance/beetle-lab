@@ -95,6 +95,7 @@ export function RevisionEditor({
             inputs={draft.catalog}
             view={view}
             setView={setView}
+            environments={draft.environments}
           />
         </div>
         {!subeditor && (
