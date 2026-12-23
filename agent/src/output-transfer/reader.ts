@@ -75,12 +75,14 @@ export const createOutputSourceReader: CreateOutputSourceReader = (options) => {
         return async () => {
           const { source, envelope } = await readSource(journal, captured, budget);
           matching(expected, envelope);
-          const artifact = declaredArtifact(executionArtifacts(envelope.manifest.result), expected);
+          const artifacts = executionArtifacts(envelope.manifest.result);
+          const artifact = declaredArtifact(artifacts, expected);
           const bytes = await readBytes(
             readRange,
             {
               root: source.root,
               artifact,
+              declared: artifacts.map((value) => value.relativePath),
               offset: expected.offset,
               length: expected.length,
               deadline: budget.deadline,

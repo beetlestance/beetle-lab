@@ -114,12 +114,13 @@ const same = (path: string) => jsonSame('NEW.slot_json', `$.${path}`, 'OLD.slot_
 const artifact = "(p.canonical_json)::json #> ARRAY['result','artifacts',NEW.ordinal::text]";
 const manifestBytes = `(SELECT ${jsonNumber(artifact, '$.bytes')} FROM execution_output_payloads p WHERE p.attempt_id=NEW.attempt_id AND p.kind='manifest')`;
 
-const slotShape = `
+/** A slot has its six members; an update also allows `f`, once a copy of it was damaged (schema 71). */
+const slotShape = (members: string, keys: string) => `
  IF NOT ${boundedUniqueJson('NEW.slot_json', '256')} THEN PERFORM beetle_abort('invalid output slot'); END IF;
- IF ${jsonType('NEW.slot_json', '$')} IS DISTINCT FROM 'object' OR (SELECT count(*) FROM ${jsonMembers('NEW.slot_json')})<>6
-  OR EXISTS(SELECT 1 FROM ${jsonMembers('NEW.slot_json')} WHERE key NOT IN ('v','t','o','p','i','w'))`;
+ IF ${jsonType('NEW.slot_json', '$')} IS DISTINCT FROM 'object' OR (SELECT count(*) FROM ${jsonMembers('NEW.slot_json')})<>${members}
+  OR EXISTS(SELECT 1 FROM ${jsonMembers('NEW.slot_json')} WHERE key NOT IN (${keys}))`;
 
-const slotInsert = `${slotShape}
+const slotInsert = `${slotShape('6', "'v','t','o','p','i','w'")}
   OR ${t('v')} IS DISTINCT FROM 'integer' OR ${n('v')} IS DISTINCT FROM 1 OR ${t('o')} IS DISTINCT FROM 'integer' OR ${n('o')} IS DISTINCT FROM 0
   OR ${s('p')} IS DISTINCT FROM 'transferring' OR ${t('i')} IS DISTINCT FROM 'null' OR ${t('w')} IS DISTINCT FROM 'null'
   OR ${t('t')} IS DISTINCT FROM 'text' OR NOT ${token(s('t'))}
@@ -128,34 +129,45 @@ const slotInsert = `${slotShape}
   AND NEW.ordinal<${jsonArrayLength('p.canonical_json', '$.result.artifacts')})
  THEN PERFORM beetle_abort('closed initial output slot'); END IF;`;
 
-const slotUpdateShape = `${slotShape}
+const slotUpdateShape = `${slotShape(`6+(${jsonType('NEW.slot_json', '$.f')} IS NOT NULL)::int`, "'v','t','o','p','i','w','f'")}
   OR ${t('v')} IS DISTINCT FROM 'integer' OR ${n('v')} NOT BETWEEN 1 AND 9007199254740991
   OR ${t('o')} IS DISTINCT FROM 'integer' OR ${n('o')} NOT BETWEEN 0 AND 9007199254740991
   OR ${t('t')} IS DISTINCT FROM 'text' OR NOT ${token(s('t'))}
-  OR ${t('p')} IS DISTINCT FROM 'text' OR ${s('p')} NOT IN ('transferring','publishing','published')
+  OR ${t('p')} IS DISTINCT FROM 'text' OR ${s('p')} NOT IN ('transferring','publishing','published','damaged')
+  OR (${t('f')} IS NOT NULL AND (${t('f')} IS DISTINCT FROM 'integer' OR ${n('f')} NOT BETWEEN 1 AND 3))
   OR NOT (${t('i')}='null' OR (${t('i')}='text' AND ${hex64(s('i'))}))
   OR NOT (${t('w')}='null' OR (${t('w')}='text' AND ${token(s('w'))}))
  THEN PERFORM beetle_abort('closed output slot'); END IF;`;
 
-/** The four moves of output_slot_update: claim, transfer, publish and published. */
+const counted = jsonNumber('OLD.slot_json', '$.f');
+/** Back to the first byte, counting one damaged copy; the third ends the slot (SQLite migration 071). */
+const damage =
+  `(${o('p')} IN ('transferring','publishing') AND ${o('w')} IS NOT NULL AND ${s('w')} IS NULL AND ${s('i')} IS NULL` +
+  ` AND ${n('o')}=0 AND ${n('f')} IS NOT DISTINCT FROM coalesce(${counted},0)+1` +
+  ` AND ${s('p')}=CASE WHEN ${n('f')}<3 THEN 'transferring' ELSE 'damaged' END)`;
+/** The five moves of output_slot_update: claim, transfer, publish, published and damage. */
 const slotMoves = [
-  `${o('p')}='transferring' AND ${same('p')} AND ${o('w')} IS NULL AND ${s('w')} IS NOT NULL AND ${same('i')} AND ${same('o')}`,
-  `${o('p')}='transferring' AND ${same('p')} AND ${o('w')} IS NOT NULL AND ${same('w')} AND (${t('i')}='text' AND ${hex64(s('i'))})` +
-    ` AND (${o('i')} IS NULL OR ${same('i')}) AND (NOT ${same('i')} OR NOT ${same('o')})`,
-  `${o('p')}='transferring' AND ${s('p')}='publishing' AND ${o('w')} IS NOT NULL AND ${same('w')} AND ${same('i')} AND ${same('o')}`,
-  `${o('p')}='publishing' AND ${s('p')}='published' AND ${o('w')} IS NOT NULL AND ${s('w')} IS NULL AND ${same('o')}`,
-]
-  .map((move) => `(${move})`)
-  .join('\n  OR ');
+  ...[
+    `${o('p')}='transferring' AND ${same('p')} AND ${o('w')} IS NULL AND ${s('w')} IS NOT NULL AND ${same('i')} AND ${same('o')}`,
+    `${o('p')}='transferring' AND ${same('p')} AND ${o('w')} IS NOT NULL AND ${same('w')} AND (${t('i')}='text' AND ${hex64(s('i'))})` +
+      ` AND (${o('i')} IS NULL OR ${same('i')}) AND (NOT ${same('i')} OR NOT ${same('o')})`,
+    `${o('p')}='transferring' AND ${s('p')}='publishing' AND ${o('w')} IS NOT NULL AND ${same('w')} AND ${same('i')} AND ${same('o')}`,
+    `${o('p')}='publishing' AND ${s('p')}='published' AND ${o('w')} IS NOT NULL AND ${s('w')} IS NULL AND ${same('o')}`,
+  ].map((move) => `(${move} AND ${n('f')} IS NOT DISTINCT FROM ${counted})`),
+  damage,
+].join('\n  OR ');
 
 const slotTransition = `
  IF NEW.attempt_id IS DISTINCT FROM OLD.attempt_id OR NEW.ordinal IS DISTINCT FROM OLD.ordinal OR NOT ${same('t')}
   OR ${jsonNumber('OLD.slot_json', '$.v')}>=9007199254740991 OR ${n('v')} IS DISTINCT FROM ${jsonNumber('OLD.slot_json', '$.v')}+1
-  OR ${n('o')}<${jsonNumber('OLD.slot_json', '$.o')} OR ${n('o')}>${manifestBytes}
+  OR (${n('o')}<${jsonNumber('OLD.slot_json', '$.o')} AND NOT ${damage}) OR ${n('o')}>${manifestBytes}
   OR (${s('i')} IS NULL AND ${n('o')}<>0)
-  OR (${s('p')}<>'transferring' AND (${s('i')} IS NULL OR ${n('o')} IS DISTINCT FROM ${manifestBytes}))
+  OR (${s('p')} IN ('publishing','published') AND (${s('i')} IS NULL OR ${n('o')} IS DISTINCT FROM ${manifestBytes}))
   OR NOT (${slotMoves})
  THEN PERFORM beetle_abort('illegal output slot transition'); END IF;`;
+
+export const slotUpdateFunction = `CREATE FUNCTION output_slot_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN${slotUpdateShape}${slotTransition}
+ RETURN NEW; END $$;`;
 
 const slotFunctions = `
 CREATE FUNCTION absence_custody() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
@@ -164,8 +176,7 @@ CREATE FUNCTION absence_custody() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  RETURN NEW; END $$;
 CREATE FUNCTION output_slot_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN${slotInsert}
  RETURN NEW; END $$;
-CREATE FUNCTION output_slot_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN${slotUpdateShape}${slotTransition}
- RETURN NEW; END $$;
+${slotUpdateFunction}
 `;
 
 const PAYLOADS = 'execution_output_payloads';

@@ -39,6 +39,7 @@ function transferError(error: OutputTransferError): OutputTransferError {
     'transport',
     'conflict',
     'integrity',
+    'damaged',
     'storage',
     'cleanup',
     'store_unavailable',
@@ -65,6 +66,7 @@ function byteError(error: OutputByteError): OutputTransferError {
     case 'deadline':
       return new OutputTransferError('cancelled');
     case 'integrity':
+    case 'damaged':
     case 'custody_missing':
       return new OutputTransferError('integrity');
     case 'unavailable':

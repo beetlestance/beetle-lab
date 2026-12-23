@@ -9,6 +9,7 @@ import type { NumericEvidence } from './values.js';
 import type { ArchiveIO } from './io.js';
 import type { ReadOwner } from './io.js';
 type Artifact = RunArtifactPage['items'][number];
+const METRIC_KINDS = ['metric-windows', 'metric-index', 'numeric-final'];
 export interface ReadyArchive {
   page: RunArtifactPage;
   numeric: NumericEvidence;
@@ -91,6 +92,8 @@ export async function publication(
 ): Promise<Publication> {
   const page = await catalogue(reader, q, owner);
   if (page.availability !== 'ready') return { page, reason: null, archive: null };
+  // A metric file given up as damaged leaves no whole archive: there is no recorded history to serve.
+  if (page.damaged?.some((a) => METRIC_KINDS.includes(a.kind))) return { page, reason: 'not_recorded', archive: null };
   const select = (kind: string) => page.items.filter((a) => a.kind === kind);
   const data = select('metric-windows');
   const indexes = select('metric-index');

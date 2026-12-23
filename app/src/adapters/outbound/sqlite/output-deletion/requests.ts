@@ -12,6 +12,7 @@ import { prepareOutputDeletion } from '../../../../application/output-deletion/i
 import { captureEventBinding } from '../../../../domain/events/index.js';
 import { requireRule } from '../../../../domain/namespaces/index.js';
 import { decodeArtifact } from '../output-custody/index.js';
+import { settledArtifact } from '../output-custody/slot.js';
 import { boundedCopy, sha256 } from '../input-values.js';
 import { closed, hash, natural, scope, uuid } from './values.js';
 import {
@@ -66,12 +67,7 @@ export function nativePlan(value: unknown, absent = false): OutputDeletionReques
     binding: captureEventBinding(value.record.binding),
     artifact: decodeArtifact(value.record.artifact),
   };
-  requireRule(
-    record.artifact.phase === 'published' &&
-      record.artifact.writer === null &&
-      record.artifact.identity !== null &&
-      record.artifact.offset === record.artifact.bytes,
-  );
+  requireRule(settledArtifact(record.artifact));
   const plan = {
     record,
     deletionId,

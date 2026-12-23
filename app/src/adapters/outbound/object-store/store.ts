@@ -188,7 +188,9 @@ export class S3OutputStore extends RemoteStaging implements OutputByteStore<Outp
       const intent = captureDeletionIntent(input, (raw) => runRecord(claim(raw)));
       return async (job) => {
         await job.requireUnstaged(intent.record);
-        await this.proof.verified(this.client, intent.record, objectKey(this.target, intent.record), job);
+        // Nothing was ever uploaded for a damaged artifact; `remove` finds no object under its key.
+        if (intent.record.artifact.phase !== 'damaged')
+          await this.proof.verified(this.client, intent.record, objectKey(this.target, intent.record), job);
         const namespaceIdentity = deletionNamespace(this.target);
         const result = Object.freeze({
           ...intent,

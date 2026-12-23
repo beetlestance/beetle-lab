@@ -9,6 +9,18 @@ import type { TransferOwner } from './ownership.js';
 import { fail, requireTransfer as check } from './errors.js';
 import { envelope, matchedState, state } from './validation.js';
 
+/** The agent's permanent answer for one file of this source: gone, or of another size. */
+export function sourceDamaged(reply: ClientResult<unknown>, original: OutputBinding): boolean {
+  if (reply.ok || reply.error.kind !== 'protocol') return false;
+  const { protocol, status } = reply.error;
+  if (!protocol || status !== 409 || protocol.reason !== 'source_damaged' || protocol.retry !== 'never') return false;
+  const { attempt } = original.key;
+  return (
+    protocol.attemptId === attempt.attemptId &&
+    protocol.organizationId === attempt.organizationId &&
+    protocol.workspaceId === attempt.workspaceId
+  );
+}
 export function sourceReply<T>(reply: ClientResult<T>, original: OutputBinding, pending = false): T | null {
   if (reply.ok) return reply.value;
   const error = reply.error;
@@ -25,7 +37,9 @@ function disposition(error: ClientFailure, original: OutputBinding, pending: boo
       value.workspaceId === original.key.attempt.workspaceId,
     'transport',
   );
-  if (value.reason === 'source_unavailable' && value.retry === 'never') fail('source_unavailable');
+  // A damaged file that nothing here counts (an export's) waits like any unavailable one.
+  const unavailable = value.reason === 'source_unavailable' || value.reason === 'source_damaged';
+  if (unavailable && value.retry === 'never') fail('source_unavailable');
   if (pending) return initialSourceDisposition(value);
   fail('transport');
 }

@@ -17,6 +17,7 @@ import type {
 import { requireRule } from '../../../../domain/namespaces/index.js';
 import { captureEventBinding } from '../../../../domain/events/index.js';
 import { decodeArtifact } from '../output-custody/index.js';
+import { settledArtifact } from '../output-custody/slot.js';
 import { boundedCopy } from '../input-values.js';
 import { closed, hash, natural, scope, uuid } from './values.js';
 import { position } from './cursor.js';
@@ -93,12 +94,7 @@ function file(input: unknown): OutputDeletionFile {
   const copy = input as unknown as OutputDeletionFile;
   closed(copy.record, ['binding', 'artifact']);
   const record = { binding: captureEventBinding(copy.record.binding), artifact: decodeArtifact(copy.record.artifact) };
-  requireRule(
-    record.artifact.phase === 'published' &&
-      record.artifact.writer === null &&
-      record.artifact.identity !== null &&
-      record.artifact.offset === record.artifact.bytes,
-  );
+  requireRule(settledArtifact(record.artifact));
   natural(copy.version, 3, 1);
   requireRule(copy.deletionVersion === 1);
   if (copy.version === 1)

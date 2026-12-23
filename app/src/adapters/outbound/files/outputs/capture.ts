@@ -48,14 +48,20 @@ function hash(value: unknown): value is string {
 function integer(value: unknown, minimum = 0): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum;
 }
+/** `failures` is present only on an artifact that has had a damaged copy. */
+function artifactShape(input: unknown): Record<string, unknown> {
+  const counted = input !== null && typeof input === 'object' && Object.hasOwn(input, 'failures');
+  return fields(input, counted ? [...artifactFields, 'failures'] : artifactFields);
+}
 export function token(input: unknown): string {
   const record = fields(input, ['binding', 'artifact']);
-  const artifact = fields(record.artifact, artifactFields);
+  const artifact = artifactShape(record.artifact);
   if (!uuid(artifact.token)) fail('invalid_input');
   return artifact.token;
 }
 function artifact(input: unknown): OutputArtifactState {
-  const value = fields(input, artifactFields);
+  const value = artifactShape(input);
+  if ('failures' in value && !integer(value.failures, 1)) fail('invalid_input');
   if (!artifactId(value.artifactId) || !uuid(value.token) || !hash(value.sha256)) fail('invalid_input');
   if (![value.ordinal, value.bytes, value.offset].every((item) => integer(item)) || !integer(value.version, 1))
     fail('invalid_input');
@@ -64,11 +70,12 @@ function artifact(input: unknown): OutputArtifactState {
   return value as unknown as OutputArtifactState;
 }
 function artifactState(value: Record<string, unknown>): void {
-  if (typeof value.phase !== 'string' || !['transferring', 'publishing', 'published'].includes(value.phase))
-    fail('invalid_input');
+  const phases = ['transferring', 'publishing', 'published', 'damaged'];
+  if (typeof value.phase !== 'string' || !phases.includes(value.phase)) fail('invalid_input');
   if (value.identity !== null && !hash(value.identity)) fail('invalid_input');
   if (value.writer !== null && !uuid(value.writer)) fail('invalid_input');
-  if (value.phase !== 'transferring' && value.offset !== value.bytes) fail('invalid_input');
+  const whole = value.phase === 'publishing' || value.phase === 'published';
+  if (whole && value.offset !== value.bytes) fail('invalid_input');
 }
 function binding(input: unknown): OutputBinding {
   if (input === null || typeof input !== 'object' || types.isProxy(input)) fail('invalid_input');

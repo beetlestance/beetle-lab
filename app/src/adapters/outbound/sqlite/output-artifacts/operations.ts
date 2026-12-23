@@ -4,5 +4,6 @@ import type { OutputArtifactClaim, OutputArtifactProgress } from '../../../../po
 export type ArtifactOperation<B extends OutputBinding = EventBinding> =
   | { kind: 'outputClaimArtifact'; request: OutputArtifactClaim<B> }
   | { kind: 'outputBeginPublication'; request: OutputArtifactClaim<B> }
+  | { kind: 'outputRecordDamage'; request: OutputArtifactClaim<B> }
   | { kind: 'outputRecordProgress'; request: OutputArtifactProgress<B> }
   | { kind: 'outputRecordPublication'; request: OutputArtifactProgress<B> };

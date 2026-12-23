@@ -12,7 +12,7 @@ export const HISTORY_FILE = 'history.json';
 export const HEARTBEAT_FILE = '.heartbeat';
 /** Decision 084: a profile job is `<root>/profile-<sha256>/` with the file and, last, the job. */
 export const PROFILE_JOB_FILE = 'profile-job.json';
-export const PROFILE_DATA_FILE = 'profile.json';
+export const PROFILE_DATA_FILE = 'profile.data';
 export const SUMMARY_FILE = 'summary.json';
 /** A profile is parsed whole, so its child gets more than the history child. */
 export const PROFILE_HEAP_MB = 128;

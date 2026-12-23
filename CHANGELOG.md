@@ -4,6 +4,25 @@ previous release.
 
 ## Unreleased
 
+This release changes the metadata schema to 72.
+
+- CPU and memory recordings work with a Go service too: the same
+  [start and stop routes](https://www.beetlestance.com/lab/docs/guides/go-profiles/) return pprof files, which Beetle Lab
+  recognises by itself. Totals agree with `go tool pprof`; a Go memory profile counts all the heap in use when the
+  recording ends. Update remote agents with the release, as usual. Heap snapshots remain Node.js only.
+- The guide gives measured [heap snapshot costs](https://www.beetlestance.com/lab/docs/guides/heap-snapshots/): taking one
+  can pause a service for many seconds and need many times its heap in extra memory.
+
+### Fixed
+
+- A run whose copied result file does not match its checksum no longer stays `finalizing` for ever. The file is copied
+  again, three times in all; if it still does not match, the run ends `errored` as incomplete, the other files are
+  published and the damaged one is named on the run's page.
+- The same now ends a run whose file is gone or has another size on the agent. Update every remote agent for this: an
+  older one keeps such a run `finalizing`.
+- A slow download of a run's `metric-windows` file no longer makes that run's charts fail until the download ends
+  (up to 10 minutes for a large file), or holds up other runs' charts behind it.
+
 ## 3.10.0 — 2026-12-23
 
 ### Upgrading from 3.9.0

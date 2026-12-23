@@ -24,6 +24,11 @@ measurements live in evidence.
 - A stopped (cancelled or errored) run keeps the observations it verified before the stop: recovered
   live windows are settled within the remaining output budget and shown on its result
   ([active history](contracts/active-history.md)); sampled windows never stand in for whole-run figures.
+- Profiles of the service ([decision 084](../decisions.md#084-a-run-records-profiles-through-routes-on-the-service)):
+  a run may record CPU and held memory from a Node.js or Go service that offers start and stop routes, chosen per run
+  and off by default. The result shows the top functions by own and total value, a flame graph and the files; the API
+  and MCP give the summaries, and a comparison warns when runs recorded different ones. From a Node.js service on the
+  agent's own machine a run may also take a heap snapshot, which is a download only.
 - A scoped result-metric overview supplies pooled latency, checks and bounded endpoint totals; the result UI renders these tiles and filtered endpoints.
 - A source-bound recorded-chart read supplies sampled actual windows, observed peak traffic and recorded native-window VU means; the result UI plots it with shared hover.
 - Scoped overviews include exact hourly submission counts and current outcomes; the organisation overview also summarises its first 100 workspaces (suites, 24-hour runs, running suite).

@@ -54,7 +54,7 @@
       "additionalProperties": false
     },
     "ProfileSummary": {
-      "description": "CPU time in microseconds, or memory still held in bytes. `self` is a function's own value, `total` includes what it called. `idle` is time with no JavaScript running.",
+      "description": "CPU time in microseconds, or memory still held in bytes. `self` is a function's own value, `total` includes what it called. `idle` is time with no JavaScript running; a pprof profile has none and reports 0.",
       "type": "object",
       "properties": {
         "unit": { "enum": ["microseconds", "bytes"] },
@@ -73,7 +73,7 @@
       "additionalProperties": false
     },
     "RunRecording": {
-      "description": "What became of one recording the run chose. `reason` says why one is missing; a missing recording never changes the outcome. `summaryState` is `pending` while the file is being read: ask again.",
+      "description": "What became of one recording the run chose. `reason` says why one is missing; a missing recording never changes the outcome. `format` is the recorded file's: `v8` for Node.js, `pprof` for Go. `summaryState` is `pending` while the file is being read: ask again.",
       "type": "object",
       "properties": {
         "name": { "enum": ["cpuProfile", "memoryProfile", "heapSnapshot"] },
@@ -94,6 +94,7 @@
             "not_collected"
           ]
         },
+        "format": { "enum": [null, "v8", "pprof"] },
         "artifactId": {
           "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" }, { "type": "null" }]
         },
@@ -106,7 +107,7 @@
           ]
         }
       },
-      "required": ["name", "status", "reason", "artifactId", "bytes", "summaryState", "summary"],
+      "required": ["name", "status", "reason", "format", "artifactId", "bytes", "summaryState", "summary"],
       "additionalProperties": false
     },
     "RunProfiles": {

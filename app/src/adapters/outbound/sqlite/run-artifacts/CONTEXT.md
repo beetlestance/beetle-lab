@@ -6,7 +6,8 @@ Output: immutable publication page <=73728 bytes or closed {record:OutputFileRec
 One transaction resolves the Run, requested attempt, shared verified source and <=128 slots.
 Kind is read from its corresponding validated manifest descriptor, never a slot
 filename. Native OutputFileRecord stays unchanged and has no presentation field.
-Only matched finalization and complete published custody grants ready; matched absence grants absent.
+Only matched finalization with every slot published or damaged grants ready; matched absence grants absent.
+A damaged slot is never an item and `getRunArtifact` answers `not_found`; the page names it under `damaged`.
 No writer, ACK, accounting, publication, cleanup or native file effect occurs here.
 Invalid requests fail invalid_input; foreign ownership fails not_found; contradictory evidence fails closed.
 The stopped-history read verifies the final absence receipt and observation digest

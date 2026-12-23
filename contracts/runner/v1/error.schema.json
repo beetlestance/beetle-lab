@@ -27,6 +27,7 @@
             "attempt_not_found",
             "source_pending",
             "source_unavailable",
+            "source_damaged",
             "source_absent"
           ]
         }

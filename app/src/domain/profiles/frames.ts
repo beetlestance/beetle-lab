@@ -1,4 +1,4 @@
-/** V8 profiles are the target's text: every field is checked and every string is cut. */
+/** Profiles are the target's text: every field is checked and every string is cut. */
 export const PROFILE_LIMITS = Object.freeze({
   nodes: 200_000,
   samples: 2_000_000,
@@ -11,6 +11,15 @@ export const PROFILE_LIMITS = Object.freeze({
   frames: 1500,
   frameDepth: 128,
   frameShare: 0.002,
+  /** pprof only: the file unzipped, its tables, one sample's stack and all stacks together. */
+  unzippedBytes: 32 * 1_048_576,
+  strings: 200_000,
+  locations: 200_000,
+  stacks: 500_000,
+  sampleTypes: 16,
+  stack: 1024,
+  inlined: 128,
+  stackFrames: 5_000_000,
 });
 
 export class ProfileError extends Error {
@@ -61,6 +70,10 @@ export class Functions {
     const url = frame.url.slice(0, PROFILE_LIMITS.urlLength);
     const line = typeof frame.lineNumber === 'number' && frame.lineNumber >= 0 ? safe(count(frame.lineNumber) + 1) : 0;
     const column = typeof frame.columnNumber === 'number' ? frame.columnNumber : -1;
+    return this.of(name, url, line, column);
+  }
+  /** The function with these, already cut, strings and line. */
+  of(name: string, url: string, line: number, column = -1): ProfileFunction {
     const key = `${name}\n${url}\n${line}\n${column}`;
     let entry = this.byKey.get(key);
     if (!entry) this.byKey.set(key, (entry = { name, url, line, self: 0, total: 0 }));

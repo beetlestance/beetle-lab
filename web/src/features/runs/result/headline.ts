@@ -90,6 +90,8 @@ type Context = {
   /** Every request failed and none took any time: no response ever arrived. */
   unanswered: { requests: number } | null;
   stoppedAt: string | null;
+  /** The recorded measurements were read: what is incomplete is not the charts. */
+  recorded: boolean;
 };
 type Headline = { title: string; sentence: string };
 const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' ');
@@ -128,9 +130,11 @@ const headlines: Record<Variant, (context: Context) => Headline> = {
       covered ? `The recorded test duration was ${covered}.` : null,
     ),
   }),
-  incomplete: ({ name, held, result }) => ({
+  incomplete: ({ name, held, result, recorded }) => ({
     title: `${name} results are incomplete`,
-    sentence: incompleteSentence(held, result),
+    sentence: recorded
+      ? join(...held, 'Some result files are missing or could not be verified. Artifacts shows what is available.')
+      : incompleteSentence(held, result),
   }),
   errored: ({ run, name, held }) => ({
     title: `${name} errored`,
@@ -187,6 +191,7 @@ export function headline(
     rules: context.rules ?? [],
     unanswered: noResponse(readyOverview(context.measurements)),
     stoppedAt: stopOffset(run, result),
+    recorded: readyOverview(context.measurements) !== null,
   });
 }
 

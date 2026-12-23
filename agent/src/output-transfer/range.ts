@@ -28,7 +28,7 @@ function ownedBytes(value: Uint8Array, expected: number): Uint8Array {
 function failure(result: Exclude<OutputRangeResult, { ok: true }>): never {
   if (result.reason === 'busy') throw new OutputTransferError('busy');
   if (['cancelled', 'deadline', 'closed'].includes(result.reason)) throw new OutputTransferError('interrupted');
-  throw new OutputTransferError('unavailable');
+  throw new OutputTransferError(result.reason === 'damaged' ? 'damaged' : 'unavailable');
 }
 
 /** Result, true quiescence and the single cached close all retain the service slot. */

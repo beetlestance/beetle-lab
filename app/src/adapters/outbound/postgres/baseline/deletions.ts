@@ -138,6 +138,16 @@ const fileRow = [
   'absent',
 ];
 
+export const deletionFileInsertFunction = `CREATE FUNCTION output_deletion_file_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+ IF EXISTS(SELECT 1 FROM output_deletion_files WHERE deletion_id=NEW.deletion_id AND ordinal=NEW.ordinal) OR NEW.version<>1
+  OR NOT EXISTS(SELECT 1 FROM output_deletion_intents d JOIN execution_output_slots s ON s.attempt_id=d.attempt_id
+  WHERE d.id=NEW.deletion_id AND d.kind='source' AND s.ordinal=NEW.ordinal AND NEW.ordinal<d.file_count
+  AND ${jsonNumber('s.slot_json', '$.v')}=NEW.original_version AND (${jsonText('s.slot_json', '$.p')}='damaged'
+  OR ${jsonText('s.slot_json', '$.p')}='published' AND ${jsonText('s.slot_json', '$.i')} IS NOT NULL)
+  AND ${jsonText('s.slot_json', '$.w')} IS NULL)
+ THEN PERFORM beetle_abort('deletion requires captured published slot'); END IF;
+ RETURN NEW; END $$;`;
+
 const fileFunctions = `
 CREATE FUNCTION cleanup_control_file() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  IF NOT (${byteLength('NEW.deletion_id')}=36 AND ${byteLength('NEW.attempt_id')}=36 AND NEW.original_version BETWEEN 1 AND 9007199254740991)
@@ -147,14 +157,7 @@ CREATE FUNCTION cleanup_control_file() RETURNS trigger LANGUAGE plpgsql AS $$ BE
  THEN PERFORM beetle_abort('file progress requires cleanup control'); END IF;
  IF ${jsonArrayBytes(fileRow.map((column) => `NEW.${column}`))}+128>384 THEN PERFORM beetle_abort('cleanup file budget'); END IF;
  RETURN NEW; END $$;
-CREATE FUNCTION output_deletion_file_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
- IF EXISTS(SELECT 1 FROM output_deletion_files WHERE deletion_id=NEW.deletion_id AND ordinal=NEW.ordinal) OR NEW.version<>1
-  OR NOT EXISTS(SELECT 1 FROM output_deletion_intents d JOIN execution_output_slots s ON s.attempt_id=d.attempt_id
-  WHERE d.id=NEW.deletion_id AND d.kind='source' AND s.ordinal=NEW.ordinal AND NEW.ordinal<d.file_count
-  AND ${jsonNumber('s.slot_json', '$.v')}=NEW.original_version AND ${jsonText('s.slot_json', '$.p')}='published'
-  AND ${jsonText('s.slot_json', '$.i')} IS NOT NULL AND ${jsonText('s.slot_json', '$.w')} IS NULL)
- THEN PERFORM beetle_abort('deletion requires captured published slot'); END IF;
- RETURN NEW; END $$;
+${deletionFileInsertFunction}
 CREATE FUNCTION output_deletion_file_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  IF NEW.deletion_id IS DISTINCT FROM OLD.deletion_id OR NEW.attempt_id IS DISTINCT FROM OLD.attempt_id
   OR NEW.ordinal IS DISTINCT FROM OLD.ordinal OR NEW.original_version IS DISTINCT FROM OLD.original_version

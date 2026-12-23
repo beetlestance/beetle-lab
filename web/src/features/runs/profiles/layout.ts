@@ -59,7 +59,17 @@ function beside(shown: readonly Shown[], here: Shown, step: number): number | nu
   return row[row.indexOf(here) + step]?.box.index ?? null;
 }
 
+/** The top folders of Go's standard library. */
+const GO_PACKAGES =
+  'archive|bufio|bytes|cmp|compress|container|context|crypto|database|debug|embed|encoding|errors|expvar|flag|fmt|go|hash|html|image|internal|io|iter|log|maps|math|mime|net|os|path|reflect|regexp|runtime|slices|sort|strconv|strings|structs|sync|syscall|testing|text|time|unicode|unique|unsafe|vendor|weak';
+/** One of them under a toolchain's `src`, or alone as a `-trimpath` build names it. */
+const GO_STDLIB = new RegExp(
+  `(?:^|/(?:go|goroot|libexec)/src/|/golang\\.org/toolchain@[^/]+/src/)(?:${GO_PACKAGES})/.*\\.(?:go|s)$`,
+);
+/** A Go module from the module cache or, with `-trimpath`, named with its version. */
+const GO_MODULE = /\/pkg\/mod\/|^[^/]+\.[^/]+\/.*@v\d/;
+
 export function origin(url: string): 'service' | 'dependency' | 'runtime' {
-  if (url === '' || url.startsWith('node:')) return 'runtime';
-  return url.includes('/node_modules/') ? 'dependency' : 'service';
+  if (url === '' || url.startsWith('node:') || GO_STDLIB.test(url)) return 'runtime';
+  return url.includes('/node_modules/') || GO_MODULE.test(url) ? 'dependency' : 'service';
 }

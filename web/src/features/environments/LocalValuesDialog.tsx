@@ -22,26 +22,30 @@ type Props = {
   close: () => void;
 };
 
-function useAgentOptions(workspace: WorkspaceScope | undefined): readonly AgentOption[] {
+function useWorkspaceAgents(workspace: WorkspaceScope | undefined): readonly AgentOption[] | undefined {
+  const api = useApi();
+  const { organizationId = '', workspaceId = '' } = workspace ?? {};
+  const query = useQuery({
+    queryKey: queryKeys.runAgents(organizationId, workspaceId),
+    enabled: !!workspace,
+    queryFn: ({ signal }) => readResult(api.listRunAgents({ params: { organizationId, workspaceId }, signal })),
+  });
+  return query.data?.items;
+}
+function useMyAgents(wanted: boolean): readonly AgentOption[] | undefined {
   const api = useApi();
   const { me } = useAccess();
-  const run = useQuery({
-    queryKey: queryKeys.runAgents(workspace?.organizationId ?? '', workspace?.workspaceId ?? ''),
-    enabled: !!workspace,
-    queryFn: ({ signal }) =>
-      readResult(
-        api.listRunAgents({
-          params: { organizationId: workspace!.organizationId, workspaceId: workspace!.workspaceId },
-          signal,
-        }),
-      ),
-  });
-  const mine = useQuery({
+  const query = useQuery({
     queryKey: ['my-agents-options'],
-    enabled: !workspace && !!me && me.via !== 'local',
+    enabled: wanted && !!me && me.via !== 'local',
     queryFn: ({ signal }) => readResult(api.listMyAgents({ signal })),
   });
-  return (workspace ? run.data?.items : mine.data?.items) ?? [];
+  return query.data?.items;
+}
+function useAgentOptions(workspace: WorkspaceScope | undefined): readonly AgentOption[] {
+  const here = useWorkspaceAgents(workspace);
+  const mine = useMyAgents(!workspace);
+  return (workspace ? here : mine) ?? [];
 }
 function Form({ environment, workspace, close, saved }: Props & { saved: LocalValues }) {
   const api = useApi();

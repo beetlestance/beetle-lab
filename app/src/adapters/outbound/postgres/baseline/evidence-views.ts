@@ -80,6 +80,10 @@ const cleanExit = `${exitNumber('exitCode')}=0 AND ${exitNumber('oomKilled')}=0 
 /** A stop the agent gave itself (up to 3.6.0, when it shut down): no user cancelled, so it is not `cancelled`. */
 const agentCancel = `${exit('reason')}='cancelled' OR ${status}='cancelled'`;
 
+/** A file whose every copy was damaged: the run keeps the others and closes incomplete (schema 71). */
+const damaged = `EXISTS(SELECT 1 FROM execution_output_slots d WHERE d.attempt_id=e.attempt_id
+ AND ${jsonText('d.slot_json', '$.p')}='damaged')`;
+
 const finalizationState = `CASE WHEN NOT (${stopReady}) THEN NULL
   WHEN ${exitNumber('oomKilled')}=1 THEN 'errored'
   WHEN ${stopReason} IS NOT NULL THEN CASE
@@ -91,7 +95,7 @@ const finalizationState = `CASE WHEN NOT (${stopReady}) THEN NULL
   WHEN ${exitNumber('exitCode')}<>0 THEN 'errored'
   WHEN ${exit('reason')} IS NOT NULL AND ${exit('reason')}<>'cancelled' THEN 'errored'
   WHEN ${status} IN ('error','lost') AND ${pay('$.result.execution.reason')}<>'cancelled' THEN 'errored'
-  WHEN ${cleanExit} THEN 'finished' ELSE NULL END`;
+  WHEN ${cleanExit} THEN CASE WHEN ${damaged} THEN 'errored' ELSE 'finished' END ELSE NULL END`;
 const finalizationReason = `CASE WHEN ${exitNumber('oomKilled')}=1 THEN 'memory_limit'
   WHEN ${stopReason} IS NOT NULL THEN ${stopReason}
   WHEN r.cancellation_requested=1 THEN 'cancelled'
@@ -99,19 +103,20 @@ const finalizationReason = `CASE WHEN ${exitNumber('oomKilled')}=1 THEN 'memory_
   WHEN ${exitNumber('exitCode')}<>0 THEN CASE WHEN ${exit('reason')}<>'cancelled' THEN ${exit('reason')} ELSE 'engine_crash' END
   WHEN ${exit('reason')} IS NOT NULL AND ${exit('reason')}<>'cancelled' THEN ${exit('reason')}
   WHEN ${status}='lost' THEN 'execution_lost'
-  WHEN ${status}='error' AND ${pay('$.result.execution.reason')}<>'cancelled' THEN ${pay('$.result.execution.reason')} ELSE NULL END`;
+  WHEN ${status}='error' AND ${pay('$.result.execution.reason')}<>'cancelled' THEN ${pay('$.result.execution.reason')}
+  WHEN ${damaged} THEN 'artifact_incomplete' ELSE NULL END`;
 
 const slotArtifact = "(p.canonical_json)::json #> ARRAY['result','artifacts',x.ordinal::text]";
 const slot = (path: string) => jsonText('x.slot_json', path);
 const artifactsReady =
   flag(`(SELECT count(*) FROM execution_output_slots WHERE attempt_id=e.attempt_id)=${jsonArrayLength('p.canonical_json', '$.result.artifacts')}
-  AND NOT EXISTS(SELECT 1 FROM execution_output_slots x WHERE x.attempt_id=e.attempt_id AND (
+  AND NOT EXISTS(SELECT 1 FROM execution_output_slots x WHERE x.attempt_id=e.attempt_id AND ${slot('$.p')} IS DISTINCT FROM 'damaged' AND (
    ${slot('$.p')} IS DISTINCT FROM 'published' OR ${slot('$.w')} IS NOT NULL
    OR ${jsonType('x.slot_json', '$.i')} IS DISTINCT FROM 'text' OR length(${slot('$.i')})<>64
    OR ${globMatch(slot('$.i'), '*[^0-9a-f]*')}
    OR ${jsonKey('x.slot_json', '$.o')} IS DISTINCT FROM ${jsonKey(slotArtifact, '$.bytes')}))`);
 
-const finalization = `
+export const finalizationViewSql = `
 CREATE VIEW output_finalization_evidence AS SELECT e.attempt_id,e.run_id,e.organization_id,e.workspace_id,
  e.intent_digest,e.journal_authority,e.acknowledged_generation AS generation,s.source_digest,s.manifest_digest,s.final_agent_seq,
  r.version+1 AS run_version,r.active_attempt_id,r.state AS previous_state,r.cancellation_requested,
@@ -123,7 +128,7 @@ CREATE VIEW output_finalization_evidence AS SELECT e.attempt_id,e.run_id,e.organ
    WHERE ${jsonText('elements.value', '$.kind')} IN ('metric-windows','metric-index'))`)} AS history_ready,
  ${flag(stopReady)} AS stop_ready,
  ${finalizationState} AS state,
- CASE WHEN r.cancellation_requested=0 AND ${stopReason} IS NULL AND ${cleanExit}
+ CASE WHEN NOT ${damaged} AND r.cancellation_requested=0 AND ${stopReason} IS NULL AND ${cleanExit}
   THEN ${pay('$.result.outcome')} ELSE 'inconclusive' END AS outcome,
  CASE WHEN ${status}='completed' THEN 'passed'
   WHEN ${status}='error' AND ${pay('$.result.execution.reason')}='invalid_config' THEN 'failed' ELSE 'pending' END AS validation_status,
@@ -139,4 +144,4 @@ CREATE VIEW output_finalization_evidence AS SELECT e.attempt_id,e.run_id,e.organ
  ${pending}
 `;
 
-export const evidenceViewsSql = absence + finalization;
+export const evidenceViewsSql = absence + finalizationViewSql;

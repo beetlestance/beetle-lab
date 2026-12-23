@@ -67,7 +67,7 @@ async function requireStaged(file: PhysicalFile, roots: Roots, record: OutputFil
   if (record.artifact.identity === null) {
     if (record.artifact.offset !== 0 || file.size !== 0n) fail('integrity');
   } else await match(file, roots, record, false);
-  if (file.size < BigInt(record.artifact.offset) || file.size > BigInt(record.artifact.bytes)) fail('integrity');
+  if (file.size < BigInt(record.artifact.offset) || file.size > BigInt(record.artifact.bytes)) fail('damaged');
 }
 /**
  * The checked staging file of a transferring record. `recorded` says the caller writes to a file whose

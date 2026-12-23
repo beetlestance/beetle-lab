@@ -11,7 +11,13 @@ import { closed, natural } from '../output-custody/values.js';
 import { decodeArtifact, digest, writer } from '../output-custody/slot.js';
 import type { ArtifactOperation } from './operations.js';
 export type { ArtifactOperation } from './operations.js';
-const kinds = ['outputClaimArtifact', 'outputBeginPublication', 'outputRecordProgress', 'outputRecordPublication'];
+const kinds = [
+  'outputClaimArtifact',
+  'outputBeginPublication',
+  'outputRecordProgress',
+  'outputRecordPublication',
+  'outputRecordDamage',
+];
 export function artifactOperation<B extends OutputBinding = EventBinding>(
   input: unknown,
 ): input is ArtifactOperation<B> {
@@ -70,7 +76,8 @@ export function captureArtifactReply<B extends OutputBinding = EventBinding>(
   const artifact = decodeArtifact(copy.artifact);
   requireRule(artifact.ordinal === operation.request.key.ordinal);
   requireRule(artifact.version >= operation.request.expectedVersion);
-  if (artifact.phase !== 'published') requireRule(artifact.writer === operation.request.writerId);
+  if (operation.kind === 'outputRecordDamage') requireRule(artifact.writer === null && artifact.identity === null);
+  else if (artifact.phase !== 'published') requireRule(artifact.writer === operation.request.writerId);
   if ('receipt' in operation.request) {
     const receipt = operation.request.receipt;
     requireRule(

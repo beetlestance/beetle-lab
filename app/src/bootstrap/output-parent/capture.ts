@@ -51,6 +51,7 @@ export function captureOutputMetadata(
       adopt: outputs.adopt.bind(outputs),
       claimArtifact: outputs.claimArtifact.bind(outputs),
       recordProgress: outputs.recordProgress.bind(outputs),
+      recordDamage: outputs.recordDamage.bind(outputs),
       beginPublication: outputs.beginPublication.bind(outputs),
       recordPublication: outputs.recordPublication.bind(outputs),
     }),

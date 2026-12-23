@@ -55,9 +55,11 @@ async function store(
   // Preparation has recorded them, so they count as progress of this bundle.
   state.received += staged;
   if ((await reader.take(staged)).byteLength < staged) return false;
-  while (value.artifact.offset < end) {
+  let taken = staged;
+  while (value.artifact.phase === 'transferring' && value.artifact.offset < end) {
     const wanted = Math.min(OUTPUT_APPEND_BYTES, end - value.artifact.offset);
     const block = await reader.take(wanted);
+    taken += block.byteLength;
     transfer.owner.check();
     if (block.byteLength) {
       value = state.records[index] = await appendBlock(transfer, value, block);
@@ -65,7 +67,9 @@ async function store(
     }
     if (block.byteLength < wanted) return false;
   }
-  return true;
+  if (value.artifact.phase !== 'damaged') return true;
+  // A file given up: its remaining bytes are read past, so the next entry can be taken.
+  return (await reader.take(entry.length - taken)).byteLength === entry.length - taken;
 }
 async function unpack(state: Receiving, request: SourceBundleRequest, bytes: AsyncIterable<Uint8Array>) {
   const reader = new BundleReader(bytes);
@@ -73,6 +77,10 @@ async function unpack(state: Receiving, request: SourceBundleRequest, bytes: Asy
   await reader.finished();
 }
 
+/** One entry is damaged at the agent: only pieces tell which. */
+function damagedEntry(reply: ClientResult<unknown>): boolean {
+  return !reply.ok && reply.error.protocol?.reason === 'source_damaged';
+}
 /**
  * A bundle that failed without bringing anything may be one the agent cannot build within the call's
  * time, so pieces are tried instead. A refusal about the source (below 500) is not such a failure.
@@ -111,7 +119,7 @@ async function receive(state: Receiving, pending: readonly FileRecord[]): Promis
   owner.check();
   // What arrived before a dropped connection is recorded, so the next bundle starts after it.
   if (state.received > before) return true;
-  if (failedToDeliver(reply) || sourceReply(reply, key.binding) === 'unsupported') return false;
+  if (failedToDeliver(reply) || damagedEntry(reply) || sourceReply(reply, key.binding) === 'unsupported') return false;
   fail('transport');
 }
 

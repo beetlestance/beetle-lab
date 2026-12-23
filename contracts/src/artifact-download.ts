@@ -6,10 +6,13 @@ export function artifactDownload(artifact: Pick<Artifact, 'artifactId' | 'kind'>
   const format = profileFormat(artifact.kind) ?? artifactFormat(artifact.kind);
   return { ...format, filename: `artifact-${artifact.artifactId.toLowerCase()}.${format.extension}` };
 }
-/** V8's own extensions, so a downloaded profile opens in the browser's developer tools. */
+/** Each runtime's own extensions, so a downloaded profile opens in its own tools. */
 function profileFormat(kind: string) {
   // A compressed file: developer tools open it once it is unzipped.
   if (kind === 'heap-snapshot') return { contentType: 'application/gzip', extension: 'heapsnapshot.gz' };
+  // Go's pprof files are already gzipped; `go tool pprof` reads them as they are.
+  if (kind === 'cpu-profile-pprof' || kind === 'memory-profile-pprof')
+    return { contentType: 'application/gzip', extension: 'pb.gz' };
   if (kind !== 'cpu-profile' && kind !== 'memory-profile') return undefined;
   const extension = kind === 'cpu-profile' ? 'cpuprofile' : 'heapprofile';
   return { contentType: 'application/json; charset=utf-8', extension };

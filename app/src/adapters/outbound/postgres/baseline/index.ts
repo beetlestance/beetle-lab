@@ -26,10 +26,10 @@ import { runsSql } from './runs.js';
 import { settlementSql } from './settlement.js';
 import { setAsidesSql } from './set-asides.js';
 import { suitesSql } from './suites.js';
-import { environmentExportStepSql, environmentRunStepSql, environmentStepSql } from '../steps/step071.js';
+import { environmentExportStepSql, environmentRunStepSql, environmentStepSql } from '../steps/step072.js';
 
 /**
- * The PostgreSQL baseline: one script that creates metadata schema 71 directly, in place of the
+ * The PostgreSQL baseline: one script that creates metadata schema 72 directly, in place of the
  * SQLite migration chain. It is the same number as `METADATA_SCHEMA_VERSION` in `sqlite/schema.ts`;
  * `app/test/storage/dialect-equivalence.test.ts` holds the two together.
  *
@@ -39,7 +39,7 @@ import { environmentExportStepSql, environmentRunStepSql, environmentStepSql } f
  * triggers that read (c) tables (`after-c.ts`), the (c) FKs to (b) parents with runs'
  * history_summary_capture (`after-b.ts`), and the closure evidence views (`evidence-views.ts`).
  */
-export const POSTGRES_BASELINE_SCHEMA_VERSION = 71;
+export const POSTGRES_BASELINE_SCHEMA_VERSION = 72;
 
 export interface BaselineDomain {
   readonly name: string;
