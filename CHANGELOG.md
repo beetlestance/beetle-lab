@@ -4,6 +4,8 @@ previous release.
 
 ## Unreleased
 
+- Docs and agent skill: how to [build a test from real traffic](https://www.beetlestance.com/lab/docs/guides/real-traffic/)
+  and how to [add a stats endpoint](https://www.beetlestance.com/lab/docs/guides/service-health/) to your service.
 - Tokens have separate permissions instead of **Can manage**: Read, Run tests, Edit suites, Change settings and Manage
   agents. Existing tokens keep what they had, and none may manage agents. A refusal names the missing permission.
 - API: `createAccessToken` takes `permissions`; `canManage` still works without it. Token records and `getAccessMe`

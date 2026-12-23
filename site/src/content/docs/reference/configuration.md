@@ -22,7 +22,7 @@ as cross-references, when a run is admitted. The app's **API reference** offers 
 | `secrets`        | yes      | 0 to 64 secret references                                                                       |
 | `selections`     | yes      | Exactly one per scenario                                                                        |
 | `readiness`      | no       | A check that the target is up before load starts                                                |
-| `targetSampling` | no       | Readings polled from your service during the run                                                |
+| `targetSampling` | no       | Readings polled from your service during the run; [fields and units](/guides/service-health/)   |
 
 Request paths are appended to the target, including any path prefix it has.
 
