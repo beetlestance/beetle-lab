@@ -7,6 +7,10 @@ export interface StartRun {
   /** The same ID with the same choices returns the same run; it never starts a second one. */
   readonly requestId: string;
   readonly revisionId: string;
+  /** For a revision with environments. */
+  readonly environmentId?: string | undefined;
+  /** The preview's digest; a protected environment needs it. */
+  readonly expectedDigest?: string | undefined;
   readonly engineProfile?: string | undefined;
   readonly budget?: CreateRunRequest['budget'] | undefined;
   readonly executionPolicy?: CreateRunRequest['executionPolicy'] | undefined;
@@ -28,6 +32,8 @@ export async function startRun(api: ApiClient, run: StartRun): Promise<Run> {
     revisionId: run.revisionId,
     engineProfile,
     executionPolicy: run.executionPolicy ?? { mode: 'parallel', preferIdle: false },
+    ...(run.environmentId === undefined ? {} : { environmentId: run.environmentId }),
+    ...(run.expectedDigest === undefined ? {} : { expectedDigest: run.expectedDigest }),
     ...(run.budget === undefined ? {} : { budget: run.budget }),
     ...(run.note === undefined ? {} : { note: run.note }),
     ...(run.runOn === undefined ? {} : { runOn: run.runOn }),
