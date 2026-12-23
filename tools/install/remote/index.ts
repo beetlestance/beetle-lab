@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { UnixDockerTransport } from '../../../agent/src/backends/docker/index.js';
 import { enterContainerIdentity } from '../../../agent/src/bootstrap/index.js';
 import { readLinkState, writeLinkState } from '../../../agent/src/link/index.js';
+import { pullMissingImages } from '../src/image-pull.js';
 import { matchCatalogue } from './catalogue.js';
 import type { Catalogue } from './catalogue.js';
 import { hostPolicy, inspectHost, SetupRefusal } from './host.js';
@@ -15,6 +16,7 @@ import type { HostFacts } from './host.js';
 import { journalAuthority } from './journal.js';
 import { enrol, enrolledCatalogue, startJoin } from './link.js';
 
+const DOCKER_SOCKET = '/var/run/docker.sock';
 type Environment = Readonly<Record<string, string | undefined>>;
 const directories = ['', 'config', 'agent', 'agent/journal', 'agent/staging', 'agent/inputs'];
 function required(environment: Environment, name: string): string {
@@ -105,19 +107,21 @@ async function setup(environment: Environment): Promise<string> {
   const known = state ? await enrolledCatalogue(state, address) : null;
   const token = environment.BEETLE_JOIN_TOKEN;
   if (!known && !token) throw new SetupRefusal('Set BEETLE_JOIN_TOKEN to a new join token from Settings, Agents.');
+  const docker = new UnixDockerTransport(DOCKER_SOCKET);
+  const agent = required(environment, 'BEETLE_COMPOSE_AGENT_IMAGE');
+  const engines = [
+    required(environment, 'BEETLE_COMPOSE_ENGINE_IMAGE'),
+    required(environment, 'BEETLE_COMPOSE_EXPORT_IMAGE'),
+  ];
+  // Before joining: the backend holds an unproven connection for seconds, not for a download.
+  await pullMissingImages([agent, ...engines], {
+    docker,
+    socketPath: DOCKER_SOCKET,
+    signal: new AbortController().signal,
+  });
   const joining = known ? null : await startJoin(token!, address);
   const catalogue = known ?? joining!.catalogue;
-  const host = await inspectHost(
-    new UnixDockerTransport('/var/run/docker.sock'),
-    {
-      agent: required(environment, 'BEETLE_COMPOSE_AGENT_IMAGE'),
-      engines: [
-        required(environment, 'BEETLE_COMPOSE_ENGINE_IMAGE'),
-        required(environment, 'BEETLE_COMPOSE_EXPORT_IMAGE'),
-      ],
-    },
-    `beetle-${instance}-targets`,
-  );
+  const host = await inspectHost(docker, { agent, engines }, `beetle-${instance}-targets`);
   matchCatalogue(catalogue, host, home, instance);
   await configure(data, environment, catalogue, host);
   const configPath = join(data, 'config/agent.json');

@@ -84,7 +84,8 @@ stored for them, not against what they reserved.
 `compose.agent.yml` setup enrols once, checks the Docker host and writes the agent configuration from
 the backend's catalogue. It refuses a host whose `BEETLE_HOME`, `BEETLE_INSTANCE` or engine image IDs
 differ, naming what to set. Running it again after an update rewrites the configuration and keeps the
-identity. Upgrade the backend first, then drain and update each agent.
+identity. Images the host does not hold are [downloaded first](installation.md#missing-images), before
+the join token is used, because the backend closes an unproven connection after 10 s. Upgrade the backend first, then drain and update each agent.
 
 ## Code
 

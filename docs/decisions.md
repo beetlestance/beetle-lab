@@ -165,7 +165,7 @@ A released attempt's engine container and live mailbox volume are named and auth
 
 ## 040. Image references locate images; image IDs identify them
 
-An existing Compose installation may run with image references (`BEETLE_AGENT_IMAGE`, `BEETLE_ENGINE_IMAGE`, `BEETLE_EXPORT_IMAGE`) other than the ones it was set up with. The receipt's request digest is unchanged. The recorded references are, in order:
+An existing Compose installation may run with image references (`BEETLE_AGENT_IMAGE`, `BEETLE_ENGINE_IMAGE`, `BEETLE_EXPORT_IMAGE`) other than the ones it was set up with. The receipt's request digest is unchanged. Setup downloads an image only when Docker does not hold its reference; one that is present, however it got there, is never pulled again. The recorded references are, in order:
 
 ## 041. Startup and migrations fail on 5 s without progress
 

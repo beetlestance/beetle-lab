@@ -6,7 +6,8 @@ read-only Docker capability, signal and one fixed monotonic deadline <=30 s.
 No serving service calls this component or repairs missing authority implicitly.
 
 capture owns closed request validation and snapshots; inspection owns four named
-GET facts plus an optional offline image. storage owns the warn-only data-volume commit probe. configuration composes the catalogue/schema.
+GET facts plus an optional offline image. src/image-pull.ts asks Docker for images it does not hold (packaged
+setup only, before anything is touched); it never replaces one that is present. storage owns the warn-only data-volume commit probe. configuration composes the catalogue/schema.
 files owns private no-follow exclusive files, pinned directory identities and
 original close custody. receipt owns bounded replay identities/config digests.
 authority loads real configurations, configures real Journal approved profiles,

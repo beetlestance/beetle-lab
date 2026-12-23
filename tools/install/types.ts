@@ -100,6 +100,7 @@ export interface ProvisionResult {
 export type ProvisionErrorCode =
   | 'invalid_input'
   | 'inspection'
+  | 'image_unavailable'
   | 'unsafe_root'
   | 'conflict'
   | 'recovery_required'
@@ -123,6 +124,18 @@ export class ProvisionError extends Error {
   ) {
     super('Installation provisioning failed', options);
     this.name = 'ProvisionError';
+  }
+}
+/** An image Docker does not hold and could not download, with Docker's own reason. */
+export class ImagePullError extends ProvisionError {
+  constructor(
+    readonly reference: string,
+    readonly reason: string,
+    options?: ErrorOptions,
+  ) {
+    super('image_unavailable', options);
+    this.name = 'ImagePullError';
+    this.message = `Image ${reference} is not on this Docker host and could not be downloaded: ${reason}. Check the name and the network, or bring the image in with \`docker pull\`, \`docker load\` or a build, then run setup again.`;
   }
 }
 /** Upgrade refusal naming each fixed blocking category; names never carry user data. */

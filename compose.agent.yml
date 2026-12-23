@@ -31,25 +31,19 @@ x-socket: &socket
   bind: {create_host_path: false}
 
 services:
+  # The agent starts these two images itself, so no container runs here (`scale: 0`): the entries only
+  # have Compose bring them in with the rest. Setup downloads one that is still missing.
   engine-image:
-    <<: *runtime
     image: ${BEETLE_ENGINE_IMAGE:-beetle-lab-k6:3.6.0}
     build: {<<: *build, dockerfile: engines/k6/Dockerfile, target: engine}
     network_mode: none
-    cpus: 0.1
-    mem_limit: 64m
-    pids_limit: 32
-    entrypoint: [node, -e, "process.exit(0)"]
+    scale: 0
 
   export-image:
-    <<: *runtime
     image: ${BEETLE_EXPORT_IMAGE:-beetle-lab-k6-export:3.6.0}
     build: {<<: *build, dockerfile: engines/k6/Dockerfile, target: export-engine}
     network_mode: none
-    cpus: 0.1
-    mem_limit: 64m
-    pids_limit: 32
-    entrypoint: [node, -e, "process.exit(0)"]
+    scale: 0
 
   # Enrols this host, or after an update rewrites its configuration. Safe to run again.
   setup:
@@ -63,9 +57,6 @@ services:
     mem_limit: 256m
     pids_limit: 64
     entrypoint: [node, /beetle/install/remote-agent.js]
-    depends_on:
-      engine-image: {condition: service_completed_successfully}
-      export-image: {condition: service_completed_successfully}
     environment:
       BEETLE_BACKEND:
       BEETLE_JOIN_TOKEN:

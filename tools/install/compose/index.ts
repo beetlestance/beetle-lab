@@ -2,6 +2,7 @@ import { settleSetup } from './settlement.js';
 import type { ProvisionRequest, ProvisionContext } from '../types.js';
 import {
   BindingChangedError,
+  ImagePullError,
   InsufficientSpaceError,
   MoveBlockedError,
   OriginBlockedError,
@@ -26,6 +27,7 @@ import { canonical, digest, check } from '../src/capture.js';
 import { ComposeHome } from './home.js';
 import { ComposeGate } from './gate.js';
 import { composeImages, composeOptions, composeStores } from './options.js';
+import { pullComposeImages } from './images.js';
 import { composeOidcEnvironment } from './oidc.js';
 import { StoreBindingError, storeBindingHints } from '../../../app/src/bootstrap/store-binding.js';
 import { createStarterRequest } from '../starter.js';
@@ -47,6 +49,7 @@ import type { StoreMoveArguments } from '../store-move/index.js';
 import { moveStore, settleStoreMove } from './store-move.js';
 import { composeMetadata, metadataHint, reportMetadataStore } from './metadata.js';
 import { releaseIdentity } from '../src/release.js';
+const DOCKER_SOCKET = '/var/run/docker.sock';
 const UPGRADE_DEADLINE_MS = 30 * 60_000;
 /** `[]` is ordinary setup; `['upgrade', action?]` is the offline upgrade; `['origin', …]` see origin.ts. */
 export function setupAction(args: readonly string[]): UpgradeAction | undefined {
@@ -108,6 +111,7 @@ function reportBindingChanged(error: BindingChangedError): void {
 function trailingHint(error: unknown): string | undefined {
   if (error instanceof RolledBackError) return rolledBackHint;
   if (!(error instanceof ProvisionError) || error instanceof BindingChangedError) return undefined;
+  if (error instanceof ImagePullError) return `${error.message}\n`;
   return storeHint(error) ?? hints[error.code];
 }
 function report(error: unknown): void {
@@ -154,13 +158,16 @@ export async function runComposeSetup(
     const captured = { ...options, storeEnvironment: [...options.storeEnvironment, ...oidc] };
     if (storageArguments(args)) result = await checkStorageCommand(captured.home, operation);
     else {
+      const docker = new UnixDockerTransport(DOCKER_SOCKET);
+      // First: a failed download must leave a fresh volume as it was, and the steps' own 30 s start later.
+      await pullComposeImages(captured, action, { docker, socketPath: DOCKER_SOCKET, signal: operation.signal });
       home = new ComposeHome(captured.home, { uid: 1000, gid: 1000 }, operation);
       await home.prepare();
       enterContainerIdentity();
       const context = {
         ...operation,
         deadline: long ? operation.deadline : performance.now() + 30000,
-        docker: new UnixDockerTransport('/var/run/docker.sock'),
+        docker,
         agentWorkerUrl: new URL('./agent-worker.js', import.meta.url),
         backendWorkerUrl: new URL('./backend-worker.js', import.meta.url),
         // Decision 040: inspect the references in .env; the request keeps the recorded ones.

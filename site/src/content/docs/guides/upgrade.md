@@ -83,7 +83,7 @@ docker compose run --rm setup upgrade activate
 docker compose up -d
 ```
 
-A source install keeps its file with `cp docker-compose.yml docker-compose.previous.yml` instead of `mv` and `curl`. Carry your own edits into the new file before `prepare`, and fetch that release's [maintenance files](/guides/backup-and-restore/). Each `setup upgrade` command prints one JSON line and exits 0 on success, for example `{"operationId":"…","status":"awaiting_activation",…}`; on failure it prints the code on standard error and exits 1. One command may take up to 30 minutes.
+A source install keeps its file with `cp docker-compose.yml docker-compose.previous.yml` instead of `mv` and `curl`. Carry your own edits into the new file before `prepare`, and fetch that release's [maintenance files](/guides/backup-and-restore/). `setup upgrade` downloads any image it needs that is still missing. Each `setup upgrade` command prints one JSON line and exits 0 on success, for example `{"operationId":"…","status":"awaiting_activation",…}`; on failure it prints the code on standard error and exits 1. One command may take up to 30 minutes.
 
 ## What prepare does
 
