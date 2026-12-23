@@ -13,10 +13,15 @@ account's token from your identity provider) and need nothing but `curl`.
 
 Open **Profile › My tokens** and select **Create token**. Give it a name and an expiry (90 days
 by default, 365 at most). The app shows the token once, as a header line. Save that line in a
-file only you can read:
+file only you can read. This asks for the token itself (the part starting `blt_`) without
+showing it, so it stays out of your shell history:
 
 ```sh
-umask 077 && printf '%s\n' 'Authorization: Bearer PASTE-THE-TOKEN' > ~/.beetle-lab-token
+(
+  umask 077
+  printf 'Token: '; stty -echo; read -r token; stty echo; echo
+  printf 'Authorization: Bearer %s\n' "$token" > ~/.beetle-lab-token
+)
 ```
 
 - Each user has their own tokens; revoke one at any time. Only a signed-in browser session can

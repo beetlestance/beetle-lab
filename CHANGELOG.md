@@ -83,6 +83,8 @@ What behaves differently:
 
 ### MCP server for agents (decision 080)
 
+- `/.well-known/` answers 404 rather than the app's page, so an MCP client that looks there for OAuth sign-in no
+  longer fails with a JSON parse error.
 - **Agents can connect to Lab over MCP** at `/mcp`, with a personal access token. Tools list suites and runs, start,
   cancel and compare runs, read results and export scripts; with Can manage they also create workspaces, suites and
   revisions, upload inputs and change settings, including the CPU and memory for runs. It is a client of the public API:
