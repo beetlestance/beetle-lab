@@ -66,6 +66,12 @@ export class PermissionRequired extends ApiFault {
     this.name = 'PermissionRequired';
   }
 }
+/** What a caller is told when a gate refuses them: the permission their token lacks, else the fixed words. */
+export function faultMessage(fault: ApiFault): ApiError['message'] {
+  return fault instanceof PermissionRequired ? permissionMessage(fault) : apiErrorResponse(fault.code).body.message;
+}
+const permissionMessage = ({ permission }: PermissionRequired): ApiError['message'] =>
+  `This token does not have the ${TOKEN_PERMISSION_LABELS[permission]} permission` as ApiError['message'];
 /** Another large download holds the one place. Same code, a plainer message. */
 export class TransferBusy extends ApiFault {
   constructor() {
@@ -290,11 +296,7 @@ function sendFailure(error: unknown, reply: FastifyReply, options: ApiErrorOptio
     failure.body.message = 'Another large file is being downloaded. Try again shortly' as NonNullable<
       ApiError['message']
     >;
-  if (error instanceof PermissionRequired)
-    failure.body.message =
-      `This token does not have the ${TOKEN_PERMISSION_LABELS[error.permission]} permission` as NonNullable<
-        ApiError['message']
-      >;
+  if (error instanceof PermissionRequired) failure.body.message = permissionMessage(error);
   const detailed = code === 'protected_dependency' || code === 'conflict';
   const result = detailed
     ? { ...failure, body: { ...failure.body, ...dependencies(error) } }

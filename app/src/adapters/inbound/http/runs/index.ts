@@ -20,6 +20,8 @@ import { registerRunEventStreamRoute } from '../run-event-stream/index.js';
 import { getEvents } from './events.js';
 import { getResult } from './result.js';
 import { registerApiOperation } from '../api-route.js';
+import { startGate } from '../access/enforce.js';
+import { faultMessage } from '../api-errors.js';
 
 interface Options {
   store: Omit<RunMetadata, keyof RunReader>;
@@ -98,9 +100,12 @@ function registerResolved(scoped: FastifyInstance, options: Options): void {
   registerApiOperation(
     scoped,
     'previewRun',
-    ({ params, body }) => {
+    async ({ params, body, principal }) => {
       requireRule(sameScope(scope(params), body.scope), 'not_found');
-      return options.reader.previewRun(body);
+      const preview = await options.reader.previewRun(body);
+      // A start is refused at the route before any environment rule, so the preview says that first.
+      const gate = startGate(principal, params);
+      return gate ? { ...preview, refusal: faultMessage(gate) } : preview;
     },
     { bodyLimit: 4096 },
   );
