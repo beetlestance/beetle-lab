@@ -221,17 +221,20 @@ const fieldIssues = {
   },
 } as const;
 type Detail = Pick<ApiError, 'fields'> & Partial<Pick<ApiError, 'message'>>;
+const knownDetail = (known: (typeof fieldIssues)[keyof typeof fieldIssues]): Detail => ({
+  fields: [{ ...known.field }],
+  ...('message' in known ? { message: known.message } : {}),
+});
 function fieldErrors(error: unknown, code: Code, options: ApiErrorOptions): Detail {
   try {
-    if (error instanceof InvalidFields) return error.fields.slice(0, 16);
+    if (error instanceof InvalidFields) return { fields: error.fields.slice(0, 16) };
     if (code === 'invalid_value') {
       const settings = checkedSettingsFields(options.settingsFields?.(error));
       if (settings.length > 0) return { fields: settings };
     }
     const issue = options.fieldIssue?.(error);
     const known = issue ? fieldIssues[issue] : undefined;
-    if (known && known.code === code)
-      return { fields: [{ ...known.field }], ...('message' in known ? { message: known.message } : {}) };
+    if (known && known.code === code) return knownDetail(known);
   } catch {
     /* A failed diagnostic must not replace or broaden the original failure. */
   }

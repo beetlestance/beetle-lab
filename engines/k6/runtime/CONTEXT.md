@@ -17,7 +17,7 @@ Setup returns only that number to all VUs. Missing setup data fails closed. Scen
 duration/grace to it; an iteration reaching its scenario's own end returns `ended` (no abort
 or failure; a request cut off there is not an attempt). Only the attempt deadline fails closed.
 Public `native-entry.ts` composes native adapters/options/summary. Init reads only `/beetle/secrets/<declared-name>`
-and the data files the builder names (`data.ts`: one SharedArray each, parsed per read);
+and the data files the builder names (`data.ts`: rows in one SharedArray each, bodies once per VU);
 trusted staging must cap files before native `open` buffers them. Limits: 64 KiB
 per secret, 1 MiB total. Values stay in private closures and request use.
 `options.ts` registers required/execution failure thresholds and bounded evidence

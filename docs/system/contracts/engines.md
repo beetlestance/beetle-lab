@@ -119,8 +119,9 @@ after the matching charged reservation exists, within the
 | `seal`     | `wrapper/result`                       | Result seal per [decision 009](../../decisions.md#009-engine-result-content-seal)                                |
 
 - Dataset rows and input bodies stay in `suite.js` up to 256 KiB in all. The rest is written to
-  `/beetle/input/data-{datasets,bodies}-<n>.json` (≤ 128 MiB, mode 0400) and read by k6 in init through one
-  `SharedArray` each, so all virtual users share one copy. The input folder is not an output: these files cost no output
+  `/beetle/input/data-{datasets,bodies}-<n>.json` (≤ 128 MiB, mode 0400), which k6 reads in init: rows
+  through one `SharedArray` each, so all virtual users share one copy; bodies once per virtual user, as when they stood
+  in the script, because a shared body would be parsed again for every request. The input folder is not an output: these files cost no output
   budget, count towards no phase budget and are never collected. Standalone exports keep everything in the script, so
   their data has to fit the `prepare` phase twice (about 2 MB with the installed 4 MiB).
 - Input files that fail validation, and a suite that cannot be built, end the wrapper with exit 77: the run closes

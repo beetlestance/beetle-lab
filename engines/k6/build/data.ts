@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { CompiledSuite, DataFiles, DeepReadonly } from '../plan/index.js';
 import { planBytesWithin } from './serialize.js';
 
-/** Input data up to this much in all stays in the script; k6 would otherwise hold one copy of it per virtual user. */
+/** Input data up to this much in all stays in the script, of which every virtual user holds a copy. */
 const inlineBytes = 262_144;
 /** Rows repeat their column names and text may need escapes, so the files can exceed the 32 MiB of inputs. */
 const maximumDataBytes = 128 * 1_048_576;
@@ -75,7 +75,7 @@ function withoutData(suite: Suite, files: DataFiles): Suite {
   };
 }
 /**
- * Moves large datasets and request bodies out of the plan into files that all virtual users share. The directory is the
+ * Moves large datasets and request bodies out of the plan into files that k6 reads in init (runtime/data.ts). The directory is the
  * engine's own input folder: it is not an output, so the data costs the run no output budget and is never collected.
  */
 export async function separateData(suite: Suite, directory: string): Promise<{ suite: Suite; files?: DataFiles }> {

@@ -64,9 +64,8 @@ previous release.
 
 - **A run whose input files came to more than about 2 MB no longer ends as `artifact_incomplete`.** Rows and bodies were
   written into the k6 script twice while it was built, against a build limit of 4 MiB. Anything past 256 KiB now stays
-  in files beside the script, which k6 loads once for all virtual users. One 8 MiB file and 32 MiB in one run work with
-  the default 512 MiB of memory; such a run also needs less memory with many virtual users, and its data no longer
-  counts towards the output budget. An existing installation gets this with the new engine image.
+  in files beside the script. One 8 MiB file and 32 MiB of datasets in one run work with the default 512 MiB of memory.
+  All virtual users share one copy of the rows, and the data no longer counts towards the output budget. An existing installation gets this with the new engine image.
 - Input files over 32 MiB in one run are refused when the suite is saved or the run is started, with a message that says
   so. The suite editor shows it too.
 - A suite that cannot be turned into a k6 script ends the run as `setup_failed`, not `artifact_incomplete`.
