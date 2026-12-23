@@ -1,5 +1,5 @@
 import type { LabClient } from '@beetle/contracts/api/caller';
-import type { WorkspaceScope } from '@beetle/contracts/api';
+import type { TokenPermission, WorkspaceScope } from '@beetle/contracts/api';
 
 export type Schema = Readonly<Record<string, unknown>>;
 export type Args = Readonly<Record<string, unknown>>;
@@ -17,8 +17,8 @@ export interface Tool {
     readonly additionalProperties: false;
   };
   readonly annotations: Readonly<Record<string, boolean>>;
-  /** Needs a token with Can manage: left out of the list for a token known to lack it. */
-  readonly manage?: boolean;
+  /** The token permission its requests need: left out of the list for a token known to lack it. */
+  readonly needs?: TokenPermission;
   /** Changes something: the caller must name a `requestId`, which the answer repeats. */
   readonly replay?: boolean;
   /** Whether this call holds the connection while something finishes; such calls are limited per token. */

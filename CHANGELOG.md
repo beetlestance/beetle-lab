@@ -4,9 +4,25 @@ previous release.
 
 ## Unreleased
 
-A run finishes sooner. After the test ends, the backend now takes the result files from the agent as
-compressed bundles of up to 4 MiB instead of 64 KiB at a time, stores two files at once, and checks its
-file directories far less often. Nothing to do on upgrade; an older agent keeps working the earlier way.
+- Docs and agent skill: how to [build a test from real traffic](https://www.beetlestance.com/lab/docs/guides/real-traffic/)
+  and how to [add a stats endpoint](https://www.beetlestance.com/lab/docs/guides/service-health/) to your service.
+- Tokens have separate permissions instead of **Can manage**: Read, Run tests, Edit suites, Change settings and Manage
+  agents. Existing tokens keep what they had, and none may manage agents. A refusal names the missing permission.
+- API: `createAccessToken` takes `permissions`; `canManage` still works without it. Token records and `getAccessMe`
+  list the permissions. `canManage` and `tokenCanManage` now mean "may do more than read and run tests".
+- MCP: tools are offered by permission, with new `list_agents`, `update_agent` and `revoke_agent`.
+- MCP: sign in through the browser. Add only the URL, sign in, pick permissions and you are connected, with no token
+  file. Connections are listed and revoked under **My tokens**. Lab serves `/oauth/` and `/.well-known/oauth-*` for
+  this, so your own reverse proxy must forward them. Set `BEETLE_MCP_ORIGIN` if programs use another address than
+  people do; it needs the new `docker-compose.yml`.
+- API: token records have `kind` (`token` or `connection`).
+- Fixed: with OIDC, an issuer URL without a path (`https://id.example.com`) never gave the configured owner email the
+  Owner role. Sign in again after upgrading to claim it.
+- Fixed: an upgrade of an installation with network access on a loopback origin failed its health check and was rolled
+  back.
+- A run finishes sooner. After the test ends, the backend now takes the result files from the agent as compressed
+  bundles of up to 4 MiB instead of 64 KiB at a time, stores two files at once, and checks its file directories far
+  less often. Nothing to do on upgrade; an older agent keeps working the earlier way.
 
 ## 3.8.0 — 2026-12-23
 

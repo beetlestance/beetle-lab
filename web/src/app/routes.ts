@@ -57,6 +57,8 @@ export const routes = {
   accessSettings: (view: 'agents' | 'users' | 'service-accounts' | 'audit') => `/settings?view=${view}`,
   /** The signed-in person's personal automation tokens. */
   profileTokens: '/profile/tokens',
+  /** Decision 082: where a browser sign-in for MCP is answered. */
+  connect: '/connect',
   organizationSettingsPattern: '/organizations/:organizationId/settings',
   workspaceSettingsPattern: '/organizations/:organizationId/workspaces/:workspaceId/settings',
   organizationSettings: (id: string) => `/organizations/${encodeURIComponent(id)}/settings`,

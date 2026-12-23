@@ -1,8 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-/** A personal token is `blt_` and 43 base64url characters; the installation token of decision 059 had the 43 only. */
+/**
+ * A personal token is `blt_` and 43 base64url characters; the installation token of decision 059 had the 43 only. A
+ * connection's access token (decision 082) is `bla_` and 43.
+ */
 export const TOKEN_PREFIX = 'blt_';
-const LAB_TOKEN = /^(?:blt_)?[A-Za-z0-9_-]{43}$/;
+const LAB_TOKEN = /^(?:bl[ta]_)?[A-Za-z0-9_-]{43}$/;
 const MAX_BEARER = 8192;
 
 export function newToken(): string {

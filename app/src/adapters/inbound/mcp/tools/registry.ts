@@ -1,17 +1,19 @@
+import type { TokenPermission } from '@beetle/contracts/api';
 import { LabCallError } from '@beetle/contracts/api/caller';
 import type { LabClient } from '@beetle/contracts/api/caller';
+import { agentTools } from './agents.js';
 import { manageTools } from './manage.js';
 import { readTools } from './read.js';
 import { runTools } from './runs.js';
 import { ToolRefusal } from './tool.js';
 import type { Args, Schema, Tool } from './tool.js';
 
-export const tools: readonly Tool[] = [...readTools, ...runTools, ...manageTools];
+export const tools: readonly Tool[] = [...readTools, ...runTools, ...manageTools, ...agentTools];
 
-/** A token known to lack Can manage is not offered what it cannot use. Unknown is not "no": show it. */
-export function listTools(canManage: boolean | undefined) {
+/** A token known to lack a permission is not offered what needs it. Unknown is not "no": show it. */
+export function listTools(permissions: readonly TokenPermission[] | undefined) {
   return tools
-    .filter((tool) => canManage !== false || !tool.manage)
+    .filter((tool) => !tool.needs || !permissions || permissions.includes(tool.needs))
     .map(({ name, title, description, inputSchema, annotations }) => ({
       name,
       title,
@@ -42,6 +44,7 @@ const TYPES: Readonly<Record<string, (value: unknown) => boolean>> = {
   integer: (value) => Number.isSafeInteger(value),
   array: (value) => Array.isArray(value),
   object: (value) => value !== null && typeof value === 'object' && !Array.isArray(value),
+  boolean: (value) => typeof value === 'boolean',
 };
 /** Only names and simple types, so a tool can build its request. The API validates the values. */
 function problems(schema: Tool['inputSchema'], args: Args): string[] {

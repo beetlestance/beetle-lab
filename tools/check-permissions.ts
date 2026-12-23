@@ -4,13 +4,16 @@ import type { Need } from '@beetle/contracts/api';
 /**
  * Decision 077: every operation of the public API and every byte route maps to one permission, and the table
  * names nothing that does not exist. A route added without a permission fails here and is refused at runtime.
- * Decision 079: every one is also named in exactly one token list, and no token list reaches past what it may.
+ * Decisions 079 and 081: every one is also named in exactly one token list, and no token list reaches past what it may.
  */
 const failures: string[] = [];
-/** The roles an operation may need before a token of that kind can be given it at all. */
-const reachable: Readonly<Record<'token' | 'manage', ReadonlySet<Need>>> = {
-  token: new Set<Need>(['public', 'any', 'filtered', 'seen', 'org', 'ws:read', 'ws:run']),
-  manage: new Set<Need>(['org', 'ws:read', 'ws:write', 'admin']),
+/** The roles an operation may need before a permission can list it at all. */
+const reachable: Readonly<Record<string, ReadonlySet<Need>>> = {
+  read: new Set<Need>(['public', 'any', 'filtered', 'seen', 'org', 'ws:read']),
+  run: new Set<Need>(['ws:run']),
+  edit: new Set<Need>(['ws:write', 'admin']),
+  settings: new Set<Need>(['admin']),
+  agents: new Set<Need>(['admin']),
 };
 /**
  * Operations no token may ever reach, written out on purpose as a second copy: the 'never' list must equal
@@ -20,8 +23,7 @@ const FORBIDDEN: readonly string[] = `
   openLocalBrowserSession pairBrowserSession getBrowserSession logoutBrowserSession listAccessUsers patchAccessUser
   transferOwnership getAccessSettings patchAccessSettings listServiceAccounts createServiceAccount
   patchServiceAccount deleteServiceAccount listSeenMachineIdentities listWorkspaceAccess putWorkspaceAccess
-  deleteWorkspaceAccess listMyTokens listAllTokens createAccessToken revokeAccessToken listAuditLog listAgents
-  createAgent patchAgent revokeAgent getUpgradeStatus startUpgradeDrain cancelUpgradeDrain activateUpgrade
+  deleteWorkspaceAccess listMyTokens listAllTokens createAccessToken revokeAccessToken getOAuthRequest decideOAuthRequest listAuditLog getUpgradeStatus startUpgradeDrain cancelUpgradeDrain activateUpgrade
   checkInstallationStorage deleteOrganization deleteWorkspace getWorkspaceRetirementPreview previewRunDeletion
   previewInstallationRetention previewOrganizationRetention previewWorkspaceRetention applyWorkspaceRetention
   listWorkspaceRetention getWorkspaceRetentionStatus getWorkspaceRetentionPreview discardWorkspaceRetention
@@ -48,7 +50,7 @@ function checkTokenLists(): void {
       const need = needs.get(name);
       if (need === undefined) failures.push(`Token list names an unknown operation: ${name}`);
       else if (access === 'never' || name === 'getAccessMe') continue;
-      else if (!reachable[access].has(need)) failures.push(`A token must never reach ${name}`);
+      else if (!reachable[access]?.has(need)) failures.push(`A token must never reach ${name}`);
     }
   }
 }

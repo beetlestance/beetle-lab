@@ -391,6 +391,8 @@ Storage is SQLite migration 064 and PostgreSQL step 64 (`agents`, `agent_require
 
 ## 079. A personal token may carry "Can manage"
 
+Amended by 081: separate permissions replace the one "Can manage" grant, and a token may manage agents.
+
 Amends 059 and 077 (23 December 2026). An agent or script that prepares tests needs to create suites and set capacity, which no token could do.
 
 The permission. A checkbox when a personal token is created, off by default, never added to an existing token; the upgrade leaves every token without it (SQLite 065, PostgreSQL step 65). With it a token may create and rename workspaces; create and edit suites and revisions; upload inputs; read and change installation settings, change organisation and workspace settings and agent labels, and change the runtime pool.
@@ -412,6 +414,8 @@ signed-in session, because anyone on a loopback machine could have made it.
 
 ## 080. The MCP server is a client of the public API
 
+Decision 082 adds browser sign-in: the bearer may also be a connection's access token.
+
 MCP, a command line and any other client are API clients. Authentication, permissions, validation, rate limits and
 audit happen in one place, the API.
 
@@ -420,10 +424,72 @@ audit happen in one place, the API.
   holds no credential, has no fallback identity and never reads a cookie; without a bearer it answers 401.
 - Requests go through the server's own HTTP pipeline in process, so every guard runs. Nothing from the request chooses
   where the bearer goes, and only `/api/v2/` paths are possible, so a call cannot loop back.
-- It makes no permission decision. It hides the Can manage tools when `getAccessMe` says the token lacks it; the API's
+- It makes no permission decision. It hides the tools whose permission `getAccessMe` says the token lacks; the API's
   403 is what counts and is passed through with its field errors. What the API cannot say is added to the API.
 - It imports only the API contracts and the shared caller (`@beetle/contracts/api/caller`); `check:architecture`
   holds that.
 - Every changing tool requires a `requestId` from the caller, so a repeat is never a second change. A waiting call
   (`get_run` with a wait, `export_script`) stops when the client disconnects, and one token has at most 4.
 - No MCP SDK: stateless tools-only JSON-RPC is small, and the SDK would add a large dependency tree to the backend.
+
+## 081. A token has separate permissions
+
+Amends 079 (23 December 2026). "Can manage" gave one script everything or nothing, and could not reach agents.
+
+The permissions. `read` (always), `run` (Run tests), `edit` (Edit suites), `settings` (Change settings) and `agents`
+(Manage agents). `contracts/src/api/token-operations.ts` puts every operation in one permission or in "never", and
+`npm run check:permissions` holds that. A bearer has one permission set on its principal, whatever issued it; a
+provider token has `read` and `run`, as before. A call needs the permission and the owner's current role and grants,
+checked on every request; a missing set allows nothing.
+
+Agents. A token with `agents` may list, add, change and revoke agents, for an Owner or Admin. Adding one answers with
+its join token, so the reply is `no-store`, never logged, and audited with the token's ID. No MCP tool adds an agent.
+
+Existing tokens keep what they had (SQLite 068, PostgreSQL step 68): `run` for all, `edit` and `settings` where "Can
+manage" was on, `agents` for none. With provider sign-in, every start still takes all but `read` and `run` from each
+token the audit log does not show as made in a signed-in session.
+
+Clients. `createAccessToken` takes `permissions`; `canManage: true` alone still means `edit` and `settings` as well.
+`canManage` and `tokenCanManage` in replies now mean "may do more than read and run tests", which for every token made
+before this is what they meant.
+
+## 082. Browser sign-in for MCP
+
+23 December 2026. A person connects a program to `/mcp` by signing in through the browser, with no token file. Lab is
+the OAuth 2.1 authorization server of its own `/mcp`, and the person proves who they are with Lab's existing browser
+session, from provider sign-in or local pairing. The provider needs no extra client or audience, permissions stay in
+Lab, and access is listed and revoked in Lab. Lab takes no provider token here and passes none on.
+
+What is offered. Protected resource metadata (RFC 9728) and server metadata (RFC 8414), dynamic client registration
+(RFC 7591), the authorization code grant with S256 PKCE and refresh tokens, `resource` (RFC 8707) required at
+`authorize`, and `iss` in the answer (RFC 9207). Public clients only. No scopes, no revocation endpoint, no other
+grant. Client ID metadata documents are not offered, so Lab fetches no address a client gives.
+
+Rules.
+
+- Redirect addresses are `http` on loopback, matched exactly; `127.0.0.1` and `::1` may change port (RFC 8252).
+  An unknown client or address is answered on Lab's own page, never by a redirect.
+- Consent is a page in Lab that needs a click, sends CSRF proof and cannot be framed. Nothing is approved silently. It
+  offers the permissions of 081, Read and Run tests ticked, and refuses one the role cannot use.
+- A code works once, for 60 seconds, for its client, redirect address, resource and verifier; a second use revokes
+  the connection.
+- A caller without a credential makes Lab store nothing. A client id is the registration, and a waiting sign-in is the
+  request the browser carries to the consent page, both signed with a key of the running process; every registration is its own
+  client, even when two send the same values. A client is kept
+  once a person connects it (at most 500); a restart forgets waiting sign-ins and clients nobody connected. Codes and
+  answered requests, which only signed-in people create, are in memory and bounded. There is no rate limit on these
+  calls: behind a proxy every caller can have one address, so a shared count let a stranger turn people away.
+  Instead, the store lookups and token rotations anyone can ask for wait their turn, four at a time, so that they
+  cannot fill the store's queue.
+- An access token lasts an hour and is taken by the API only through the MCP server, which marks its in-process
+  requests. A refresh token rotates on every use. For 30 seconds the one just used is answered with the same new
+  pair, so that two refreshes at once, or a repeat after a lost reply, keep the connection; the pair is held in memory
+  only for that. After that, or after a restart, using an old one revokes the connection. A connection lasts 90 days
+  unless chosen, at most 365. Only digests are stored.
+- A connection is a token with a client (SQLite 069, PostgreSQL step 69): the same lists, revocation, audit and checks
+  of permission and role on every call. Disabling the user revokes it, as it revokes tokens; signing out of the
+  browser does not. It cannot create tokens or connections. A new sign-in from the same client replaces the old one.
+
+Two addresses. Everything a program calls is on `BEETLE_MCP_ORIGIN` (the external origin unless set); sign-in and
+consent are on the external origin. Both come from configuration, never from the request's `Host`. Behind a proxy that
+rewrites `Host` the backend cannot tell which address was used, so browser sign-in serves one address.

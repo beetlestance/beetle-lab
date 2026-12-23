@@ -37,38 +37,48 @@ showing it, so it stays out of your shell history:
 ## What the token may do
 
 A request with an `Authorization: Bearer` header is checked as a token request only. It
-never falls back to a browser cookie and needs no CSRF header. Every token may:
+never falls back to a browser cookie and needs no CSRF header.
 
-- read what a member reads: organisations, workspaces, suites, revisions, inputs, runs, results,
-  events, artefacts, exports, and organisation and workspace settings;
-- start a run, cancel a run, compare runs, and ask for an export.
+### Permissions
 
-### Can manage
+You choose a token's permissions when you create it. They cannot be changed later: create a new
+token instead. **Read and run tests** are ticked to start with, and both token lists show what each
+token has. A permission your own role cannot use is shown, but cannot be ticked.
 
-**Can manage** is a checkbox when you create a personal token. It is off unless you tick it,
-cannot be added later, and both token lists show which tokens have it. Tokens from before an
-upgrade do not have it. Such a token may also:
+| Permission          | What the token may do                                                                                                                                                  | API name   |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| **Read**            | Always on. Read what a member reads: organisations, workspaces, suites, revisions, inputs, runs, results, events, artefacts, exports, their settings, and compare runs | `read`     |
+| **Run tests**       | Start and cancel runs, and ask for an export                                                                                                                           | `run`      |
+| **Edit suites**     | Create and rename workspaces; create and edit suites and revisions; upload inputs; choose the agents a workspace or suite requires                                     | `edit`     |
+| **Change settings** | Read and change installation settings, change organisation and workspace settings, and change the CPU and memory pool                                                  | `settings` |
+| **Manage agents**   | List, add, change, pause and revoke agents                                                                                                                             | `agents`   |
 
-- create and rename workspaces;
-- create and edit suites, and save suite revisions;
-- upload inputs (create, send the bytes, seal);
-- read and change installation settings, change organisation and workspace settings and agent
-  labels, and change the CPU and memory pool.
+A call needs both: the permission on the token, and a role that allows it at the time of the call.
+A Viewer's token with **Edit suites** changes nothing.
 
-Give it only to a script or agent that needs it, with a short expiry. A change of settings includes
-the retention policy; no token can apply retention or delete runs.
+Tick **Edit suites**, **Change settings** or **Manage agents** only for a script or agent that
+needs it, with a short expiry. A change of settings includes the retention policy; no token can
+apply retention or delete runs. Adding an agent answers with that agent's join token: send the
+reply to a file only you can read, not to a log or a chat.
+
+Over the API, `createAccessToken` takes `permissions`, a list of the API names. Without it a token
+gets Read and Run tests. `canManage: true` from an older script still works and adds Edit suites
+and Change settings; send one or the other, not both. `getAccessMe` returns `tokenPermissions`.
+
+Tokens made before there were permissions keep what they had: every token has Run tests, one with the old
+**Can manage** also has Edit suites and Change settings, and none may manage agents.
 
 ### What no token may do
 
 Whatever its owner's role: manage users, roles, workspace access, service accounts or sign-in
-settings; create, list or revoke tokens; read the audit list; add or manage agents; upgrade or
-run the storage check; preview or apply retention; delete or retire organisations, workspaces or
-runs. Creating and renaming organisations, folders, pins, notes, run retry, and renaming or
-deleting inputs also stay in the app. A provider's service account never gets **Can manage**.
+settings; create, list or revoke tokens; read the audit list; upgrade or run the storage check;
+preview or apply retention; delete or retire organisations, workspaces or runs. Creating and
+renaming organisations, folders, pins, notes, run retry, and renaming or deleting inputs also stay
+in the app. A provider's service account may read and run tests, nothing more.
 
-Those answer 403 `forbidden`. A token without **Can manage** that asks for something on that list
-gets 403 with the message `This token does not have the Can manage permission`. A wrong, revoked
-or expired token answers 401 `token_invalid`; a workspace the token's owner cannot see answers 404.
+Those answer 403 `forbidden`. A token that lacks a permission gets 403 with a message naming it,
+such as `This token does not have the Edit suites permission`. A wrong, revoked or expired token
+answers 401 `token_invalid`; a workspace the token's owner cannot see answers 404.
 **Settings › Audit** shows, for each change a token made, that it was a token and which one, and for
 a change of settings, the old and new values.
 
