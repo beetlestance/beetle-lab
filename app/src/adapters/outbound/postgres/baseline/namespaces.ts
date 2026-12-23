@@ -99,6 +99,19 @@ CREATE OR REPLACE FUNCTION beetle_workspace_busy(org text, ws text) RETURNS bool
   AND state IN ('staging','publishing','deleting') LIMIT 1); END $$;
 `;
 
+/** Shared with step 64, like the cleanup control's (settlement.ts). */
+export const markerFundingFunctionSql = `CREATE OR REPLACE FUNCTION namespace_marker_funding() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+ IF (SELECT charged_bytes FROM installation_storage_usage WHERE id=1) IS NULL
+  OR NOT EXISTS(SELECT 1 FROM settings s, installation_storage_usage u WHERE s.scope_key='installation' AND u.id=1
+  AND ${jsonIsWholeNumber('s.value_json', '$.pool.storageBytes')}
+  AND ${jsonNumber('s.value_json', '$.pool.storageBytes')} BETWEEN 0 AND 9007199254740991
+  AND ${jsonIsWholeNumber('s.value_json', '$.pool.freeSpaceReserveBytes')}
+  AND ${jsonNumber('s.value_json', '$.pool.freeSpaceReserveBytes')} BETWEEN 0 AND 9007199254740991
+  AND u.charged_bytes<=9007199254740991-2048)
+ THEN PERFORM beetle_abort('namespace marker capacity'); END IF;
+ RETURN NEW; END $$;
+`;
+
 const markers = `
 CREATE FUNCTION namespace_marker_binding() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  IF NEW.kind='organization' AND EXISTS(SELECT 1 FROM organizations target WHERE target.id=NEW.id
@@ -123,18 +136,7 @@ CREATE FUNCTION namespace_marker_binding() RETURNS trigger LANGUAGE plpgsql AS $
    WHERE f.id=NEW.id AND f.parent_id IS NOT NULL AND f.version=NEW.version-1 AND NEW.scope_key='workspace:'||f.organization_id||':'||f.workspace_id)))
  THEN PERFORM beetle_abort('namespace marker binding'); END IF;
  RETURN NEW; END $$;
-CREATE FUNCTION namespace_marker_funding() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
- IF (SELECT charged_bytes FROM installation_storage_usage WHERE id=1) IS NULL
-  OR NOT EXISTS(SELECT 1 FROM settings s, installation_storage_usage u WHERE s.scope_key='installation' AND u.id=1
-  AND ${jsonIsWholeNumber('s.value_json', '$.pool.storageBytes')}
-  AND ${jsonNumber('s.value_json', '$.pool.storageBytes')} BETWEEN 0 AND 9007199254740991
-  AND ${jsonIsWholeNumber('s.value_json', '$.pool.freeSpaceReserveBytes')}
-  AND ${jsonNumber('s.value_json', '$.pool.freeSpaceReserveBytes')} BETWEEN 0 AND 9007199254740991
-  AND u.charged_bytes<=9007199254740991-2048
-  AND u.charged_bytes+2048<=${jsonNumber('s.value_json', '$.pool.storageBytes')}-${jsonNumber('s.value_json', '$.pool.freeSpaceReserveBytes')})
- THEN PERFORM beetle_abort('namespace marker capacity'); END IF;
- RETURN NEW; END $$;
-CREATE FUNCTION namespace_marker_charge() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+${markerFundingFunctionSql}CREATE FUNCTION namespace_marker_charge() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  UPDATE installation_storage_usage SET charged_bytes=charged_bytes+2048 WHERE id=1;
  UPDATE workspaces SET retired=1,folded_name=chr(1)||id WHERE NEW.kind='workspace' AND id=NEW.id;
  UPDATE organizations SET retired=1,retired_slug=slug,slug=chr(1)||id WHERE NEW.kind='organization' AND id=NEW.id

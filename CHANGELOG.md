@@ -17,7 +17,7 @@ previous release.
   trust: an agent can read every workspace's inputs and can attract unlabelled runs by overstating its capacity.
 - What one agent sends or how slowly it answers affects its own runs only; the others keep running and publishing.
 - One join token holds one waiting connection, a full share of unproven connections closes its oldest, and a revoked
-  agent's unfinished runs no longer keep the storage they never filled from new runs.
+  agent's unfinished runs no longer keep the storage they never filled from new runs, uploads, deletions or retention.
 - The metadata schema is 64 (SQLite migration 064, PostgreSQL step 64).
 
 ## 3.7.0 — 2026-12-23

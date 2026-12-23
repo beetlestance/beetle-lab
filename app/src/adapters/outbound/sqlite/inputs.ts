@@ -1,5 +1,6 @@
 import { inputRecord, inputColumns, inputSource } from './input-row.js';
 import { attributedOne, recordAttribution } from './access/attribution.js';
+import { claimableUsage } from './agents/charge.js';
 import { StorageError } from './protocol.js';
 import { storageFits } from '../../../domain/settings/index.js';
 import type { SqlConnection } from './connection.js';
@@ -102,7 +103,7 @@ export class Inputs {
     const charge = request.bytes + INPUT_METADATA_CHARGE_BYTES;
     requireRule(
       storageFits({
-        chargedBytes: storage.chargedBytes,
+        chargedBytes: claimableUsage(this.db, storage.chargedBytes),
         requestedBytes: charge,
         allocationBytes: storage.allocationBytes,
         reserveBytes: storage.freeSpaceReserveBytes,

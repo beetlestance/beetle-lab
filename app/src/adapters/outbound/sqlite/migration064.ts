@@ -3,13 +3,16 @@
  * is pending until it redeems its join token (digest only), then bound for good to its public
  * key and journal authority. A label requirement belongs to a workspace or a suite. The two
  * guards that count held executions are recreated to leave a revoked agent's out, and the two
- * that demand an output receipt for a terminal run let revocation end it without one. Metadata
- * migration 064.
+ * that demand an output receipt for a terminal run let revocation end it without one. The two
+ * capacity guards stop comparing raw usage, which still holds a revoked agent's unused reservations:
+ * the code that reserves checks `claimableUsage` in the same transaction. Metadata migration 064.
  */
 import { heldCharge, revocationClosing } from './agents/charge.js';
 import { absenceTerminalTriggerSql } from './output-absence/guards.js';
 import { sourceTerminalTriggerSql } from './output-finalization/guards.js';
 import { executionLimitTriggerSql } from './execution-guards.js';
+import { cleanupControlInsertSql } from './migration021.js';
+import { markerFundingSql } from './migration026.js';
 import { markerBindingSql } from './migration030.js';
 import { workspaceBusySql } from './workspace-retirement/visibility.js';
 
@@ -49,5 +52,9 @@ DROP TRIGGER absence_terminal_run;
 ${absenceTerminalTriggerSql(` AND ${revocationClosing}`)}
 DROP TRIGGER namespace_marker_binding;
 ${markerBindingSql(workspaceBusySql)}
+DROP TRIGGER cleanup_control_insert;
+${cleanupControlInsertSql()}
+DROP TRIGGER namespace_marker_funding;
+${markerFundingSql()}
 PRAGMA user_version=64;
 `;
