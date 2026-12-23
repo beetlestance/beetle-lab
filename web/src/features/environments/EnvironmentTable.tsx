@@ -59,7 +59,7 @@ export function EnvironmentTable({
   actions: (line: EnvironmentLine) => ReactNode;
 }) {
   return (
-    <Table caption="Environments" columns={columns} scrollLabel="Environments">
+    <Table className="environment-table" caption="Environments" columns={columns} scrollLabel="Environments">
       {lines.map((line) => (
         <tr key={line.environment.id}>
           <Td>
@@ -67,10 +67,12 @@ export function EnvironmentTable({
             {line.environment.type === 'prod' && <Badge tone="warn">Prod</Badge>}
             <small className="environment-rules">{rules(line.environment)}</small>
           </Td>
-          <Td>
+          <Td data-label="Values">
             <Values {...line} />
           </Td>
-          <Td muted>{secretNames(line)}</Td>
+          <Td data-label="Secrets" muted>
+            {secretNames(line)}
+          </Td>
           <Td className="environment-actions">{actions(line)}</Td>
         </tr>
       ))}

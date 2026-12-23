@@ -139,3 +139,41 @@ textarea.environment-text {
   margin: 0;
   padding-left: var(--s-16);
 }
+/* Phone: each environment is a card, so values stay readable and the actions stay on screen. */
+@media (max-width: 760px) {
+  .environment-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .environment-table .data-table,
+  .environment-table .data-table tbody,
+  .environment-table .data-table tr {
+    display: block;
+  }
+  .environment-table .data-table tbody tr {
+    padding: var(--s-12) var(--s-14);
+    border-radius: var(--r-sm);
+  }
+  .environment-table .data-table tbody tr > * {
+    display: block;
+    height: auto;
+    padding: var(--s-4) 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .environment-table .data-table td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--mute);
+  }
+  .environment-table .environment-pairs {
+    margin-top: var(--s-4);
+  }
+  /* One field to a line, so that a chosen option is read whole. */
+  .environment-cells .field {
+    flex-basis: 100%;
+  }
+}
