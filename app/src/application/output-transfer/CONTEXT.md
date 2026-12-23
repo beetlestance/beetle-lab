@@ -4,8 +4,13 @@ Public entry: `createOutputTransfers` implements `ports/output-transfer.ts`.
 The interface is unchanged. Inputs bind the retained EventBinding; the owner
 adopts the gateway's verified source and matches local metadata before file work.
 
-Two jobs, one per captured binding, process at most 128 artifacts serially.
-Chunks use the shared exact-range verifier and a 65536-byte decode window.
+One job per captured binding handles at most 128 artifacts. `bundle.ts` first stages the
+missing bytes of all of them from gzip bundles of at most 4 MiB (`unpack.ts` reads the
+untrusted stream), appending at most 1 MiB at a time and recording progress after each.
+An agent without the route, and whatever a bundle did not deliver, goes through `artifact.ts`
+as 65536-byte chunks with the shared exact-range verifier. `publish.ts` then verifies and
+publishes two artifacts at a time, or one while any still needs chunks. A bundle that fails
+without bringing anything also leaves the rest of that pass to chunks.
 Only the narrow injected output, writer metadata and native file capabilities
 are used. No dependency shutdown, execution, terminal state or release occurs.
 

@@ -9,7 +9,7 @@ import { OutputTransferError } from './errors.js';
 const byteLength = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype), 'byteLength')!.get!;
 export function declaredArtifact(
   artifacts: readonly Readonly<Artifact>[],
-  request: SourceChunkRequest,
+  request: Pick<SourceChunkRequest, 'artifactId' | 'offset'>,
 ): Readonly<Artifact> {
   const matches = artifacts.filter((value) => value.artifactId.toLowerCase() === request.artifactId.toLowerCase());
   if (matches.length !== 1 || matches[0]!.artifactId !== request.artifactId) throw new OutputTransferError('conflict');

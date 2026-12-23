@@ -2,7 +2,36 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
-## Unreleased
+## 3.9.0 — 2026-12-23
+
+### Upgrading from 3.8.0
+
+What you must do:
+
+- Let every run and export finish, or cancel them: the upgrade refuses while one is in progress.
+- With metadata in your own PostgreSQL, back the database up first. The upgrade moves the metadata schema to 70.
+- Use the new release's `docker-compose.yml` and follow
+  [Upgrade an installation](https://www.beetlestance.com/lab/docs/guides/upgrade/). Carry your own edits into the new
+  file.
+- Update every remote agent to 3.9.0 with the new `compose.agent.yml`. Until then it gets no runs, and runs that only it
+  may take stay queued.
+- If you rely on workspace labels to control where tests run, turn **Allow personal agents** off in those workspaces. It
+  is on by default, and a personal agent does not need the workspace's required label.
+- For browser sign-in from MCP clients, your own reverse proxy must forward `/oauth/` and `/.well-known/oauth-*`. Set
+  `BEETLE_MCP_ORIGIN` if programs use another address than people do.
+
+What is new: choose the agent when starting a run, personal agents, separate token permissions, browser sign-in for MCP,
+and runs that finish sooner.
+
+What behaves differently:
+
+- A suite's required label is only the default for its runs: whoever starts a run can choose another agent.
+- Targets on the agent's own machine, such as `localhost` or `host.docker.internal`, are one run at a time per agent
+  rather than per installation.
+- **Can manage** on tokens is replaced by separate permissions. Existing tokens keep what they had, but none may manage
+  agents: create a new token for that.
+
+### Agents and runs
 
 - A run can record a CPU profile and the memory held by function from a Node.js service that offers
   [start and stop routes](https://www.beetlestance.com/lab/docs/guides/service-health/). The result lists the top
@@ -11,32 +40,34 @@ previous release.
 - API: suites take `recordings`, `createRun` takes `recordings`, new `getRunProfiles`, and a refusal for output space
   reports `outputRoom`. MCP: `start_run` takes `recordings`, new `get_run_profiles`.
 - **Run on**: whoever starts a run chooses any shared agent, a label or one agent (app, `createRun.runOn`, MCP
-  `start_run`, new `list_run_agents`). A suite's required label is now only the default; a workspace's still applies to
-  every run on a shared agent.
+  `start_run`, new `list_run_agents`). A workspace's required label still applies to every run on a shared agent.
 - Personal agents: add your own machine under **My agents** (no Manage agents right needed); only your runs that name it
   go to it. Workspaces have a new **Allow personal agents** setting.
-- Targets on the agent's own machine, such as `localhost` or `host.docker.internal`, are now one run at a time per
-  agent rather than per installation.
 - Agent changes, personal ones included, are recorded in the audit log.
-- Upgrade note: **Allow personal agents** is on by default, and a personal agent does not need the workspace's required
-  label. If you rely on workspace labels to control where tests run, turn it off in those workspaces.
-- API: agent records have `owner`. This release moves the metadata schema to 70.
-- Docs and agent skill: how to [build a test from real traffic](https://www.beetlestance.com/lab/docs/guides/real-traffic/)
-  and how to [add a stats endpoint](https://www.beetlestance.com/lab/docs/guides/service-health/) to your service.
-- Tokens have separate permissions instead of **Can manage**: Read, Run tests, Edit suites, Change settings and Manage
-  agents. Existing tokens keep what they had, and none may manage agents. A refusal names the missing permission.
+- API: agent records have `owner`.
+- A run finishes sooner. After the test ends, the backend now takes the result files from the agent as compressed
+  bundles of up to 4 MiB instead of 64 KiB at a time, stores two files at once, and checks its file directories far
+  less often.
+
+### Tokens and MCP
+
+- Token permissions are Read, Run tests, Edit suites, Change settings and Manage agents. A refusal names the missing
+  permission.
 - API: `createAccessToken` takes `permissions`; `canManage` still works without it. Token records and `getAccessMe`
-  list the permissions. `canManage` and `tokenCanManage` now mean "may do more than read and run tests".
+  list the permissions. `canManage` and `tokenCanManage` now mean "may do more than read and run tests". Token records
+  have `kind` (`token` or `connection`).
 - MCP: tools are offered by permission, with new `list_agents`, `update_agent` and `revoke_agent`.
 - MCP: sign in through the browser. Add only the URL, sign in, pick permissions and you are connected, with no token
-  file. Connections are listed and revoked under **My tokens**. Lab serves `/oauth/` and `/.well-known/oauth-*` for
-  this, so your own reverse proxy must forward them. Set `BEETLE_MCP_ORIGIN` if programs use another address than
-  people do; it needs the new `docker-compose.yml`.
-- API: token records have `kind` (`token` or `connection`).
+  file. Connections are listed and revoked under **My tokens**.
+
+### Fixes and docs
+
 - Fixed: with OIDC, an issuer URL without a path (`https://id.example.com`) never gave the configured owner email the
   Owner role. Sign in again after upgrading to claim it.
 - Fixed: an upgrade of an installation with network access on a loopback origin failed its health check and was rolled
   back.
+- Docs and agent skill: how to [build a test from real traffic](https://www.beetlestance.com/lab/docs/guides/real-traffic/)
+  and how to [add a stats endpoint](https://www.beetlestance.com/lab/docs/guides/service-health/) to your service.
 
 ## 3.8.0 — 2026-12-23
 

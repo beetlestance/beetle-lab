@@ -10,7 +10,7 @@ import { client, sourceReply } from './source.js';
 import { record, receipt, uuid } from './validation.js';
 import { fail, requireTransfer as check } from './errors.js';
 
-interface ArtifactTransfer {
+export interface ArtifactTransfer {
   options: OutputTransferOptions<OutputBinding>;
   owner: TransferOwner;
   key: OutputArtifactKey<OutputBinding>;
@@ -53,7 +53,7 @@ async function progress(
 const SLICE_MS = 60_000;
 /** A source that moves less than this in a slice (17 KiB/s) is backed off. */
 const SLICE_BYTES = 1_048_576;
-function yieldSlice(transfer: ArtifactTransfer, from: { at: number; offset: number }, offset: number): void {
+export function yieldSlice(transfer: ArtifactTransfer, from: { at: number; offset: number }, offset: number): void {
   if (transfer.clock() - from.at < SLICE_MS) return;
   fail(offset - from.offset < SLICE_BYTES ? 'transport' : 'busy');
 }
@@ -68,6 +68,22 @@ async function fileJob<T>(transfer: ArtifactTransfer, work: () => OutputFileJob<
       transfer.owner.check();
     }
   }
+}
+/** Appends at the recorded offset and records the offset the file store returns. */
+export async function appendBlock(
+  transfer: ArtifactTransfer,
+  value: OutputFileRecord<OutputBinding>,
+  bytes: Uint8Array,
+): Promise<OutputFileRecord<OutputBinding>> {
+  const offset = value.artifact.offset;
+  const policy = context(transfer);
+  const native = receipt(
+    await fileJob(transfer, () => transfer.options.files.append({ record: value, offset, bytes }, policy)),
+    value,
+    false,
+  );
+  check(native.offset === offset + bytes.byteLength);
+  return progress(transfer, value, native);
 }
 async function appendChunks(
   transfer: ArtifactTransfer,
@@ -97,15 +113,8 @@ async function appendChunks(
     const chunk = verifySourceChunk(received, selector, value.artifact.bytes);
     owner.check();
     const bytes = Uint8Array.from(atob(chunk.base64), (character) => character.charCodeAt(0));
-    const current = value;
-    const policy = context(transfer);
-    const native = receipt(
-      await fileJob(transfer, () => options.files.append({ record: current, offset, bytes }, policy)),
-      current,
-      false,
-    );
-    check(native.offset === chunk.nextOffset);
-    value = await progress(transfer, value, native);
+    check(offset + bytes.byteLength === chunk.nextOffset);
+    value = await appendBlock(transfer, value, bytes);
   }
   return value;
 }
@@ -125,6 +134,37 @@ async function publish(
   check(next.artifact.offset === native.offset && next.artifact.identity === native.identity);
   return next;
 }
+/** Takes the logical writer of an unpublished artifact; a recorded writer is this one's to resume. */
+async function claim(
+  transfer: ArtifactTransfer,
+  input: OutputFileRecord<OutputBinding>,
+): Promise<OutputFileRecord<OutputBinding>> {
+  if (input.artifact.writer !== null) return input;
+  const writerId = newWriter(transfer);
+  const value = record(
+    await transfer.owner.call(() =>
+      transfer.options.metadata.claimArtifact({ key: transfer.key, writerId, expectedVersion: input.artifact.version }),
+    ),
+    input,
+  );
+  check(value.artifact.writer === writerId && value.artifact.phase === 'transferring');
+  return value;
+}
+/** Claims, verifies or creates the staged file and records its identity before any byte is written. */
+export async function stageArtifact(
+  transfer: ArtifactTransfer,
+  input: OutputFileRecord<OutputBinding>,
+): Promise<OutputFileRecord<OutputBinding>> {
+  const value = await claim(transfer, input);
+  const policy = context(transfer);
+  const native = receipt(await fileJob(transfer, () => transfer.options.files.prepare(value, policy)), value, false);
+  return progress(transfer, value, native);
+}
+/** True once every declared byte is staged under a recorded identity. */
+function staged(value: OutputFileRecord<OutputBinding>): boolean {
+  const { writer, identity, offset, bytes } = value.artifact;
+  return writer !== null && identity !== null && offset === bytes;
+}
 export async function transferArtifact(
   transfer: ArtifactTransfer,
   input: OutputFileRecord<OutputBinding>,
@@ -137,21 +177,9 @@ export async function transferArtifact(
     check(native.identity === value.artifact.identity);
     return;
   }
-  if (value.artifact.writer === null) {
-    const writerId = newWriter(transfer);
-    value = record(
-      await owner.call(() =>
-        options.metadata.claimArtifact({ key: transfer.key, writerId, expectedVersion: input.artifact.version }),
-      ),
-      input,
-    );
-    check(value.artifact.writer === writerId && value.artifact.phase === 'transferring');
-  }
   if (value.artifact.phase === 'transferring') {
-    const current = value;
-    const policy = context(transfer);
-    const native = receipt(await fileJob(transfer, () => options.files.prepare(current, policy)), current, false);
-    value = await progress(transfer, value, native);
+    // A fully staged file needs no second preparation: publication verifies its identity and content.
+    if (!staged(value)) value = await stageArtifact(transfer, value);
     if (value.artifact.offset < value.artifact.bytes) value = await appendChunks(transfer, value);
     const full = value;
     value = record(await owner.call(() => options.metadata.beginPublication(request(transfer, full))), full);

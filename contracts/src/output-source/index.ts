@@ -41,3 +41,12 @@ export {
   STOPPED_HISTORY_ENVELOPE_BYTES,
 } from './stopped-history.js';
 export type { StoppedObservation, StoppedHistoryClosure, StoppedDeliveryHistory } from './stopped-history.js';
+export {
+  captureSourceBundleRequest,
+  sourceBundleHeader,
+  SOURCE_BUNDLE_BYTES,
+  SOURCE_BUNDLE_ENTRIES,
+  SOURCE_BUNDLE_REQUEST_BYTES,
+  SOURCE_BUNDLE_WIRE_BYTES,
+} from './bundle.js';
+export type { SourceBundleEntry, SourceBundleRequest } from './bundle.js';

@@ -2,7 +2,7 @@ import type { OutputBinding } from '../../../../domain/output-owner/index.js';
 import { types } from 'node:util';
 import { encodeJson, validatePrimitive } from '@beetle/contracts';
 import { captureOutputBinding, isExportOutput } from '../../../../domain/output-owner/index.js';
-import { OUTPUT_CHUNK_BYTES, OUTPUT_FILE_RECORD_BYTES } from '../../../../ports/output-bytes.js';
+import { OUTPUT_APPEND_BYTES, OUTPUT_FILE_RECORD_BYTES } from '../../../../ports/output-bytes.js';
 import type { OutputFileRecord } from '../../../../ports/output-bytes.js';
 import type { OutputArtifactState } from '../../../../ports/output-custody.js';
 import { fail } from './errors.js';
@@ -102,7 +102,7 @@ const byteLength = Object.getOwnPropertyDescriptor(typedPrototype, 'byteLength')
 export function chunk(input: unknown): Uint8Array {
   if (!types.isUint8Array(input)) fail('invalid_input');
   const length = Reflect.apply(byteLength, input, []) as number;
-  if (length < 1 || length > OUTPUT_CHUNK_BYTES) fail('invalid_input');
+  if (length < 1 || length > OUTPUT_APPEND_BYTES) fail('invalid_input');
   const captured = new Uint8Array(length);
   Uint8Array.prototype.set.call(captured, input);
   return captured;
