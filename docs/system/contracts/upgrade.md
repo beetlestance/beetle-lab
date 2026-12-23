@@ -62,7 +62,7 @@ never retried on start; a blocked prepare changes nothing and names the previous
   only holds its lock and commits no change, and the candidate and services mount only `data/`
   subpaths of the volume), sealed by the SHA-256 of its manifest (path, kind, mode, size, SHA-256 per entry), then
   `applying`; one atomic selector rename that sets the new pins as a generation together with
-  `upgradeFence` and `imageNames` (the image references inspected now, [decision 040](../../decisions.md#040-image-references-locate-images-image-ids-identify-them)); the numbered
+  `upgradeFence` and `imageNames` (the image references the request digest was recorded with, not the ones inspected now, [decision 040](../../decisions.md#040-image-references-locate-images-image-ids-identify-them)); the numbered
   steps of every other persisted format that changed since the floor (`state`, recorded only
   when one ran; `upgrade/state.ts`; a version 1 selector becomes version 2, [external stores](external-stores.md#binding), and version 2 becomes 3, which may carry `sensors`); Journal profile approval; metadata migration; health check;
   `awaiting_activation`. Each step is recorded and idempotent; a rerun resumes. Until the

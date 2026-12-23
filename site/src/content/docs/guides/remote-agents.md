@@ -57,7 +57,8 @@ installer and both engine images across with `docker save` and `docker load`, an
 `BEETLE_*_IMAGE` variables to their names.
 
 If a cleanup on the host removes an engine image, runs sent there wait and say so. Run
-`docker compose -f compose.agent.yml pull` on that host and they start.
+`docker compose -f compose.agent.yml pull` on that host and they start. If you built the images from source, copy
+them across again instead; a new build on that host would not match the backend.
 
 ## Input files
 

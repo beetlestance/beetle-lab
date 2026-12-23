@@ -20,7 +20,7 @@ current reason. Common ones:
   [change capacity](/guides/change-capacity/).
 - **The engine image is missing.** Something removed it from the Docker host, such as `docker image prune -a`. Run
   `docker compose pull` and the run starts by itself. If you build from source, cancel the waiting runs, then run
-  `docker compose down` and `docker compose up --build -d`.
+  `docker compose down` and `docker compose up --build -d`. For a remote agent, see [Add an agent](/guides/remote-agents/#add-an-agent).
 
 If starting a run is refused outright, the queue limit was reached. Wait for queued work to finish.
 
