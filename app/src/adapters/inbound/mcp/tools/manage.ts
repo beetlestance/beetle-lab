@@ -78,8 +78,9 @@ const content: Tool[] = [
       title: 'Save a suite revision',
       description: `Saves a k6 test configuration as a new revision. A refused config names its fields. The schema is /reference/k6-config.json on this installation. A minimal config: ${EXAMPLE}`,
       annotations: adds,
-      run: (lab, args) =>
-        value(
+      // The caller has the configuration it just sent; a large one would be cut.
+      run: async (lab, args) => ({
+        ...(await value(
           lab.api.createSuiteRevision({
             params: { ...workspaceParams(args), suiteId: str(args, 'suiteId') },
             body: {
@@ -92,7 +93,9 @@ const content: Tool[] = [
               ...given(args, 'message'),
             },
           }),
-        ),
+        )),
+        config: undefined,
+      }),
     },
     {
       ...WORKSPACE,
