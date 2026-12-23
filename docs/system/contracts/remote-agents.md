@@ -131,7 +131,10 @@ multi-architecture index with the containerd store. So one release has several I
   backend runs when that differs, and to try again when the backend's own agent has not reported its images since the
   backend started.
 - Images built from source have no registry digest. Both hosts then need them from one registry, or the same processor and
-  image store and `docker save` with `docker load`.
+  image store and `docker save` with `docker load`. The bundled agent reads an image's digests when it starts, so restart it
+  after a push.
+- An update keeps the earlier entries of `localImages`, so a container left over from the earlier release is still found
+  and settled.
 - After a host changes its image store its images have new IDs, so `docker compose -f compose.agent.yml up -d` has to
   run setup again.
 - This tells an honest host which image to run. It cannot prove what a hostile host ran: only enrol hosts you trust.

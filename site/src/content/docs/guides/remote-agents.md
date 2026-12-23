@@ -54,8 +54,8 @@ workspace by claiming more capacity than it has.
 The join token works once, within one hour. The host must run the same release as the backend, but it can be
 a different kind of machine: an Apple Silicon Mac works with a backend on an Intel or AMD server.
 
-If you built your installation from source, push its images to a registry both hosts can reach, and set the
-`BEETLE_*_IMAGE` variables to their names. Without a registry, copy the agent, installer and both engine images
+If you built your installation from source, push its images to a registry both hosts can reach, set the
+`BEETLE_*_IMAGE` variables to their names and restart the backend's agent. Without a registry, copy the agent, installer and both engine images
 with `docker save` and `docker load`; that works only between hosts with the same processor type and Docker
 image store.
 

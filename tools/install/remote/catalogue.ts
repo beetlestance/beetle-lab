@@ -3,6 +3,8 @@ import { AGENT_RELEASE } from '../../../agent/src/link/index.js';
 import type { HostFacts } from './host.js';
 import { SetupRefusal } from './host.js';
 
+/** Entries in the map, the current images first: far fewer than the agent accepts (32). */
+const EARLIER_LIMIT = 16;
 interface EngineEntry {
   readonly profile: {
     readonly installationId: string;
@@ -70,6 +72,19 @@ export function matchCatalogue(
   }
   return local;
 }
+/**
+ * After an update a stopped container of the earlier release may still wait to be settled, and the agent knows it
+ * by the pin it was started for. An earlier entry stays unless one of its IDs now belongs to a current image.
+ */
+export function keepEarlier(
+  current: Readonly<Record<string, string>>,
+  catalogue: Catalogue,
+  earlier: Readonly<Record<string, string>>,
+): Record<string, string> {
+  const used = new Set([...catalogue.engines.map(({ profile }) => profile.imageDigest), ...Object.values(current)]);
+  const kept = Object.entries(earlier).filter((entry) => !entry.some((id) => used.has(id)));
+  return Object.fromEntries([...Object.entries(current), ...kept].slice(0, EARLIER_LIMIT));
+}
 /** The same content by any digest both Dockers checked for themselves: never by name, tag or release number. */
 function localImage(catalogue: Catalogue, host: HostFacts, pin: string): string {
   const reported = catalogue.releaseDigests[pin] ?? [];
@@ -85,6 +100,6 @@ function localImage(catalogue: Catalogue, host: HostFacts, pin: string): string 
       'The backend has not yet seen its own engine images, so they cannot be compared with these. Check that its agent is running and has them, then run setup again.',
     );
   throw new SetupRefusal(
-    `This host does not have the backend's engine image ${pin}. Use the images of the same release here. If the backend's were built from source, both hosts need them from one registry, or, with the same processor and Docker image store, copied with docker save and docker load.`,
+    `This host does not have the backend's engine image ${pin}. Use the images of the same release here. If the backend's were built from source, push them to a registry, restart the backend's agent and use them from there on both hosts, or, with the same processor and Docker image store, copied with docker save and docker load.`,
   );
 }
