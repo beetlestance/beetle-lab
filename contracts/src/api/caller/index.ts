@@ -10,8 +10,8 @@ export { LabCallError, value } from './failure.js';
 export type { LabFailure } from './failure.js';
 export { startRun, waitForRun } from './runs.js';
 export type { StartRun } from './runs.js';
-export { applyCapacity } from './capacity.js';
-export type { CapacityChange, CapacityOutcome, PoolAmounts } from './capacity.js';
+export { applyCapacity, queuedOutgrown } from './capacity.js';
+export type { CapacityChange, CapacityOutcome, PoolAmounts, QueuedSize } from './capacity.js';
 export { uploadInput, exportRunScript } from './files.js';
 export type { Upload, ScriptExport } from './files.js';
 

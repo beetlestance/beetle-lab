@@ -23,8 +23,9 @@ Lower the values in **Shared capacity** and apply them; raise them again the sam
 [connected over MCP](/guides/connect-an-agent/) does the same with its `set_capacity` tool.
 
 - Running runs are never stopped. New runs start only when they fit under the new values.
-- A queued run or export that fitted before and no longer fits is cancelled. Settings says how many
-  before you save. Each cancelled run has a note naming who lowered the value, and the audit list
+- A queued run or export that fitted before and no longer fits is cancelled. The same applies when
+  you lower a per-run ceiling (processes, time limit or output). Settings says how many before you
+  save. Each cancelled run has a note naming who lowered the value, and the audit list
   records who and how many. Start a new run from the suite; it is sized to fit. Saving anything
   else, or raising a value, cancels nothing.
 - These values size the agent that comes with your installation. A

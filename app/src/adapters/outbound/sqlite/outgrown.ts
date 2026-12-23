@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type { SettingsActor, SettingsChange, SettingsCommand } from '../../../ports/settings.js';
 import { audit, SYSTEM } from './access/common.js';
 import type { SqlConnection } from './connection.js';
-import { pendingFacts } from './dispatch-candidates.js';
-import type { DispatchFact } from './dispatch-candidates.js';
 import { Entities } from './entities.js';
 import type { Bootstrap } from './protocol.js';
+import { cancellableExports, cancellableRuns, exportLimit, fits, runLimits } from './queued-work.js';
+import type { QueuedExport, QueuedRun } from './queued-work.js';
 import { readRunNote } from './run-annotations.js';
 import { RunCancellations } from './run-cancellations.js';
 import { RunNotes } from './run-notes.js';
@@ -14,34 +14,21 @@ import { Settings } from './settings.js';
 import { Suites } from './suites.js';
 
 const note = (actor: SettingsActor | undefined) =>
-  `Cancelled by Beetle Lab: ${actor?.name ?? 'an administrator'} lowered the CPU or memory allowed here below what this run had reserved. Start a new run from the suite.`;
-
-const unsent = (row: DispatchFact) =>
-  row.state === 'queued' && row.possible_delivery === 0 && row.cancellation_requested === 0;
-
-type Cap = { cpuMillis: number; memoryBytes: number };
-const fits = (row: { cpu_millis: number; memory_bytes: number }, cap: Cap) =>
-  row.cpu_millis <= cap.cpuMillis && row.memory_bytes <= cap.memoryBytes;
-
-/** The queued runs that fit their organisation's cap now: the only ones a change can cancel. */
-function runnable(db: SqlConnection, settings: Settings): DispatchFact[] {
-  return pendingFacts(db)
-    .filter(unsent)
-    .filter((row) => fits(row, settings.organizationCapacity(row.organization_id)));
-}
+  `Cancelled by Beetle Lab: ${actor?.name ?? 'an administrator'} lowered a limit here below what this run was created with. Start a new run from the suite.`;
 
 /**
- * A queued run keeps the CPU and memory it was created with, so one a change leaves above its
- * organisation's cap could never start. Runs already sent to an agent are never stopped.
+ * A queued run keeps the size it was created with, so one a change leaves above its limit could
+ * never start. Runs already sent to an agent are never stopped.
  */
-function cancelRuns(db: SqlConnection, settings: Settings, fitted: readonly DispatchFact[], text: string): number {
+function cancelRuns(db: SqlConnection, settings: Settings, fitted: readonly QueuedRun[], text: string): number {
   const reads = new RunReads(db, new Suites(db, new Entities(db), () => settings.administratorName()));
   const cancellations = new RunCancellations(db, reads);
   const notes = new RunNotes(db, reads);
-  const outgrown = fitted.filter((row) => !fits(row, settings.organizationCapacity(row.organization_id)));
-  for (const row of outgrown) {
-    const scope = { kind: 'workspace' as const, organizationId: row.organization_id, workspaceId: row.workspace_id };
-    const key = { scope, id: row.run_id };
+  const limit = runLimits(settings);
+  const outgrown = fitted.filter((run) => !fits(run.budget, limit(run.organizationId)));
+  for (const run of outgrown) {
+    const scope = { kind: 'workspace' as const, organizationId: run.organizationId, workspaceId: run.workspaceId };
+    const key = { scope, id: run.runId };
     const request = { scope, requestId: randomUUID() };
     cancellations.cancel({ kind: 'cancelRun', id: key.id, request, intentDigest: '' });
     // The note says why; one the owner already wrote is kept.
@@ -57,17 +44,16 @@ function cancelRuns(db: SqlConnection, settings: Settings, fitted: readonly Disp
   return outgrown.length;
 }
 
-/** Queued exports are bounded by the installation's pool alone; none has been sent to an agent. */
-function cancelExports(db: SqlConnection, settings: Settings, before: Cap): number {
-  const { pool } = settings.capacity().installation.values;
-  const result = db
-    .prepare(
-      `UPDATE export_jobs SET cancellation_requested=1,cancelled_by='user',state='cancelled',reason='cancelled',
-       version=version+1 WHERE state='queued' AND cancellation_requested=0 AND possible_delivery=0
-       AND cpu_millis<=? AND memory_bytes<=? AND (cpu_millis>? OR memory_bytes>?)`,
-    )
-    .run(before.cpuMillis, before.memoryBytes, pool.cpuMillis, pool.memoryBytes);
-  return Number(result.changes);
+/** Queued exports; none of them has been sent to an agent. */
+function cancelExports(db: SqlConnection, settings: Settings, fitted: readonly QueuedExport[]): number {
+  const limit = exportLimit(settings);
+  const outgrown = fitted.filter((job) => !fits(job.budget, limit));
+  const cancel = db.prepare(
+    `UPDATE export_jobs SET cancellation_requested=1,cancelled_by='user',state='cancelled',reason='cancelled',
+     version=version+1 WHERE id=?`,
+  );
+  for (const job of outgrown) cancel.run(job.id);
+  return outgrown.length;
 }
 
 const counted = (count: number, noun: string) => `${count} queued ${noun}${count === 1 ? '' : 's'}`;
@@ -84,7 +70,7 @@ function record(db: SqlConnection, command: SettingsCommand, cancelled: { runs: 
       targetKind: scope.kind,
       targetId: scope.kind === 'organization' ? scope.organizationId.toLowerCase() : null,
       workspaceId: null,
-      detail: `Lower CPU or memory cancelled ${counted(cancelled.runs, 'run')} and ${counted(cancelled.exports, 'export')}`,
+      detail: `A lower limit cancelled ${counted(cancelled.runs, 'run')} and ${counted(cancelled.exports, 'export')}`,
     },
     new Date().toISOString(),
   );
@@ -100,12 +86,12 @@ export class QueueAwareSettings extends Settings {
   }
   override change(command: SettingsCommand): SettingsChange {
     if (command.request.scope.kind === 'workspace') return super.change(command);
-    const fitted = runnable(this.connection, this);
-    const before = { ...this.capacity().installation.values.pool };
+    const runs = cancellableRuns(this.connection, this);
+    const exports = cancellableExports(this.connection, this);
     const change = super.change(command);
     record(this.connection, command, {
-      runs: cancelRuns(this.connection, this, fitted, note(command.actor)),
-      exports: cancelExports(this.connection, this, before),
+      runs: cancelRuns(this.connection, this, runs, note(command.actor)),
+      exports: cancelExports(this.connection, this, exports),
     });
     return change;
   }

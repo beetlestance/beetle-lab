@@ -68,3 +68,23 @@ async function save({ api, settings, pool, requestId }: CapacityChange): Promise
 export async function applyCapacity(change: CapacityChange): Promise<CapacityOutcome> {
   return (await grow(change)) ?? save(change);
 }
+
+/** A queued group of one size, as `InstallationStatus.pool.queuedReservations` lists it. */
+export interface QueuedSize {
+  readonly budget: Readonly<Record<(typeof sizeKeys)[number], number>>;
+  readonly count: number;
+}
+const sizeKeys = ['cpuMillis', 'memoryBytes', 'pids', 'timeoutMs', 'outputBytes'] as const;
+
+/**
+ * How many queued runs and exports new limits would cancel. The status read lists only work that
+ * fits today's limits, so whatever exceeds a new value is cancelled by saving it.
+ */
+export function queuedOutgrown(
+  queued: readonly QueuedSize[],
+  next: Partial<Record<(typeof sizeKeys)[number], number | undefined>>,
+): number {
+  return queued
+    .filter(({ budget }) => sizeKeys.some((key) => budget[key] > (next[key] ?? Infinity)))
+    .reduce((total, group) => total + group.count, 0);
+}

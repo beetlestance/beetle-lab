@@ -1,6 +1,6 @@
 /** set_capacity: the Settings page's one action, over the same public reads and changes. */
-import { applyCapacity, LabCallError, value } from '@beetle/contracts/api/caller';
-import type { CapacityOutcome, LabClient, PoolAmounts } from '@beetle/contracts/api/caller';
+import { applyCapacity, LabCallError, queuedOutgrown, value } from '@beetle/contracts/api/caller';
+import type { CapacityOutcome, LabClient } from '@beetle/contracts/api/caller';
 import { str, ToolRefusal } from './tool.js';
 import type { Args } from './tool.js';
 
@@ -10,16 +10,6 @@ function stepId(requestId: string, step: string): string {
   const last = (Number.parseInt(requestId.slice(-1), 16) ^ 1).toString(16);
   return `${requestId.slice(0, -1)}${last}`;
 }
-
-type Queued = readonly PoolAmounts[];
-/** Queued runs and exports that fit the saved pool now and would not fit the new one. */
-const outgrown = (queued: Queued, saved: PoolAmounts, next: PoolAmounts) =>
-  queued.filter(
-    (row) =>
-      row.cpuMillis <= saved.cpuMillis &&
-      row.memoryBytes <= saved.memoryBytes &&
-      (row.cpuMillis > next.cpuMillis || row.memoryBytes > next.memoryBytes),
-  ).length;
 
 function answer(outcome: CapacityOutcome) {
   if (outcome.kind === 'applied') return outcome.pool;
@@ -44,7 +34,7 @@ export async function setCapacity(lab: LabClient, args: Args) {
     );
   const { policy, queuedReservations } = status.pool;
   if (!policy) throw new ToolRefusal('The agent has not reported its pool yet; try again shortly');
-  const queuedToCancel = outgrown(queuedReservations ?? [], saved, pool);
+  const queuedToCancel = queuedOutgrown(queuedReservations ?? [], pool);
   const requestId = (step: string) => stepId(str(args, 'requestId'), step);
   const applied = answer(await applyCapacity({ api: lab.api, settings, policy, pool, requestId }));
   return { pool: applied, queuedThatNoLongerFit: queuedToCancel };
