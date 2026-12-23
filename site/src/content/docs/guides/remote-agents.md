@@ -85,7 +85,8 @@ architecture, operating system and Docker version when it starts. Renaming or re
 that record. A run from before Beetle Lab recorded this shows **Not recorded**; nothing is guessed. Run history names
 the agent on each row when a remote agent is among the listed runs.
 
-A comparison warns near the top when a run used another agent than the baseline, and then also about the target:
+A comparison warns near the top when a run used another agent than the baseline (or, when the baseline has no record,
+than the first run that has one), and then also about the target:
 
 | Target address                                                                                                                          | What the warning says                                                              |
 | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -96,9 +97,8 @@ This is read from the saved address alone, without looking it up. No warning mea
 like one of these. The rule that two runs never hit the same target at once compares addresses, so two agents also wait
 for each other on `host.docker.internal`.
 
-A parallel run is sized before its agent is chosen. When remote agents have run the suite lately, Beetle Lab reserves
-enough for the one that used the most. A new, slower host has no measurement yet: give the run its CPU and memory
-yourself if the first one there runs short.
+A run is sized before its agent is chosen, from the suite's recent runs wherever they ran. With several unlabelled
+agents of different sizes, give the suite a label or set CPU and memory on the run.
 
 ## Drain, revoke and outages
 

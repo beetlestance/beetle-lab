@@ -17,8 +17,6 @@ previous release.
   another machine (`localhost`, `host.docker.internal`, a container or private name). The API reply gains `agent` and
   `environment.targetReach`; the warnings never block a comparison.
 - Run history names the agent on each row once a remote agent is among the listed runs.
-- Automatic sizing no longer looks only at the last three runs' host: a remote agent that ran the suite in its last 20
-  runs can raise, never lower, the CPU and memory a parallel run gets.
 - Metadata migration 066. Update remote agents to this release to have their operating system and Docker version
   recorded.
 

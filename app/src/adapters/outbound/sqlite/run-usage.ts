@@ -7,56 +7,26 @@ const count = (value: unknown): number | null =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
 const text = (value: unknown): string | null => (typeof value === 'string' && value.length <= 64 ? value : null);
 
-/** How far back a suite's other hosts are looked for. */
-const HOST_LOOKBACK = 20;
-
 /**
  * The suite's last completed runs, newest first, as decision 036 sizes a parallel run
  * from them. A run stopped by its memory limit is kept so it can mark the history as
  * unrepresentative; other errored and cancelled runs say nothing about need.
- *
- * A run is sized before an agent is chosen, and one host needs more CPU than another for the
- * same load. So when a remote agent not among those last runs also ran the suite lately, its
- * newest measured use can raise (never lower) the peaks. That holds for a run held at its CPU
- * or memory limit too: what it used is still the least that host needed.
  */
 export function readSuiteUsage(db: SqlConnection, scope: WorkspaceScope, suiteId: string): RunUsage[] {
   const runs = db
     .prepare(
-      `SELECT r.id,r.active_attempt_id AS attempt,r.reason,json_extract(r.snapshot_json,'$.budget.cpuMillis') AS cpu,
-        (SELECT a.id FROM execution_records e JOIN agents a ON a.journal_authority=e.journal_authority
-          AND a.kind='remote' AND a.revoked_at IS NULL WHERE e.attempt_id=r.active_attempt_id) AS host
-      FROM runs r WHERE r.organization_id=? AND r.workspace_id=? AND r.suite_id=?
-        AND (r.state='finished' OR (r.state='errored' AND r.reason='memory_limit'))
-      ORDER BY r.requested_at DESC,r.id DESC LIMIT ?`,
+      `SELECT id,active_attempt_id AS attempt,reason,json_extract(snapshot_json,'$.budget.cpuMillis') AS cpu
+      FROM runs WHERE organization_id=? AND workspace_id=? AND suite_id=?
+        AND (state='finished' OR (state='errored' AND reason='memory_limit'))
+      ORDER BY requested_at DESC,id DESC LIMIT ?`,
     )
-    .all(scope.organizationId, scope.workspaceId, suiteId, HOST_LOOKBACK);
-  const usage = (run: (typeof runs)[number]): RunUsage => {
+    .all(scope.organizationId, scope.workspaceId, suiteId, HISTORY_RUNS);
+  return runs.map((run) => {
     const budget = count(run.cpu);
     const memoryLimited = run.reason === 'memory_limit';
     if (budget === null) return { peakCpuMillis: null, peakMemoryBytes: null, representative: false };
     return runUsage(readSamples(db, String(run.attempt), String(run.id)), budget, memoryLimited);
-  };
-  const recent = runs.slice(0, HISTORY_RUNS);
-  const seen = new Set(recent.map((run) => run.host ?? null));
-  const others: RunUsage[] = [];
-  for (const run of runs.slice(HISTORY_RUNS)) {
-    if (seen.has(run.host ?? null)) continue;
-    seen.add(run.host ?? null);
-    others.push(usage(run));
-  }
-  return raised(recent.map(usage), others);
-}
-/** The other hosts' measured peaks, folded into the newest run's measured ones. */
-function raised(recent: RunUsage[], others: readonly RunUsage[]): RunUsage[] {
-  const [newest, ...rest] = recent;
-  if (!newest) return recent;
-  const peak = (key: 'peakCpuMillis' | 'peakMemoryBytes') => {
-    const own = newest[key];
-    if (own === null) return null;
-    return Math.max(own, ...others.map((other) => other[key] ?? 0));
-  };
-  return [{ ...newest, peakCpuMillis: peak('peakCpuMillis'), peakMemoryBytes: peak('peakMemoryBytes') }, ...rest];
+  });
 }
 
 function readSamples(db: SqlConnection, attemptId: string, runId: string): ResourceSample[] {

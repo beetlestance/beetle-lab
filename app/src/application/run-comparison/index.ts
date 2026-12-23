@@ -89,7 +89,7 @@ async function executeComparison(
       const key = source.result === null ? request.metric : peerKey(source.config, request.metric, binding);
       item.metric = await readMetric(source, key, options.metrics, owner);
     }
-    item.warnings = comparisonWarnings(item, items[0] ?? item);
+    item.warnings = comparisonWarnings(item, items[0] ?? item, items);
     items.push(item);
   }
   await reconcile(sources, options, owner);

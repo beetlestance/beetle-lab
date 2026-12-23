@@ -4,8 +4,8 @@ import { agentName } from './agent-text.js';
 import { comparisonRunLabels } from './run-labels.js';
 
 type Warning = RunComparisonItem['warnings'][number];
-/** The warnings about where the runs ran, the most consequential first. */
-const messages: readonly [Warning, string][] = [
+/** The warnings about where the runs ran, the most consequential first. `than` names what they differ from. */
+const messages = (than: string): readonly [Warning, string][] => [
   [
     'machine_local_target',
     'The target address points at whichever machine runs the test, so these agents probably tested different services',
@@ -14,8 +14,8 @@ const messages: readonly [Warning, string][] = [
     'private_network_target',
     'The target address is private, so it may be a different service unless both agents share that network',
   ],
-  ['different_agent', 'Ran on a different agent than the baseline'],
-  ['agent_host_changed', 'Same agent as the baseline, but its host facts changed'],
+  ['different_agent', `Ran on a different agent than ${than}`],
+  ['agent_host_changed', `Same agent as ${than}, but its host facts changed`],
   ['different_run_size', 'Reserved CPU or memory differs from the baseline'],
   ['agent_not_recorded', 'The agent was not recorded, so where it ran cannot be compared'],
 ];
@@ -23,7 +23,9 @@ const messages: readonly [Warning, string][] = [
 /** Says near the top what differs about where the runs ran; it never blocks or judges the comparison. */
 export function ComparisonAgentWarnings({ items }: { items: readonly RunComparisonItem[] }) {
   const labels = comparisonRunLabels(items.map((item) => item.run.id));
-  const found = messages.flatMap(([warning, text]) => {
+  // An unrecorded baseline cannot be compared, so the others are read against the first recorded run.
+  const than = items[0]?.agent ? 'the baseline' : 'the first run with a recorded agent';
+  const found = messages(than).flatMap(([warning, text]) => {
     const runs = items
       .filter((item) => item.warnings.includes(warning))
       .map((item) => {
