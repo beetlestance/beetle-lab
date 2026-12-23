@@ -1,6 +1,13 @@
 import type { CapacitySource, CapacitySourceOptions, RuntimeObservation } from '../../../ports/runtime.js';
 import type { AgentConnectionConfiguration, RunnerGateway } from '../../../ports/runner.js';
-import { captureCapabilities, captureConfiguration, ceilings, checkFrame, requireCapacity } from './capabilities.js';
+import {
+  captureCapabilities,
+  captureConfiguration,
+  ceilings,
+  checkFrame,
+  daemonHost,
+  requireCapacity,
+} from './capabilities.js';
 import { CapacityError, pinDisk } from './disk.js';
 import type { BackendDisk, DiskPort } from './disk.js';
 import { CapacityLease } from './lease.js';
@@ -73,6 +80,7 @@ class Source implements CapacitySource {
           stagingBytes: frame.observation.pool.stagingBytes,
           perRunStagingBytes: frame.observation.perRunStagingBytes,
         },
+        ...daemonHost(frame),
       });
     } catch {
       if (failure !== null && !this.closed && !signal.aborted) this.report.failed(failure);

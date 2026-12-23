@@ -151,6 +151,8 @@ Capacity is set the way Docker sets it: Isolated. the whole organisation cap. Pa
 
 Amended 19 December 2026: CPU and memory a run request names are reserved as asked, within the cap and the per-run ceilings. A parallel run without history gets the workspace run default instead of the whole cap, so new suites run side by side instead of queueing one behind another.
 
+Amended 23 December 2026 (078): a run is sized before its agent is chosen, and the same load costs more CPU on one host than on another. So a remote agent that ran the suite within its last 20 runs, but not in the last three, can raise the measured peaks and never lower them.
+
 ## 037. Installation data lives in a Docker volume
 
 All of a Compose installation's data moves from the host folder `.beetle/` into one local-driver named volume, `beetle-<instance>-data`: Same paths inside. Setup, backend and agent mount the volume at the absolute path they use today (`$BEETLE_HOME` and its subpaths), so configuration files, receipts and recorded staging paths keep their values.

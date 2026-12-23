@@ -48,7 +48,7 @@ function resultSource(item: RunComparisonItem): boolean {
 function itemPresentation(item: RunComparisonItem, baseline: RunComparisonItem, index: number): boolean {
   if (
     !setMatches(item.differences.fields, comparisonFields(baseline, item)) ||
-    !setMatches(item.warnings, comparisonWarnings(item))
+    !setMatches(item.warnings, comparisonWarnings(item, baseline))
   )
     return false;
   return index !== 0 || (item.differences.configChanges.length === 0 && !item.differences.limited);

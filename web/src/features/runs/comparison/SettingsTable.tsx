@@ -3,6 +3,7 @@ import { Table, Td, Th } from '../../../components/Table.js';
 import { formatBytes, formatDuration } from '../../run-results/format.js';
 import { comparisonRunLabels } from './run-labels.js';
 import { scenarioFact } from './scenario-intent.js';
+import { agentName, hostText, sizeText } from './agent-text.js';
 import type { ComparisonContexts } from './useComparison.js';
 
 /** "What was different": recorded run settings side by side; equal values say same. */
@@ -21,6 +22,9 @@ export function WhatWasDifferent({
         return context ? `${context.suiteName} rev ${context.revisionOrdinal}` : 'Revision unknown';
       },
     ],
+    ['Agent', agentName],
+    ['Agent host', hostText],
+    ['Run size', sizeText],
     ['Configured executor', (item) => scenarioFact(item, 'executor')],
     ['Configured arrivals', (item) => scenarioFact(item, 'arrival')],
     ['Configured VUs', (item) => scenarioFact(item, 'vus')],
@@ -41,7 +45,16 @@ export function WhatWasDifferent({
     </>
   );
 }
-const primaryLabels = new Set(['Revision', 'Configured executor', 'Configured arrivals', 'Configured VUs', 'Note']);
+const primaryLabels = new Set([
+  'Agent',
+  'Agent host',
+  'Run size',
+  'Revision',
+  'Configured executor',
+  'Configured arrivals',
+  'Configured VUs',
+  'Note',
+]);
 const visibleLabels: Record<string, string> = {
   'Configured executor': 'Executor',
   'Configured arrivals': 'Rate',

@@ -10,6 +10,7 @@ import { accessStepSql } from './steps/step061.js';
 import { attributionStepSql } from './steps/step062.js';
 import { closureViewsSql } from './steps/step063.js';
 import { manageTokensStepSql } from './steps/step065.js';
+import { hostStepSql } from './steps/step066.js';
 import { agentsSql } from './baseline/agents.js';
 import { executionLimitFunctionSql } from './baseline/execution.js';
 import { markerFundingFunctionSql, workspaceBusyFunctionSql } from './baseline/namespaces.js';
@@ -67,6 +68,8 @@ export const postgresMigrations: readonly PostgresMigration[] = [
   },
   // SQLite migration 065 (decision 079): "Can manage" on a token, and the token an audit row was made with.
   { to: 65, sql: manageTokensStepSql },
+  // SQLite migration 066: where each run ran, recorded at its claim.
+  { to: 66, sql: hostStepSql },
 ];
 
 export class PostgresMigrationError extends Error {

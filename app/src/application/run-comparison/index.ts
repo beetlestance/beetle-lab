@@ -20,6 +20,7 @@ export function createRunComparisonService(input: RunComparisonOptions): RunComp
     results: { getRunResult: input.results.getRunResult.bind(input.results) },
     suites: { getRevision: input.suites.getRevision.bind(input.suites) },
     metrics: { lookupRunMetricSeries: input.metrics.lookupRunMetricSeries.bind(input.metrics) },
+    agents: { runHost: input.agents.runHost.bind(input.agents) },
     digest: input.digest,
   };
   const schema = createK6ConfigSchema(options.digest);
@@ -70,6 +71,7 @@ async function executeComparison(
     owner.check();
     const item: RunComparisonItem = {
       run: source.run,
+      agent: source.agent,
       scenarioIntents: scenarioIntents(source.config.loadPlan.scenarios),
       result: summary(source),
       environment: environment(source, options.digest),
@@ -87,7 +89,7 @@ async function executeComparison(
       const key = source.result === null ? request.metric : peerKey(source.config, request.metric, binding);
       item.metric = await readMetric(source, key, options.metrics, owner);
     }
-    item.warnings = comparisonWarnings(item);
+    item.warnings = comparisonWarnings(item, items[0] ?? item);
     items.push(item);
   }
   await reconcile(sources, options, owner);

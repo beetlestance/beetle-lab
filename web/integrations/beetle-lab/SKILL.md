@@ -121,7 +121,11 @@ A deadline passing does not cancel the run. Use `cancelRun` only when the user a
 ### Compare runs
 
 `compareRuns` with `scope`, `runIds` (2 to 4 finished runs, baseline first), `"metric": null`.
-Say what changed between revisions, and when budgets or engine profiles differ.
+Say what changed between revisions, and when budgets or engine profiles differ. Each item's `agent` says where
+it ran (name, CPU, memory, platform; null means not recorded). Repeat the warnings `different_agent`,
+`agent_host_changed`, `different_run_size` and `agent_not_recorded`. With `machine_local_target` (`localhost`,
+`host.docker.internal`, a container name) say the agents probably tested different services, and do not present the
+difference in figures as a change in the service; `private_network_target` means it may have.
 
 ### Find the saturation rate
 

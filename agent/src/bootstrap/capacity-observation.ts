@@ -80,6 +80,7 @@ function daemonCapacity(raw: PublishedObservation['observation'], configuration:
     daemonCapacity: { cpuMillis: raw.capacity.cpuMillis, memoryBytes: raw.capacity.memoryBytes },
     poolLimit: { cpuMillis: room('cpuMillis'), memoryBytes: room('memoryBytes') },
     ...(usage ? { hostUsage: { ...usage } } : {}),
+    ...(raw.platform ? { platform: { ...raw.platform } } : {}),
   };
 }
 function sourceGuards(frame: PublishedObservation, expiresAtMs: number, now: number) {

@@ -20,6 +20,7 @@ export function agentClient(call: (operation: AgentOperation) => Promise<unknown
     requirement: (scopeId) => c('requirement', { scopeId }),
     putRequirement: (input) => c('putRequirement', { input }),
     runAgent: (input) => c('runAgent', { input }),
+    runHost: (input) => c('runHost', { input }),
   };
   return Object.freeze(store);
 }

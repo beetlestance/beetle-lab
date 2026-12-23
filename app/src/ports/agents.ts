@@ -1,3 +1,4 @@
+import type { RunHostRecord } from '@beetle/contracts/api';
 import type { AgentStatusView } from './installation-status.js';
 
 /** Decision 078: the agents of this installation and the label a workspace or suite requires. */
@@ -27,6 +28,11 @@ export interface RunAgent {
   readonly id: string;
   readonly name: string;
   readonly kind: 'bundled' | 'remote';
+}
+export interface RunOfWorkspace {
+  readonly runId: string;
+  readonly organizationId: string;
+  readonly workspaceId: string;
 }
 export interface AgentEnrolment {
   readonly tokenDigest: string;
@@ -87,5 +93,8 @@ export interface AgentStore {
     workspaceId: string;
     label: string | null;
   }): Promise<null>;
-  runAgent(input: { runId: string; organizationId: string; workspaceId: string }): Promise<RunAgent | null>;
+  /** Where the run's active attempt was dispatched: as recorded then, else by its journal's agent now. */
+  runAgent(input: RunOfWorkspace): Promise<RunAgent | null>;
+  /** What was recorded at dispatch; null for a run dispatched before that was recorded, or never. */
+  runHost(input: RunOfWorkspace): Promise<RunHostRecord | null>;
 }

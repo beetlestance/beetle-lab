@@ -123,3 +123,8 @@ export function ceilings(
     ...(frame.capacityPolicy?.smallestRun ? { smallestRun: { ...frame.capacityPolicy.smallestRun } } : {}),
   };
 }
+/** The host facts a frame measured; an agent that reports none leaves them out. */
+export function daemonHost(frame: Capabilities) {
+  const daemon = frame.observation.daemonCapacity;
+  return daemon ? { host: { ...daemon, ...frame.observation.platform } } : {};
+}

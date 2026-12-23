@@ -7,6 +7,21 @@ previous release.
 - **Fixed: on PostgreSQL the run history page showed "Internal error"** and `listRuns` with `includeCounts=true` returned 500,
   on the first page of any workspace. SQLite installations were not affected.
 
+### Comparisons say where each run ran
+
+- **Each run records the agent it ran on**: its name at that time, the host's CPU count and memory, architecture,
+  operating system and Docker version. A later rename, revoke or hardware change does not alter it. Runs from before
+  this release show "Not recorded".
+- A comparison shows the agent, its host and the run's size, and warns when the runs used different agents, when the same
+  agent's host changed, when the reserved CPU or memory differs, and when the target address means another service on
+  another machine (`localhost`, `host.docker.internal`, a container or private name). The API reply gains `agent` and
+  `environment.targetReach`; the warnings never block a comparison.
+- Run history names the agent on each row once a remote agent is among the listed runs.
+- Automatic sizing no longer looks only at the last three runs' host: a remote agent that ran the suite in its last 20
+  runs can raise, never lower, the CPU and memory a parallel run gets.
+- Metadata migration 066. Update remote agents to this release to have their operating system and Docker version
+  recorded.
+
 ### MCP server for agents (decision 080)
 
 - **Agents can connect to Lab over MCP** at `/mcp`, with a personal access token. Tools list suites and runs, start,

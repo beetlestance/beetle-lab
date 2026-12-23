@@ -55,6 +55,7 @@ export function metricRoutes(
       results: store.results,
       suites: store.suites,
       metrics: historyService,
+      agents: store.agents,
       digest,
     }),
   });

@@ -22,6 +22,7 @@ export const AGENT_COMMANDS: readonly string[] = [
   'requirement',
   'putRequirement',
   'runAgent',
+  'runHost',
 ];
 
 export function agentOperation(input: unknown): input is AgentOperation {

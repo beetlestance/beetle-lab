@@ -2,6 +2,7 @@ import { encodeCanonicalJson } from '@beetle/contracts';
 import type { ResultDigest } from '@beetle/contracts';
 import type { RunComparisonEnvironment, RunComparisonResult } from '@beetle/contracts/api';
 import type { Source } from './source.js';
+import { targetReach } from './target-reach.js';
 import { firstFailedSlo, comparisonSlos } from './failed-slo.js';
 import { ComparisonError } from '../../ports/run-comparison.js';
 function fingerprint(value: unknown, purpose: 'target' | 'inputs' | 'secret-bindings', digest: ResultDigest): string {
@@ -18,6 +19,7 @@ export function environment(source: Source, digest: ResultDigest): RunComparison
     .sort((a, b) => lexical(a.id, b.id));
   const secrets = [...source.config.secrets].sort((a, b) => lexical(a.name, b.name));
   return {
+    targetReach: targetReach(source.config.target),
     targetDigest: fingerprint(source.config.target, 'target', digest),
     inputsDigest: fingerprint({ manifest: inputs, datasets: source.config.datasets }, 'inputs', digest),
     secretBindingsDigest: fingerprint(secrets, 'secret-bindings', digest),

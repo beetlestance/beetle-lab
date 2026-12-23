@@ -8,6 +8,7 @@ import type {
   SuiteRevision,
   RunComparisonRequest,
   RunComparisonSloLimit,
+  RunHostRecord,
 } from '@beetle/contracts/api';
 import type { RunComparisonOptions } from '../../ports/run-comparison.js';
 import { ComparisonError } from '../../ports/run-comparison.js';
@@ -63,6 +64,8 @@ export interface ComparisonConfig extends K6MetricShape {
 }
 export interface Source {
   readonly run: Run;
+  /** Null: the run was dispatched before this was recorded, or never dispatched. */
+  readonly agent: RunHostRecord | null;
   readonly revision: SuiteRevision;
   readonly result: EngineResult | null;
   readonly config: ComparisonConfig;
@@ -132,7 +135,10 @@ export async function loadSources(
     const result = resultBinding(captureApi('RunResultSnapshot', await options.results.getRunResult(key), 73728), run);
     owner.check();
     if (result && !verifyEngineResultSeal(result, options.digest).ok) throw new ComparisonError('unavailable');
-    sources.push({ run, revision, result, config: revision.config as unknown as ComparisonConfig });
+    const host = await options.agents.runHost({ runId: run.id, ...run.scope });
+    owner.check();
+    const agent = host === null ? null : captureApi('RunHostRecord', host, 2048);
+    sources.push({ run, agent, revision, result, config: revision.config as unknown as ComparisonConfig });
   }
   return sources;
 }

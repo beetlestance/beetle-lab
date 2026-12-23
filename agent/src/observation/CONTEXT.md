@@ -7,6 +7,7 @@ physical aggregate PID capacity remains unknown. No guard invention.
 sensors/: idle (`procfs-cpu`, three samples below 25% of daemon CPU) and thermal
 (`sysfs-thermal`, hottest of at most 16 zones), only beside a matching procfs read;
 missing, mismatched or partial reads publish null, never idle or cool.
+`platform` carries Docker info's architecture, operating system and server version, never its host name.
 host-usage.ts: optional procfs counters (bootstrap passes /proc) become hostUsage only
 when CPU count and MemTotal equal Docker info; CPU use needs two matching reads.
 Operational failure returns unknown; caller must publish it instead of old readiness.

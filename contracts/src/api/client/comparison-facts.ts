@@ -3,6 +3,8 @@ import { encodeCanonicalJson } from '../../json.js';
 import type { RunComparisonItem } from '../generated/types.js';
 type Field = RunComparisonItem['differences']['fields'][number];
 type Warning = RunComparisonItem['warnings'][number];
+type Host = NonNullable<RunComparisonItem['agent']>;
+const hostFacts = ['cpuMillis', 'memoryBytes', 'architecture', 'operatingSystem', 'dockerVersion'] as const;
 const fields: readonly [Field, (item: RunComparisonItem) => unknown][] = [
   ['revision', (item) => item.run.revisionDigest],
   ['engine', (item) => item.run.engine],
@@ -19,9 +21,28 @@ export function comparisonFields(baseline: RunComparisonItem, item: RunCompariso
     .filter(([, select]) => encodeCanonicalJson(select(baseline), 8192) !== encodeCanonicalJson(select(item), 8192))
     .map(([field]) => field);
 }
+/** A fact one of them did not record says nothing about a change. */
+function hostChanged(baseline: Host, host: Host): boolean {
+  return hostFacts.some((fact) => baseline[fact] !== null && host[fact] !== null && baseline[fact] !== host[fact]);
+}
+function agentWarnings(item: RunComparisonItem, baseline: RunComparisonItem): Warning[] {
+  if (!item.agent) return ['agent_not_recorded'];
+  if (!baseline.agent) return [];
+  if (baseline.agent.id.toLowerCase() === item.agent.id.toLowerCase())
+    return hostChanged(baseline.agent, item.agent) ? ['agent_host_changed'] : [];
+  const reaches = [baseline.environment.targetReach, item.environment.targetReach];
+  if (reaches.includes('machine_local')) return ['different_agent', 'machine_local_target'];
+  return reaches.includes('private_network') ? ['different_agent', 'private_network_target'] : ['different_agent'];
+}
+function sizeDiffers(item: RunComparisonItem, baseline: RunComparisonItem): boolean {
+  const left = baseline.run.budget;
+  const right = item.run.budget;
+  return left.cpuMillis !== right.cpuMillis || left.memoryBytes !== right.memoryBytes;
+}
 /** One warning policy shared by the application and semantic response checker. */
-export function comparisonWarnings(item: RunComparisonItem): Warning[] {
-  const result: Warning[] = ['unknown_target_revision', 'unknown_contention'];
+export function comparisonWarnings(item: RunComparisonItem, baseline: RunComparisonItem): Warning[] {
+  const result: Warning[] = ['unknown_target_revision', 'unknown_contention', ...agentWarnings(item, baseline)];
+  if (sizeDiffers(item, baseline)) result.push('different_run_size');
   if (item.environment.secretVersions === 'unknown') result.push('unknown_secret_version');
   if (item.environment.targetSampler === 'disabled') result.push('target_sampler_disabled');
   if (item.result === null) result.push('missing_result');

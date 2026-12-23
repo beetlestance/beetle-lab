@@ -383,7 +383,8 @@
         },
         "revisionOrdinal": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/PositiveInteger"
-        }
+        },
+        "agent": {"$ref": "https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunAgentRef"}
       },
       "required": [
         "runId",
