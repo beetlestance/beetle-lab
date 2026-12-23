@@ -71,7 +71,12 @@ export async function sendArtifact<B extends OutputBinding>(input: {
             },
           },
         },
-        { signal: owner.signal, deadline: owner.deadline, freeSpaceReserveBytes: 0 },
+        // The store reads this as time without progress, and takes no more than five minutes of it.
+        {
+          signal: owner.signal,
+          deadline: Math.min(owner.deadline, performance.now() + 30_000),
+          freeSpaceReserveBytes: 0,
+        },
       );
       const results = await Promise.allSettled([job.result, job.settled]);
       for (const result of results) if (result.status === 'rejected') throw result.reason;

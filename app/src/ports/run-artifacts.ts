@@ -5,6 +5,8 @@ export interface RunArtifactListQuery extends RunKey {
   readonly attemptId: string;
   readonly limit: number;
   readonly cursor?: string;
+  /** Only files of these kinds, all in one page: a small read the large-read lane does not count. */
+  readonly kinds?: readonly string[];
 }
 export interface RunAttemptReadKey extends RunKey {
   readonly attemptId: string;

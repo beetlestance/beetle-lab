@@ -8,6 +8,7 @@ import type { OutputByteStore } from '../../../../ports/output-bytes.js';
 import { registerApiOperation } from '../api-route.js';
 import { ApiFault, apiErrorResponse } from '../api-errors.js';
 import { RequestLifetimes } from '../request-lifetimes/index.js';
+import type { RequestContext } from '../request-lifetimes/index.js';
 import { header, selectRange } from '../byte-content.js';
 import { sendArtifact } from '../artifact-content/index.js';
 import { listArtifacts } from '../../../../application/run-artifacts/index.js';
@@ -27,7 +28,9 @@ const scope = (p: { organizationId: string; workspaceId: string }) => ({
   workspaceId: p.workspaceId.toLowerCase(),
 });
 export function registerRunArtifactRoutes(server: FastifyInstance, options: Options): { close(): Promise<void> } {
-  const owners = new RequestLifetimes(1, 30_000, 3_000);
+  // Two, so one long transfer of a large file does not hold back the small reads a run page makes.
+  const owners = new RequestLifetimes(2, 30_000, 3_000);
+  const transfer = largeTransfers();
   server.register(async (metadata) => {
     metadata.addHook('onRequest', options.authorize);
     registerApiOperation(metadata, 'listRunArtifacts', ({ params, query }) =>
@@ -78,11 +81,37 @@ export function registerRunArtifactRoutes(server: FastifyInstance, options: Opti
             .header('Content-Range', `bytes */${record.artifact.bytes}`)
             .code(416)
             .send(apiErrorResponse('invalid_value').body);
-        return sendArtifact({ reply, owner, record, kind: published.kind, range, bytes });
+        return transfer(owner, record.artifact.bytes, range, () =>
+          sendArtifact({ reply, owner, record, kind: published.kind, range, bytes }),
+        );
       },
     });
   });
   return Object.freeze({ close: () => owners.close() });
+}
+const LARGE_BYTES = 4 * 1_048_576;
+/** The slowest line a large file is still sent whole over. */
+const MINIMUM_BYTES_PER_SECOND = 128 * 1024;
+/** One large file at a time, with time to match its size; a stalled client is still cut in 30 s. */
+function largeTransfers() {
+  let busy = false;
+  return async <T>(
+    owner: RequestContext,
+    bytes: number,
+    range: { start: number; endExclusive: number } | undefined,
+    send: () => Promise<T>,
+  ): Promise<T> => {
+    const length = range ? range.endExclusive - range.start : bytes;
+    if (length <= LARGE_BYTES) return send();
+    if (busy) throw new ApiFault('capacity_unavailable');
+    busy = true;
+    try {
+      owner.extend(30_000 + Math.ceil((length / MINIMUM_BYTES_PER_SECOND) * 1000));
+      return await send();
+    } finally {
+      busy = false;
+    }
+  };
 }
 /**
  * Decision 084: a heap snapshot holds the service's data, so reading the run is not enough. It

@@ -28,13 +28,14 @@ export function artifactReadOperation(input: unknown): input is ArtifactReadOper
     input && typeof input === 'object' ? (Object.getOwnPropertyDescriptor(input, 'kind')?.value as unknown) : undefined;
   return kind === 'listRunArtifacts' || kind === 'getRunArtifact' || kind === 'getRunStoppedHistory';
 }
+export const FILTERED_ARTIFACTS = 8;
 export function captureArtifactReadOperation(input: unknown): ArtifactReadOperation {
   const copy = boundedCopy(input, 4096) as ArtifactReadOperation & { messageId?: number };
   requireRule(artifactReadOperation(copy));
   const list = copy.kind === 'listRunArtifacts';
   const key = list ? copy.query : copy.key;
   captureHeader(copy);
-  const keys = list ? ['scope', 'id', 'attemptId', 'limit', 'cursor'] : ['scope', 'id', 'attemptId'];
+  const keys = list ? ['scope', 'id', 'attemptId', 'limit', 'cursor', 'kinds'] : ['scope', 'id', 'attemptId'];
   if (copy.kind === 'getRunArtifact') keys.push('artifactId');
   requireRule(key !== null && typeof key === 'object' && Object.keys(key).every((k) => keys.includes(k)));
   requireRule(
@@ -61,7 +62,16 @@ export function captureArtifactReadOperation(input: unknown): ArtifactReadOperat
 function captureList(base: Omit<RunArtifactListQuery, 'limit'>, query: RunArtifactListQuery): RunArtifactListQuery {
   requireRule(Number.isSafeInteger(query.limit) && query.limit >= 1 && query.limit <= 100);
   if (query.cursor !== undefined) captureRunArtifactCursor(query.cursor);
+  if (query.kinds !== undefined) return { ...base, limit: query.limit, kinds: captureKinds(query) };
   return { ...base, limit: query.limit, ...(query.cursor === undefined ? {} : { cursor: query.cursor }) };
+}
+/** A filtered read is one short page, which is what keeps it out of the large-read lane. */
+function captureKinds({ kinds, limit, cursor }: RunArtifactListQuery): string[] {
+  requireRule(Array.isArray(kinds) && cursor === undefined && limit <= FILTERED_ARTIFACTS);
+  requireRule(
+    kinds.length >= 1 && kinds.length <= FILTERED_ARTIFACTS && kinds.every((kind) => typeof kind === 'string'),
+  );
+  return [...kinds];
 }
 
 export function captureArtifactReadReply(
