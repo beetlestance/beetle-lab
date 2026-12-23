@@ -28,8 +28,9 @@ Lower the values in **Shared capacity** and apply them; raise them again the sam
   records who and how many. Start a new run from the suite; it is sized to fit. Saving anything
   else, or raising a value, cancels nothing.
 - These values size the agent that comes with your installation. A
-  [remote agent](/guides/remote-agents/) uses its own machine's capacity, and this pool does not
-  limit what it runs in total. One run is never larger than the pool, on any agent.
+  [remote agent](/guides/remote-agents/) keeps its own machine's capacity. The pool still applies
+  there in two ways: one run is never larger than it, and one organisation's runs running at the
+  same time on that agent stay within it together. Different organisations can together use more.
 - A run is never given more CPU or memory than the current values, even where the installation's
   per-run ceiling, a run default or an organisation's cap is higher. Those stay saved and apply
   again when you raise the values.

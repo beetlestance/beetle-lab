@@ -31,7 +31,8 @@ previous release.
   installed engine accepts. Values saved earlier stay saved and are limited to the pool.
 - The offline capacity tool refuses a per-run memory above a lowered pool, and `--share auto` says when it replaces
   one.
-- The installation's pool does not limit what a remote agent runs in total; it uses its own machine's capacity.
+- A remote agent keeps its own machine's capacity. On it, one run is never larger than the installation's pool, and
+  one organisation's running runs together stay within the pool; different organisations can together use more.
 - The agent's runtime pool can go below the per-run ceilings; `below_run_ceiling` now means below the smallest run an
   engine accepts.
 
