@@ -12,18 +12,17 @@ as cross-references, when a run is admitted. The app's **API reference** offers 
 
 ## Top level
 
-| Field            | Required | Value                                                                                           |
-| ---------------- | -------- | ----------------------------------------------------------------------------------------------- |
-| `version`        | yes      | Always `1`                                                                                      |
-| `target`         | yes      | `http` or `https` base URL of up to 4,096 characters; no credentials, query, fragment or spaces |
-| `loadPlan`       | yes      | Scenarios and pass or fail rules                                                                |
-| `requests`       | yes      | 1 to 64 requests                                                                                |
-| `datasets`       | yes      | 0 to 64 datasets; see [Datasets and templates](/guides/datasets/)                               |
-| `secrets`        | yes      | 0 to 64 secret references                                                                       |
-| `selections`     | yes      | Exactly one per scenario                                                                        |
-| `readiness`      | no       | A check that the target is up before load starts                                                |
-| `targetSampling` | no       | Readings polled from your service during the run; [fields and units](/guides/service-health/)   |
-| `recordings`     | no       | Paths where your service starts and stops [profiles](/guides/service-health/) a run can record  |
+| Field                          | Required | Value                                                                                                            |
+| ------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| `version`                      | yes      | Always `1`                                                                                                       |
+| `target`                       | yes      | `http` or `https` base URL of up to 4,096 characters; no credentials, query, fragment or spaces                  |
+| `loadPlan`                     | yes      | Scenarios and pass or fail rules                                                                                 |
+| `requests`                     | yes      | 1 to 64 requests                                                                                                 |
+| `datasets`                     | yes      | 0 to 64 datasets; see [Datasets and templates](/guides/datasets/)                                                |
+| `secrets`                      | yes      | 0 to 64 secret references                                                                                        |
+| `selections`                   | yes      | Exactly one per scenario                                                                                         |
+| `readiness`                    | no       | A check that the target is up before load starts                                                                 |
+| `targetSampling`, `recordings` | no       | [Readings](/guides/service-health/) polled from your service, and where it records [profiles](/guides/profiles/) |
 
 Request paths are appended to the target, including any path prefix it has.
 
@@ -150,11 +149,6 @@ supplies the value. Without a `version`, the run marks reproducibility unknown.
 | `path`, `intervalMs`   | Path under the target to poll; 1,000 to 60,000             |
 | `timeoutMs`            | 100 to 5,000, and no more than `intervalMs`                |
 | `cooldownMs`           | 0 to 60,000; how long to keep sampling after the load ends |
-
-| `recordings` field                    | Value                                                                     |
-| ------------------------------------- | ------------------------------------------------------------------------- |
-| `cpuProfilePath`, `memoryProfilePath` | Path under the target; Beetle Lab adds `/start` and `/stop`. At least one |
-| `format`                              | Optional; `v8` is the only format                                         |
 
 ## Example
 

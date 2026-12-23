@@ -40,7 +40,7 @@ The service offers start and stop, off by default and never public:
 - `POST …/heapsnapshot` streams a snapshot.
 
 One recording of each kind at a time. Node.js first, with V8's own formats, and Go's `pprof` later.
-The stats endpoint guide (`service-health.md`) gains an example.
+The guide `guides/profiles.md` has the example.
 
 ## Lab side
 
