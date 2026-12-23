@@ -308,8 +308,9 @@ no input bytes to its disk, only `offer.json`, `staging.json` and `manifest.json
 one of two routes, chosen by `inputs`, and checks size and SHA-256 as before: `store` hands it a signed read URL
 (10 minutes, no token to the store); `agent` has the engine call `GET /engine/v1/files/input/` and the agent streams the
 object from the store, hashing as it goes and breaking the response on a mismatch. `BEETLE_S3_*` and the AWS credentials
-must be the same on the backend and the agent. Secrets are never put in the store. No object belongs to a run, so a
-finished, cancelled, errored or `runtime_lost` run leaves nothing to clean up; an input's object goes when the input is
+must be the same on the backend and the agent. A script export's engine has no network and no report link, so for it
+the agent does copy the objects into the staged input folder, checking size and SHA-256. Secrets are never put in the
+store. No object belongs to a run, so a finished, cancelled, errored or `runtime_lost` run leaves nothing to clean up; an input's object goes when the input is
 deleted. An input published to local disk before the store was bound is verified, put in the store and removed from disk
 when the backend next starts. `setup store move artefacts --to local` does not carry inputs back; re-upload them.
 

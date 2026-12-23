@@ -148,6 +148,13 @@ What behaves differently:
   answered for a moment), it did not exit until Docker killed it, up to 45 s later. Running engines give up after 30 s
   without an agent, so their runs ended `runtime_lost`. The agent now exits at once and the next one carries on.
 
+### Fixed: script exports of suites with input files, with an S3 store
+
+- **With an S3 store configured, exporting the script of a suite that uses an input file never finished**: it stayed
+  "publishing". The agent looked for the file on its own disk; it now copies it from the store. An export that is already
+  stuck stays stuck: cancelling does not end it, and setup refuses the upgrade while it is there
+  (`upgrade_blocked exports`). Installations without a store were not affected.
+
 ### Fixed: run history on PostgreSQL
 
 - **In 3.7.0, on PostgreSQL, the run history page failed with "Internal error"** and `listRuns` with
