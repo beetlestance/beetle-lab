@@ -1,6 +1,6 @@
 import { encodeJson } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
-import type { ApiTypes, RunMetricSamplesQuery, PageQuery, AuditQuery } from '@beetle/contracts/api';
+import type { ApiTypes, RunMetricSamplesQuery, PageQuery, AuditQuery, EnvironmentQuery } from '@beetle/contracts/api';
 
 export type PageQueryDecodeResult = { readonly ok: true; readonly value: PageQuery } | { readonly ok: false };
 
@@ -42,6 +42,18 @@ export function decodeAuditQuery(
     if (typeof query.limit !== 'string' || !/^(0|[1-9][0-9]*)$/.test(query.limit)) return { ok: false };
     query.limit = Number(query.limit);
     const checked = validateApi('AuditQuery', query);
+    return checked.ok ? checked : { ok: false };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** No numbers to decode: the schema judges it as sent. */
+export function decodeEnvironmentQuery(
+  input: unknown,
+): { readonly ok: true; readonly value: EnvironmentQuery } | { readonly ok: false } {
+  try {
+    const checked = validateApi('EnvironmentQuery', JSON.parse(encodeJson(rawFields(input), 4096)));
     return checked.ok ? checked : { ok: false };
   } catch {
     return { ok: false };

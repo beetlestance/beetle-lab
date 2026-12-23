@@ -3,6 +3,7 @@ import { encodeJson } from '@beetle/contracts';
 import { API_MAXIMUM_JSON_BYTES, apiMessageSchemas, apiOperations } from '@beetle/contracts/api';
 import type { ApiOperation, ApiOperationInput, ApiTypes } from '@beetle/contracts/api';
 import {
+  decodeEnvironmentQuery,
   decodeAuditQuery,
   decodeInputColumnsQuery,
   decodePageQuery,
@@ -112,7 +113,9 @@ export function registerApiOperation<N extends ApiOperation['name']>(
                   ? decodeRunListQuery(request.query)
                   : operation.query === 'SuiteListQuery'
                     ? decodeSuiteListQuery(request.query)
-                    : decodePageQuery(request.query);
+                    : operation.query === 'EnvironmentQuery'
+                      ? decodeEnvironmentQuery(request.query)
+                      : decodePageQuery(request.query);
         if (!decoded.ok) throw new ApiFault('malformed_request');
         request.query = decoded.value;
       }
