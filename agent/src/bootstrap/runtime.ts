@@ -259,7 +259,7 @@ class RuntimeOwner {
     const view = new CapabilityView({
       configuration: () => policy.configuration(),
       policy: () => policy.status(),
-      catalog: options.catalog,
+      installed: options,
       journalAuthority,
       published: () => (this.closed ? null : (this.publisher?.snapshot() ?? null)),
     });

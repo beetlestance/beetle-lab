@@ -10,6 +10,7 @@ export {
   validSubpath,
 } from './prepare.js';
 export { UnixDockerTransport, TRANSPORT_LIMITS } from './transport.js';
+export { contentDigests, PinnedImages } from './pinned-images.js';
 export { daemonResources } from './capacity.js';
 export {
   inspectRetained,

@@ -1,13 +1,16 @@
 // Renders a release's Compose files from the source files, every image pinned by digest.
 //
 //   node --import tsx tools/release/compose.ts DIGESTS_JSON OUTPUT_DIR
+//   node --import tsx tools/release/compose.ts --check
 //
 // DIGESTS_JSON maps each role to its multi-architecture index digest (sha256:...). OUTPUT_DIR
 // receives docker-compose.yml, env.example (the sample settings) and, for remote agents (decision
-// 078), compose.agent.yml for an agent host and compose.agents.yml, the backend's override.
+// 078), compose.agent.yml for an agent host and compose.agents.yml, the backend's override. --check
+// renders them with made-up digests and writes nothing, and compares the workspace versions: CI then refuses a
+// version bump that left an image tag or a workspace behind.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { version } from '../../package.json';
+import { version, workspaces } from '../../package.json';
 
 export const candidateRoles = ['frontend', 'backend', 'agent', 'installer', 'engine', 'export'] as const;
 export type CandidateRole = (typeof candidateRoles)[number];
@@ -50,8 +53,9 @@ const installHeader = `# Beetle Lab installation. Every image is pinned to this 
 `;
 
 const agentHeader = `# A Beetle Lab remote agent: another host that runs load engines for one backend of this release.
-# The join dialog (Settings, Agents) gives the lines for .env next to this file; add the backend's
-# BEETLE_S3_* store settings, then run: docker compose -f compose.agent.yml up -d
+# The join dialog (Settings, Agents) gives the lines for .env next to this file. Then run:
+#   docker compose -f compose.agent.yml up -d
+# The host may have another processor than the backend's. It needs no store settings and no inbound port.
 `;
 
 function withoutBuildAnchor(lines: string[]): string[] {
@@ -74,7 +78,7 @@ function pinImages(text: string, digests: Digests): string {
 }
 function verifyRelease(body: string): void {
   if (/build|beetle-lab-[a-z0-9-]+:|checkout/.test(body))
-    throw Error('Installation Compose still refers to source builds');
+    throw Error(`Installation Compose still refers to source builds, or to images other than version ${version}`);
   if (/\$\{BEETLE_[A-Z]+_IMAGE:-(?!ghcr\.io\/beetlestance\/beetle-lab@sha256:[a-f0-9]{64}\})/.test(body))
     throw Error('Installation Compose has an unpinned image');
 }
@@ -100,21 +104,33 @@ function captureDigests(value: unknown): Digests {
   return row as Digests;
 }
 
-if (process.argv[1]?.endsWith('compose.ts')) {
-  const [input, output] = process.argv.slice(2);
-  if (!input || !output) throw Error('Usage: compose.ts DIGESTS_JSON OUTPUT_DIR');
-  const digests = captureDigests(JSON.parse(await readFile(input, 'utf8')));
+async function render(digests: Digests): Promise<Readonly<Record<string, string>>> {
+  const read = (name: string) => readFile(name, 'utf8');
+  return {
+    'docker-compose.yml': releaseCompose(await read('docker-compose.yml'), digests),
+    // GitHub renames release assets that start with a dot, so the sample ships as env.example.
+    'env.example': await read('.env.example'),
+    'compose.agent.yml': releaseCompose(await read('compose.agent.yml'), digests, agentHeader),
+    'compose.agents.yml': await read('compose.agents.yml'),
+  };
+}
+async function checkWorkspaces(): Promise<void> {
+  for (const workspace of workspaces) {
+    const path = join(workspace, 'package.json');
+    const own = (JSON.parse(await readFile(path, 'utf8')) as { version?: string }).version;
+    if (own !== version) throw Error(`${path} has version ${own}, the root package.json ${version}`);
+  }
+}
+async function main([input, output]: string[]): Promise<void> {
+  if (input === '--check') {
+    await checkWorkspaces();
+    await render(Object.fromEntries(candidateRoles.map((role) => [role, `sha256:${'0'.repeat(64)}`])) as Digests);
+    return console.log(`The release Compose files render for ${version}.`);
+  }
+  if (!input || !output) throw Error('Usage: compose.ts DIGESTS_JSON OUTPUT_DIR | --check');
+  const files = await render(captureDigests(JSON.parse(await readFile(input, 'utf8'))));
   await mkdir(output, { recursive: true });
-  await writeFile(
-    join(output, 'docker-compose.yml'),
-    releaseCompose(await readFile('docker-compose.yml', 'utf8'), digests),
-  );
-  // GitHub renames release assets that start with a dot, so the sample ships as env.example.
-  await writeFile(join(output, 'env.example'), await readFile('.env.example', 'utf8'));
-  await writeFile(
-    join(output, 'compose.agent.yml'),
-    releaseCompose(await readFile('compose.agent.yml', 'utf8'), digests, agentHeader),
-  );
-  await writeFile(join(output, 'compose.agents.yml'), await readFile('compose.agents.yml', 'utf8'));
+  for (const [name, content] of Object.entries(files)) await writeFile(join(output, name), content);
   console.log(`Rendered the Compose files and env.example for ${version}.`);
 }
+if (process.argv[1]?.endsWith('compose.ts')) await main(process.argv.slice(2));

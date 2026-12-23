@@ -35,6 +35,9 @@ export function agentFacts(
         imageDigest: engine.imageDigest,
         configVersion: engine.configVersion,
       })),
+    releaseDigests: Object.fromEntries(
+      frame.engines.map(({ imageDigest, releaseDigests }) => [imageDigest, [...(releaseDigests ?? [])]]),
+    ),
     imageDigests: frame.engines.map((engine) => engine.imageDigest).filter((digest) => pins.includes(digest)),
   };
 }

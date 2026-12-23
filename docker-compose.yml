@@ -217,6 +217,8 @@ services:
       # Read-only view of a pre-volume host folder: setup refuses to start fresh over it,
       # and `setup move-data` copies it into the volume once. Docker may create it empty.
       BEETLE_COMPOSE_HOST_HOME: /beetle/host-home
+      # Names a rolled-back upgrade to try again on start; setup prints the value (upgrade guide).
+      BEETLE_RETRY_UPGRADE:
       <<: [*external, *engine-provider]
     volumes:
       - *socket

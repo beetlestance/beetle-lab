@@ -14,7 +14,9 @@ replay never re-pins ([installation](installation.md#offline-provisioning)).
 `prepare` then `activate` on its own when the images moved (migrate on start, decision 071,
 `compose/migrate-on-start.ts`): Compose has already stopped and removed the old backend and agent
 before it starts setup, so the preconditions below hold. A last upgrade that was rolled back is
-never retried on start; a blocked prepare changes nothing and names the previous release's file. Default action is `prepare`. Every result carries
+retried on start only when `BEETLE_RETRY_UPGRADE` names its operation ID, for orchestrators that cannot run a command in
+the installation (Compose passes it; setup prints the value). The retry is a new operation, so a setting left in place never
+starts a second one; a blocked prepare changes nothing and names the previous release's file. Default action is `prepare`. Every result carries
 `releases.floor`, with `from` and `to` once an operation exists.
 
 - Preconditions, checked offline before anything is written: both startup leases (a serving
@@ -125,7 +127,7 @@ upgrade_pending`, before body parsing, so nothing is written (the input chunk up
   its names and lifecycle (`compose/previous.ts`). Every `rolled_back` result, `status`
   included, carries `restore`: `docker compose -f docker-compose.previous.yml up -d --no-build`,
   the previous release's own file that the upgrade guide keeps, whose images the restored pins
-  select. Ordinary setup refused with `upgrade_required` after a rollback prints that command.
+  select. Ordinary setup refused with `upgrade_required` after a rollback prints that command and the retry setting.
 - `GET /api/v2/installation/upgrade` (`getUpgradeStatus`, read-only) reports the running
   release (a valid `BEETLE_RELEASE`, else the backend package version bundled at build time) and metadata schema, the phase (`open`, `draining`, `fenced` or
   `activated`, with the operation UUID when not open), `releases.floor` (the oldest release it upgrades from in one step, `beetle.upgradesFrom` from the bundled root `package.json`, as `setup upgrade status` reports it; null when the build carries none; [decision 043](../../decisions.md#043-upgrade-from-an-oldest-supported-release)), unfinished runs, exports, uploads and removals,

@@ -60,7 +60,11 @@ async function credential(path: string): Promise<void> {
   );
   if (!present) await replace(path, randomBytes(48).toString('base64url'));
 }
-async function configure(data: string, environment: Environment, catalogue: Catalogue, host: HostFacts) {
+async function configure(
+  data: string,
+  environment: Environment,
+  { catalogue, host, localImages }: { catalogue: Catalogue; host: HostFacts; localImages: Record<string, string> },
+) {
   const config = join(data, 'config');
   const instance = required(environment, 'BEETLE_COMPOSE_INSTANCE');
   const agent = {
@@ -81,6 +85,7 @@ async function configure(data: string, environment: Environment, catalogue: Cata
     configuration: hostPolicy(host),
     providers: { inputRoot: join(data, 'agent/inputs'), secretBindings: [] },
     engines: catalogue.engines,
+    ...(Object.keys(localImages).length ? { localImages } : {}),
     // Only the link reaches the runner listener.
     listen: { host: '127.0.0.1', port: 4312 },
   };
@@ -125,8 +130,8 @@ async function setup(environment: Environment): Promise<string> {
   const joining = known ? null : await startJoin(token!, address);
   const catalogue = known ?? joining!.catalogue;
   const host = await inspectHost(docker, { agent, engines }, `beetle-${instance}-targets`);
-  matchCatalogue(catalogue, host, home, instance);
-  await configure(data, environment, catalogue, host);
+  const localImages = matchCatalogue(catalogue, host, home, instance);
+  await configure(data, environment, { catalogue, host, localImages });
   const configPath = join(data, 'config/agent.json');
   const workerUrl = new URL('./agent-worker.js', import.meta.url);
   const authority = await journalAuthority(configPath, join(data, 'agent/journal/journal.sqlite'), workerUrl);

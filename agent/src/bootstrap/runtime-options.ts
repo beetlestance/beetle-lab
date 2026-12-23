@@ -17,7 +17,7 @@ function journalCopy(input: JournalOptions): JournalOptions {
   }
   return Object.freeze(result) as unknown as JournalOptions;
 }
-function validateStorageObserver(value: unknown): void {
+function validateFunction(value: unknown): void {
   if (value !== undefined && typeof value !== 'function') throw new AgentRuntimeError('startup');
 }
 function snapshot<K extends 'engineProvider' | 'objectStore'>(
@@ -34,6 +34,7 @@ export function captureRuntimeOptions(input: AgentRuntimeOptions): AgentRuntimeO
     'journal',
     'installation',
     'transport',
+    'releaseDigests',
     'catalog',
     'configuration',
     'providers',
@@ -57,9 +58,7 @@ export function captureRuntimeOptions(input: AgentRuntimeOptions): AgentRuntimeO
   ) {
     throw new AgentRuntimeError('startup');
   }
-  validateStorageObserver(result.onStorageFailure);
-  if (result.configurationCheck !== undefined && typeof result.configurationCheck !== 'function')
-    throw new AgentRuntimeError('startup');
+  for (const name of ['onStorageFailure', 'configurationCheck', 'releaseDigests']) validateFunction(result[name]);
   const options = result as unknown as AgentRuntimeOptions;
   return Object.freeze({
     ...options,

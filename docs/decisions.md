@@ -307,6 +307,8 @@ The four limits above apply to the medians. the harness already computes; The 3.
 
 No self-upgrade in place. The app never pulls images, rewrites deployment files or restarts its own services. The app notifies. It shows that a newer release is available, as the release check does now. The app prepares. Preparing an upgrade drains the installation and runs the pre-checks the upgrade would otherwise fail on, before anything stops:
 
+After a rollback nothing upgrades again on its own, because the same images would most likely fail the same way. The operator runs `setup upgrade`, or, where an orchestrator owns the containers and no command can be run, starts setup with `BEETLE_RETRY_UPGRADE` set to the rolled-back operation's ID. An ID allows one try and a plain on/off switch would loop.
+
 ## 072. The repeated-memory baseline is trial 1
 
 Growth is measured from trial 1 to trial 3.
@@ -375,7 +377,9 @@ Ownership. An agent is bound at enrolment to its journal authority. The claim of
 
 Offline. A delivered run stays with its agent and takes its outcome when the agent returns. There is no automatic give-up, so a late result can never contradict a recorded one. Revoking the agent is how its unfinished runs are closed, as `errored` with `runtime_lost` (075).
 
-One catalogue. Every agent runs the installation's engine catalogue with the same image IDs, from the same container paths (`BEETLE_HOME`) and target network name (`BEETLE_INSTANCE`). Exports and live capacity changes stay on the bundled agent.
+One catalogue. Every agent runs the installation's engine catalogue with the same images, from the same container paths (`BEETLE_HOME`) and target network name (`BEETLE_INSTANCE`). Exports and live capacity changes stay on the bundled agent.
+
+One release, many image IDs. A Docker image ID depends on the processor and the image store, so requiring the backend's IDs would refuse an arm64 host beside an amd64 one. The backend's ID stays the identity everywhere (offers, journals, results, comparison), and setup matches it to the host's own image by content digest: the ID and the registry digests that Docker verified. The agent swaps the two only at its Docker socket. Rejected: the index digest as the identity everywhere (source builds have none, and every stored run and installed identity would need a migration), matching by version number or tag (either can name other content), and taking a remote agent's word for its digests (the comparison is between the backend's own images and the host's).
 
 Inputs. The backend sends a run's published inputs over the agent's own connection before it offers the run, only the files the agent does not hold, read from local disk or the S3 store (044) alike. An agent host therefore has no store key and needs no route to a store. A file goes in pieces of 512 KiB and continues where a cut one stopped, so a link of any speed will do; it is checked by SHA-256. Four agents are sent files at once, and one agent's turn starts no new piece after 5 s, so its events and cancellations wait about 15 s at most. The agent keeps a file while a run that has not copied it yet needs it, then until a day after it came.
 

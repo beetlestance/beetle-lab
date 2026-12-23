@@ -29,6 +29,8 @@ export interface AgentFacts {
   /** Image digests the agent reported for the configured pins in that frame. */
   readonly imageDigests: readonly string[];
   readonly engines?: readonly EngineVersionFact[];
+  /** Per pinned engine image, exports included: the digests that name its content on any host (remote-agents.md). */
+  readonly releaseDigests?: Readonly<Record<string, readonly string[]>>;
 }
 /** One finished capacity sample. Unreachable means no HTTP reply; unavailable means refused or invalid facts. */
 export type AgentSampleOutcome =

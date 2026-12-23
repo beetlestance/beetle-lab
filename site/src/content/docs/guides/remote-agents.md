@@ -51,10 +51,13 @@ workspace by claiming more capacity than it has.
    `.env` beside it with the lines from the dialog.
 3. Run `docker compose -f compose.agent.yml up -d`.
 
-The join token works once, within one hour. The host must run the same engine images as the
-backend. Released images match. If you built your installation from source, copy its agent,
-installer and both engine images across with `docker save` and `docker load`, and set the
-`BEETLE_*_IMAGE` variables to their names.
+The join token works once, within one hour. The host must run the same release as the backend, but it can be
+a different kind of machine: an Apple Silicon Mac works with a backend on an Intel or AMD server.
+
+If you built your installation from source, push its images to a registry both hosts can reach, and set the
+`BEETLE_*_IMAGE` variables to their names. Without a registry, copy the agent, installer and both engine images
+with `docker save` and `docker load`; that works only between hosts with the same processor type and Docker
+image store.
 
 If a cleanup on the host removes an engine image, runs sent there wait and say so. Run
 `docker compose -f compose.agent.yml pull` on that host and they start. If you built the images from source, copy
@@ -114,5 +117,8 @@ agents of different sizes, give the suite a label or set CPU and memory on the r
 
 Update the backend first. Then, for each agent: drain it, fetch the new release's
 `compose.agent.yml`, run `docker compose -f compose.agent.yml up -d` and resume it.
+
+If you switch Docker's image store on an agent's host, run `docker compose -f compose.agent.yml up -d` again
+there.
 
 Exports and live capacity changes run on the bundled agent only.

@@ -8,18 +8,21 @@ import { RolledBackError, restoreHint } from './previous.js';
  * the old backend and agent before it starts setup (it recreates every changed service first),
  * so the upgrade's preconditions hold as for `setup upgrade`: the same backup, numbered steps,
  * candidate health check and automatic rollback run, then activation. A last upgrade that was
- * rolled back is never retried on its own: the operator runs `setup upgrade` to try again.
+ * rolled back is never retried on its own: the operator runs `setup upgrade`, or names that operation in
+ * `BEETLE_RETRY_UPGRADE`. Each try is a new operation, so a setting left in place never starts a second one.
  */
 export const MIGRATE = Symbol('migrate-on-start');
 
-/** Turns a plain `upgrade_required` refusal into the migrate signal; every other refusal stands. */
-export function migrateOnStartOr(error: unknown): typeof MIGRATE {
-  if (error instanceof RolledBackError) throw error;
-  if (error instanceof ProvisionError && error.code === 'upgrade_required') return MIGRATE;
-  throw error;
-}
+/** Turns an `upgrade_required` refusal into the migrate signal; every other refusal stands. */
+export const migrateOnStartOr =
+  (retry: string | undefined) =>
+  (error: unknown): typeof MIGRATE => {
+    if (error instanceof RolledBackError && (!retry || retry !== error.operationId)) throw error;
+    if (error instanceof ProvisionError && error.code === 'upgrade_required') return MIGRATE;
+    throw error;
+  };
 
-type Run = (action: UpgradeAction) => Promise<{ status: string; installationId: string | null }>;
+type Run = (action: UpgradeAction) => Promise<{ status: string; installationId: string | null; operationId?: string }>;
 
 /** Prepare, then activate. A prepare that ends anywhere but `awaiting_activation` stops setup. */
 export async function migrateOnStart(run: Run) {
@@ -33,7 +36,7 @@ export async function migrateOnStart(run: Run) {
   });
   if (prepared.status === 'rolled_back') {
     process.stdout.write(JSON.stringify(prepared) + '\n');
-    throw new RolledBackError(new Error('migrate on start rolled back'));
+    throw new RolledBackError(new Error('migrate on start rolled back'), prepared.operationId);
   }
   if (prepared.status !== 'awaiting_activation') {
     process.stdout.write(JSON.stringify(prepared) + '\n');

@@ -35,6 +35,7 @@ function freezeFacts(facts: AgentFacts): AgentFacts {
     ...(facts.poolLimit === undefined ? {} : { poolLimit: Object.freeze({ ...facts.poolLimit }) }),
     backendDisk: Object.freeze({ ...facts.backendDisk }),
     imageDigests: Object.freeze([...facts.imageDigests]),
+    ...(facts.releaseDigests === undefined ? {} : { releaseDigests: structuredClone(facts.releaseDigests) }),
     ...(facts.engines === undefined
       ? {}
       : { engines: Object.freeze(facts.engines.map((engine) => Object.freeze({ ...engine }))) }),

@@ -7,7 +7,7 @@
     "runner/v1/attempt-admission.schema.json": "04cabdc2e5391d70758e0f031d22b04ad0b849a32f396d1a4ecccff46e447521",
     "runner/v1/attempt-snapshot.schema.json": "76688b19ec15a178d7eb3fba6162791c6309690ed818a68636ad65a3566004ac",
     "runner/v1/cancellation.schema.json": "4eb66b6d93f50ab262db4f145f9c312660659a9e960b43593c1642ee81fd872d",
-    "runner/v1/capabilities.schema.json": "d66159f32556c6acdcfc6577e2c89cfdcfefce13aeb6ebd086895b604a658a5f",
+    "runner/v1/capabilities.schema.json": "378dd5b09e8a8d18b32babc977e4aea77af1dbbfca6780b53f61769ecc01e23f",
     "runner/v1/capacity-observation.schema.json": "cd3921470b65888933c3a7af4ccd5196b5fb2d4eae864e06f0214574d045c0f9",
     "runner/v1/capacity-policy-change.schema.json": "72a6967cec9343e3f792dd051a4ba9694dd92595c6a2336c70bc7914aae86ec9",
     "runner/v1/capacity-policy-reply.schema.json": "3d6b5ee8c3cc796743440a688467b8d53f902d7231e7873e43998b7736f793ca",

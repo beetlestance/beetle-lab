@@ -106,11 +106,37 @@ stored for them, not against what they reserved.
 ## Setup of a host
 
 `compose.agent.yml` setup enrols once, checks the Docker host and writes the agent configuration from
-the backend's catalogue. It refuses a host whose `BEETLE_HOME`, `BEETLE_INSTANCE` or engine image IDs
-differ, naming what to set. Running it again after an update rewrites the configuration and keeps the
+the backend's catalogue. It refuses a host whose `BEETLE_HOME`, `BEETLE_INSTANCE`, Docker default runtime or
+[engine images](#the-same-release-on-another-host) differ, naming what to set. Running it again after an update rewrites the configuration and keeps the
 identity. Images the host does not hold are [downloaded first](installation.md#missing-images), before
 the join token is used, because the backend closes an unproven connection after 10 s. An engine image removed later makes
 that host's runs wait ([engines](engines.md#manifest)). Upgrade the backend first, then drain and update each agent.
+
+## The same release on another host
+
+An image ID depends on the host: it is the platform's configuration with Docker's classic image store and the
+multi-architecture index with the containerd store. So one release has several IDs, and the backend's is one of them.
+
+| Step         | Rule                                                                                                                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The identity | The engine image ID on the backend's host (the pin) names the image in the catalogue, offers, admission, journals, results, comparison and exports, whichever host ran it.                                                                                                                             |
+| The proof    | The digests of an image's content: its ID and the ones in Docker's `RepoDigests`, which Docker checked when it pulled or pushed it. Two images that share one are the same release. A name, a tag or a version number is never enough.                                                                 |
+| The backend  | The bundled agent reports them for each pin (`engines[].releaseDigests` in capabilities) and the backend adds them to the catalogue it sends to setup. It ignores the field from a remote agent.                                                                                                       |
+| Setup        | Finds the local image that shares a digest with each pin and writes `localImages` (pin to local ID) in the agent's `agent.json`, only for IDs that differ.                                                                                                                                             |
+| The agent    | `PinnedImages` (`agent/src/backends/docker/`) swaps the two at the Docker socket: image lookups, container creation and container inspection. Everything above it, a container found again after a restart included, sees the pin. Containers are created by local ID, so a moved tag changes nothing. |
+
+- An agent set up for another release still carries that release's pins. The backend compares them with its own in every
+  capabilities frame, so such an agent is `not_ready` and gets no run until its setup has run again.
+- Setup refuses, before it uses the join token, images that share no digest with the backend's. It says which release the
+  backend runs when that differs, and to try again when the backend's own agent has not reported its images since the
+  backend started.
+- Images built from source have no registry digest. Both hosts then need them from one registry, or the same processor and
+  image store and `docker save` with `docker load`.
+- After a host changes its image store its images have new IDs, so `docker compose -f compose.agent.yml up -d` has to
+  run setup again.
+- This tells an honest host which image to run. It cannot prove what a hostile host ran: only enrol hosts you trust.
+- Both architectures hold the same k6 version, built from one source, and the same image environment. The processor
+  still affects how much load a host can make, so compare runs from like hosts.
 
 ## Code
 

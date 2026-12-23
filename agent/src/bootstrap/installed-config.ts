@@ -26,6 +26,8 @@ export interface InstalledConfiguration {
   engineProvider: EngineProviderSettings;
   catalog: Catalog;
   listen: { host: string; port: number };
+  /** Remote agents only: the ID this host's Docker gives each pinned engine image, where it differs. */
+  localImages: Readonly<Record<string, string>>;
 }
 export function record(value: unknown, allowed: readonly string[]): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new AgentConfigurationError();
@@ -101,6 +103,14 @@ function bootstrapIdentity(input: Record<string, unknown>): void {
   if (Object.hasOwn(input, 'agentIdentity') && input.agentIdentity !== 'socket-group-drop-v1')
     throw new AgentConfigurationError();
 }
+function localImages(raw: unknown): InstalledConfiguration['localImages'] {
+  const entries = Object.entries((raw ?? {}) as Record<string, unknown>);
+  const ids = entries.flat();
+  const valid = ids.every((id) => typeof id === 'string' && /^sha256:[a-f0-9]{64}$/u.test(id));
+  // One local image never stands for two pins, nor is one pin another's image here.
+  if (!valid || entries.length > 32 || new Set(ids).size !== ids.length) throw new AgentConfigurationError();
+  return Object.fromEntries(entries) as Record<string, string>;
+}
 function listen(raw: unknown): InstalledConfiguration['listen'] {
   const input = raw === undefined ? {} : record(raw, ['host', 'port']);
   const host = input.host ?? '127.0.0.1';
@@ -130,6 +140,7 @@ export function installedConfiguration(raw: unknown): InstalledConfiguration {
     'engineProvider',
     'engines',
     'listen',
+    'localImages',
   ]);
   if (
     input.version !== 1 ||
@@ -163,5 +174,6 @@ export function installedConfiguration(raw: unknown): InstalledConfiguration {
     engineProvider,
     catalog: installedCatalog(input.engines),
     listen: listen(input.listen),
+    localImages: localImages(input.localImages),
   };
 }

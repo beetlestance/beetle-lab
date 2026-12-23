@@ -33,7 +33,8 @@ Docker for the image (`agent/src/bootstrap/engine-images.ts`, at most every 5 s 
 image). While it is missing the run or export waits, uncharged and cancellable, as
 `admissionWait: engine_image_missing`, and the log names the image and the repair. The ID
 fixes the content, so once `docker compose pull` brings the same digest back the run
-starts by itself. A source build gets a new image ID every time, so there the
+starts by itself. A remote agent may hold the same release under another ID
+([remote agents](remote-agents.md#the-same-release-on-another-host)). A source build gets a new image ID every time, so there the
 installation has to [upgrade](upgrade.md) to the rebuilt image.
 
 ## Catalogue registration

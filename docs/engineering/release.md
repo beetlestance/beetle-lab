@@ -10,7 +10,8 @@ no `vX.Y.Z` release exists yet. Any other push ends at `release/plan`.
    `beetle.upgradesFrom` to the release floor (the oldest release `setup upgrade` accepts,
    [decision 043](../decisions.md#043-upgrade-from-an-oldest-supported-release)) and
    `beetle.upgradesFromSchemas` to the floor's schema versions. Set the source Compose image
-   tags to `beetle-lab-<role>:X.Y.Z`; the release renderer refuses a mismatch.
+   tags in `docker-compose.yml` and `compose.agent.yml` to `beetle-lab-<role>:X.Y.Z`; `npm run check:release` (in
+   `ci/checks`) fails while a tag or a workspace version is behind.
 2. Add a `## X.Y.Z — YYYY-MM-DD` section to `CHANGELOG.md`. The text under it, up to the
    next `## ` heading, becomes the GitHub release notes.
 3. Merge to `main`, then approve `release/approve` in the `beetle-release` environment.

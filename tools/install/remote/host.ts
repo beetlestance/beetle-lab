@@ -1,5 +1,6 @@
 /** What a remote agent host must hold before it can enrol (decision 078), read from its own Docker. */
 import { encodeJson } from '@beetle/contracts';
+import { contentDigests } from '../../../agent/src/backends/docker/index.js';
 import type { DockerTransport } from '../../../agent/src/backends/docker/index.js';
 import { SHARE_STEP } from '../capacity/share.js';
 import { starterPolicy } from '../starter/policy.js';
@@ -14,7 +15,9 @@ export interface HostFacts {
   readonly cpuMillis: number;
   readonly memoryBytes: number;
   readonly agentImageId: string;
-  readonly engineImageIds: ReadonlySet<string>;
+  readonly defaultRuntime: string;
+  /** The local ID of each engine image, with the digests that name its content on any host. */
+  readonly engineImages: readonly { readonly id: string; readonly digests: readonly string[] }[];
 }
 async function get(docker: DockerTransport, path: string, missing: string): Promise<Record<string, unknown>> {
   const reply = await docker.request({
@@ -32,17 +35,18 @@ export async function inspectHost(
   network: string,
 ): Promise<HostFacts> {
   const info = await get(docker, '/v1.47/info', 'Docker did not answer.');
-  const id = async (name: string) => {
-    const image = await get(docker, `/v1.47/images/${encodeURIComponent(name)}/json`, `Image ${name} is not here.`);
-    return String(image.Id);
+  const image = async (name: string) => {
+    const found = await get(docker, `/v1.47/images/${encodeURIComponent(name)}/json`, `Image ${name} is not here.`);
+    return { id: String(found.Id), digests: contentDigests(found) };
   };
   await get(docker, `/v1.47/networks/${encodeURIComponent(network)}`, `Docker network ${network} is not here.`);
   return {
     daemonId: String(info.ID),
     cpuMillis: Number(info.NCPU) * 1000,
     memoryBytes: Number(info.MemTotal),
-    agentImageId: await id(images.agent),
-    engineImageIds: new Set(await Promise.all(images.engines.map(id))),
+    defaultRuntime: String(info.DefaultRuntime),
+    agentImageId: (await image(images.agent)).id,
+    engineImages: await Promise.all(images.engines.map(image)),
   };
 }
 /** The starter's agent policy, with this host's share of CPU and memory. */

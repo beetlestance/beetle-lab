@@ -61,6 +61,21 @@ What behaves differently:
 - Metadata migration 066. Update remote agents to this release to have their operating system and Docker version
   recorded.
 
+### Remote agents on another kind of machine
+
+- **A remote agent can run on a host with another processor or Docker image store than the backend's**, for example an
+  Apple Silicon Mac with a backend on an AMD64 server. Setup used to refuse it with "This host does not have engine
+  image", although both held the same release. It now compares the images' content digests. An agent of another release
+  is still refused, and setup says which release the backend runs.
+- Images built from source match when both hosts pull them from one registry.
+- `compose.agent.yml` uses the images of its own release again, and its header no longer asks for S3 settings.
+
+### Retry a rolled-back upgrade without running a command
+
+- **`BEETLE_RETRY_UPGRADE=<operation ID>`** lets setup try a rolled-back upgrade once more when it starts, for
+  installations where something else starts the containers. Setup prints the ID. `docker compose run --rm setup upgrade`
+  works as before.
+
 ### MCP server for agents (decision 080)
 
 - **Agents can connect to Lab over MCP** at `/mcp`, with a personal access token. Tools list suites and runs, start,
