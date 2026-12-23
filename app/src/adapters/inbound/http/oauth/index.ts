@@ -6,6 +6,7 @@ import type { OAuthAddresses } from './addresses.js';
 import { authorize } from './authorize.js';
 import { Clients } from './clients.js';
 import { registerConsentRoutes } from './consent.js';
+import { gate, GateFull } from './gate.js';
 import { Authorizations } from './pending.js';
 import { register } from './register.js';
 import { expectedSource, oauthError, parameters } from './reply.js';
@@ -56,6 +57,16 @@ const notAllowed = (reply: Parameters<typeof oauthError>[0]) =>
 interface Parts {
   readonly waiting: Authorizations;
   readonly clients: Clients;
+  readonly queued: ReturnType<typeof gate>;
+}
+/** Answers in OAuth's form when too many are waiting; a client keeps its tokens and asks again. */
+async function answered(reply: Parameters<typeof oauthError>[0], work: () => Promise<unknown>): Promise<unknown> {
+  try {
+    return await work();
+  } catch (error) {
+    if (!(error instanceof GateFull)) throw error;
+    return oauthError(reply, 503, 'temporarily_unavailable', 'Try again in a moment');
+  }
 }
 /**
  * No call here is counted. Behind a proxy every caller can have one address, so a shared count would let a stranger
@@ -72,22 +83,32 @@ function registerEndpoints(server: FastifyInstance, options: OAuthOptions, parts
   );
   server.post(OAUTH_PATHS.token, { bodyLimit: 8192 }, async (request, reply) => {
     if (elsewhere(request, options)) return notAllowed(reply);
-    return token(context, typeof request.body === 'string' ? parameters(request.body) : undefined, reply);
+    const form = typeof request.body === 'string' ? parameters(request.body) : undefined;
+    return answered(reply, () => token(context, form, reply));
   });
   server.get(OAUTH_PATHS.authorize, async (request, reply) => {
     reply.header('Cache-Control', 'no-store').header('Referrer-Policy', 'no-referrer');
     if (elsewhere(request, options)) return notAllowed(reply);
     const at = request.url.indexOf('?');
-    return authorize(context, parameters(at < 0 ? '' : request.url.slice(at + 1)), reply);
+    const query = parameters(at < 0 ? '' : request.url.slice(at + 1));
+    return answered(reply, () => authorize(context, query, reply));
   });
 }
 export function registerOAuth(server: FastifyInstance, options: OAuthOptions, mcpPath: string): void {
   const seal = new Seal();
   const waiting = new Authorizations(() => performance.now(), seal);
-  const clients = new Clients(options.store, seal);
+  // Anyone's lookups wait their turn; the consent page's come from a signed-in person and do not.
+  const queued = gate();
+  const clients = new Clients((id) => queued(() => options.store.getClient(id)), seal);
+  const consenting = new Clients((id) => options.store.getClient(id), seal);
   server.register(async (scoped) => {
     registerMetadata(scoped, options.addresses, mcpPath);
-    registerEndpoints(scoped, options, { waiting, clients });
+    registerEndpoints(scoped, options, { waiting, clients, queued });
   });
-  registerConsentRoutes(server, { authorize: options.authorize, addresses: options.addresses, waiting, clients });
+  registerConsentRoutes(server, {
+    authorize: options.authorize,
+    addresses: options.addresses,
+    waiting,
+    clients: consenting,
+  });
 }

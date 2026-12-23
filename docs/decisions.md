@@ -474,10 +474,13 @@ Rules.
 - A code works once, for 60 seconds, for its client, redirect address, resource and verifier; a second use revokes
   the connection.
 - A caller without a credential makes Lab store nothing. A client id is the registration, and a waiting sign-in is the
-  request the browser carries to the consent page, both signed with a key of the running process. A client is kept
+  request the browser carries to the consent page, both signed with a key of the running process; every registration is its own
+  client, even when two send the same values. A client is kept
   once a person connects it (at most 500); a restart forgets waiting sign-ins and clients nobody connected. Codes and
   answered requests, which only signed-in people create, are in memory and bounded. There is no rate limit on these
   calls: behind a proxy every caller can have one address, so a shared count let a stranger turn people away.
+  Instead, the store lookups and token rotations anyone can ask for wait their turn, four at a time, so that they
+  cannot fill the store's queue.
 - An access token lasts an hour and is taken by the API only through the MCP server, which marks its in-process
   requests. A refresh token rotates on every use. For 30 seconds the one just used is answered with the same new
   pair, so that two refreshes at once, or a repeat after a lost reply, keep the connection; the pair is held in memory

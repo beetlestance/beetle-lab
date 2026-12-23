@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyReply } from 'fastify';
 import type { AccessStore } from '../../../../ports/access.js';
 import type { OAuthAddresses } from './addresses.js';
-import { MAX_CLIENT_ID, storageId } from './clients.js';
+import { storageId, wellFormed } from './clients.js';
+import type { gate } from './gate.js';
 import type { Approval, Authorizations } from './pending.js';
 import type { Rotated, Rotations } from './rotations.js';
 import { oauthError } from './reply.js';
@@ -18,6 +19,7 @@ export interface TokenContext {
   readonly addresses: OAuthAddresses;
   readonly waiting: Authorizations;
   readonly rotations: Rotations;
+  readonly queued: ReturnType<typeof gate>;
 }
 type Form = ReadonlyMap<string, string>;
 const refused = (reply: FastifyReply) =>
@@ -85,26 +87,24 @@ async function rotate(
   presented: string,
   next: { access: string; refresh: string; accessExpiresAt: string },
 ): Promise<Rotated | undefined> {
-  const stored = await context.store.refreshConnection(
-    {
-      clientId: storageId(clientId),
-      familyDigest,
-      refreshDigest: digestOf(presented),
-      next: {
-        accessDigest: digestOf(next.access),
-        accessExpiresAt: next.accessExpiresAt,
-        refreshDigest: digestOf(next.refresh),
-      },
+  const exchanged = {
+    clientId: storageId(clientId),
+    familyDigest,
+    refreshDigest: digestOf(presented),
+    next: {
+      accessDigest: digestOf(next.access),
+      accessExpiresAt: next.accessExpiresAt,
+      refreshDigest: digestOf(next.refresh),
     },
-    iso(Date.now()),
-  );
+  };
+  const stored = await context.queued(() => context.store.refreshConnection(exchanged, iso(Date.now())));
   return 'refused' in stored ? undefined : { ...next, expiresAt: stored.expiresAt };
 }
 async function renew(context: TokenContext, form: Form, reply: FastifyReply): Promise<FastifyReply> {
   const presented = form.get('refresh_token') ?? '';
   const family = refreshFamily(presented);
-  if (!family) return refused(reply);
   const clientId = form.get('client_id')!;
+  if (!family || !wellFormed(clientId)) return refused(reply);
   const familyDigest = digestOf(family);
   const digest = digestOf(presented);
   const earlier = context.rotations.find(digest, clientId);
@@ -127,10 +127,8 @@ async function renew(context: TokenContext, form: Form, reply: FastifyReply): Pr
   const until = Math.min(Date.parse(rotated.accessExpiresAt), Date.parse(rotated.expiresAt));
   return issued(reply, rotated.access, rotated.refresh, seconds(Date.now(), until));
 }
-const known = (clientId: string): boolean => clientId.length > 0 && clientId.length <= MAX_CLIENT_ID;
-
 export async function token(context: TokenContext, form: Form | undefined, reply: FastifyReply): Promise<FastifyReply> {
-  if (!form || !known(form.get('client_id') ?? ''))
+  if (!form || !form.get('client_id'))
     return oauthError(reply, 400, 'invalid_request', 'A form with client_id, each parameter once, is expected');
   const resource = form.get('resource');
   if (
