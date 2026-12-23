@@ -15,6 +15,26 @@
       },
       "additionalProperties": false
     },
+    "RunRecordings": {
+      "description": "Decision 084: the profiles a run records from the service under test. All are off unless true. A recording needs its path in the suite's `recordings`; its size limit is added to the run's output limit.",
+      "type": "object",
+      "properties": {
+        "cpuProfile": { "type": "boolean" },
+        "memoryProfile": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "RunRecordingsRead": {
+      "description": "Decision 084: the recordings the run was started with, and the output space they added to its limit.",
+      "type": "object",
+      "properties": {
+        "cpuProfile": { "type": "boolean" },
+        "memoryProfile": { "type": "boolean" },
+        "addedOutputBytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+      },
+      "required": ["addedOutputBytes"],
+      "additionalProperties": false
+    },
     "CreateRunRequest": {
       "type": "object",
       "properties": {
@@ -40,6 +60,9 @@
         "runOn": {
           "description": "Decision 083: which agent runs it. Omitted: the suite's required label, if any. A workspace's required label applies to every choice.",
           "$ref": "https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunOnRequest"
+        },
+        "recordings": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunRecordings"
         },
         "note": {
           "description": "Optional initial run note, saved atomically with run admission. Omitted or null leaves the note unwritten.",

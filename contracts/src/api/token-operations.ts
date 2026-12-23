@@ -62,6 +62,7 @@ const READ_OPERATIONS: ReadonlySet<string> = new Set([
   'listRunEvents',
   'streamRunEvents',
   'listRunArtifacts',
+  'getRunProfiles',
   'downloadRunArtifact',
   'listRunMetricSeries',
   'getRunMetricSamples',

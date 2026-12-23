@@ -1,0 +1,106 @@
+import { chosenRecordings, decodeRecordingsReport, RECORDINGS, RECORDINGS_REPORT } from '@beetle/contracts/recordings';
+import type { RecordingName, RecordingsReport } from '@beetle/contracts/recordings';
+import { validateApi } from '@beetle/contracts/api';
+import type { RunArtifactPage, RunProfiles } from '@beetle/contracts/api';
+import type { RunArtifactsReader, RunAttemptReadKey } from '../../ports/run-artifacts.js';
+import type { RunReader } from '../../ports/runs.js';
+import type { ProfileSummarizer } from '../../ports/profiles.js';
+
+type Recording = RunProfiles['recordings'][number];
+type Artifact = RunArtifactPage['items'][number];
+export interface RunProfilesOptions {
+  readonly runs: Pick<RunReader, 'getRun'>;
+  readonly artifacts: RunArtifactsReader;
+  readonly summarizer: ProfileSummarizer | undefined;
+  /** The whole stored file, verified against its published size and digest. */
+  readonly read: (key: RunAttemptReadKey, artifactId: string) => Promise<Uint8Array>;
+}
+
+async function published(options: RunProfilesOptions, key: RunAttemptReadKey): Promise<Artifact[]> {
+  const found: Artifact[] = [];
+  let cursor: string | undefined;
+  // An attempt publishes at most 128 artifacts.
+  for (let page = 0; page < 8; page++) {
+    const next = await options.artifacts.listRunArtifacts({ ...key, limit: 100, ...(cursor ? { cursor } : {}) });
+    found.push(...next.items);
+    if (!next.nextCursor) break;
+    cursor = next.nextCursor;
+  }
+  return found;
+}
+
+const missing = (name: RecordingName, reason: Recording['reason']): Recording => ({
+  ...{ name, status: 'missing', reason },
+  ...{ artifactId: null, bytes: null, summaryState: null, summary: null },
+});
+
+/** A file over its limit is never read into memory: the agent that sent it is not trusted for its size. */
+async function summarized(options: RunProfilesOptions, key: RunAttemptReadKey, name: RecordingName, file: Artifact) {
+  if (file.bytes > RECORDINGS[name].maximumBytes) return { state: 'limit' as const };
+  if (!options.summarizer) return { state: 'unavailable' as const };
+  return options.summarizer.summarize({
+    kind: name,
+    sha256: file.sha256,
+    load: () => options.read(key, file.artifactId),
+  });
+}
+
+async function recorded(
+  options: RunProfilesOptions,
+  key: RunAttemptReadKey,
+  name: RecordingName,
+  file: Artifact,
+): Promise<Recording> {
+  const result = await summarized(options, key, name, file);
+  return {
+    ...{ name, status: 'recorded', reason: null },
+    artifactId: file.artifactId,
+    bytes: file.bytes,
+    summaryState: result.state,
+    summary: result.state === 'ready' ? { ...result.summary, functions: [...result.summary.functions] } : null,
+  };
+}
+
+async function report(
+  options: RunProfilesOptions,
+  key: RunAttemptReadKey,
+  files: readonly Artifact[],
+): Promise<RecordingsReport | null> {
+  const file = files.find((item) => item.kind === RECORDINGS_REPORT.kind);
+  if (!file || file.bytes > RECORDINGS_REPORT.maximumBytes) return null;
+  return decodeRecordingsReport(await options.read(key, file.artifactId));
+}
+
+async function each(
+  options: RunProfilesOptions,
+  key: RunAttemptReadKey,
+  chosen: readonly RecordingName[],
+  files: readonly Artifact[],
+): Promise<Recording[]> {
+  const outcomes = (await report(options, key, files))?.recordings ?? [];
+  const results: Recording[] = [];
+  // One at a time: the chart worker reads one profile at a time.
+  for (const name of chosen) {
+    const file = files.find((item) => item.kind === RECORDINGS[name].kind);
+    const reason = outcomes.find((item) => item.name === name)?.reason ?? 'not_collected';
+    results.push(file ? await recorded(options, key, name, file) : missing(name, reason));
+  }
+  return results;
+}
+/**
+ * What became of each recording the run chose (decision 084). Nothing is listed for a run that
+ * chose none, or one that has not published its files yet.
+ */
+export async function runProfiles(options: RunProfilesOptions, key: RunAttemptReadKey): Promise<RunProfiles> {
+  const run = await options.runs.getRun({ id: key.id, scope: key.scope });
+  const chosen = chosenRecordings(run.recordings);
+  const reply: RunProfiles = { scope: key.scope, runId: key.id, attemptId: key.attemptId, recordings: [] };
+  if (chosen.length === 0) return reply;
+  const files = await published(options, key);
+  const ended = ['finished', 'cancelled', 'errored'].includes(run.state);
+  if (files.length === 0 && !ended) return reply;
+  reply.recordings.push(...(await each(options, key, chosen, files)));
+  const checked = validateApi('RunProfiles', reply);
+  if (!checked.ok) throw new Error('Invalid run profiles');
+  return checked.value;
+}

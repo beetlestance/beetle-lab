@@ -23,6 +23,7 @@ await build({
     // starts the child once per job.
     'chart-worker': 'app/src/bootstrap/chart-worker/main.ts',
     'chart-job': 'app/src/bootstrap/chart-worker/job.ts',
+    'profile-job': 'app/src/bootstrap/chart-worker/profile-job.ts',
   },
   outDir: 'app/dist',
   format: ['esm'],

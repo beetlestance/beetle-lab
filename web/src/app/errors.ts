@@ -1,4 +1,4 @@
-import { runSize } from '../features/run-results/format.js';
+import { formatBytes, runSize } from '../features/run-results/format.js';
 import type { ApiClientFailure, ApiClientResult } from '@beetle/contracts/api';
 
 export class ApiFailure extends Error {
@@ -28,6 +28,9 @@ export function errorMessage(failure: ApiClientFailure): string {
     return 'Beetle is paused for an upgrade, so nothing was changed. Try again once the upgrade is activated, rolled back or cancelled.';
   if (failure.protocol?.code === 'storage_stalled')
     return 'Storage is stalled, so nothing was started. New runs, exports and uploads start again on their own once storage recovers.';
+  const room = failure.protocol?.outputRoom;
+  if (room)
+    return `${failure.protocol!.message}. This run needs ${formatBytes(room.neededBytes)} of output space and ${formatBytes(room.allowedBytes)} is allowed. Record less, or raise the output limit.`;
   const largest = failure.protocol?.largestRun;
   if (largest)
     return `${failure.protocol!.message}. The largest has ${runSize(largest)}. Start a new run from the suite, which is sized to fit, or connect or relabel a larger agent.`;

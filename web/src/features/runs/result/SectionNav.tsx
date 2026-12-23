@@ -7,6 +7,7 @@ const sections = [
   ['endpoints', 'Endpoints'],
   ['charts', 'Charts'],
   ['target', 'Target runtime'],
+  ['profiles', 'Profiles'],
   ['report', 'Report'],
   ['artifacts', 'Artifacts'],
   ['diagnostics', 'Diagnostics'],
@@ -36,11 +37,13 @@ export function ResultSectionNav({
   onSelect,
   archiveMissing,
   hideTarget,
+  hideProfiles,
   recoveredCharts,
 }: {
   onSelect(section: Section): void;
   archiveMissing?: boolean;
   hideTarget?: boolean;
+  hideProfiles?: boolean;
   recoveredCharts?: boolean;
 }) {
   const { hash } = useLocation();
@@ -54,6 +57,7 @@ export function ResultSectionNav({
   }, [hash]);
   const available = sections.filter(([id]) => {
     if (archiveMissing && (id === 'endpoints' || (id === 'charts' && !recoveredCharts))) return false;
+    if (id === 'profiles') return !hideProfiles;
     return !hideTarget || id !== 'target';
   });
   const active = available.some(([id]) => id === selected) ? selected : 'summary';

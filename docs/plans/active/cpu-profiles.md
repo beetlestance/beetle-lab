@@ -1,7 +1,8 @@
 # CPU and memory profiles in a run
 
-Status: approved 23 December 2026, not started. Build it after the faster result transfer, because
-profiles can be several megabytes.
+Status: approved 23 December 2026. Steps 2 and 3 are built (decision 084); 4 to 6 are not started. Step 1 is partly done: file
+sizes are measured, the cost of recording is not (the machine was never quiet enough). Defaults: CPU every 10 ms, memory
+every 32 KiB.
 
 ## Goal
 
@@ -41,7 +42,7 @@ The service offers start and stop, off by default and never public:
 - `POST …/heapsnapshot` streams a snapshot.
 
 One recording of each kind at a time. Node.js first, with V8's own formats, and Go's `pprof` later.
-The stats endpoint guide (`service-health.md`) gains an example.
+The guide `guides/profiles.md` has the example.
 
 ## Lab side
 

@@ -24,6 +24,7 @@ export function problemContext(path: string, config: Config | null): string {
     loadPlan: 'How load arrives',
     readiness: 'Run setup › Readiness probe',
     targetSampling: 'Run setup › Target sampling',
+    recordings: 'Run setup › Record profiles',
     message: 'Revision message',
   };
   return groups[parts[0] ?? ''] ?? 'Configuration';

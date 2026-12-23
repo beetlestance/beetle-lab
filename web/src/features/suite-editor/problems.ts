@@ -143,6 +143,7 @@ const labelers: Record<string, Labeler> = {
         : parts.join(' '),
   readiness: (parts) => `Readiness probe${tail(parts, 1)}`,
   targetSampling: (parts) => `Target sampling${tail(parts, 1)}`,
+  recordings: (parts) => `Record profiles${tail(parts, 1)}`,
 };
 const indexed = new Set(['requests', 'datasets']);
 /** Human label for a config pointer, e.g. "/requests/0/path" → "Request 1 (POST /cart) path". */

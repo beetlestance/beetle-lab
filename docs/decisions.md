@@ -518,3 +518,22 @@ exclusive per agent, not per installation. Every other target, `.local` and dotl
 time.
 
 Audit. Every agent change says who made it, which agent and what changed, never the join token.
+
+## 084. A run records profiles through routes on the service
+
+A run can record a V8 CPU profile and a sampling heap profile. The suite names the paths, each run chooses, and both
+are off unless chosen.
+
+- The service runs its own profiler behind `<path>/start` and `<path>/stop`. Lab holds no inspector connection to the
+  target and nothing is written on its disk. A recording ends by itself after the time the start call gives.
+- The engine starts before the load and stops after it, before the cooldown readings. Every call has its own limit, and
+  a failed or missing recording is reported with one reason and never changes the outcome.
+- Each recording is an ordinary run file with its own size limit. Admission adds the chosen limits to the run's output
+  limit and refuses, with both numbers, a run the ceiling or pool cannot hold. An over-limit file is dropped whole.
+- The files come from the target, so only the chart worker's child parses them, with limits on bytes, nodes, samples
+  and depth. The API serves a prepared summary. Downloads are the ordinary artifact route and permission.
+- The choice travels on the offer only when a run chose a recording. Older agents have other engine image pins and
+  receive no work after the upgrade until they are updated.
+
+Not chosen: an inspector port on the target (network access to it is code execution), writing profiles to the
+service's disk, and continuous profiling.

@@ -4,6 +4,18 @@
   "title": "Offer",
   "type": "object",
   "properties": {
+    "recordings": {
+      "type": "object",
+      "properties": {
+        "cpuProfile": {
+          "type": "boolean"
+        },
+        "memoryProfile": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
     "protocolVersion": {
       "const": "1.0"
     },

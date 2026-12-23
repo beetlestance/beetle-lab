@@ -117,7 +117,7 @@ Anyone who can read the endpoint learns about your service, so:
 - never expose it to the internet. Beetle Lab sends no credentials when it polls, so limit it by
   network instead;
 - keep heap snapshots, CPU profiles and forced garbage collection off this route. They can pause
-  the service or expose user data.
+  the service or expose user data. [Profiles](/guides/profiles/) have their own routes.
 
 ## Turn it on in a suite
 

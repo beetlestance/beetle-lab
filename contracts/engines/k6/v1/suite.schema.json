@@ -151,6 +151,28 @@
         }
       }
     },
+    "recordings": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "format": {
+          "enum": [
+            "v8"
+          ]
+        },
+        "cpuProfilePath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "memoryProfilePath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      }
+    },
     "targetSampling": {
       "type": "object",
       "additionalProperties": false,

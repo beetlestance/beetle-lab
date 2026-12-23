@@ -32,6 +32,8 @@ test duration (otherwise null). Absent quantiles stay unknown. Published files
 remain reported despite later notification failure. Receipt.ok means coordination,
 not test pass; native99 required failures can be healthy failed-test coordination.
 Target reports reserve 1 MiB in collect; cooldown precedes collect. Live target recording uses 1 MiB in execute.
+AttemptTarget also owns the run's recordings (`../recordings`): started with the load, stopped before the
+sampler cooldown, discarded on close, written as artifacts after the phases finish.
 AttemptTarget writes its initial retained snapshot after execute starts, then
 serially records later observations; a pending observation waits for that snapshot.
 All archive bytes charge execute. Cleanup drains sampler/recording before closing

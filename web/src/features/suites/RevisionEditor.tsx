@@ -29,7 +29,7 @@ function keyOf(text: string, index: number): string {
 function jumpFor(text: string, setView: (view: EditorView) => void) {
   return (path: string) => {
     const setup =
-      /^\/(loadPlan\/scenarios\/[1-9]|selections|readiness|targetSampling|secrets|datasets)/.test(path) ||
+      /^\/(loadPlan\/scenarios\/[1-9]|selections|readiness|targetSampling|recordings|secrets|datasets)/.test(path) ||
       /^\/loadPlan\/scenarios\/0\/(?!stages|executor|maxVUs)/.test(path);
     const request = /^\/requests\/(\d+)\/(name|query|headers|assertions|body)/.exec(path);
     if (!path) setView({ mode: 'json', request: null });

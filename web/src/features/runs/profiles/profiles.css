@@ -1,0 +1,25 @@
+/* Recorded profiles on the run result. */
+.profile-recording {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--s-12);
+}
+.profile-recording h3 {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+.profile-recording p {
+  margin: 0;
+}
+.profile-recording .profile-table {
+  justify-self: stretch;
+}
+.profile-name,
+.profile-where {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.profile-where {
+  color: var(--mute);
+}

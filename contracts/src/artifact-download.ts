@@ -3,8 +3,14 @@ import type { Artifact } from './generated/types.js';
 /** Fixed safe media/extension policy. Engine filenames never become attachment paths. */
 export function artifactDownload(artifact: Pick<Artifact, 'artifactId' | 'kind'>) {
   if (!validatePrimitive('uuid', artifact.artifactId).ok) throw new Error('Invalid artifact ID');
-  const format = artifactFormat(artifact.kind);
+  const format = profileFormat(artifact.kind) ?? artifactFormat(artifact.kind);
   return { ...format, filename: `artifact-${artifact.artifactId.toLowerCase()}.${format.extension}` };
+}
+/** V8's own extensions, so a downloaded profile opens in the browser's developer tools. */
+function profileFormat(kind: string) {
+  if (kind !== 'cpu-profile' && kind !== 'memory-profile') return undefined;
+  const extension = kind === 'cpu-profile' ? 'cpuprofile' : 'heapprofile';
+  return { contentType: 'application/json; charset=utf-8', extension };
 }
 function artifactFormat(kind: string) {
   switch (kind) {
@@ -16,6 +22,7 @@ function artifactFormat(kind: string) {
     case 'metrics-csv':
       return { contentType: 'text/csv; charset=utf-8', extension: 'csv' };
     case 'k6-diagnostics':
+    case 'recordings':
     case 'k6-warnings':
     case 'numeric-final':
     case 'native-summary':

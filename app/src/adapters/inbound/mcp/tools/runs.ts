@@ -42,6 +42,9 @@ export const runTools: readonly Tool[] = [
         runOn: object(
           'Which agent: {"kind": "agent", "agentId": "..."}, {"kind": "label", "label": "..."} or {"kind": "any"}. Omitted: the suite\'s default',
         ),
+        recordings: object(
+          '{"cpuProfile": boolean, "memoryProfile": boolean}: record inside the service, only for paths the revision configures and only when the user asks. See get_run_profiles.',
+        ),
       },
       [...WORKSPACE_IDS, 'requestId', 'revisionId'],
     ),
@@ -57,6 +60,7 @@ export const runTools: readonly Tool[] = [
         executionPolicy: args.executionPolicy as never,
         note: args.note as string | undefined,
         runOn: args.runOn as never,
+        recordings: args.recordings as never,
       }),
   },
   {

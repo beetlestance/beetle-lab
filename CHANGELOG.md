@@ -2,6 +2,15 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+- A run can record a CPU profile and the memory held by function from a Node.js service that offers
+  [start and stop routes](https://www.beetlestance.com/lab/docs/guides/profiles/). The result lists the top
+  functions and offers the files. Recordings are chosen per run, are off unless chosen, and add their size limits to
+  the run's output limit. Runs queued across this upgrade must be started again. Upgrade remote agents too.
+- API: suites take `recordings`, `createRun` takes `recordings`, new `getRunProfiles`, and a refusal for output space
+  reports `outputRoom`. MCP: `start_run` takes `recordings`, new `get_run_profiles`.
+
 ## 3.9.0 — 2026-12-23
 
 ### Upgrading from 3.8.0

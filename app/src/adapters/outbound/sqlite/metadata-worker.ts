@@ -244,7 +244,7 @@ export abstract class MetadataWorker {
         return;
       }
       this.release(reply.messageId);
-      pending.reject(new StorageError(reply.code, reply.fields, undefined, reply.largest));
+      pending.reject(new StorageError(reply.code, reply.fields, undefined, reply.largest, reply.room));
     }
   }
 

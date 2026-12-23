@@ -6,6 +6,7 @@ import { requireDatasetRows } from './dataset-rows.js';
 import { checkRevisionPins } from './revision-pins.js';
 import { insertExecutionIntent } from './execution-intents.js';
 import type { SqlConnection } from './connection.js';
+import type { RecordingPaths } from '@beetle/contracts/recordings';
 import { writeNoteGrams } from '../postgres/grams.js';
 import { encodeJson } from '@beetle/contracts';
 import type { Offer } from '@beetle/contracts';
@@ -21,7 +22,7 @@ import type { RunConfiguration, RunProfilePin } from '../execution-profiles/inde
 import { checkedRunConfiguration } from '../execution-profiles/index.js';
 import { makeRunOffer } from './run-offer.js';
 import { insertAttemptTarget, readSuiteUsage } from './run-usage.js';
-import { fitAgents, requestLimits, sizeRun } from '../../../domain/settings/index.js';
+import { fitAgents, recordingRoom, requestLimits, sizeRun } from '../../../domain/settings/index.js';
 import type { RunSize } from '../../../domain/settings/index.js';
 import { agentSizes } from './agents/sizes.js';
 import { chooseAgent, demandOf } from './agents/demand.js';
@@ -130,6 +131,12 @@ export class Runs {
     const suite = { workspaceId: scope.workspaceId, suiteId: revision.suiteId };
     const runOn = chooseAgent(this.db, suite, command.request.runOn);
     const size = this.fit(sizing.budget, command.request.budget, demandOf(this.db, suite, runOn ?? null, actingUser()));
+    const room = recordingRoom(
+      resolved.defaults.budget.outputBytes,
+      revision.config.recordings as RecordingPaths | undefined,
+      command.request.recordings,
+      Math.min(resolved.ceilings.outputBytes, this.settings.capacity().installation.values.pool.outputBytes),
+    );
     const profile = this.profile(resolved.defaults.engineProfile, revision);
     checkExecutionQueue(this.db, this.config.pendingLimit);
     const run: Run = {
@@ -148,7 +155,8 @@ export class Runs {
       cancellationRequested: false,
       reason: null,
       engine: profile.engine,
-      budget: { ...resolved.defaults.budget, ...size },
+      budget: { ...resolved.defaults.budget, ...size, outputBytes: room.outputBytes },
+      ...(room.recordings ? { recordings: room.recordings } : {}),
       executionPolicy: command.request.executionPolicy,
       settingsVersions: resolved.versions,
       ...(runOn ? { runOn } : {}),

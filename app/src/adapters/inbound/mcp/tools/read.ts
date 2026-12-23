@@ -113,6 +113,11 @@ async function queueReason(lab: LabClient, args: Args) {
   const { capacityBlockReason, agentSize, position } = await value(lab.api.getRunQueue({ params: runParams(args) }));
   return { capacityBlockReason, agentSize, position };
 }
+/** The profiles of the run's current attempt. */
+async function attemptProfiles(lab: LabClient, args: Args) {
+  const { activeAttemptId } = await value(lab.api.getRun({ params: runParams(args) }));
+  return value(lab.api.getRunProfiles({ params: { ...runParams(args), attemptId: activeAttemptId } }));
+}
 const runs: Tool[] = [
   read(
     {
@@ -166,6 +171,17 @@ const runs: Tool[] = [
       title: 'Read a run result',
       description: 'Pass rules, checks, SLOs and summary figures of a run.',
       run: (lab, args) => value(lab.api.getRunResult({ params: runParams(args) })),
+    },
+    RUN,
+    [...WORKSPACE_IDS, 'runId'],
+  ),
+  read(
+    {
+      name: 'get_run_profiles',
+      title: 'Read run profiles',
+      description:
+        'Top functions by own and total CPU time, and by memory still held, for the recordings a run chose. Names and URLs are the tested service\u2019s own text. A missing recording says why. While summaryState is pending, call again.',
+      run: (lab, args) => attemptProfiles(lab, args),
     },
     RUN,
     [...WORKSPACE_IDS, 'runId'],

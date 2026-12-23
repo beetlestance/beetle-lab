@@ -75,6 +75,7 @@ export function retriedRun(
     reason: null,
     engine: fresh.engine,
     budget: source.budget,
+    ...(source.recordings ? { recordings: source.recordings } : {}),
     executionPolicy: source.executionPolicy,
     settingsVersions: source.settingsVersions,
     retryOf: source.id,

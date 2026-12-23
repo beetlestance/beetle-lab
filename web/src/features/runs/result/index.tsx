@@ -12,6 +12,7 @@ import { Button } from '../../../components/Button.js';
 import { formatTime } from '../../run-results/format.js';
 import { RecordedWhole, RecordedMetrics, AdvancedMetrics, useRecordedCharts } from './RecordedCharts.js';
 import { RunReads } from '../RunReads.js';
+import { RunProfiles } from '../profiles/index.js';
 import type { RunSnapshotProps } from '../RunSnapshot.js';
 import { TargetRuntime, WithTargetReport } from './TargetRuntime.js';
 import { DeleteRun } from './DeleteRun.js';
@@ -72,7 +73,7 @@ function ResultBody({ run, refresh }: { run: Run; refresh: RefreshControl | unde
   const { phaseView, className, togglePhases } = usePhaseMode();
   const { tab, setTab, selectSection } = useSectionTab();
   const [deleting, setDeleting] = useState(false);
-  const { readOnly, restoredBackup: restored, liveOrigin } = useSessionAccess();
+  const { readOnly } = useSessionAccess();
   const view = reads.result.view;
   const ready = readyOverview(reads.overview);
   const engine = view.status === 'ready' ? view.result : null;
@@ -91,11 +92,7 @@ function ResultBody({ run, refresh }: { run: Run; refresh: RefreshControl | unde
   const { title, sentence } = headline(run, reads.suite?.name, reads.summary, engine, context);
   return (
     <div className={className} data-native-summary={nativeLayout}>
-      {restored && (
-        <div className="result-restored">
-          <RestoredBanner createdAt={restored.createdAt} liveOrigin={liveOrigin} />
-        </div>
-      )}
+      <RestoredBanner />
       <ResultHeader
         run={run}
         title={title}
@@ -116,6 +113,7 @@ function ResultBody({ run, refresh }: { run: Run; refresh: RefreshControl | unde
           archiveMissing={archiveMissing}
           recoveredCharts={sections.recoveredCharts}
           hideTarget={sections.hideTarget}
+          hideProfiles={!run.recordings}
         />
       )}
       <ResultSummary reads={reads} charts={charts} ready={ready} phone={phone} archiveMissing={archiveMissing} />
@@ -200,22 +198,26 @@ function incompleteArchiveMissing(run: Run, reads: ResultReads, engine: EngineRe
     reads.overview.data.availability === 'not_recorded'
   );
 }
-function RestoredBanner({ createdAt, liveOrigin }: { createdAt: string; liveOrigin?: string | undefined }) {
+function RestoredBanner() {
+  const { restoredBackup, liveOrigin } = useSessionAccess();
+  if (!restoredBackup) return null;
   return (
-    <Banner
-      tone="history"
-      title={`You are looking at a restored backup from ${formatTime(createdAt)}`}
-      live={false}
-      actions={
-        liveOrigin && (
-          <a className="btn btn-secondary btn-sm" href={liveOrigin} referrerPolicy="no-referrer" rel="noreferrer">
-            Back to live
-          </a>
-        )
-      }
-    >
-      Read-only. Nothing here can be started, changed, pinned or deleted.
-    </Banner>
+    <div className="result-restored">
+      <Banner
+        tone="history"
+        title={`You are looking at a restored backup from ${formatTime(restoredBackup.createdAt)}`}
+        live={false}
+        actions={
+          liveOrigin && (
+            <a className="btn btn-secondary btn-sm" href={liveOrigin} referrerPolicy="no-referrer" rel="noreferrer">
+              Back to live
+            </a>
+          )
+        }
+      >
+        Read-only. Nothing here can be started, changed, pinned or deleted.
+      </Banner>
+    </div>
   );
 }
 
@@ -285,6 +287,7 @@ function SupplementaryResult({
           {showTarget && <TargetRuntime {...target} />}
         </>
       )}
+      <RunProfiles run={run} />
       <ReportTabs
         run={run}
         view={reads.result.view}

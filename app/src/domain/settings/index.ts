@@ -21,6 +21,8 @@ export { checkedSettingsFields } from './fields.js';
 export type { SettingsActor, SettingsRequest, SettingsCommand, SettingsEvidence, SettingsChange } from './types.js';
 export { storageFits } from './storage.js';
 export type { StorageFitInput } from './storage.js';
+export { NoRecordingRoom, recordingRoom } from './recording-room.js';
+export type { OutputRoom } from './recording-room.js';
 export { NoAgentFits, closestAgent, fitAgents, holds } from './agent-fit.js';
 export type { AgentSizes, RunSize } from './agent-fit.js';
 export { resolveCapacity, sizeRun, requestLimits, capacityKeys, HISTORY_RUNS } from './capacity.js';
