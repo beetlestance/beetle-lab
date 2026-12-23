@@ -1,3 +1,4 @@
+import { manageTokensStepSql } from '../steps/step065.js';
 /**
  * Domain (a): SQLite migration 061 (decision 077), multi-user access: users, registered service
  * accounts, per-workspace grants, sessions, personal automation tokens (digest only), the seen machine
@@ -95,4 +96,4 @@ CREATE TABLE access_attribution (
 `;
 
 /** A fresh database has no owner claim to carry over. */
-export const accessSql = `${accessTablesSql}${attributionTableSql}INSERT INTO access_settings(id,default_role) VALUES(1,'none');\n`;
+export const accessSql = `${accessTablesSql}${attributionTableSql}${manageTokensStepSql}INSERT INTO access_settings(id,default_role) VALUES(1,'none');\n`;

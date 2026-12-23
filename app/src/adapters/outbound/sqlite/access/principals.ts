@@ -23,7 +23,7 @@ export function authSession(db: SqlConnection, digest: string, now: string): Pri
 export function authToken(db: SqlConnection, digest: string, now: string): PrincipalRecord | null {
   const row = db
     .prepare(
-      'SELECT id,user_id,token_sha256,expires_at,revoked_at,last_used_at FROM access_tokens WHERE token_sha256=?',
+      'SELECT id,user_id,token_sha256,expires_at,revoked_at,last_used_at,can_manage FROM access_tokens WHERE token_sha256=?',
     )
     .get(digest);
   if (!row || !timingSafeEqual(Buffer.from(str(row, 'token_sha256')), Buffer.from(digest))) return null;
@@ -32,7 +32,7 @@ export function authToken(db: SqlConnection, digest: string, now: string): Princ
   if (!principal) return null;
   if (stale(strOrNull(row, 'last_used_at'), now))
     db.prepare('UPDATE access_tokens SET last_used_at=? WHERE id=?').run(now, str(row, 'id'));
-  return { ...principal, tokenId: str(row, 'id') };
+  return { ...principal, tokenId: str(row, 'id'), canManage: num(row, 'can_manage') === 1 };
 }
 
 function noteMachine(db: SqlConnection, claims: MachineClaims, now: string): void {

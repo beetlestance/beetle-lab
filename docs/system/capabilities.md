@@ -62,6 +62,8 @@ measurements live in evidence.
 - Multi-user access with network access (decision 077): anyone the OpenID Connect provider admits can sign in; Owner and
   Admin are installation-wide, Member and Viewer are per workspace; Owner and Admin manage users, workspace access,
   machine identities, tokens and read an audit list; a new user sees nothing until granted (or a "default role" is set).
+  A personal token may be created with "Can manage" (decision 079, off by default) to create and edit workspaces,
+  suites and revisions, upload inputs and change settings within its owner's roles; the audit list names the token.
 - All installation data lives in one Docker volume; `setup move-data` moves an older host folder
   into it once (decision 037), and deleting moved runs removes their copied outputs (038).
   The agent removes settled engine containers from its Journal facts (039). Image references

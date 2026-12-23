@@ -72,6 +72,7 @@ function recordChange(store: AccessStore) {
       id: principal.id,
       name: principal.name ?? principal.email,
       via: principal.via,
+      ...(principal.tokenId === undefined ? {} : { tokenId: principal.tokenId }),
     };
     try {
       await store.recordAudit(

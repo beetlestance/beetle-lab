@@ -38,3 +38,6 @@ protection per item and resumes bounded, idempotent cleanup after interruption.
 Receipts report admission/tombstones; they never claim freed bytes or completed deletion.
 Installation retention routes require installation scope; organisation routes permit only
 that organisation or its workspace. Error producers use static messages and safe field paths.
+
+`permissions.ts` says which role each route needs (decision 077); `token-operations.ts` says whether a bearer may ask for
+it at all (decision 079). Both deny by default and `tools/check-permissions.ts` holds them complete.

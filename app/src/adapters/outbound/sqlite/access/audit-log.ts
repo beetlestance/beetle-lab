@@ -24,7 +24,8 @@ const SELECT = `SELECT a.seq AS seq,a.at AS at,a.actor_kind AS actor_kind,a.acto
  coalesce((SELECT coalesce(name,email) FROM access_users WHERE id=a.actor_id),
   (SELECT name FROM access_service_accounts WHERE id=a.actor_id),a.actor_name) AS actor_name,
  a.via AS via,a.action AS action,a.target_kind AS target_kind,a.target_id AS target_id,a.workspace_id AS workspace_id,
- a.detail AS detail,(SELECT name FROM workspaces WHERE id=a.workspace_id AND retired=0) AS workspace_name,
+ a.detail AS detail,a.token_id AS token_id,(SELECT name FROM access_tokens WHERE id=a.token_id) AS token_name,
+ (SELECT name FROM workspaces WHERE id=a.workspace_id AND retired=0) AS workspace_name,
  ${TARGET_NAME} AS target_name FROM access_audit a`;
 
 const clip = (value: string | null): string | null => (value === null ? null : value.slice(0, 256));
@@ -44,6 +45,8 @@ function auditRow(row: SqlRow): AuditRow {
     workspaceId: strOrNull(row, 'workspace_id'),
     workspaceName: clip(strOrNull(row, 'workspace_name')),
     detail: strOrNull(row, 'detail'),
+    tokenId: strOrNull(row, 'token_id'),
+    tokenName: clip(strOrNull(row, 'token_name')),
   };
 }
 

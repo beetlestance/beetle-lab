@@ -86,7 +86,10 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
       <th scope="row">{when(entry.at)}</th>
       <Td data-label="Who">
         <span title={entry.actorId ?? undefined}>{who}</span>
-        <small className="access-sub">{viaLabel[entry.via]}</small>
+        <small className="access-sub" title={entry.tokenId ?? undefined}>
+          {viaLabel[entry.via]}
+          {entry.tokenName ? `: ${entry.tokenName}` : ''}
+        </small>
       </Td>
       <Td data-label="Action">{entry.action}</Td>
       <Td data-label="Target">

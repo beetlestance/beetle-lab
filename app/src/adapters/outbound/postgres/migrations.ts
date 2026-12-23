@@ -9,6 +9,7 @@ import { runtimeLostSql } from './steps/step059.js';
 import { accessStepSql } from './steps/step061.js';
 import { attributionStepSql } from './steps/step062.js';
 import { closureViewsSql } from './steps/step063.js';
+import { manageTokensStepSql } from './steps/step065.js';
 import { agentsSql } from './baseline/agents.js';
 import { executionLimitFunctionSql } from './baseline/execution.js';
 import { markerFundingFunctionSql, workspaceBusyFunctionSql } from './baseline/namespaces.js';
@@ -64,6 +65,8 @@ export const postgresMigrations: readonly PostgresMigration[] = [
     to: 64,
     sql: `${agentsSql}${executionLimitFunctionSql}${workspaceBusyFunctionSql}${revocationTerminalSql}${cleanupControlFunctionSql}${markerFundingFunctionSql}`,
   },
+  // SQLite migration 065 (decision 079): "Can manage" on a token, and the token an audit row was made with.
+  { to: 65, sql: manageTokensStepSql },
 ];
 
 export class PostgresMigrationError extends Error {

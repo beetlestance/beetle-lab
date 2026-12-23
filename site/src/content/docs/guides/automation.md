@@ -32,15 +32,39 @@ umask 077 && printf '%s\n' 'Authorization: Bearer PASTE-THE-TOKEN' > ~/.beetle-l
 ## What the token may do
 
 A request with an `Authorization: Bearer` header is checked as a token request only. It
-never falls back to a browser cookie and needs no CSRF header. The token may:
+never falls back to a browser cookie and needs no CSRF header. Every token may:
 
-- read anything the UI reads: organisations, workspaces, suites, revisions, runs, results,
-  events, artefacts, exports and settings;
+- read what a member reads: organisations, workspaces, suites, revisions, inputs, runs, results,
+  events, artefacts, exports, and organisation and workspace settings;
 - start a run, cancel a run, compare runs, and ask for an export.
 
-Everything else, such as creating suites, uploading inputs, changing settings, upgrades and
-the storage check, answers 403 `forbidden`. Do those in the app. A wrong, replaced or
-revoked or expired token answers 401 `token_invalid`; a workspace the token's owner cannot see answers 404.
+### Can manage
+
+**Can manage** is a checkbox when you create a personal token. It is off unless you tick it,
+cannot be added later, and both token lists show which tokens have it. Tokens from before an
+upgrade do not have it. Such a token may also:
+
+- create and rename workspaces;
+- create and edit suites, and save suite revisions;
+- upload inputs (create, send the bytes, seal);
+- read and change installation settings, change organisation and workspace settings and agent
+  labels, and change the CPU and memory pool.
+
+Give it only to a script or agent that needs it, with a short expiry. A change of settings includes
+the retention policy; no token can apply retention or delete runs.
+
+### What no token may do
+
+Whatever its owner's role: manage users, roles, workspace access, service accounts or sign-in
+settings; create, list or revoke tokens; read the audit list; add or manage agents; upgrade or
+run the storage check; preview or apply retention; delete or retire organisations, workspaces or
+runs. Creating and renaming organisations, folders, pins, notes, run retry, and renaming or
+deleting inputs also stay in the app. A provider's service account never gets **Can manage**.
+
+Those answer 403 `forbidden`. A token without **Can manage** that asks for something on that list
+gets 403 with the message `This token does not have the Can manage permission`. A wrong, revoked
+or expired token answers 401 `token_invalid`; a workspace the token's owner cannot see answers 404.
+**Settings › Audit** shows, for each change a token made, that it was a token and which one.
 
 ## Call the API
 

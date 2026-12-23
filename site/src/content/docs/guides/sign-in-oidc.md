@@ -109,7 +109,8 @@ to every workspace). **Settings > Users** disables people, makes admins and move
 Every user can create tokens under **Profile > My tokens**: a name and an expiry (90 days by
 default, 365 at most). A token is shown once, starts with `blt_`, can be revoked, and can do what
 its owner can do on the [automation surface](/guides/automation/): read, start, cancel, compare
-and export. It loses power when its owner's role drops and stops when the user is disabled.
+and export, plus, when created with [Can manage](/guides/automation/#can-manage), change suites,
+inputs and settings. It loses power when its owner's role drops and stops when the user is disabled.
 Owners and admins can see and revoke every token. The single installation token of earlier
 releases became a token of the Owner.
 

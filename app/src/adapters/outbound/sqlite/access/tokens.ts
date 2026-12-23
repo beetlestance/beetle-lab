@@ -1,11 +1,11 @@
 import type { SqlConnection } from '../connection.js';
-import type { Actor, Refused, TokenRow } from '../../../../ports/access.js';
+import type { Actor, NewToken, Refused, TokenRow } from '../../../../ports/access.js';
 import { audit, label, num, requireAdmin, str, strOrNull } from './common.js';
 
 const refuse = (refused: Refused['refused']): Refused => ({ refused });
 const MAX_ACTIVE_TOKENS = 100;
 const TOKEN =
-  'SELECT t.id,t.name,t.prefix,t.user_id,t.created_at,t.expires_at,t.last_used_at,t.revoked_at,u.name AS owner_name,u.email AS owner_email FROM access_tokens t JOIN access_users u ON u.id=t.user_id';
+  'SELECT t.id,t.name,t.prefix,t.user_id,t.created_at,t.expires_at,t.last_used_at,t.revoked_at,t.can_manage,u.name AS owner_name,u.email AS owner_email FROM access_tokens t JOIN access_users u ON u.id=t.user_id';
 function toToken(row: Parameters<typeof str>[0]): TokenRow {
   return {
     id: str(row, 'id'),
@@ -17,6 +17,7 @@ function toToken(row: Parameters<typeof str>[0]): TokenRow {
     expiresAt: strOrNull(row, 'expires_at'),
     lastUsedAt: strOrNull(row, 'last_used_at'),
     revokedAt: strOrNull(row, 'revoked_at'),
+    canManage: num(row, 'can_manage') === 1,
   };
 }
 export function listTokens(db: SqlConnection, userId: string | null): TokenRow[] {
@@ -26,12 +27,7 @@ export function listTokens(db: SqlConnection, userId: string | null): TokenRow[]
       : db.prepare(`${TOKEN} WHERE t.user_id=? ORDER BY t.created_at DESC,t.id LIMIT 1000`).all(userId);
   return rows.map(toToken);
 }
-export function createToken(
-  db: SqlConnection,
-  actor: Actor,
-  token: { id: string; userId: string; name: string; prefix: string; digest: string; expiresAt: string },
-  now: string,
-): TokenRow | Refused {
+export function createToken(db: SqlConnection, actor: Actor, token: NewToken, now: string): TokenRow | Refused {
   const owner = db.prepare('SELECT disabled FROM access_users WHERE id=?').get(token.userId);
   if (!owner || num(owner, 'disabled') !== 0) return refuse('not_found');
   const active = db
@@ -39,8 +35,8 @@ export function createToken(
     .get(token.userId);
   if (num(active!, 'n') >= MAX_ACTIVE_TOKENS) return refuse('conflict');
   db.prepare(
-    'INSERT INTO access_tokens(id,user_id,name,prefix,token_sha256,created_at,expires_at) VALUES(?,?,?,?,?,?,?)',
-  ).run(token.id, token.userId, token.name, token.prefix, token.digest, now, token.expiresAt);
+    'INSERT INTO access_tokens(id,user_id,name,prefix,token_sha256,created_at,expires_at,can_manage) VALUES(?,?,?,?,?,?,?,?)',
+  ).run(token.id, token.userId, token.name, token.prefix, token.digest, now, token.expiresAt, token.canManage ? 1 : 0);
   audit(
     db,
     actor,
@@ -49,7 +45,7 @@ export function createToken(
       targetKind: 'token',
       targetId: token.id,
       workspaceId: null,
-      detail: `${token.name}, expires ${token.expiresAt}`,
+      detail: `${token.name}, expires ${token.expiresAt}${token.canManage ? ', can manage' : ''}`,
     },
     now,
   );

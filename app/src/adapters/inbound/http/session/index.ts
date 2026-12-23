@@ -279,7 +279,7 @@ function permit(request: FastifyRequest, principal: Principal): void {
   setPrincipal(request, principal);
   const route = routeNeed(request.method, request.routeOptions.url);
   if (!route) throw new ApiFault('forbidden');
-  enforce(principal, route.need, request);
+  enforce(principal, route, request);
 }
 /**
  * The address a failure limit is keyed on. Behind the bundled proxy (`loopback-proxy`) the TCP peer is always the
@@ -294,7 +294,7 @@ function clientAddress(request: FastifyRequest, headers: Headers, ingress: Sessi
 /**
  * Decisions 059 and 077: a request that carries `Authorization` is a bearer request and nothing else; its cookie is
  * never read. It needs no Origin or CSRF (no ambient credential) and keeps the exact Host and a matching Origin when
- * one is sent. Whether the route accepts a bearer at all is the permission table's `BEARER_NEEDS`.
+ * one is sent. Whether the route accepts a bearer at all is `tokenAccess` (decision 079).
  */
 async function admitBearer(request: FastifyRequest, headers: Headers, options: GuardOptions): Promise<void> {
   const header = singleHeader(headers, 'authorization');
