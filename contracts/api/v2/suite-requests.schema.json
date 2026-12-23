@@ -68,7 +68,7 @@
     },
     "CreateSuiteRevisionRequest": {
       "type": "object",
-      "properties": {
+      "properties": {"environments": {"description": "Omitted: keep the current part. Null: remove it.", "anyOf": [{"$ref": "https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/SuiteEnvironments"}, {"type": "null"}]}, 
         "scope": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/WorkspaceScope"
         },

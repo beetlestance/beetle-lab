@@ -704,6 +704,7 @@
     "successStatus": 200,
     "error": "ApiError",
     "params": "SuiteRevisionParams",
+    "query": "EnvironmentQuery",
     "implementation": "implemented"
   },
   {
@@ -714,6 +715,7 @@
     "successStatus": 200,
     "error": "ApiError",
     "params": "SuiteRevisionParams",
+    "query": "EnvironmentQuery",
     "implementation": "implemented"
   },
   {
@@ -1295,6 +1297,80 @@
     "method": "GET",
     "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/agent",
     "response": "RunAgentView",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "RunParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "listEnvironments",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments",
+    "response": "EnvironmentList",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "WorkspaceParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "createEnvironment",
+    "method": "POST",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments",
+    "response": "Environment",
+    "successStatus": 201,
+    "error": "ApiError",
+    "request": "CreateEnvironmentRequest",
+    "params": "WorkspaceParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "getEnvironment",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments/{environmentId}",
+    "response": "Environment",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "EnvironmentParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "updateEnvironment",
+    "method": "PATCH",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments/{environmentId}",
+    "response": "Environment",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "UpdateEnvironmentRequest",
+    "params": "EnvironmentParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "archiveEnvironment",
+    "method": "POST",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments/{environmentId}/archive",
+    "response": "Environment",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "ArchiveEnvironmentRequest",
+    "params": "EnvironmentParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "previewRun",
+    "method": "POST",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/preview",
+    "response": "RunPreview",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "PreviewRunRequest",
+    "params": "WorkspaceParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "getRunConfig",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/config",
+    "response": "RunConfig",
     "successStatus": 200,
     "error": "ApiError",
     "params": "RunParams",

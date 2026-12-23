@@ -16,6 +16,7 @@ export function useSavedScript(scope: WorkspaceScope, revision: SuiteRevision | 
       return readResult(
         api.getLatestRevisionExport({
           params: { organizationId: scope.organizationId, workspaceId: scope.workspaceId, revisionId: revision.id },
+          query: {},
           signal,
         }),
       );

@@ -34,7 +34,7 @@ function useJob(revision: SuiteRevision, created: string | null) {
   const listing = useQuery({
     queryKey: queryKeys.latestRevisionExport(organizationId, workspaceId, revision.id),
     queryFn: ({ signal }) =>
-      readResult(api.getLatestRevisionExport({ params: { ...params, revisionId: revision.id }, signal })),
+      readResult(api.getLatestRevisionExport({ params: { ...params, revisionId: revision.id }, query: {}, signal })),
     refetchInterval: (query) =>
       query.state.status !== 'error' && live(query.state.data?.job ?? undefined) ? 2000 : false,
   });

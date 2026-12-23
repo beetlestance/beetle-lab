@@ -17,6 +17,7 @@ import { schema as ApiAgents } from './agents.js';
 import { schema as ApiCapacity } from './capacity.js';
 import { schema as ApiCommon } from './common.js';
 import { schema as ApiEngineCatalogue } from './engine-catalogue.js';
+import { schema as ApiEnvironment } from './environment.js';
 import { schema as ApiExportJobs } from './export-jobs.js';
 import { schema as ApiInputColumns } from './input-columns.js';
 import { schema as ApiInputRequests } from './input-requests.js';
@@ -51,12 +52,13 @@ import { schema as ApiSession } from './session.js';
 import { schema as ApiSettingsOverrides } from './settings-overrides.js';
 import { schema as ApiSettingsValues } from './settings-values.js';
 import { schema as ApiSettings } from './settings.js';
+import { schema as ApiSuiteEnvironments } from './suite-environments.js';
 import { schema as ApiSuiteListing } from './suite-listing.js';
 import { schema as ApiSuiteRequests } from './suite-requests.js';
 import { schema as ApiSuite } from './suite.js';
 import { schema as ApiUpgrade } from './upgrade.js';
 /** Complete reference closure; runner result schemas are shared, never copied. */
-export const apiSchemas = freezeSchema([Common, EngineResult, StandaloneExportResult, ResultEvidence, ResultExecution, AgentEvent, EventEnvelope, WrapperEvents, SupervisorEvents, TargetRuntimeReport, TargetRuntimeUnits, ApiAccessTokens, ApiAccess, ApiAgents, ApiCapacity, ApiCommon, ApiEngineCatalogue, ApiExportJobs, ApiInputColumns, ApiInputRequests, ApiInput, ApiInstallationStatus, LiveHistoryPrefix, LiveHistory, LiveMetrics, ApiNamespaceRequests, ApiNamespace, ApiOrganizationWorkspaceSummary, ApiOverview, ApiParameters, ApiRetentionStatus, ApiRetentionTraversal, ApiRetention, ApiRevisionScript, ApiRunArtifacts, ApiRunChartHistory, ApiRunComparison, ApiRunEventStream, ApiRunEvents, ApiRunHistoryCounts, ApiRunHistory, ApiRunMetricOverview, ApiRunMetrics, ApiRunProfiles, ApiRunRequests, ApiRunResult, ApiRun, ApiSession, ApiSettingsOverrides, ApiSettingsValues, ApiSettings, ApiSuiteListing, ApiSuiteRequests, ApiSuite, ApiUpgrade] as const);
+export const apiSchemas = freezeSchema([Common, EngineResult, StandaloneExportResult, ResultEvidence, ResultExecution, AgentEvent, EventEnvelope, WrapperEvents, SupervisorEvents, TargetRuntimeReport, TargetRuntimeUnits, ApiAccessTokens, ApiAccess, ApiAgents, ApiCapacity, ApiCommon, ApiEngineCatalogue, ApiEnvironment, ApiExportJobs, ApiInputColumns, ApiInputRequests, ApiInput, ApiInstallationStatus, LiveHistoryPrefix, LiveHistory, LiveMetrics, ApiNamespaceRequests, ApiNamespace, ApiOrganizationWorkspaceSummary, ApiOverview, ApiParameters, ApiRetentionStatus, ApiRetentionTraversal, ApiRetention, ApiRevisionScript, ApiRunArtifacts, ApiRunChartHistory, ApiRunComparison, ApiRunEventStream, ApiRunEvents, ApiRunHistoryCounts, ApiRunHistory, ApiRunMetricOverview, ApiRunMetrics, ApiRunProfiles, ApiRunRequests, ApiRunResult, ApiRun, ApiSession, ApiSettingsOverrides, ApiSettingsValues, ApiSettings, ApiSuiteEnvironments, ApiSuiteListing, ApiSuiteRequests, ApiSuite, ApiUpgrade] as const);
 export const apiMessageSchemas = freezeSchema({
   AccessToken: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/AccessToken' },
   AccessTokenList: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/AccessTokenList' },
@@ -138,6 +140,16 @@ export const apiMessageSchemas = freezeSchema({
   ApiError: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/ApiError' },
   EngineCatalogueEntry: { $ref: 'https://beetle-lab.dev/contracts/api/v2/engine-catalogue#/$defs/EngineCatalogueEntry' },
   EngineCatalogue: { $ref: 'https://beetle-lab.dev/contracts/api/v2/engine-catalogue#/$defs/EngineCatalogue' },
+  EnvironmentIdentifier: { $ref: 'https://beetle-lab.dev/contracts/api/v2/environment#/$defs/EnvironmentIdentifier' },
+  EnvironmentAddress: { $ref: 'https://beetle-lab.dev/contracts/api/v2/environment#/$defs/EnvironmentAddress' },
+  EnvironmentVariable: { $ref: 'https://beetle-lab.dev/contracts/api/v2/environment#/$defs/EnvironmentVariable' },
+  EnvironmentSecret: { $ref: 'https://beetle-lab.dev/contracts/api/v2/environment#/$defs/EnvironmentSecret' },
+  EnvironmentLimits: { $ref: 'https://beetle-lab.dev/contracts/api/v2/environment#/$defs/EnvironmentLimits' },
+  Environment: { $ref: 'https://beetle-lab.dev/contracts/api/v2/environment#/$defs/Environment' },
+  EnvironmentList: { $ref: 'https://beetle-lab.dev/contracts/api/v2/environment#/$defs/EnvironmentList' },
+  CreateEnvironmentRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/environment#/$defs/CreateEnvironmentRequest' },
+  UpdateEnvironmentRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/environment#/$defs/UpdateEnvironmentRequest' },
+  ArchiveEnvironmentRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/environment#/$defs/ArchiveEnvironmentRequest' },
   StandaloneExportOptions: { $ref: 'https://beetle-lab.dev/contracts/api/v2/export-jobs#/$defs/StandaloneExportOptions' },
   CreateExportRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/export-jobs#/$defs/CreateExportRequest' },
   CancelExportRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/export-jobs#/$defs/CancelExportRequest' },
@@ -229,6 +241,8 @@ export const apiMessageSchemas = freezeSchema({
   SuiteParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/parameters#/$defs/SuiteParams' },
   SuiteRevisionParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/parameters#/$defs/SuiteRevisionParams' },
   InputParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/parameters#/$defs/InputParams' },
+  EnvironmentParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/parameters#/$defs/EnvironmentParams' },
+  EnvironmentQuery: { $ref: 'https://beetle-lab.dev/contracts/api/v2/parameters#/$defs/EnvironmentQuery' },
   RunParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/parameters#/$defs/RunParams' },
   RunAttemptParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/parameters#/$defs/RunAttemptParams' },
   RunArtifactParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/parameters#/$defs/RunArtifactParams' },
@@ -351,6 +365,16 @@ export const apiMessageSchemas = freezeSchema({
   PatchInstallationSettingsRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/settings#/$defs/PatchInstallationSettingsRequest' },
   PatchOrganizationSettingsRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/settings#/$defs/PatchOrganizationSettingsRequest' },
   PatchWorkspaceSettingsRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/settings#/$defs/PatchWorkspaceSettingsRequest' },
+  FileChoice: { $ref: 'https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/FileChoice' },
+  SuiteEnvironment: { $ref: 'https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/SuiteEnvironment' },
+  SuiteEnvironments: { $ref: 'https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/SuiteEnvironments' },
+  RunEnvironment: { $ref: 'https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/RunEnvironment' },
+  RunProblem: { $ref: 'https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/RunProblem' },
+  RunConfig: { $ref: 'https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/RunConfig' },
+  PreviewRunRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/PreviewRunRequest' },
+  PreviewFile: { $ref: 'https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/PreviewFile' },
+  PreviewRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/PreviewRequest' },
+  RunPreview: { $ref: 'https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/RunPreview' },
   SuiteGroup: { $ref: 'https://beetle-lab.dev/contracts/api/v2/suite-listing#/$defs/SuiteGroup' },
   SuiteLatestRun: { $ref: 'https://beetle-lab.dev/contracts/api/v2/suite-listing#/$defs/SuiteLatestRun' },
   SuiteListSummary: { $ref: 'https://beetle-lab.dev/contracts/api/v2/suite-listing#/$defs/SuiteListSummary' },

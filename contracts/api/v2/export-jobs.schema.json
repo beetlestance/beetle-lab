@@ -25,7 +25,7 @@
     },
     "CreateExportRequest": {
       "type": "object",
-      "properties": {
+      "properties": {"environmentId": {"description": "Required for a suite that has environments, refused for one without.", "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"}, 
         "scope": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/WorkspaceScope"
         },
@@ -94,7 +94,7 @@
     },
     "ExportJob": {
       "type": "object",
-      "properties": {
+      "properties": {"environment": {"$ref": "https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/RunEnvironment"}, 
         "createdBy": {"description": "Decision 077: the current name of the user or service account that created it (with its token's name). Missing means not recorded.", "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Name"},
         "id": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"

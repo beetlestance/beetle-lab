@@ -34,7 +34,11 @@ export function useRevisionScript(revision: SuiteRevision, enabled: boolean) {
     queryFn: async ({ signal }) =>
       verified(
         await readResult(
-          api.getRevisionScript({ params: { organizationId, workspaceId, revisionId: revision.id }, signal }),
+          api.getRevisionScript({
+            params: { organizationId, workspaceId, revisionId: revision.id },
+            query: {},
+            signal,
+          }),
         ),
         revision,
       ),

@@ -20,6 +20,14 @@ import { reserveNamespaceMarker } from './marker.js';
 function releaseWorkspacePins(db: SqlConnection, organizationId: string, workspaceId: string): void {
   db.prepare('DELETE FROM run_pins WHERE organization_id=? AND workspace_id=?').run(lower(organizationId), workspaceId);
 }
+/** A retired workspace's environments go with it; finished runs keep their own resolved configuration. */
+function removeEnvironments(db: SqlConnection, organizationId: string, workspaceId: string): void {
+  for (const table of ['environment_versions', 'environments'])
+    db.prepare(`DELETE FROM ${table} WHERE organization_id=? AND workspace_id=?`).run(
+      lower(organizationId),
+      workspaceId,
+    );
+}
 function remove(db: SqlConnection, command: NamespaceDeletionCommand, entities: EntityLookup): DeletionReceipt {
   const { id, kind, request } = command;
   const entity = entities.get({ kind, id, scope: request.scope });
@@ -29,8 +37,10 @@ function remove(db: SqlConnection, command: NamespaceDeletionCommand, entities: 
   requireRule(entity.version < Number.MAX_SAFE_INTEGER, 'conflict');
   if ('parentFolderId' in entity) requireRule(entity.parentFolderId !== null, 'conflict');
   requireEmptyNamespace(db, kind, lower(id));
-  if (kind === 'workspace' && request.scope.kind === 'organization')
+  if (kind === 'workspace' && request.scope.kind === 'organization') {
     releaseWorkspacePins(db, request.scope.organizationId, lower(id));
+    removeEnvironments(db, request.scope.organizationId, lower(id));
+  }
   reserveNamespaceMarker(db, command, entity);
   return {
     id: lower(id),
