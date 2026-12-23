@@ -48,5 +48,5 @@ ALTER TABLE runs ADD COLUMN environment_values_json TEXT
  CHECK(environment_values_json IS NULL OR length(CAST(environment_values_json AS BLOB))<=1048576);
 ALTER TABLE export_jobs ADD COLUMN environment_json TEXT
  CHECK(environment_json IS NULL OR length(CAST(environment_json AS BLOB))<=2048);
-PRAGMA user_version=71;
+PRAGMA user_version=72;
 `;
