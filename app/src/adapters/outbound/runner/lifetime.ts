@@ -1,3 +1,4 @@
+import { INPUT_TRANSFER_MS } from '@beetle/contracts/agent-link';
 import type { ClientResult } from '@beetle/contracts';
 
 const signalAborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, 'aborted')!.get!;
@@ -63,6 +64,10 @@ function settledResult<T>(result: ClientResult<T>, failure: 'cancelled' | 'timeo
   return { ok: false, error: { kind: failure } };
 }
 
+type CallKind = 'offer' | 'ordinary' | 'source' | 'live' | 'history' | 'input';
+/** Calls that move more than one reply's worth of bytes. */
+const LONG_MS: Partial<Record<CallKind, number>> = { history: 30_000, input: INPUT_TRANSFER_MS };
+
 /** Credits belong to original work; abort is only a stop request. No wait queue. */
 export class CallCredits {
   private readonly calls = new Set<OriginalCall>();
@@ -74,13 +79,13 @@ export class CallCredits {
   private closed = false;
   private closing: Promise<void> | undefined;
 
-  private full(kind: 'offer' | 'ordinary' | 'source' | 'live' | 'history'): boolean {
+  private full(kind: CallKind): boolean {
     if (this.closed) return true;
     if (kind === 'offer') return this.offers >= 2;
     return this.ordinary >= 8 || this.subsetFull(kind);
   }
 
-  private subsetFull(kind: 'ordinary' | 'source' | 'live' | 'history'): boolean {
+  private subsetFull(kind: Exclude<CallKind, 'offer'>): boolean {
     switch (kind) {
       case 'source':
         return this.sources >= 2;
@@ -92,7 +97,7 @@ export class CallCredits {
         return false;
     }
   }
-  private count(kind: 'offer' | 'ordinary' | 'source' | 'live' | 'history', delta: number): void {
+  private count(kind: CallKind, delta: number): void {
     if (kind === 'offer') this.offers += delta;
     else this.ordinary += delta;
     if (kind === 'source') this.sources += delta;
@@ -101,14 +106,14 @@ export class CallCredits {
   }
 
   async run<T>(
-    kind: 'offer' | 'ordinary' | 'source' | 'live' | 'history',
+    kind: CallKind,
     caller: AbortSignal | undefined,
     work: (call: OriginalCall) => Promise<ClientResult<T>>,
   ): Promise<ClientResult<T>> {
     if (this.full(kind)) {
       return { ok: false, error: { kind: 'transport' } };
     }
-    const call = original(kind === 'offer', kind === 'history' ? 30000 : 5000);
+    const call = original(kind === 'offer', LONG_MS[kind]);
     this.calls.add(call);
     this.count(kind, 1);
     try {

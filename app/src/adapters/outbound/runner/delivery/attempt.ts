@@ -66,6 +66,7 @@ function clientMethods(client: RunnerAttemptClient) {
     snapshot: client.snapshot.bind(client),
     cancel: client.cancel.bind(client),
     cancelOriginal: client.cancelOriginal.bind(client),
+    supplyInputs: client.supplyInputs?.bind(client),
   };
 }
 type Client = ReturnType<typeof clientMethods>;
@@ -159,7 +160,10 @@ async function deliverClaimed(
   const client = clientMethods(operations.attempt({ ...key.attempt, journalAuthority: claim.journalAuthority }));
   const receipt: Receipt = { operations, key, authority: claim.journalAuthority, client };
   const action = await authorizedAction(receipt, claim.kind);
-  if (!action) return;
-  if (operations.stopped()) return;
+  if (!action || operations.stopped()) return;
+  // Decision 078: a remote agent gets the run's files first. Left undelivered, the claim comes back here.
+  if (action === 'offer' && client.supplyInputs && offer.inputs.length > 0) {
+    if ((await client.supplyInputs(offer, operations.signal)) !== 'ready' || operations.stopped()) return;
+  }
   await observe(checked(await client[action](offer, operations.signal)), receipt);
 }

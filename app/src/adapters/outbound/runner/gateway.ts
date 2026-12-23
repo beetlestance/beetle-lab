@@ -8,7 +8,8 @@ import type { RunnerExportGateway } from '../../../ports/export-runner.js';
 import { createExportAttempt } from './export-attempt.js';
 import { readLiveMetrics } from './live-metrics.js';
 import { createRunnerClient, validatePrimitive } from '@beetle/contracts';
-import type { LoadedAgentConfiguration, RunnerAttemptClient } from '../../../ports/runner.js';
+import { supplyInputs } from './input-supply.js';
+import type { LoadedAgentConfiguration, RunnerAttemptClient, RunnerInputSource } from '../../../ports/runner.js';
 import type { RunnerLiveMetricGateway } from '../../../ports/run-live-metrics.js';
 import { captureIdentity } from './identity.js';
 import { CallCredits } from './lifetime.js';
@@ -41,6 +42,7 @@ function capture(loaded: LoadedAgentConfiguration): { origin: URL; token: string
 export function openGateway(
   loaded: LoadedAgentConfiguration,
   io: NativeIo,
+  inputs?: RunnerInputSource,
 ): RunnerLiveMetricGateway &
   RunnerLiveHistoryGateway &
   RunnerExportGateway &
@@ -69,6 +71,9 @@ export function openGateway(
         cancel: (body, signal) => scoped.cancel(captured.attemptId, body, signal),
         events: (after, signal) => scoped.events(captured.attemptId, after, signal),
         ack: (body, signal) => scoped.ack(captured.attemptId, body, signal),
+        ...(inputs
+          ? { supplyInputs: (body, signal) => supplyInputs({ connection, identity: captured, inputs }, body, signal) }
+          : {}),
       };
       return Object.freeze(facade);
     },

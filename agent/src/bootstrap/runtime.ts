@@ -51,6 +51,7 @@ import { reconcileHandle } from './reconcile-handle.js';
 import { CapabilityHealth } from './capability-health.js';
 import { runtimeStatus, sensorStatus } from './runtime-status.js';
 import { createStagers } from './runtime-stagers.js';
+import { receivedInputs } from './received-inputs.js';
 type Mode = 'serve' | 'reconcile';
 let owner: RuntimeOwner | undefined;
 /** One retained owner covers initialization, service originals and failed cleanup. */
@@ -142,8 +143,6 @@ class RuntimeOwner {
   }
   handle(): AgentRuntime {
     const services = this.services!;
-    const server = this.server!;
-    const initial = this.publisher!.initial;
     const retirement = Object.freeze({
       retire: (input: unknown) => services.retirement.retire(input),
       status: () => services.retirement.status(),
@@ -170,8 +169,8 @@ class RuntimeOwner {
       status: () => services.taskInventory.status(),
     });
     return Object.freeze({
-      server,
-      initial,
+      server: this.server!,
+      initial: this.publisher!.initial,
       retirement,
       retiredRuntime,
       taskInventory,
@@ -301,6 +300,7 @@ class RuntimeOwner {
       sensors: () => sensorStatus(this.closed ? undefined : this.publisher),
       capacityPolicy: (change) => this.policy!.request(change),
       admissionWaits: this.waits,
+      ...receivedInputs(options, journal),
     });
     this.server.addHook('onRequest', async (request) => {
       if (this.closed && request.routeOptions.url !== '/healthz')

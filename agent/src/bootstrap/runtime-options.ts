@@ -39,6 +39,7 @@ export function captureRuntimeOptions(input: AgentRuntimeOptions): AgentRuntimeO
     'providers',
     'engineProvider',
     'objectStore',
+    'receivedInputRoot',
     'credential',
     'minimumFreeBytes',
     'signal',

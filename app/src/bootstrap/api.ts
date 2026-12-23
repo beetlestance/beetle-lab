@@ -235,7 +235,7 @@ class ApplicationOwner {
       dataRoot: agent.dataRoot,
       release: this.options.release,
       link: this.options.agentLink,
-      externalStore: this.options.artefactStore !== undefined,
+      inputs: this.inputRuntime?.inputs,
     });
     const route = this.remoteAgents.route;
     this.agentRuntime = await openAgentRuntime(agent, store, this.objectStore?.output, clearances, route);

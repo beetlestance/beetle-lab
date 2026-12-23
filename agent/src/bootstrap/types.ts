@@ -30,6 +30,8 @@ export interface AgentRuntimeOptions {
   readonly engineProvider?: EngineProviderSettings;
   /** The artefact store from `BEETLE_S3_*`, where reporting engines may read their inputs (decision 061). */
   readonly objectStore?: ObjectStoreSettings;
+  /** Remote agents only: the input folder the backend fills (decision 078). */
+  readonly receivedInputRoot?: string;
   readonly credential: string;
   readonly minimumFreeBytes: number;
   readonly signal?: AbortSignal;

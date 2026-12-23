@@ -50,6 +50,22 @@ export interface RunnerAttemptClient {
   cancel(body: Cancellation, signal?: AbortSignal): Promise<ClientResult<AttemptSnapshot>>;
   events(after: number, signal?: AbortSignal): Promise<ClientResult<EventBatch>>;
   ack(body: Ack, signal?: AbortSignal): Promise<ClientResult<AckReceipt>>;
+  /**
+   * Remote agents only: sends the inputs the agent does not hold, for a few seconds at most. `ready` lets the offer
+   * follow; `later` means call again. An input that cannot be read is `ready`: the run then fails as on one host.
+   */
+  supplyInputs?(body: Offer, signal?: AbortSignal): Promise<'ready' | 'later'>;
+}
+export type RunnerInput = Offer['inputs'][number];
+/** Published inputs for remote agents, wherever this installation keeps them. */
+export interface RunnerInputSource {
+  /** One of the installation's few transfers at a time, or null while all are taken. */
+  enter(): (() => void) | null;
+  read(
+    scope: Pick<RunnerAttemptIdentity, 'organizationId' | 'workspaceId'>,
+    input: RunnerInput,
+    signal?: AbortSignal,
+  ): Promise<Uint8Array | 'busy' | 'unreadable'>;
 }
 
 /** One installation-owned connection shares bounded original-call credits. */

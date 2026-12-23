@@ -112,9 +112,9 @@ function JoinInstructions({ created, onClose }: { created: AgentEnrolment; onClo
       }
     >
       <p>
-        On the agent host, take <code>compose.agent.yml</code> from the same release, put these lines and your
-        BEETLE_S3_* store settings in <code>.env</code> next to it, then start it. A backend built from source also
-        needs its engine images copied over with <code>docker save</code> and <code>docker load</code>.
+        On the agent host, take <code>compose.agent.yml</code> from the same release, put these lines in{' '}
+        <code>.env</code> next to it, then start it. A backend built from source also needs its engine images copied
+        over with <code>docker save</code> and <code>docker load</code>.
       </p>
       <pre className="agents-commands">{environment}</pre>
       <pre className="agents-commands">docker compose -f compose.agent.yml up -d</pre>

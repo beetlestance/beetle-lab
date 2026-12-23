@@ -92,7 +92,7 @@ export async function loadAgentConfiguration(
         configuration: config.configuration,
         providers: owned,
         engineProvider: await withRunnerAuth(config.engineProvider, environment, signal),
-        ...objectStoreOption(environment),
+        ...inputSource(environment, config.providers.inputRoot),
         credential,
         minimumFreeBytes: config.minimumFreeBytes,
         ...(signal ? { signal } : {}),
@@ -105,7 +105,12 @@ export async function loadAgentConfiguration(
     throw new AgentConfigurationError({ cause: error });
   }
 }
-function objectStoreOption(environment: AgentEnvironment): { objectStore?: ObjectStoreSettings } {
+/** A remote agent is sent its inputs and never uses a store (decision 078); only it has a link file. */
+function inputSource(
+  environment: AgentEnvironment,
+  inputRoot: string,
+): { objectStore?: ObjectStoreSettings; receivedInputRoot?: string } {
+  if (environment.BEETLE_AGENT_LINK_FILE) return { receivedInputRoot: inputRoot };
   const objectStore = objectStoreFromEnvironment(environment);
   return objectStore ? { objectStore } : {};
 }

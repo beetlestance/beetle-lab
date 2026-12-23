@@ -10,8 +10,10 @@ import type { AgentRoute } from '../../adapters/outbound/runner/index.js';
 import type { Metadata } from '../../adapters/outbound/sqlite/index.js';
 import type { AgentRecord } from '../../ports/agents.js';
 import type { AgentStatusView } from '../../ports/installation-status.js';
-import type { AgentConnectionConfiguration } from '../../ports/runner.js';
+import type { InputService } from '../../ports/input-service.js';
+import type { AgentConnectionConfiguration, RunnerInputSource } from '../../ports/runner.js';
 import type { AgentLinkSettings } from './configuration.js';
+import { runnerInputs } from './input-source.js';
 import { RemoteAgent } from './remote.js';
 
 export interface RemoteAgentsOptions {
@@ -20,8 +22,8 @@ export interface RemoteAgentsOptions {
   readonly dataRoot: string;
   readonly release?: string | undefined;
   readonly link?: AgentLinkSettings | undefined;
-  /** Remote agents have no shared disk: their inputs must be in the external store. */
-  readonly externalStore: boolean;
+  /** Remote agents have no shared disk: a run's inputs are read here and sent to them. */
+  readonly inputs: InputService | undefined;
 }
 const TOKEN_MS = 3_600_000;
 const SEEN_MS = 30_000;
@@ -32,7 +34,10 @@ export class RemoteAgents {
   private readonly revoked = new Set<string>();
   private server: Server | undefined;
   private pin = '';
-  private constructor(private readonly options: RemoteAgentsOptions) {}
+  private readonly inputs: RunnerInputSource;
+  private constructor(private readonly options: RemoteAgentsOptions) {
+    this.inputs = runnerInputs(options.inputs);
+  }
   static async open(options: RemoteAgentsOptions): Promise<RemoteAgents> {
     const owner = new RemoteAgents(options);
     for (const authority of await options.metadata.agents.revokedAuthorities()) owner.revoked.add(authority);
@@ -50,7 +55,11 @@ export class RemoteAgents {
     let entry = this.agents.get(id);
     if (!entry) {
       const { connection, dataRoot, metadata } = this.options;
-      const remote = await RemoteAgent.open({ journalAuthority: authority, connection, dataRoot, metadata });
+      const remote = await RemoteAgent.open({
+        journalAuthority: authority,
+        ...{ connection, dataRoot, metadata },
+        inputs: this.inputs,
+      });
       this.agents.set(id, (entry = { authority, remote }));
       if (this.revoked.has(authority)) await remote.close();
     }
@@ -74,9 +83,8 @@ export class RemoteAgents {
     this.server = server;
   }
   /** Why no agent can be added here, or null. */
-  enrolmentRefusal(): 'link_disabled' | 'local_store' | null {
-    if (!this.options.link) return 'link_disabled';
-    return this.options.externalStore ? null : 'local_store';
+  enrolmentRefusal(): 'link_disabled' | null {
+    return this.options.link ? null : 'link_disabled';
   }
   /** The token is returned once and stored only as its digest. */
   async create(name: string, labels: readonly string[]) {

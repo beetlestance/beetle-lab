@@ -49,7 +49,7 @@ export interface AgentDirectory {
   records(): Promise<readonly AgentRecord[]>;
   /** A remote agent's live connection and last capacity sample. */
   status(id: string): { online: boolean; view: AgentStatusView } | null;
-  enrolmentRefusal(): 'link_disabled' | 'local_store' | null;
+  enrolmentRefusal(): 'link_disabled' | null;
   create(name: string, labels: readonly string[]): Promise<AgentInvitation | null>;
   revoke(id: string): Promise<{ closedRuns: number } | null>;
 }

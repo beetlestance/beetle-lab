@@ -4,10 +4,8 @@
 # The engine images must be the backend's own: released images are; a source build's are copied
 # over with `docker save` and `docker load`.
 # .env needs BEETLE_BACKEND (host:port), BEETLE_JOIN_TOKEN (first start only, from Settings, Agents),
-# BEETLE_HOME and BEETLE_INSTANCE as the backend has them, the backend's BEETLE_S3_* store, and
-# BEETLE_AGENT_S3_ACCESS_KEY_ID and _SECRET_ACCESS_KEY: a key of its own that can only read the
-# store's inputs/. Never give an agent host the backend's key.
-# The host needs no inbound port.
+# BEETLE_HOME and BEETLE_INSTANCE as the backend has them. The backend sends each run's input files, so
+# this host needs no store and no store key. It needs no inbound port either.
 name: beetle-agent-${BEETLE_INSTANCE:-lab}
 
 x-runtime: &runtime
@@ -31,18 +29,6 @@ x-socket: &socket
   target: /var/run/docker.sock
   read_only: true
   bind: {create_host_path: false}
-
-# Where this host's engines read run inputs from, through the agent.
-x-store: &store
-  BEETLE_S3_BUCKET:
-  BEETLE_S3_ENDPOINT:
-  BEETLE_S3_REGION:
-  BEETLE_S3_PREFIX:
-  BEETLE_S3_FORCE_PATH_STYLE:
-  AWS_ACCESS_KEY_ID: ${BEETLE_AGENT_S3_ACCESS_KEY_ID:-}
-  AWS_SECRET_ACCESS_KEY: ${BEETLE_AGENT_S3_SECRET_ACCESS_KEY:-}
-  AWS_SESSION_TOKEN: ${BEETLE_AGENT_S3_SESSION_TOKEN:-}
-  AWS_REGION:
 
 services:
   engine-image:
@@ -88,7 +74,6 @@ services:
       BEETLE_COMPOSE_AGENT_IMAGE: ${BEETLE_AGENT_IMAGE:-beetle-lab-agent:3.6.0}
       BEETLE_COMPOSE_ENGINE_IMAGE: ${BEETLE_ENGINE_IMAGE:-beetle-lab-k6:3.6.0}
       BEETLE_COMPOSE_EXPORT_IMAGE: ${BEETLE_EXPORT_IMAGE:-beetle-lab-k6-export:3.6.0}
-      <<: *store
     volumes:
       - *socket
       - type: volume
@@ -120,7 +105,6 @@ services:
     environment:
       BEETLE_AGENT_CONFIG_FILE: ${BEETLE_HOME}/data/config/agent.json
       BEETLE_AGENT_LINK_FILE: ${BEETLE_HOME}/data/agent/journal/link.json
-      <<: *store
     volumes:
       - *socket
       - type: volume
@@ -139,9 +123,8 @@ services:
       - type: volume
         source: data
         target: ${BEETLE_HOME}/data/agent/inputs
-        read_only: true
         volume: {nocopy: true, subpath: data/agent/inputs}
-    # `egress` reaches the backend and the store; `targets` carries the engines' callback.
+    # `egress` reaches the backend; `targets` carries the engines' callback.
     networks: [egress, targets]
 
 volumes:

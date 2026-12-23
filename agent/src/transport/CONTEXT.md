@@ -38,3 +38,4 @@ is <=2 MiB and 65536 JSON nodes, <=900 actual source windows with explicit sampl
 coverage. Scope/subset checks precede encoding; byte/node pressure compacts actual
 windows, preserving endpoints. It grants no sealed source or publication authority.
 `PUT /runner/v1/capacity-policy` (`capacity-policy.ts`): bearer + journal-authority header, no org scope; 503 without a policy owner. `retirement.ts` logs each refused tick as `retirement_failed` (class, code, stage, status; no text).
+`received-inputs.ts` (remote agents only): the input list and file requests; a file's body streams to disk and is not a RequestWork original: closing cuts it and the backend sends it again.

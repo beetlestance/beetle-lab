@@ -24,7 +24,8 @@ export interface NativeInput {
   readonly path: string;
   readonly method: string;
   readonly headers: Readonly<Record<string, string>>;
-  readonly body: string | undefined;
+  /** Bytes are sent as `application/octet-stream`, text as JSON. */
+  readonly body: string | Uint8Array | undefined;
   readonly signal: AbortSignal;
   readonly responseBytes: number;
 }
@@ -46,7 +47,7 @@ function pinnedOptions(input: NativeInput, address: Address): RequestOptions {
       ...input.headers,
       host: input.origin.host,
       connection: 'close',
-      'content-type': 'application/json',
+      'content-type': input.body instanceof Uint8Array ? 'application/octet-stream' : 'application/json',
       'accept-encoding': 'identity',
       ...(input.body === undefined ? {} : { 'content-length': Buffer.byteLength(input.body).toString() }),
     },

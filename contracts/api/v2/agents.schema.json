@@ -64,7 +64,7 @@
           "items": { "$ref": "https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentItem" },
           "maxItems": 128
         },
-        "enrolment": { "type": "string", "enum": ["available", "link_disabled", "local_store"] }
+        "enrolment": { "type": "string", "enum": ["available", "link_disabled"] }
       },
       "required": ["items", "enrolment"],
       "additionalProperties": false
