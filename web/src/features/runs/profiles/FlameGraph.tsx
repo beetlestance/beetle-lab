@@ -55,7 +55,7 @@ function Frames({ boxes, unit, title }: { boxes: readonly Box[]; unit: Unit; tit
             key={box.index}
             type="button"
             data-frame={box.index}
-            className={`flame-frame flame-${origin(box.fn.url)}`}
+            className={`bare flame-frame flame-${origin(box.fn.url)}`}
             style={{ left: `${left * 100}%`, width: `${width * 100}%`, top: box.depth * ROW }}
             tabIndex={box.index === current ? 0 : -1}
             aria-label={described(box, unit, whole)}

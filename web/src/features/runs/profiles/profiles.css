@@ -61,13 +61,13 @@
   outline-offset: -2px;
 }
 .flame-service {
-  background: var(--amber-bg);
+  background: color-mix(in srgb, var(--series-2) 34%, var(--bg));
 }
 .flame-dependency {
-  background: var(--status-info-bg);
+  background: color-mix(in srgb, var(--series-3) 34%, var(--bg));
 }
 .flame-runtime {
-  background: var(--chip-strong);
+  background: color-mix(in srgb, var(--series-1) 12%, var(--bg));
 }
 .flame-detail {
   overflow-wrap: anywhere;
