@@ -4,13 +4,14 @@ import type { RunRecording } from '@beetle/contracts/api';
 import { Button } from '../../../components/Button.js';
 import { layout, neighbour, origin, view } from './layout.js';
 import type { Box, Flame } from './layout.js';
-import { amount, share } from './words.js';
+import { amount, location, share } from './words.js';
 
 type Unit = NonNullable<RunRecording['summary']>['unit'];
+type Format = RunRecording['format'];
 const ROW = 22;
 
 function described(box: Box, unit: Unit, whole: number): string {
-  const where = box.fn.url ? `, ${box.fn.url}:${box.fn.line}` : '';
+  const where = box.fn.url ? `, ${location(box.fn.url, box.fn.line)}` : '';
   const own = `${amount(box.self, unit)} of its own`;
   return `${box.fn.name}${where}: ${amount(box.total, unit)} (${share(box.total, whole)}), ${own}`;
 }
@@ -79,23 +80,35 @@ function Frames({ boxes, unit, title }: { boxes: readonly Box[]; unit: Unit; tit
   );
 }
 
+function width(unit: Unit, format: Format): string {
+  if (unit === 'bytes') return 'Width is memory still held.';
+  return format === 'pprof' ? 'Width is CPU time.' : 'Width is CPU time, idle left out.';
+}
+
 /**
  * Callers above, what they call below, each as wide as its share. Selecting a frame widens it.
  * Names are the target's own text.
  */
-export function FlameGraph({ flame, unit, title }: { flame: Flame; unit: Unit; title: string }) {
+interface Props {
+  flame: Flame;
+  unit: Unit;
+  format: Format;
+  title: string;
+}
+export function FlameGraph({ flame, unit, format, title }: Props) {
   const boxes = useMemo(() => layout(flame), [flame]);
   if (boxes.length === 0) return null;
   return (
     <>
       <p className="result-muted">
-        {unit === 'microseconds' ? 'Width is CPU time, idle left out.' : 'Width is memory still held.'} Callers are
-        above what they call. Select a frame to widen it. Frames under 0.2% of the whole are left out.
+        {width(unit, format)} Callers are above what they call. Select a frame to widen it. Frames under 0.2% of the
+        whole are left out.
       </p>
       <p className="flame-legend">
         <span className="flame-key flame-service" /> The service’s code
         <span className="flame-key flame-dependency" /> Dependencies
-        <span className="flame-key flame-runtime" /> Node.js and the runtime
+        <span className="flame-key flame-runtime" />{' '}
+        {format === 'pprof' ? 'The Go runtime and standard library' : 'Node.js and the runtime'}
       </p>
       <Frames boxes={boxes} unit={unit} title={title} />
     </>

@@ -1,6 +1,6 @@
 ---
 title: Record CPU and memory profiles
-description: Let a run record a CPU profile and the memory held by function from your Node.js service, and see which functions cost the most.
+description: Let a run record a CPU profile and the memory held by function from your Node.js or Go service, and see which functions cost the most.
 sidebar:
   order: 1.8
 ---
@@ -12,12 +12,16 @@ is written to the service's disk.
 
 Three recordings are available, and each is off unless a run chooses it:
 
-- **CPU profile**: where the time went. A `.cpuprofile` file.
+- **CPU profile**: where the time went. A `.cpuprofile` file from Node.js, a `.pb.gz` pprof file
+  from Go.
 - **Memory held by function**: which functions allocated the memory that was still held when the load
-  ended. A `.heapprofile` file from V8's sampling heap profiler, not a heap snapshot: it holds
-  function names and sizes, never your data.
-- **Heap snapshot**: everything the service has in memory after the load. See [below](#heap-snapshots)
-  before you turn it on.
+  ended. A `.heapprofile` file from V8's sampling heap profiler, or Go's heap profile (`.pb.gz`), not
+  a heap snapshot: it holds function names and sizes, never your data.
+- **Heap snapshot** (Node.js only): everything the service has in memory after the load. See
+  [Heap snapshots](/guides/heap-snapshots/) before you turn it on.
+
+Node.js and [Go](/guides/go-profiles/) services offer the same routes, and Beetle Lab tells their files apart
+by itself.
 
 ## The routes
 
@@ -116,36 +120,8 @@ if (profilesEnabled && debug && request.method === 'POST') {
 }
 ```
 
-A profile covers the main thread of the process that answered. Behind a load balancer, `start` and
-`stop` can reach different copies, so record against a single copy.
-
-## Heap snapshots
-
-A heap snapshot can hold passwords, tokens or user data. Beetle Lab takes one only from a target on
-the agent's own machine, such as `localhost` or `host.docker.internal`; a container or host name is
-refused. It is taken last, after the cooldown, and pauses the service while it is written.
-
-One route, called once with no body, answers with the snapshot:
-
-```js
-import { pipeline } from 'node:stream';
-import { getHeapSnapshot } from 'node:v8';
-
-// Inside your request handler, behind a setting of its own that is off by default.
-if (snapshotsEnabled && request.url === '/debug/heap-snapshot' && request.method === 'POST') {
-  response.writeHead(200, { 'content-type': 'application/json' });
-  return pipeline(getHeapSnapshot(), response, () => {});
-}
-```
-
-- Taking one needs about as much memory again as the heap. A service near its memory limit can be
-  killed by it.
-- Beetle Lab keeps it gzipped, up to 32 MiB: a heap of 70 to 100 MiB fits, depending on what is in
-  it. A larger one is reported as too large and not stored.
-- It is kept as long as the run. Only an Owner or Admin can delete the run, and an S3 bucket with
-  versioning may keep an old copy.
-- Downloading it needs permission to run tests. Beetle Lab never opens it, and no MCP tool returns
-  it. Unzip the file and load it in the **Memory** tab of your browser's developer tools.
+A Node.js profile covers the main thread of the process that answered. Behind a load balancer,
+`start` and `stop` can reach different copies, so record against a single copy.
 
 ## Turn it on in a suite
 
@@ -158,19 +134,24 @@ if (snapshotsEnabled && request.url === '/debug/heap-snapshot' && request.method
 ```
 
 All are paths under the target. Beetle Lab adds `/start` and `/stop` to the two profile paths and
-calls `heapSnapshotPath` as it is. Give at least one. `format` is optional, and `v8` is the only one.
+calls `heapSnapshotPath` as it is. Give at least one. Leave `format` out: Beetle Lab reads each
+file to see whether it is a V8 or a pprof profile.
 
 Then tick the recordings in the **Start run** dialog. The API takes `recordings` on `createRun`, and
 the MCP tools are `start_run` and `get_run_profiles`.
 
 The result gets a **Profiles** section with a flame graph, the top functions and the files to download.
 In the graph, callers are above what they call, a wider frame took more, and selecting a frame widens
-it. Idle time and frames under 0.2% of the whole are left out. Open a file in
-Chrome DevTools (the Performance panel for CPU, the Memory panel for memory). The names are those of
-the code that ran, so bundled code shows its bundled names unless you open it beside your source maps.
+it. Idle time and frames under 0.2% of the whole are left out. Open a Node.js file in
+Chrome DevTools (the Performance panel for CPU, the Memory panel for memory), and a Go file with
+`go tool pprof`, whose `-top` gives the same own (`flat`) and total (`cum`) figures. The names are
+those of the code that ran, so bundled JavaScript shows its bundled names unless you open it beside
+your source maps.
 
 - A missing recording says why and does not change the run's outcome.
 - Each recording has a size limit, added to the run's output limit. A larger one is not kept.
+- Beetle Lab does not summarize a Go file that unzips to more than 32 MiB, or any file too complex to
+  read safely. It says so, and the download still works.
 - Recording costs some CPU. Compare runs made with the same recordings; a comparison warns when they
   differ.
 - A profile names your functions and file paths. Anyone who can read the run can download it.

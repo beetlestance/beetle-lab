@@ -1,4 +1,10 @@
-import { chosenRecordings, PROFILE_NAMES, RECORDINGS } from '@beetle/contracts/recordings';
+import {
+  chosenRecordings,
+  PROFILE_NAMES,
+  recordingFormat,
+  recordingFile,
+  RECORDINGS,
+} from '@beetle/contracts/recordings';
 import type {
   ProfileName,
   RecordingChoice,
@@ -109,6 +115,9 @@ export class Recordings {
         ? { name, status: 'recorded', reason: null, bytes: content.byteLength }
         : { name, status: 'missing', reason: this.missing.get(name) ?? 'no_time', bytes: null };
     });
-    return { format: 'beetle-recordings', version: 1, profileFormat: 'v8', recordings };
+    const pprof = this.recorded().some(
+      ({ name, content }) => recordingFormat(recordingFile(name, content).kind) === 'pprof',
+    );
+    return { format: 'beetle-recordings', version: 1, profileFormat: pprof ? 'pprof' : 'v8', recordings };
   }
 }

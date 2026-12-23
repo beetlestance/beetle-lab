@@ -75,6 +75,8 @@ const holds: Record<string, string> = {
   'metric-index': 'Metric window lookup index',
   'cpu-profile': 'CPU profile (.cpuprofile)',
   'memory-profile': 'Memory held by function (.heapprofile)',
+  'cpu-profile-pprof': 'CPU profile (.pb.gz)',
+  'memory-profile-pprof': 'Memory held by function (.pb.gz)',
   'heap-snapshot': 'Heap snapshot, gzipped; can hold secrets, and downloading needs permission to run tests',
   recordings: 'What became of each chosen recording',
 };

@@ -4,6 +4,13 @@ previous release.
 
 ## Unreleased
 
+- CPU and memory recordings work with a Go service too: the same
+  [start and stop routes](https://www.beetlestance.com/lab/docs/guides/go-profiles/) return pprof files, which Beetle Lab
+  recognises by itself. Totals agree with `go tool pprof`; a Go memory profile counts all the heap in use when the
+  recording ends. Update remote agents with the release, as usual. Heap snapshots remain Node.js only.
+- The guide gives measured [heap snapshot costs](https://www.beetlestance.com/lab/docs/guides/heap-snapshots/): taking one
+  can pause a service for many seconds and need many times its heap in extra memory.
+
 ## 3.10.0 — 2026-12-23
 
 ### Upgrading from 3.9.0
