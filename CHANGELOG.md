@@ -5,7 +5,8 @@ previous release.
 ## Unreleased
 
 - A large run file is no longer cut off 30 seconds into its download. A file over 4 MiB has time to match its size at
-  128 KiB a second or faster, one such download at a time.
+  128 KiB a second or faster, up to 10 minutes, one such download at a time. It no longer takes one of the two places
+  that run output is stored through.
 - A run can also take a heap snapshot of a service on the agent's own machine, after the load. It is off unless chosen,
   stored gzipped up to 32 MiB, kept as long as the run, and downloading it needs permission to run tests. It can hold
   passwords, tokens or user data. Upgrade remote agents too.

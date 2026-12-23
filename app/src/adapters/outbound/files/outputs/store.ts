@@ -20,7 +20,7 @@ import { captureDeletion, captureDeletionIntent, prepareRemoval, remove } from '
 import { read } from './content.js';
 import { fail } from './errors.js';
 import { LocalStaging, ownProcess } from './staging.js';
-import type { StagingOptions } from './staging.js';
+import type { Capture, StagingOptions } from './staging.js';
 
 export type StoreOptions = StagingOptions;
 /** Local publication on top of the shared staging half: promotion into the sibling published root. */
@@ -41,8 +41,10 @@ class LocalOutputStore extends LocalStaging implements OutputByteStore<OutputBin
     });
   }
   read(input: Parameters<OutputByteStore<OutputBinding>['read']>[0], context: OutputFileContext): OutputFileJob<void> {
-    return this.run(context, (job, claim) => {
-      const request = fields(input, ['record', 'start', 'endExclusive', 'sink']);
+    const paced = input.paced === true;
+    const names = ['record', 'start', 'endExclusive', 'sink', ...(paced ? ['paced'] : [])];
+    const capture: Capture<void> = (job, claim) => {
+      const request = fields(input, names);
       const value = claim(request.record);
       const sink = fields(request.sink, ['write']);
       if (typeof sink.write !== 'function') fail('invalid_input');
@@ -54,7 +56,8 @@ class LocalOutputStore extends LocalStaging implements OutputByteStore<OutputBin
           Reflect.apply(sink.write as (bytes: Uint8Array) => Promise<void>, request.sink, [bytes]) as Promise<void>,
       };
       return () => read(job, this.roots, value, range);
-    });
+    };
+    return this.run(context, capture, paced);
   }
   prepareRemoval(input: OutputDeletionIntent, context: OutputFileContext): OutputFileJob<OutputDeletionRequest> {
     return this.run(context, (job, claim) => {

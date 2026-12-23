@@ -2,7 +2,7 @@ import type { OutputBinding } from '../../../../domain/output-owner/index.js';
 import { artifactDownload } from '@beetle/contracts';
 import { createHash } from 'node:crypto';
 import type { FastifyReply } from 'fastify';
-import { OutputByteError } from '../../../../ports/output-bytes.js';
+import { OUTPUT_PACED_BYTES, OutputByteError } from '../../../../ports/output-bytes.js';
 import type { OutputByteStore, OutputFileRecord } from '../../../../ports/output-bytes.js';
 import type { RequestContext } from '../request-lifetimes/index.js';
 import { writeContent } from '../byte-content.js';
@@ -47,10 +47,12 @@ export async function sendArtifact<B extends OutputBinding>(input: {
   let started = false;
   try {
     await owner.run(async () => {
+      const paced = selected.endExclusive - selected.start > OUTPUT_PACED_BYTES;
       const job = bytes.read(
         {
           record,
           ...selected,
+          ...(paced ? { paced } : {}),
           sink: {
             write: async (chunk) => {
               owner.check();

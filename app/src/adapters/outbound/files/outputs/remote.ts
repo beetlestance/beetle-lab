@@ -12,6 +12,7 @@ import { locations, match, receipt } from './files.js';
 import { prepare } from './mutations.js';
 import { fail } from './errors.js';
 import { LocalStaging } from './staging.js';
+import type { Capture } from './staging.js';
 import type { Claim } from './staging.js';
 
 /** Verified staged bytes of one record, open for reading in chunks of at most 65536 bytes. */
@@ -99,10 +100,11 @@ class StagedJob implements RemoteJob {
  * the job's own descriptors are closed and rechecked before its result escapes.
  */
 export class RemoteStaging extends LocalStaging {
-  remote<T>(context: OutputFileContext, capture: RemoteCapture<T>): OutputFileJob<T> {
-    return this.run(context, (job, claim) => {
+  remote<T>(context: OutputFileContext, capture: RemoteCapture<T>, paced = false): OutputFileJob<T> {
+    const staged: Capture<T> = (job, claim) => {
       const work = capture(claim);
       return () => work(new StagedJob(job, this.roots));
-    });
+    };
+    return this.run(context, staged, paced);
   }
 }

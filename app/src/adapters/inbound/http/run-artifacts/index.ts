@@ -6,7 +6,8 @@ import type { RunArtifactsReader } from '../../../../ports/run-artifacts.js';
 import type { RunReader } from '../../../../ports/runs.js';
 import type { OutputByteStore } from '../../../../ports/output-bytes.js';
 import { registerApiOperation } from '../api-route.js';
-import { ApiFault, apiErrorResponse } from '../api-errors.js';
+import { ApiFault, TransferBusy, apiErrorResponse } from '../api-errors.js';
+import { OUTPUT_PACED_BYTES } from '../../../../ports/output-bytes.js';
 import { RequestLifetimes } from '../request-lifetimes/index.js';
 import type { RequestContext } from '../request-lifetimes/index.js';
 import { header, selectRange } from '../byte-content.js';
@@ -89,10 +90,14 @@ export function registerRunArtifactRoutes(server: FastifyInstance, options: Opti
   });
   return Object.freeze({ close: () => owners.close() });
 }
-const LARGE_BYTES = 4 * 1_048_576;
+/** The longest any one download may take, however large the file. */
+const LONGEST_TRANSFER_MS = 10 * 60_000;
 /** The slowest line a large file is still sent whole over. */
 const MINIMUM_BYTES_PER_SECOND = 128 * 1024;
-/** One large file at a time, with time to match its size; a stalled client is still cut in 30 s. */
+/**
+ * One large file at a time, with time to match its size. A client that stops reading is cut far
+ * sooner: by the proxy after about 35 s, or by the store when nothing has moved for a while.
+ */
 function largeTransfers() {
   let busy = false;
   return async <T>(
@@ -102,11 +107,12 @@ function largeTransfers() {
     send: () => Promise<T>,
   ): Promise<T> => {
     const length = range ? range.endExclusive - range.start : bytes;
-    if (length <= LARGE_BYTES) return send();
-    if (busy) throw new ApiFault('capacity_unavailable');
+    if (length <= OUTPUT_PACED_BYTES) return send();
+    if (busy) throw new TransferBusy();
     busy = true;
     try {
-      owner.extend(30_000 + Math.ceil((length / MINIMUM_BYTES_PER_SECOND) * 1000));
+      const needed = 30_000 + Math.ceil((length / MINIMUM_BYTES_PER_SECOND) * 1000);
+      owner.extend(Math.min(needed, LONGEST_TRANSFER_MS));
       return await send();
     } finally {
       busy = false;

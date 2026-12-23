@@ -16,7 +16,7 @@ import type {
   OutputDeletionStore,
 } from '../../../ports/output-deletion.js';
 import { RemoteStaging, captureDeletionIntent, deletionPreparation, runRecord } from '../files/outputs/index.js';
-import type { Claim, RemoteJob } from '../files/outputs/index.js';
+import type { Claim, RemoteCapture, RemoteJob } from '../files/outputs/index.js';
 import type { S3Target } from './config.js';
 import { objectKey } from './config.js';
 import type { ObjectHead, S3Client } from './client.js';
@@ -74,8 +74,9 @@ export class S3OutputStore extends RemoteStaging implements OutputByteStore<Outp
   private job<T>(
     context: OutputFileContext,
     capture: (claim: Claim) => (job: RemoteJob) => Promise<T>,
+    paced = false,
   ): OutputFileJob<T> {
-    return this.remote(context, (claim) => {
+    const mapped: RemoteCapture<T> = (claim) => {
       const work = capture(claim);
       return async (job) => {
         try {
@@ -85,7 +86,8 @@ export class S3OutputStore extends RemoteStaging implements OutputByteStore<Outp
           throw byteError(error, job);
         }
       };
-    });
+    };
+    return this.remote(context, mapped, paced);
   }
   private async missing(job: RemoteJob): Promise<unknown> {
     try {
@@ -158,7 +160,7 @@ export class S3OutputStore extends RemoteStaging implements OutputByteStore<Outp
     return receipt(value, publishedIdentity(value, this.target, key, head));
   }
   read(input: Parameters<OutputByteStore<OutputBinding>['read']>[0], context: OutputFileContext): OutputFileJob<void> {
-    return this.job(context, (claim) => {
+    const capture: RemoteCapture<void> = (claim: Claim) => {
       const range = captureRange(input, claim);
       const reserve: unknown = context.freeSpaceReserveBytes;
       // An unusable reserve never admits a fill; the read itself is unaffected.
@@ -166,13 +168,20 @@ export class S3OutputStore extends RemoteStaging implements OutputByteStore<Outp
       return async (job) => {
         await job.requireUnstaged(range.record);
         const key = objectKey(this.target, range.record);
+        // Each chunk the sink takes is progress: a slow client is not a silent store.
+        const sink = async (bytes: Uint8Array) => {
+          await range.write(bytes);
+          job.progress();
+        };
         const fetch = (write: (bytes: Uint8Array) => Promise<void>) =>
           readObject(this.client, range.record, { ...range, key, write }, job, this.proof);
-        if (!this.cache) return fetch(range.write);
+        if (!this.cache) return fetch(sink);
         const { sha256, bytes } = range.record.artifact;
-        await cachedRead(this.cache, { ...range, sha256, bytes }, { check: () => job.check(), reserveBytes }, fetch);
+        const cached = { ...range, write: sink, sha256, bytes };
+        await cachedRead(this.cache, cached, { check: () => job.check(), reserveBytes }, fetch);
       };
-    });
+    };
+    return this.job(context, capture, input.paced === true);
   }
   prepareRemoval(input: OutputDeletionIntent, context: OutputFileContext): OutputFileJob<OutputDeletionRequest> {
     return this.job(context, (claim) => {

@@ -28,7 +28,8 @@ function range(first: unknown, end: unknown, bytes: number): { start: number; en
 }
 /** Same intake as the local read: own data fields only, a published record, a range inside it. */
 export function captureRange(input: unknown, claim: Claim): CapturedRange {
-  const request = fields(input, ['record', 'start', 'endExclusive', 'sink']);
+  const paced = (input as { paced?: unknown } | null)?.paced === true ? ['paced'] : [];
+  const request = fields(input, ['record', 'start', 'endExclusive', 'sink', ...paced]);
   const record = claim(request.record);
   const sink = fields(request.sink, ['write']);
   if (typeof sink.write !== 'function') invalid();
