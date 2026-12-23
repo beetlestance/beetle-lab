@@ -107,12 +107,12 @@ What to change, and the rules the schema and compiler enforce:
    names what is wrong with the config: fix that and save again.
 3. Size the limits (next section), then `createRun` with `scope`, `requestId`,
    `revisionId`, `engineProfile` (one your settings allow; new installations have
-   `k6-local`), optional `budget` (all five keys; `cpuMillis` and `memoryBytes`
-   are ignored) and `executionPolicy` (`{"mode": "parallel", "preferIdle": false}`;
-   `isolated` takes the whole organisation capacity).
+   `k6-local`), optional `budget` (CPU or memory no agent for the suite holds is refused)
+   and `executionPolicy` (`{"mode": "parallel", "preferIdle": false}`; `isolated` takes the
+   whole organisation capacity, at most the largest agent for the suite).
 4. Poll `getRun` at least 250 ms apart, up to the user's deadline or 100 reads.
    While `state` is `queued`, read `getRunQueue` and report its `waiting` and
-   `capacityBlockReason` rather than just "queued". Live events: `GET …/runs/{runId}/events/stream` (SSE; resume with `Last-Event-ID`, close on `end`).
+   `capacityBlockReason` (`agents_too_small`: give `agentSize`) rather than just "queued". Live events: `GET …/runs/{runId}/events/stream` (SSE; resume with `Last-Event-ID`, close on `end`).
 5. At `finished`, `cancelled` or `errored`, report `outcome` and `reason`, read `getRunResult`
    for SLOs and checks, and link `/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}`.
 

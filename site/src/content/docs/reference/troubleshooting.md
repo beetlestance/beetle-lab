@@ -18,6 +18,8 @@ current reason. Common ones:
 - **The machine is too small for the budget you want.** Budgets must fit your
   settings and the installed pool; to allow larger runs,
   [change capacity](/guides/change-capacity/).
+- **No agent is large enough.** The run reserved more CPU or memory than any agent that may run its suite can hold.
+  Cancel it and start a new one, or see [run sizes on agents](/guides/remote-agents/#run-sizes-on-agents-of-different-sizes).
 - **The engine image is missing.** Something removed it from the Docker host, such as `docker image prune -a`. Run
   `docker compose pull` and the run starts by itself. If you build from source, cancel the waiting runs, then run
   `docker compose down` and `docker compose up --build -d`. For a remote agent, see [Add an agent](/guides/remote-agents/#add-an-agent).

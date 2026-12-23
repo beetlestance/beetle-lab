@@ -8,6 +8,7 @@ import type { Row } from '../timeline/projection.js';
 import { useTimeline } from '../timeline/useTimeline.js';
 import type { QueueRead, EngineVersionRead } from './data.js';
 import { shortId, wallTime } from './format.js';
+import { runSize } from '../../run-results/format.js';
 
 /** Queued: who holds the run slots and where this run stands (035 getRunQueue). */
 export function Waiting({ run, revision, query }: { run: Run; revision: SuiteRevision | undefined; query: QueueRead }) {
@@ -59,6 +60,7 @@ const capacityReasons: Record<NonNullable<RunQueueStatus['capacityBlockReason']>
   isolated: 'Waiting for isolated execution.',
   organization_capacity: "Waiting for this organisation's other runs to free CPU or memory within its cap.",
   no_matching_agent: 'Waiting for an agent that has the required label, is connected and is not draining.',
+  agents_too_small: 'No agent that may run this suite is large enough for this run.',
   same_target: 'Waiting for another run against the same target to finish, so the two do not skew each other.',
   output_unavailable:
     'Waiting for output space on the agent. Results it still holds fill the output pool; remove old runs or raise the pool.',
@@ -72,8 +74,43 @@ const capacityReasons: Record<NonNullable<RunQueueStatus['capacityBlockReason']>
     "The engine image is missing from the agent's Docker host, probably removed by an image cleanup. Run `docker compose pull` there (on a remote agent's host `docker compose -f compose.agent.yml pull`) and this run starts by itself. If you built the images from source, see Troubleshooting, A run stays queued.",
 };
 
+/** A run no agent can hold names both sizes and what to do; it stays queued until then. */
+function tooSmall({ needs, largest }: NonNullable<RunQueueStatus['agentSize']>): string {
+  return `This run cannot start: it needs ${runSize(needs)}, and the largest agent that may run it has ${runSize(largest)}. Cancel it and start a new run from the suite, which is sized to fit, or connect, resume or relabel an agent that is large enough.`;
+}
+
+function reasonText(queue: RunQueueStatus): string | null {
+  if (queue.agentSize) return tooSmall(queue.agentSize);
+  return queue.capacityBlockReason ? capacityReasons[queue.capacityBlockReason] : null;
+}
+
 function waitLabel(queue: RunQueueStatus): string {
-  return queue.capacityBlockReason ? capacityReasons[queue.capacityBlockReason] : 'Waiting for execution capacity.';
+  return reasonText(queue) ?? 'Waiting for execution capacity.';
+}
+
+/** Who holds the run slots; other workspaces are only counted. */
+function Holders({ run, queue }: { run: Run; queue: RunQueueStatus }) {
+  const { organizationId, workspaceId } = run.scope;
+  return (
+    <>
+      {queue.holders.length > 0 && (
+        <>
+          {' '}
+          {queue.holders.map((holder, index) => (
+            <span key={holder.runId}>
+              {index > 0 && (index === queue.holders.length - 1 ? ' and ' : ', ')}
+              <Link to={routes.run(organizationId, workspaceId, holder.runId)}>
+                {holder.suiteName ?? `suite ${shortId(holder.suiteId)}`} {shortId(holder.runId)}
+              </Link>
+            </span>
+          ))}{' '}
+          {queue.holders.length === 1 ? 'holds one.' : 'hold them.'}
+        </>
+      )}
+      {queue.otherWorkspaceRuns > 0 &&
+        ` ${queue.otherWorkspaceRuns} more ${queue.otherWorkspaceRuns === 1 ? 'run' : 'runs'} from other workspaces.`}
+    </>
+  );
 }
 
 function QueueFacts({
@@ -85,7 +122,6 @@ function QueueFacts({
   queue: RunQueueStatus;
   revision: SuiteRevision | undefined;
 }) {
-  const { organizationId, workspaceId } = run.scope;
   return (
     <>
       <Steps
@@ -104,22 +140,7 @@ function QueueFacts({
             label: (
               <span>
                 {waitLabel(queue)}
-                {queue.holders.length > 0 && (
-                  <>
-                    {' '}
-                    {queue.holders.map((holder, index) => (
-                      <span key={holder.runId}>
-                        {index > 0 && (index === queue.holders.length - 1 ? ' and ' : ', ')}
-                        <Link to={routes.run(organizationId, workspaceId, holder.runId)}>
-                          {holder.suiteName ?? `suite ${shortId(holder.suiteId)}`} {shortId(holder.runId)}
-                        </Link>
-                      </span>
-                    ))}{' '}
-                    {queue.holders.length === 1 ? 'holds one.' : 'hold them.'}
-                  </>
-                )}
-                {queue.otherWorkspaceRuns > 0 &&
-                  ` ${queue.otherWorkspaceRuns} more ${queue.otherWorkspaceRuns === 1 ? 'run' : 'runs'} from other workspaces.`}
+                {!queue.agentSize && <Holders run={run} queue={queue} />}
               </span>
             ),
             at: null,
@@ -224,6 +245,7 @@ export function queueSentence(queue: RunQueueStatus | undefined, mode: Run['exec
     return queue.capacityBlockReason
       ? `Sent to the agent. ${capacityReasons[queue.capacityBlockReason]}`
       : 'Sent to the agent and waiting for admission.';
+  if (queue.agentSize) return 'No agent that may run it is large enough, so it cannot start. It stays queued.';
   if (queue.capacityBlockReason === 'isolated') {
     const reason =
       mode === 'isolated'

@@ -26,7 +26,19 @@ What behaves differently:
 - A suite that cannot be turned into a k6 script ends the run as `setup_failed`, not `artifact_incomplete`.
 - A run whose engine image was removed from the Docker host waits instead of failing.
 - Setup downloads images that the Docker host does not have.
+- A start that asks for more CPU or memory than any agent that may run the suite can hold is refused.
 - Fixed: on PostgreSQL, 3.7.0's run history page failed with "Internal error".
+
+### Runs fit the agents that may run them
+
+- A size Beetle picks (an isolated run, from the suite's history, or the run default) is never more than the largest
+  agent that may run the suite can hold, going by its labels and each agent's last known capacity, offline agents
+  included. Until a matching agent has reported its capacity, sizing is as before.
+- **A start that asks for more CPU or memory than any such agent can hold is refused** (422 `invalid_value`, with
+  `largestRun`), where it used to queue for good. This covers **Run again** too.
+- A queued run that no matching agent can hold, for example after a label or agent change, says so on its page, in
+  `getRunQueue` (`agents_too_small`, with `agentSize`) and in the MCP `get_run`. It is not cancelled.
+- Metadata migration 067.
 
 ### Remote agents: run tests from other hosts (decision 078)
 

@@ -1,8 +1,11 @@
+import { holds } from '../../../domain/settings/index.js';
+import type { RunSize } from '../../../domain/settings/index.js';
+import { storedSize } from './agents/sizes.js';
 import type { ExportConfiguration } from '../../../ports/exports.js';
 import type { DispatchBlockReason } from '../../../ports/dispatch.js';
 import type { RunConfiguration } from '../../../ports/runs.js';
 import type { RuntimeObservation } from '../../../ports/runtime.js';
-import type { SqlConnection } from './connection.js';
+import type { SqlConnection, SqlRow } from './connection.js';
 import type { DispatchFact } from './dispatch-candidates.js';
 import { DispatchEligibilityOwner, blocked } from './dispatch-eligibility.js';
 import type { Settings } from './settings.js';
@@ -13,6 +16,8 @@ interface Candidate {
   readonly authority: string | null;
   readonly labels: readonly string[];
   readonly policy: DispatchEligibilityOwner;
+  /** From its latest report, connected or not; null when it never reported. */
+  readonly size: RunSize | null;
 }
 export type Placed =
   | {
@@ -32,7 +37,7 @@ interface AgentRow {
 function agentRows(db: SqlConnection): AgentRow[] {
   return db
     .prepare(
-      `SELECT kind,journal_authority,labels_json FROM agents WHERE draining=0 AND revoked_at IS NULL
+      `SELECT kind,journal_authority,labels_json,run_cpu_millis,run_memory_bytes FROM agents WHERE draining=0 AND revoked_at IS NULL
        AND (kind='bundled' OR journal_authority IS NOT NULL) ORDER BY kind,created_at,id`,
     )
     .all() as unknown as AgentRow[];
@@ -64,6 +69,7 @@ export class Placement {
         authority,
         labels: JSON.parse(row.labels_json) as string[],
         policy: new DispatchEligibilityOwner(db, settings, config, exports, view),
+        size: storedSize(row as unknown as SqlRow, settings.capacity().installation.values.pool),
       };
     });
     this.labelled = db.prepare('SELECT 1 FROM agent_requirements LIMIT 1').get() !== undefined;
@@ -115,7 +121,7 @@ export class Placement {
     row: DispatchFact,
   ): Exclude<DispatchBlockReason, 'isolated_predecessor' | 'not_queued' | 'untracked_intent'> | null {
     const reasons: DispatchBlockReason[] = [];
-    for (const { policy } of this.eligible(row)) {
+    for (const { policy } of this.couldHold(row)) {
       const own = policy.individual(row);
       const reason =
         own.kind === 'blocked' ? own.reason : policy.isolationConflict(row) ? 'isolated' : policy.sharingConflict(row);
@@ -123,6 +129,13 @@ export class Placement {
       reasons.push(reason);
     }
     return this.explain(reasons) as ReturnType<Placement['reason']>;
+  }
+  /** An agent too small for the run says nothing about why it waits for one that is large enough. */
+  private couldHold(row: DispatchFact): Candidate[] {
+    const eligible = this.eligible(row);
+    const need = { cpuMillis: row.cpu_millis, memoryBytes: row.memory_bytes };
+    const holding = eligible.filter(({ size }) => size === null || holds(size, need));
+    return holding.length > 0 ? holding : eligible;
   }
   /** A fitting reason from a connected agent says more than another agent being offline. */
   private explain(reasons: readonly DispatchBlockReason[]): DispatchBlockReason {

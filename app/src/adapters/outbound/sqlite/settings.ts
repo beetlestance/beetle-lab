@@ -24,6 +24,7 @@ import type { SettingsIdentity } from '../../../ports/settings-reader.js';
 import { lower, scopeKey, boundedCopy } from './input.js';
 import type { Bootstrap, RuntimeObservation, SettingsView } from './protocol.js';
 import { RuntimeCapacity } from './runtime.js';
+import { recordAgentSize } from './agents/sizes.js';
 
 export class Settings {
   private readonly runtime: RuntimeCapacity;
@@ -45,6 +46,11 @@ export class Settings {
     }
   }
   updateRuntime(runtime: RuntimeObservation | null, agent?: string): null {
+    this.lease(runtime, agent);
+    if (runtime !== null) recordAgentSize(this.db, runtime, agent);
+    return null;
+  }
+  private lease(runtime: RuntimeObservation | null, agent: string | undefined): null {
     if (agent === undefined) return this.runtime.update(runtime);
     if (runtime === null) {
       this.remotes.delete(agent);

@@ -1,3 +1,5 @@
+import { NoAgentFits } from '../../../domain/settings/index.js';
+import type { RunSize } from '../../../domain/settings/index.js';
 import { sqlFailure } from './connection.js';
 import { StorageError } from './protocol.js';
 import type { ErrorCode } from './protocol.js';
@@ -46,4 +48,8 @@ export function settingsFields(operation: unknown, error: unknown): SemanticFiel
       ? Object.getOwnPropertyDescriptor(operation, 'kind')
       : undefined;
   return kind && settingsOperations.includes(kind.value) ? checkedSettingsFields(error.fields) : [];
+}
+/** Only the two numbers of a start no agent can hold cross to the caller. */
+export function largestRun(error: unknown): RunSize | undefined {
+  return error instanceof NoAgentFits ? { ...error.largest } : undefined;
 }

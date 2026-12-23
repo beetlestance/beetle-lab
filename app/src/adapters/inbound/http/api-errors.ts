@@ -88,6 +88,8 @@ export interface ApiErrorOptions {
     | undefined;
   /** Settings leaf pointers from a settings refusal; only the closed settings set is echoed. */
   settingsFields?: (error: unknown) => readonly unknown[];
+  /** The two numbers of a start no agent can hold. */
+  largestRun?: (error: unknown) => unknown;
 }
 type Reason = NonNullable<ApiError['reason']>;
 const reasons: readonly Reason[] = [
@@ -240,11 +242,24 @@ function fieldErrors(error: unknown, code: Code, options: ApiErrorOptions): Deta
   }
   return { fields: [] };
 }
+const TOO_LARGE = 'No agent that may run this suite is large enough for this CPU and memory';
+/** Only a schema-valid pair of numbers is echoed, with its fixed message. */
+function tooLarge(error: unknown, code: Code, options: ApiErrorOptions): Partial<ApiError> {
+  if (code !== 'invalid_value') return {};
+  try {
+    const largestRun = options.largestRun?.(error);
+    if (largestRun === undefined) return {};
+    const checked = validateApi('ApiError', { ...apiErrorResponse(code).body, message: TOO_LARGE, largestRun });
+    return checked.ok ? { message: TOO_LARGE, largestRun: checked.value.largestRun! } : {};
+  } catch {
+    return {};
+  }
+}
 function sendFailure(error: unknown, reply: FastifyReply, options: ApiErrorOptions): FastifyReply {
   const code = codeFor(error, options.classify);
   const reason = code === 'conflict' || code === 'protected_dependency' ? reasonFor(error, options.explain) : undefined;
   const failure = apiErrorResponse(code, reason);
-  Object.assign(failure.body, fieldErrors(error, code, options));
+  Object.assign(failure.body, fieldErrors(error, code, options), tooLarge(error, code, options));
   if (error instanceof ManageRequired) failure.body.message = 'This token does not have the Can manage permission';
   const detailed = code === 'protected_dependency' || code === 'conflict';
   const result = detailed

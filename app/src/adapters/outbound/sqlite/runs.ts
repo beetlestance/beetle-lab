@@ -20,7 +20,9 @@ import type { RunConfiguration, RunProfilePin } from '../execution-profiles/inde
 import { checkedRunConfiguration } from '../execution-profiles/index.js';
 import { makeRunOffer } from './run-offer.js';
 import { insertAttemptTarget, readSuiteUsage } from './run-usage.js';
-import { requestLimits, sizeRun } from '../../../domain/settings/index.js';
+import { fitAgents, requestLimits, sizeRun } from '../../../domain/settings/index.js';
+import type { RunSize } from '../../../domain/settings/index.js';
+import { agentSizes } from './agents/sizes.js';
 import { readRetrySource, requireBudgetFits, requireSameRevision, retriedRun } from './run-retry.js';
 
 function queuedReply(run: Run, note: string | null): Run {
@@ -68,6 +70,7 @@ export class Runs {
     checkRevisionPins(this.db, revision);
     const admitted = this.settings.resolveRun(scope, { engineProfile: source.engine.profileId });
     requireBudgetFits(source.budget, admitted);
+    this.fit(source.budget, source.budget, { workspaceId: scope.workspaceId, suiteId: source.suiteId });
     const profile = this.profile(source.engine.profileId, revision);
     checkExecutionQueue(this.db, this.config.pendingLimit);
     const run = retriedRun(source, {
@@ -90,6 +93,11 @@ export class Runs {
     requireRule(profile.engine.id === revision.engineId && profile.engine.configVersion === revision.configVersion);
     return profile;
   }
+  /** Never more than one agent that may run the suite can hold; what was asked for is refused instead. */
+  private fit(size: RunSize, requested: Partial<RunSize> | undefined, suite: { workspaceId: string; suiteId: string }) {
+    const { pool } = this.settings.capacity().installation.values;
+    return fitAgents(size, requested, agentSizes(this.db, suite, pool));
+  }
   create(command: RunCommand): Run {
     const scope = normalizedScope(command.request.scope);
     this.suites.workspace(scope);
@@ -110,6 +118,10 @@ export class Runs {
       policy: command.request.executionPolicy,
       history: readSuiteUsage(this.db, scope, revision.suiteId),
     });
+    const size = this.fit(sizing.budget, command.request.budget, {
+      workspaceId: scope.workspaceId,
+      suiteId: revision.suiteId,
+    });
     const profile = this.profile(resolved.defaults.engineProfile, revision);
     checkExecutionQueue(this.db, this.config.pendingLimit);
     const run: Run = {
@@ -128,7 +140,7 @@ export class Runs {
       cancellationRequested: false,
       reason: null,
       engine: profile.engine,
-      budget: { ...resolved.defaults.budget, ...sizing.budget },
+      budget: { ...resolved.defaults.budget, ...size },
       executionPolicy: command.request.executionPolicy,
       settingsVersions: resolved.versions,
     };

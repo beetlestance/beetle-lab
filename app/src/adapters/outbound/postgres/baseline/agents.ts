@@ -13,7 +13,9 @@ CREATE TABLE agents (
  release text CHECK(release IS NULL OR length(release) BETWEEN 1 AND 64),
  created_at text NOT NULL CHECK(length(created_at)=24),
  last_seen_at text CHECK(last_seen_at IS NULL OR length(last_seen_at)=24),
- revoked_at text CHECK(revoked_at IS NULL OR length(revoked_at)=24));
+ revoked_at text CHECK(revoked_at IS NULL OR length(revoked_at)=24),
+ run_cpu_millis bigint CHECK(run_cpu_millis IS NULL OR run_cpu_millis>=0),
+ run_memory_bytes bigint CHECK(run_memory_bytes IS NULL OR run_memory_bytes>=0));
 CREATE UNIQUE INDEX agents_name ON agents(name) WHERE revoked_at IS NULL;
 CREATE UNIQUE INDEX agents_authority ON agents(journal_authority) WHERE journal_authority IS NOT NULL;
 CREATE TABLE agent_requirements (

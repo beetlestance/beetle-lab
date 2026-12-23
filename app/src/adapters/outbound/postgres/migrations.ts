@@ -11,6 +11,7 @@ import { attributionStepSql } from './steps/step062.js';
 import { closureViewsSql } from './steps/step063.js';
 import { manageTokensStepSql } from './steps/step065.js';
 import { hostStepSql } from './steps/step066.js';
+import { agentSizeStepSql } from './steps/step067.js';
 import { agentsSql } from './baseline/agents.js';
 import { executionLimitFunctionSql } from './baseline/execution.js';
 import { markerFundingFunctionSql, workspaceBusyFunctionSql } from './baseline/namespaces.js';
@@ -70,6 +71,8 @@ export const postgresMigrations: readonly PostgresMigration[] = [
   { to: 65, sql: manageTokensStepSql },
   // SQLite migration 066: where each run ran, recorded at its claim.
   { to: 66, sql: hostStepSql },
+  // SQLite migration 067: the most one run can hold on each agent.
+  { to: 67, sql: agentSizeStepSql },
 ];
 
 export class PostgresMigrationError extends Error {

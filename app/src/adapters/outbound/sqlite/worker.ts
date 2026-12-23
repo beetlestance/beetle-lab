@@ -20,7 +20,7 @@ import { initialize, initializeHistorical, registerConnection } from './schema.j
 import { openPostgresMetadata } from '../postgres/worker.js';
 import type { PostgresMetadataLocation } from '../postgres/worker.js';
 import type { SqlConnection } from './connection.js';
-import { Store, safeCode, settingsFields } from './store.js';
+import { Store, largestRun, safeCode, settingsFields } from './store.js';
 import { operationCode } from './safe-code.js';
 import { StorageError } from './protocol.js';
 import type { Bootstrap, Command, Reply, Operation, Value } from './protocol.js';
@@ -123,7 +123,9 @@ function start(): void {
       if (code === 'internal') reportRefusal(message, error);
       const failure = { kind: 'result', messageId, ok: false, code } satisfies Reply;
       const fields = settingsFields(message, error);
-      port.postMessage((fields.length > 0 ? { ...failure, fields } : failure) satisfies Reply);
+      const largest = largestRun(error);
+      const named = fields.length > 0 ? { ...failure, fields } : failure;
+      port.postMessage((largest ? { ...failure, largest } : named) satisfies Reply);
     }
   });
   port?.postMessage({ kind: 'ready' } satisfies Reply);

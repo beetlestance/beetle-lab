@@ -97,8 +97,18 @@ This is read from the saved address alone, without looking it up. No warning mea
 like one of these. The rule that two runs never hit the same target at once compares addresses, so two agents also wait
 for each other on `host.docker.internal`.
 
-A run is sized before its agent is chosen, from the suite's recent runs wherever they ran. With several unlabelled
-agents of different sizes, give the suite a label or set CPU and memory on the run.
+## Run sizes on agents of different sizes
+
+A run is sized before its agent is chosen, from the suite's recent runs wherever they ran. Beetle never picks more than
+the largest agent that may run the suite can hold, going by the required labels and each agent's last reported capacity,
+offline agents included.
+
+- CPU or memory you set on a run that no such agent can hold refuses the start, and names the largest size.
+- A queued run that no agent can hold any more, after a label, agent or capacity change, says what it needs and what the
+  largest agent has. It stays queued: cancel it, or connect, resume or relabel a larger agent.
+
+An agent counts once it has reported its capacity. A run sized for a larger agent waits for it, so give a suite a label
+when it must run on a particular machine.
 
 ## Drain, revoke and outages
 

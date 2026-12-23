@@ -28,6 +28,13 @@ between one backend and many agents. The runner requests themselves are the
 - A remote agent's capacity is what it reports, within its host's policy, and it holds 16 runs at
   most: the ones charged, or the ones with output reserved and not finalized, whichever is more. The
   installation's pool setting and the live pool controls apply to the bundled agent only.
+- Each report also stores the most one run can hold on that agent (the smaller of its pool and per-run
+  ceiling; migration 067), so an offline agent still counts. Admission caps a size Beetle picks to the
+  one such agent, among those not revoked and carrying the required labels, that keeps most of it,
+  preferring agents not draining. A requested CPU or memory, and a retry's budget, that none of them
+  holds is `invalid_value` with `largestRun`. With none known, sizing is unchanged.
+- A queued run that no matching agent taking runs can hold reports `agents_too_small` with `agentSize`;
+  it is never cancelled for it. Both figures are unnamed: members learn no other agent's capacity.
 - Draining: no new runs; current ones finish. Draining the bundled agent also holds exports.
 
 ## Where a run ran
