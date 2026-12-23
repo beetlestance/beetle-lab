@@ -16,6 +16,10 @@ previous release.
   this, so your own reverse proxy must forward them. Set `BEETLE_MCP_ORIGIN` if programs use another address than
   people do; it needs the new `docker-compose.yml`.
 - API: token records have `kind` (`token` or `connection`).
+- Fixed: with OIDC, an issuer URL without a path (`https://id.example.com`) never gave the configured owner email the
+  Owner role. Sign in again after upgrading to claim it.
+- Fixed: an upgrade of an installation with network access on a loopback origin failed its health check and was rolled
+  back.
 
 ## 3.8.0 — 2026-12-23
 

@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyReply } from 'fastify';
 import type { AccessStore } from '../../../../ports/access.js';
 import type { OAuthAddresses } from './addresses.js';
+import { storageId, wellFormed } from './clients.js';
+import type { gate } from './gate.js';
 import type { Approval, Authorizations } from './pending.js';
+import type { Rotated, Rotations } from './rotations.js';
 import { oauthError } from './reply.js';
 import { digestOf, newAccessToken, provesChallenge, refreshFamily, refreshToken, secret } from './secrets.js';
 
@@ -15,6 +18,8 @@ export interface TokenContext {
   readonly store: AccessStore;
   readonly addresses: OAuthAddresses;
   readonly waiting: Authorizations;
+  readonly rotations: Rotations;
+  readonly queued: ReturnType<typeof gate>;
 }
 type Form = ReadonlyMap<string, string>;
 const refused = (reply: FastifyReply) =>
@@ -61,8 +66,8 @@ async function exchange(context: TokenContext, form: Form, reply: FastifyReply):
     {
       id,
       userId: approval.userId,
-      clientId: approval.request.clientId,
-      name: approval.request.clientName,
+      client: approval.client,
+      name: approval.client.name,
       permissions: approval.permissions,
       familyDigest: digestOf(family),
       accessDigest: digestOf(access),
@@ -74,33 +79,56 @@ async function exchange(context: TokenContext, form: Form, reply: FastifyReply):
   );
   return 'refused' in stored ? refused(reply) : issued(reply, access, refresh, life);
 }
+/** Exchanges the presented token for `next`; undefined when the store refuses it. */
+async function rotate(
+  context: TokenContext,
+  clientId: string,
+  familyDigest: string,
+  presented: string,
+  next: { access: string; refresh: string; accessExpiresAt: string },
+): Promise<Rotated | undefined> {
+  const exchanged = {
+    clientId: storageId(clientId),
+    familyDigest,
+    refreshDigest: digestOf(presented),
+    next: {
+      accessDigest: digestOf(next.access),
+      accessExpiresAt: next.accessExpiresAt,
+      refreshDigest: digestOf(next.refresh),
+    },
+  };
+  const stored = await context.queued(() => context.store.refreshConnection(exchanged, iso(Date.now())));
+  return 'refused' in stored ? undefined : { ...next, expiresAt: stored.expiresAt };
+}
 async function renew(context: TokenContext, form: Form, reply: FastifyReply): Promise<FastifyReply> {
   const presented = form.get('refresh_token') ?? '';
   const family = refreshFamily(presented);
-  if (!family) return refused(reply);
-  const now = Date.now();
-  const access = newAccessToken();
-  const next = refreshToken(family);
-  const stored = await context.store.refreshConnection(
-    {
-      clientId: form.get('client_id') ?? '',
-      familyDigest: digestOf(family),
-      refreshDigest: digestOf(presented),
-      next: {
-        accessDigest: digestOf(access),
-        accessExpiresAt: iso(now + ACCESS_SECONDS * 1000),
-        refreshDigest: digestOf(next),
-      },
-    },
-    iso(now),
-  );
-  if ('refused' in stored) return refused(reply);
-  return issued(reply, access, next, seconds(now, Date.parse(stored.expiresAt)));
+  const clientId = form.get('client_id')!;
+  if (!family || !wellFormed(clientId)) return refused(reply);
+  const familyDigest = digestOf(family);
+  const digest = digestOf(presented);
+  const earlier = context.rotations.find(digest, clientId);
+  let rotated: Rotated | undefined;
+  if (earlier) {
+    const first = await earlier;
+    // Writes the same pair over itself: refused if the connection has since been revoked or has moved on.
+    rotated = first && (await rotate(context, clientId, familyDigest, first.refresh, first));
+  } else {
+    const next = {
+      access: newAccessToken(),
+      refresh: refreshToken(family),
+      accessExpiresAt: iso(Date.now() + ACCESS_SECONDS * 1000),
+    };
+    rotated = await context.rotations.run(digest, clientId, () =>
+      rotate(context, clientId, familyDigest, presented, next),
+    );
+  }
+  if (!rotated) return refused(reply);
+  const until = Math.min(Date.parse(rotated.accessExpiresAt), Date.parse(rotated.expiresAt));
+  return issued(reply, rotated.access, rotated.refresh, seconds(Date.now(), until));
 }
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
 export async function token(context: TokenContext, form: Form | undefined, reply: FastifyReply): Promise<FastifyReply> {
-  if (!form || !UUID.test(form.get('client_id') ?? ''))
+  if (!form || !form.get('client_id'))
     return oauthError(reply, 400, 'invalid_request', 'A form with client_id, each parameter once, is expected');
   const resource = form.get('resource');
   if (

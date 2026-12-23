@@ -39,7 +39,7 @@ export function composeAccess(values: Values, port: string) {
   } catch (cause) {
     throw new ProvisionError('invalid_input', { cause });
   }
-  return { externalOrigin: origin, loopbackDefault };
+  return { externalOrigin: origin, loopbackDefault, access: access as 'local' | 'network' };
 }
 function requireNetwork(access: string, localOrigin: boolean, localBind: boolean): void {
   if (access !== 'local' && access !== 'network') throw new ProvisionError('invalid_input');
@@ -67,7 +67,7 @@ export function composeOptions(environment: Readonly<Record<string, string | und
   const engineImage = values.BEETLE_COMPOSE_ENGINE_IMAGE;
   const exportEngineImage = values.BEETLE_COMPOSE_EXPORT_IMAGE;
   if (!agentImage || !engineImage || !exportEngineImage) throw new ProvisionError('invalid_input');
-  const { externalOrigin, loopbackDefault } = composeAccess(values, port);
+  const { externalOrigin, loopbackDefault, access } = composeAccess(values, port);
   const options: StarterOptions = {
     root: join(home, 'data'),
     uid: 1000,
@@ -85,7 +85,7 @@ export function composeOptions(environment: Readonly<Record<string, string | und
   };
   const hostHome = hostHomeOf(values.BEETLE_COMPOSE_HOST_HOME);
   const storeEnvironment = composeStoreEnvironment(environment);
-  return { home, options, loopbackDefault, instance, hostHome, storeEnvironment, ...backendImageOf(values) };
+  return { home, options, access, loopbackDefault, instance, hostHome, storeEnvironment, ...backendImageOf(values) };
 }
 /** Decision 061: `BEETLE_ENGINE_PROVIDER` and `BEETLE_ECS_*` choose `ecs` at first setup; unset keeps `docker`. */
 function engineProviderOption(environment: Readonly<Record<string, string | undefined>>) {

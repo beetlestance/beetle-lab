@@ -287,7 +287,7 @@ function permit(request: FastifyRequest, principal: Principal): void {
  * proxy, which sets `X-Beetle-Client` from its own socket and overwrites any client value; any other listener uses
  * its peer. `X-Forwarded-For` is never read.
  */
-export function clientAddress(request: FastifyRequest, headers: Headers, ingress: SessionIngress): string {
+function clientAddress(request: FastifyRequest, headers: Headers, ingress: SessionIngress): string {
   const named = ingress === 'loopback-proxy' ? headers.get('x-beetle-client') : undefined;
   const value = named?.length === 1 ? named[0] : undefined;
   return value !== undefined && isIP(value) !== 0 ? value : (request.raw.socket?.remoteAddress ?? 'unknown');

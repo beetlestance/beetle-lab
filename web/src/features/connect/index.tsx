@@ -17,7 +17,6 @@ import '../profile-tokens/profile-tokens.css';
 const problems: Readonly<Record<string, string>> = {
   client: 'This installation does not know the program that asked. Remove its saved sign-in and connect again.',
   redirect: 'The program asked to be answered at an address it did not register, so nothing was sent there.',
-  busy: 'Too many sign-ins are waiting. Wait a few minutes and start again from your program.',
 };
 
 /**
@@ -26,7 +25,7 @@ const problems: Readonly<Record<string, string>> = {
  */
 export function Connect() {
   const [query] = useSearchParams();
-  const requestId = query.get('request') ?? '';
+  const request = query.get('request') ?? '';
   const problem = query.get('problem') ?? '';
   return (
     <section className="content-section profile-tokens">
@@ -36,7 +35,7 @@ export function Connect() {
       {Object.hasOwn(problems, problem) ? (
         <Banner tone="danger">{problems[problem]}</Banner>
       ) : (
-        <Waiting requestId={requestId} />
+        <Waiting signIn={request} />
       )}
     </section>
   );
@@ -44,25 +43,25 @@ export function Connect() {
 
 const gone = 'This sign-in has expired or was already answered. Start again from your program.';
 
-function Waiting({ requestId }: { requestId: string }) {
+function Waiting({ signIn }: { signIn: string }) {
   const api = useApi();
   const query = useQuery({
-    queryKey: ['oauth-request', requestId],
-    enabled: requestId !== '',
+    queryKey: ['oauth-request', signIn],
+    enabled: signIn !== '',
     retry: false,
-    queryFn: ({ signal }) => readResult(api.getOAuthRequest({ params: { requestId }, signal })),
+    queryFn: ({ signal }) => readResult(api.getOAuthRequest({ body: { request: signIn }, signal })),
   });
-  if (!requestId || query.isError) return <Banner tone="danger">{gone}</Banner>;
+  if (!signIn || query.isError) return <Banner tone="danger">{gone}</Banner>;
   return (
     <QueryState query={query} loading={<LoadingState label="Reading the request…" />}>
-      {(request) => <Consent requestId={requestId} request={request} />}
+      {(request) => <Consent signIn={signIn} request={request} />}
     </QueryState>
   );
 }
 
 type Answered = 'approved' | 'refused';
 
-function useDecision(requestId: string) {
+function useDecision(signIn: string) {
   const api = useApi();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -71,8 +70,8 @@ function useDecision(requestId: string) {
     setBusy(true);
     setFailure(null);
     try {
-      const params = { requestId };
-      const { redirectTo } = await readResult(api.decideOAuthRequest({ params, body }));
+      const sent = { ...body, request: signIn };
+      const { redirectTo } = await readResult(api.decideOAuthRequest({ body: sent }));
       setAnswered(body.approve ? 'approved' : 'refused');
       // The service only ever answers with a loopback address; anything else is not followed.
       const target = new URL(redirectTo);
@@ -87,11 +86,11 @@ function useDecision(requestId: string) {
   return { busy, failure, answered, decide };
 }
 
-function Consent({ requestId, request }: { requestId: string; request: OAuthRequestView }) {
+function Consent({ signIn, request }: { signIn: string; request: OAuthRequestView }) {
   const [ticked, setTicked] = useState<TokenPermission[]>([...defaultPermissions]);
   const [days, setDays] = useState(String(defaultExpiryDays));
   const usable = useUsablePermissions();
-  const { busy, failure, answered, decide } = useDecision(requestId);
+  const { busy, failure, answered, decide } = useDecision(signIn);
   const expiresInDays = parseDays(days);
   if (answered)
     return (

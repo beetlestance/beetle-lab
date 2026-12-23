@@ -64,7 +64,6 @@ const handlers: Record<string, Handler> = {
   listTokens: (db, a) => tokens.listTokens(db, as(a.userId)),
   createToken: (db, a) => tokens.createToken(db, as<Actor>(a.actor), as(a.token), as(a.now)),
   revokeToken: (db, a) => tokens.revokeToken(db, as<Actor>(a.actor), as(a.tokenId), as(a.onlyUserId), as(a.now)),
-  registerClient: (db, a) => connections.registerClient(db, as(a.client), as(a.now)),
   getClient: (db, a) => connections.getClient(db, as(a.id)),
   createConnection: (db, a) => connections.createConnection(db, as<Actor>(a.actor), as(a.connection), as(a.now)),
   refreshConnection: (db, a) => connections.refreshConnection(db, as(a.refresh), as(a.now)),

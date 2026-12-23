@@ -61,7 +61,7 @@ export const apiMessageSchemas = freezeSchema({
   AccessTokenList: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/AccessTokenList' },
   CreateAccessTokenRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/CreateAccessTokenRequest' },
   AccessTokenGrant: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/AccessTokenGrant' },
-  OAuthRequestParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/OAuthRequestParams' },
+  OAuthRequestRef: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/OAuthRequestRef' },
   OAuthRequestView: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/OAuthRequestView' },
   OAuthDecisionRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/OAuthDecisionRequest' },
   OAuthDecision: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/OAuthDecision' },

@@ -23,7 +23,6 @@ import { rolledBackHint, withRestore } from './previous.js';
 import { MIGRATE, migrateOnStart, migrateOnStartOr } from './migrate-on-start.js';
 import type { CandidateFactory, UpgradeAction } from '../upgrade/index.js';
 import { composeCandidate } from '../upgrade/candidate.js';
-import { originAccessFor } from '../../../app/src/bootstrap/configuration.js';
 import { canonical, digest, check } from '../src/capture.js';
 import { ComposeHome } from './home.js';
 import { ComposeGate } from './gate.js';
@@ -234,6 +233,7 @@ async function setupHome(input: {
           ...owned,
           home: captured.home,
           action,
+          access: captured.access,
           backendImage: captured.backendImage,
           storeEnvironment: captured.storeEnvironment,
         })
@@ -247,6 +247,7 @@ async function setupHome(input: {
               context: { ...context, deadline: performance.now() + UPGRADE_DEADLINE_MS },
               home: captured.home,
               action: installed,
+              access: captured.access,
               backendImage: captured.backendImage,
               storeEnvironment: captured.storeEnvironment,
             }),
@@ -358,6 +359,8 @@ interface UpgradeRun {
   request: ProvisionRequest;
   context: ProvisionContext;
   action: UpgradeAction;
+  /** `BEETLE_ACCESS`, which a loopback origin does not say: the candidate starts in the mode the backend will. */
+  access: 'local' | 'network';
   backendImage: string | undefined;
   /** Decisions 044 and 058: the candidate backend's BEETLE_S3_*, AWS_* and BEETLE_OIDC_* entries. */
   storeEnvironment: readonly string[];
@@ -373,7 +376,7 @@ function candidateFor(input: UpgradeRun, backendImage: string): CandidateFactory
       home: input.home,
       root: input.request.root,
       externalOrigin: input.request.externalOrigin,
-      access: originAccessFor(input.request.externalOrigin),
+      access: input.access,
       backendImage,
       agentContainer: input.request.agentContainer,
       storeEnvironment: input.storeEnvironment,

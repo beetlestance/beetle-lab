@@ -1,6 +1,5 @@
-import { randomUUID } from 'node:crypto';
 import type { FastifyReply } from 'fastify';
-import type { AccessStore, OAuthClient } from '../../../../ports/access.js';
+import type { Clients } from './clients.js';
 import { acceptableRedirect } from './redirects.js';
 import { oauthError } from './reply.js';
 
@@ -21,7 +20,7 @@ function redirectsOf(body: Record<string, unknown>): string[] | undefined {
   return uris.every(acceptableRedirect) ? uris : undefined;
 }
 /** RFC 7591, for public clients that use the code flow and come back to this machine. Nothing else is stored. */
-export async function register(store: AccessStore, input: unknown, reply: FastifyReply): Promise<FastifyReply> {
+export function register(clients: Clients, input: unknown, reply: FastifyReply): FastifyReply {
   const body = (input !== null && typeof input === 'object' ? input : {}) as Record<string, unknown>;
   const redirectUris = redirectsOf(body);
   if (!redirectUris)
@@ -29,17 +28,16 @@ export async function register(store: AccessStore, input: unknown, reply: Fastif
   const method = body.token_endpoint_auth_method ?? 'none';
   if (method !== 'none' || !includes(body.grant_types, 'authorization_code') || !includes(body.response_types, 'code'))
     return oauthError(reply, 400, 'invalid_client_metadata', 'Only public clients using the code flow are accepted');
-  const client: OAuthClient = { id: randomUUID(), name: shownName(body.client_name), redirectUris };
-  const stored = await store.registerClient(client, new Date().toISOString());
-  if ('refused' in stored)
-    return oauthError(reply, 503, 'temporarily_unavailable', 'No more clients can be registered');
+  const name = shownName(body.client_name);
+  const clientId = clients.issue(name, redirectUris);
+  if (!clientId) return oauthError(reply, 400, 'invalid_client_metadata', 'The registration is too long');
   return reply
     .code(201)
     .header('Cache-Control', 'no-store')
     .send({
-      client_id: client.id,
+      client_id: clientId,
       client_id_issued_at: Math.floor(Date.now() / 1000),
-      client_name: client.name,
+      client_name: name,
       redirect_uris: redirectUris,
       grant_types: ['authorization_code', 'refresh_token'],
       response_types: ['code'],

@@ -87,7 +87,8 @@ export interface ConnectionSecrets {
 export interface NewConnection extends ConnectionSecrets {
   readonly id: string;
   readonly userId: string;
-  readonly clientId: string;
+  /** Stored with the connection if it is not yet; its id is the storage id. */
+  readonly client: OAuthClient;
   readonly name: string;
   readonly familyDigest: string;
   readonly expiresAt: string;
@@ -208,10 +209,9 @@ export interface AccessStore {
   listTokens(userId: string | null): Promise<TokenRow[]>;
   createToken(actor: Actor, token: NewToken, now: string): Promise<TokenRow | Refused>;
   revokeToken(actor: Actor, tokenId: string, onlyUserId: string | null, now: string): Promise<{ done: true } | Refused>;
-  /** Decision 082. Refused `conflict` when the table is full of clients that are in use. */
-  registerClient(client: OAuthClient, now: string): Promise<{ done: true } | Refused>;
+  /** Decision 082: a client that a person has connected, else null. */
   getClient(id: string): Promise<OAuthClient | null>;
-  /** Replaces the user's earlier connection of the same client. */
+  /** Replaces the user's earlier connection of the same client. Refused `conflict` when a limit is reached. */
   createConnection(actor: Actor, connection: NewConnection, now: string): Promise<{ done: true } | Refused>;
   /** A refresh token used a second time revokes the connection. */
   refreshConnection(refresh: Refresh, now: string): Promise<{ expiresAt: string } | Refused>;
