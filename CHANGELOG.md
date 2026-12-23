@@ -4,27 +4,49 @@ previous release.
 
 ## Unreleased
 
+## 3.10.0 — 2026-12-23
+
+### Upgrading from 3.9.0
+
+What you must do:
+
+- Let every run and export finish, or cancel them, queued runs included: the upgrade refuses while one is left.
+- Use the new release's `docker-compose.yml` and follow
+  [Upgrade an installation](https://www.beetlestance.com/lab/docs/guides/upgrade/). Carry your own edits into the new
+  file.
+- Update every remote agent to 3.10.0 with the new `compose.agent.yml`. Until then it gets no runs, and runs that only it
+  may take stay queued.
+
+What is new: CPU profiles, memory profiles and heap snapshots recorded with a run, flame graphs, and an installation that
+rides out a short disk or database pause instead of restarting.
+
+### Recordings
+
+- A run can record a CPU profile and the memory held by function from a Node.js service that offers
+  [start and stop routes](https://www.beetlestance.com/lab/docs/guides/profiles/). The result lists the top functions,
+  shows a flame graph and offers the files. Recordings are chosen per run, are off unless chosen, and add their size
+  limits to the run's output limit.
+- A run can also take a heap snapshot of a service on the agent's own machine, after the load. It is off unless chosen,
+  stored gzipped up to 32 MiB and kept as long as the run. Downloading it needs permission to run tests. It can hold
+  passwords, tokens or user data.
+- A comparison warns when its runs recorded different profiles.
+
+### Reliability
+
+- A disk or PostgreSQL that stops answering for up to about 25 s no longer restarts the backend or the agent: they wait
+  30 s for their databases instead of 5 s, and PostgreSQL statements may take 25 s instead of 4 s. An engine waits longer
+  for the agent to store its results, so a run that ends during such a pause keeps them. A hung database worker is now
+  restarted after 30 s.
 - A large run file is no longer cut off 30 seconds into its download. A file over 4 MiB has time to match its size at
   128 KiB a second or faster, up to 10 minutes, one such download at a time. It no longer takes one of the two places
   that run output is stored through.
-- A run can also take a heap snapshot of a service on the agent's own machine, after the load. It is off unless chosen,
-  stored gzipped up to 32 MiB, kept as long as the run, and downloading it needs permission to run tests. It can hold
-  passwords, tokens or user data. Upgrade remote agents too.
-- API: suites take `recordings.heapSnapshotPath`, `createRun` takes `recordings.heapSnapshot`.
-- A disk or PostgreSQL that stops answering for up to about 25 s no longer restarts the backend or the agent: they
-  wait 30 s for their databases instead of 5 s, and PostgreSQL statements may take 25 s instead of 4 s. An engine
-  waits longer for the agent to store its results, so a run that ends during such a pause keeps them. A hung database
-  worker is now restarted after 30 s. Update the engine images and remote agents with the release.
-- Recorded profiles show a flame graph on the run result, and a comparison warns when its runs recorded different
-  profiles.
-- API: a profile summary has `flame`, and a comparison run has `environment.recordings` and may warn
-  `different_recordings`.
-- A run can record a CPU profile and the memory held by function from a Node.js service that offers
-  [start and stop routes](https://www.beetlestance.com/lab/docs/guides/profiles/). The result lists the top
-  functions and offers the files. Recordings are chosen per run, are off unless chosen, and add their size limits to
-  the run's output limit. Upgrade remote agents too.
-- API: suites take `recordings`, `createRun` takes `recordings`, new `getRunProfiles`, and a refusal for output space
-  reports `outputRoom`. MCP: `start_run` takes `recordings`, new `get_run_profiles`.
+
+### API and MCP
+
+- Suites take `recordings`, including `recordings.heapSnapshotPath`. `createRun` takes `recordings`, including
+  `recordings.heapSnapshot`. New `getRunProfiles`. A refusal for output space reports `outputRoom`.
+- A profile summary has `flame`. A comparison run has `environment.recordings` and may warn `different_recordings`.
+- MCP: `start_run` takes `recordings`, new `get_run_profiles`.
 
 ## 3.9.0 — 2026-12-23
 
