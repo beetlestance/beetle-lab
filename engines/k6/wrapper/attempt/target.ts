@@ -46,6 +46,8 @@ export function recordingRun(
 /** A stop leaves at least this for collection and publication. */
 const STOP_RESERVE_MS = 15_000;
 const STOP_TIMEOUT_MS = 60_000;
+/** A snapshot pauses the service while it is written and is far larger than a profile. */
+const SNAPSHOT_TIMEOUT_MS = 120_000;
 /** The service's own end is this long after the load's upper bound. */
 const RECORDING_MARGIN_MS = 120_000;
 const NEVER = new AbortController().signal;
@@ -177,6 +179,20 @@ export class AttemptTarget {
     const discard = input.recording.cancelled() ? 'cancelled' : timeout < 1000 ? 'no_time' : undefined;
     await this.recorder.stop(discard ? STOP_TIMEOUT_MS : timeout, discard ? NEVER : input.signal, discard);
   }
+  /** The snapshot comes last, with whatever time the attempt has left. */
+  private async takeSnapshot(): Promise<void> {
+    const input = this.input;
+    if (!this.recorder?.wantsSnapshot || !input) return;
+    let remaining = 0;
+    try {
+      remaining = input.recording.remaining() - STOP_RESERVE_MS;
+    } catch {
+      // A stopped attempt takes no snapshot.
+    }
+    const timeout = Math.min(SNAPSHOT_TIMEOUT_MS, remaining);
+    const discard = input.recording.cancelled() ? 'cancelled' : timeout < 1000 ? 'no_time' : undefined;
+    await this.recorder.snapshot(timeout, input.signal, discard);
+  }
   async finish(): Promise<void> {
     await this.stopRecordings();
     try {
@@ -186,6 +202,7 @@ export class AttemptTarget {
     } catch (error) {
       this.fail(error, 'cleanup');
     }
+    await this.takeSnapshot();
   }
   private fail(error: unknown, fallback: 'artifact' | 'cleanup'): never {
     this.fault ??= error instanceof AttemptError ? error : new AttemptError(fallback);

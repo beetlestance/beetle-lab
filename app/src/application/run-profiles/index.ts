@@ -1,5 +1,5 @@
 import { chosenRecordings, decodeRecordingsReport, RECORDINGS, RECORDINGS_REPORT } from '@beetle/contracts/recordings';
-import type { RecordingName, RecordingsReport } from '@beetle/contracts/recordings';
+import type { ProfileName, RecordingName, RecordingsReport } from '@beetle/contracts/recordings';
 import { API_MAXIMUM_JSON_BYTES, validateApi } from '@beetle/contracts/api';
 import type { RunArtifactPage, RunProfiles } from '@beetle/contracts/api';
 import type { RunArtifactsReader, RunAttemptReadKey } from '../../ports/run-artifacts.js';
@@ -36,7 +36,7 @@ const missing = (name: RecordingName, reason: Recording['reason']): Recording =>
 });
 
 /** A file over its limit is never read into memory: the agent that sent it is not trusted for its size. */
-async function summarized(options: RunProfilesOptions, key: RunAttemptReadKey, name: RecordingName, file: Artifact) {
+async function summarized(options: RunProfilesOptions, key: RunAttemptReadKey, name: ProfileName, file: Artifact) {
   if (file.bytes > RECORDINGS[name].maximumBytes) return { state: 'limit' as const };
   if (!options.summarizer) return { state: 'unavailable' as const };
   return options.summarizer.summarize({
@@ -61,14 +61,11 @@ async function recorded(
   name: RecordingName,
   file: Artifact,
 ): Promise<Recording> {
+  const stored = { name, status: 'recorded' as const, reason: null, artifactId: file.artifactId, bytes: file.bytes };
+  // A heap snapshot holds the service's data: it is a download and is never read here.
+  if (name === 'heapSnapshot') return { ...stored, summaryState: null, summary: null };
   const result = await summarized(options, key, name, file);
-  return {
-    ...{ name, status: 'recorded', reason: null },
-    artifactId: file.artifactId,
-    bytes: file.bytes,
-    summaryState: result.state,
-    summary: result.state === 'ready' ? mutable(result.summary) : null,
-  };
+  return { ...stored, summaryState: result.state, summary: result.state === 'ready' ? mutable(result.summary) : null };
 }
 
 async function report(

@@ -2,7 +2,13 @@
  * Profiles a run records from the service under test (decision 084). The suite names the paths, the
  * run chooses which to make, and each is stored as one run file with its own size limit.
  */
-export const RECORDING_NAMES = ['cpuProfile', 'memoryProfile'] as const;
+export { IP_ADDRESS, isOwnMachine, mappedAddress, targetHost } from './own-machine.js';
+
+/** The recordings made during the load; they cost the service something and Lab summarizes them. */
+export const PROFILE_NAMES = ['cpuProfile', 'memoryProfile'] as const;
+export type ProfileName = (typeof PROFILE_NAMES)[number];
+/** A heap snapshot is taken after the load, holds the service's data and is never opened by Lab. */
+export const RECORDING_NAMES = [...PROFILE_NAMES, 'heapSnapshot'] as const;
 export type RecordingName = (typeof RECORDING_NAMES)[number];
 const MiB = 1_048_576;
 
@@ -21,6 +27,14 @@ export const RECORDINGS = Object.freeze({
     file: 'memory-profile.heapprofile',
     maximumBytes: 4 * MiB,
     sampling: Object.freeze({ samplingIntervalBytes: 32_768 }),
+  }),
+  heapSnapshot: Object.freeze({
+    pathKey: 'heapSnapshotPath',
+    kind: 'heap-snapshot',
+    file: 'heap-snapshot.heapsnapshot.gz',
+    /** Compressed; a heap of about 100 MiB fits. */
+    maximumBytes: 32 * MiB,
+    sampling: Object.freeze({}),
   }),
 } as const);
 

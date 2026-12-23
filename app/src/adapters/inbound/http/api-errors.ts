@@ -87,6 +87,7 @@ export interface ApiErrorOptions {
     | 'agent_not_allowed'
     | 'agent_label_required'
     | 'personal_agents_off'
+    | 'snapshot_target'
     | 'agent_limit'
     | 'personal_agent_limit'
     | 'personal_agent_total'
@@ -245,6 +246,11 @@ const fieldIssues = {
     code: 'invalid_value',
     field: { path: '/runOn', code: 'conflict' },
     message: 'This workspace requires an agent label that the chosen agent does not have',
+  },
+  snapshot_target: {
+    code: 'invalid_value',
+    field: { path: '/recordings/heapSnapshot', code: 'range' },
+    message: "A heap snapshot can only be taken from a target on the agent's own machine",
   },
   personal_agents_off: {
     code: 'invalid_value',

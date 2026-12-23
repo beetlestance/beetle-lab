@@ -20,7 +20,8 @@
       "type": "object",
       "properties": {
         "cpuProfile": { "type": "boolean" },
-        "memoryProfile": { "type": "boolean" }
+        "memoryProfile": { "type": "boolean" },
+        "heapSnapshot": { "description": "Only for a target on the agent's own machine. The file holds whatever the service had in memory.", "type": "boolean" }
       },
       "additionalProperties": false
     },
@@ -30,6 +31,7 @@
       "properties": {
         "cpuProfile": { "type": "boolean" },
         "memoryProfile": { "type": "boolean" },
+        "heapSnapshot": { "type": "boolean" },
         "addedOutputBytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
       },
       "required": ["addedOutputBytes"],

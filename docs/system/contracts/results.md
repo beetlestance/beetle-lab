@@ -165,7 +165,8 @@ The [artifact viewer](artifact-preview.md) uses a separate 32 MiB profile and bo
 
 ## Recorded profiles
 
-A run that chose recordings (decision 084) may seal `cpu-profile.cpuprofile`, `memory-profile.heapprofile` and
+A run that chose recordings (decision 084) may seal `cpu-profile.cpuprofile`, `memory-profile.heapprofile`,
+`heap-snapshot.heapsnapshot.gz` (kind `heap-snapshot`; never parsed, and its content route needs `ws:run`) and
 `recordings.json`, which says what became of each. Limits and names are in `@beetle/contracts/recordings`. They are
 ordinary artifacts of the sealed set and are not charged to an execution phase. `getRunProfiles` needs `ws:read`,
 reads published bytes, and returns a summary built by the chart worker; `pending` means ask again. Summaries are

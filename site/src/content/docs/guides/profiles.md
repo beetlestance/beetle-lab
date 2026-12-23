@@ -10,12 +10,14 @@ Give the service routes that start and stop its own profiler, and choose what to
 start a run. Beetle Lab starts the recording before the load and collects it afterwards, so nothing
 is written to the service's disk.
 
-Two recordings are available, and each is off unless a run chooses it:
+Three recordings are available, and each is off unless a run chooses it:
 
 - **CPU profile**: where the time went. A `.cpuprofile` file.
 - **Memory held by function**: which functions allocated the memory that was still held when the load
   ended. A `.heapprofile` file from V8's sampling heap profiler, not a heap snapshot: it holds
   function names and sizes, never your data.
+- **Heap snapshot**: everything the service has in memory after the load. See [below](#heap-snapshots)
+  before you turn it on.
 
 ## The routes
 
@@ -117,17 +119,46 @@ if (profilesEnabled && debug && request.method === 'POST') {
 A profile covers the main thread of the process that answered. Behind a load balancer, `start` and
 `stop` can reach different copies, so record against a single copy.
 
+## Heap snapshots
+
+A heap snapshot can hold passwords, tokens or user data. Beetle Lab takes one only from a target on
+the agent's own machine, such as `localhost` or `host.docker.internal`; a container or host name is
+refused. It is taken last, after the cooldown, and pauses the service while it is written.
+
+One route, called once with no body, answers with the snapshot:
+
+```js
+import { pipeline } from 'node:stream';
+import { getHeapSnapshot } from 'node:v8';
+
+// Inside your request handler, behind a setting of its own that is off by default.
+if (snapshotsEnabled && request.url === '/debug/heap-snapshot' && request.method === 'POST') {
+  response.writeHead(200, { 'content-type': 'application/json' });
+  return pipeline(getHeapSnapshot(), response, () => {});
+}
+```
+
+- Taking one needs about as much memory again as the heap. A service near its memory limit can be
+  killed by it.
+- Beetle Lab keeps it gzipped, up to 32 MiB: a heap of about 100 MiB fits, depending on what is in
+  it. A larger one is reported as too large and not stored.
+- It is kept as long as the run. Only an Owner or Admin can delete the run, and an S3 bucket with
+  versioning may keep an old copy.
+- Downloading it needs permission to run tests. Beetle Lab never opens it, and no MCP tool returns
+  it. Unzip the file and load it in the **Memory** tab of your browser's developer tools.
+
 ## Turn it on in a suite
 
 ```json
 "recordings": {
   "cpuProfilePath": "/debug/cpu-profile",
-  "memoryProfilePath": "/debug/heap-profile"
+  "memoryProfilePath": "/debug/heap-profile",
+  "heapSnapshotPath": "/debug/heap-snapshot"
 }
 ```
 
-`cpuProfilePath` and `memoryProfilePath` are paths under the target; Beetle Lab adds `/start` and `/stop`.
-Give at least one. `format` is optional, and `v8` is the only one.
+All are paths under the target. Beetle Lab adds `/start` and `/stop` to the two profile paths and
+calls `heapSnapshotPath` as it is. Give at least one. `format` is optional, and `v8` is the only one.
 
 Then tick the recordings in the **Start run** dialog. The API takes `recordings` on `createRun`, and
 the MCP tools are `start_run` and `get_run_profiles`.

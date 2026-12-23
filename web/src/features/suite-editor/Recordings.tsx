@@ -8,6 +8,7 @@ const DEFAULT_PATHS = { cpuProfilePath: '/debug/cpu-profile', memoryProfilePath:
 const fields = [
   ['cpuProfilePath', 'CPU profile path'],
   ['memoryProfilePath', 'Memory profile path'],
+  ['heapSnapshotPath', 'Heap snapshot path'],
 ] as const;
 
 /** Where the service starts and stops its own profilers. Each run chooses what to record. */
@@ -39,7 +40,8 @@ export function Recordings({ config, set }: { config: Config; set: SetConfig }) 
       <p className="editor-note">
         Paths where your service starts and stops its own profiler. Beetle calls the path with /start before the load
         and /stop after it. Each run chooses what to record; nothing is recorded unless chosen. Leave a path empty if
-        the service does not have it.
+        the service does not have it. A heap snapshot path is called once, as it is, after the load. A snapshot can hold
+        passwords, tokens or user data, and is taken only from a target on the agent’s own machine.
       </p>
       {recordings && (
         <div className="field-row">
