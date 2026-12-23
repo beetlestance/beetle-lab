@@ -30,7 +30,7 @@ import type { RunEventReader } from '../../../ports/run-events.js';
 import type { OutputAbsenceStore } from '../../../ports/output-absence.js';
 import type { OutputFinalizations } from '../../../ports/output-finalization.js';
 import type { RunResultReader } from '../../../ports/run-results.js';
-import type { OutputArtifactStore } from '../../../ports/output-artifacts.js';
+import type { OutputArtifactStore, OutputDamageStore } from '../../../ports/output-artifacts.js';
 import type { EventCustodyStore } from '../../../ports/events.js';
 import type { RunMetadata } from '../../../ports/runs.js';
 import type { DispatchStore } from '../../../ports/dispatch.js';
@@ -243,21 +243,21 @@ export class Metadata extends MetadataWorker {
     getRunArtifact: (key) =>
       this.call({ kind: 'getRunArtifact', key }) as ReturnType<RunArtifactsReader['getRunArtifact']>,
   };
-
   readonly executions: RunExecutionReader = {
     getRunExecution: (key) =>
       this.call({ kind: 'getRunExecution', key }) as ReturnType<RunExecutionReader['getRunExecution']>,
   };
-
   readonly results: RunResultReader = {
     getRunResult: (key) => this.call({ kind: 'getRunResult', key }) as ReturnType<RunResultReader['getRunResult']>,
   };
 
-  readonly outputs: OutputArtifactStore = {
+  readonly outputs: OutputArtifactStore & OutputDamageStore = {
     claimArtifact: (request) =>
       this.call({ kind: 'outputClaimArtifact', request }) as ReturnType<OutputArtifactStore['claimArtifact']>,
     recordProgress: (request) =>
       this.call({ kind: 'outputRecordProgress', request }) as ReturnType<OutputArtifactStore['recordProgress']>,
+    recordDamage: (request) =>
+      this.call({ kind: 'outputRecordDamage', request }) as ReturnType<OutputDamageStore['recordDamage']>,
     beginPublication: (request) =>
       this.call({ kind: 'outputBeginPublication', request }) as ReturnType<OutputArtifactStore['beginPublication']>,
     recordPublication: (request) =>

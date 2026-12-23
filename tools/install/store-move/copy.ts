@@ -32,6 +32,8 @@ export interface CopyPlan {
   readonly step?: (name: string) => void;
 }
 
+const UNVERIFIABLE: readonly unknown[] = ['integrity', 'damaged', 'custody_missing'];
+
 /**
  * Port codes of the artefact adapters to setup codes. A store that does not answer, or a
  * deadline, leaves the move resumable (`io`, `deadline`, `cancelled`); a source or copy that
@@ -41,8 +43,7 @@ export function provisionCode(error: unknown): ProvisionError {
   if (error instanceof ProvisionError) return error;
   if (error instanceof ArtefactConflictError) return new ProvisionError('conflict', { cause: error });
   const code: unknown = error instanceof Error ? Object.getOwnPropertyDescriptor(error, 'code')?.value : undefined;
-  if (code === 'integrity' || code === 'custody_missing')
-    return new ProvisionError('recovery_required', { cause: error });
+  if (UNVERIFIABLE.includes(code)) return new ProvisionError('recovery_required', { cause: error });
   if (code === 'cancelled' || code === 'deadline') return new ProvisionError(code, { cause: error });
   if (code === 'EEXIST') return new ProvisionError('conflict', { cause: error });
   return new ProvisionError('io', { cause: error });

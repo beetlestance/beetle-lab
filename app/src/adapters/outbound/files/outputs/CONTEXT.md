@@ -39,3 +39,6 @@ Missing fresh preparation refuses; absence replay requires the same captured pla
 remove preserves staged/unknown files, uses shared checked unlink, and confirms absence
 only after all closes plus lease/root/ancestor/name/ancestor rechecks. Same token/global
 credits protect both methods. See docs/system/contracts/outputs-settlement.md; no runtime wiring.
+
+`discard` removes a staged file whose copy was counted as damaged, before the next one is prepared.
+Removing a `damaged` slot's custody only confirms that neither its staging nor its published name exists.

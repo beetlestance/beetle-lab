@@ -15,7 +15,7 @@ import { openOutputLease } from './lease.js';
 import type { OutputLease } from './lease.js';
 import { fields, record, token, chunk } from './capture.js';
 import { FileJob } from './job.js';
-import { prepare, append } from './mutations.js';
+import { prepare, append, discard } from './mutations.js';
 import { fail, safeError } from './errors.js';
 
 export interface StagingOptions {
@@ -161,6 +161,12 @@ export class LocalStaging {
         fail('invalid_input');
       const offset = request.offset;
       return () => append(job, this.roots, value, { offset, bytes });
+    });
+  }
+  discard(input: OutputFileRecord<OutputBinding>, context: OutputFileContext): OutputFileJob<void> {
+    return this.run(context, (job, claim) => {
+      const value = claim(input);
+      return () => discard(job, this.roots, value);
     });
   }
   /** Fences admission synchronously, drains every job, then closes the lease last. */

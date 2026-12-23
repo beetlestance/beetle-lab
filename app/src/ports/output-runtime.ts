@@ -4,7 +4,7 @@ import type { ExportArtifacts, ExportExecutionStore } from './exports.js';
 import type { RunnerExportGateway } from './export-runner.js';
 import type { OutputBinding } from '../domain/output-owner/index.js';
 import type { OutputByteStore } from './output-bytes.js';
-import type { OutputArtifactStore } from './output-artifacts.js';
+import type { OutputArtifactStore, OutputDamageStore } from './output-artifacts.js';
 import type { OutputFinalizations } from './output-finalization.js';
 import type { OutputAbsenceStore, RunnerOutputAbsenceGateway } from './output-absence.js';
 import type { DispatchStore } from './dispatch.js';
@@ -73,7 +73,7 @@ export interface OutputRuntimeOptions {
     readonly liveMetrics: RunnerLiveMetricGateway['liveMetrics'];
   };
   readonly dataRoot: string;
-  readonly outputs: OutputArtifactStore;
+  readonly outputs: OutputArtifactStore & OutputDamageStore;
   readonly finalizations: OutputFinalizations;
   readonly absences: OutputAbsenceStore;
   readonly observations: Pick<DispatchStore, 'observe'>;

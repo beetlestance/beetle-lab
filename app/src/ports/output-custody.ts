@@ -18,10 +18,13 @@ export interface OutputArtifactState {
   readonly bytes: number;
   readonly sha256: string;
   readonly offset: number;
-  readonly phase: 'transferring' | 'publishing' | 'published';
+  /** `damaged`: every allowed copy failed its checksum; the file is never published. */
+  readonly phase: 'transferring' | 'publishing' | 'published' | 'damaged';
   readonly identity: string | null;
   readonly writer: string | null;
   readonly version: number;
+  /** Copies of this file that did not match what the agent declared; absent while none has. */
+  readonly failures?: number;
 }
 export type OutputCustodyState<B extends OutputBinding = EventBinding> =
   | { readonly kind: 'pending'; readonly binding: B }

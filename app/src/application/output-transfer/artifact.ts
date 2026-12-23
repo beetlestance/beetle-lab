@@ -7,7 +7,8 @@ import { OUTPUT_CHUNK_BYTES, OutputByteError } from '../../ports/output-bytes.js
 import type { OutputTransferOptions } from '../../ports/output-transfer.js';
 import type { TransferOwner } from './ownership.js';
 import { client, sourceReply } from './source.js';
-import { record, receipt, uuid } from './validation.js';
+import { damageRecord, record, receipt, uuid } from './validation.js';
+import { isExportOutput } from '../../domain/output-owner/index.js';
 import { fail, requireTransfer as check } from './errors.js';
 
 export interface ArtifactTransfer {
@@ -69,6 +70,33 @@ async function fileJob<T>(transfer: ArtifactTransfer, work: () => OutputFileJob<
     }
   }
 }
+/** Removes the staged copy of a recorded damage. */
+async function discard(transfer: ArtifactTransfer, value: OutputFileRecord<OutputBinding>): Promise<void> {
+  const policy = context(transfer);
+  await fileJob(transfer, () => transfer.options.files.discard(value, policy));
+}
+/**
+ * A copy that does not match what the agent declared is counted, removed and copied again from its
+ * first byte on a later turn. After the last allowed copy the artifact stays `damaged`, unpublished,
+ * and the others of the run go on.
+ */
+async function damaged(
+  transfer: ArtifactTransfer,
+  value: OutputFileRecord<OutputBinding>,
+  error: unknown,
+): Promise<OutputFileRecord<OutputBinding>> {
+  if (!(error instanceof OutputByteError) || error.code !== 'damaged') throw error;
+  const { metadata } = transfer.options;
+  if (isExportOutput(value.binding) || !metadata.recordDamage) throw new OutputByteError('integrity');
+  const next = damageRecord(await transfer.owner.call(() => metadata.recordDamage!(request(transfer, value))), value);
+  await discard(transfer, next);
+  if (next.artifact.phase === 'damaged') return next;
+  fail('damaged');
+}
+/** True while there are still bytes to copy. */
+function missing({ artifact }: OutputFileRecord<OutputBinding>): boolean {
+  return artifact.phase === 'transferring' && artifact.offset < artifact.bytes;
+}
 /** Appends at the recorded offset and records the offset the file store returns. */
 export async function appendBlock(
   transfer: ArtifactTransfer,
@@ -77,11 +105,13 @@ export async function appendBlock(
 ): Promise<OutputFileRecord<OutputBinding>> {
   const offset = value.artifact.offset;
   const policy = context(transfer);
-  const native = receipt(
-    await fileJob(transfer, () => transfer.options.files.append({ record: value, offset, bytes }, policy)),
-    value,
-    false,
-  );
+  let native: OutputFileReceipt;
+  try {
+    native = await fileJob(transfer, () => transfer.options.files.append({ record: value, offset, bytes }, policy));
+  } catch (error) {
+    return damaged(transfer, value, error);
+  }
+  native = receipt(native, value, false);
   check(native.offset === offset + bytes.byteLength);
   return progress(transfer, value, native);
 }
@@ -93,7 +123,7 @@ async function appendChunks(
   const { options, owner, key } = transfer;
   const output = client(options, owner, value.binding);
   const from = { at: transfer.clock(), offset: value.artifact.offset };
-  while (value.artifact.offset < value.artifact.bytes) {
+  while (missing(value)) {
     owner.check();
     yieldSlice(transfer, from, value.artifact.offset);
     const offset = value.artifact.offset;
@@ -125,7 +155,13 @@ async function publish(
   const { owner, options } = transfer;
   // The serial producer has left appendChunks permanently before publication.
   const policy = context(transfer);
-  const native = receipt(await fileJob(transfer, () => options.files.publish(value, policy)), value, true);
+  let native: OutputFileReceipt;
+  try {
+    native = await fileJob(transfer, () => options.files.publish(value, policy));
+  } catch (error) {
+    return damaged(transfer, value, error);
+  }
+  native = receipt(native, value, true);
   const next = record(
     await owner.call(() => options.metadata.recordPublication({ ...request(transfer, value), receipt: native })),
     value,
@@ -156,8 +192,16 @@ export async function stageArtifact(
   input: OutputFileRecord<OutputBinding>,
 ): Promise<OutputFileRecord<OutputBinding>> {
   const value = await claim(transfer, input);
+  // A stop between recording a damage and removing its copy leaves that copy behind.
+  if (value.artifact.failures && value.artifact.identity === null) await discard(transfer, value);
   const policy = context(transfer);
-  const native = receipt(await fileJob(transfer, () => transfer.options.files.prepare(value, policy)), value, false);
+  let native: OutputFileReceipt;
+  try {
+    native = await fileJob(transfer, () => transfer.options.files.prepare(value, policy));
+  } catch (error) {
+    return damaged(transfer, value, error);
+  }
+  native = receipt(native, value, false);
   return progress(transfer, value, native);
 }
 /** True once every declared byte is staged under a recorded identity. */
@@ -177,10 +221,12 @@ export async function transferArtifact(
     check(native.identity === value.artifact.identity);
     return;
   }
+  if (value.artifact.phase === 'damaged') return discard(transfer, value);
   if (value.artifact.phase === 'transferring') {
     // A fully staged file needs no second preparation: publication verifies its identity and content.
     if (!staged(value)) value = await stageArtifact(transfer, value);
-    if (value.artifact.offset < value.artifact.bytes) value = await appendChunks(transfer, value);
+    if (missing(value)) value = await appendChunks(transfer, value);
+    if (value.artifact.phase !== 'transferring') return;
     const full = value;
     value = record(await owner.call(() => options.metadata.beginPublication(request(transfer, full))), full);
     check(value.artifact.phase === 'publishing' && value.artifact.writer === full.artifact.writer);

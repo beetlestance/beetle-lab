@@ -25,7 +25,9 @@ export function captureExportOutput(input: ExportOutputCommand): ExportOutputCom
   }
   if (value.method === 'artifact') {
     closed(value, ['method', 'operation']);
-    return { method: 'artifact', operation: captureArtifactMutation(value.operation, exportOutputBinding) };
+    const operation = captureArtifactMutation(value.operation, exportOutputBinding);
+    requireRule(operation.kind !== 'outputRecordDamage');
+    return { method: 'artifact', operation };
   }
   if (value.method === 'absence') {
     closed(value, ['method', 'request']);

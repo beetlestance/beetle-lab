@@ -42,6 +42,7 @@ function Inventory({ run, terminal, heading: title = 'Published artifacts' }: Pr
         <>
           {page.availability === 'pending' && <p role="status">Artifact publication is pending.</p>}
           {page.availability === 'absent' && <p role="status">No artifact source was published for this attempt.</p>}
+          <Damaged files={page.damaged} />
           {page.availability === 'ready' && <ArtifactList page={page} />}
           {page.nextCursor !== null && (
             <Button size="sm" disabled={query.isFetching} onClick={() => void readPage(page.nextCursor ?? undefined)}>
@@ -57,6 +58,18 @@ function Inventory({ run, terminal, heading: title = 'Published artifacts' }: Pr
         MiB and displays at most 64 KiB of text; larger or binary files are download-only.
       </p>
     </section>
+  );
+}
+
+/** Files the run declared that no copy from the agent could match; they are never downloadable. */
+function Damaged({ files }: { files: RunArtifactPage['damaged'] }) {
+  if (!files) return null;
+  const names = files.map((file) => file.relativePath).join(', ');
+  return (
+    <p role="alert">
+      Not published: {names}. Every copy taken from the agent failed its checksum, so the run is incomplete. Files
+      listed as published were verified.
+    </p>
   );
 }
 

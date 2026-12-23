@@ -583,3 +583,21 @@ faster, and it interrupts the runs in hand.
 Cost: requests that need the database wait for the stall to end (the queue still refuses past 32 with a retryable
 503), `/healthz` stays 200 until the worker fails, and a hung worker is restarted 25 s later than before. A stall
 longer than the bound ends as it did: the process exits and the next one recovers from durable state.
+
+## 086. A copy that never matches ends the run as incomplete
+
+A result file whose copy did not match the size or SHA-256 the agent sealed was fetched over and over, and its run
+stayed `finalizing` for ever: the staged bytes could not go back, and finalisation asked for every file.
+
+- A damaged copy is discarded and taken again from the first byte, three copies in all. The count is stored in the
+  file's slot, so a restart does not start it again.
+- After the third, the file is `damaged`: nothing of it is kept or published. The other files are published, and a run
+  that would have finished is errored, inconclusive, `artifact_incomplete`. It never passes or fails its thresholds.
+- Only a mismatch of content or size counts. An unreachable agent or store, and a file the agent itself refuses to
+  serve, are retried without limit as before: waiting can still deliver them.
+- Such a run could not be cancelled or deleted, and would have refused the upgrade that fixes it. So an upgrade from
+  before schema 71 carries a `finalizing` run that is only waiting for its files across, as it does input uploads.
+- Metadata schema 71 changes the slot guard, the finalisation view and the deletion guard. It adds no table or column.
+
+Not chosen: publishing a damaged file marked as such, retrying until an operator acts (the run cannot be deleted
+while it is finalizing), and dropping the whole run's files for one bad copy.

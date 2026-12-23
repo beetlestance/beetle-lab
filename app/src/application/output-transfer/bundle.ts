@@ -55,9 +55,11 @@ async function store(
   // Preparation has recorded them, so they count as progress of this bundle.
   state.received += staged;
   if ((await reader.take(staged)).byteLength < staged) return false;
-  while (value.artifact.offset < end) {
+  let taken = staged;
+  while (value.artifact.phase === 'transferring' && value.artifact.offset < end) {
     const wanted = Math.min(OUTPUT_APPEND_BYTES, end - value.artifact.offset);
     const block = await reader.take(wanted);
+    taken += block.byteLength;
     transfer.owner.check();
     if (block.byteLength) {
       value = state.records[index] = await appendBlock(transfer, value, block);
@@ -65,7 +67,9 @@ async function store(
     }
     if (block.byteLength < wanted) return false;
   }
-  return true;
+  if (value.artifact.phase !== 'damaged') return true;
+  // A file given up: its remaining bytes are read past, so the next entry can be taken.
+  return (await reader.take(entry.length - taken)).byteLength === entry.length - taken;
 }
 async function unpack(state: Receiving, request: SourceBundleRequest, bytes: AsyncIterable<Uint8Array>) {
   const reader = new BundleReader(bytes);

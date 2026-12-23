@@ -185,6 +185,18 @@ and an interrupted first initialisation fails startup unless it proves no output
 | `recordProgress`    | same writer, native receipt                | store identity, monotonic offset ≤ expected |
 | `beginPublication`  | same writer, full offset, staging identity | transferring → publishing                   |
 | `recordPublication` | publishing, published native receipt       | published identity, writer null             |
+| `recordDamage`      | same writer, transferring or publishing    | copies + 1, offset 0, no identity or writer |
+
+### Damaged copies
+
+A copy that is complete but wrong (size or SHA-256), or a staged or served file whose size contradicts
+the sealed manifest, is `damaged`, apart from the `integrity` errors of the protocol and of custody
+([decision 086](../../decisions.md#086-a-copy-that-never-matches-ends-the-run-as-incomplete)). `recordDamage`
+counts it in the slot (`f`) and returns the slot to offset 0 with no identity; the next pass discards the
+staged file before preparing an empty one, so a restart between the two repeats only the discard. The third
+count (`OUTPUT_COPY_LIMIT`) makes the phase `damaged`, which is final: no file is kept, nothing reads or
+publishes it, and finalisation proceeds. The backend logs `output_file_damaged` for each copy. A file the
+agent itself refuses (`source_unavailable`) is not counted and is retried as before.
 
 A bundled transfer records progress once per appended block: a whole file up to 1 MiB, else each MiB.
 Two publications of one transfer run at once, as many as the file store admits; while any artifact

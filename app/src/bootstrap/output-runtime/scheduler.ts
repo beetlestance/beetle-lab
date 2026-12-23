@@ -18,7 +18,7 @@ function judged(error: unknown, stopped: boolean): Verdict {
   if (error instanceof OutputTransferError) return judgedTransfer(error, stopped);
   // A native file failure that no agent can cause stays fatal, as the store failing does.
   if (error instanceof OutputByteError)
-    return ['integrity', 'custody_missing'].includes(error.code)
+    return ['integrity', 'damaged', 'custody_missing'].includes(error.code)
       ? 'attempt'
       : error.code === 'busy'
         ? 'retry'

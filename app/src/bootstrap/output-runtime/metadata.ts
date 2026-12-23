@@ -1,6 +1,7 @@
 import { isExportOutput } from '../../domain/output-owner/index.js';
 import type { OutputBinding } from '../../domain/output-owner/index.js';
 import type { OutputArtifactStore } from '../../ports/output-artifacts.js';
+import type { OutputTransferOptions } from '../../ports/output-transfer.js';
 import type { OutputRuntimeOptions } from '../../ports/output-runtime.js';
 /** One transfer owner routes closed output identities to their durable owner. */
 export function transferMetadata(
@@ -8,7 +9,8 @@ export function transferMetadata(
 ): Pick<
   OutputArtifactStore<OutputBinding>,
   'load' | 'readSource' | 'adopt' | 'claimArtifact' | 'recordProgress' | 'beginPublication' | 'recordPublication'
-> {
+> &
+  Pick<OutputTransferOptions<OutputBinding>['metadata'], 'recordDamage'> {
   const runs = options.outputs;
   const exports = options.exports?.outputs;
   const exportStore = () => {
@@ -34,6 +36,15 @@ export function transferMetadata(
       isExportOutput(request.key.binding)
         ? exportStore().beginPublication({ ...request, key: { ...request.key, binding: request.key.binding } })
         : runs.beginPublication({ ...request, key: { ...request.key, binding: request.key.binding } }),
+    recordDamage: async (request) => {
+      const binding = request.key.binding;
+      if (isExportOutput(binding)) throw new Error('Export outputs record no damage');
+      const record = await runs.recordDamage({ ...request, key: { ...request.key, binding } });
+      const { artifactId, failures, phase } = record.artifact;
+      const event = { event: 'output_file_damaged', attemptId: binding.key.attempt.attemptId, artifactId };
+      console.log(JSON.stringify({ component: 'backend', ...event, copies: failures, final: phase === 'damaged' }));
+      return record;
+    },
     recordPublication: (request) =>
       isExportOutput(request.key.binding)
         ? exportStore().recordPublication({ ...request, key: { ...request.key, binding: request.key.binding } })

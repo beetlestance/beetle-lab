@@ -85,11 +85,17 @@ export function artifact(value: OutputArtifactState): void {
   artifactPhase(value);
 }
 function artifactPhase(value: OutputArtifactState): void {
-  check(['transferring', 'publishing', 'published'].includes(value.phase));
+  check(['transferring', 'publishing', 'published', 'damaged'].includes(value.phase));
+  damagedPhase(value);
   check(value.identity !== null || value.offset === 0);
-  if (value.phase !== 'transferring') check(value.offset === value.bytes && value.identity !== null);
+  if (value.phase === 'publishing' || value.phase === 'published')
+    check(value.offset === value.bytes && value.identity !== null);
   if (value.phase === 'publishing') check(value.writer !== null);
   if (value.phase === 'published') check(value.writer === null);
+}
+function damagedPhase(value: OutputArtifactState): void {
+  check(value.failures === undefined || (natural(value.failures) && value.failures > 0));
+  if (value.phase === 'damaged') check(value.identity === null && value.writer === null && value.failures);
 }
 export function state(
   input: OutputCustodyState<OutputBinding>,
@@ -132,6 +138,21 @@ export function record(
   for (const key of ['ordinal', 'artifactId', 'token', 'bytes', 'sha256'] as const)
     check(value.artifact[key] === previous.artifact[key]);
   check(value.artifact.version >= previous.artifact.version && value.artifact.offset >= previous.artifact.offset);
+  return value;
+}
+/** The one reply whose offset goes back: the recorded damage of the copy `previous` describes. */
+export function damageRecord(
+  input: OutputFileRecord<OutputBinding>,
+  previous: OutputFileRecord<OutputBinding>,
+): OutputFileRecord<OutputBinding> {
+  const value = snapshot(input, 4096);
+  check(same(value.binding, previous.binding));
+  artifact(value.artifact);
+  for (const key of ['ordinal', 'artifactId', 'token', 'bytes', 'sha256'] as const)
+    check(value.artifact[key] === previous.artifact[key]);
+  check(value.artifact.phase === 'damaged' || value.artifact.phase === 'transferring');
+  check(value.artifact.identity === null && value.artifact.offset === 0 && value.artifact.writer === null);
+  check(value.artifact.failures === (previous.artifact.failures ?? 0) + 1);
   return value;
 }
 export function receipt(

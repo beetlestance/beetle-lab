@@ -4,6 +4,8 @@ previous release.
 
 ## Unreleased
 
+This release changes the metadata schema to 71.
+
 - CPU and memory recordings work with a Go service too: the same
   [start and stop routes](https://www.beetlestance.com/lab/docs/guides/go-profiles/) return pprof files, which Beetle Lab
   recognises by itself. Totals agree with `go tool pprof`; a Go memory profile counts all the heap in use when the
@@ -13,6 +15,9 @@ previous release.
 
 ### Fixed
 
+- A run whose copied result file does not match its checksum no longer stays `finalizing` for ever. The file is copied
+  again, three times in all; if it still does not match, the run ends `errored` as incomplete, the other files are
+  published and the damaged one is named on the run's page.
 - A slow download of a run's `metric-windows` file no longer makes that run's charts fail until the download ends
   (up to 10 minutes for a large file), or holds up other runs' charts behind it.
 

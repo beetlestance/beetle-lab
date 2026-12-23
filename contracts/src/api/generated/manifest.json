@@ -35,7 +35,7 @@
     "api/v2/retention-traversal.schema.json": "05fcec431cf1dd9348105c36da8cdfbef98e2b9a62d13c67ecb08777169aa65a",
     "api/v2/retention.schema.json": "c87ee28dbf6af3218dbca12c07bc151de906624bea8072c36ea5e7702dde4b90",
     "api/v2/revision-script.schema.json": "f76055b896a32c85414f6397f89c323cd9a4db10f01903e60cc7f714e797405f",
-    "api/v2/run-artifacts.schema.json": "093708ae3c917b759125fc08a3dffc31c0978bb122472b824a67d59f4554a59e",
+    "api/v2/run-artifacts.schema.json": "12344b813b15190ce08334bd474c8fe82d77bd7c6a3c7f3d9c862373fb7be81c",
     "api/v2/run-chart-history.schema.json": "273ffacfec86801bd01bda3ee518f9dbbc044291cddd8415be7a14a340eb9b53",
     "api/v2/run-comparison.schema.json": "608ea1e63477c21f609ded191790b1571f8c66c712b4e3535fcc9063221e63b9",
     "api/v2/run-event-stream.schema.json": "4f460ad19920e155ac3571e69b6c360696996efa8b588a8aec79e447d6eab8ce",
