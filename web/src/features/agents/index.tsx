@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { AgentItem, AgentList } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
+import { useAccess } from '../../app/access.js';
 import { Status } from '../../components/Badge.js';
 import { Banner } from '../../components/Banner.js';
 import { Button } from '../../components/Button.js';
@@ -14,10 +15,14 @@ import { ConfirmAction } from '../access/ConfirmAction.js';
 import { when } from '../access/format.js';
 import { useAccessAction } from '../access/useAccessAction.js';
 import { AddAgent, EditAgent } from './dialogs.js';
+import { RevokeAgent, size, statuses } from './shared.js';
 import './agents.css';
 
 export { SuiteAgentLabel, WorkspaceAgentLabel } from './RequiredLabel.js';
 export { RunAgentName } from './RunAgentName.js';
+export { MyAgents } from './MyAgents.js';
+export { RunOnSelect, useRunOn } from './RunOn.js';
+export { PersonalAgentsSetting } from './PersonalAgents.js';
 
 const columns = [
   { key: 'name', label: 'Agent' },
@@ -70,25 +75,23 @@ export function Agents() {
   );
 }
 
-const statuses: Record<AgentItem['status'], { tone: 'pass' | 'warn' | 'fail'; label: string }> = {
-  ready: { tone: 'pass', label: 'Connected' },
-  not_ready: { tone: 'warn', label: 'Connected, not ready' },
-  offline: { tone: 'warn', label: 'Offline' },
-  pending: { tone: 'warn', label: 'Waiting to join' },
-  revoked: { tone: 'fail', label: 'Revoked' },
-};
-const size = (capacity: AgentItem['capacity']) =>
-  capacity
-    ? `${(capacity.cpuMillis / 1000).toLocaleString()} CPU, ${(capacity.memoryBytes / 1024 ** 3).toFixed(1)} GiB`
-    : 'Not reported';
+function AgentName({ agent }: { agent: AgentItem }) {
+  const owner = agent.owner?.mine ? 'yours' : agent.owner?.name;
+  return (
+    <>
+      {agent.name}
+      <small className="access-sub">{agent.kind === 'bundled' ? 'Bundled with this installation' : 'Remote'}</small>
+      {agent.owner && <small className="access-sub">Personal: {owner}. Only its owner can run on it.</small>}
+    </>
+  );
+}
 
 function AgentRow({ agent }: { agent: AgentItem }) {
   const status = statuses[agent.status];
   return (
     <tr>
       <th scope="row">
-        {agent.name}
-        <small className="access-sub">{agent.kind === 'bundled' ? 'Bundled with this installation' : 'Remote'}</small>
+        <AgentName agent={agent} />
       </th>
       <Td data-label="Status">
         <Status tone={status.tone}>{status.label}</Status>
@@ -122,6 +125,7 @@ function AgentActions({ agent }: { agent: AgentItem }) {
       .then((done) => done && toast.show(`${agent.name} ${agent.draining ? 'takes runs again' : 'is draining'}.`));
   return (
     <>
+      <Ownership agent={agent} />
       <Button size="sm" variant="text" aria-label={`Edit ${agent.name}`} onClick={() => setOpen('edit')}>
         Edit
       </Button>
@@ -148,32 +152,47 @@ function AgentActions({ agent }: { agent: AgentItem }) {
   );
 }
 
-function RevokeAgent({ agent, onClose }: { agent: AgentItem; onClose: () => void }) {
+/** Only a shared remote agent, or your own, and only as a person who can own one. */
+const mayOwn = (agent: AgentItem, via: string | undefined): boolean =>
+  agent.kind === 'remote' && agent.owner?.mine !== false && via !== 'local';
+
+/** Decision 083: take a shared agent as your own, or share yours again. */
+function Ownership({ agent }: { agent: AgentItem }) {
   const api = useApi();
   const toast = useToast();
+  const { me } = useAccess();
   const action = useAccessAction([queryKeys.agents]);
-  const pending = agent.status === 'pending';
-  const revoke = () =>
+  const [asking, setAsking] = useState(false);
+  const mine = agent.owner?.mine === true;
+  if (!mayOwn(agent, me?.via)) return null;
+  const title = mine ? 'Share' : 'Make mine';
+  const change = () =>
     void action
-      .run(() => api.revokeAgent({ params: { agentId: agent.id } }))
+      .run(() => api.patchAgent({ params: { agentId: agent.id }, body: { personal: !mine } }))
       .then((done) => {
         if (!done) return;
-        toast.show(pending ? `${agent.name} is removed.` : `${agent.name} is revoked.`);
-        onClose();
+        toast.show(mine ? `${agent.name} is shared again.` : `${agent.name} is now yours alone.`);
+        setAsking(false);
       });
   return (
-    <ConfirmAction
-      title={pending ? `Remove ${agent.name}?` : `Revoke ${agent.name}?`}
-      action={pending ? 'Remove' : 'Revoke'}
-      typed={agent.activeRuns > 0 ? agent.name : undefined}
-      busy={action.busy}
-      failure={action.failure}
-      onConfirm={revoke}
-      onClose={onClose}
-    >
-      {pending
-        ? 'Its join token stops working.'
-        : 'It is disconnected at once and can never reconnect. Its unfinished runs end as errored (runtime lost). To let it finish first, drain it instead.'}
-    </ConfirmAction>
+    <>
+      <Button size="sm" variant="text" aria-label={`${title}: ${agent.name}`} onClick={() => setAsking(true)}>
+        {title}
+      </Button>
+      {asking && (
+        <ConfirmAction
+          title={mine ? `Share ${agent.name} again?` : `Make ${agent.name} your own?`}
+          action={title}
+          busy={action.busy}
+          failure={action.failure}
+          onConfirm={change}
+          onClose={() => setAsking(false)}
+        >
+          {mine
+            ? 'Other people’s runs can go to it again, with their suites and input files.'
+            : 'It takes only runs you start on it by name. Runs others have queued for this agent by name stay queued until they cancel them; other queued runs go to another agent. Runs already on it finish.'}
+        </ConfirmAction>
+      )}
+    </>
   );
 }

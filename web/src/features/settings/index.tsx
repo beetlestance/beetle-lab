@@ -18,7 +18,7 @@ import { draftNotice } from './lowering.js';
 import { useInstallationStatus } from '../engines/status.js';
 import { Upgrade } from '../upgrade/index.js';
 import { AccessViews } from '../access/index.js';
-import { WorkspaceAgentLabel } from '../agents/index.js';
+import { PersonalAgentsSetting, WorkspaceAgentLabel } from '../agents/index.js';
 import { useAccess } from '../../app/access.js';
 import { settingsRead } from './intents.js';
 import type { SettingsData } from './intents.js';
@@ -173,6 +173,7 @@ function SettingsView({ data, framed }: { data: SettingsData; framed: boolean })
           {!isAdmin && <p className="settings-readonly-note">{readOnlyNote}</p>}
           <SettingsPanel data={data} view={view} />
           {workspace && <WorkspaceAgentLabel scope={workspace} />}
+          {workspace && <PersonalAgentsSetting scope={workspace} />}
         </>
       )}
       {workspace && isAdmin && <WorkspaceRetention scope={workspace} batch={batch} selectBatch={selectBatch} />}

@@ -1189,6 +1189,66 @@
     "implementation": "implemented"
   },
   {
+    "name": "listRunAgents",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/run-agents",
+    "response": "RunAgentOptions",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "WorkspaceParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "listMyAgents",
+    "method": "GET",
+    "path": "/api/v2/access/me/agents",
+    "response": "AgentList",
+    "successStatus": 200,
+    "error": "ApiError",
+    "implementation": "implemented"
+  },
+  {
+    "name": "createMyAgent",
+    "method": "POST",
+    "path": "/api/v2/access/me/agents",
+    "response": "AgentEnrolment",
+    "successStatus": 201,
+    "error": "ApiError",
+    "request": "CreateMyAgentRequest",
+    "implementation": "implemented"
+  },
+  {
+    "name": "revokeMyAgent",
+    "method": "DELETE",
+    "path": "/api/v2/access/me/agents/{agentId}",
+    "response": "AgentRevocation",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "AgentParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "getWorkspacePersonalAgents",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/personal-agents",
+    "response": "PersonalAgentsPolicy",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "WorkspaceParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "putWorkspacePersonalAgents",
+    "method": "PUT",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/personal-agents",
+    "response": "PersonalAgentsPolicy",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "PersonalAgentsPolicy",
+    "params": "WorkspaceParams",
+    "implementation": "implemented"
+  },
+  {
     "name": "getWorkspaceAgentLabel",
     "method": "GET",
     "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/agent-label",

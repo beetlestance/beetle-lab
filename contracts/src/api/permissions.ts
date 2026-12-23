@@ -168,6 +168,12 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   getSuiteAgentLabel: 'ws:read',
   putSuiteAgentLabel: 'ws:write',
   getRunAgent: 'ws:read',
+  listRunAgents: 'ws:read',
+  listMyAgents: 'session',
+  createMyAgent: 'session',
+  revokeMyAgent: 'session',
+  getWorkspacePersonalAgents: 'ws:read',
+  putWorkspacePersonalAgents: 'admin',
 };
 /** Routes outside the JSON catalogue: the byte transfers. */
 const byteNeeds: Readonly<Record<string, Need>> = {
@@ -202,6 +208,9 @@ export const SELF_AUDITED: ReadonlySet<string> = new Set([
   'revokeAccessToken',
   'uploadInputChunk',
 ]);
+
+/** Changes a signed-in person makes on a `session` route that still get a generic audit row (decision 083). */
+export const AUDITED_SESSION: ReadonlySet<string> = new Set(['createMyAgent', 'revokeMyAgent']);
 
 const routeKeys: ReadonlyMap<string, { name: string; need: Need | undefined }> = new Map([
   ...apiOperations.map(

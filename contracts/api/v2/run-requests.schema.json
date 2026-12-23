@@ -57,6 +57,10 @@
         "executionPolicy": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunExecutionPolicy"
         },
+        "runOn": {
+          "description": "Decision 083: which agent runs it. Omitted: the suite's required label, if any. A workspace's required label applies to every choice.",
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunOnRequest"
+        },
         "recordings": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunRecordings"
         },

@@ -56,9 +56,15 @@ export const queryKeys = {
   installationStatus: ['installation', 'status'] as const,
   upgradeStatus: ['installation', 'upgrade'] as const,
   agents: ['installation', 'agents'] as const,
+  /** Decision 083: the signed-in person's own agents, and the ones they may run on in a workspace. */
+  myAgents: ['installation', 'my-agents'] as const,
+  runAgents: (org: string, workspace: string) =>
+    ['installation', 'run-agents', org.toLowerCase(), workspace.toLowerCase()] as const,
   /** The agent label a workspace (or one of its suites) requires. */
   agentLabel: (org: string, workspace: string, suite = '') =>
     ['installation', 'agent-label', org.toLowerCase(), workspace.toLowerCase(), suite.toLowerCase()] as const,
+  personalAgents: (org: string, workspace: string) =>
+    ['installation', 'personal-agents', org.toLowerCase(), workspace.toLowerCase()] as const,
   runAgent: (runId: string) => ['installation', 'run-agent', runId.toLowerCase()] as const,
   accessMe: ['access', 'me'] as const,
   accessUsers: ['access', 'users'] as const,

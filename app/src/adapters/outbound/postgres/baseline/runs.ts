@@ -1,3 +1,4 @@
+import { runChoiceStepSql } from '../steps/step070.js';
 import { byteLength, jsonText, jsonValid } from '../dialect.js';
 import { refuse, row } from './common.js';
 import { originalFences, outsidePurge } from './originals.js';
@@ -157,4 +158,4 @@ const pinAndNoteTriggers =
   refuse('run_notes_retained', 'BEFORE DELETE', 'run_notes', 'retained run note', outsidePurge('run_notes')) +
   originalFences('run_notes', { retention: false, settlementDelete: false });
 
-export const runsSql = tables + functions + runTriggers + pinAndNoteTriggers;
+export const runsSql = tables + functions + runTriggers + pinAndNoteTriggers + runChoiceStepSql;

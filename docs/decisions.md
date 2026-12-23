@@ -494,6 +494,31 @@ Two addresses. Everything a program calls is on `BEETLE_MCP_ORIGIN` (the externa
 consent are on the external origin. Both come from configuration, never from the request's `Host`. Behind a proxy that
 rewrites `Host` the backend cannot tell which address was used, so browser sign-in serves one address.
 
+## 083. The person starting a run chooses its agent, and agents may be personal
+
+Amends 078 (23 December 2026). A suite is shared, but each person tests a build on their own machine, and a label on the
+workspace or suite sent everyone's runs to one place.
+
+The choice. `createRun` takes `runOn`: any shared agent, a label or one agent. It is stored with the run and kept by a
+retry. A suite's required label is only the default. A workspace's required label stays a rule for every run on a
+shared agent.
+
+Personal agents. An agent may have one owner. Only the owner's runs that name it go to it, with no exception for
+administrators; no label attracts anything to it, and it takes no exports. A workspace's required label does not apply
+to it: otherwise it would be useless in a labelled workspace, and an owner who could label it would get round the label
+anyway. Instead a workspace has "Allow personal agents", on by default, changed with the right to change its settings.
+Someone who may run tests adds and removes their own, at most 3 (32 in all, apart from the shared agents' places), in a browser session; a token never adds an agent for
+this. The rule is checked when the run is created and again when it is claimed, in one place, which later protected
+environments will use.
+
+Queued runs that can no longer use their named personal agent stay queued and say so; none is moved or cancelled.
+
+Same target. A target that certainly is the agent's own machine (loopback, localhost, Docker's host names) is
+exclusive per agent, not per installation. Every other target, `.local` and dotless names included, keeps one run at a
+time.
+
+Audit. Every agent change says who made it, which agent and what changed, never the join token.
+
 ## 084. A run records profiles through routes on the service
 
 A run can record a V8 CPU profile and a sampling heap profile. The suite names the paths, each run chooses, and both

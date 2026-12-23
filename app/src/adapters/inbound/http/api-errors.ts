@@ -84,6 +84,12 @@ export interface ApiErrorOptions {
     | 'folder_depth'
     | 'suite_input_total'
     | 'suite_input_rows'
+    | 'agent_not_allowed'
+    | 'agent_label_required'
+    | 'personal_agents_off'
+    | 'agent_limit'
+    | 'personal_agent_limit'
+    | 'personal_agent_total'
     | 'suite_name_conflict'
     | 'organization_slug_conflict'
     | 'workspace_name_conflict'
@@ -230,10 +236,34 @@ const fieldIssues = {
     field: { path: '/config/datasets', code: 'range' },
     message: 'A dataset may have up to 10,000 rows and 64 columns, and all datasets of one suite 250,000 cells',
   },
+  agent_not_allowed: {
+    code: 'invalid_value',
+    field: { path: '/runOn', code: 'conflict' },
+    message: 'This agent belongs to someone else or no longer exists',
+  },
+  agent_label_required: {
+    code: 'invalid_value',
+    field: { path: '/runOn', code: 'conflict' },
+    message: 'This workspace requires an agent label that the chosen agent does not have',
+  },
+  personal_agents_off: {
+    code: 'invalid_value',
+    field: { path: '/runOn', code: 'conflict' },
+    message: 'This workspace does not allow personal agents',
+  },
+  agent_limit: { code: 'capacity_unavailable', message: 'The limit of 64 shared agents is reached' },
+  personal_agent_limit: {
+    code: 'capacity_unavailable',
+    message: 'The limit of 3 personal agents for one person is reached',
+  },
+  personal_agent_total: {
+    code: 'capacity_unavailable',
+    message: 'The limit of 32 personal agents on this installation is reached',
+  },
 } as const;
 type Detail = Pick<ApiError, 'fields'> & Partial<Pick<ApiError, 'message'>>;
 const knownDetail = (known: (typeof fieldIssues)[keyof typeof fieldIssues]): Detail => ({
-  fields: [{ ...known.field }],
+  fields: 'field' in known ? [{ ...known.field }] : [],
   ...('message' in known ? { message: known.message } : {}),
 });
 function fieldErrors(error: unknown, code: Code, options: ApiErrorOptions): Detail {

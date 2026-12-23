@@ -112,9 +112,9 @@ What to change, and the rules the schema and compiler enforce:
    names what is wrong with the config: fix that and save again.
 3. Size the limits (next section), then `createRun` with `scope`, `requestId`,
    `revisionId`, `engineProfile` (one your settings allow; new installations have
-   `k6-local`), optional `budget` (CPU or memory no agent for the suite holds is refused)
+   `k6-local`), optional `runOn` (below), optional `budget` (CPU or memory no agent for the run holds is refused)
    and `executionPolicy` (`{"mode": "parallel", "preferIdle": false}`; `isolated` takes the
-   whole organisation capacity, at most the largest agent for the suite).
+   whole organisation capacity, at most the largest agent for the run).
 4. Poll `getRun` at least 250 ms apart, up to the user's deadline or 100 reads.
    While `state` is `queued`, read `getRunQueue` and report its `waiting` and
    `capacityBlockReason` (`agents_too_small`: give `agentSize`) rather than just "queued". Live events: `GET …/runs/{runId}/events/stream` (SSE; resume with `Last-Event-ID`, close on `end`).
@@ -122,6 +122,15 @@ What to change, and the rules the schema and compiler enforce:
    for SLOs and checks, and link `/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}`.
 
 A deadline passing does not cancel the run. Use `cancelRun` only when the user asks.
+
+### Choose where it runs
+
+Omit `runOn` for the suite's default. Else `{"kind":"any"}`, `{"kind":"label","label":"eu"}` or
+`{"kind":"agent","agentId":…}` with an id from `listRunAgents` (MCP: `list_run_agents`). A target such as
+`http://host.docker.internal:3000` or `localhost` means the chosen agent's own machine: to test the user's local build,
+name their personal agent (`personal: true`; `host.docker.internal`, not `localhost`, reaches the host from an engine). Do
+not pick another agent on your own. If they have none, they add one in the app under **My agents**. A queued run shows
+`chosen_agent_offline`, `chosen_agent_draining` or `chosen_agent_unavailable`: report it.
 
 ### Compare runs
 
