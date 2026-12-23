@@ -4,6 +4,9 @@ previous release.
 
 ## Unreleased
 
+- **Fixed: on PostgreSQL the run history page showed "Internal error"** and `listRuns` with `includeCounts=true` returned 500,
+  on the first page of any workspace. SQLite installations were not affected.
+
 ### MCP server for agents (decision 080)
 
 - **Agents can connect to Lab over MCP** at `/mcp`, with a personal access token. Tools list suites and runs, start,

@@ -20,7 +20,8 @@ const outcomes = "'pending','passed','failed','inconclusive'";
 export function historyCountsStatement(input: RunList, suiteId?: string) {
   const { scope, ...query } = input;
   const position = runListPosition(scope, query);
-  const before = position ? `(requested_at,id)${query.order === 'oldest' ? '<=' : '>='}(?,?)` : '0';
+  // A condition, not `0`: PostgreSQL takes only a boolean in FILTER(WHERE ...).
+  const before = position ? `(requested_at,id)${query.order === 'oldest' ? '<=' : '>='}(?,?)` : '1=0';
   const values: SqlInputValue[] = position ? [position.requestedAt, position.id] : [];
   values.push(scope.organizationId, scope.workspaceId);
   if (suiteId !== undefined) values.push(suiteId);
