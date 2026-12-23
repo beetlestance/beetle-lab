@@ -94,7 +94,7 @@ async function each(
 export async function runProfiles(options: RunProfilesOptions, key: RunAttemptReadKey): Promise<RunProfiles> {
   const run = await options.runs.getRun({ id: key.id, scope: key.scope });
   const chosen = chosenRecordings(run.recordings);
-  const reply: RunProfiles = { runId: key.id, attemptId: key.attemptId, recordings: [] };
+  const reply: RunProfiles = { scope: key.scope, runId: key.id, attemptId: key.attemptId, recordings: [] };
   if (chosen.length === 0) return reply;
   const files = await published(options, key);
   const ended = ['finished', 'cancelled', 'errored'].includes(run.state);

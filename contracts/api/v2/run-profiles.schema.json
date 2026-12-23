@@ -54,6 +54,7 @@
     "RunProfiles": {
       "type": "object",
       "properties": {
+        "scope": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/WorkspaceScope" },
         "runId": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" },
         "attemptId": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" },
         "recordings": {
@@ -62,7 +63,7 @@
           "items": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/RunRecording" }
         }
       },
-      "required": ["runId", "attemptId", "recordings"],
+      "required": ["scope", "runId", "attemptId", "recordings"],
       "additionalProperties": false
     }
   }
