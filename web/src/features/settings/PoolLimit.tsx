@@ -32,7 +32,8 @@ export function poolLimitText(status: InstallationStatus | undefined, rowId: str
 
 /** With a live runtime pool the note points at it; an agent without one keeps the offline guide. */
 export function PoolLimitNote({ text, live = false }: { text: string; live?: boolean }): ReactNode {
-  if (live) return <p className="setting-limit">{text} Raise the runtime pool below to go past it.</p>;
+  if (live)
+    return <p className="setting-limit">{text} Use CPU and memory for runs, below, to go past the installed pool.</p>;
   return (
     <p className="setting-limit">
       {text} Raising the pool beyond what was installed needs a <a href={changeCapacityHref}>capacity change</a>.

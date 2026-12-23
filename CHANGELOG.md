@@ -16,6 +16,20 @@ previous release.
 - With OpenID Connect sign-in, every start removes Can manage from tokens that were not made in a signed-in session,
   so a token made while the installation was on loopback never keeps it.
 
+### Fixed: CPU and memory could not be lowered
+
+- **An owner can lower the installation's CPU and memory, live, and raise them again.** A new installation gives each
+  run the whole machine share, so lowering was refused as "Below the per-run ceiling" and the runtime pool refused it
+  too. Per-run CPU and memory ceilings, run defaults and organisation caps above the pool now count as the pool and
+  apply again when it is raised.
+- Settings, Shared capacity has one action for both directions: **CPU and memory for runs**.
+- Lowering cancels queued runs and exports that reserved more than the new values, and notes why on each run. Running
+  runs are never stopped.
+- The agent's runtime pool can go below the per-run ceilings; `below_run_ceiling` now means below the smallest run an
+  engine accepts.
+- Do not go back to an older release while the pool is below a per-run ceiling: it cannot read those settings. Raise
+  the pool first.
+
 ### Setup downloads missing images
 
 - **Setup downloads the images it needs when the Docker host does not have them**: at first install, on an upgrade and on

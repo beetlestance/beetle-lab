@@ -18,7 +18,8 @@ type CapacityLayer = { scope: SettingsScope; overrides: ScopedOverrides };
 
 /**
  * The installation pool is every organisation's default cap. Only the organisation
- * layer may override it; a workspace override or a value above the pool is refused.
+ * layer may override it; a workspace override is refused. A stored cap left above a
+ * lowered pool counts as the pool, and applies again when the pool is raised.
  * `owned` names the leaves of the settings resource being read or patched.
  */
 export function resolveCapacity(
@@ -40,8 +41,7 @@ export function resolveCapacity(
       if (value === undefined) continue;
       refuse(scope.kind === 'organization', field(path(key), 'out_of_range', 'format'));
       refuse(positive(value), field(path(key), 'out_of_range'));
-      refuse(value <= values.pool[key], field(path(key), 'above_pool'));
-      result[key] = { value, source: scope };
+      result[key] = { value: Math.min(value, values.pool[key]), source: scope };
     }
   }
   return result;

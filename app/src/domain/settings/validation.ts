@@ -4,7 +4,8 @@ import { budgetKeys, field, poolKeys, positive, refuse } from './fields.js';
 import type { BudgetKey, FieldReason } from './fields.js';
 
 export { budgetKeys } from './fields.js';
-const pooledBudgetKeys = ['cpuMillis', 'memoryBytes', 'pids', 'outputBytes'] as const;
+/** CPU and memory are not here: the pool may go below those ceilings, which then apply up to the pool. */
+const pooledBudgetKeys = ['pids', 'outputBytes'] as const;
 
 /** Caller-reported current capacity; null means unknown, never an invented host size.
  * Accounting limits do not assert hard enforcement of output/storage by a runtime.
@@ -57,6 +58,18 @@ export function validateBudget(budget: Budget, ceilings: Budget, paths?: BudgetP
     const reason = paths?.reason ?? 'out_of_range';
     refuse(budget[key] <= ceilings[key], [...field(value, reason), ...field(limit, reason)]);
   });
+}
+
+/** CPU and memory one run may use now: the smaller of the stored value and the pool. */
+export function withinPool<Value extends Pick<Budget, 'cpuMillis' | 'memoryBytes'>>(
+  value: Value,
+  pool: Pick<PoolCapacity, 'cpuMillis' | 'memoryBytes'>,
+): Value {
+  return {
+    ...value,
+    cpuMillis: Math.min(value.cpuMillis, pool.cpuMillis),
+    memoryBytes: Math.min(value.memoryBytes, pool.memoryBytes),
+  };
 }
 
 /** Pointers for run defaults; absent pointers belong to a level the caller does not own. */
@@ -149,7 +162,7 @@ export function validateInstallation(
   });
   safeInteger(runtime.pool.freeSpaceReserveBytes, 0);
   requireRule(values.pool.freeSpaceReserveBytes <= runtime.pool.freeSpaceReserveBytes, 'capacity_unavailable');
-  validateBudget(values.perRunCeilings, runtime.perRun, {
+  validateBudget(withinPool(values.perRunCeilings, values.pool), runtime.perRun, {
     value: installationPaths(locate).ceiling,
     reason: 'above_runtime',
   });

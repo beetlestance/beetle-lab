@@ -109,10 +109,13 @@ Retention is one policy and is replaced as a whole.
 
 Overrides cannot escape the installation's limits:
 
-- Organisation capacity must lie between 1 and the installation's pool.
+- Organisation capacity must lie between 1 and the installation's pool. If the pool is later
+  lowered below a saved cap, the cap counts as the pool until it is raised again.
 - Every run limit must lie between 1 and the installation's per-run ceiling.
 - The engine profile must be one the installation supports.
-- A value out of range is refused. Nothing is silently clamped.
+- A value out of range is refused when you set it.
+- CPU and memory per run never exceed the installation's pool, even where a ceiling or default
+  saved earlier is higher; the settings page shows the value that applies.
 
 The settings page shows each effective value together with the level it comes
 from, for example **Inherited from organization** or **Set here**. Choose

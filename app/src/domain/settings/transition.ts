@@ -1,8 +1,10 @@
-import type { SettingsScope } from '@beetle/contracts/api';
+import type { ScopedOverridePatch, SettingsScope } from '@beetle/contracts/api';
 import { immutableSnapshot, nextVersion, requireRule, sameScope, sameUuid } from '../namespaces/index.js';
 import { patchInstallationValues, patchScopedOverrides } from './patch.js';
 import { poolLowered } from './validation.js';
 import { resolveEffectiveSettings } from './resolve.js';
+import { capacityKeys } from './capacity.js';
+import { field, refuse } from './fields.js';
 import type { SettingsChain, SettingsRecord } from './resolve.js';
 import type { SettingsChange, SettingsCommand, SettingsEvidence, SettingsRequest } from './types.js';
 
@@ -39,9 +41,23 @@ function updatedChain(
   return { current, next, chain: { ...chain, workspace: { ...next, scope: next.scope } } };
 }
 
+/** A cap being set now must fit the pool; one saved before the pool was lowered is left alone. */
+function requireCapWithinPool(request: SettingsRequest, chain: SettingsChain): void {
+  if (request.scope.kind !== 'organization') return;
+  const patch = request.patch as ScopedOverridePatch;
+  capacityKeys.forEach((key) => {
+    const value = patch.capacity?.[key];
+    refuse(
+      value === undefined || value === null || value <= chain.installation.values.pool[key],
+      field(`/overrides/capacity/${key}`, 'above_pool'),
+    );
+  });
+}
+
 export function decideSettingsChange(command: SettingsCommand, evidence: SettingsEvidence): SettingsChange {
   const { chain, current, next } = updatedChain(command, evidence.chain);
   const effective = resolveEffectiveSettings({ scope: command.request.scope, chain, runtime: evidence.runtime });
+  requireCapWithinPool(command.request, chain);
   const admission =
     'values' in current && 'values' in next && poolLowered(current.values.pool, next.values.pool)
       ? 'drain'

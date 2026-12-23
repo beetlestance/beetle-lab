@@ -10,11 +10,24 @@ total output pool. It keeps history, credentials, retention and every other
 setting, including organisation and workspace overrides.
 
 :::tip[Shared CPU and memory]
-To let all runs together use more CPU or memory, raise the runtime pool in
-**Settings › Installation › Shared capacity**, up to what the machine can give. It applies without a
-restart. Lowering it waits until no run is active. Use this guide only for
+To change how much CPU or memory all runs together may use, you do not need this guide. In
+**Settings › Installation › Shared capacity**, enter the values under **CPU and memory for runs** and
+choose **Apply CPU and memory**. Lower or higher, it applies without a restart, up to what the
+machine can give. See [lower CPU or memory](#lower-cpu-or-memory). Use the rest of this guide for
 the machine share, per-run memory and the output pool.
 :::
+
+## Lower CPU or memory
+
+Lower the values in **Shared capacity** and apply them; raise them again the same way.
+
+- Running runs are never stopped. New runs start only when they fit under the new values.
+- A queued run that reserved more than the new values is cancelled, with a note on the run saying
+  why. Start a new run from the suite; it is sized to fit.
+- A run is never given more CPU or memory than the current values, even where the installation's
+  per-run ceiling, a run default or an organisation's cap is higher. Those stay saved and apply
+  again when you raise the values.
+- Very small values leave runs unable to start: an engine has a smallest run it accepts.
 
 :::caution[Stop work first]
 Stop the backend and the agent before you begin. The operation refuses while any

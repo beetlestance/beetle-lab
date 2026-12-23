@@ -98,7 +98,17 @@ export function budgetRows(data: SettingsData): RowFacts[] {
 export function capacityRows(data: SettingsData): RowFacts[] {
   const leaves = data.effective.capacity;
   if (data.scope.kind !== 'organization' || !leaves) return [];
-  return capacityOrder.map((key) => numeric(`capacity.${key}`, capacityCopy[key], leaves[key], data));
+  return capacityOrder.map((key) => ({
+    ...numeric(`capacity.${key}`, capacityCopy[key], leaves[key], data),
+    note: limitedNote(data, key, leaves[key].value, capacityCopy[key].unit),
+  }));
+}
+
+/** A cap saved above a since-lowered pool counts as the pool; say so instead of losing it. */
+function limitedNote(data: SettingsData, key: CapacityKey, effective: number, unit: Unit): string | undefined {
+  const stored = 'overrides' in data ? data.overrides.capacity?.[key] : undefined;
+  if (stored === undefined || stored <= effective) return undefined;
+  return `Set to ${quantity(stored, unit)} here; the shared pool limits it for now.`;
 }
 
 export function profileRow(data: SettingsData): RowFacts {

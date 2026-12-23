@@ -22,6 +22,7 @@ import {
   validateInstallationPolicy,
   validateRetention,
   validateRunDefaults,
+  withinPool,
 } from './validation.js';
 import type { RunDefaultPaths, RuntimeCeilings } from './validation.js';
 
@@ -121,7 +122,8 @@ function resolveDefaults(input: {
     // Invalid ancestor policy must not be hidden by a valid descendant override.
     validateRunDefaults(defaults, values, defaultPaths(input.owner ?? unowned, sources));
   });
-  return immutableSnapshot({ defaults, sources });
+  // A default above a lowered pool stays stored and applies again when the pool is raised.
+  return immutableSnapshot({ defaults: { ...defaults, budget: withinPool(defaults.budget, values.pool) }, sources });
 }
 
 function resolveRetention(
@@ -167,11 +169,12 @@ function effectiveBudget(
   inherited: RunResolution | undefined,
 ): EffectiveBudget {
   const budget = {} as EffectiveBudget;
+  const ceilings = withinPool(values.perRunCeilings, values.pool);
   budgetKeys.forEach((key) => {
     budget[key] = {
       value: resolved.defaults.budget[key],
       source: settingsSource(resolved.sources.budget[key]),
-      allowedRange: { minimum: 1, maximum: values.perRunCeilings[key] },
+      allowedRange: { minimum: 1, maximum: ceilings[key] },
       ...(inherited && {
         inherited: { value: inherited.defaults.budget[key], source: settingsSource(inherited.sources.budget[key]) },
       }),

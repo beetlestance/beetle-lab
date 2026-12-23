@@ -8,7 +8,9 @@ fresh live ceilings; queued runs leave live capability/admission checks to dispa
 Retention inherits only installation/organisation/workspace; setup defaults manual.
 Null patches remove overrides; omission preserves; installation groups replace whole values.
 Pool output is aggregate accounting, storage includes its free-space reserve;
-output plus reserve must fit storage, and per-run ceilings must fit the shared pool.
+output plus reserve must fit storage, and process and output ceilings must fit the shared pool.
+CPU and memory ceilings, run defaults and organisation caps may be above a lowered pool: they
+stay stored and resolve to the pool (`withinPool`). Setting a cap above the pool is refused.
 Unknown runtime ceilings fail settings reads/patches, never valid run enqueue.
 Organisation/workspace leaves add `inherited {value, source}`: the parent chain's resolution.
 Refusals name owned leaves (`fields.ts`): `/values/...` (installation) or `/overrides/...`

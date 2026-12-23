@@ -90,7 +90,12 @@ function refusal(
   if (change.expectedVersion !== record.version) return 'version_conflict';
   if (!limit) return 'capacity_unknown';
   if (pool.cpuMillis > limit.cpuMillis || pool.memoryBytes > limit.memoryBytes) return 'above_limit';
-  if (pool.cpuMillis < configuration.perRun.cpuMillis || pool.memoryBytes < configuration.perRun.memoryBytes)
+  // The pool may go below the per-run ceilings, but not below the smallest run an engine accepts.
+  if (
+    configuration.profiles.some(
+      ({ minimum }) => pool.cpuMillis < minimum.cpuMillis || pool.memoryBytes < minimum.memoryBytes,
+    )
+  )
     return 'below_run_ceiling';
   return undefined;
 }

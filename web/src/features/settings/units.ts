@@ -54,12 +54,12 @@ export const poolCopy: Record<keyof PoolCapacity, NumericCopy> = {
   },
   memoryBytes: {
     label: 'Memory for all runs',
-    help: 'Shared by running runs. Lowering it below what they hold stops new starts, never running work.',
+    help: 'Shared by running runs. Lowering it never stops running work; queued runs that reserved more are cancelled.',
     unit: units.gigabytes,
   },
   cpuMillis: {
     label: 'CPU for all runs',
-    help: 'Shared by running runs. Each run also has its own CPU limit.',
+    help: 'Shared by running runs. Lowering it never stops running work; queued runs that reserved more are cancelled.',
     unit: units.cpus,
   },
   pids: { label: 'Processes for all runs', help: 'Shared by running runs.', unit: units.procs },
