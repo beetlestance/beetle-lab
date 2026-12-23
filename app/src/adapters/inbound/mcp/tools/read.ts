@@ -1,4 +1,5 @@
 import { value, waitForRun } from '@beetle/contracts/api/caller';
+import type { LabClient } from '@beetle/contracts/api/caller';
 import { ORGANIZATION, PAGE, WORKSPACE, WORKSPACE_IDS, given, input, object, page, reads, str } from './tool.js';
 import { scopeOf, text, uuid, whole, workspaceParams } from './tool.js';
 import type { Args, Tool } from './tool.js';
@@ -107,6 +108,11 @@ const suites: Tool[] = [
   ),
 ];
 const runParams = (args: Args) => ({ ...workspaceParams(args), runId: str(args, 'runId') });
+/** Why a queued run waits, as the run page says it. */
+async function queueReason(lab: LabClient, args: Args) {
+  const { capacityBlockReason, agentSize, position } = await value(lab.api.getRunQueue({ params: runParams(args) }));
+  return { capacityBlockReason, agentSize, position };
+}
 const runs: Tool[] = [
   read(
     {
@@ -135,10 +141,21 @@ const runs: Tool[] = [
     {
       name: 'get_run',
       title: 'Read a run',
-      description: 'State and outcome of one run. waitSeconds waits for it to end; waiting never cancels it.',
+      description:
+        'State and outcome of one run. waitSeconds waits for it to end; waiting never cancels it. A queued run also says in queue why it waits: agents_too_small with agentSize means no agent can hold it, so tell the user what it needs and what the largest agent has.',
       waits: (args) => Number(args.waitSeconds ?? 0) > 0,
-      run: (lab, args, signal) =>
-        waitForRun(lab.api, runParams(args), 1000 * Math.min(20, Number(args.waitSeconds ?? 0)), signal),
+      run: async (lab, args, signal) => {
+        const run = await waitForRun(
+          lab.api,
+          runParams(args),
+          1000 * Math.min(20, Number(args.waitSeconds ?? 0)),
+          signal,
+        );
+        if (run.state !== 'queued') return run;
+        // The run was read: a failed queue read only leaves the reason out.
+        const queue = await queueReason(lab, args).catch(() => undefined);
+        return { ...run, ...(queue ? { queue } : {}) };
+      },
     },
     { ...RUN, waitSeconds: whole('Wait up to this many seconds (at most 20) for the run to end') },
     [...WORKSPACE_IDS, 'runId'],

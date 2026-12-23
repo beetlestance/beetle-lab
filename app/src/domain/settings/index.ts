@@ -21,6 +21,8 @@ export { checkedSettingsFields } from './fields.js';
 export type { SettingsActor, SettingsRequest, SettingsCommand, SettingsEvidence, SettingsChange } from './types.js';
 export { storageFits } from './storage.js';
 export type { StorageFitInput } from './storage.js';
+export { NoAgentFits, closestAgent, fitAgents, holds } from './agent-fit.js';
+export type { AgentSizes, RunSize } from './agent-fit.js';
 export { resolveCapacity, sizeRun, requestLimits, capacityKeys, HISTORY_RUNS } from './capacity.js';
 export type { OrganizationCapacity, ResolvedCapacity, RunUsage, RunSizing } from './capacity.js';
 export { runUsage } from './usage.js';

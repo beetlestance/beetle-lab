@@ -65,6 +65,9 @@ export function metadataFieldIssue(error: unknown): FieldIssue | undefined {
 export function metadataSettingsFields(error: unknown): readonly unknown[] {
   return error instanceof StorageError && error.code === 'invalid_value' ? error.fields : [];
 }
+export function metadataLargestRun(error: unknown): unknown {
+  return error instanceof StorageError ? error.largest : undefined;
+}
 const fieldIssues = [
   'folder_name_conflict',
   'folder_depth',
@@ -81,4 +84,5 @@ export const metadataErrorOptions = Object.freeze({
   explain: explainMetadataError,
   fieldIssue: metadataFieldIssue,
   settingsFields: metadataSettingsFields,
+  largestRun: metadataLargestRun,
 });

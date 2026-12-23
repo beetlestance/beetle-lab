@@ -100,7 +100,8 @@ share its capacity, which starts equal to the installation's pool. Beetle sizes
 each run when it accepts it: an isolated run gets the whole organisation
 capacity; a parallel run gets 1.5 times the highest memory and 1.25 times the
 highest CPU its suite used in its last three runs, or the whole capacity when
-there is no usable history. Two runs against the same target never run at once.
+there is no usable history. A size Beetle picks is never more than the largest
+agent that may run the suite can hold. Two runs against the same target never run at once.
 
 The most specific value wins: a workspace override beats the organisation's,
 which beats the installation's. Each limit is overridden on its own, so a
