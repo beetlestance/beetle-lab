@@ -39,6 +39,9 @@ export const runTools: readonly Tool[] = [
         budget: object('Optional limits: pids, timeoutMs, outputBytes, cpuMillis, memoryBytes'),
         executionPolicy: object('{"mode": "parallel" or "isolated", "preferIdle": boolean}'),
         note: text('Note kept with the run'),
+        recordings: object(
+          '{"cpuProfile": boolean, "memoryProfile": boolean}: record inside the service, only for paths the revision configures and only when the user asks. See get_run_profiles.',
+        ),
       },
       [...WORKSPACE_IDS, 'requestId', 'revisionId'],
     ),
@@ -53,6 +56,7 @@ export const runTools: readonly Tool[] = [
         budget: args.budget as never,
         executionPolicy: args.executionPolicy as never,
         note: args.note as string | undefined,
+        recordings: args.recordings as never,
       }),
   },
   {
