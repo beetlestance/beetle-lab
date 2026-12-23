@@ -34,19 +34,24 @@ const missing = (name: RecordingName, reason: Recording['reason']): Recording =>
   ...{ artifactId: null, bytes: null, summaryState: null, summary: null },
 });
 
+/** A file over its limit is never read into memory: the agent that sent it is not trusted for its size. */
+async function summarized(options: RunProfilesOptions, key: RunAttemptReadKey, name: RecordingName, file: Artifact) {
+  if (file.bytes > RECORDINGS[name].maximumBytes) return { state: 'limit' as const };
+  if (!options.summarizer) return { state: 'unavailable' as const };
+  return options.summarizer.summarize({
+    kind: name,
+    sha256: file.sha256,
+    load: () => options.read(key, file.artifactId),
+  });
+}
+
 async function recorded(
   options: RunProfilesOptions,
   key: RunAttemptReadKey,
   name: RecordingName,
   file: Artifact,
 ): Promise<Recording> {
-  const result = options.summarizer
-    ? await options.summarizer.summarize({
-        kind: name,
-        sha256: file.sha256,
-        load: () => options.read(key, file.artifactId),
-      })
-    : { state: 'unavailable' as const };
+  const result = await summarized(options, key, name, file);
   return {
     ...{ name, status: 'recorded', reason: null },
     artifactId: file.artifactId,

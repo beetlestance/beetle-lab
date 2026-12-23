@@ -1,5 +1,5 @@
 import { constants } from 'node:fs';
-import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ProfileSummary } from '../../domain/profiles/index.js';
 import type { ProfileRead, ProfileSummarizer } from '../../ports/profiles.js';
@@ -11,8 +11,18 @@ const WAIT_MS = 20_000;
 /** Profiles waiting for the worker at once; more are asked to come back. */
 const PENDING = 4;
 const KEPT = 32;
+/** A job nobody asked for again is removed, so the spool does not keep its file. */
+const STALE_MS = 600_000;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+async function sweep(spool: string): Promise<void> {
+  for (const name of await readdir(spool)) {
+    if (!name.startsWith('profile-')) continue;
+    const found = await stat(join(spool, name)).catch(() => undefined);
+    if (found && Date.now() - found.mtimeMs > STALE_MS) await rm(join(spool, name), { recursive: true, force: true });
+  }
+}
 
 async function result(directory: string): Promise<WorkerResult | undefined> {
   const until = Date.now() + WAIT_MS;
@@ -60,6 +70,7 @@ export function createProfileSummarizer(spool: string): ProfileSummarizer {
   const run = async (kind: string, key: string, load: () => Promise<Uint8Array>): Promise<ProfileRead> => {
     const directory = join(spool, `profile-${key}`);
     if (!heartbeatFresh(spool)) return { state: 'unavailable' };
+    await sweep(spool);
     await submit(directory, kind, load);
     const outcome = await result(directory);
     if (!outcome) return { state: 'pending' };
