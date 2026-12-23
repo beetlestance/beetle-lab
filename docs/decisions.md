@@ -507,11 +507,14 @@ Personal agents. An agent may have one owner. Only the owner's runs that name it
 administrators; no label attracts anything to it, and it takes no exports. A workspace's required label does not apply
 to it: otherwise it would be useless in a labelled workspace, and an owner who could label it would get round the label
 anyway. Instead a workspace has "Allow personal agents", on by default, changed with the right to change its settings.
-Someone who may run tests adds and removes their own, at most 3, in a browser session; a token never adds an agent for
+Someone who may run tests adds and removes their own, at most 3 (32 in all, apart from the shared agents' places), in a browser session; a token never adds an agent for
 this. The rule is checked when the run is created and again when it is claimed, in one place, which later protected
 environments will use.
 
 Queued runs that can no longer use their named personal agent stay queued and say so; none is moved or cancelled.
 
-Same target. A target that names the agent's own machine is exclusive per agent, not per installation. Every other
-target keeps one run at a time.
+Same target. A target that certainly is the agent's own machine (loopback, localhost, Docker's host names) is
+exclusive per agent, not per installation. Every other target, `.local` and dotless names included, keeps one run at a
+time.
+
+Audit. Every agent change says who made it, which agent and what changed, never the join token.

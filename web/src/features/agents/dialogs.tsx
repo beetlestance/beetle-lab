@@ -50,7 +50,9 @@ function AgentFields(props: {
 const refusal = (error: unknown): string => {
   const code = error instanceof ApiFailure ? error.failure.protocol?.code : undefined;
   if (code === 'conflict') return 'Another agent already has this name.';
-  if (code === 'capacity_unavailable') return 'No more agents can be added. Revoke one you no longer use.';
+  // The server says which limit was reached.
+  if (code === 'capacity_unavailable' && error instanceof ApiFailure)
+    return `${error.message}. Revoke one you no longer use.`;
   return 'The agent was not added. Try again.';
 };
 

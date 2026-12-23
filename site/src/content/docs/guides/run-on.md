@@ -28,10 +28,11 @@ A **required label** on a workspace or a suite works differently at each level:
 A run waits, and says why, when its chosen agent is offline, draining, too small or no longer open to it. Choosing an
 agent that is offline or draining is accepted. One remote agent runs 16 runs at most.
 
-Two runs never hit the same target at once. A target that means "this machine" (`localhost`, `127.0.0.1`,
-`host.docker.internal`, a `.local` name or a name without a dot) is counted per agent, so two people can each test their
-own build at the same time. Two agents on one computer can then hit one local service together: run one agent per
-computer.
+Two runs never hit the same target at once. A target that certainly means "this machine" (a loopback address,
+`localhost`, `*.localhost`, `host.docker.internal`, `gateway.docker.internal`, `0.0.0.0` or `172.17.0.1`) is counted
+per agent, so two people can each test their own build at the same time. A `.local` name or a name without a dot may
+be one shared server, so it is one run at a time everywhere. Two agents on one computer can hit one local service
+together: run one agent per computer.
 
 Put the target where the chosen agent's engines can reach it.
 
@@ -39,12 +40,13 @@ Put the target where the chosen agent's engines can reach it.
 
 A personal agent belongs to one person, usually their laptop with a build running locally.
 
-- Add it under **My agents**, at the top beside your name, then follow [Add an agent](/guides/remote-agents/#add-an-agent). You can have 3. Adding one
+- Add it under **My agents**, at the top beside your name, then follow [Add an agent](/guides/remote-agents/#add-an-agent). You can have 3, and an installation 32 in all, apart from its 64 shared agents. Adding one
   needs a signed-in user who can run tests somewhere, and a browser: tokens and local pairing cannot add one.
 - It takes only runs you start on it by name. It never takes unnamed or labelled runs, exports, or anyone else's runs,
   administrators' included. Labels on it mean nothing.
 - A workspace's required label does not apply to your run on your own agent. A workspace can turn personal agents off
   instead: **Settings**, **Allow personal agents**, on by default.
+- Every add, removal, share or take and change of **Allow personal agents** is in the audit log.
 - Administrators see it, and can drain or revoke it. An Owner or Admin can also make a shared agent their own
   (**Make mine**) and share it again. Only its owner can share a personal agent.
 

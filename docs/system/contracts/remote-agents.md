@@ -29,8 +29,11 @@ between one backend and many agents. The runner requests themselves are the
   allowed only when the run names it, the person who started the run is its owner and may still run in the workspace,
   and the workspace has not turned personal agents off (`personal_agents_off`); no label applies to it. The least loaded
   by CPU share wins; the bundled agent on a tie.
-- The same-target rule is installation-wide, except that a `machine_local` target
-  (`application/run-comparison/target-reach.ts`) is counted per agent.
+- The same-target rule is installation-wide, except that a target that certainly is the agent's own machine
+  (`isOwnMachine` in `application/run-comparison/target-reach.ts`: loopback, `localhost`, Docker's host names) is
+  counted per agent. `.local` and dotless names stay installation-wide, though `compareRuns` warns about them.
+- Places: 64 shared agents (the bundled one included) and, apart from them, 32 personal agents, 3 for one person.
+  Adding, changing, revoking and converting an agent, and the workspace's personal-agent setting, are audited.
 - No candidate: the run stays queued, `no_matching_agent` or the candidate's own reason.
 - A remote agent's capacity is what it reports, within its host's policy, and it holds 16 runs at
   most: the ones charged, or the ones with output reserved and not finalized, whichever is more. The

@@ -87,6 +87,9 @@ export interface ApiErrorOptions {
     | 'agent_not_allowed'
     | 'agent_label_required'
     | 'personal_agents_off'
+    | 'agent_limit'
+    | 'personal_agent_limit'
+    | 'personal_agent_total'
     | 'suite_name_conflict'
     | 'organization_slug_conflict'
     | 'workspace_name_conflict'
@@ -246,10 +249,19 @@ const fieldIssues = {
     field: { path: '/runOn', code: 'conflict' },
     message: 'This workspace does not allow personal agents',
   },
+  agent_limit: { code: 'capacity_unavailable', message: 'The limit of 64 shared agents is reached' },
+  personal_agent_limit: {
+    code: 'capacity_unavailable',
+    message: 'The limit of 3 personal agents for one person is reached',
+  },
+  personal_agent_total: {
+    code: 'capacity_unavailable',
+    message: 'The limit of 32 personal agents on this installation is reached',
+  },
 } as const;
 type Detail = Pick<ApiError, 'fields'> & Partial<Pick<ApiError, 'message'>>;
 const knownDetail = (known: (typeof fieldIssues)[keyof typeof fieldIssues]): Detail => ({
-  fields: [{ ...known.field }],
+  fields: 'field' in known ? [{ ...known.field }] : [],
   ...('message' in known ? { message: known.message } : {}),
 });
 function fieldErrors(error: unknown, code: Code, options: ApiErrorOptions): Detail {

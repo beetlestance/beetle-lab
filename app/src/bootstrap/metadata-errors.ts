@@ -36,6 +36,9 @@ const codes = {
   agent_not_allowed: 'invalid_value',
   agent_label_required: 'invalid_value',
   personal_agents_off: 'invalid_value',
+  agent_limit: 'capacity_unavailable',
+  personal_agent_limit: 'capacity_unavailable',
+  personal_agent_total: 'capacity_unavailable',
   // Decision 064: the Run's attempt was set aside; its outputs cannot be removed or released.
   attempt_set_aside: 'conflict',
 } as const satisfies Record<ErrorCode, ApiError['code']>;
@@ -80,6 +83,9 @@ const fieldIssues = [
   'agent_not_allowed',
   'agent_label_required',
   'personal_agents_off',
+  'agent_limit',
+  'personal_agent_limit',
+  'personal_agent_total',
   'suite_name_conflict',
   'organization_slug_conflict',
   'workspace_name_conflict',

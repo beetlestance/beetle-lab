@@ -208,6 +208,9 @@ export const SELF_AUDITED: ReadonlySet<string> = new Set([
   'uploadInputChunk',
 ]);
 
+/** Changes a signed-in person makes on a `session` route that still get a generic audit row (decision 083). */
+export const AUDITED_SESSION: ReadonlySet<string> = new Set(['createMyAgent', 'revokeMyAgent']);
+
 const routeKeys: ReadonlyMap<string, { name: string; need: Need | undefined }> = new Map([
   ...apiOperations.map(
     (operation) =>

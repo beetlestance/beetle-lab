@@ -6,6 +6,7 @@ import { ApiFault } from '../api-errors.js';
 import { registerApiOperation } from '../api-route.js';
 import { changedValues } from '../settings/audit-detail.js';
 import type { Principal } from '../../../../domain/access/index.js';
+import { agentChange, agentRevoked } from './audit-detail.js';
 import type { AgentRouteOptions } from './options.js';
 import { ownerId, registerOwnAgentRoutes, viewerId } from './own.js';
 
@@ -31,15 +32,16 @@ function newOwner(record: AgentRecord, personal: boolean | undefined, principal:
 function registerManagement(server: FastifyInstance, options: AgentRouteOptions): void {
   const { store, directory, bundled } = options;
   registerApiOperation(server, 'listAgents', ({ principal }) => listAgents(directory, bundled(), viewerId(principal)));
-  registerApiOperation(server, 'createAgent', async ({ body, principal }) => {
+  registerApiOperation(server, 'createAgent', async ({ body, principal, note }) => {
     if (directory.enrolmentRefusal()) throw new ApiFault('conflict');
     const owner = body.personal ? ownerId(principal) : null;
     const created = await directory.create(body.name, body.labels, owner);
     // The only other refusal is a name already in use.
     if (!created) throw new ApiFault('conflict');
+    note?.(agentChange(null, created.agent));
     return { ...created, agent: agentItem(created.agent, directory, bundled(), viewerId(principal)) };
   });
-  registerApiOperation(server, 'patchAgent', async ({ params, body, principal }) => {
+  registerApiOperation(server, 'patchAgent', async ({ params, body, principal, note }) => {
     const id = params.agentId.toLowerCase();
     const current = await found(store, id);
     const changed = await store.update(id, {
@@ -50,13 +52,15 @@ function registerManagement(server: FastifyInstance, options: AgentRouteOptions)
     });
     // Revoked, a taken name, or renaming the bundled agent.
     if (!changed) throw new ApiFault('conflict');
+    note?.(agentChange(current, changed));
     return agentItem(changed, directory, bundled(), viewerId(principal));
   });
-  registerApiOperation(server, 'revokeAgent', async ({ params }) => {
+  registerApiOperation(server, 'revokeAgent', async ({ params, note }) => {
     const id = params.agentId.toLowerCase();
-    await found(store, id);
+    const current = await found(store, id);
     const revoked = await directory.revoke(id);
     if (!revoked) throw new ApiFault('conflict');
+    note?.(agentRevoked(current, revoked.closedRuns));
     return revoked;
   });
 }

@@ -1,7 +1,7 @@
 import type { AgentCredential, AgentEnrolment, AgentRecord } from '../../../../ports/agents.js';
 import type { SqlConnection, SqlRow } from '../connection.js';
 import { StorageError } from '../protocol.js';
-import { AGENT_LIMIT, PERSONAL_AGENT_LIMIT } from './limits.js';
+import { AGENT_LIMIT, PERSONAL_AGENT_LIMIT, PERSONAL_AGENT_TOTAL } from './limits.js';
 import { audit, SYSTEM } from '../access/common.js';
 
 const text = (row: SqlRow, key: string): string | null => (row[key] as string | null) ?? null;
@@ -36,7 +36,7 @@ function record(row: SqlRow): AgentRecord {
 export function listAgents(db: SqlConnection): AgentRecord[] {
   const live = db
     .prepare(`SELECT ${columns} FROM agents a WHERE a.revoked_at IS NULL ORDER BY a.kind,a.created_at,a.id LIMIT ?`)
-    .all(AGENT_LIMIT + 1)
+    .all(AGENT_LIMIT + PERSONAL_AGENT_TOTAL)
     .map(record);
   const revoked = db
     .prepare(`SELECT ${columns} FROM agents a WHERE a.revoked_at IS NOT NULL ORDER BY a.revoked_at DESC,a.id LIMIT ?`)
@@ -53,10 +53,16 @@ function nameTaken(db: SqlConnection, name: string, except: string): boolean {
     db.prepare('SELECT 1 FROM agents WHERE name=? AND revoked_at IS NULL AND id<>?').get(name, except) !== undefined
   );
 }
-/** A person's own agents are few, so that one person cannot take every place. */
-function requirePersonalRoom(db: SqlConnection, userId: string): void {
-  const own = db.prepare('SELECT count(*) n FROM agents WHERE owner_user_id=? AND revoked_at IS NULL').get(userId);
-  if (Number(own?.n) >= PERSONAL_AGENT_LIMIT) throw new StorageError('capacity_unavailable');
+/** A place for one more agent: shared ones and personal ones are counted apart. */
+function requireRoom(db: SqlConnection, userId: string | null): void {
+  const count = (where: string, ...values: string[]) =>
+    Number(db.prepare(`SELECT count(*) n FROM agents WHERE revoked_at IS NULL AND ${where}`).get(...values)?.n);
+  if (userId === null) {
+    if (count('owner_user_id IS NULL') >= AGENT_LIMIT) throw new StorageError('agent_limit');
+    return;
+  }
+  if (count('owner_user_id=?', userId) >= PERSONAL_AGENT_LIMIT) throw new StorageError('personal_agent_limit');
+  if (count('owner_user_id IS NOT NULL') >= PERSONAL_AGENT_TOTAL) throw new StorageError('personal_agent_total');
 }
 export function createAgent(
   db: SqlConnection,
@@ -70,9 +76,7 @@ export function createAgent(
     now: string;
   },
 ): AgentRecord | null {
-  const live = db.prepare('SELECT count(*) n FROM agents WHERE revoked_at IS NULL').get();
-  if (Number(live?.n) >= AGENT_LIMIT) throw new StorageError('capacity_unavailable');
-  if (input.ownerUserId !== null) requirePersonalRoom(db, input.ownerUserId);
+  requireRoom(db, input.ownerUserId);
   if (nameTaken(db, input.name, input.id)) return null;
   db.prepare(
     `INSERT INTO agents(id,kind,name,labels_json,owner_user_id,token_digest,token_expires_at,created_at)
@@ -155,7 +159,7 @@ export function updateAgent(db: SqlConnection, id: string, change: AgentChange):
   const current = getAgent(db, id);
   if (!current || !mayChange(db, current, change)) return null;
   const owner = change.ownerUserId === undefined ? current.ownerUserId : change.ownerUserId;
-  if (owner !== null && owner !== current.ownerUserId) requirePersonalRoom(db, owner);
+  if (owner !== current.ownerUserId) requireRoom(db, owner);
   db.prepare('UPDATE agents SET name=?,labels_json=?,draining=?,owner_user_id=? WHERE id=?').run(
     change.name ?? current.name,
     JSON.stringify(change.labels ?? current.labels),

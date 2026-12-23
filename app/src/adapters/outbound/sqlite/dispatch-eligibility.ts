@@ -14,7 +14,7 @@ import { hasUntrackedOwnership } from './execution-ownership.js';
 import { chargedFacts, retainedClaim } from './dispatch-candidates.js';
 import type { DispatchFact } from './dispatch-candidates.js';
 import { StorageError } from './protocol.js';
-import { targetReach } from '../../../application/run-comparison/target-reach.js';
+import { isOwnMachine } from '../../../application/run-comparison/target-reach.js';
 import { REMOTE_AGENT_RUN_LIMIT } from './agents/limits.js';
 import { claimableUsage, unfinalizedRuns } from './agents/charge.js';
 
@@ -261,7 +261,7 @@ export class DispatchEligibilityOwner {
     const target = targetKey(row.target);
     // Two runs against one service skew each other wherever they run. An address of "this machine" is a different
     // service on each agent's machine, so there only this agent's runs count.
-    const rivals = target !== null && targetReach(row.target!) === 'machine_local' ? this.active : this.everywhere;
+    const rivals = target !== null && isOwnMachine(row.target!) ? this.active : this.everywhere;
     if (target !== null && rivals.some((active) => targetKey(active.target) === target)) return 'same_target';
     const organization = row.organization_id;
     if (organization === undefined) return null;

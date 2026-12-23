@@ -9,8 +9,9 @@ previous release.
   every run on a shared agent.
 - Personal agents: add your own machine under **My agents** (no Manage agents right needed); only your runs that name it
   go to it. Workspaces have a new **Allow personal agents** setting.
-- Targets on the agent's own machine, such as `host.docker.internal`, are now one run at a time per agent rather than
-  per installation.
+- Targets on the agent's own machine, such as `localhost` or `host.docker.internal`, are now one run at a time per
+  agent rather than per installation.
+- Agent changes, personal ones included, are recorded in the audit log.
 - Upgrade note: **Allow personal agents** is on by default, and a personal agent does not need the workspace's required
   label. If you rely on workspace labels to control where tests run, turn it off in those workspaces.
 - API: agent records have `owner`. This release moves the metadata schema to 70.
