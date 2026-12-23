@@ -1,6 +1,6 @@
 # Environments
 
-Pure rules behind environments ([decision 086](../../../../docs/decisions.md)).
+Pure rules behind environments ([decision 087](../../../../docs/decisions.md#087-environments)).
 
 - `resolveEnvironment` turns a saved revision, one environment and the values of each level into the configuration that
   runs, with a list of problems. Saving, preview, run creation and export all call it. It never substitutes a default

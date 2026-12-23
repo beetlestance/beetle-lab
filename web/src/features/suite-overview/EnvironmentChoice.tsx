@@ -85,8 +85,8 @@ function PreviewFacts({ preview, agents }: { preview: RunPreview; agents: readon
       <dd>{orNone(preview.requests.map((item) => `${item.method} ${item.path}`))}</dd>
       <dt>Peak load</dt>
       <dd>
-        {peak === null ? 'No bound: a request has no wait' : `${peak} ${peak === 1 ? 'request' : 'requests'} a second`}, up to{' '}
-        {clock(preview.durationMs)}
+        {peak === null ? 'No bound: a request has no wait' : `${peak} ${peak === 1 ? 'request' : 'requests'} a second`},
+        up to {clock(preview.durationMs)}
       </dd>
       <dt>Pass rules</dt>
       <dd>{orNone(preview.passRules)}</dd>

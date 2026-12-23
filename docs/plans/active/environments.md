@@ -1,7 +1,7 @@
 # Environments (local, stage, prod)
 
-Status: approved on 24 December 2026, replacing the version of 23 December. In progress on `feat/environments`; nothing
-is released.
+Status: approved on 24 December 2026, replacing the version of 23 December. Step 1 is built on `feat/environments`
+([decision 087](../../decisions.md#087-environments)); steps 2 to 4 are not. Nothing is released.
 
 A suite is written once with variables, such as `${CATALOG_URL}` and `${RATE}`. Each environment gives them values, in
 `.env` form. Values are set at the organisation, and a workspace or a suite adds to them or overrides them, as CI

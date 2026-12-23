@@ -207,6 +207,23 @@ a heap snapshot by name. It works only for a Node.js target on the agent's own m
 run executed. Poll `getExport`, download the script and check its SHA-256. Exports send
 no traffic. No profile means none here; do not run k6 yourself instead.
 
+## Environments
+
+A suite may list environments (`local`, `stage`, `prod`) and hold `${NAME}` variables. Read
+`listEnvironments` and `listWorkspaceEnvironments` (MCP: `list_environments`).
+
+- The environment part is `environments` on `createSuiteRevision`, beside `config`:
+  `{"environments":[{"environmentId":…,"values":"RPS=20\nDURATION=1m"}],"only":{"requests":[{"id":"create","environments":[…]}]}}`.
+  Omit it to keep the current one; `null` removes it. In a suite with a prod environment every non-GET request needs
+  `only`. Read `warnings` in the reply.
+- Before a run call `previewRun` (MCP: `preview_run`) with `environmentId`, show the user the address, requests and
+  load, then `createRun` with the same `environmentId` and `expectedDigest`. A `local` run must name an agent or label.
+- `problems` name what is missing. Set only values the user gave; never invent an address, and never copy one
+  environment's value into another. Values are not secret.
+- A token cannot run or change a protected environment (`prod`, or `stage` with confirmation): say so and let the user
+  start it in the app.
+- For a finished run read `getRunConfig` (MCP: `get_run_config`): the revision holds only the variables.
+
 ## Size limits to the target, then check the pool
 
 Beetle sizes CPU and memory from the suite's last three runs (else the whole

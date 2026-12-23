@@ -609,3 +609,36 @@ stayed `finalizing` for ever: the staged bytes could not go back, and finalisati
 
 Not chosen: publishing a damaged file marked as such, retrying until an operator acts (the run cannot be deleted
 while it is finalizing), and dropping the whole run's files for one bad copy.
+
+## 087. Environments
+
+Amends 036, 050, 077, 079 and 083 (24 December 2026). The same test run against someone's own machine, a shared stage
+and production needed copies of a suite that drifted apart, and nothing stopped a copy from pointing at production.
+
+- A suite is written once with `${NAME}` variables. Environments belong to the organisation and have a fixed type
+  (`local`, `stage`, `prod`) whose rules no value can change. Values are `.env` text at the organisation, workspace and
+  suite, and per person in `local` only; the narrower level wins. Values are not secret; a secret is a reference.
+- A revision may carry an `environments` part: which environments it runs in, its values there, and `only`, which
+  limits requests, scenarios, target sampling or recordings to some of them. In a suite that supports a `prod`
+  environment every request that is not a GET needs `only`.
+- One pure function resolves a revision for an environment. Saving, preview, runs and export use it. Nothing falls
+  back: a missing value, file or secret refuses the run and names it.
+- A run stores the resolved configuration, the environment and each value with its level. Every reader of a finished
+  run uses those, never the revision.
+- A prod environment's addresses (scheme, host and port as written) are refused in any run that is not in a prod
+  environment, suites without environments included.
+- `prod`, and `stage` with confirmation, are protected: only a signed-in person runs or changes them, with the digest of
+  the preview. `adminsOnly` holds for every caller. A permission that lets a personal token run them is not built yet.
+- Prod never runs on a personal agent, and stage only when an administrator allowed it; the rule is checked when a run
+  is created and again when it is claimed. A `local` run must name an agent or a label (amends 083).
+- A retry copies the stored configuration, except in `local`, where it resolves again with the values and agent of the
+  person retrying (amends 050). Sizing uses the last runs of the same suite and environment (amends 036).
+- Metadata schema 72 adds the environment tables and the run's and export's environment. Suites without environments
+  keep their digests and behave as before. The engine, agent and runner protocol are unchanged.
+
+A token with "Can manage" may change values that are not protected, a suite's included, so it can remove a prod address
+that only a suite supplies. Environments are guard rails, not access control: an exported script and other tools are
+outside them.
+
+Not chosen: environments per workspace or suite, a default environment, a fallback to another level or environment,
+throttling during a run, and resolving values in the web app, MCP server or command line.

@@ -20,6 +20,9 @@ measurements live in evidence.
 - Revision authoring saves suite details and config atomically; Run setup edits
   secret binding references and file/inline/range datasets. Verified input column
   discovery supplies the request value palette.
+- Environments ([decision 087](../decisions.md#087-environments), [contract](contracts/environments.md)): `local`,
+  `stage` and `prod` defined for an organisation, one suite with `${NAME}` variables run in each, values by level, and
+  production guarded. YAML, comparison across environments and a token permission for protected runs are not built.
 - Run/cancel, retry of an ended run as a new Run with its recorded inputs ([decision 050](../decisions.md#050-a-retry-is-a-new-run-with-the-same-inputs)), persisted results, metric history, comparison, reports and exports. Each run keeps up to 64 KiB of raw k6 stderr, served for 90 days (configurable) or while pinned (decision 046).
 - A stopped (cancelled or errored) run keeps the observations it verified before the stop: recovered
   live windows are settled within the remaining output budget and shown on its result

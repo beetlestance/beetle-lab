@@ -6,6 +6,10 @@ previous release.
 
 This release changes the metadata schema to 72.
 
+- **Environments.** Define `local`, `stage` and `prod` once for an organisation and run one suite in each, with
+  [variables filled from their values](https://www.beetlestance.com/lab/docs/guides/environments/). Production
+  addresses are refused outside a prod environment, and only a signed-in person can run it. Suites without
+  environments behave as before. Access tokens cannot run protected environments yet.
 - CPU and memory recordings work with a Go service too: the same
   [start and stop routes](https://www.beetlestance.com/lab/docs/guides/go-profiles/) return pprof files, which Beetle Lab
   recognises by itself. Totals agree with `go tool pprof`; a Go memory profile counts all the heap in use when the

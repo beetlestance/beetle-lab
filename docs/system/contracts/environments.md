@@ -1,0 +1,63 @@
+# Environments
+
+One suite runs in several environments ([decision 087](../../decisions.md#087-environments)). The plan is
+[environments](../../plans/active/environments.md); this page is what the code does.
+
+## Records
+
+| Record            | Held by      | Changes                                                      |
+| ----------------- | ------------ | ------------------------------------------------------------ |
+| Environment       | Organisation | Immutable versions; archived, never deleted. At most 16 live |
+| Workspace values  | Workspace    | Values and secret references, one versioned document         |
+| Local values      | Person       | Values and default agent, `local` only                       |
+| `environments`    | Revision     | Environments, suite values, `only`, pinned files             |
+| Run's environment | Run          | Id, version, name, type and the values used with their level |
+
+## Values
+
+`NAME=value` lines; `#` starts a comment line. The value is everything after the first `=`, trimmed; quotes are
+ordinary characters. Names match `[A-Z][A-Z0-9_]*`; 64 per level, 4096 characters each; no `{`, `}` or control
+characters. A stored environment document is at most 61,440 bytes.
+
+`${NAME}` is replaced in string values of the configuration, `$${` writes a literal `${`. A string that is only a
+variable becomes a number or boolean where the k6 schema wants one; JSON body text, data rows and `jsonEquals` values
+stay text. A file input named by a variable resolves to a file of that name pinned when the revision was saved.
+
+## Save, preview and run
+
+Saving resolves the suite in every supported environment. `config_invalid`, `no_requests`, `write_needs_only`,
+`rate_limit`, `rate_unbounded` and `duration_limit` refuse the save; other problems are returned as `warnings` and
+refuse the run.
+
+`POST …/runs/preview` returns the address, values with levels, secret references, files, requests, peak load, agent,
+problems, `refusal` (why this caller may not start it) and `digest`. `createRun` takes `environmentId` and
+`expectedDigest`; a protected environment requires the digest, and a changed one is a `conflict`.
+`GET …/runs/{runId}/config` returns what the run ran.
+
+The suite script and exports take `environmentId`.
+
+## Who may do what
+
+| Action                                    | Browser role                      | Token                      |
+| ----------------------------------------- | --------------------------------- | -------------------------- |
+| Read environments and values, preview     | Viewer and above                  | Read                       |
+| Edit a suite's part                       | Member and above                  | Edit suites                |
+| Read and change one's own local values    | The person                        | The person's own, with Run |
+| Create, change, archive; workspace values | Owner, Admin                      | Never for a protected one  |
+| Run, retry                                | Member (Admin where `adminsOnly`) | Unprotected only           |
+
+`putLocalValues` is the one change a token list may make on membership of the organisation alone; it writes only the
+caller's own document, for a `local` environment. `tools/check-permissions.ts` names it. A machine identity has no
+local values and cannot run or change a protected environment.
+
+## Checks on every run
+
+- A target whose scheme, host and port match a prod environment's address is refused outside a prod environment.
+- Personal agents are refused for `prod`, and for `stage` without permission, at creation and at claim.
+- A `local` run names an agent or a label.
+- The plan's highest rate and longest duration are held against the environment's limits.
+
+## Code
+
+`app/src/domain/environments` (rules), `app/src/adapters/outbound/sqlite/environments` and `run-environment.ts`,
+`run-prod.ts`, `run-admission.ts`, `suite-environments.ts`; PostgreSQL step 72.
