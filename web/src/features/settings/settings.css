@@ -163,6 +163,12 @@
   border-color: color-mix(in srgb, var(--status-success) 25%, var(--line));
   background: color-mix(in srgb, var(--status-success) 8%, var(--panel));
 }
+.runtime-pool label {
+  display: inline-flex;
+  gap: var(--s-10);
+  align-items: center;
+  margin: var(--s-10) var(--s-16) var(--s-10) 0;
+}
 .settings-savebar-notice {
   display: block;
 }
