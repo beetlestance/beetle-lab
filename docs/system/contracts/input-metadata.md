@@ -45,6 +45,11 @@ size) and can never be updated or deleted. The counter mirrors the k6 dataset
 rules but stays in the app: the architecture boundary forbids importing the k6
 compiler.
 
+Saving a revision and starting, retrying or re-running one refuse a dataset file whose recorded counts exceed the
+engine's limits (10,000 rows, 64 columns, 250,000 cells in all; `K6_DATASET_LIMITS`, `sqlite/dataset-rows.ts`): 422
+`invalid_value` at `/config/datasets`, with its own message. A file without counts is left to the engine, which ends
+the run `setup_failed`.
+
 ## Column discovery
 
 `GET /inputs/{id}/columns?kind=csv|json` under the workspace input route returns

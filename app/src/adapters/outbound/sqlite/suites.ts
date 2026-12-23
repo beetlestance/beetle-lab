@@ -1,3 +1,4 @@
+import { requireDatasetRows } from './dataset-rows.js';
 import { requireInputTotal } from './run-offer.js';
 import { attributedOne, recordAttribution } from './access/attribution.js';
 import { sqlIntegerColumn } from './sql-columns.js';
@@ -105,6 +106,7 @@ export class Suites {
         .get(scope.organizationId, scope.workspaceId, pin.id, pin.sha256, pin.bytes);
       requireRule(row !== undefined, 'not_found');
     }
+    requireDatasetRows(this.db, scope, config);
     const ordinal = this.nextOrdinal(scope, suite.id);
     let canonicalConfig = '';
     digestMutationIntent(config, (text) => {

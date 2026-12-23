@@ -2,6 +2,7 @@ import { normalizedRunNote } from '../../../application/runs/index.js';
 import { attributedOne, recordAttribution } from './access/attribution.js';
 import { reserveCleanupControl } from './cleanup-control/index.js';
 import { checkExecutionQueue } from './execution-queue.js';
+import { requireDatasetRows } from './dataset-rows.js';
 import { checkRevisionPins } from './revision-pins.js';
 import { insertExecutionIntent } from './execution-intents.js';
 import type { SqlConnection } from './connection.js';
@@ -68,6 +69,7 @@ export class Runs {
     const revision = this.suites.getRevision({ scope, id: source.revisionId }, 'omit');
     requireSameRevision(source, revision);
     checkRevisionPins(this.db, revision);
+    requireDatasetRows(this.db, scope, revision.config);
     const admitted = this.settings.resolveRun(scope, { engineProfile: source.engine.profileId });
     requireBudgetFits(source.budget, admitted);
     this.fit(source.budget, source.budget, { workspaceId: scope.workspaceId, suiteId: source.suiteId });
@@ -103,6 +105,7 @@ export class Runs {
     this.suites.workspace(scope);
     const revision = this.suites.getRevision({ scope, id: command.request.revisionId }, 'omit');
     checkRevisionPins(this.db, revision);
+    requireDatasetRows(this.db, scope, revision.config);
     // Decision 036, amended: CPU and memory in the request are reserved as asked (sizeRun); the
     // remaining limits (processes, time, output) are honoured within the ceilings.
     const limits = requestLimits(command.request.budget);

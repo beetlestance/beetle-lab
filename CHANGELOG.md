@@ -23,6 +23,8 @@ What behaves differently:
 
 - Lowering CPU, memory or a per-run limit can cancel queued runs and exports (see below).
 - More than 32 MiB of input files in one run is refused when the suite is saved or the run is started.
+- A data file with more than 10,000 rows or 64 columns, or data files with more than 250,000 cells in one suite, are
+  refused when the suite is saved or the run is started. Such runs already failed, as `setup_failed`.
 - A suite that cannot be turned into a k6 script ends the run as `setup_failed`, not `artifact_incomplete`.
 - A run whose engine image was removed from the Docker host waits instead of failing.
 - Setup downloads images that the Docker host does not have.
