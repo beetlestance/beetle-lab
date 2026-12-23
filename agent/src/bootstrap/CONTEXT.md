@@ -15,7 +15,8 @@ totals) only when both were measured, with informational poolLimit and the sampl
 Startup aborts fence continuations after originals settle. Shutdown starts intake,
 publication, scheduling, installation and staging drains independently, then guard
 and observer closes. Journal closes only after all cleanup succeeds. Failure retains
-the process owner/journal; another runtime cannot hide uncertain ownership.
+the process owner/journal; another runtime cannot hide uncertain ownership. serve.ts then exits 1 at once: running
+engines wait 30 s for the next agent, Docker's kill comes after 45 s.
 Executable still owns listening and transport lifetime; no artifact deletion ACK.
 
 Contract: docs/system/contracts/execution-protocol.md. Checks: npx --no-install vitest run
