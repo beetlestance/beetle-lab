@@ -35,6 +35,8 @@ What behaves differently:
   `compose.agent.yml`. The bundled agent and a single-host installation work as before.
 - Turn it on with `compose.agents.yml` and `BEETLE_AGENT_LINK_URL`. Releases now also carry `compose.agent.yml` and
   `compose.agents.yml`.
+- The host must run the backend's release but can have another processor or Docker image store, for example an Apple
+  Silicon Mac with a backend on an AMD64 server. Setup compares the images' content digests and refuses other images.
 - Agents carry labels; a workspace or a suite can require one. Each queued run goes to the least busy matching agent,
   a run stays with its agent to the end, and capacity is counted per agent. Agents can be drained and revoked.
 - An agent host needs no store and no store key. The backend reads a run's input files from wherever the installation
@@ -60,15 +62,6 @@ What behaves differently:
 - Run history names the agent on each row once a remote agent is among the listed runs.
 - Metadata migration 066. Update remote agents to this release to have their operating system and Docker version
   recorded.
-
-### Remote agents on another kind of machine
-
-- **A remote agent can run on a host with another processor or Docker image store than the backend's**, for example an
-  Apple Silicon Mac with a backend on an AMD64 server. Setup used to refuse it with "This host does not have engine
-  image", although both held the same release. It now compares the images' content digests. An agent of another release
-  is still refused, and setup says which release the backend runs.
-- Images built from source match when both hosts pull them from one registry.
-- `compose.agent.yml` uses the images of its own release again, and its header no longer asks for S3 settings.
 
 ### Retry a rolled-back upgrade without running a command
 
