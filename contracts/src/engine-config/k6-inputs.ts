@@ -1,5 +1,7 @@
 /** The input content one run may load: every dataset and request body counts, an input used twice counts twice. */
 export const K6_INPUT_TOTAL_BYTES = 33_554_432;
+/** What the engine reads into datasets: rows and columns of each one, cells of them all. */
+export const K6_DATASET_LIMITS = Object.freeze({ rows: 10_000, columns: 64, cells: 250_000 });
 
 const bytesOf = (reference: unknown): number => {
   const bytes = (reference as { input?: { bytes?: unknown } } | null | undefined)?.input?.bytes;

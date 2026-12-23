@@ -82,6 +82,7 @@ export interface ApiErrorOptions {
     | 'folder_name_conflict'
     | 'folder_depth'
     | 'suite_input_total'
+    | 'suite_input_rows'
     | 'suite_name_conflict'
     | 'organization_slug_conflict'
     | 'workspace_name_conflict'
@@ -220,6 +221,11 @@ const fieldIssues = {
     code: 'invalid_value',
     field: { path: '/config/datasets', code: 'range' },
     message: 'Input files of one run may add up to 32 MiB at most',
+  },
+  suite_input_rows: {
+    code: 'invalid_value',
+    field: { path: '/config/datasets', code: 'range' },
+    message: 'A dataset may have up to 10,000 rows and 64 columns, and all datasets of one suite 250,000 cells',
   },
 } as const;
 type Detail = Pick<ApiError, 'fields'> & Partial<Pick<ApiError, 'message'>>;
