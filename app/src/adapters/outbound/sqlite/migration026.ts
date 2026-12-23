@@ -2,6 +2,22 @@ import { namespaceProtectionSql, namespaceTables } from './namespace-deletion/pr
 /** Permanent bounded namespace identity, including generated root/settings IDs. No parent FK or refunds. */
 const identity = (value: string) =>
   `EXISTS(SELECT 1 FROM namespace_deletions WHERE id=lower(${value}) OR root_id=lower(${value}) OR settings_id=lower(${value}))`;
+const rawUsageFits = `
+ AND u.charged_bytes+2048<=json_extract(s.value_json,'$.pool.storageBytes')-json_extract(s.value_json,'$.pool.freeSpaceReserveBytes')`;
+/** Migration 064 drops the raw usage condition, as it does for the cleanup control (migration 021). */
+export const markerFundingSql = (
+  usage = '',
+) => `CREATE TRIGGER namespace_marker_funding BEFORE INSERT ON namespace_deletions BEGIN
+ SELECT CASE WHEN (SELECT charged_bytes FROM installation_storage_usage WHERE id=1) IS NULL
+ OR NOT EXISTS(SELECT 1 FROM settings s,installation_storage_usage u WHERE s.scope_key='installation' AND u.id=1
+ AND typeof(json_extract(s.value_json,'$.pool.storageBytes')) IN ('integer','real')
+ AND json_extract(s.value_json,'$.pool.storageBytes') BETWEEN 0 AND 9007199254740991
+ AND json_extract(s.value_json,'$.pool.storageBytes')=CAST(json_extract(s.value_json,'$.pool.storageBytes') AS INTEGER)
+ AND typeof(json_extract(s.value_json,'$.pool.freeSpaceReserveBytes')) IN ('integer','real')
+ AND json_extract(s.value_json,'$.pool.freeSpaceReserveBytes') BETWEEN 0 AND 9007199254740991
+ AND json_extract(s.value_json,'$.pool.freeSpaceReserveBytes')=CAST(json_extract(s.value_json,'$.pool.freeSpaceReserveBytes') AS INTEGER)
+ AND u.charged_bytes<=9007199254740991-2048${usage})
+ THEN RAISE(ABORT,'namespace marker capacity') END; END;`;
 export const migration026 = `
 CREATE INDEX settings_namespace ON settings(organization_id,workspace_id,id);
 CREATE INDEX backend_retired_scope ON backend_retired_runs(organization_id,workspace_id,run_id);
@@ -11,18 +27,7 @@ CREATE TABLE namespace_deletions (
  root_id TEXT UNIQUE CHECK(root_id IS NULL OR (length(root_id) BETWEEN 36 AND 45 AND root_id=lower(root_id))),
  settings_id TEXT UNIQUE CHECK(settings_id IS NULL OR (length(settings_id) BETWEEN 36 AND 45 AND settings_id=lower(settings_id))),
  charged_bytes INTEGER NOT NULL CHECK(charged_bytes=2048));
-CREATE TRIGGER namespace_marker_funding BEFORE INSERT ON namespace_deletions BEGIN
- SELECT CASE WHEN (SELECT charged_bytes FROM installation_storage_usage WHERE id=1) IS NULL
- OR NOT EXISTS(SELECT 1 FROM settings s,installation_storage_usage u WHERE s.scope_key='installation' AND u.id=1
- AND typeof(json_extract(s.value_json,'$.pool.storageBytes')) IN ('integer','real')
- AND json_extract(s.value_json,'$.pool.storageBytes') BETWEEN 0 AND 9007199254740991
- AND json_extract(s.value_json,'$.pool.storageBytes')=CAST(json_extract(s.value_json,'$.pool.storageBytes') AS INTEGER)
- AND typeof(json_extract(s.value_json,'$.pool.freeSpaceReserveBytes')) IN ('integer','real')
- AND json_extract(s.value_json,'$.pool.freeSpaceReserveBytes') BETWEEN 0 AND 9007199254740991
- AND json_extract(s.value_json,'$.pool.freeSpaceReserveBytes')=CAST(json_extract(s.value_json,'$.pool.freeSpaceReserveBytes') AS INTEGER)
- AND u.charged_bytes<=9007199254740991-2048
- AND u.charged_bytes+2048<=json_extract(s.value_json,'$.pool.storageBytes')-json_extract(s.value_json,'$.pool.freeSpaceReserveBytes'))
- THEN RAISE(ABORT,'namespace marker capacity') END; END;
+${markerFundingSql(rawUsageFits)}
 CREATE TRIGGER namespace_marker_binding BEFORE INSERT ON namespace_deletions BEGIN
  ${(['organization', 'workspace', 'folder'] as const)
    .map(

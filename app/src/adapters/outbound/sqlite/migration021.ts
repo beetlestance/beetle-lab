@@ -13,6 +13,21 @@ const fileFits = `length(CAST(NEW.deletion_id AS BLOB))=36 AND length(CAST(NEW.a
  AND typeof(NEW.original_version)='integer' AND NEW.original_version BETWEEN 1 AND 9007199254740991`;
 const fileCost = `length(CAST(json_array(NEW.deletion_id,NEW.attempt_id,NEW.ordinal,NEW.original_version,NEW.version,
  NEW.namespace_identity,NEW.preparation_identity,NEW.absent) AS BLOB))+128`;
+const rawUsageFits = `
+ AND u.charged_bytes<=NEW.allocation_bytes-NEW.reserve_bytes
+ AND NEW.reserved_bytes<=NEW.allocation_bytes-NEW.reserve_bytes-u.charged_bytes`;
+/** Migration 064 drops the raw usage condition: only the reserving code can leave a revoked agent's unused space out. */
+export const cleanupControlInsertSql = (
+  usage = '',
+) => `CREATE TRIGGER cleanup_control_insert BEFORE INSERT ON backend_cleanup_controls BEGIN
+ SELECT CASE WHEN EXISTS(SELECT 1 FROM backend_cleanup_controls WHERE attempt_id=NEW.attempt_id OR run_id=NEW.run_id)
+ OR NOT EXISTS(SELECT 1 FROM attempts a JOIN runs r ON r.id=a.run_id WHERE a.id=NEW.attempt_id AND r.active_attempt_id=a.id AND a.foundation_owned=1)
+ OR EXISTS(SELECT 1 FROM output_deletion_intents d WHERE d.attempt_id=NEW.attempt_id AND NOT(${intentFits('d')}))
+ THEN RAISE(ABORT,'retained cleanup original') END;
+ SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM settings s CROSS JOIN installation_storage_usage u
+ WHERE s.scope_key='installation' AND u.id=1 AND NEW.allocation_bytes<=json_extract(s.value_json,'$.pool.storageBytes')
+ AND NEW.reserve_bytes>=json_extract(s.value_json,'$.pool.freeSpaceReserveBytes')${usage})
+ THEN RAISE(ABORT,'cleanup control capacity') END; END;`;
 /** Dedicated backend reservation; existing rows/counters remain unchanged. */
 export const migration021 = `
 CREATE TABLE backend_cleanup_controls (
@@ -20,17 +35,7 @@ CREATE TABLE backend_cleanup_controls (
  policy_version INTEGER NOT NULL CHECK(policy_version=1),reserved_bytes INTEGER NOT NULL CHECK(reserved_bytes=${BACKEND_CLEANUP_CONTROL_BYTES}),
  ${safe('allocation_bytes')},${safe('reserve_bytes')},PRIMARY KEY(attempt_id),UNIQUE(run_id),CHECK(reserve_bytes<=allocation_bytes),
  FOREIGN KEY(attempt_id,run_id,organization_id,workspace_id) REFERENCES attempts(id,run_id,organization_id,workspace_id));
-CREATE TRIGGER cleanup_control_insert BEFORE INSERT ON backend_cleanup_controls BEGIN
- SELECT CASE WHEN EXISTS(SELECT 1 FROM backend_cleanup_controls WHERE attempt_id=NEW.attempt_id OR run_id=NEW.run_id)
- OR NOT EXISTS(SELECT 1 FROM attempts a JOIN runs r ON r.id=a.run_id WHERE a.id=NEW.attempt_id AND r.active_attempt_id=a.id AND a.foundation_owned=1)
- OR EXISTS(SELECT 1 FROM output_deletion_intents d WHERE d.attempt_id=NEW.attempt_id AND NOT(${intentFits('d')}))
- THEN RAISE(ABORT,'retained cleanup original') END;
- SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM settings s CROSS JOIN installation_storage_usage u
- WHERE s.scope_key='installation' AND u.id=1 AND NEW.allocation_bytes<=json_extract(s.value_json,'$.pool.storageBytes')
- AND NEW.reserve_bytes>=json_extract(s.value_json,'$.pool.freeSpaceReserveBytes')
- AND u.charged_bytes<=NEW.allocation_bytes-NEW.reserve_bytes
- AND NEW.reserved_bytes<=NEW.allocation_bytes-NEW.reserve_bytes-u.charged_bytes)
- THEN RAISE(ABORT,'cleanup control capacity') END; END;
+${cleanupControlInsertSql(rawUsageFits)}
 CREATE TRIGGER cleanup_control_charge AFTER INSERT ON backend_cleanup_controls BEGIN
  UPDATE installation_storage_usage SET charged_bytes=charged_bytes+NEW.reserved_bytes WHERE id=1; END;
 CREATE TRIGGER cleanup_control_immutable BEFORE UPDATE ON backend_cleanup_controls BEGIN SELECT RAISE(ABORT,'immutable cleanup control'); END;

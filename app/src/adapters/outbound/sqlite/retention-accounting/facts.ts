@@ -10,6 +10,7 @@ import {
 } from '../../../../domain/retention/index.js';
 import type { RetentionSnapshot } from '../../../../domain/retention/index.js';
 import { storageFits } from '../../../../domain/settings/index.js';
+import { claimableUsage } from '../agents/charge.js';
 import { StorageError } from '../protocol.js';
 import { storedInteger, storedJson, storedRecord, storedUuid } from '../stored-values.js';
 export const EPOCH_BYTES = 512;
@@ -127,7 +128,7 @@ export function prepareReservation(db: SqlConnection, proposal: unknown, now: nu
   );
   requireFact(
     storageFits({
-      chargedBytes: usage,
+      chargedBytes: claimableUsage(db, usage),
       requestedBytes: charge,
       allocationBytes: pool.storageBytes,
       reserveBytes: pool.freeSpaceReserveBytes,

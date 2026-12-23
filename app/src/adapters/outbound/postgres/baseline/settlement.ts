@@ -42,11 +42,8 @@ CREATE TABLE backend_retired_runs (
 CREATE INDEX backend_retired_scope ON backend_retired_runs(organization_id,workspace_id,run_id);
 `;
 
-const functions = `
-CREATE FUNCTION cleanup_control_charge() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
- UPDATE installation_storage_usage SET charged_bytes=charged_bytes+NEW.reserved_bytes WHERE id=1;
- RETURN NULL; END $$;
-CREATE FUNCTION cleanup_control_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+/** Shared with step 64: the reserving code checks usage, less what revoked agents never filled (decision 078). */
+export const cleanupControlFunctionSql = `CREATE OR REPLACE FUNCTION cleanup_control_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  IF EXISTS(SELECT 1 FROM backend_cleanup_controls WHERE attempt_id=NEW.attempt_id OR run_id=NEW.run_id)
   OR NOT EXISTS(SELECT 1 FROM attempts a JOIN runs r ON r.id=a.run_id WHERE a.id=NEW.attempt_id AND r.active_attempt_id=a.id AND a.foundation_owned=1)
   OR EXISTS(SELECT 1 FROM output_deletion_intents d WHERE d.attempt_id=NEW.attempt_id
@@ -54,11 +51,16 @@ CREATE FUNCTION cleanup_control_insert() RETURNS trigger LANGUAGE plpgsql AS $$ 
  THEN PERFORM beetle_abort('retained cleanup original'); END IF;
  IF NOT EXISTS(SELECT 1 FROM settings s CROSS JOIN installation_storage_usage u WHERE s.scope_key='installation' AND u.id=1
   AND NEW.allocation_bytes<=${jsonNumber('s.value_json', '$.pool.storageBytes')}
-  AND NEW.reserve_bytes>=${jsonNumber('s.value_json', '$.pool.freeSpaceReserveBytes')}
-  AND u.charged_bytes<=NEW.allocation_bytes-NEW.reserve_bytes AND NEW.reserved_bytes<=NEW.allocation_bytes-NEW.reserve_bytes-u.charged_bytes)
+  AND NEW.reserve_bytes>=${jsonNumber('s.value_json', '$.pool.freeSpaceReserveBytes')})
  THEN PERFORM beetle_abort('cleanup control capacity'); END IF;
  RETURN NEW; END $$;
-CREATE FUNCTION cleanup_ack_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+`;
+
+const functions = `
+CREATE FUNCTION cleanup_control_charge() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+ UPDATE installation_storage_usage SET charged_bytes=charged_bytes+NEW.reserved_bytes WHERE id=1;
+ RETURN NULL; END $$;
+${cleanupControlFunctionSql}CREATE FUNCTION cleanup_ack_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  IF EXISTS(SELECT 1 FROM backend_output_cleanup_acks WHERE deletion_id=NEW.deletion_id) OR ${guardNotInRow('cleanup_ack', ['insert'], ['NEW.deletion_id'])}
  THEN PERFORM beetle_abort('cleanup ACK requires validated transaction'); END IF;
  IF NOT EXISTS(SELECT 1 FROM output_deletion_intents d JOIN backend_cleanup_controls c ON c.attempt_id=d.attempt_id

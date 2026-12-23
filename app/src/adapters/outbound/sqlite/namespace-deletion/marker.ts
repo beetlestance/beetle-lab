@@ -3,6 +3,7 @@ import type { NamespaceEntity } from '../../../../ports/namespaces.js';
 import type { NamespaceDeletionCommand } from '../../../../ports/namespace-deletion.js';
 import { requireRule } from '../../../../domain/namespaces/index.js';
 import { storageFits } from '../../../../domain/settings/index.js';
+import { claimableUsage } from '../agents/charge.js';
 import { lower, scopeKey } from '../input-values.js';
 import { storedInteger, storedUuid } from '../stored-values.js';
 export function reserveNamespaceMarker(
@@ -19,7 +20,7 @@ export function reserveNamespaceMarker(
     .get();
   requireRule(
     storageFits({
-      chargedBytes: storedInteger(usage),
+      chargedBytes: claimableUsage(db, storedInteger(usage)),
       requestedBytes: 2048,
       allocationBytes: storedInteger(limits?.allocation),
       reserveBytes: storedInteger(limits?.reserve),
