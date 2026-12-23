@@ -1,14 +1,16 @@
 import { createHash } from 'node:crypto';
 import { encodeJson, validate } from '@beetle/contracts';
 import {
+  captureSourceBundleRequest,
   captureSourceChunkRequest,
   verifySourceChunk,
   verifySourceEnvelope,
+  SOURCE_BUNDLE_REQUEST_BYTES,
   SOURCE_CHUNK_REQUEST_BYTES,
   SOURCE_ENVELOPE_BYTES,
   SOURCE_CHUNK_BYTES,
 } from '@beetle/contracts/output-source';
-import type { SourceChunkRequest } from '@beetle/contracts/output-source';
+import type { SourceBundleRequest, SourceChunkRequest } from '@beetle/contracts/output-source';
 import type { FastifyReply } from 'fastify';
 import type { GenerationKey } from '../journal/index.js';
 import { bodyMatches } from './auth.js';
@@ -17,6 +19,13 @@ import { AgentHttpError } from './types.js';
 export function chunkRequest(input: unknown): SourceChunkRequest {
   try {
     return captureSourceChunkRequest(JSON.parse(encodeJson(input, SOURCE_CHUNK_REQUEST_BYTES)));
+  } catch {
+    throw new AgentHttpError(400, 'invalid_protocol');
+  }
+}
+export function bundleRequest(input: unknown): SourceBundleRequest {
+  try {
+    return captureSourceBundleRequest(JSON.parse(encodeJson(input, SOURCE_BUNDLE_REQUEST_BYTES)));
   } catch {
     throw new AgentHttpError(400, 'invalid_protocol');
   }

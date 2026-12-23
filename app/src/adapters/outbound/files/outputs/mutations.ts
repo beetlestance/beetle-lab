@@ -1,6 +1,6 @@
 import type { OutputBinding } from '../../../../domain/output-owner/index.js';
 import type { OutputFileReceipt, OutputFileRecord } from '../../../../ports/output-bytes.js';
-import { PhysicalFile, promoteVerifiedFile } from '../custody/index.js';
+import { FILE_CHUNK_BYTES, PhysicalFile, promoteVerifiedFile } from '../custody/index.js';
 import type { Roots } from '../custody/index.js';
 import type { FileJob } from './job.js';
 import { locations, match, mutation, published, receipt, stage } from './files.js';
@@ -33,7 +33,8 @@ export async function prepare(
 async function compare(file: PhysicalFile, bytes: Uint8Array, offset: number): Promise<void> {
   let compared = 0;
   while (compared < bytes.length) {
-    const current = await file.read(offset + compared, bytes.length - compared);
+    const length = Math.min(FILE_CHUNK_BYTES, bytes.length - compared);
+    const current = await file.read(offset + compared, length);
     for (let index = 0; index < current.length; index++)
       if (current[index] !== bytes[compared + index]) fail('integrity');
     compared += current.length;

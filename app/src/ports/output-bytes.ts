@@ -3,6 +3,8 @@ import type { EventBinding } from './events.js';
 import type { OutputArtifactState } from './output-custody.js';
 
 export const OUTPUT_CHUNK_BYTES = 65_536;
+/** Most bytes one append takes: a bundled transfer records its progress this often. */
+export const OUTPUT_APPEND_BYTES = 1_048_576;
 export const OUTPUT_FILE_RECORD_BYTES = 4096;
 export interface OutputFileRecord<B extends OutputBinding = EventBinding> {
   readonly binding: B;

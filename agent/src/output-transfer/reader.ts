@@ -11,6 +11,7 @@ import { Budget } from './budget.js';
 import { OutputTransferError } from './errors.js';
 import { declaredArtifact, readBytes, chunkValue } from './range.js';
 import { readSource } from './source.js';
+import { bundleRequest, matching, readBundle } from './bundle.js';
 
 let active = 0;
 function scope(input: Scope): Readonly<Scope> {
@@ -59,7 +60,13 @@ export const createOutputSourceReader: CreateOutputSourceReader = (options) => {
       if (!lease || lease.finish()) active--;
     }
   }
+  const bundle: OutputSourceReader['bundle'] = (key, input, operation) =>
+    run(key, operation, (captured, budget, outer) => {
+      const expected = bundleRequest(input);
+      return () => readBundle(options, expected, { key: captured, budget, outer });
+    });
   return Object.freeze({
+    bundle,
     source: (key, operation) =>
       run(key, operation, (captured, budget) => async () => (await readSource(journal, captured, budget)).envelope),
     chunk: (key, input, operation) =>
@@ -67,11 +74,7 @@ export const createOutputSourceReader: CreateOutputSourceReader = (options) => {
         const expected = request(input);
         return async () => {
           const { source, envelope } = await readSource(journal, captured, budget);
-          if (
-            expected.manifestDigest !== envelope.manifest.manifestDigest ||
-            expected.sourceDigest !== envelope.sourceDigest
-          )
-            throw new OutputTransferError('conflict');
+          matching(expected, envelope);
           const artifact = declaredArtifact(executionArtifacts(envelope.manifest.result), expected);
           const bytes = await readBytes(
             readRange,

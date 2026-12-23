@@ -1,5 +1,11 @@
 import type { ProducerGate } from '../producer-gate/index.js';
-import type { Owned, SourceChunk, SourceChunkRequest, SourceEnvelope } from '@beetle/contracts/output-source';
+import type {
+  Owned,
+  SourceBundleRequest,
+  SourceChunk,
+  SourceChunkRequest,
+  SourceEnvelope,
+} from '@beetle/contracts/output-source';
 import type { Scope } from '../admission/index.js';
 import type { Operation } from '../backends/docker/index.js';
 import type { Journal } from '../journal/index.js';
@@ -13,6 +19,8 @@ import type { OutputRangeReader } from '../collection/output/index.js';
 export interface OutputSourceReader {
   source(key: Scope, operation: Operation): Promise<Owned<SourceEnvelope>>;
   chunk(key: Scope, request: SourceChunkRequest, operation: Operation): Promise<Owned<SourceChunk>>;
+  /** Ranges of several declared artifacts as one gzip stream, each under the same checks as `chunk`. */
+  bundle(key: Scope, request: SourceBundleRequest, operation: Operation): Promise<Uint8Array>;
 }
 
 export interface OutputSourceReaderOptions {

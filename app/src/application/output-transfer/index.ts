@@ -10,7 +10,8 @@ import { TransferOwner } from './ownership.js';
 import { binding, same } from './validation.js';
 import { fail, requireTransfer as check, safeError } from './errors.js';
 import { loadSource } from './source.js';
-import { transferArtifact } from './artifact.js';
+import { receiveBundles } from './bundle.js';
+import { publishAll } from './publish.js';
 
 /** Run outputs hold up to eight, one for each agent; exports the rest. */
 const TRANSFER_LIMIT = 10;
@@ -84,22 +85,19 @@ class Transfers implements OutputTransfers<OutputBinding> {
       owner.check();
       return { kind: 'pending' };
     }
-    for (const artifact of loaded.state.artifacts) {
-      await transferArtifact(
-        {
-          options: this.options,
-          owner,
-          clock: this.clock,
-          key: {
-            binding: original,
-            manifestDigest: loaded.state.manifestDigest,
-            sourceDigest: loaded.state.sourceDigest,
-            ordinal: artifact.ordinal,
-          },
-        },
-        { binding: original, artifact },
-      );
-    }
+    const transferOf = (ordinal: number) => ({
+      options: this.options,
+      owner,
+      clock: this.clock,
+      key: {
+        binding: original,
+        manifestDigest: loaded.state.manifestDigest,
+        sourceDigest: loaded.state.sourceDigest,
+        ordinal,
+      },
+    });
+    const records = loaded.state.artifacts.map((artifact) => ({ binding: original, artifact }));
+    await publishAll(transferOf, await receiveBundles(transferOf, records));
     owner.check();
     return {
       kind: 'published',
