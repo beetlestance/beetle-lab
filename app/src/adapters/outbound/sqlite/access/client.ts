@@ -12,6 +12,7 @@ export function accessClient(call: (operation: AccessOperation) => Promise<unkno
     signIn: (identity, claim, session, now) => c('signIn', { identity, claim, session, now }),
     logout: (digest) => c('logout', { digest }),
     ensureLocalOwner: (now) => c('ensureLocalOwner', { now }),
+    dropLocalManage: (now) => c('dropLocalManage', { now }),
     principal: (kind, id) => c('principal', { kind, id }),
     listUsers: () => c('listUsers'),
     patchUser: (actor, userId, change, now) => c('patchUser', { actor, userId, change, now }),

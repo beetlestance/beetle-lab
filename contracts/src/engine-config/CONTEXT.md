@@ -11,3 +11,8 @@ traversal accommodates maximum escaped versions. Snapshot/freeze prevents mutati
 no secret lookup, resolved value, digest of secret content or filesystem/network I/O.
 Application Offer construction and the staged engine wrapper share this translator.
 Checks: contracts/src/engine-config and engines/k6/test/secret-bindings.test.ts.
+
+`ConfigSchema.issues(value)` names up to eight fields of an invalid configuration as public JSON pointers and closed
+categories, preferring the deepest failures of the shape the value names; values are never echoed. The API returns them
+for a refused suite revision.
+

@@ -88,6 +88,25 @@ export function ensureLocalOwner(db: SqlConnection, now: string): PrincipalRecor
   return loadPrincipal(db, 'user', str(owner, 'id'))!;
 }
 
+/**
+ * Decision 079: with sign-in on a provider, "Can manage" stays only on a token made in a signed-in session. One
+ * made while anyone on this machine was the Owner loses it at every such start, whoever owns it by then; the
+ * audit log, which is never pruned, says how each token was made.
+ */
+export function dropLocalManage(db: SqlConnection, now: string): void {
+  const tokens = db
+    .prepare(
+      "SELECT t.id FROM access_tokens t WHERE t.can_manage=1 AND NOT EXISTS (SELECT 1 FROM access_audit a WHERE a.action='token.create' AND a.target_id=t.id AND a.via='session')",
+    )
+    .all();
+  for (const token of tokens) {
+    const id = str(token, 'id');
+    db.prepare('UPDATE access_tokens SET can_manage=0 WHERE id=?').run(id);
+    const entry = { action: 'token.manage_removed', targetKind: 'token', targetId: id, workspaceId: null };
+    audit(db, SYSTEM, { ...entry, detail: 'Not made in a signed-in session' }, now);
+  }
+}
+
 const sameEmail = (left: string | null, right: string): boolean =>
   left !== null && left.toLowerCase() === right.toLowerCase();
 
@@ -106,7 +125,7 @@ function claimPending(db: SqlConnection, claim: OwnerClaim): boolean {
 function takeOwnership(db: SqlConnection, userId: string, claim: OwnerClaim, now: string): void {
   const previous = db.prepare("SELECT id,issuer FROM access_users WHERE role='owner' AND id<>?").get(userId);
   if (previous && previous.issuer === 'beetle:local') {
-    db.prepare('UPDATE access_tokens SET user_id=? WHERE user_id=?').run(userId, str(previous, 'id'));
+    db.prepare('UPDATE access_tokens SET user_id=?,can_manage=0 WHERE user_id=?').run(userId, str(previous, 'id'));
     db.prepare('DELETE FROM access_users WHERE id=?').run(str(previous, 'id'));
   } else if (previous) db.prepare("UPDATE access_users SET role='admin' WHERE id=?").run(str(previous, 'id'));
   db.prepare("UPDATE access_users SET role='owner' WHERE id=?").run(userId);

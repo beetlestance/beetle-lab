@@ -1,0 +1,94 @@
+import { exportRunScript, startRun, value } from '@beetle/contracts/api/caller';
+import { REQUEST_ID, WORKSPACE, WORKSPACE_IDS, adds, alters, input, object, scopeOf, str } from './tool.js';
+import { text, uuid, whole, workspaceParams } from './tool.js';
+import type { Tool } from './tool.js';
+
+const RUN = { ...WORKSPACE, runId: uuid('Run ID') };
+/** Kept well inside a tool result's bound, also once quoted as JSON. */
+const PART = 70_000;
+
+function part(script: string, offset: number) {
+  let end = Math.min(script.length, offset + PART);
+  while (JSON.stringify(script.slice(offset, end)).length > PART) end = offset + Math.floor((end - offset) * 0.8);
+  // Never between the two halves of one character.
+  if (end < script.length && /[\uD800-\uDBFF]/.test(script.charAt(end - 1))) end -= 1;
+  return {
+    script: script.slice(offset, end),
+    offset,
+    scriptLength: script.length,
+    ...(end < script.length ? { nextOffset: end } : {}),
+  };
+}
+
+export const runTools: readonly Tool[] = [
+  {
+    name: 'start_run',
+    title: 'Start a run',
+    description:
+      'Starts a load test of a saved revision: it sends real traffic to the target in that revision. Only test a target the user has named. Uses the workspace default engine profile and a parallel run unless told otherwise.',
+    inputSchema: input(
+      {
+        ...WORKSPACE,
+        ...REQUEST_ID,
+        revisionId: uuid('Revision to run'),
+        engineProfile: text('Engine profile; the workspace default when omitted'),
+        budget: object('Optional limits: pids, timeoutMs, outputBytes, cpuMillis, memoryBytes'),
+        executionPolicy: object('{"mode": "parallel" or "isolated", "preferIdle": boolean}'),
+        note: text('Note kept with the run'),
+      },
+      [...WORKSPACE_IDS, 'requestId', 'revisionId'],
+    ),
+    annotations: { ...alters, openWorldHint: true },
+    replay: true,
+    run: (lab, args) =>
+      startRun(lab.api, {
+        scope: scopeOf(args),
+        requestId: str(args, 'requestId'),
+        revisionId: str(args, 'revisionId'),
+        engineProfile: args.engineProfile as string | undefined,
+        budget: args.budget as never,
+        executionPolicy: args.executionPolicy as never,
+        note: args.note as string | undefined,
+      }),
+  },
+  {
+    name: 'cancel_run',
+    title: 'Cancel a run',
+    description: 'Stops a queued or running test. Only when the user asks.',
+    inputSchema: input({ ...RUN, ...REQUEST_ID }, [...WORKSPACE_IDS, 'requestId', 'runId']),
+    annotations: alters,
+    replay: true,
+    run: (lab, args) =>
+      value(
+        lab.api.cancelRun({
+          params: { ...workspaceParams(args), runId: str(args, 'runId') },
+          body: { scope: scopeOf(args), requestId: str(args, 'requestId') },
+        }),
+      ),
+  },
+  {
+    name: 'export_script',
+    title: 'Export a k6 script',
+    description:
+      'Makes a standalone k6 script of what a run executed and returns it. Sends no traffic. If the job is not ready yet, call again with the same requestId. A long script comes in parts: while the reply has nextOffset, call again with the same requestId and offset set to it, and join the parts in order. download is the API path of the whole file.',
+    inputSchema: input({ ...RUN, ...REQUEST_ID, offset: whole('nextOffset of the previous part; 0 when omitted') }, [
+      ...WORKSPACE_IDS,
+      'requestId',
+      'runId',
+    ]),
+    annotations: adds,
+    replay: true,
+    waits: () => true,
+    run: async (lab, args, signal) => {
+      const { script, contentPath, job } = await exportRunScript(lab.api, lab.transfer, {
+        scope: scopeOf(args),
+        runId: str(args, 'runId'),
+        requestId: str(args, 'requestId'),
+        waitMs: 20_000,
+        signal,
+      });
+      if (script === undefined) return { job };
+      return { job, download: contentPath, ...part(script, Number(args.offset ?? 0)) };
+    },
+  },
+];

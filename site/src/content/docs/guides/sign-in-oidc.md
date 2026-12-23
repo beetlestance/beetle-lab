@@ -114,6 +114,9 @@ inputs and settings. It loses power when its owner's role drops and stops when t
 Owners and admins can see and revoke every token. The single installation token of earlier
 releases became a token of the Owner.
 
+When a loopback installation moves to sign-in, its tokens move to the Owner but lose **Can
+manage**: anyone on that machine could have made them. Create a new token if you need it.
+
 ### Service accounts (machine identities)
 
 Beetle Lab does not issue tokens for machines; your provider does. Create a client with service

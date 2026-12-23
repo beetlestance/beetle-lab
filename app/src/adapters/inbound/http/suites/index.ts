@@ -4,6 +4,8 @@ import type { SuiteStore, SuiteReader } from '../../../../ports/suites.js';
 import { mutateSuite, getSuite, getRevision, listSuites, listRevisions } from '../../../../application/suites/index.js';
 import { requireRule, sameScope } from '../../../../domain/namespaces/index.js';
 import { registerApiOperation } from '../api-route.js';
+import { InvalidFields } from '../api-errors.js';
+import { k6ConfigSchema } from '../../../outbound/execution-profiles/schema.js';
 interface Options {
   store: SuiteStore;
   reader: SuiteReader;
@@ -18,6 +20,11 @@ const scope = (params: { organizationId: string; workspaceId: string }): Workspa
   organizationId: params.organizationId,
   workspaceId: params.workspaceId,
 });
+/** The store refuses an invalid configuration too; this names the fields so the author can fix them. */
+function requireValidConfig(config: unknown): void {
+  const issues = k6ConfigSchema.issues(config);
+  if (issues.length) throw new InvalidFields(issues.map((issue) => ({ ...issue, path: `/config${issue.path}` })));
+}
 /** Generated operations behind the existing local pairing/origin/CSRF fence. */
 export function registerSuiteRoutes(server: FastifyInstance, options: Options): void {
   if (typeof options.authorize !== 'function') throw new Error('Suite authorization guard required');
@@ -45,6 +52,7 @@ export function registerSuiteRoutes(server: FastifyInstance, options: Options): 
     });
     registerApiOperation(scoped, 'createSuiteRevision', ({ params, body }) => {
       requireRule(sameScope(scope(params), body.scope), 'not_found');
+      requireValidConfig(body.config);
       return mutateSuite({
         operation: {
           kind: 'createSuiteRevision',

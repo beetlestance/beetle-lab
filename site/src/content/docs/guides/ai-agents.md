@@ -15,6 +15,10 @@ The skill is served by your own installation, so it always matches the version y
 run. It works with any agent that reads skill files, such as Claude Code, and with
 others if you point them at the file.
 
+An agent that speaks the Model Context Protocol can also
+[connect to your installation over MCP](/guides/connect-an-agent/) and use tools instead of
+`curl`. The two work together.
+
 ## Install the skill
 
 Replace the origin with the address you open Beetle Lab on. For Claude Code:
@@ -69,9 +73,7 @@ The skill keeps the agent inside the same rules as the app:
 - Give it a [personal access token](/guides/automation/#create-the-token) as a header file it
   can read, such as `~/.beetle-lab-token` with mode `0600`, and tell it the path. The agent
   passes the file to `curl` with `-H @file` and never prints the token.
-- The token can start, cancel, compare and export runs and read everything. It cannot create
-  suites, revisions or inputs. On a loopback installation the agent saves those through the
-  same automatic local sign-in as the browser; with [OpenID Connect
-  sign-in](/guides/sign-in-oidc/) you create the suite in the app and the agent runs it.
+- The token can start, cancel, compare and export runs and read what you can read. To let the agent create
+  suites, save revisions or upload inputs, create it with [**Can manage**](/guides/automation/#can-manage).
 - For pipelines that only start a saved suite and fail the build, the
   [curl recipes](/guides/automation/) are simpler and need no agent.

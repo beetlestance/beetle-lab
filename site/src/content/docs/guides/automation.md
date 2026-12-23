@@ -64,7 +64,10 @@ deleting inputs also stay in the app. A provider's service account never gets **
 Those answer 403 `forbidden`. A token without **Can manage** that asks for something on that list
 gets 403 with the message `This token does not have the Can manage permission`. A wrong, revoked
 or expired token answers 401 `token_invalid`; a workspace the token's owner cannot see answers 404.
-**Settings › Audit** shows, for each change a token made, that it was a token and which one.
+**Settings › Audit** shows, for each change a token made, that it was a token and which one, and for
+a change of settings, the old and new values.
+
+Agents can use the same token [over MCP](/guides/connect-an-agent/).
 
 ## Call the API
 

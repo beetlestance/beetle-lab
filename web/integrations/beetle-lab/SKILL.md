@@ -9,6 +9,9 @@ You drive the user's own Beetle Lab installation over its public HTTP API, as th
 app does. This gives no permission to test a target the user has not named. Keep to
 the target, workspace and resource budget the user asked for.
 
+If this session already has Beetle Lab MCP tools (`list_suites`, `start_run`), use them: they
+are the same API with the same rules below, and take no token from you.
+
 ## Before the first call
 
 1. Get the exact origin the user opens Beetle Lab on, port included (for example
@@ -172,8 +175,8 @@ Queued or accepted is not passed. Keep missing metrics and partial coverage visi
 
 ## Changes and retries
 
-Each change carries a new UUID `requestId`, plus `expectedVersion` where asked. If a
-reply is lost, send the same body with the same `requestId` once; a new ID can start
+Each change carries its own UUID `requestId` (the MCP tools require it too), plus
+`expectedVersion` where asked. If a reply is lost, send the same body with the same `requestId` once; a new ID can start
 a second run. Report anything still unknown after that one retry.
 
 Download artifacts through `listRunArtifacts` and their content routes, within their

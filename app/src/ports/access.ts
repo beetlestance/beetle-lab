@@ -136,6 +136,8 @@ export interface AccessStore {
   signIn(identity: Identity, claim: OwnerClaim, session: NewSession, now: string): Promise<SignInResult>;
   logout(digest: string): Promise<void>;
   ensureLocalOwner(now: string): Promise<PrincipalRecord>;
+  /** Decision 079: takes "Can manage" from the loopback Owner's tokens once sign-in is a provider's. */
+  dropLocalManage(now: string): Promise<void>;
   principal(kind: PrincipalKind, id: string): Promise<PrincipalRecord | null>;
   listUsers(): Promise<{ items: UserRow[]; truncated: boolean }>;
   patchUser(

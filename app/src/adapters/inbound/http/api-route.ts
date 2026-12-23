@@ -12,7 +12,7 @@ import {
 } from './page-query.js';
 import { ResponseContractError } from './schema-compilers.js';
 import { ApiFault } from './api-errors.js';
-import { principalOf } from './access/context.js';
+import { principalOf, setAuditDetail } from './access/context.js';
 import { actingAs } from '../../outbound/sqlite/access/acting.js';
 import type { Principal } from '../../../domain/access/index.js';
 
@@ -22,6 +22,8 @@ type OperationReplies = { [O in ApiOperation as O['name']]: ApiTypes[O['response
 /** Decision 077: the caller the guard resolved, for the few handlers whose answer depends on who asks. */
 export interface Caller {
   readonly principal?: Principal | undefined;
+  /** Says what a change did, for its audit row. Never pass a secret. */
+  readonly note?: (detail: string) => void;
 }
 export type ApiHandler<N extends ApiOperation['name']> = (
   input: OperationInputs[N] & Caller,
@@ -45,6 +47,7 @@ function input<N extends ApiOperation['name']>(
     ...('request' in operation ? { body: request.body } : {}),
     ...(signal === undefined ? {} : { signal }),
     principal: principalOf(request),
+    note: (detail: string) => setAuditDetail(request, detail),
   } as OperationInputs[N] & Caller;
 }
 function bodyLimit(operation: ApiOperation, requested: number | undefined): number | undefined {

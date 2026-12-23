@@ -64,6 +64,7 @@ measurements live in evidence.
   machine identities, tokens and read an audit list; a new user sees nothing until granted (or a "default role" is set).
   A personal token may be created with "Can manage" (decision 079, off by default) to create and edit workspaces,
   suites and revisions, upload inputs and change settings within its owner's roles; the audit list names the token.
+- An MCP server at `/mcp` (decision 080) offers agents a tool set over the public API with the caller's own token.
 - All installation data lives in one Docker volume; `setup move-data` moves an older host folder
   into it once (decision 037), and deleting moved runs removes their copied outputs (038).
   The agent removes settled engine containers from its Journal facts (039). Image references

@@ -44,6 +44,9 @@ function me(principal: Principal): AccessMe {
     email: principal.email,
     installationRole: principal.installationRole,
     via: principal.via,
+    ...(principal.via === 'token' || principal.via === 'idp_token'
+      ? { tokenCanManage: principal.via === 'token' && principal.canManage === true }
+      : {}),
     defaultRole: principal.defaultRole,
     grants: principal.grants.map((grant) => ({ ...grant })),
   };

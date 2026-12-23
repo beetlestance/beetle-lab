@@ -20,6 +20,15 @@ export function sessionViewOf(request: FastifyRequest): BrowserSession | undefin
   return views.get(request);
 }
 
+const details = new WeakMap<FastifyRequest, string>();
+/** What a change did, as its handler saw it, for the audit row the hook writes. Never a secret. */
+export function setAuditDetail(request: FastifyRequest, detail: string): void {
+  details.set(request, detail);
+}
+export function auditDetailOf(request: FastifyRequest): string | undefined {
+  return details.get(request);
+}
+
 /** Requests the run event stream re-authorizes on its own timer: the guard never counts them against a failure limit. */
 const rechecks = new WeakSet<FastifyRequest>();
 export function markRecheck(request: FastifyRequest): void {

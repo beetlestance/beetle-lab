@@ -12,4 +12,6 @@ export interface RunnerCapacityPolicyGateway {
 export type RuntimePoolResult = ClientResult<CapacityPolicyReply> | { ok: false; error: { kind: 'unavailable' } };
 export interface RuntimePoolAgent {
   request(change: CapacityPolicyChange, signal?: AbortSignal): Promise<RuntimePoolResult>;
+  /** The CPU and memory the agent was last seen to admit runs against; undefined before it says. */
+  adopted?(): CapacityPolicyChange['pool'] | undefined;
 }

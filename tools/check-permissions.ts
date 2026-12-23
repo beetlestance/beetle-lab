@@ -12,9 +12,30 @@ const reachable: Readonly<Record<'token' | 'manage', ReadonlySet<Need>>> = {
   token: new Set<Need>(['public', 'any', 'filtered', 'seen', 'org', 'ws:read', 'ws:run']),
   manage: new Set<Need>(['org', 'ws:read', 'ws:write', 'admin']),
 };
-/** Operations no token list may ever hold, whatever a later edit of the lists says. */
-const FORBIDDEN =
-  /(Access|Token|ServiceAccount|MachineIdentit|Ownership|Upgrade|StorageCheck|Audit|Retention|Retirement|Session|^delete|^revoke|^createAgent|SetAside|Deletion)/;
+/**
+ * Operations no token may ever reach, written out on purpose as a second copy: the 'never' list must equal
+ * this one, so moving any of them to another list, or dropping one, fails here and needs both files changed.
+ */
+const FORBIDDEN: readonly string[] = `
+  openLocalBrowserSession pairBrowserSession getBrowserSession logoutBrowserSession listAccessUsers patchAccessUser
+  transferOwnership getAccessSettings patchAccessSettings listServiceAccounts createServiceAccount
+  patchServiceAccount deleteServiceAccount listSeenMachineIdentities listWorkspaceAccess putWorkspaceAccess
+  deleteWorkspaceAccess listMyTokens listAllTokens createAccessToken revokeAccessToken listAuditLog listAgents
+  createAgent patchAgent revokeAgent getUpgradeStatus startUpgradeDrain cancelUpgradeDrain activateUpgrade
+  checkInstallationStorage deleteOrganization deleteWorkspace getWorkspaceRetirementPreview previewRunDeletion
+  previewInstallationRetention previewOrganizationRetention previewWorkspaceRetention applyWorkspaceRetention
+  listWorkspaceRetention getWorkspaceRetentionStatus getWorkspaceRetentionPreview discardWorkspaceRetention
+  clearRunSetAside createOrganization patchOrganization getOrganizationOverview createFolder patchFolder
+  deleteFolder patchInput deleteInput retryRun setRunNote pinRun unpinRun cancelExport
+`
+  .trim()
+  .split(/\s+/);
+function checkForbidden(): void {
+  const never = new Set<string>(tokenOperationLists.never);
+  for (const name of FORBIDDEN) if (!never.has(name)) failures.push(`A token must never reach ${name}`);
+  for (const name of never)
+    if (!FORBIDDEN.includes(name)) failures.push(`Add ${name} to the forbidden operations of this check`);
+}
 function checkTokenLists(): void {
   const lists = Object.entries(tokenOperationLists) as [keyof typeof tokenOperationLists, readonly string[]][];
   const needs = new Map(permissionTable().map((entry) => [entry.name, entry.need]));
@@ -27,7 +48,7 @@ function checkTokenLists(): void {
       const need = needs.get(name);
       if (need === undefined) failures.push(`Token list names an unknown operation: ${name}`);
       else if (access === 'never' || name === 'getAccessMe') continue;
-      else if (!reachable[access].has(need) || FORBIDDEN.test(name)) failures.push(`A token must never reach ${name}`);
+      else if (!reachable[access].has(need)) failures.push(`A token must never reach ${name}`);
     }
   }
 }
@@ -41,5 +62,6 @@ for (const name of mappedOperationNames) {
   if (!names.has(name)) failures.push(`Permission for an unknown operation: ${name}`);
 }
 checkTokenLists();
+checkForbidden();
 if (failures.length) throw new Error(failures.join('\n'));
 console.log(`Checked ${permissionTable().length} routes for a permission.`);

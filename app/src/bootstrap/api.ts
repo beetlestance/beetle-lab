@@ -35,6 +35,7 @@ import { configureSchemaCompilers } from '../adapters/inbound/http/schema-compil
 import { workspaceVisibility } from '../adapters/inbound/http/workspace-visibility.js';
 import { registerAccessHooks } from '../adapters/inbound/http/access/audit-hook.js';
 import { registerAccessRoutes } from '../adapters/inbound/http/access/routes.js';
+import { registerMcp } from '../adapters/inbound/mcp/index.js';
 import { captureLocalExternalOrigin } from '../adapters/inbound/http/session/index.js';
 import { storageChecker } from '../adapters/inbound/http/installation-status/storage-check.js';
 import { probeDataRoot } from '../adapters/outbound/storage-probe/index.js';
@@ -169,6 +170,7 @@ class ApplicationOwner {
       this.dataRoot = await this.openDataRoot();
       registerAccessHooks(this.server, this.mode.historical ? undefined : store.access);
       this.session.registerRoutes(this.server);
+      this.registerAssistants();
       const publicAuthorize = workspaceVisibility(this.session.authorize, store, this.mode.historical);
       this.registerAccess(publicAuthorize, store);
       registerAuthoring(this.server, store, publicAuthorize, clearances);
@@ -246,6 +248,10 @@ class ApplicationOwner {
     const delivery = await Promise.allSettled([Promise.resolve().then(last)]);
     const remotes = await Promise.allSettled([this.remoteAgents?.close()]);
     throwCloseFailures([...delivery, ...remotes]);
+  }
+  /** Decision 080: the MCP server; a history viewer has no tokens to call it with. */
+  private registerAssistants(): void {
+    if (!this.mode.historical) registerMcp(this.server, this.options);
   }
   /** Decision 077: the access operations exist only where there are users to manage (not in a history viewer). */
   private registerAccess(authorize: onRequestAsyncHookHandler, store: Metadata): void {
