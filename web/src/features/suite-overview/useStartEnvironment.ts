@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { CreateRunRequest, RunPreview, Suite, SuiteRevision } from '@beetle/contracts/api';
-import { useEnvironments } from '../environments/useEnvironments.js';
+import { environmentsOf, useWorkspaceEnvironments } from '../environments/useEnvironments.js';
 import { useRunPreview } from '../suite-environments/useRunPreview.js';
 
 /** The environments the revision lists, the one picked and the name typed for a protected one. */
 function useChoice(suite: Suite, revision: SuiteRevision | undefined) {
-  const environments = useEnvironments(suite.scope).data?.items ?? [];
+  const environments = environmentsOf(useWorkspaceEnvironments(suite.scope).data?.items);
   const listed = new Set(revision?.environments?.environments.map((entry) => entry.environmentId.toLowerCase()));
   const choices = environments.filter((item) => listed.has(item.id.toLowerCase()));
   const [picked, setPicked] = useState('');
@@ -32,11 +32,16 @@ const startable = (preview: RunPreview | undefined) => !!preview?.digest && !pre
  * The environment of a run being started. A revision without environments needs none; otherwise the person picks one,
  * sees the server's preview, and for a protected one types its name.
  */
-export function useStartEnvironment(suite: Suite, revision: SuiteRevision | undefined, refused: string | null) {
+export function useStartEnvironment(
+  suite: Suite,
+  revision: SuiteRevision | undefined,
+  runOn: CreateRunRequest['runOn'],
+  refused: string | null,
+) {
   const choice = useChoice(suite, revision);
   const needed = !!revision?.environments;
   const asked = needed && choice.id ? choice.id : null;
-  const preview = useRunPreview(suite.scope, asked ? revision!.id : null, asked);
+  const preview = useRunPreview(suite.scope, asked ? revision!.id : null, asked, runOn);
   const data = preview.data;
   // A refused start is often a preview gone stale: read it again so the dialog shows what is true now.
   useEffect(() => {

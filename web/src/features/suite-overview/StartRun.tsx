@@ -97,10 +97,10 @@ function StartForm({
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const submit = useSubmission();
-  const runOn = useRunOn(suite);
   const locked = submit.pending || submit.unknown;
   const revision = useSuiteRevision(suite, revisionId);
-  const environment = useStartEnvironment(suite, revision.data, submit.message);
+  const runOn = useRunOn(suite, !!revision.data?.environments);
+  const environment = useStartEnvironment(suite, revision.data, runOn.choice, submit.message);
   const recordings = useRecordings(runConfig(revision.data, environment));
   const listed = revisions.some((item) => item.id === revisionId);
   const options = listed || !revision.data ? revisions : [revision.data, ...revisions];
@@ -140,7 +140,7 @@ function StartForm({
           change={() => setChanging(true)}
           target={targetFor(revision.data, environment)}
         />
-        <EnvironmentChoice start={environment} />
+        <EnvironmentChoice start={environment} agents={runOn.items} />
         <RunOptions settings={settings} values={values} setValues={setValues} />
         <RunOnSelect runOn={runOn} />
         <RecordingFields recordings={recordings} />

@@ -1,30 +1,19 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { Environment } from '@beetle/contracts/api';
+import type { Environment, WorkspaceEnvironment, WorkspaceScope } from '@beetle/contracts/api';
 import { routes } from '../../app/routes.js';
 import { Banner } from '../../components/Banner.js';
+import { Button } from '../../components/Button.js';
 import { Checkbox } from '../../components/Fields.js';
-import { isProtected, machineAddress } from '../environments/useEnvironments.js';
-import type { InputCatalog } from '../suite-editor/fields.js';
-import { objects, text } from '../suite-editor/model.js';
+import { LocalValuesDialog } from '../environments/LocalValuesDialog.js';
+import { isProtected, typeText } from '../environments/useEnvironments.js';
+import { ValuesField } from '../environments/ValuesField.js';
 import type { Config } from '../suites/draft.js';
-import { FileRows } from './FileRows.js';
-import { IncludedRequests } from './IncludedRequests.js';
-import { entryOf, gaps, newEntry, replaceEntry } from './part.js';
-import type { Entry, PartDraft } from './part.js';
+import { OnlyTicks } from './OnlyTicks.js';
+import { entryOf, gaps, replaceEntry } from './part.js';
+import type { PartDraft } from './part.js';
 import { SavedCheck } from './SavedCheck.js';
 
-function AddressFact({ environment, service }: { environment: Environment; service: string }) {
-  const address = environment.services.find((item) => item.service === service)?.address;
-  if (!address) return <>None for service {service || '(not chosen)'}</>;
-  return (
-    <>
-      <span className="number">{address}</span>
-      {machineAddress(address) && !environment.agentLabel && (
-        <small>This address only works on one machine; give the environment an agent label.</small>
-      )}
-    </>
-  );
-}
 function limitText({ maxRequestsPerSecond, maxDurationMs }: Environment['limits']) {
   const limits = [
     maxRequestsPerSecond === null ? '' : `${maxRequestsPerSecond} requests a second`,
@@ -32,99 +21,103 @@ function limitText({ maxRequestsPerSecond, maxDurationMs }: Environment['limits'
   ].filter(Boolean);
   return limits.join(', ') || 'None';
 }
-function secretText(environment: Environment, config: Config) {
-  return objects(config.secrets)
-    .map((secret) => {
-      const found = environment.secrets.find((item) => item.name === text(secret.name));
-      return `${text(secret.name)}: ${found ? `${found.provider} ${found.locator}` : 'no reference'}`;
-    })
-    .join('; ');
-}
-function Facts({ environment, service, config }: { environment: Environment; service: string; config: Config }) {
-  const secrets = secretText(environment, config);
+function Facts({ item }: { item: WorkspaceEnvironment }) {
+  const { environment } = item;
+  const secrets = [...new Set([...environment.secrets, ...item.secrets].map((secret) => secret.name))];
   return (
     <dl className="suite-environment-facts">
-      <dt>Address</dt>
+      <dt>Type</dt>
       <dd>
-        <AddressFact environment={environment} service={service} />
+        {typeText[environment.type]}
+        {isProtected(environment) && ', only a signed-in person can run it'}
       </dd>
-      {secrets && (
-        <>
-          <dt>Secrets</dt>
-          <dd>{secrets}</dd>
-        </>
-      )}
+      <dt>Secret references</dt>
+      <dd>{secrets.join(', ') || 'None'}</dd>
       <dt>Limits</dt>
       <dd>{limitText(environment.limits)}</dd>
-      <dt>Agent label</dt>
-      <dd>{environment.agentLabel ?? 'Any agent'}</dd>
-      {isProtected(environment) && (
-        <>
-          <dt>Protection</dt>
-          <dd>Only a signed-in person can run it.</dd>
-        </>
-      )}
     </dl>
   );
 }
+function MyValues({ environment }: { environment: Environment }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <p className="editor-note">
+      Each person’s own values replace these on their runs.{' '}
+      <Button variant="text" size="sm" onClick={() => setOpen(true)}>
+        My local values
+      </Button>
+      {open && <LocalValuesDialog environment={environment} close={() => setOpen(false)} />}
+    </p>
+  );
+}
 type PanelProps = {
-  environment: Environment;
+  scope: WorkspaceScope;
+  item: WorkspaceEnvironment;
+  environments: readonly Environment[];
   config: Config;
   draft: PartDraft;
   change: (next: PartDraft) => void;
-  inputs: InputCatalog;
   /** The saved revision the draft equals, when nothing is unsaved. */
   savedRevision: string | null;
 };
-function Included({ environment, config, draft, change, inputs, entry }: PanelProps & { entry: Entry }) {
-  const set = (next: Entry) => change(replaceEntry(draft, environment.id, next));
+function Supported({ scope, item, environments, config, draft, change, savedRevision }: PanelProps) {
+  const { environment } = item;
+  const entry = entryOf(draft, environment.id)!;
+  const missing = gaps(config, draft, item);
   return (
     <>
-      <IncludedRequests config={config} entry={entry} change={set} />
-      <FileRows config={config} entry={entry} change={set} inputs={inputs} />
+      {missing.length > 0 && (
+        <Banner tone="warning" title="Not ready" live={false}>
+          <ul className="suite-environment-gaps">
+            {missing.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </Banner>
+      )}
+      {savedRevision && <SavedCheck scope={scope} revisionId={savedRevision} environmentId={environment.id} />}
+      <ValuesField
+        label={`This suite’s values in ${environment.name}`}
+        value={entry.values}
+        change={(values) => change(replaceEntry(draft, environment.id, { ...entry, values }))}
+        inherited={[
+          { from: 'organisation', values: environment.values },
+          { from: 'workspace', values: item.values },
+        ]}
+      />
+      {environment.type === 'local' && <MyValues environment={environment} />}
+      <OnlyTicks environment={environment} environments={environments} config={config} draft={draft} change={change} />
+      <Facts item={item} />
     </>
   );
 }
-/** One environment's tab: whether the suite runs there, and what differs from the shared setup. */
+/** One environment's tab: whether the suite runs there, its values and what runs. */
 export function EnvironmentPanel(props: PanelProps) {
-  const { environment, config, draft, change, savedRevision } = props;
+  const { scope, item, draft, change } = props;
+  const { environment } = item;
   const entry = entryOf(draft, environment.id);
-  const missing = entry ? gaps(config, draft.service, environment, entry) : [];
   return (
     <div className="suite-environment">
       <Checkbox
         label={`Run this suite in ${environment.name}`}
         checked={!!entry}
         onChange={(event) =>
-          change(replaceEntry(draft, environment.id, event.target.checked ? newEntry(config, environment.id) : null))
+          change(
+            replaceEntry(
+              draft,
+              environment.id,
+              event.target.checked ? { environmentId: environment.id, values: '' } : null,
+            ),
+          )
         }
       />
-      {!entry ? (
-        <p className="editor-note">This suite does not run in {environment.name}.</p>
-      ) : (
-        <>
-          {missing.length > 0 && (
-            <Banner tone="warning" title="Not ready" live={false}>
-              <ul className="suite-environment-gaps">
-                {missing.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </Banner>
-          )}
-          {savedRevision && missing.length === 0 && (
-            <SavedCheck scope={environment.scope} revisionId={savedRevision} environmentId={environment.id} />
-          )}
-          <Facts environment={environment} service={draft.service} config={config} />
-          <p className="editor-note">
-            <Link to={routes.environments(environment.scope.organizationId, environment.scope.workspaceId)}>
-              Change addresses, variables and limits in Environments
-            </Link>
-            . Load, pass rules and request fields are the same everywhere; edit them on Shared.
-          </p>
-          <Included {...props} entry={entry} />
-        </>
-      )}
+      {entry ? <Supported {...props} /> : <p className="editor-note">This suite does not run in {environment.name}.</p>}
+      <p className="editor-note">
+        <Link to={routes.environments(scope.organizationId, scope.workspaceId)}>
+          Change what {environment.name} sets in Environments
+        </Link>
+        . Load, pass rules and requests are shared; edit them on Shared.
+      </p>
     </div>
   );
 }

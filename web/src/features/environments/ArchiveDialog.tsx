@@ -15,11 +15,11 @@ export function ArchiveDialog({ environment, close }: { environment: Environment
   const write = useWrite<{ requestId: string }, Environment>(
     ({ requestId }, signal) =>
       api.archiveEnvironment({
-        params: { organizationId: scope.organizationId, workspaceId: scope.workspaceId, environmentId: environment.id },
+        params: { organizationId: scope.organizationId, environmentId: environment.id },
         body: { scope, requestId, expectedVersion: environment.version },
         signal,
       }),
-    () => client.invalidateQueries({ queryKey: queryKeys.environments(scope.organizationId, scope.workspaceId) }),
+    () => client.invalidateQueries({ queryKey: queryKeys.organization(scope.organizationId) }),
   );
   useEffect(() => {
     if (write.value) close();

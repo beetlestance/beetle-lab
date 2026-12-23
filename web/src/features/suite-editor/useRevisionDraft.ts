@@ -1,5 +1,5 @@
 import { normalizedMetadata, useMetadataDraft } from './metadata.js';
-import { draftOf, requestIds } from '../suite-environments/part.js';
+import { draftOf } from '../suite-environments/part.js';
 import { useEnvironmentDraft } from '../suite-environments/useEnvironmentDraft.js';
 import type { EnvironmentDraft } from '../suite-environments/useEnvironmentDraft.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -36,8 +36,9 @@ function collectProblems(
   attempted: boolean,
   missing: readonly Problem[],
   failure: ApiClientFailure | null,
+  templated: boolean,
 ) {
-  const local = config && (attempted || missing.length > 0) ? validate(config) : [];
+  const local = config && (attempted || missing.length > 0) ? validate(config, templated) : [];
   return {
     problems: [...local, ...missing, ...(config ? serverProblems(failure, config) : [])],
     blocked: local.length > 0 || missing.length > 0,
@@ -58,7 +59,7 @@ export function useRevisionDraft(
   const [invalid, setInvalid] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [resetVersion, setResetVersion] = useState(0);
-  const environments = useEnvironmentDraft(initial?.environments);
+  const environments = useEnvironmentDraft(initial?.environments, () => tryParse(text));
   const saved = useRevisionSave(suite, initial?.ordinal ?? 0, baseVersion, refresh);
   const write = saved.write;
   useAcknowledgedDraft(saved.acknowledged, metadata, {
@@ -71,14 +72,15 @@ export function useRevisionDraft(
   const raw = useRawDrafts(config);
   const catalog = useInputCatalog(suite.scope, config ? inputReferences(config) : []);
   const messageError = messageProblem(message);
-  const checked = collectProblems(config, attempted, catalog.problems, write.failure);
+  const templated = environments.value.environments.length > 0;
+  const checked = collectProblems(config, attempted, catalog.problems, write.failure, templated);
   const problems = [...raw.problems, ...metadata.problems, ...checked.problems];
   const validity = useCallback((bad: boolean) => setInvalid(bad), []);
 
   function submit(version?: number) {
     setAttempted(true);
     const unfinished = [raw.dirty, !!messageError, catalog.problems.length > 0, !!environments.problem];
-    if (!config || !sendable(config, metadata.problems, unfinished)) return;
+    if (!config || !sendable(config, metadata.problems, unfinished, templated)) return;
     saved.send(submission(text, config, message, metadata, environments), version);
   }
   return {
@@ -93,12 +95,10 @@ export function useRevisionDraft(
     blocked: [invalid, messageError, metadata.problems.length, raw.dirty, checked.blocked, environments.problem].some(
       Boolean,
     ),
-    environments: environmentEditing(
-      environments,
-      baseline,
-      text,
-      saved.acknowledged?.revisionId ?? initial?.id ?? null,
-    ),
+    environments: environmentEditing(environments, text === baseline, saved.acknowledged?.revisionId, initial),
+    /** What the server says would refuse a run of the revision just saved. */
+    warnings: warningsOf(saved.write.value),
+    environmentProblem: environments.problem,
     raw,
     resetVersion,
     validity,
@@ -121,8 +121,12 @@ export function useRevisionDraft(
   };
 }
 
-const sendable = (config: Config, metadata: readonly Problem[], unfinished: readonly boolean[]) =>
-  !unfinished.includes(true) && !metadata.length && !validate(config).length;
+const sendable = (
+  config: Config,
+  metadata: readonly Problem[],
+  unfinished: readonly boolean[],
+  environments: boolean,
+) => !unfinished.includes(true) && !metadata.length && !validate(config, environments).length;
 function submission(
   text: string,
   config: Config,
@@ -134,19 +138,20 @@ function submission(
   return { text, config, message, metadata: normalizedMetadata(value), patch, part: environments.body(config) };
 }
 
+const warningsOf = (revision: SuiteRevision | null | undefined) => revision?.warnings ?? [];
 /** What the environment tabs edit and check. */
-function environmentEditing(environments: EnvironmentDraft, baseline: string, text: string, revisionId: string | null) {
+function environmentEditing(
+  environments: EnvironmentDraft,
+  unchanged: boolean,
+  acknowledged: string | undefined,
+  initial: SuiteRevision | undefined,
+) {
   return {
     draft: environments.value,
     change: environments.change,
-    before: requestIdsOf(baseline),
     // Only an unchanged draft is what the saved revision holds.
-    savedRevision: text === baseline && !environments.dirty ? revisionId : null,
+    savedRevision: unchanged && !environments.dirty ? (acknowledged ?? initial?.id ?? null) : null,
   };
-}
-function requestIdsOf(draftText: string): ReadonlySet<string> {
-  const config = tryParse(draftText);
-  return new Set(config ? requestIds(config) : []);
 }
 function changedDraft(fresh: boolean, changed: boolean, message: string, parts: readonly { dirty: boolean }[]) {
   return fresh || changed || message !== '' || parts.some((part) => part.dirty);

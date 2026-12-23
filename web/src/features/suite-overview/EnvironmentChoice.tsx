@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import type { RunPreview } from '@beetle/contracts/api';
 import { Banner } from '../../components/Banner.js';
+import { Button } from '../../components/Button.js';
 import { Select, TextInput } from '../../components/Fields.js';
 import { QueryState } from '../../components/QueryState.js';
+import { LocalValuesDialog } from '../environments/LocalValuesDialog.js';
+import type { AgentOption } from '../environments/AgentDefault.js';
 import { formatBytes } from '../run-results/format.js';
 import { clock } from './plan.js';
 import type { StartEnvironment } from './useStartEnvironment.js';
@@ -19,6 +23,9 @@ function Refusals({ preview }: { preview: RunPreview }) {
         </Banner>
       )}
       {preview.refusal && <Banner tone="danger">{preview.refusal}.</Banner>}
+      {preview.machineAddress && preview.environment.type !== 'local' && (
+        <Banner tone="warning">This address only works on one machine: choose the agent that can reach it.</Banner>
+      )}
     </>
   );
 }
@@ -39,26 +46,41 @@ function limitItems({ limits }: RunPreview['environment']): string[] {
     ...(duration === null ? [] : [`${duration / 1000} s a run`]),
   ];
 }
-const files = (preview: RunPreview) =>
-  preview.files.map(
-    (file) =>
-      `${file.kind === 'dataset' ? 'Dataset' : 'Body of'} ${file.id}: ${
-        file.from === 'environment' ? 'own file' : 'shared file'
-      }, ${formatBytes(file.bytes)}`,
-  );
+const levels: Record<RunPreview['values'][number]['level'], string> = {
+  organization: 'organisation',
+  workspace: 'workspace',
+  suite: 'suite',
+  person: 'yours',
+};
+const sources: Record<RunPreview['agentFrom'], string> = {
+  request: 'chosen for this run',
+  person: 'your default',
+  environment: 'the environment’s default',
+  none: '',
+};
+function agentText({ agent, agentFrom }: RunPreview, agents: readonly AgentOption[]): string {
+  if (!agent) return 'Any shared agent';
+  const name =
+    agent.kind === 'agent'
+      ? (agents.find((item) => item.id === agent.agentId)?.name ?? 'One chosen agent')
+      : agent.kind === 'label'
+        ? `Agents labelled ${agent.label}`
+        : 'Any shared agent';
+  return `${name}, ${sources[agentFrom]}`;
+}
 /** Everything the run would use, so what is started is what was read. */
-function PreviewFacts({ preview }: { preview: RunPreview }) {
+function PreviewFacts({ preview, agents }: { preview: RunPreview; agents: readonly AgentOption[] }) {
   const peak = preview.peakRequestsPerSecond;
   return (
     <dl className="start-run-facts start-run-preview-facts">
       <dt>Address</dt>
       <dd className="number">{preview.address ?? 'None'}</dd>
-      <dt>Variables</dt>
-      <dd>{orNone(preview.variables.map((item) => `${item.name} = ${item.value}`))}</dd>
+      <dt>Values</dt>
+      <dd>{orNone(preview.values.map((item) => `${item.name} = ${item.value} (${levels[item.level]})`))}</dd>
       <dt>Secrets</dt>
       <dd>{orNone(preview.secrets.map((item) => `${item.name} (${item.provider} ${item.locator})`))}</dd>
       <dt>Files</dt>
-      <dd>{orNone(files(preview))}</dd>
+      <dd>{orNone(preview.files.map((file) => `${file.name}, ${formatBytes(file.bytes)}`))}</dd>
       <dt>Requests</dt>
       <dd>{orNone(preview.requests.map((item) => `${item.method} ${item.path}`))}</dd>
       <dt>Peak load</dt>
@@ -68,14 +90,31 @@ function PreviewFacts({ preview }: { preview: RunPreview }) {
       </dd>
       <dt>Pass rules</dt>
       <dd>{orNone(preview.passRules)}</dd>
-      <dt>Agent labels</dt>
-      <dd>{preview.agentLabels.join(', ') || 'Any agent'}</dd>
+      <dt>Runs on</dt>
+      <dd>
+        {agentText(preview, agents)}
+        {preview.agentLabels.length > 0 && `. Must be labelled ${preview.agentLabels.join(' and ')}`}
+      </dd>
       <dt>Limits</dt>
       <dd>{limitItems(preview.environment).join(', ') || 'None'}</dd>
     </dl>
   );
 }
-export function EnvironmentChoice({ start }: { start: StartEnvironment }) {
+function MyValues({ preview, agents }: { preview: RunPreview; agents: readonly AgentOption[] }) {
+  const [open, setOpen] = useState(false);
+  if (preview.environment.type !== 'local') return null;
+  return (
+    <p className="start-run-note">
+      {preview.values.some((item) => item.level === 'person') &&
+        'The run keeps your own values, and workspace members can see them on it. '}
+      <Button variant="text" size="sm" onClick={() => setOpen(true)}>
+        My local values
+      </Button>
+      {open && <LocalValuesDialog environment={preview.environment} agents={agents} close={() => setOpen(false)} />}
+    </p>
+  );
+}
+export function EnvironmentChoice({ start, agents }: { start: StartEnvironment; agents: readonly AgentOption[] }) {
   if (!start.needed) return null;
   const { environment, preview } = start;
   return (
@@ -97,7 +136,9 @@ export function EnvironmentChoice({ start }: { start: StartEnvironment }) {
           {(data) => (
             <>
               <Refusals preview={data} />
-              <PreviewFacts preview={data} />
+              <PreviewFacts preview={data} agents={agents} />
+              <p className="start-run-note">Values are not secret: everyone who can read the workspace sees them.</p>
+              <MyValues preview={data} agents={agents} />
             </>
           )}
         </QueryState>

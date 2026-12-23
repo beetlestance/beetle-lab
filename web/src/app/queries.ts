@@ -46,8 +46,15 @@ export const queryKeys = {
   input: (org: string, workspace: string, id: string) =>
     [...queryKeys.inputs(org, workspace), id.toLowerCase()] as const,
   environments: (org: string, workspace: string) => [...queryKeys.workspace(org, workspace), 'environments'] as const,
-  runPreview: (org: string, workspace: string, revision: string, environment: string) =>
-    [...queryKeys.workspace(org, workspace), 'preview', revision.toLowerCase(), environment.toLowerCase()] as const,
+  organizationEnvironments: (org: string) => [...queryKeys.organization(org), 'environments'] as const,
+  runPreview: (org: string, workspace: string, revision: string, environment: string, runOn = '') =>
+    [
+      ...queryKeys.workspace(org, workspace),
+      'preview',
+      revision.toLowerCase(),
+      environment.toLowerCase(),
+      runOn,
+    ] as const,
   runConfig: (org: string, workspace: string, run: string) =>
     [...queryKeys.run(org, workspace, run), 'config'] as const,
   suites: (org: string, workspace: string) => [...queryKeys.workspace(org, workspace), 'suites'] as const,

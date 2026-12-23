@@ -9,34 +9,20 @@ import { maximumShownScriptBytes } from '../exports/scriptText.js';
 import type { RevisionExport } from '../exports/ExportDialog.js';
 import { EarlierScript } from './EarlierScript.js';
 import { useRevisionScript } from './useRevisionScript.js';
+import { useRunPreview } from '../suite-environments/useRunPreview.js';
 import type { ScriptRevision } from '../exports/prepare.js';
 
-/** The files the script opens: an environment's own where it chose one, else the shared ones. */
-function scriptInputs(revision: ScriptRevision): readonly { id: string }[] {
-  const entry = revision.environments?.environments.find((item) => item.environmentId === revision.environmentId);
-  if (!entry) return revision.inputManifest;
-  const config = revision.config as {
-    datasets?: { id: string; input?: { id: string } }[];
-    requests?: { id: string; body?: { input?: { id: string } } }[];
-  };
-  const chosen = (choices: typeof entry.datasets, id: string, shared: { id: string } | undefined) => {
-    const choice = choices.find((item) => item.id === id);
-    return choice?.use === 'own' ? choice.input : shared;
-  };
-  const pins = [
-    ...(config.datasets ?? []).map((dataset) => chosen(entry.datasets, dataset.id, dataset.input)),
-    ...(config.requests ?? [])
-      .filter((request) => entry.requests.includes(request.id))
-      .map((request) => chosen(entry.bodies, request.id, request.body?.input)),
-  ].filter((pin): pin is { id: string } => !!pin);
-  return [...new Map(pins.map((pin) => [pin.id, pin])).values()];
-}
-/** Names of the input files the script opens, from the revision's input manifest (bounded). */
+/** Names of the input files the script opens: an environment's own files, else the revision's manifest (bounded). */
 function useInputNames(revision: ScriptRevision): string[] | undefined {
   const api = useApi();
   const { organizationId, workspaceId } = revision.scope;
+  const preview = useRunPreview(
+    revision.scope,
+    revision.environmentId ? revision.id : null,
+    revision.environmentId ?? null,
+  );
   const reads = useQueries({
-    queries: scriptInputs(revision)
+    queries: (revision.environmentId ? [] : revision.inputManifest)
       .slice(0, 64)
       .map((entry) => ({
         queryKey: queryKeys.input(organizationId, workspaceId, entry.id),
@@ -44,6 +30,7 @@ function useInputNames(revision: ScriptRevision): string[] | undefined {
           readResult(api.getInput({ params: { organizationId, workspaceId, inputId: entry.id }, signal })),
       })),
   });
+  if (revision.environmentId) return preview.data?.files.map((file) => file.name);
   if (reads.some((read) => !read.data)) return undefined;
   return reads.map((read) => read.data!.name);
 }

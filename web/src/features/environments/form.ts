@@ -1,61 +1,54 @@
-import type { CreateEnvironmentRequest, Environment } from '@beetle/contracts/api';
+import type { Environment } from '@beetle/contracts/api';
+import { agentProblem } from './AgentDefault.js';
+import type { AgentChoice } from './AgentDefault.js';
+import { envProblems } from './envText.js';
+import type { Row } from './RowList.js';
+import { secretRowProblems, secretRows, secretsOf } from './SecretRows.js';
 
-export type Row = Record<string, string>;
 export type EnvironmentForm = {
   name: string;
-  services: Row[];
-  variables: Row[];
+  type: Environment['type'];
+  values: string;
   secrets: Row[];
-  agentLabel: string;
+  agent: AgentChoice;
   rate: string;
   seconds: string;
   confirm: boolean;
+  personalAgents: boolean;
   adminsOnly: boolean;
 };
-export type Settings = Omit<CreateEnvironmentRequest, 'scope' | 'requestId'>;
 
-export function formOf(environment: Environment | null, services: readonly string[]): EnvironmentForm {
-  if (!environment)
-    return {
-      name: '',
-      services: services.length
-        ? services.map((service) => ({ service, address: '' }))
-        : [{ service: '', address: '' }],
-      variables: [],
-      secrets: [],
-      agentLabel: '',
-      rate: '',
-      seconds: '',
-      confirm: false,
-      adminsOnly: false,
-    };
+const blank: EnvironmentForm = {
+  name: '',
+  type: 'stage',
+  values: '',
+  secrets: [],
+  agent: null,
+  rate: '',
+  seconds: '',
+  confirm: false,
+  personalAgents: false,
+  adminsOnly: false,
+};
+export function formOf(environment: Environment | null): EnvironmentForm {
+  if (!environment) return blank;
   const { maxRequestsPerSecond, maxDurationMs } = environment.limits;
+  const { name, type, values, agent, confirm, personalAgents, adminsOnly } = environment;
   return {
-    name: environment.name,
-    services: environment.services.map((entry) => ({ ...entry })),
-    variables: environment.variables.map((entry) => ({ ...entry })),
-    secrets: environment.secrets.map((entry) => ({ ...entry }) as Row),
-    agentLabel: environment.agentLabel ?? '',
+    name,
+    type,
+    values,
+    secrets: secretRows(environment.secrets),
+    agent,
     rate: maxRequestsPerSecond === null ? '' : String(maxRequestsPerSecond),
     seconds: maxDurationMs === null ? '' : String(maxDurationMs / 1000),
-    confirm: environment.confirm,
-    adminsOnly: environment.adminsOnly,
+    confirm,
+    personalAgents,
+    adminsOnly,
   };
 }
 
-const identifier = /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/;
-const labelPattern = /^[a-z0-9][a-z0-9._-]{0,39}$/;
 const count = (value: string, maximum: number) => /^[1-9][0-9]{0,9}$/.test(value) && Number(value) <= maximum;
-/** A row nobody typed in is left out rather than refused. */
-const filled = (rows: readonly Row[], keys: readonly string[]) => rows.filter((row) => keys.some((key) => row[key]));
-
-function rowErrors(rows: readonly Row[], key: string, what: string): string[] {
-  const names = rows.map((row) => row[key] ?? '');
-  return names.flatMap((name, index) => {
-    if (!identifier.test(name)) return [`${what} ${index + 1} needs a name of letters, digits, _ and -.`];
-    return names.indexOf(name) === index ? [] : [`${what} ${name} is listed twice.`];
-  });
-}
 function limitErrors(form: EnvironmentForm): string[] {
   const errors: string[] = [];
   if (form.rate && !count(form.rate, 1_000_000_000)) errors.push('Requests a second must be a whole number.');
@@ -63,48 +56,27 @@ function limitErrors(form: EnvironmentForm): string[] {
     errors.push('Longest run must be a whole number of seconds, up to 172800.');
   return errors;
 }
-function valueErrors(services: readonly Row[], variables: readonly Row[], secrets: readonly Row[]): string[] {
-  return [
-    ...services.flatMap((row) =>
-      /^https?:\/\/[^\s\\?#@]+$/.test(row.address ?? '')
-        ? []
-        : [`The address for ${row.service || 'a service'} must be an http or https address without a query.`],
-    ),
-    ...variables.flatMap((row) =>
-      /[{}]/.test(row.value ?? '') ? [`Variable ${row.name} cannot contain braces.`] : [],
-    ),
-    ...secrets.flatMap((row) => (row.locator ? [] : [`Secret ${row.name} needs a binding reference.`])),
-  ];
-}
-/** The request settings, or what to fix first. */
-export function settingsOfForm(form: EnvironmentForm): { settings: Settings } | { errors: string[] } {
-  const services = filled(form.services, ['address']);
-  const variables = filled(form.variables, ['name', 'value']);
-  const secrets = filled(form.secrets, ['name', 'locator']);
-  const label = form.agentLabel.trim();
-  const errors = [
+export const formProblems = (form: EnvironmentForm): string[] =>
+  [
     ...(form.name.trim() ? [] : ['Enter a name.']),
-    ...rowErrors(services, 'service', 'Service'),
-    ...rowErrors(variables, 'name', 'Variable'),
-    ...rowErrors(secrets, 'name', 'Secret'),
-    ...valueErrors(services, variables, secrets),
-    ...(label && !labelPattern.test(label) ? ['The agent label may use lower-case letters, digits, ., _ and -.'] : []),
+    ...envProblems(form.values),
+    ...secretRowProblems(form.secrets),
+    ...agentProblem(form.agent),
     ...limitErrors(form),
-  ];
-  if (errors.length) return { errors: errors.slice(0, 8) };
+  ].slice(0, 8);
+export function settingsOf(form: EnvironmentForm) {
   return {
-    settings: {
-      name: form.name.trim(),
-      services: services as Settings['services'],
-      variables: variables.map((row) => ({ name: row.name!, value: row.value ?? '' })),
-      secrets: secrets as Settings['secrets'],
-      agentLabel: label || null,
-      limits: {
-        maxRequestsPerSecond: form.rate ? Number(form.rate) : null,
-        maxDurationMs: form.seconds ? Number(form.seconds) * 1000 : null,
-      },
-      confirm: form.confirm,
-      adminsOnly: form.adminsOnly,
+    name: form.name.trim(),
+    agent: form.agent,
+    values: form.values,
+    secrets: secretsOf(form.secrets),
+    limits: {
+      maxRequestsPerSecond: form.rate ? Number(form.rate) : null,
+      maxDurationMs: form.seconds ? Number(form.seconds) * 1000 : null,
     },
+    // What the type settles is sent as the type has it.
+    confirm: form.type === 'prod' || (form.type === 'stage' && form.confirm),
+    personalAgents: form.type === 'local' || (form.type === 'stage' && form.personalAgents),
+    adminsOnly: form.adminsOnly,
   };
 }

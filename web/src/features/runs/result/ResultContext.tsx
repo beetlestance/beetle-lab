@@ -1,6 +1,7 @@
 import { RunAgentName } from '../../agents/index.js';
 import { RunRequester } from '../RunRequester.js';
 import { RetryOf } from '../RetryOf.js';
+import { RunValuesAction } from './RunValues.js';
 import { Link } from 'react-router-dom';
 import type { Run } from '@beetle/contracts/api';
 import { routes } from '../../../app/routes.js';
@@ -28,7 +29,7 @@ export function ResultContext({
       <Link to={routes.runs(organizationId, workspaceId)}>Runs</Link>
       {' / '}
       {suiteName ?? 'Suite'} ({run.engine.id} load test), run <span className="number">{shortId(run.id)}</span>
-      {run.environment && <>, in {run.environment.name}</>}
+      <RunValuesAction run={run} />
       {ordinal !== undefined && `, revision ${ordinal}`}, <ResultTime run={run} phone={phone} />
       {(!phone || run.requestedBy) && (
         <>

@@ -1,112 +1,78 @@
 import './environments.css';
 import { useState } from 'react';
-import type { Environment, Workspace, WorkspaceScope } from '@beetle/contracts/api';
+import { Link } from 'react-router-dom';
+import type { Workspace, WorkspaceEnvironment, WorkspaceScope } from '@beetle/contracts/api';
 import { useAdminLocked } from '../../app/access.js';
-import { Badge } from '../../components/Badge.js';
+import { routes } from '../../app/routes.js';
 import { Button } from '../../components/Button.js';
 import { QueryState } from '../../components/QueryState.js';
 import { EmptyState } from '../../components/States.js';
-import { Table, Td } from '../../components/Table.js';
-import { ArchiveDialog } from './ArchiveDialog.js';
-import { EnvironmentDialog } from './EnvironmentDialog.js';
-import { isProtected, serviceNames, useEnvironments } from './useEnvironments.js';
+import { EnvironmentTable } from './EnvironmentTable.js';
+import { LocalValuesDialog } from './LocalValuesDialog.js';
+import { useWorkspaceEnvironments } from './useEnvironments.js';
+import { WorkspaceValuesDialog } from './WorkspaceValuesDialog.js';
 
-type Open = { kind: 'edit'; environment: Environment | null } | { kind: 'archive'; environment: Environment };
+type Open = { kind: 'values' | 'mine'; item: WorkspaceEnvironment };
 
-const columns = [
-  { key: 'name', label: 'Name' },
-  { key: 'addresses', label: 'Addresses by service' },
-  { key: 'label', label: 'Agent label' },
-  { key: 'actions', label: <span className="sr-only">Actions</span> },
-];
-
-function Line({ environment, open }: { environment: Environment; open: (next: Open) => void }) {
-  const locked = useAdminLocked();
-  return (
-    <tr>
-      <Td>
-        <span className="environment-name">{environment.name}</span>
-        {isProtected(environment) && <Badge tone="warn">Protected</Badge>}
-      </Td>
-      <Td>
-        {environment.services.length ? (
-          <dl className="environment-addresses">
-            {environment.services.map((entry) => (
-              <div key={entry.service}>
-                <dt>{entry.service}</dt>
-                <dd className="number">{entry.address}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          'None'
-        )}
-      </Td>
-      <Td muted>{environment.agentLabel ?? 'Any agent'}</Td>
-      <Td className="environment-actions">
-        <Button variant="text" size="sm" disabled={locked} onClick={() => open({ kind: 'edit', environment })}>
-          Change
-        </Button>
-        <Button variant="text" size="sm" disabled={locked} onClick={() => open({ kind: 'archive', environment })}>
-          Archive
-        </Button>
-      </Td>
-    </tr>
-  );
-}
-function Listing({ scope, items }: { scope: WorkspaceScope; items: readonly Environment[] }) {
+function Listing({ scope, items }: { scope: WorkspaceScope; items: readonly WorkspaceEnvironment[] }) {
   const locked = useAdminLocked();
   const [open, setOpen] = useState<Open | null>(null);
-  const add = (
-    <Button
-      variant="primary"
-      disabled={locked || items.length >= 16}
-      onClick={() => setOpen({ kind: 'edit', environment: null })}
-    >
-      New environment
-    </Button>
+  const close = () => setOpen(null);
+  const actions = (item: WorkspaceEnvironment) => (
+    <>
+      {item.environment.type === 'local' && (
+        <Button variant="text" size="sm" onClick={() => setOpen({ kind: 'mine', item })}>
+          My values
+        </Button>
+      )}
+      <Button variant="text" size="sm" disabled={locked} onClick={() => setOpen({ kind: 'values', item })}>
+        Workspace values
+      </Button>
+    </>
   );
   return (
     <>
-      {items.length ? (
-        <>
-          <div className="environment-toolbar">{add}</div>
-          <Table caption="Environments" columns={columns} scrollLabel="Environments">
-            {items.map((environment) => (
-              <Line key={environment.id} environment={environment} open={setOpen} />
-            ))}
-          </Table>
-        </>
-      ) : (
-        <EmptyState title="No environments yet" actions={add}>
-          An environment holds the addresses, variables, secret references and limits for one place you test, such as
-          stage. Without one, a suite runs against its own target.
-        </EmptyState>
-      )}
-      {open?.kind === 'edit' && (
-        <EnvironmentDialog
-          scope={scope}
-          environment={open.environment}
-          services={serviceNames(items)}
-          close={() => setOpen(null)}
-        />
-      )}
-      {open?.kind === 'archive' && <ArchiveDialog environment={open.environment} close={() => setOpen(null)} />}
+      <EnvironmentTable
+        lines={items.map((item) => ({
+          environment: item.environment,
+          workspace: { values: item.values, secrets: item.secrets },
+        }))}
+        actions={(line) => actions(items.find((item) => item.environment.id === line.environment.id)!)}
+      />
+      {open?.kind === 'values' && <WorkspaceValuesDialog scope={scope} item={open.item} close={close} />}
+      {open?.kind === 'mine' && <LocalValuesDialog environment={open.item.environment} close={close} />}
     </>
   );
 }
-/** Workspace -> Environments. Only owners and admins change them; everyone who can read the workspace sees them. */
+/** Workspace -> Environments: the organisation's, with what this workspace sets. */
 export function WorkspaceEnvironments({ workspace }: { workspace: Workspace }) {
   const scope: WorkspaceScope = {
     kind: 'workspace',
     organizationId: workspace.scope.organizationId,
     workspaceId: workspace.id,
   };
-  const environments = useEnvironments(scope);
+  const environments = useWorkspaceEnvironments(scope);
+  const manage = <Link to={routes.organizationEnvironments(scope.organizationId)}>Organisation environments</Link>;
   return (
     <section className="content-section environments">
       <h2 className="sr-only">Environments</h2>
-      <QueryState query={environments}>{(data) => <Listing scope={scope} items={data.items} />}</QueryState>
+      <QueryState query={environments}>
+        {(data) =>
+          data.items.length ? (
+            <>
+              <p className="environment-note">
+                Defined for the whole organisation in {manage}. What this workspace sets replaces the organisation’s
+                value of the same name.
+              </p>
+              <Listing scope={scope} items={data.items} />
+            </>
+          ) : (
+            <EmptyState title="No environments yet">
+              Environments are defined for the whole organisation, in {manage}.
+            </EmptyState>
+          )
+        }
+      </QueryState>
     </section>
   );
 }

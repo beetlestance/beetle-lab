@@ -1,102 +1,163 @@
-import type { Environment, SuiteRevision } from '@beetle/contracts/api';
-import { isObj, objects, text } from '../suite-editor/model.js';
+import type { Environment, SuiteRevision, WorkspaceEnvironment } from '@beetle/contracts/api';
+import { parseEnv } from '../environments/envText.js';
+import { objects, text } from '../suite-editor/model.js';
 import type { Obj } from '../suite-editor/model.js';
 import type { Config } from '../suites/draft.js';
 
 export type Part = NonNullable<SuiteRevision['environments']>;
 export type Entry = Part['environments'][number];
-export type FileChoice = Entry['datasets'][number];
-export type InputPin = Extract<FileChoice, { use: 'own' }>['input'];
-/** The environment part while it is edited: the service may not be chosen yet. */
-export type PartDraft = { service: string; environments: Entry[] };
+export type Only = NonNullable<Part['only']>;
+/** The environment part while it is edited. Files are filled by the server, so none are kept here. */
+export type PartDraft = { environments: Entry[]; only: Only };
+/** Something `only` can limit: a request, a scenario, target sampling or recordings. */
+export type Limit = {
+  kind: 'requests' | 'scenarios' | 'targetSampling' | 'recordings';
+  id: string;
+  label: string;
+  /** It runs only where ticked: a request that may write, in a suite that supports prod. */
+  explicit: boolean;
+};
 
-export const draftOf = (part: Part | undefined): PartDraft =>
-  part ? { service: part.service, environments: [...part.environments] } : { service: '', environments: [] };
-/** What is saved: nothing when no environment is ticked. */
-export const partOf = (draft: PartDraft): Part | null =>
-  draft.environments.length ? { service: draft.service, environments: draft.environments } : null;
-export const entryOf = (draft: PartDraft, environmentId: string) =>
-  draft.environments.find((entry) => entry.environmentId.toLowerCase() === environmentId.toLowerCase());
-export function replaceEntry(draft: PartDraft, environmentId: string, next: Entry | null): PartDraft {
-  const others = draft.environments.filter((entry) => entry !== entryOf(draft, environmentId));
-  if (!next) return { ...draft, environments: others };
-  return entryOf(draft, environmentId)
-    ? {
-        ...draft,
-        environments: draft.environments.map((entry) => (entry === entryOf(draft, environmentId) ? next : entry)),
-      }
-    : { ...draft, environments: [...others, next] };
-}
-
-export const requestIds = (config: Config) => objects(config.requests).map((request) => text(request.id));
-/** Shared datasets that come from a file. */
-export const fileDatasets = (config: Config) =>
-  objects(config.datasets).filter((dataset) => dataset.kind === 'json' || dataset.kind === 'csv');
-const fileBody = (request: Obj) => isObj(request.body) && request.body.kind === 'input';
-export const fileBodies = (config: Config) => objects(config.requests).filter(fileBody);
-
-/** A new environment runs every shared request and has chosen no file yet. */
-export const newEntry = (config: Config, environmentId: string): Entry => ({
-  environmentId,
-  requests: requestIds(config),
-  datasets: [],
-  bodies: [],
+export const draftOf = (part: Part | undefined): PartDraft => ({
+  environments: part ? [...part.environments] : [],
+  only: part?.only ?? {},
 });
-/** Drops what the shared setup no longer has, as the server does for a part it carries forward. */
-export function prunedDraft(config: Config, draft: PartDraft): PartDraft {
-  const requests = new Set(requestIds(config));
-  const datasets = new Set(fileDatasets(config).map((dataset) => text(dataset.id)));
-  const bodies = new Set(fileBodies(config).map((request) => text(request.id)));
+const same = (left: string, right: string) => left.toLowerCase() === right.toLowerCase();
+export const entryOf = (draft: PartDraft, environmentId: string) =>
+  draft.environments.find((entry) => same(entry.environmentId, environmentId));
+export function replaceEntry(draft: PartDraft, environmentId: string, next: Entry | null): PartDraft {
+  const found = entryOf(draft, environmentId);
+  if (!next) return { ...draft, environments: draft.environments.filter((entry) => entry !== found) };
   return {
-    service: draft.service,
-    environments: draft.environments.map((entry) => ({
-      environmentId: entry.environmentId,
-      requests: entry.requests.filter((id) => requests.has(id)),
-      datasets: entry.datasets.filter((choice) => datasets.has(choice.id)),
-      bodies: entry.bodies.filter((choice) => bodies.has(choice.id)),
-    })),
+    ...draft,
+    environments: found
+      ? draft.environments.map((entry) => (entry === found ? next : entry))
+      : [...draft.environments, next],
   };
+}
+const supported = (draft: PartDraft) => draft.environments.map((entry) => entry.environmentId);
+/** The environments `only` names for this, or undefined when it says nothing. */
+function namedBy(only: Only, { kind, id }: Limit): readonly string[] | undefined {
+  if (kind === 'requests' || kind === 'scenarios') return only[kind]?.find((item) => item.id === id)?.environments;
+  return only[kind];
+}
+export function runsIn(draft: PartDraft, limit: Limit, environmentId: string): boolean {
+  const named = namedBy(draft.only, limit);
+  return named ? named.some((id) => same(id, environmentId)) : !limit.explicit;
+}
+/** The last environment something runs in cannot be unticked: there is no way to write "nowhere". */
+export const lastOne = (draft: PartDraft, limit: Limit, environmentId: string) =>
+  !limit.explicit &&
+  runsIn(draft, limit, environmentId) &&
+  supported(draft).filter((id) => runsIn(draft, limit, id)).length === 1;
+function withNamed(only: Only, { kind, id }: Limit, environments: string[] | null): Only {
+  const next: Only = { ...only };
+  if (kind === 'requests' || kind === 'scenarios') {
+    const others = (only[kind] ?? []).filter((item) => item.id !== id);
+    next[kind] = environments ? [...others, { id, environments }] : others;
+    if (!next[kind]!.length) delete next[kind];
+  } else if (environments) next[kind] = environments;
+  else delete next[kind];
+  return next;
+}
+export function setRuns(draft: PartDraft, limit: Limit, environmentId: string, on: boolean): PartDraft {
+  const current = namedBy(draft.only, limit) ?? (limit.explicit ? [] : supported(draft));
+  const others = current.filter((id) => !same(id, environmentId));
+  const next = on ? [...others, environmentId] : [...others];
+  // Saying nothing means everywhere, except for what has to be chosen.
+  const all = !limit.explicit && supported(draft).every((id) => next.some((item) => same(item, id)));
+  return { ...draft, only: withNamed(draft.only, limit, all || !next.length ? null : next) };
 }
 
-const uses = (value: unknown, token: string) => JSON.stringify(value).includes(token);
-/** The files and secrets the included requests need; a body read from a file may use any of them. */
-export function needed(config: Config, entry: Entry) {
-  const included = objects(config.requests).filter((request) => entry.requests.includes(text(request.id)));
-  const any = included.some(fileBody);
-  const probe = { included, readiness: config.readiness ?? null };
-  return {
-    bodies: included.filter(fileBody),
-    datasets: fileDatasets(config).filter((dataset) => any || uses(probe, `{{data.${text(dataset.id)}.`)),
-    secrets: objects(config.secrets).filter((secret) => any || uses(probe, `{{secret.${text(secret.name)}}}`)),
-  };
-}
-function emptyScenarios(config: Config, entry: Entry): boolean {
-  return objects(config.selections).some(
-    (selection) => !objects(selection.entries).some((item) => entry.requests.includes(text(item.requestId))),
-  );
-}
-function fileGaps(config: Config, entry: Entry): string[] {
-  const need = needed(config, entry);
-  const chosen = (choices: readonly FileChoice[], id: string) => choices.some((choice) => choice.id === id);
+const scenarios = (config: Config) => objects((config.loadPlan as Obj | undefined)?.scenarios);
+export function limitsOf(config: Config, draft: PartDraft, environments: readonly Environment[]): Limit[] {
+  const prod = supported(draft).some((id) => environments.find((item) => same(item.id, id))?.type === 'prod');
   return [
-    ...need.datasets
-      .filter((dataset) => !chosen(entry.datasets, text(dataset.id)))
-      .map((dataset) => `Choose a file for dataset ${text(dataset.id)}`),
-    ...need.bodies
-      .filter((request) => !chosen(entry.bodies, text(request.id)))
-      .map((request) => `Choose a file for the body of ${text(request.name)}`),
+    ...objects(config.requests).map((request): Limit => ({
+      kind: 'requests',
+      id: text(request.id),
+      label: `${text(request.method)} ${text(request.path)}`,
+      explicit: prod && request.method !== 'GET',
+    })),
+    ...(scenarios(config).length > 1
+      ? scenarios(config).map((item): Limit => ({
+          kind: 'scenarios',
+          id: text(item.id),
+          label: `Scenario ${text(item.name)}`,
+          explicit: false,
+        }))
+      : []),
+    ...(config.targetSampling
+      ? [{ kind: 'targetSampling', id: 'sampling', label: 'Target sampling', explicit: false } as const]
+      : []),
+    ...(config.recordings
+      ? [{ kind: 'recordings', id: 'recordings', label: 'Profile recording', explicit: false } as const]
+      : []),
   ];
 }
+/** Drops what the shared setup no longer has, as the server does for a part it carries forward. */
+export function prunedDraft(config: Config, draft: PartDraft): PartDraft {
+  const known = {
+    requests: new Set(objects(config.requests).map((item) => text(item.id))),
+    scenarios: new Set(scenarios(config).map((item) => text(item.id))),
+  };
+  const only = { ...draft.only };
+  for (const kind of ['requests', 'scenarios'] as const)
+    if (only[kind]) only[kind] = only[kind].filter((item) => known[kind].has(item.id));
+  return { environments: draft.environments, only };
+}
+/** What is saved: nothing when no environment is ticked. `only` names supported environments alone. */
+export function partOf(draft: PartDraft): Part | null {
+  if (!draft.environments.length) return null;
+  const kept = (ids: readonly string[]) => ids.filter((id) => !!entryOf(draft, id));
+  const only: Only = {};
+  for (const kind of ['requests', 'scenarios'] as const) {
+    const items = (draft.only[kind] ?? [])
+      .map((item) => ({ id: item.id, environments: kept(item.environments) }))
+      .filter((item) => item.environments.length);
+    if (items.length) only[kind] = items;
+  }
+  for (const kind of ['targetSampling', 'recordings'] as const) {
+    const ids = kept(draft.only[kind] ?? []);
+    if (ids.length) only[kind] = ids;
+  }
+  return { environments: draft.environments, ...(Object.keys(only).length ? { only } : {}) };
+}
+/** Limited to environments the suite no longer supports: saving would quietly widen it, so it is chosen again. */
+export function stranded(config: Config, draft: PartDraft): string {
+  if (!draft.environments.length) return '';
+  const lost = limitsOf(config, draft, []).find((limit) => {
+    const named = namedBy(draft.only, limit);
+    return named && !named.some((id) => !!entryOf(draft, id));
+  });
+  return lost
+    ? `${lost.label} is set to run only in an environment this suite no longer supports. Tick where it runs on an environment tab.`
+    : '';
+}
+
+/** The `${NAME}` names the configuration uses in one environment. */
+function namesUsed(config: Config, draft: PartDraft, environmentId: string, limits: readonly Limit[]): string[] {
+  const off = new Set(
+    limits.filter((item) => item.kind === 'requests' && !runsIn(draft, item, environmentId)).map((item) => item.id),
+  );
+  const here = { ...config, requests: objects(config.requests).filter((item) => !off.has(text(item.id))) };
+  const found = JSON.stringify(here).matchAll(/(?<!\$)\$\{([A-Z][A-Z0-9_]*)\}/g);
+  return [...new Set([...found].map((match) => match[1]!))];
+}
 /** What is visibly missing while editing. The server's check of the saved revision is the authority. */
-export function gaps(config: Config, service: string, environment: Environment, entry: Entry): string[] {
-  const address = environment.services.some((item) => item.service === service);
+export function gaps(config: Config, draft: PartDraft, item: WorkspaceEnvironment): string[] {
+  const { environment } = item;
+  const entry = entryOf(draft, environment.id);
+  if (!entry) return [];
+  const set = new Set([environment.values, item.values, entry.values].flatMap((value) => [...parseEnv(value).keys()]));
+  const secrets = new Set([...environment.secrets, ...item.secrets].map((secret) => secret.name));
+  const person = environment.type === 'local' ? ' (each person can set their own)' : '';
   return [
-    ...(service ? [] : ['Choose the service on the Shared tab']),
-    ...(service && !address ? [`${environment.name} has no address for service ${service}`] : []),
-    ...(emptyScenarios(config, entry) ? ['Every scenario needs at least one request here'] : []),
-    ...fileGaps(config, entry),
-    ...needed(config, entry)
-      .secrets.filter((secret) => !environment.secrets.some((item) => item.name === text(secret.name)))
-      .map((secret) => `${environment.name} has no reference for secret ${text(secret.name)}`),
+    ...namesUsed(config, draft, environment.id, limitsOf(config, draft, [environment]))
+      .filter((name) => !set.has(name))
+      .map((name) => `No value for ${name}${person}`),
+    ...objects(config.secrets)
+      .filter((secret) => !secrets.has(text(secret.name)))
+      .map((secret) => `No reference for secret ${text(secret.name)}`),
   ];
 }

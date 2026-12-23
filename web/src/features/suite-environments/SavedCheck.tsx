@@ -3,7 +3,9 @@ import { ApiFailure, errorMessage } from '../../app/api.js';
 import { Banner } from '../../components/Banner.js';
 import { useRunPreview } from './useRunPreview.js';
 
-/** The server's own check of the saved revision: it sees variables, limits and file contents too. */
+/** A local run also needs an agent named at start; that is not something wrong with the suite. */
+const atStart = new Set(['agent_required']);
+/** The server's own check of the saved revision: it sees limits and files too. */
 export function SavedCheck({
   scope,
   revisionId,
@@ -21,11 +23,12 @@ export function SavedCheck({
       </Banner>
     );
   if (!preview.data) return <p className="editor-note">Checking the saved revision…</p>;
-  if (!preview.data.problems.length) return <p className="editor-note">The saved revision is ready to run here.</p>;
+  const problems = preview.data.problems.filter((item) => !atStart.has(item.code));
+  if (!problems.length) return <p className="editor-note">The saved revision is ready to run here.</p>;
   return (
     <Banner tone="warning" title="Not ready" live={false}>
       <ul className="suite-environment-gaps">
-        {preview.data.problems.map((item) => (
+        {problems.map((item) => (
           <li key={`${item.code} ${item.path} ${item.message}`}>{item.message}</li>
         ))}
       </ul>

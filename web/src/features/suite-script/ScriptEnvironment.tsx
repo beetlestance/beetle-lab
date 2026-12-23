@@ -6,7 +6,7 @@ import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { Select } from '../../components/Fields.js';
 import { EmptyState, LoadingState } from '../../components/States.js';
-import { useEnvironments } from '../environments/useEnvironments.js';
+import { environmentsOf, useWorkspaceEnvironments } from '../environments/useEnvironments.js';
 import type { ScriptRevision } from '../exports/prepare.js';
 
 /** The environment of the run the page was opened from, when it was. */
@@ -41,11 +41,11 @@ export function ScriptEnvironment({
   children: (revision: ScriptRevision) => ReactNode;
 }) {
   const [search, setSearch] = useSearchParams();
-  const environments = useEnvironments(revision.scope);
+  const environments = useWorkspaceEnvironments(revision.scope);
   const run = useRunEnvironment(revision, search.get('run'));
   if (!revision.environments) return <>{children(revision)}</>;
   if (environments.isPending || run.pending) return <LoadingState label="Reading environments…" />;
-  const choices = listedIn(revision, environments.data?.items ?? []);
+  const choices = listedIn(revision, environmentsOf(environments.data?.items));
   const id = chosenId(choices, search.get('environment') ?? run.id);
   const select = (
     <Select

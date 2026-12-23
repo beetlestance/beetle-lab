@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '../../components/Button.js';
 import { Select, TextInput } from '../../components/Fields.js';
-import type { Row } from './form.js';
+export type Row = Record<string, string>;
 
 export type Column = {
   key: string;

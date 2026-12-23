@@ -1,37 +1,31 @@
 import './suite-environments.css';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Environment, WorkspaceScope } from '@beetle/contracts/api';
+import type { Environment, WorkspaceEnvironment, WorkspaceScope } from '@beetle/contracts/api';
 import { Button } from '../../components/Button.js';
 import { TabPanel, Tabs } from '../../components/Tabs.js';
-import { useEnvironments } from '../environments/useEnvironments.js';
-import type { InputCatalog } from '../suite-editor/fields.js';
+import { useWorkspaceEnvironments } from '../environments/useEnvironments.js';
 import type { Config } from '../suites/draft.js';
 import { EnvironmentPanel } from './EnvironmentPanel.js';
-import { entryOf, gaps, replaceEntry } from './part.js';
+import { entryOf, gaps, limitsOf, replaceEntry, runsIn } from './part.js';
 import type { PartDraft } from './part.js';
-import { NewRequestOffer, ServiceField } from './SharedExtras.js';
 
 export interface EnvironmentEditing {
   readonly draft: PartDraft;
   readonly change: (next: PartDraft) => void;
-  /** Request identifiers of the revision the draft started from. */
-  readonly before: ReadonlySet<string>;
   readonly savedRevision: string | null;
 }
 type Props = {
   scope: WorkspaceScope;
   config: Config;
-  inputs: InputCatalog;
   editing: EnvironmentEditing;
   /** The shared setup's own form. */
   children: ReactNode;
 };
 
-const state = (config: Config, draft: PartDraft, environment: Environment) => {
-  const entry = entryOf(draft, environment.id);
-  if (!entry) return 'off';
-  return gaps(config, draft.service, environment, entry).length ? 'not ready' : undefined;
+const state = (config: Config, draft: PartDraft, item: WorkspaceEnvironment) => {
+  if (!entryOf(draft, item.environment.id)) return 'off';
+  return gaps(config, draft, item).length ? 'not ready' : undefined;
 };
 /** Entries whose environment has since been archived: they stay until someone removes them. */
 function Removed({ editing, environments }: { editing: EnvironmentEditing; environments: readonly Environment[] }) {
@@ -54,13 +48,32 @@ function Removed({ editing, environments }: { editing: EnvironmentEditing; envir
     </p>
   );
 }
-/** "Shared, local, stage, prod". Without environments in the workspace the shared form stands alone. */
-export function EnvironmentTabs({ scope, config, inputs, editing, children }: Props) {
-  const environments = useEnvironments(scope).data?.items ?? [];
+/** A write that no environment has been ticked for cannot be saved in a suite that supports prod. */
+function Unchosen({ config, draft, environments }: Omit<PanelInput, 'items'>) {
+  const open = limitsOf(config, draft, environments).filter(
+    (limit) => limit.explicit && !draft.environments.some((entry) => runsIn(draft, limit, entry.environmentId)),
+  );
+  if (!open.length) return null;
+  return (
+    <p className="editor-note suite-environment-unchosen" role="status">
+      This suite supports prod, so choose on the environment tabs where these run:{' '}
+      {open.map((limit) => limit.label).join(', ')}.
+    </p>
+  );
+}
+type PanelInput = {
+  config: Config;
+  draft: PartDraft;
+  items: readonly WorkspaceEnvironment[];
+  environments: readonly Environment[];
+};
+/** "Shared, local, stage, prod". Without environments in the organisation the shared form stands alone. */
+export function EnvironmentTabs({ scope, config, editing, children }: Props) {
+  const items = useWorkspaceEnvironments(scope).data?.items ?? [];
+  const environments = items.map((item) => item.environment);
   const [selected, setSelected] = useState('shared');
-  if (!environments.length && !editing.draft.environments.length) return <>{children}</>;
-  const environment = environments.find((item) => item.id === selected);
-  const common = { draft: editing.draft, change: editing.change, environments };
+  if (!items.length && !editing.draft.environments.length) return <>{children}</>;
+  const item = items.find((entry) => entry.environment.id === selected);
   return (
     <>
       <Tabs
@@ -69,28 +82,38 @@ export function EnvironmentTabs({ scope, config, inputs, editing, children }: Pr
         size="sm"
         items={[
           { id: 'shared', label: 'Shared' },
-          ...environments.map((item) => ({ id: item.id, label: item.name, count: state(config, editing.draft, item) })),
+          ...items.map((entry) => ({
+            id: entry.environment.id,
+            label: entry.environment.name,
+            count: state(config, editing.draft, entry),
+          })),
         ]}
-        selected={environment ? selected : 'shared'}
+        selected={item ? selected : 'shared'}
         onSelect={setSelected}
       />
-      <TabPanel idBase="suite-environment" id={environment ? selected : 'shared'}>
-        {environment ? (
+      <TabPanel idBase="suite-environment" id={item ? selected : 'shared'}>
+        {item ? (
           <div className="editor-sections">
             <EnvironmentPanel
-              key={environment.id}
-              environment={environment}
+              key={item.environment.id}
+              scope={scope}
+              item={item}
+              environments={environments}
               config={config}
               draft={editing.draft}
               change={editing.change}
-              inputs={inputs}
               savedRevision={editing.savedRevision}
             />
           </div>
         ) : (
           <div className="editor-sections">
-            <ServiceField {...common} scope={scope} />
-            <NewRequestOffer {...common} config={config} before={editing.before} />
+            {editing.draft.environments.length > 0 && (
+              <p className="editor-note">
+                Write <code>{'${NAME}'}</code> anywhere a value is expected, numbers and durations included, and set it
+                for each environment.
+              </p>
+            )}
+            <Unchosen config={config} draft={editing.draft} environments={environments} />
             <Removed editing={editing} environments={environments} />
             {children}
           </div>

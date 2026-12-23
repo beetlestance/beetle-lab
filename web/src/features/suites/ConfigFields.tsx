@@ -92,7 +92,7 @@ function StructuredView({ config, set, inputs, view, setView, metadata, scope, e
   );
   if (!environments) return shared;
   return (
-    <EnvironmentTabs scope={scope} config={config} inputs={inputs} editing={environments}>
+    <EnvironmentTabs scope={scope} config={config} editing={environments}>
       {shared}
     </EnvironmentTabs>
   );

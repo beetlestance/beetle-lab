@@ -116,6 +116,7 @@ function ProfileLinks({ pathname }: { pathname: string }) {
   const { me } = useAccess();
   const links = [
     { to: routes.profileTokens, label: 'My tokens' },
+    { to: routes.profileLocalValues, label: 'My local values' },
     ...(me && me.via !== 'local' ? [{ to: routes.profileAgents, label: 'My agents' }] : []),
   ];
   return links.map((link) => (

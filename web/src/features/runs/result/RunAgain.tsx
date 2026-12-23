@@ -9,7 +9,7 @@ import { routes } from '../../../app/routes.js';
 import { Button } from '../../../components/Button.js';
 import { Dialog } from '../../../components/Dialog.js';
 import { TextInput } from '../../../components/Fields.js';
-import { isProtected, useEnvironments } from '../../environments/useEnvironments.js';
+import { environmentsOf, isProtected, useWorkspaceEnvironments } from '../../environments/useEnvironments.js';
 import { terminal } from '../terminal.js';
 import { useWrite } from './useWrite.js';
 import { WriteError } from './WriteError.js';
@@ -109,10 +109,10 @@ function ProtectedRetry({
 export function RunAgain({ run, phone }: { run: Run; phone: boolean }) {
   const locked = useWriteLocked(run.scope.workspaceId);
   const { write, start } = useRetry(run);
-  const environments = useEnvironments(run.scope);
+  const environments = useWorkspaceEnvironments(run.scope);
   const [asking, setAsking] = useState(false);
   if (!terminal(run) || locked) return null;
-  const environment = environments.data?.items.find((item) => item.id === run.environment?.id);
+  const environment = environmentsOf(environments.data?.items).find((item) => item.id === run.environment?.id);
   const guarded = environment && isProtected(environment) ? environment : undefined;
   return (
     <span className="result-action">

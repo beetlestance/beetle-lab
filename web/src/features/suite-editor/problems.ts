@@ -24,9 +24,8 @@ export function jumpTo(path: string) {
   return false;
 }
 
-function whole(value: unknown, minimum: number, maximum: number) {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum && value <= maximum;
-}
+/** In a suite with environments a `${NAME}` stands for a value the server checks in each environment. */
+const variable = (value: unknown, templated: boolean) => templated && typeof value === 'string' && value.includes('${');
 const durationPattern = /^(0|[1-9][0-9]{0,8})(ms|s|m|h)$/;
 const integerFields: Record<string, [number, number]> = {
   rate: [1, 1000000],
@@ -50,7 +49,10 @@ const durationFields = [
 ];
 
 /** Client checks for what the form edits. The server's structural preflight stays authoritative. */
-export function validate(config: Config): Problem[] {
+export function validate(config: Config, templated = false): Problem[] {
+  const given = (value: unknown) => variable(value, templated);
+  const whole = (value: unknown, minimum: number, maximum: number) =>
+    given(value) || (typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum && value <= maximum);
   const found: Problem[] = [];
   const add = (path: string, message: string) => found.length < 64 && found.push({ path, message });
   if (!text(config.target).trim()) add('/target', 'Target URL is required.');
@@ -61,7 +63,8 @@ export function validate(config: Config): Problem[] {
     if (!text(request.name).trim()) add(`/requests/${index}/name`, `${label} needs a name.`);
     if (!methods.includes(request.method as (typeof methods)[number]))
       add(`/requests/${index}/method`, `${label} needs a method.`);
-    if (!text(request.path).startsWith('/')) add(`/requests/${index}/path`, `${label} path must start with /.`);
+    if (!text(request.path).startsWith('/') && !given(request.path))
+      add(`/requests/${index}/path`, `${label} path must start with /.`);
     objects(request.assertions).forEach((check, position) => {
       if (check.kind === 'statusEq' && !whole(check.value, 100, 599))
         add(`/requests/${index}/assertions/${position}`, `${label}: status must be from 100 to 599.`);
@@ -91,10 +94,10 @@ export function validate(config: Config): Problem[] {
       if (key in scenario && !whole(scenario[key], minimum, maximum))
         add(`/loadPlan/scenarios/${index}/${key}`, `${label}: ${key} must be a whole number from ${minimum}.`);
     for (const key of durationFields)
-      if (key in scenario && !durationPattern.test(text(scenario[key])))
+      if (key in scenario && !given(scenario[key]) && !durationPattern.test(text(scenario[key])))
         add(`/loadPlan/scenarios/${index}/${key}`, `${label}: ${key} must look like 30s, 5m or 500ms.`);
     objects(scenario.stages).forEach((stage, position) => {
-      if (seconds(stage.duration) === undefined || !whole(stage.target, 0, 1000000))
+      if ((seconds(stage.duration) === undefined && !given(stage.duration)) || !whole(stage.target, 0, 1000000))
         add(
           `/loadPlan/scenarios/${index}/stages/${position}`,
           `${label} stage ${position + 1} needs a duration and a target.`,
@@ -102,10 +105,13 @@ export function validate(config: Config): Problem[] {
     });
   });
   list(plan.slos).forEach((rule, index) => {
-    if (!isObj(rule) || typeof rule.value !== 'number' || rule.value < 0)
+    if (!isObj(rule) || (!given(rule.value) && (typeof rule.value !== 'number' || rule.value < 0)))
       add(`/loadPlan/slos/${index}/value`, `Threshold ${index + 1} needs a number of 0 or more.`);
   });
-  return [...found, ...secretProblems(config), ...datasetProblems(config)].slice(0, 64);
+  const datasets = datasetProblems(config).filter(
+    (item) => !given(JSON.stringify(objects(config.datasets)[Number(item.path.split('/')[2])] ?? '')),
+  );
+  return [...found, ...secretProblems(config), ...datasets].slice(0, 64);
 }
 
 const codeText: Record<string, string> = {

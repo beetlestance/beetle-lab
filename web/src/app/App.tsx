@@ -24,6 +24,14 @@ import { StorageStallWatch } from '../features/storage-stall/watch.js';
 import { CommandPalette, useCommandNavigation } from '../features/command-search/index.js';
 import type { WorkspaceView } from '../features/workspaces/index.js';
 
+const MyLocalValues = lazy(() =>
+  import('../features/environments/MyLocalValues.js').then((module) => ({ default: module.MyLocalValues })),
+);
+const OrganizationEnvironments = lazy(() =>
+  import('../features/environments/OrganizationEnvironments.js').then((module) => ({
+    default: module.OrganizationEnvironments,
+  })),
+);
 const Home = lazy(() => import('../features/organizations/index.js').then((module) => ({ default: module.Home })));
 const OrganizationScope = lazy(() =>
   import('../features/workspaces/index.js').then((module) => ({ default: module.OrganizationScope })),
@@ -124,6 +132,8 @@ function AppRoutes() {
       <Route path={routes.engines} element={<Engines />} />
       <Route path={routes.profileTokens} element={<MyTokens />} />
       <Route path={routes.profileAgents} element={<MyAgents />} />
+      <Route path={routes.profileLocalValues} element={<MyLocalValues />} />
+      <Route path={routes.organizationEnvironmentsPattern} element={<OrganizationEnvironmentsRoute />} />
       <Route path={routes.connect} element={<Connect />} />
       <Route path={routes.comparisonPattern} element={<ComparisonRoute />} />
       <Route path={routes.suiteScriptPattern} element={<SuiteScriptRoute />} />
@@ -189,6 +199,11 @@ function SectionRoute({ view }: { view: WorkspaceView }) {
   );
 }
 
+function OrganizationEnvironmentsRoute() {
+  const { organizationId } = useParams();
+  if (!validId(organizationId)) return <InvalidRoute />;
+  return <OrganizationEnvironments key={organizationId} organizationId={organizationId} />;
+}
 function ScopeRoute() {
   const { organizationId } = useParams();
   if (!validId(organizationId)) return <InvalidRoute />;
