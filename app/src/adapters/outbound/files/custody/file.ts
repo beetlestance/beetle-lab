@@ -31,9 +31,9 @@ export class PhysicalFile {
     const handle = await tree.owner.open(location.path, writable ? writeFlags : readFlags);
     const stat = await tree.owner.port.fstat(handle);
     if (!same(named, stat)) fail('integrity');
-    const file = new PhysicalFile(tree, location.path, handle, stat);
-    await file.verify();
-    return file;
+    // The name and the handle were just compared; only the directories need checking again.
+    await tree.check();
+    return new PhysicalFile(tree, location.path, handle, stat);
   }
   static async requireAbsent(tree: Directories, path: string): Promise<void> {
     await tree.check();
@@ -75,8 +75,8 @@ export class PhysicalFile {
     if (!same(this.identity, named) || !same(this.identity, opened)) fail('integrity');
     await this.tree.check();
   }
+  /** Follows our own change to the file; `verify` below checks the tree. */
   private async refresh(linkChange: boolean): Promise<void> {
-    await this.tree.check();
     const stat = await this.stat();
     privateStat(stat, false);
     const prior = this.identity;
@@ -120,7 +120,9 @@ export class PhysicalFile {
       await this.refresh(false);
       written += count;
     }
-    await this.sync();
+    // The last refresh has just verified; verify again only after the flush.
+    await this.tree.owner.port.sync(this.handle);
+    await this.verify();
   }
   async verifyContent(input: { readonly bytes: number; readonly sha256: string }): Promise<void> {
     if (this.size !== BigInt(input.bytes)) fail('integrity');

@@ -49,15 +49,15 @@ export async function append(
   if (record.artifact.identity === null || request.offset !== record.artifact.offset) fail('invalid_input');
   const end = request.offset + request.bytes.length;
   if (!Number.isSafeInteger(end) || end > record.artifact.bytes) fail('invalid_input');
-  const file = await stage(job, roots, record);
+  const file = await stage(job, roots, record, true);
   const overlap = Math.min(request.bytes.length, Number(file.size) - request.offset);
   await compare(file, request.bytes.subarray(0, overlap), request.offset);
   const suffix = request.bytes.subarray(overlap);
   if (suffix.length) {
     await job.tree.reserve(suffix.length);
+    // `write` flushes, the overlap it extends included.
     await file.write(suffix, Number(file.size));
-  }
-  await file.sync();
+  } else await file.sync();
   return receipt(job, roots, record, file, false);
 }
 export async function publish(

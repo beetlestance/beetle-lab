@@ -86,8 +86,8 @@ export class FileJob<T> implements OutputFileJob<T> {
   }
   async confirm(file: PhysicalFile): Promise<BigIntStats> {
     await file.verify();
+    // A change from here on is caught by `postClose`, which compares the name with this status.
     const stat = await file.stat();
-    await file.verify();
     this.confirmation = { kind: 'file', path: file.path, stat };
     return stat;
   }
