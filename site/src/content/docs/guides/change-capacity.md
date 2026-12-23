@@ -19,7 +19,8 @@ the machine share, per-run memory and the output pool.
 
 ## Lower CPU or memory
 
-Lower the values in **Shared capacity** and apply them; raise them again the same way.
+Lower the values in **Shared capacity** and apply them; raise them again the same way. An agent
+[connected over MCP](/guides/connect-an-agent/) does the same with its `set_capacity` tool.
 
 - Running runs are never stopped. New runs start only when they fit under the new values.
 - A queued run or export that fitted before and no longer fits is cancelled. Settings says how many

@@ -22,7 +22,8 @@ previous release.
   run the whole machine share, so lowering was refused as "Below the per-run ceiling" and the runtime pool refused it
   too. Per-run CPU and memory ceilings, run defaults and organisation caps above the pool now count as the pool and
   apply again when it is raised.
-- Settings, Shared capacity has one action for both directions: **CPU and memory for runs**.
+- Settings, Shared capacity has one action for both directions: **CPU and memory for runs**. The MCP tool
+  `set_capacity` takes the same steps; its `expectedVersion` is now the settings `version` from `get_settings`.
 - Lowering the installation's values, or an organisation's cap, cancels the queued runs that fitted before and no
   longer fit, with a note on each naming who lowered it and an audit entry with the count; queued exports likewise.
   Settings says how many before you save. Running runs are never stopped, and other saves cancel nothing.
