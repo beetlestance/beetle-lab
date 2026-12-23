@@ -1,4 +1,4 @@
-import type { RunSize } from '../../../domain/settings/index.js';
+import type { OutputRoom, RunSize } from '../../../domain/settings/index.js';
 import type { OrganizationOverview } from '@beetle/contracts/api';
 import type { OrganizationOverviewQuery } from '../../../ports/overview.js';
 import type {
@@ -161,6 +161,8 @@ export class StorageError extends Error {
     options?: ErrorOptions,
     /** The largest agent's size, on a start refused because no agent can hold the run. */
     readonly largest?: RunSize,
+    /** The output limits of a start whose recordings have no room. */
+    readonly room?: OutputRoom,
   ) {
     super(`Storage ${code}`, options);
     this.name = 'StorageError';
@@ -318,7 +320,15 @@ export type Reply =
   | { kind: 'ready' }
   | { kind: 'startup_error'; code: ErrorCode }
   | { kind: 'result'; messageId: number; ok: true; value: Value }
-  | { kind: 'result'; messageId: number; ok: false; code: ErrorCode; fields?: SemanticField[]; largest?: RunSize };
+  | {
+      kind: 'result';
+      messageId: number;
+      ok: false;
+      code: ErrorCode;
+      fields?: SemanticField[];
+      largest?: RunSize;
+      room?: OutputRoom;
+    };
 export interface Bootstrap {
   installation: InstallationRecord;
   runtime: RuntimeObservation | null;

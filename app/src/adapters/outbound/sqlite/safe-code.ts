@@ -1,5 +1,5 @@
-import { NoAgentFits } from '../../../domain/settings/index.js';
-import type { RunSize } from '../../../domain/settings/index.js';
+import { NoAgentFits, NoRecordingRoom } from '../../../domain/settings/index.js';
+import type { OutputRoom, RunSize } from '../../../domain/settings/index.js';
 import { sqlFailure } from './connection.js';
 import { StorageError } from './protocol.js';
 import type { ErrorCode } from './protocol.js';
@@ -52,4 +52,8 @@ export function settingsFields(operation: unknown, error: unknown): SemanticFiel
 /** Only the two numbers of a start no agent can hold cross to the caller. */
 export function largestRun(error: unknown): RunSize | undefined {
   return error instanceof NoAgentFits ? { ...error.largest } : undefined;
+}
+/** Only the two numbers of a start whose recordings have no room cross to the caller. */
+export function outputRoom(error: unknown): OutputRoom | undefined {
+  return error instanceof NoRecordingRoom ? { ...error.room } : undefined;
 }

@@ -90,6 +90,8 @@ export interface ApiErrorOptions {
     | undefined;
   /** Settings leaf pointers from a settings refusal; only the closed settings set is echoed. */
   settingsFields?: (error: unknown) => readonly unknown[];
+  /** The two output limits of a start whose recordings have no room. */
+  outputRoom?: (error: unknown) => unknown;
   /** The two numbers of a start no agent can hold. */
   largestRun?: (error: unknown) => unknown;
 }
@@ -249,6 +251,21 @@ function fieldErrors(error: unknown, code: Code, options: ApiErrorOptions): Deta
   }
   return { fields: [] };
 }
+const NO_ROOM = "The recordings do not fit the run's output limit";
+/** Only a schema-valid pair of byte limits is echoed, with its fixed message. */
+function noRoom(error: unknown, code: Code, options: ApiErrorOptions): Partial<ApiError> {
+  if (code !== 'invalid_value') return {};
+  try {
+    const outputRoom = options.outputRoom?.(error);
+    if (outputRoom === undefined) return {};
+    const checked = validateApi('ApiError', { ...apiErrorResponse(code).body, message: NO_ROOM, outputRoom });
+    return checked.ok
+      ? { message: NO_ROOM, outputRoom: checked.value.outputRoom!, fields: [{ path: '/recordings', code: 'range' }] }
+      : {};
+  } catch {
+    return {};
+  }
+}
 const TOO_LARGE = 'No agent that may run this suite is large enough for this CPU and memory';
 /** Only a schema-valid pair of numbers is echoed, with its fixed message. */
 function tooLarge(error: unknown, code: Code, options: ApiErrorOptions): Partial<ApiError> {
@@ -266,7 +283,12 @@ function sendFailure(error: unknown, reply: FastifyReply, options: ApiErrorOptio
   const code = codeFor(error, options.classify);
   const reason = code === 'conflict' || code === 'protected_dependency' ? reasonFor(error, options.explain) : undefined;
   const failure = apiErrorResponse(code, reason);
-  Object.assign(failure.body, fieldErrors(error, code, options), tooLarge(error, code, options));
+  Object.assign(
+    failure.body,
+    fieldErrors(error, code, options),
+    tooLarge(error, code, options),
+    noRoom(error, code, options),
+  );
   if (error instanceof PermissionRequired)
     failure.body.message =
       `This token does not have the ${TOKEN_PERMISSION_LABELS[error.permission]} permission` as NonNullable<

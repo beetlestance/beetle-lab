@@ -287,6 +287,7 @@ export const apiMessageSchemas = freezeSchema({
   RunLatencyAttribution: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunLatencyAttribution' },
   RequestedBudget: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RequestedBudget' },
   RunRecordings: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunRecordings' },
+  RunRecordingsRead: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunRecordingsRead' },
   CreateRunRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/CreateRunRequest' },
   CancelRunRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/CancelRunRequest' },
   RetryRunRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RetryRunRequest' },

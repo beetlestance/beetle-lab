@@ -80,6 +80,9 @@ const fieldIssues = [
 ] as const;
 type FieldIssue = (typeof fieldIssues)[number];
 
+export function metadataOutputRoom(error: unknown): unknown {
+  return error instanceof StorageError ? error.room : undefined;
+}
 /** Every metadata error bridge the API server takes, in one place for composition. */
 export const metadataErrorOptions = Object.freeze({
   classify: classifyMetadataError,
@@ -87,4 +90,5 @@ export const metadataErrorOptions = Object.freeze({
   fieldIssue: metadataFieldIssue,
   settingsFields: metadataSettingsFields,
   largestRun: metadataLargestRun,
+  outputRoom: metadataOutputRoom,
 });
