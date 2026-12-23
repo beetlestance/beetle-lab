@@ -21,6 +21,8 @@ import type { MetadataStoreBinding, MetadataStoreSettings } from './metadata-bin
 export const POSTGRES_APPLICATION_NAME = 'beetle-lab-backend';
 /** Decisions 044 and 085: below the progress watchdog (`STORAGE_STALL_MS`), so a stalled statement fails first. */
 export const POSTGRES_STATEMENT_TIMEOUT_MS = 25_000;
+/** Past the worker's 30 s bound, and short enough that a lost host does not hold the owner lock for long. */
+export const POSTGRES_IDLE_IN_TRANSACTION_TIMEOUT_MS = 40_000;
 export const POSTGRES_CONNECT_TIMEOUT_MS = 4000;
 const PASSWORD_BYTES = 1024;
 const CA_BYTES = 256 * 1024;
@@ -89,6 +91,7 @@ export async function postgresLocation(
         ...(ca === undefined ? {} : { ca }),
         applicationName: POSTGRES_APPLICATION_NAME,
         statementTimeoutMs: POSTGRES_STATEMENT_TIMEOUT_MS,
+        idleInTransactionTimeoutMs: POSTGRES_IDLE_IN_TRANSACTION_TIMEOUT_MS,
         connectTimeoutMs: POSTGRES_CONNECT_TIMEOUT_MS,
         lockKey: ownerLockKey(binding.installationId),
       }),

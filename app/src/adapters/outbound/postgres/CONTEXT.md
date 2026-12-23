@@ -12,7 +12,7 @@ The worker stays synchronous: `bridge.ts` posts each statement to a helper threa
 blocks in `Atomics.wait` slices on a shared signal word; the helper beats a heartbeat word every 50 ms. A dead or
 wedged helper (2 s of the caller's waits without a heartbeat), a missed deadline (statement timeout of 25 s, decision 085, + 500 ms) or a protocol fault breaks the bridge for good and
 terminates it. Helper: `execArgv: []`, 32 MiB old generation; a process-wide `--max-old-space-size` or `--max-semi-space-size` (NODE_OPTIONS) overrides that, so the helper refuses to start with `heap_limit` (`unavailable`) when V8 reports a larger limit. `helper-session.ts`: TLS from `sslmode`
-(`verify-full` default, CA file), password file, `statement_timeout`, `application_name`, a session advisory
+(`verify-full` default, CA file), password file, `statement_timeout` and an idle-in-transaction timeout, `application_name`, a session advisory
 lock (`owner-lock.ts`; held elsewhere is `owned`), and one idle reconnect that retakes the lock (inside a
 transaction, a dropped session is `unavailable`). A binding's `schema` (plan P7, an upgrade's copy `beetle_<operation>`) is the session's `search_path`, set in the startup options. `worker.ts` checks server ≥ 19 and `beetle_meta`: newer is
 `schema_newer`, older or missing `unavailable`. Statement times feed `storage-latency.ts` as `postgres_statement`.

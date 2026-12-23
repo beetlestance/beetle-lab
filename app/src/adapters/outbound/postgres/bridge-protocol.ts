@@ -31,6 +31,8 @@ export interface PostgresConnectionSettings {
   readonly applicationName: string;
   /** Per statement, below the progress watchdog (decisions 044 and 085). */
   readonly statementTimeoutMs: number;
+  /** How long the server keeps a session idle inside a transaction, and so its locks, for a lost host. */
+  readonly idleInTransactionTimeoutMs: number;
   readonly connectTimeoutMs: number;
   /** The session advisory lock key: one owner per installation. */
   readonly lockKey: string;

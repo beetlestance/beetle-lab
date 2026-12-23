@@ -33,6 +33,7 @@ export function openSetupConnection(
       ...(schema === undefined ? {} : { schema }),
       applicationName: SETUP_APPLICATION_NAME,
       statementTimeoutMs,
+      idleInTransactionTimeoutMs: statementTimeoutMs * 4,
     },
   });
 }

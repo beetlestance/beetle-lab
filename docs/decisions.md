@@ -553,8 +553,10 @@ faster, and it interrupts the runs in hand.
 - PostgreSQL statements and lock waits are limited to 25 s, not 4 s, so a stalled statement still fails before the
   worker's bound. The helper thread's 2 s heartbeat is counted in the caller's own waits, so a frozen process is not
   read as a dead helper.
-- An engine waits up to 40 s for the agent to store an upload or take its completion (was idle 10 s, 15 s in all), so
-  results that meet a stall are not lost. The token renewal that detects a lost agent is unchanged.
+- A PostgreSQL session idle inside a transaction is ended after 40 s (was 16 s, four statement timeouts), so a lost
+  host does not hold the owner lock for long.
+- An engine may wait 40 s idle for the agent to store an upload (was 10 s), so results that meet a stall are not
+  lost. The token renewal that detects a lost agent is unchanged.
 - Nothing is retried that was not before. A longer wait only lets an in-flight write report its own result, so fewer
   writes end with an unknown outcome.
 - Startup keeps 5 s without progress (041): nothing is running yet, and the restart policy tries again.
