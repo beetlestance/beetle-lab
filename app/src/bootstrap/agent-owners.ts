@@ -3,6 +3,7 @@ import type { RetentionDriverState } from '@beetle/contracts/api';
 import type { OutputBinding } from '../domain/output-owner/index.js';
 import type { RunnerLiveMetricGateway } from '../ports/run-live-metrics.js';
 import type { OutputByteStore } from '../ports/output-bytes.js';
+import { waitingRead } from './output-runtime/waiting-read.js';
 import type { CapacitySource, RuntimeObservation } from '../ports/runtime.js';
 import type { AgentStatusView } from '../ports/installation-status.js';
 import type { RuntimePoolAgent } from '../ports/runtime-pool.js';
@@ -81,7 +82,7 @@ class AgentOwners implements AgentRuntime {
       this.outputState = outputs.state.bind(outputs);
       if (outputs.publishedBytes) {
         const read = outputs.publishedBytes.read.bind(outputs.publishedBytes);
-        this.outputReadView = Object.freeze({ read });
+        this.outputReadView = Object.freeze({ read: waitingRead(read) });
       }
       if (this.outputFailure) throw this.outputFailure.error;
     }

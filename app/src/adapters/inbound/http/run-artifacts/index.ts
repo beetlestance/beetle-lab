@@ -1,4 +1,4 @@
-import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
+import type { FastifyInstance, FastifyRequest, onRequestAsyncHookHandler } from 'fastify';
 import { validateApi, RUN_ARTIFACT_CONTENT_ROUTE } from '@beetle/contracts/api';
 import type { RunArtifactParams } from '@beetle/contracts/api';
 import { K6_NATIVE_LOG_KIND, nativeLogReadable } from '@beetle/contracts/k6-native-log';
@@ -11,6 +11,9 @@ import { RequestLifetimes } from '../request-lifetimes/index.js';
 import { header, selectRange } from '../byte-content.js';
 import { sendArtifact } from '../artifact-content/index.js';
 import { listArtifacts } from '../../../../application/run-artifacts/index.js';
+import { RECORDINGS } from '@beetle/contracts/recordings';
+import { principalOf } from '../access/context.js';
+import { enforce } from '../access/enforce.js';
 interface Options {
   reader: RunArtifactsReader;
   bytes?: Pick<OutputByteStore, 'read'>;
@@ -61,6 +64,7 @@ export function registerRunArtifactRoutes(server: FastifyInstance, options: Opti
             scope: scope(params),
           }),
         );
+        requireSnapshotAccess(request, published.kind);
         await owner.run(() => requireReadableLog(options, params, published.kind));
         const record = published.record;
         const ifRange = header(request, 'if-range');
@@ -79,6 +83,16 @@ export function registerRunArtifactRoutes(server: FastifyInstance, options: Opti
     });
   });
   return Object.freeze({ close: () => owners.close() });
+}
+/**
+ * Decision 084: a heap snapshot holds the service's data, so reading the run is not enough. It
+ * needs what starting a run needs, of the person's role and of a token's permissions.
+ */
+function requireSnapshotAccess(request: FastifyRequest, kind: string): void {
+  if (kind !== RECORDINGS.heapSnapshot.kind) return;
+  const principal = principalOf(request);
+  if (!principal) throw new ApiFault('forbidden');
+  enforce(principal, { name: 'createRun', need: 'ws:run' }, request);
 }
 /** Expiry is decided at read time from the Run's own request time and pin, so restored history obeys it too. */
 async function requireReadableLog(options: Options, params: RunArtifactParams, kind: string): Promise<void> {

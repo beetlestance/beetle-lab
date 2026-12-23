@@ -6,7 +6,8 @@ import { requireDatasetRows } from './dataset-rows.js';
 import { checkRevisionPins } from './revision-pins.js';
 import { insertExecutionIntent } from './execution-intents.js';
 import type { SqlConnection } from './connection.js';
-import type { RecordingPaths } from '@beetle/contracts/recordings';
+import { isOwnMachine } from '@beetle/contracts/recordings';
+import type { RecordingChoice, RecordingPaths } from '@beetle/contracts/recordings';
 import { writeNoteGrams } from '../postgres/grams.js';
 import { encodeJson } from '@beetle/contracts';
 import type { Offer } from '@beetle/contracts';
@@ -15,6 +16,7 @@ import type { Run, SuiteRevision } from '@beetle/contracts/api';
 import type { RetryRunCommand, RunCommand } from '../../../ports/runs.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import { lower } from './input-values.js';
+import { StorageError } from './protocol.js';
 import { normalizedScope } from './suites.js';
 import type { Suites } from './suites.js';
 import type { Settings } from './settings.js';
@@ -40,6 +42,12 @@ function queuedReply(run: Run, note: string | null): Run {
     finishedAt: null,
     pinned: false,
   };
+}
+
+/** Decision 084: a heap snapshot holds the service's data, so only a local service gives one. */
+function requireSnapshotTarget(config: { target?: unknown }, choice: RecordingChoice | undefined): void {
+  if (choice?.heapSnapshot === true && !(typeof config.target === 'string' && isOwnMachine(config.target)))
+    throw new StorageError('snapshot_target');
 }
 
 /** One receipt-first mutation admits both a new Run and a retry (decision 050). */
@@ -131,6 +139,7 @@ export class Runs {
     const suite = { workspaceId: scope.workspaceId, suiteId: revision.suiteId };
     const runOn = chooseAgent(this.db, suite, command.request.runOn);
     const size = this.fit(sizing.budget, command.request.budget, demandOf(this.db, suite, runOn ?? null, actingUser()));
+    requireSnapshotTarget(revision.config, command.request.recordings);
     const room = recordingRoom(
       resolved.defaults.budget.outputBytes,
       revision.config.recordings as RecordingPaths | undefined,

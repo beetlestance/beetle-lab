@@ -5,6 +5,7 @@ import { formatBytes, formatPercent } from '../../run-results/format.js';
 export const titles: Readonly<Record<RecordingName, string>> = {
   cpuProfile: 'CPU profile',
   memoryProfile: 'Memory held by function',
+  heapSnapshot: 'Heap snapshot',
 };
 
 /** Why a chosen recording is not there. */

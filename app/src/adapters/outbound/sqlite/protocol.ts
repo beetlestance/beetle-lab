@@ -154,6 +154,7 @@ export const STORAGE_ERROR_CODES = Object.freeze([
   'agent_not_allowed',
   'agent_label_required',
   'personal_agents_off',
+  'snapshot_target',
   'agent_limit',
   'personal_agent_limit',
   'personal_agent_total',

@@ -108,7 +108,7 @@ export interface CompiledSuite {
   readiness?: ReadinessPlan;
   targetSampling?: TargetSamplingConfig;
   /** Where the target records profiles (decision 084); the run chooses which to make. */
-  recordings?: { format?: 'v8'; cpuProfilePath?: string; memoryProfilePath?: string };
+  recordings?: { format?: 'v8'; cpuProfilePath?: string; memoryProfilePath?: string; heapSnapshotPath?: string };
   identity: {
     digest: string;
     engine: CompileInput['engine'];

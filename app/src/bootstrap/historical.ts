@@ -1,3 +1,4 @@
+import { waitingRead } from './output-runtime/waiting-read.js';
 import { openApplicationSession } from './local-access.js';
 import type { FastifyInstance } from 'fastify';
 import { apiOperations, validateApi } from '@beetle/contracts/api';
@@ -111,7 +112,8 @@ export function applicationMode(options: HistoricalApplication) {
         },
       ),
     inputs: (store: InputStore) => history?.openInputs(store),
-    reads: (runtime: AgentRuntime | undefined) => (history ? { publishedBytes: history.bytes } : runtime),
+    reads: (runtime: AgentRuntime | undefined) =>
+      history ? { publishedBytes: { read: waitingRead(history.bytes.read.bind(history.bytes)) } } : runtime,
     close: async () => {
       await history?.close();
     },
