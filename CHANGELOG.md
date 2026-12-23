@@ -4,6 +4,8 @@ previous release.
 
 ## Unreleased
 
+- Docs and agent skill: how to [build a test from real traffic](https://www.beetlestance.com/lab/docs/guides/real-traffic/)
+  and how to [add a stats endpoint](https://www.beetlestance.com/lab/docs/guides/service-health/) to your service.
 - Tokens have separate permissions instead of **Can manage**: Read, Run tests, Edit suites, Change settings and Manage
   agents. Existing tokens keep what they had, and none may manage agents. A refusal names the missing permission.
 - API: `createAccessToken` takes `permissions`; `canManage` still works without it. Token records and `getAccessMe`
@@ -14,6 +16,10 @@ previous release.
   this, so your own reverse proxy must forward them. Set `BEETLE_MCP_ORIGIN` if programs use another address than
   people do; it needs the new `docker-compose.yml`.
 - API: token records have `kind` (`token` or `connection`).
+- Fixed: with OIDC, an issuer URL without a path (`https://id.example.com`) never gave the configured owner email the
+  Owner role. Sign in again after upgrading to claim it.
+- Fixed: an upgrade of an installation with network access on a loopback origin failed its health check and was rolled
+  back.
 
 ## 3.8.0 — 2026-12-23
 

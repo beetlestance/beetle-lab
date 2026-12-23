@@ -4,7 +4,7 @@ import { audit, loadPrincipal, num, str, SYSTEM } from './common.js';
 import { PERMISSION_COLUMNS, permissionValues } from './permissions.js';
 import { MAX_ACTIVE_TOKENS } from './tokens.js';
 
-/** Registration needs no credential, so the table is bounded. */
+/** Every sign-in can bring a new client, so the table is bounded. */
 const MAX_CLIENTS = 500;
 const refuse = (refused: Refused['refused']): Refused => ({ refused });
 const entry = (action: string, id: string, detail: string | null) => ({
@@ -15,8 +15,9 @@ const entry = (action: string, id: string, detail: string | null) => ({
   detail,
 });
 
-/** Makes room by forgetting the oldest client that no live connection belongs to. */
-export function registerClient(db: SqlConnection, client: OAuthClient, now: string): { done: true } | Refused {
+/** Keeps a client once a person has connected it, forgetting the oldest one that no live connection belongs to. */
+function keepClient(db: SqlConnection, client: OAuthClient, now: string): { done: true } | Refused {
+  if (db.prepare('SELECT 1 FROM oauth_clients WHERE id=?').get(client.id)) return { done: true };
   if (num(db.prepare('SELECT COUNT(*) AS n FROM oauth_clients').get()!, 'n') >= MAX_CLIENTS) {
     const idle = db
       .prepare(
@@ -46,7 +47,7 @@ export function getClient(db: SqlConnection, id: string): OAuthClient | null {
 function replaceEarlier(db: SqlConnection, actor: Actor, connection: NewConnection, now: string): void {
   const earlier = db
     .prepare('SELECT id FROM access_tokens WHERE user_id=? AND client_id=? AND revoked_at IS NULL')
-    .all(connection.userId, connection.clientId);
+    .all(connection.userId, connection.client.id);
   for (const row of earlier) {
     db.prepare('UPDATE access_tokens SET revoked_at=? WHERE id=?').run(now, str(row, 'id'));
     audit(db, actor, entry('token.revoke', str(row, 'id'), 'Replaced by a new sign-in'), now);
@@ -60,6 +61,8 @@ export function createConnection(
   now: string,
 ): { done: true } | Refused {
   if (!loadPrincipal(db, 'user', connection.userId)) return refuse('not_found');
+  const kept = keepClient(db, connection.client, now);
+  if ('refused' in kept) return kept;
   replaceEarlier(db, actor, connection, now);
   const active = db
     .prepare('SELECT COUNT(*) AS n FROM access_tokens WHERE user_id=? AND revoked_at IS NULL')
@@ -76,7 +79,7 @@ export function createConnection(
     now,
     connection.expiresAt,
     ...permissionValues(connection.permissions),
-    connection.clientId,
+    connection.client.id,
     connection.accessExpiresAt,
     connection.familyDigest,
     connection.refreshDigest,

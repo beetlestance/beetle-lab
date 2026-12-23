@@ -84,6 +84,7 @@ execute phase (every 1–60 s, one request at a time, no credentials, at most 64
 per reply, up to 256 samples). These are figures your service reports about
 itself, such as memory or garbage collection, and they are labelled as such, never
 as engine measurements.
+[Show your service's memory and CPU](/guides/service-health/) explains how to add that URL.
 
 ## Load advice
 

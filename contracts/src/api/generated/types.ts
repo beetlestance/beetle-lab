@@ -47,7 +47,7 @@ export type AccessToken = FromSchema<typeof S0.AccessToken>;
 export type AccessTokenList = FromSchema<typeof S0.AccessTokenList>;
 export type CreateAccessTokenRequest = FromSchema<typeof S0.CreateAccessTokenRequest>;
 export type AccessTokenGrant = FromSchema<typeof S0.AccessTokenGrant>;
-export type OAuthRequestParams = FromSchema<typeof S0.OAuthRequestParams>;
+export type OAuthRequestRef = FromSchema<typeof S0.OAuthRequestRef>;
 export type OAuthRequestView = FromSchema<typeof S0.OAuthRequestView>;
 export type OAuthDecisionRequest = FromSchema<typeof S0.OAuthDecisionRequest>;
 export type OAuthDecision = FromSchema<typeof S0.OAuthDecision>;
@@ -352,7 +352,7 @@ export type UpgradeDrainRequest = FromSchema<typeof S42.UpgradeDrainRequest>;
 export type UpgradeActivationRequest = FromSchema<typeof S42.UpgradeActivationRequest>;
 export type UpgradeStatus = FromSchema<typeof S42.UpgradeStatus>;
 export interface ApiTypes {
-  AccessToken: AccessToken; AccessTokenList: AccessTokenList; CreateAccessTokenRequest: CreateAccessTokenRequest; AccessTokenGrant: AccessTokenGrant; OAuthRequestParams: OAuthRequestParams; OAuthRequestView: OAuthRequestView; OAuthDecisionRequest: OAuthDecisionRequest; OAuthDecision: OAuthDecision;
+  AccessToken: AccessToken; AccessTokenList: AccessTokenList; CreateAccessTokenRequest: CreateAccessTokenRequest; AccessTokenGrant: AccessTokenGrant; OAuthRequestRef: OAuthRequestRef; OAuthRequestView: OAuthRequestView; OAuthDecisionRequest: OAuthDecisionRequest; OAuthDecision: OAuthDecision;
   AuditEntry: AuditEntry; AuditQuery: AuditQuery; AuditPage: AuditPage; AccessTokenParams: AccessTokenParams; AccessReceipt: AccessReceipt; EmptyRequest: EmptyRequest; AccessRole: AccessRole; InstallationRole: InstallationRole;
   PrincipalKind: PrincipalKind; TokenPermissions: TokenPermissions; AccessVia: AccessVia; AccessGrant: AccessGrant; AccessMe: AccessMe; AccessUser: AccessUser; AccessUserList: AccessUserList; PatchAccessUserRequest: PatchAccessUserRequest;
   TransferOwnershipRequest: TransferOwnershipRequest; AccessSettings: AccessSettings; PatchAccessSettingsRequest: PatchAccessSettingsRequest; ServiceAccount: ServiceAccount; ServiceAccountList: ServiceAccountList; CreateServiceAccountRequest: CreateServiceAccountRequest; PatchServiceAccountRequest: PatchServiceAccountRequest; SeenMachineIdentity: SeenMachineIdentity;

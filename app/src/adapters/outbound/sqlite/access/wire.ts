@@ -87,7 +87,7 @@ const connection = shape({
   ...secrets,
   id: uuid,
   userId: uuid,
-  clientId: uuid,
+  client,
   name: text(128),
   familyDigest: digest,
   expiresAt: ts,
@@ -96,7 +96,6 @@ const connection = shape({
 const refresh = shape({ clientId: uuid, familyDigest: digest, refreshDigest: digest, next: shape(secrets) });
 
 const specs: Record<string, Record<string, Check>> = {
-  registerClient: { client, now: ts },
   getClient: { id: uuid },
   createConnection: { actor, connection, now: ts },
   refreshConnection: { refresh, now: ts },
