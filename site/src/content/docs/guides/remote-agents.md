@@ -26,6 +26,12 @@ BEETLE_AGENT_LINK_URL=lab.example.com:4570
 docker compose -f docker-compose.yml -f compose.agents.yml up -d
 ```
 
+`compose.agents.yml` and `compose.agent.yml` come with the release, beside `docker-compose.yml`:
+
+```sh
+curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/latest/download/compose.agents.yml
+```
+
 The port speaks TLS 1.3 only. Open it to your agent hosts and nothing else, with a firewall: the
 backend limits how many unproven connections it holds, but anyone who can reach the port can use that
 room up. Where Docker forwards the port through its own proxy (Docker Desktop, for one), every

@@ -29,7 +29,7 @@ or a private file. Then add the server. The single quotes matter: Claude Code sa
 variable's name, not its value.
 
 ```sh
-claude mcp add --transport http beetle-lab http://127.0.0.1:4567/mcp \
+claude mcp add --scope user --transport http beetle-lab http://127.0.0.1:4567/mcp \
   --header 'Authorization: Bearer ${BEETLE_LAB_TOKEN}'
 ```
 
@@ -43,7 +43,8 @@ BEETLE_LAB_TOKEN="$(sed 's/^Authorization: Bearer //' ~/.beetle-lab-token)" clau
 ## Claude Code, token read from a private file
 
 `headersHelper` is a command Claude Code runs to get the header each time it connects. Put
-this in a script, make it executable, and keep the token file at mode `0600`:
+this in a script (`mkdir -p ~/.config/beetle-lab` first), make it executable with `chmod +x`,
+and keep the token file at mode `0600`:
 
 ```sh
 #!/bin/sh
@@ -52,11 +53,15 @@ sed -n 's/^Authorization: *\(.*\)$/{"Authorization":"\1"}/p' "$HOME/.beetle-lab-
 ```
 
 ```sh
-claude mcp add-json beetle-lab \
+claude mcp add-json --scope user beetle-lab \
   "{\"type\":\"http\",\"url\":\"http://127.0.0.1:4567/mcp\",\"headersHelper\":\"$HOME/.config/beetle-lab/mcp-header.sh\"}"
 ```
 
 Check either one with `claude mcp list`, which should show the server as connected.
+`--scope user` makes the server available in every folder. Without it, Claude Code adds it to
+the current folder only, and does not run `headersHelper` until you have accepted that
+folder's trust prompt. A connection error that mentions OAuth or client registration means
+no token was sent.
 
 ## Other clients
 
