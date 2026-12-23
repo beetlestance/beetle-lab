@@ -5,6 +5,11 @@ import type { OutputCollectionReason, OutputRootIdentity } from './types.js';
 export interface OutputRangeOptions {
   readonly root: Readonly<OutputRootIdentity>;
   readonly artifact: Readonly<Artifact>;
+  /**
+   * Every declared path of the source. With one of them gone the root's times have changed, and the
+   * others are still served from the same directory.
+   */
+  readonly declared?: readonly string[];
   readonly offset: number;
   readonly length: number;
   /** Fresh performance.now deadline, at most OUTPUT_COLLECTION_MAX_MS away. */

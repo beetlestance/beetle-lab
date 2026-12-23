@@ -10,6 +10,7 @@ import { captureEventBinding } from '../../../../domain/events/index.js';
 import { readSourceStoppedHistory } from '../output-finalization/stopped-history.js';
 import { readRetainedStoppedHistory } from '../output-absence/stopped-history.js';
 import { readEnvelope, loadOutput } from '../output-custody/index.js';
+import { settledArtifact } from '../output-custody/slot.js';
 import { OutputAbsences } from '../output-absence/index.js';
 import { readInterimHistory } from '../live-history/index.js';
 import { transaction } from '../transaction.js';
@@ -193,25 +194,25 @@ export class RunArtifacts {
         final.final_agent_seq === source.closure.finalAgentSeq,
     );
     const state = loadOutput(this.db, binding);
-    requireEvidence(
-      state.kind === 'adopted' &&
-        state.artifacts.every(
-          (a) => a.phase === 'published' && a.offset === a.bytes && a.identity !== null && a.writer === null,
-        ),
-    );
+    requireEvidence(state.kind === 'adopted' && state.artifacts.every(settledArtifact));
+    // A file whose every copy was damaged is named, never served.
+    const lost = new Set(state.artifacts.filter((a) => a.phase === 'damaged').map((a) => a.artifactId));
     if (operation.kind === 'getRunArtifact') {
       const artifact = state.artifacts.find((a) => a.artifactId === operation.key.artifactId);
-      if (!artifact) throw new StorageError('not_found');
+      if (!artifact || lost.has(artifact.artifactId)) throw new StorageError('not_found');
       const descriptor = executionArtifacts(source.manifest.result).find(
         (item) => item.artifactId === artifact.artifactId,
       );
       requireEvidence(descriptor);
       return { record: { binding, artifact }, kind: descriptor.kind };
     }
+    const declared = executionArtifacts(source.manifest.result);
+    const damaged = declared.filter((item) => lost.has(item.artifactId));
+    const ready = { ...page, availability: 'ready' as const, manifestDigest: source.manifest.manifestDigest };
     return this.page(
       operation,
-      { ...page, availability: 'ready', manifestDigest: source.manifest.manifestDigest },
-      executionArtifacts(source.manifest.result),
+      damaged.length ? { ...ready, damaged } : ready,
+      declared.filter((item) => !lost.has(item.artifactId)),
     );
   }
   private unready(

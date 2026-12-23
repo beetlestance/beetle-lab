@@ -9,12 +9,12 @@ callers see the same port, codes and receipts as the local store, plus `unavaila
 
 ## Ownership
 
-| Side                                         | Owns                                                                                     |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Caller (store binding, output runtime)       | the `S3StoreConfig` values, the local staging roots and lease, when to open and close    |
-| Local staging half (`files/outputs/staging`) | the namespace lease, root pins, two jobs and one per token, staging `prepare` and append |
-| Adapter (`adapters/outbound/object-store`)   | publication, published reads, removal, the marker object, credentials and HTTP           |
-| Operator                                     | the bucket, credentials, versioning and lifecycle rules                                  |
+| Side                                         | Owns                                                                                                                           |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Caller (store binding, output runtime)       | the `S3StoreConfig` values, the local staging roots and lease, when to open and close                                          |
+| Local staging half (`files/outputs/staging`) | the namespace lease, root pins, two jobs and one per token (published reads of a token share it), staging `prepare` and append |
+| Adapter (`adapters/outbound/object-store`)   | publication, published reads, removal, the marker object, credentials and HTTP                                                 |
+| Operator                                     | the bucket, credentials, versioning and lifecycle rules                                                                        |
 
 Staging stays local (decision 044): resumable appends need a file, and only publication crosses the
 network. Opening the adapter makes no network call; an unreachable store surfaces in jobs.
@@ -46,7 +46,7 @@ network. Opening the adapter makes no network call; an unreachable store surface
   drops it and fails the read: `integrity`, or `io` for an I/O error). A miss streams the store read
   into the caller and a fill together; the fill lands only after the store read's own SHA-256 check,
   so rejected bytes are never cached. One fill per digest and two at once; a second miss for a digest
-  already filling reads from the store only (the staging half already admits one read per token).
+  already filling reads from the store only.
   Entries are evicted least recently used first above 512 MiB. A fill is refused, and every entry
   given back, when it would leave free space at or below the pool reserve plus the 256 MiB metadata
   floor ([decision 053](../../decisions.md#053-the-backend-watches-its-own-data-root-and-keeps-a-metadata-floor)'s reserve tier). Removal of an

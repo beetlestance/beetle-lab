@@ -2,7 +2,7 @@
 
 Public owner: `OutputFinalizations.execute`, plus bounded ordinary RPC captures.
 One immediate transaction verifies the sole source using the shared custody reader,
-requires settled release, published slots, exact contiguous events and full ACK,
+requires settled release, published or damaged slots, exact contiguous events and full ACK,
 then inserts one immutable receipt. The insertion trigger alone refunds unused
 payload, projects the terminal Run and closes event discovery. Original allocation
 and output_pending history remain unchanged; metadata charge stays retained.

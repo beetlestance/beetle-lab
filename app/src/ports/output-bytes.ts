@@ -50,6 +50,8 @@ export type OutputByteErrorCode =
   | 'deadline'
   | 'custody_missing'
   | 'integrity'
+  /** The copied bytes are not what the record declares: discard the staged file and copy it again. */
+  | 'damaged'
   | 'io'
   | 'cleanup'
   | 'capacity_unavailable'
@@ -72,6 +74,8 @@ export interface OutputByteStore<B extends OutputBinding = EventBinding> {
   prepare(record: OutputFileRecord<B>, context: OutputFileContext): OutputFileJob<OutputFileReceipt>;
   append(request: OutputAppendRequest<B>, context: OutputFileContext): OutputFileJob<OutputFileReceipt>;
   publish(record: OutputFileRecord<B>, context: OutputFileContext): OutputFileJob<OutputFileReceipt>;
+  /** Removes the staged file of a record whose damage is recorded; absent already is success. */
+  discard(record: OutputFileRecord<B>, context: OutputFileContext): OutputFileJob<void>;
   read(request: OutputReadRequest<B>, context: OutputFileContext): OutputFileJob<void>;
   /** Fences admission synchronously, drains originals, releases namespace lease last.
    * Cleanup failure is sticky: reject but retain lease and registry ownership.

@@ -16,7 +16,7 @@
     "runner/v1/control-event.schema.json": "f3df74a8aacc8fd8b88b8a1075c349a6635d59bc883a9b50bd0125660e7f96db",
     "runner/v1/engine-manifest.schema.json": "4a47545c5294ef5742de8b42957609bb864512893a492544c723fcf1238ca722",
     "runner/v1/engine-result.schema.json": "1e344975fdf5849615b8fd0f2049fe0bfa04ee889a4355a7344fc5d2a95da20a",
-    "runner/v1/error.schema.json": "d5eb1546837fc87a8d000bd24a79c493cae100d16437c4059a598e86bf63e4c7",
+    "runner/v1/error.schema.json": "17d5750866e326c7af1157e60ac187354c45ed78d44d408dbcba777d3aa67109",
     "runner/v1/event-batch.schema.json": "3fc09204174d2c291bb9fb141b6e8872c03725ffacecd7834fe794ac2a28cce8",
     "runner/v1/event-envelope.schema.json": "bae38be39e49c90793ffa73bb514f5bed15139a1dc14e3a15e34c93ad8f6e7b3",
     "runner/v1/execution-result.schema.json": "c5c69abbd962ab974d5ed77a645d78b0351ebccc4a10d324562e90062295738b",

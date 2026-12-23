@@ -52,7 +52,7 @@ async function fill(upload: Upload, view: Buffer, position: number): Promise<voi
   upload.attempt.check();
 }
 function requireSha(upload: Upload, digest: string): void {
-  if (digest !== upload.record.artifact.sha256) throw new OutputByteError('integrity');
+  if (digest !== upload.record.artifact.sha256) throw new OutputByteError('damaged');
 }
 /** Single PUT, never over an existing object; returns the checksum the store must report. */
 async function single(upload: Upload): Promise<string> {

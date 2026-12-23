@@ -61,12 +61,12 @@ export interface PrepareInput {
   readonly metadataSeam?: MetadataStepSeam | undefined;
 }
 type Progress = Omit<UpgradeReceipt, 'updatedAt'>;
-async function quiescent(c: Captured, installed: Installed, leases: ColdLeases) {
+async function quiescent(c: Captured, installed: Installed, leases: ColdLeases, open: UpgradeReceipt | undefined) {
   const { receipt, evaluation } = installed;
   const agent = evaluation.selection.selected['agent.json'] as { installation?: { expectedDaemonId?: unknown } };
   // Plan P7: PostgreSQL metadata is read through setup's session on the bound schema.
   const schemas = await withColdMetadata(c, receipt, async (reader) =>
-    inspectSchemas(c, receipt, leases.journalAuthority, reader),
+    inspectSchemas(c, receipt, leases.journalAuthority, reader, open?.from.metadataSchema),
   );
   const docker = await dockerBlockers(c, receipt.installationId, String(agent.installation?.expectedDaemonId));
   // Once the fence is committed the selector names the target release while migration resumes.
@@ -219,14 +219,13 @@ export async function prepareUpgrade(
   await preflightMetadataStore(c, installed.receipt);
   const leases = acquireLeases(c, installed.receipt);
   try {
-    const schemas = await quiescent(c, installed, leases);
+    // An open operation may have migrated the metadata already: its source release decides what it carries.
+    const open = existing && !terminal(existing) ? existing : undefined;
+    const schemas = await quiescent(c, installed, leases, open);
     // Decision 071: no fence yet means the copy is still to be taken; check the space first.
     if (installed.receipt.upgradeFence === undefined) await refuseSmallVolume(input, existing, c);
     if (existing && terminal(existing)) await archiveUpgradeReceipt(input.directory, existing);
-    let progress: Progress =
-      existing && !terminal(existing)
-        ? existing
-        : await writeUpgradeReceipt(input.directory, begin(input, installed, schemas));
+    let progress: Progress = open ?? (await writeUpgradeReceipt(input.directory, begin(input, installed, schemas)));
     bindTarget(progress, installed);
     if (installed.receipt.upgradeFence !== progress.operationId) progress = await backup(input, progress, c);
     return (await applySteps(input, progress, installed)) as UpgradeReceipt;

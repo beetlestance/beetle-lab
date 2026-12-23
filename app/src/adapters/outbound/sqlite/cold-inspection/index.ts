@@ -13,10 +13,24 @@ const stoppedByAgent = `SELECT e.attempt_id,e.run_id FROM execution_records e JO
    AND json_extract(a.proof_json,'$.reason')='cancelled')
   OR (json_extract(e.snapshot_json,'$.cancelRequested')=1
    AND EXISTS(SELECT 1 FROM execution_output_sources o WHERE o.attempt_id=e.attempt_id)))`;
-const stuckRuns = `SELECT run_id FROM (${stoppedByAgent}) stuck`;
-const stuckAttempts = `SELECT attempt_id FROM (${stoppedByAgent}) stuck`;
+/**
+ * A run a release before schema 71 may hold `finalizing` for ever: its source is adopted and a file is not yet
+ * published, which is where a damaged copy stopped it (decision 086). The new release resumes the transfer. The
+ * release is the one an upgrade started from: an open operation may already have migrated the schema past it.
+ */
+const awaitingCopy = `SELECT e.attempt_id,e.run_id FROM execution_records e JOIN runs x ON x.id=e.run_id
+ WHERE x.state='finalizing' AND e.execution_charged=0 AND e.output_pending=1
+ AND EXISTS(SELECT 1 FROM execution_output_sources o WHERE o.attempt_id=e.attempt_id)
+ AND EXISTS(SELECT 1 FROM execution_output_slots s WHERE s.attempt_id=e.attempt_id
+   AND json_extract(s.slot_json,'$.p')!='published')`;
 /** What a revoked agent still holds can never finish (decision 078); older schemas have no agents. */
-function named(schema: number): readonly (readonly [string, string])[] {
+function named(schema: number, from = schema): readonly (readonly [string, string])[] {
+  const copying = from < DAMAGED_COPIES_SCHEMA_VERSION;
+  const waiting = copying ? `${stoppedByAgent} UNION ${awaitingCopy}` : stoppedByAgent;
+  // Only a run waiting for its files may keep an unpublished slot: a store move reads every slot of the others.
+  const carried = copying ? ` AND s.attempt_id NOT IN (SELECT attempt_id FROM (${awaitingCopy}) copying)` : '';
+  const stuckRuns = `SELECT run_id FROM (${waiting}) stuck`;
+  const stuckAttempts = `SELECT attempt_id FROM (${waiting}) stuck`;
   const agents = schema >= AGENTS_SCHEMA_VERSION;
   const settled = (column: string) => (agents ? ` AND NOT ${revokedJournal(column)}` : '');
   const bound = (table: string, attempt: string) =>
@@ -47,7 +61,7 @@ function named(schema: number): readonly (readonly [string, string])[] {
     ],
     [
       'output_slots',
-      `SELECT 1 FROM execution_output_slots s WHERE json_extract(s.slot_json,'$.p')!='published'${bound('s', 'attempt_id')} LIMIT 1`,
+      `SELECT 1 FROM execution_output_slots s WHERE json_extract(s.slot_json,'$.p') NOT IN ('published','damaged')${carried}${bound('s', 'attempt_id')} LIMIT 1`,
     ],
     ['attempt_ownership', 'SELECT 1 FROM attempts WHERE foundation_owned!=1 AND generation IS NOT NULL LIMIT 1'],
   ];
@@ -63,6 +77,8 @@ export const METADATA_UPGRADE_SOURCE_VERSION = 29;
 export { METADATA_SCHEMA_VERSION };
 /** The schema that added the agents table. */
 const AGENTS_SCHEMA_VERSION = 64;
+/** The schema that lets a damaged copy end its run. */
+const DAMAGED_COPIES_SCHEMA_VERSION = 71;
 function installationSchema(db: SqlConnection, installationId: string): number {
   if (!readOnlyConnection(db)) throw new StorageError('unavailable');
   const schema = metadataSchemaNumber(db);
@@ -88,13 +104,13 @@ export function inspectColdMetadata(db: SqlConnection, installationId: string) {
 /**
  * Upgrade preflight: accepts the predecessor or current schema and names every
  * unfinished category a process still owns instead of stopping at the first.
- * Read-only; never migrates.
+ * Read-only; never migrates. A resume passes the schema its open operation started from.
  */
-export function inspectColdMetadataForUpgrade(db: SqlConnection, installationId: string) {
+export function inspectColdMetadataForUpgrade(db: SqlConnection, installationId: string, sourceSchema?: number) {
   const schema = installationSchema(db, installationId);
   if (!Number.isSafeInteger(schema) || schema < METADATA_UPGRADE_SOURCE_VERSION || schema > METADATA_SCHEMA_VERSION)
     throw new StorageError('unavailable');
-  const blockers = named(schema)
+  const blockers = named(schema, sourceSchema)
     .filter(([name, sql]) => !CARRIED_ACROSS_UPGRADE.has(name) && db.prepare(sql).get() !== undefined)
     .map(([name]) => name);
   return Object.freeze({ schema, installationId, blockers: Object.freeze(blockers) });

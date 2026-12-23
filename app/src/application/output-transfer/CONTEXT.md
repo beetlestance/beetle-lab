@@ -11,6 +11,11 @@ An agent without the route, and whatever a bundle did not deliver, goes through 
 as 65536-byte chunks with the shared exact-range verifier. `publish.ts` then verifies and
 publishes two artifacts at a time, or one while any still needs chunks. A bundle that fails
 without bringing anything also leaves the rest of that pass to chunks.
+A `damaged` byte error is counted through `recordDamage` and the file is taken again from the first
+byte, at most three copies in all; then the artifact ends `damaged` and the run still finalises
+(decision 086). The count is in the slot, so it survives a restart. An agent's `source_damaged` reply for a
+chunk is counted the same way; for a bundle it only sends the pass to chunks.
+
 Only the narrow injected output, writer metadata and native file capabilities
 are used. No dependency shutdown, execution, terminal state or release occurs.
 

@@ -84,6 +84,7 @@ function observed(files: OutputFiles, health: ExternalOutputStore['health']): Ou
   const wrapped: OutputFiles = {
     prepare: (record, context) => watch(files.prepare(record, context), false),
     append: (request, context) => files.append(request, context),
+    discard: (record, context) => files.discard(record, context),
     publish: (record, context) => watch(files.publish(record, context)),
     read: (request, context) => watch(files.read(request, context)),
     prepareRemoval: (intent, context) => watch(files.prepareRemoval(intent, context)),

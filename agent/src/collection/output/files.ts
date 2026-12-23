@@ -34,11 +34,13 @@ export class OutputFiles {
   private readonly entries = new Map<string, Entry>();
   private readonly identities = new Set<string>();
   private root: OpenEntry | undefined;
+  private pinned = false;
   constructor(
     private readonly options: {
       readonly directory: string;
       readonly uid: number;
       readonly root?: Readonly<OutputRootIdentity>;
+      readonly declared?: readonly string[];
     },
     private readonly ports: OutputPorts,
     private readonly io: OutputIO,
@@ -77,12 +79,7 @@ export class OutputFiles {
   async openOutput(relativePath: string): Promise<OpenOutput> {
     this.root ??= await this.open(this.options.directory, true);
     const expected = this.options.root;
-    if (expected) {
-      const actual = this.rootIdentity();
-      for (const key of ['directory', 'uid', 'device', 'inode', 'modifiedNs', 'changedNs'] as const) {
-        if (actual[key] !== expected[key]) throw new OutputFailure('custody');
-      }
-    }
+    if (expected) await this.pin(expected);
     const chain: OpenEntry[] = [this.root];
     const pieces = relativePath.split('/');
     let path = this.options.directory;
@@ -101,6 +98,38 @@ export class OutputFiles {
     metadata(actual, entry.directory, this.options.uid);
     if (signature(named) !== signature(entry.stat) || signature(actual) !== signature(entry.stat))
       throw new OutputFailure('custody');
+  }
+  /**
+   * The open root must be the stored directory, unchanged. Its times alone may differ when a declared
+   * file is gone from it: what is left is the same directory, and each file is verified as before.
+   */
+  private async pin(expected: Readonly<OutputRootIdentity>): Promise<void> {
+    const actual = this.rootIdentity();
+    for (const key of ['directory', 'uid', 'device', 'inode'] as const) {
+      if (actual[key] !== expected[key]) throw new OutputFailure('custody');
+    }
+    const unchanged = actual.modifiedNs === expected.modifiedNs && actual.changedNs === expected.changedNs;
+    if (!unchanged && !(await this.lost())) throw new OutputFailure('custody');
+    this.pinned = true;
+  }
+  private async absent(path: string): Promise<boolean> {
+    try {
+      await this.io.io(() => this.ports.lstat(path, { bigint: true }));
+      return false;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return true;
+      throw error;
+    }
+  }
+  private async lost(): Promise<boolean> {
+    for (const path of this.options.declared ?? []) {
+      if (await this.absent(join(this.options.directory, path))) return true;
+    }
+    return false;
+  }
+  /** True when the stored root is here and readable, and the file asked for is not in it. */
+  async gone(relativePath: string): Promise<boolean> {
+    return this.pinned && (await this.absent(join(this.options.directory, relativePath)));
   }
   async check(output: OpenOutput): Promise<void> {
     for (const entry of [...output.chain, output.file]) await this.checkEntry(entry);

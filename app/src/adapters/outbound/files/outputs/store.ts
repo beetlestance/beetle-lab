@@ -45,7 +45,7 @@ class LocalOutputStore extends LocalStaging implements OutputByteStore<OutputBin
     const names = ['record', 'start', 'endExclusive', 'sink', ...(paced ? ['paced'] : [])];
     const capture: Capture<void> = (job, claim) => {
       const request = fields(input, names);
-      const value = claim(request.record);
+      const value = claim(request.record, 'shared');
       const sink = fields(request.sink, ['write']);
       if (typeof sink.write !== 'function') fail('invalid_input');
       if (typeof request.start !== 'number' || typeof request.endExclusive !== 'number') fail('invalid_input');

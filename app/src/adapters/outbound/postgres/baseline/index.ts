@@ -38,7 +38,7 @@ import { suitesSql } from './suites.js';
  * triggers that read (c) tables (`after-c.ts`), the (c) FKs to (b) parents with runs'
  * history_summary_capture (`after-b.ts`), and the closure evidence views (`evidence-views.ts`).
  */
-export const POSTGRES_BASELINE_SCHEMA_VERSION = 70;
+export const POSTGRES_BASELINE_SCHEMA_VERSION = 71;
 
 export interface BaselineDomain {
   readonly name: string;

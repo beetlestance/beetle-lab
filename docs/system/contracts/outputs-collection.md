@@ -75,7 +75,7 @@ intake and a committed collection intent.
 | Advisory prefix history ([native owner](../../../agent/src/collection/live-history/CONTEXT.md)) | shares range credits; the stopped hold names extents only and grants no source, publication or release authority                |
 | Agent source routes                                                                             | 2 source originals including the stopped hold and its range reads, each with one of 32 request slots reserved before body parse |
 | Backend runner client                                                                           | source calls use at most 2 of the 8 ordinary gateway credits                                                                    |
-| Backend byte store (`app/src/adapters/outbound/files/outputs`)                                  | 2 jobs, one original per upload token                                                                                           |
+| Backend byte store (`app/src/adapters/outbound/files/outputs`)                                  | 2 jobs, one original per upload token; published reads of it share it                                                           |
 | Transfer owner / output runtime / downloads                                                     | 2 run transfers / 2 active bindings / 1 HTTP download, no queues                                                                |
 
 - Capacity is reserved before input capture; refusal issues no filesystem call. Readers overlap;
@@ -134,7 +134,8 @@ use bearer authentication, scoped headers, exact attempt and physical authority 
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Known original whose source or closure is not yet durable                   | 409 `source_pending`, transport                                                                                                                                                      |
 | Durable source-free closure                                                 | 409 `source_absent`, never. Only this reply to the initial source GET hands off to source-free closure, once both transfer originals settle; a later chunk error never means absence |
-| Missing, mutated or unusable native file; other unavailable source          | 409 `source_unavailable`, never                                                                                                                                                      |
+| Declared file gone from the readable source root, or of another size        | 409 `source_damaged`, never. The backend counts it as a [damaged copy](#damaged-copies)                                                                                              |
+| Mutated or unusable native file; other unavailable source                   | 409 `source_unavailable`, never                                                                                                                                                      |
 | Wrong source, manifest or artifact selector / malformed or beyond-end range | 409 `conflicting_digest` / 400 `invalid_protocol`                                                                                                                                    |
 | Unknown original / physical mismatch                                        | 404 `attempt_not_found` / 409 `authority_mismatch`                                                                                                                                   |
 | Intake saturated                                                            | 429 `budget_unavailable`, transport                                                                                                                                                  |
@@ -185,6 +186,24 @@ and an interrupted first initialisation fails startup unless it proves no output
 | `recordProgress`    | same writer, native receipt                | store identity, monotonic offset ≤ expected |
 | `beginPublication`  | same writer, full offset, staging identity | transferring → publishing                   |
 | `recordPublication` | publishing, published native receipt       | published identity, writer null             |
+| `recordDamage`      | same writer, transferring or publishing    | copies + 1, offset 0, no identity or writer |
+
+### Damaged copies
+
+A copy that is complete but wrong (size or SHA-256), or a staged or served file whose size contradicts
+the sealed manifest, is `damaged`, apart from the `integrity` errors of the protocol and of custody
+([decision 086](../../decisions.md#086-a-copy-that-never-matches-ends-the-run-as-incomplete)). `recordDamage`
+counts it in the slot (`f`) and returns the slot to offset 0 with no identity; the next pass discards the
+staged file before preparing an empty one, so a restart between the two repeats only the discard. The third
+count (`OUTPUT_COPY_LIMIT`) makes the phase `damaged`, which is final: no file is kept, nothing reads or
+publishes it, and finalisation proceeds. The backend logs `output_file_damaged` for each copy.
+
+The agent answers `source_damaged` only when the stored root is there (same path, owner, device and inode) and
+the file is not in it, or the file's size is not the declared one; each such answer is counted. A bundle that
+asks for one is refused whole, and that pass takes chunks. Every other refusal (`source_unavailable`, a root
+that is missing or another directory, a failed read, an unreachable agent or store) is not counted and is
+retried as before. With a declared file gone, the root's modification and change times are not compared, so
+the remaining files are still served. An agent from before metadata schema 71 sends no `source_damaged`.
 
 A bundled transfer records progress once per appended block: a whole file up to 1 MiB, else each MiB.
 Two publications of one transfer run at once, as many as the file store admits; while any artifact

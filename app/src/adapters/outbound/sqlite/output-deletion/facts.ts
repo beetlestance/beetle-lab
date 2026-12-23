@@ -7,6 +7,7 @@ import type { OutputDeletionCommand } from '../../../../ports/output-deletion-me
 import { captureEventBinding } from '../../../../domain/events/index.js';
 import { RUN_OUTPUT_METADATA_BYTES } from '../../../../ports/dispatch.js';
 import { loadOutput } from '../output-custody/index.js';
+import { settledArtifact } from '../output-custody/slot.js';
 import { readSourceStoppedHistory, sourceStoppedHistoryCharge } from '../output-finalization/stopped-history.js';
 import { requireAbsenceCharge } from '../output-absence/stopped-history.js';
 import { OutputAbsences } from '../output-absence/index.js';
@@ -152,16 +153,7 @@ function sourceFacts(
     output.artifacts.length > 128
   )
     throw new AttemptIntegrityError(ownedAttempt(owned), 'output_mismatch');
-  if (
-    output.artifacts.some(
-      (artifact) =>
-        artifact.phase !== 'published' ||
-        artifact.writer !== null ||
-        artifact.identity === null ||
-        artifact.offset !== artifact.bytes,
-    )
-  )
-    throw new StorageError('conflict');
+  if (!output.artifacts.every(settledArtifact)) throw new StorageError('conflict');
   const artifactBytes = output.artifacts.reduce((sum, artifact) => sum + artifact.bytes, 0);
   requireSourceCharge(db, owned, output.sourceDigest, {
     artifacts: artifactBytes,

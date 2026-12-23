@@ -95,8 +95,8 @@ pending; corrupt or contradictory evidence fails. It requires, in order:
 1. The sole adopted source, verified against the original Offer and generation 1 binding.
 2. `execution_charged` = 0 and released/settled admission. The stop evidence must bind
    exactly to `finalAgentSeq`; a higher header fails before any write.
-3. Exactly the manifest's artifact count (≤ 128), all published at declared bytes, identity set,
-   writer null. Zero artifacts are valid only with a verified source.
+3. Exactly the manifest's artifact count (≤ 128), each published at declared bytes with identity set,
+   or `damaged`, and writer null. Zero artifacts are valid only with a verified source.
 4. Contiguous events with count = durable = full ACK = `finalAgentSeq`, none above, or a [closed log](event-recovery.md).
 5. Retained C + M + A ≤ P in safe integers; persisted cancellation read in the same transaction.
 
@@ -116,6 +116,8 @@ pending; corrupt or contradictory evidence fails. It requires, in order:
 
 A `stop_evidence` wait refreshes the scope-bound snapshot after the agent closes delivery.
 The first durable stop leaves the exit witness intact. Completed execution passes validation.
+A damaged artifact turns what would be finished into errored / inconclusive / `artifact_incomplete`;
+an earlier row keeps its own state and reason ([decision 086](../../decisions.md#086-a-copy-that-never-matches-ends-the-run-as-incomplete)).
 Sealed `invalid_config` fails it. The refund is P − (C + M + A + H), excluding stopped history: the agent holds only a [hold](active-history.md#internal-stopped-checkpoint-hold) and the [chart worker](chart-worker.md) result is not charged.
 One receipt projects the Run and fences events, cursors, slots and snapshots.
 
@@ -144,8 +146,8 @@ source, manifest or slot. Finalisation requires header `lastSeq` = `finalAgentSe
 `beginOutputDeletion` (`app/src/adapters/outbound/sqlite/output-deletion`, migration 013) admits one
 intent per Run: terminal with a matching source or absence receipt, released execution and closed events,
 or a positively unsent attempt (no execution, outbox or allocation; missing or legacy rows never prove
-it). Begin replay by request receipt precedes version checks. Source intents pin every published slot
-(≤ 128). No row, charge or usage changes; the intent excludes new artifact reads, and a reader already
+it). Begin replay by request receipt precedes version checks. Source intents pin every published or
+damaged slot (≤ 128); a damaged slot's receipt confirms that neither of its names exists. No row, charge or usage changes; the intent excludes new artifact reads, and a reader already
 holding a file's token blocks its preparation and removal until the read physically settles.
 `files_absent` means only that every captured backend file has an exact receipt.
 

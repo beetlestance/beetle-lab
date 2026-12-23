@@ -205,7 +205,7 @@ export type Operation =
   | ChartJobOperation
   | LiveHistoryOperation
   | { kind: 'outputFinalize'; request: OutputFinalizationRequest }
-  | { kind: 'outputClaimArtifact' | 'outputBeginPublication'; request: OutputArtifactClaim }
+  | { kind: 'outputClaimArtifact' | 'outputBeginPublication' | 'outputRecordDamage'; request: OutputArtifactClaim }
   | { kind: 'outputRecordProgress' | 'outputRecordPublication'; request: OutputArtifactProgress }
   | { kind: 'outputScan'; query: EventScan }
   | { kind: 'outputLoad'; binding: EventBinding }

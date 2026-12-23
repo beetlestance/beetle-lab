@@ -9,6 +9,7 @@ Manual reads never overlap; pending polls every two visible seconds, while ready
 absent and errors stop. A terminal transition waits for the original pending read
 before one refresh. Retirement aborts/removes the exact query and fences replies.
 RunDetail composes the feature with requested scope and authoritative attempt.
+Files the page lists as `damaged` are named above the table and have no link.
 Only publication metadata grants links, derived by runArtifactContentPath.
 Relative paths are text; shared artifactDownload sets fixed UUID names and safe
 txt/CSV/JSON extensions for known kinds, bin otherwise; no engine filenames.

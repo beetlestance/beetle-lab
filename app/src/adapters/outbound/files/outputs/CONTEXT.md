@@ -5,7 +5,9 @@ Public entrypoint: `openLocalOutputBytes` in `index.ts`; implements `OutputByteS
 adds local publication. `remote.ts` lends the half to `object-store/` as `RemoteStaging`.
 Existing private sibling roots share the permanent namespace lease's parent.
 The factory reserves process ownership before capture and acquires the lease first.
-Jobs reserve global 2/token1 credits synchronously; no callback queue exists.
+Jobs reserve global 2/token1 credits synchronously; no callback queue exists. Published reads of one
+token share its credit, so a slow download does not refuse the chart reads of the same file for as long
+as it takes; every other job (staging, publication, removal) holds its token alone, against readers too.
 Closed records are <=4096 bytes; append snapshots only intrinsic 1..1048576-byte views.
 Intrinsic signal checks and monotonic deadlines fence subsequent work. A deadline is a
 no-progress window: each returned native operation renews it, and each operation is timed
@@ -37,3 +39,6 @@ Missing fresh preparation refuses; absence replay requires the same captured pla
 remove preserves staged/unknown files, uses shared checked unlink, and confirms absence
 only after all closes plus lease/root/ancestor/name/ancestor rechecks. Same token/global
 credits protect both methods. See docs/system/contracts/outputs-settlement.md; no runtime wiring.
+
+`discard` removes a staged file whose copy was counted as damaged, before the next one is prepared.
+Removing a `damaged` slot's custody only confirms that neither its staging nor its published name exists.

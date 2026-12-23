@@ -1,8 +1,8 @@
 import type { ResultDigest } from '@beetle/contracts';
 import type { EventBinding } from './events.js';
 import type { OutputBinding } from '../domain/output-owner/index.js';
-import type { OutputArtifactStore } from './output-artifacts.js';
-import type { OutputByteStore } from './output-bytes.js';
+import type { OutputArtifactClaim, OutputArtifactStore } from './output-artifacts.js';
+import type { OutputByteStore, OutputFileRecord } from './output-bytes.js';
 import type { RunnerOutputGateway } from './output-source.js';
 
 export type OutputTransferOutcome<B extends OutputBinding = EventBinding> =
@@ -17,9 +17,12 @@ export interface OutputTransferOptions<B extends OutputBinding = EventBinding> {
   readonly metadata: Pick<
     OutputArtifactStore<B>,
     'load' | 'readSource' | 'adopt' | 'claimArtifact' | 'recordProgress' | 'beginPublication' | 'recordPublication'
-  >;
+  > & {
+    /** Run outputs only; without it, or for an export, damage stays an `integrity` refusal. */
+    readonly recordDamage?: (request: OutputArtifactClaim<B>) => Promise<OutputFileRecord<B>>;
+  };
   readonly gateway: Pick<RunnerOutputGateway, 'output'>;
-  readonly files: Pick<OutputByteStore<B>, 'prepare' | 'append' | 'publish'>;
+  readonly files: Pick<OutputByteStore<B>, 'prepare' | 'append' | 'publish' | 'discard'>;
   readonly freeSpaceReserveBytes: number;
   readonly newWriterId: () => string;
   readonly monotonicNow?: () => number;
@@ -36,6 +39,8 @@ export type OutputTransferCode =
   | 'transport'
   | 'conflict'
   | 'integrity'
+  /** A copy did not match its checksum and was recorded; the next turn copies the file again. */
+  | 'damaged'
   | 'storage'
   | 'cleanup'
   /** The external artefact store could not be reached; publication waits for a later turn. */

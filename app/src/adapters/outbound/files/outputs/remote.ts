@@ -78,7 +78,7 @@ class StagedJob implements RemoteJob {
     if (!file) return undefined;
     file.requireLinks(1n);
     await match(file, this.roots, record, false);
-    if (file.size !== BigInt(record.artifact.bytes)) fail('integrity');
+    if (file.size !== BigInt(record.artifact.bytes)) fail('damaged');
     this.staged = { location, file };
     return { bytes: record.artifact.bytes, read: (position, length) => file.read(position, length) };
   }

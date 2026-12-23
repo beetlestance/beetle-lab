@@ -89,11 +89,14 @@ export function inspectSchemas(
   receipt: Receipt,
   authority: string,
   metadataReader?: ColdMetadataReader,
+  sourceSchema?: number,
 ): ColdSchemas {
   const p = paths(c.request.root);
   const sqlite: ColdMetadataReader = (read) => readOnly(join(p.backendData, 'metadata.sqlite'), read);
   try {
-    const metadata = (metadataReader ?? sqlite)((db) => inspectColdMetadataForUpgrade(db, receipt.installationId));
+    const metadata = (metadataReader ?? sqlite)((db) =>
+      inspectColdMetadataForUpgrade(db, receipt.installationId, sourceSchema),
+    );
     const journal = readOnly(join(p.agentJournal, 'journal.sqlite'), (db) =>
       inspectColdJournalForUpgrade(db, authority),
     );

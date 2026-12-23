@@ -217,7 +217,8 @@ export class LiveHistories {
   }
   /**
    * The recorded chart replaces the interim one: gone once the attempt's files are finalised and no chart
-   * job is left that could still fail. A stopped run without usable files keeps it as its chart.
+   * job is left that could still fail. A stopped run without usable files keeps it as its chart, and so does a run
+   * with a damaged file, whose recorded chart may be the one that is missing.
    */
   private sweep(): number {
     return Number(
@@ -227,7 +228,9 @@ export class LiveHistories {
            EXISTS(SELECT 1 FROM execution_output_finalizations f WHERE f.attempt_id=execution_live_history.attempt_id)
            AND (NOT EXISTS(SELECT 1 FROM execution_stopped_chart_jobs j WHERE j.attempt_id=execution_live_history.attempt_id)
             OR EXISTS(SELECT 1 FROM execution_stopped_chart_jobs j WHERE j.attempt_id=execution_live_history.attempt_id
-             AND j.state='done'))`,
+             AND j.state='done'))
+           AND NOT EXISTS(SELECT 1 FROM execution_output_slots s WHERE s.attempt_id=execution_live_history.attempt_id
+             AND json_extract(s.slot_json,'$.p')='damaged')`,
         )
         .run().changes,
     );

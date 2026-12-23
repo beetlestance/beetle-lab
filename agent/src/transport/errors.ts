@@ -20,6 +20,7 @@ function transfer(error: OutputTransferError): AgentHttpError {
   const values = {
     pending: new AgentHttpError(409, 'source_pending', 'transport'),
     unavailable: new AgentHttpError(409, 'source_unavailable'),
+    damaged: new AgentHttpError(409, 'source_damaged'),
     conflict: new AgentHttpError(409, 'conflicting_digest'),
     invalid_input: new AgentHttpError(400, 'invalid_protocol'),
     busy: new AgentHttpError(429, 'budget_unavailable', 'transport'),

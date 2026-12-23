@@ -30,7 +30,7 @@ function range(first: unknown, end: unknown, bytes: number): { start: number; en
 export function captureRange(input: unknown, claim: Claim): CapturedRange {
   const paced = (input as { paced?: unknown } | null)?.paced === true ? ['paced'] : [];
   const request = fields(input, ['record', 'start', 'endExclusive', 'sink', ...paced]);
-  const record = claim(request.record);
+  const record = claim(request.record, 'shared');
   const sink = fields(request.sink, ['write']);
   if (typeof sink.write !== 'function') invalid();
   const { start, endExclusive } = range(request.start, request.endExclusive, record.artifact.bytes);

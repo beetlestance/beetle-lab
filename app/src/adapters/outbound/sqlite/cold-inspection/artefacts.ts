@@ -65,8 +65,9 @@ function runRecords(db: SqlConnection, row: Row): OutputFileRecord<OutputBinding
     journalAuthority: row.journal_authority,
   });
   const state = loadOutput(db, binding);
-  evidence(state.kind === 'adopted' && state.artifacts.every(published));
-  return state.artifacts.map((artifact) => Object.freeze({ binding, artifact }));
+  // A damaged artifact was never published, so there is no file of it to read or move.
+  evidence(state.kind === 'adopted' && state.artifacts.every((a) => a.phase === 'damaged' || published(a)));
+  return state.artifacts.filter(published).map((artifact) => Object.freeze({ binding, artifact }));
 }
 function exportRows(db: SqlConnection, after: string | null): Row[] {
   return db

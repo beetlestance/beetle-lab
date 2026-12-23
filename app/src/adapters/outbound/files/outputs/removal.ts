@@ -23,13 +23,9 @@ function intent(value: Record<string, unknown>, claim: (input: unknown) => Outpu
     value.deletionVersion < 1
   )
     fail('invalid_input');
-  if (
-    artifact.phase !== 'published' ||
-    artifact.writer !== null ||
-    artifact.identity === null ||
-    artifact.offset !== artifact.bytes
-  )
-    fail('invalid_input');
+  // A damaged artifact was never published: its removal proves that no file is left under either name.
+  const published = artifact.phase === 'published' && artifact.identity !== null && artifact.offset === artifact.bytes;
+  if (artifact.writer !== null || (artifact.phase !== 'damaged' && !published)) fail('invalid_input');
   return { record, deletionId: value.deletionId, deletionVersion: value.deletionVersion };
 }
 export function captureDeletionIntent(
@@ -71,8 +67,10 @@ export async function prepareRemoval(
   value: OutputDeletionIntent,
   movedAtNs?: bigint,
 ): Promise<OutputDeletionRequest> {
-  const file = await published(job, roots, value.record, false, movedAtNs);
-  await job.confirm(file);
+  if (value.record.artifact.phase === 'damaged') {
+    const places = await locations(job, roots, value.record, false);
+    await job.confirmAbsent([places.stage, places.destination]);
+  } else await job.confirm(await published(job, roots, value.record, false, movedAtNs));
   const namespaceIdentity = deletionNamespace(roots);
   const result = Object.freeze({
     ...value,
