@@ -32,7 +32,7 @@ export const RECORDINGS = Object.freeze({
     pathKey: 'heapSnapshotPath',
     kind: 'heap-snapshot',
     file: 'heap-snapshot.heapsnapshot.gz',
-    /** Compressed; a heap of about 100 MiB fits. */
+    /** Compressed; a heap of 70 to 100 MiB fits. */
     maximumBytes: 32 * MiB,
     sampling: Object.freeze({}),
   }),

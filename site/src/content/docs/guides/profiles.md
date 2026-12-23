@@ -140,7 +140,7 @@ if (snapshotsEnabled && request.url === '/debug/heap-snapshot' && request.method
 
 - Taking one needs about as much memory again as the heap. A service near its memory limit can be
   killed by it.
-- Beetle Lab keeps it gzipped, up to 32 MiB: a heap of about 100 MiB fits, depending on what is in
+- Beetle Lab keeps it gzipped, up to 32 MiB: a heap of 70 to 100 MiB fits, depending on what is in
   it. A larger one is reported as too large and not stored.
 - It is kept as long as the run. Only an Owner or Admin can delete the run, and an S3 bucket with
   versioning may keep an old copy.
