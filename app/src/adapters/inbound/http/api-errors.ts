@@ -81,6 +81,7 @@ export interface ApiErrorOptions {
   ) =>
     | 'folder_name_conflict'
     | 'folder_depth'
+    | 'suite_input_total'
     | 'suite_name_conflict'
     | 'organization_slug_conflict'
     | 'workspace_name_conflict'
@@ -213,27 +214,34 @@ const fieldIssues = {
   organization_slug_conflict: { code: 'conflict', field: { path: '/slug', code: 'conflict' } },
   workspace_name_conflict: { code: 'conflict', field: { path: '/name', code: 'conflict' } },
   folder_depth: { code: 'invalid_value', field: { path: '/parentFolderId', code: 'range' } },
+  suite_input_total: {
+    code: 'invalid_value',
+    field: { path: '/config/datasets', code: 'range' },
+    message: 'Input files of one run may add up to 32 MiB at most',
+  },
 } as const;
-function fieldErrors(error: unknown, code: Code, options: ApiErrorOptions): ApiError['fields'] {
+type Detail = Pick<ApiError, 'fields'> & Partial<Pick<ApiError, 'message'>>;
+function fieldErrors(error: unknown, code: Code, options: ApiErrorOptions): Detail {
   try {
     if (error instanceof InvalidFields) return error.fields.slice(0, 16);
     if (code === 'invalid_value') {
       const settings = checkedSettingsFields(options.settingsFields?.(error));
-      if (settings.length > 0) return settings;
+      if (settings.length > 0) return { fields: settings };
     }
     const issue = options.fieldIssue?.(error);
     const known = issue ? fieldIssues[issue] : undefined;
-    if (known && known.code === code) return [{ ...known.field }];
+    if (known && known.code === code)
+      return { fields: [{ ...known.field }], ...('message' in known ? { message: known.message } : {}) };
   } catch {
     /* A failed diagnostic must not replace or broaden the original failure. */
   }
-  return [];
+  return { fields: [] };
 }
 function sendFailure(error: unknown, reply: FastifyReply, options: ApiErrorOptions): FastifyReply {
   const code = codeFor(error, options.classify);
   const reason = code === 'conflict' || code === 'protected_dependency' ? reasonFor(error, options.explain) : undefined;
   const failure = apiErrorResponse(code, reason);
-  failure.body.fields = fieldErrors(error, code, options);
+  Object.assign(failure.body, fieldErrors(error, code, options));
   if (error instanceof ManageRequired) failure.body.message = 'This token does not have the Can manage permission';
   const detailed = code === 'protected_dependency' || code === 'conflict';
   const result = detailed

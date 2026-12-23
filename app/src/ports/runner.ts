@@ -61,13 +61,18 @@ export type RunnerInput = Offer['inputs'][number];
 export interface RunnerInputSource {
   /** One of the installation's few transfers at a time, or null while all are taken. */
   enter(): (() => void) | null;
-  /** The input's bytes from `offset` to its end. */
+  /** The whole input. One in transfer is kept for the turns that follow, so a slow link reads it from the store once. */
   read(
     scope: Pick<RunnerAttemptIdentity, 'organizationId' | 'workspaceId'>,
     input: RunnerInput,
-    offset: number,
     signal?: AbortSignal,
   ): Promise<Uint8Array | 'busy' | 'unreadable'>;
+  /** Whether the attempt's transfer waits after a cut piece. */
+  waiting(attemptId: string): boolean;
+  /** Holds the attempt's transfer back: 1 s, then twice as long each time in a row, 8 s at most. */
+  hold(attemptId: string): void;
+  /** A piece arrived, or nothing is left to send. */
+  resume(attemptId: string): void;
 }
 
 /** One installation-owned connection shares bounded original-call credits. */

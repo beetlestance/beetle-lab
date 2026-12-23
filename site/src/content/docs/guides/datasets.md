@@ -140,4 +140,7 @@ ignoring case.
 | One input                                 | 8 MiB                                    |
 | All content loaded by one run             | 32 MiB; an input used twice counts twice |
 
+A suite over the last limit cannot be saved. A run that loads 32 MiB needs most of the
+default 512 MiB of memory; give it more if its requests or responses are large too.
+
 The full list is on the [Limits](/reference/limits/) page.

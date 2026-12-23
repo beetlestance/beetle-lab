@@ -108,7 +108,7 @@ pending; corrupt or contradictory evidence fails. It requires, in order:
 | Missing wrapper exit code or OOM flag                                                                | pending `exit_evidence`                                          |
 | Cancelled wrapper or child without persisted user intent (the agent stopped it)                      | errored / inconclusive / `artifact_incomplete`                   |
 | Reporting engine lost (exit 75, 137 or 143, no other cause, or status unknown for 90 s)              | errored / inconclusive / `runtime_lost`                          |
-| Reporting engine refused an input (exit 77: size or SHA-256 not as offered, or the store refused it) | errored / inconclusive / `setup_failed`                          |
+| Exit 77: an input's size or SHA-256 not as offered, the store refused it, or the suite did not build | errored / inconclusive / `setup_failed`                          |
 | Nonzero wrapper exit                                                                                 | errored / inconclusive / explicit reason, else `engine_crash`    |
 | Explicit wrapper failure reason at exit 0                                                            | errored / inconclusive / that reason                             |
 | Sealed child error or lost                                                                           | errored / inconclusive / its reason or `execution_lost`          |

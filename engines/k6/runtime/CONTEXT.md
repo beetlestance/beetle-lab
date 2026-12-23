@@ -1,4 +1,5 @@
 # Native k6 request runtime
+
 `index.ts`: `createRuntime` accepts an accepted compiled suite, explicit HTTP,
 clock, sleep, random and metric adapters, a private secret resolver and limits.
 One instance belongs to one VU; selection state is isolated by scenario. `prepare`
@@ -15,7 +16,8 @@ one fresh deadline at setup, before readiness; pre-setup init and OS enforcement
 Setup returns only that number to all VUs. Missing setup data fails closed. Scenarios clamp
 duration/grace to it; an iteration reaching its scenario's own end returns `ended` (no abort
 or failure; a request cut off there is not an attempt). Only the attempt deadline fails closed.
-Public `native-entry.ts` composes native adapters/options/summary. Init reads only `/beetle/secrets/<declared-name>`;
+Public `native-entry.ts` composes native adapters/options/summary. Init reads only `/beetle/secrets/<declared-name>`
+and the data files the builder names (`data.ts`: one SharedArray each, parsed per read);
 trusted staging must cap files before native `open` buffers them. Limits: 64 KiB
 per secret, 1 MiB total. Values stay in private closures and request use.
 `options.ts` registers required/execution failure thresholds and bounded evidence

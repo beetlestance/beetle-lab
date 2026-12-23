@@ -1,4 +1,4 @@
-import { validateK6DraftPart } from '@beetle/contracts/engine-config/k6';
+import { K6_INPUT_TOTAL_BYTES, k6InputBytes, validateK6DraftPart } from '@beetle/contracts/engine-config/k6';
 import type { Config } from '../suites/draft.js';
 import { objects, text } from './model.js';
 import type { Problem } from './model.js';
@@ -18,6 +18,12 @@ export function datasetProblems(config: Config): Problem[] {
           path: `/datasets/${index}`,
           message: `Dataset ${index + 1} needs valid rows, a number range or a published input reference.`,
         });
+    });
+  const total = k6InputBytes(config);
+  if (total > K6_INPUT_TOTAL_BYTES)
+    problems.push({
+      path: '/datasets',
+      message: `The input files add up to ${(total / 1_048_576).toFixed(1)} MiB. A run can load 32 MiB; a file used twice counts twice.`,
     });
   return problems;
 }

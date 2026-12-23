@@ -31,6 +31,7 @@ const codes = {
   workspace_name_conflict: 'conflict',
   suite_name_conflict: 'conflict',
   folder_depth: 'invalid_value',
+  suite_input_total: 'invalid_value',
   // Decision 064: the Run's attempt was set aside; its outputs cannot be removed or released.
   attempt_set_aside: 'conflict',
 } as const satisfies Record<ErrorCode, ApiError['code']>;
@@ -67,6 +68,7 @@ export function metadataSettingsFields(error: unknown): readonly unknown[] {
 const fieldIssues = [
   'folder_name_conflict',
   'folder_depth',
+  'suite_input_total',
   'suite_name_conflict',
   'organization_slug_conflict',
   'workspace_name_conflict',

@@ -115,6 +115,11 @@ export interface CompiledSuite {
     reproducibility: 'pinned' | 'unknown';
   };
 }
+/** Files the builder keeps large data in, by the position of the dataset or request each one belongs to. */
+export interface DataFiles {
+  readonly datasets: Readonly<Record<string, string>>;
+  readonly bodies: Readonly<Record<string, string>>;
+}
 export interface CompileOptions {
   input: ValidatedCompileInput;
   digest: Digest;

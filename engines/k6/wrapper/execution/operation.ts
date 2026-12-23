@@ -110,6 +110,7 @@ export class Execution implements ExecutionOperation {
       suite: this.input.compiled.suite,
       attempt: this.input.compiled.attempt,
       outputDirectory: this.input.outputDirectory,
+      dataDirectory: this.input.dataDirectory,
       maximumBuildBytes: this.input.limits.maximumBuildBytes,
     });
     this.build = Object.freeze({ scriptPath: built.scriptPath, bytes: built.bytes, peakBytes: built.peakBytes });

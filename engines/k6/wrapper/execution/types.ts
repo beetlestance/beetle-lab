@@ -33,6 +33,8 @@ export interface ExecutionOptions {
   readonly binary: string;
   readonly emptyConfig: string;
   readonly outputDirectory: string;
+  /** The engine's input folder, for data too large for the script. */
+  readonly dataDirectory: string;
   readonly uid: number;
   readonly limits: ExecutionLimits;
   readonly window: (window: MetricWindow, signal: AbortSignal) => Promise<void>;

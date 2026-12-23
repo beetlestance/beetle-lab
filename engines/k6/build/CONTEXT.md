@@ -2,14 +2,15 @@
 
 `buildRuntimeScript({suite,outputDirectory,attempt})` emits `suite.js` and returns its
 path/byte count. Input is the accepted immutable compiled plan, never secret
-values. A two-pass token serializer bounds plan data at 24 MiB before any writes;
+values. With `dataDirectory` (runs, not exports) `data.ts` first moves rows and input bodies
+past 256 KiB in all into files there, <=128 MiB, outside every byte allowance below. A two-pass token serializer bounds plan data at 24 MiB before any writes;
 only <=640 KiB chunks are written. This leaves conservative code/encoding headroom
 under the hard 64 MiB script cap. The pinned esbuild bundler processes that bounded
 source; flat owned runtime/plan source plus the exact Node-free k6-metrics policy entry
 is admitted at <=2 MiB before bundling. Provenance rejects all other sources;
 shared policy resolution uses the installed package export, not job-supplied paths. UTF-8 emission
 avoids ASCII-escape amplification; actual output is also checked against 64 MiB.
-Only the four used k6 API modules remain external. No compiler validators, Node
+Only the five used k6 API modules remain external. No compiler validators, Node
 modules or duplicated runtime strings enter the output. Temporary build files
 are removed on success/failure. Generated entrypoints match the compiled metadata.
 Owned files use mode 0600; an existing suite.js is rejected before build writes.

@@ -173,6 +173,7 @@ class Attempt {
       binary: '/usr/local/bin/k6',
       emptyConfig: '/beetle/image/empty.json',
       outputDirectory: this.options.outputRoot,
+      dataDirectory: this.options.inputRoot,
       uid: this.options.uid,
       signal: this.fence.controller.signal,
       clock: this.ports.clock,

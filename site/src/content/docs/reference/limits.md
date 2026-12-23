@@ -37,7 +37,7 @@ settings, inherited from installation to organisation to workspace; see
 | Limit                         | Value             |
 | ----------------------------- | ----------------- |
 | Body, literal or rendered     | 8 MiB             |
-| All content loaded by one run | 32 MiB            |
+| All content loaded by one run | 32 MiB, per use   |
 | Template source               | 4,096 characters  |
 | Template substitution         | 65,536 characters |
 

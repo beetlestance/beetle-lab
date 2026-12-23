@@ -5,6 +5,8 @@ decoder/accumulator and strict private-summary collector. `ok` describes pipelin
 collection only, never test pass/fail. Outcome mapping, control journal, artifacts,
 staged compilation, admission and release remain caller responsibilities.
 
+`dataDirectory` is the engine's input folder: the build writes large data there, uncharged.
+
 Inputs: accepted immutable CompiledInput, canonical installed paths, exclusively
 owned directory/UID, explicit limits, trusted sinks and optional parent signal/clock.
 Launch options, callbacks, attempt, limits and clock methods are captured before use.

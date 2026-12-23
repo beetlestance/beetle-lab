@@ -25,3 +25,4 @@ export { prepareK6SecretReferences } from './k6-bindings.js';
 export type { K6SecretBindings } from './k6-bindings.js';
 
 export { validateK6DraftPart } from './k6-draft.js';
+export { K6_INPUT_TOTAL_BYTES, k6InputBytes } from './k6-inputs.js';
