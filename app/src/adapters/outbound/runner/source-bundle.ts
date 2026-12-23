@@ -43,6 +43,47 @@ function body(input: SourceBundleRequest): string | undefined {
 }
 
 /**
+ * Copies arriving fragments into one buffer and hands `gunzip` what has gathered whenever it wants
+ * more, so memory does not grow with the number of fragments a sender chooses.
+ */
+function feed(gunzip: Gunzip) {
+  const wire = Buffer.allocUnsafe(SOURCE_BUNDLE_WIRE_BYTES);
+  let size = 0;
+  let sent = 0;
+  let waiting = false;
+  let ended = false;
+  const resume = (): void => {
+    waiting = false;
+    pump();
+  };
+  const pump = (): void => {
+    if (waiting || gunzip.destroyed || gunzip.writableEnded) return;
+    if (sent < size) {
+      const part = wire.subarray(sent, size);
+      sent = size;
+      if (!gunzip.write(part)) {
+        waiting = true;
+        gunzip.once('drain', resume);
+        return;
+      }
+    }
+    if (ended) gunzip.end();
+  };
+  return {
+    /** The native receiver has already refused anything past the wire limit. */
+    write: (chunk: Buffer): void => {
+      wire.set(chunk, size);
+      size += chunk.byteLength;
+      pump();
+    },
+    end: (): void => {
+      ended = true;
+      pump();
+    },
+  };
+}
+
+/**
  * The compressed reply is read as fast as it arrives and is bounded by the wire limit. It is
  * decompressed only as `receive` takes it, so a hostile stream cannot grow memory. A cut connection
  * ends the stream early instead of failing it, so what arrived can still be kept.
@@ -59,6 +100,7 @@ export function sourceBundle(
     const gunzip: Gunzip = createGunzip({ finishFlush: constants.Z_SYNC_FLUSH });
     // The reader reports a corrupt stream; this only keeps a late error from going unhandled.
     gunzip.on('error', () => {});
+    const incoming = feed(gunzip);
     const stopped = new AbortController();
     const consumed = exchange.receive(gunzip).catch(() => stopped.abort());
     let response: NativeResult;
@@ -72,12 +114,12 @@ export function sourceBundle(
           body: text,
           signal: AbortSignal.any([original.signal, stopped.signal]),
           responseBytes: SOURCE_BUNDLE_WIRE_BYTES,
-          sink: { write: (chunk) => void (gunzip.destroyed || gunzip.write(chunk)) },
+          sink: incoming,
         },
         connection.io,
       );
     } finally {
-      if (!gunzip.destroyed) gunzip.end();
+      incoming.end();
       await consumed;
       gunzip.destroy();
     }

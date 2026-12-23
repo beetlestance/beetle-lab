@@ -9,7 +9,8 @@ missing bytes of all of them from gzip bundles of at most 4 MiB (`unpack.ts` rea
 untrusted stream), appending at most 1 MiB at a time and recording progress after each.
 An agent without the route, and whatever a bundle did not deliver, goes through `artifact.ts`
 as 65536-byte chunks with the shared exact-range verifier. `publish.ts` then verifies and
-publishes two artifacts at a time.
+publishes two artifacts at a time, or one while any still needs chunks. A bundle that fails
+without bringing anything also leaves the rest of that pass to chunks.
 Only the narrow injected output, writer metadata and native file capabilities
 are used. No dependency shutdown, execution, terminal state or release occurs.
 

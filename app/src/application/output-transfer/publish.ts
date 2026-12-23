@@ -14,6 +14,11 @@ export async function publishAll(
   transferOf: (ordinal: number) => ArtifactTransfer,
   records: readonly OutputFileRecord<OutputBinding>[],
 ): Promise<void> {
+  // An artifact still missing bytes asks the agent for pieces; those go one at a time, which leaves
+  // the connection's other source call free.
+  const staged = records.every(
+    ({ artifact }) => artifact.phase !== 'transferring' || artifact.offset === artifact.bytes,
+  );
   let next = 0;
   let failure: { error: unknown } | undefined;
   const worker = async () => {
@@ -26,6 +31,6 @@ export async function publishAll(
       }
     }
   };
-  await Promise.all(Array.from({ length: PUBLISHING }, worker));
+  await Promise.all(Array.from({ length: staged ? PUBLISHING : 1 }, worker));
   if (failure) throw failure.error;
 }

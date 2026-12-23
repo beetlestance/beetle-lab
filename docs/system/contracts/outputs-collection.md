@@ -150,6 +150,8 @@ use bearer authentication, scoped headers, exact attempt and physical authority 
   reply chooses an artifact, a length or a path; anything else, a byte after the last entry or a corrupt
   stream is an integrity failure. It decompresses only as it stores and never holds more than one
   1 MiB block of a file. A stream that ends early keeps what it staged and the next bundle starts there.
+- A bundle that fails or times out without bringing anything leaves the rest of that pass to chunks, so
+  an agent too slow to build one in time still delivers.
 - An agent without the route answers 404 `invalid_protocol`; the backend then takes chunks. A backend
   without bundles never calls it, so either side may be older.
 - The range reader pins the stored root tuple before any payload read and through the final checks.
@@ -185,7 +187,8 @@ and an interrupted first initialisation fails startup unless it proves no output
 | `recordPublication` | publishing, published native receipt       | published identity, writer null             |
 
 A bundled transfer records progress once per appended block: a whole file up to 1 MiB, else each MiB.
-Two publications of one transfer run at once, as many as the file store admits.
+Two publications of one transfer run at once, as many as the file store admits; while any artifact
+still needs chunks they run one at a time.
 
 Each write needs the exact slot version and advances it by one; equal replay returns current state.
 Migration 010 guards reject phase regression, offset reduction, writer replacement and DELETE/REPLACE;

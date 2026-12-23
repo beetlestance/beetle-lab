@@ -65,6 +65,9 @@ export class PhysicalFile {
   aliases(other: PhysicalFile): boolean {
     return same(this.identity, other.identity);
   }
+  requireUnchanged(stat: BigIntStats): void {
+    if (!same(this.identity, stat)) fail('integrity');
+  }
   requireLinks(links: bigint): void {
     if (this.links !== links) fail('integrity');
   }

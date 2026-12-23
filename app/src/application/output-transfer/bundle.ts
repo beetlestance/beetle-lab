@@ -1,3 +1,4 @@
+import type { ClientResult } from '@beetle/contracts';
 import { SOURCE_BUNDLE_BYTES, SOURCE_BUNDLE_ENTRIES } from '@beetle/contracts/output-source';
 import type { SourceBundleRequest } from '@beetle/contracts/output-source';
 import type { OutputBinding } from '../../domain/output-owner/index.js';
@@ -51,6 +52,8 @@ async function store(
   // Those bytes are skipped here, as the piece method skips them; publication hashes the whole file.
   const staged = Math.min(end, value.artifact.offset) - entry.offset;
   check(staged >= 0);
+  // Preparation has recorded them, so they count as progress of this bundle.
+  state.received += staged;
   if ((await reader.take(staged)).byteLength < staged) return false;
   while (value.artifact.offset < end) {
     const wanted = Math.min(OUTPUT_APPEND_BYTES, end - value.artifact.offset);
@@ -70,7 +73,16 @@ async function unpack(state: Receiving, request: SourceBundleRequest, bytes: Asy
   await reader.finished();
 }
 
-/** One bundle. False when the agent has no bundle route, so the caller takes pieces instead. */
+/**
+ * A bundle that failed without bringing anything may be one the agent cannot build within the call's
+ * time, so pieces are tried instead. A refusal about the source (below 500) is not such a failure.
+ */
+function failedToDeliver(reply: ClientResult<unknown>): boolean {
+  if (reply.ok) return false;
+  const { kind, status = 0 } = reply.error;
+  return kind === 'transport' || kind === 'timeout' || kind === 'response' || (kind === 'protocol' && status >= 500);
+}
+/** One bundle. False when the caller should take pieces instead. */
 async function receive(state: Receiving, pending: readonly FileRecord[]): Promise<boolean> {
   const transfer = state.transferOf(pending[0]!.artifact.ordinal);
   const { options, owner, key } = transfer;
@@ -99,7 +111,7 @@ async function receive(state: Receiving, pending: readonly FileRecord[]): Promis
   owner.check();
   // What arrived before a dropped connection is recorded, so the next bundle starts after it.
   if (state.received > before) return true;
-  if (sourceReply(reply, key.binding) === 'unsupported') return false;
+  if (failedToDeliver(reply) || sourceReply(reply, key.binding) === 'unsupported') return false;
   fail('transport');
 }
 

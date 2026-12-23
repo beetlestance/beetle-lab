@@ -10,7 +10,7 @@ The output facade uses a maximum-two source subset of those same eight ordinary
 credits, acquired before request capture and retained through original native close.
 No queue, retries, redirect, address fallback, proxy, keepalive or transport encoding.
 `source-bundle.ts` is the one reply that is not JSON: a bounded gzip body (<=4259840 bytes),
-read as it arrives and decompressed only as the caller takes it. It holds a source credit for
+read into one fixed buffer as it arrives and decompressed only as the caller takes it. It holds a source credit for
 at most 30 s. A cut body ends the stream early; a 404 `invalid_protocol` means an older agent.
 DNS completes before one pinned address is used. Abort prevents late DNS delivery.
 Calls retain DNS/request/response/socket ownership until actual native completion.

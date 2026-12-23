@@ -86,8 +86,10 @@ export class FileJob<T> implements OutputFileJob<T> {
   }
   async confirm(file: PhysicalFile): Promise<BigIntStats> {
     await file.verify();
-    // A change from here on is caught by `postClose`, which compares the name with this status.
+    // The receipt is built from this status, so it must still be the verified one. A change from here
+    // on is caught by `postClose`, which compares the name with it.
     const stat = await file.stat();
+    file.requireUnchanged(stat);
     this.confirmation = { kind: 'file', path: file.path, stat };
     return stat;
   }
