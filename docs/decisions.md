@@ -602,7 +602,9 @@ stayed `finalizing` for ever: the staged bytes could not go back, and finalisati
 - Only content or size that does not match, and a file that is gone, count. An unreachable agent or store, and a file
   the agent refuses for any other reason, are retried without limit as before: waiting can still deliver them.
 - Such a run could not be cancelled or deleted, and would have refused the upgrade that fixes it. So an upgrade from
-  before schema 71 carries a `finalizing` run that is only waiting for its files across, as it does input uploads.
+  before schema 71 carries a `finalizing` run that is only waiting for its files across, as it does input uploads. A
+  resumed upgrade goes by the schema it started from, since it may already have migrated. A store move, a recovery
+  backup and an upgrade from 71 on still refuse such a run.
 - Metadata schema 71 changes the slot guard, the finalisation view and the deletion guard. It adds no table or column.
 
 Not chosen: publishing a damaged file marked as such, retrying until an operator acts (the run cannot be deleted
