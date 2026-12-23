@@ -48,7 +48,8 @@ export function reserveOutput(
   const result = 65_536;
   const target = enabledBytes(targetSampling, MiB);
   const targetHistory = enabledBytes(targetSampling, enabledBytes(liveMailbox, MiB));
-  const live = enabledBytes(liveMailbox, Math.min(8 * MiB, Math.floor(total / 8)));
+  // The live mailbox's share is of the limit the run had before its recordings were added.
+  const live = enabledBytes(liveMailbox, Math.min(8 * MiB, Math.floor((total - (recordingSpace ?? 0)) / 8)));
   // Admission added exactly this to the run's output limit, so nothing else shrinks for it.
   const recordings = recordingReserve(recordingSpace);
   const available =
@@ -113,7 +114,8 @@ export function phaseReservation(reserved: OutputReservation, manifest: StagedHe
   const collect = manifest.phases.find((phase) => phase.phase === 'collect')!.outputBytes;
   const execute = manifest.phases.find((phase) => phase.phase === 'execute')!.outputBytes;
   const live = Math.min(reserved.live, Math.floor(execute / 8));
-  const history = Math.min(reserved.history, execute - MiB - live - reserved.targetHistory - reserved.recordings);
+  // Recordings are written after the phases and are no part of one, so they take nothing from it.
+  const history = Math.min(reserved.history, execute - MiB - live - reserved.targetHistory);
   const historyCollect =
     collect -
     MiB -
