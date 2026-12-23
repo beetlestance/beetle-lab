@@ -13,6 +13,12 @@ export function ProfileTable({ title, summary }: { title: string; summary: Summa
   const [order, setOrder] = useState<Order>('self');
   const cpu = summary.unit === 'microseconds';
   const whole = cpu ? summary.total - summary.idle : summary.total;
+  if (!cpu && summary.total === 0)
+    return (
+      <p className="result-muted">
+        Nothing was sampled: what the run allocated and still held was smaller than the sampling interval.
+      </p>
+    );
   const rows = [...summary.functions].sort((a, b) => b[order] - a[order]).slice(0, SHOWN);
   return (
     <>

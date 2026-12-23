@@ -51,7 +51,7 @@ const kinds = {
     },
   },
   'heap-profile': {
-    async start({ samplingIntervalBytes = 524_288 }) {
+    async start({ samplingIntervalBytes = 32_768 }) {
       await session.post('HeapProfiler.enable');
       await session.post('HeapProfiler.startSampling', { samplingInterval: samplingIntervalBytes });
     },

@@ -20,7 +20,7 @@ export const RECORDINGS = Object.freeze({
     kind: 'memory-profile',
     file: 'memory-profile.heapprofile',
     maximumBytes: 4 * MiB,
-    sampling: Object.freeze({ samplingIntervalBytes: 524_288 }),
+    sampling: Object.freeze({ samplingIntervalBytes: 32_768 }),
   }),
 } as const);
 
