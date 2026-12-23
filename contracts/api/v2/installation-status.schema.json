@@ -253,7 +253,7 @@
         "runId": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" },
         "state": { "enum": ["queued", "dispatching", "active", "finalizing", "finished", "cancelled", "errored"] },
         "capacityBlockReason": {
-          "description": "Advisory. While waiting is backend_queue, the backend's own fit; while agent_admission, the agent's latest reported deferral, or null when it reported none. agents_too_small says no agent that may run the suite can hold the run, with agentSize; it is never cancelled for that. The last eight values come only from the agent.",
+          "description": "Advisory. While waiting is backend_queue, the backend's own fit; while agent_admission, the agent's latest reported deferral, or null when it reported none. An agent on another release than the backend is never ready and needs updating; its runs wait as capacity_unknown or chosen_agent_offline. agents_too_small says no agent that may run the suite can hold the run, with agentSize; it is never cancelled for that. The last eight values come only from the agent.",
           "anyOf": [
             {
               "enum": [

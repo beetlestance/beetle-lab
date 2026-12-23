@@ -50,7 +50,8 @@ function positionText(queue: RunQueueStatus): string {
 }
 
 const capacityReasons: Record<NonNullable<RunQueueStatus['capacityBlockReason']>, string> = {
-  capacity_unknown: 'Waiting for a current capacity reading from the agent.',
+  capacity_unknown:
+    'Waiting for a current capacity reading from the agent. An agent on another release than Beetle Lab never sends a usable one: update it (Agents shows its release).',
   profile_unavailable: 'The requested engine profile is not currently available.',
   per_run_ceiling: 'This run exceeds the current per-run resource limit. Review installation capacity and settings.',
   budget_unavailable: 'Waiting for enough capacity in the execution pool.',
@@ -60,7 +61,8 @@ const capacityReasons: Record<NonNullable<RunQueueStatus['capacityBlockReason']>
   isolated: 'Waiting for isolated execution.',
   organization_capacity: "Waiting for this organisation's other runs to free CPU or memory within its cap.",
   no_matching_agent: 'Waiting for an agent that has the required label, is connected and is not draining.',
-  chosen_agent_offline: 'Waiting for the agent this run was started on: it is offline or not ready yet.',
+  chosen_agent_offline:
+    'Waiting for the agent this run was started on: it is offline, not ready yet, or on another release than Beetle Lab and needs updating.',
   chosen_agent_draining: 'Waiting for the agent this run was started on: it is paused and takes no new runs.',
   chosen_agent_unavailable:
     'The agent this run was started on can no longer take it: it was revoked, became someone else’s or lost a required label, you lost access, or the workspace stopped allowing personal agents. Cancel the run and start it again.',
