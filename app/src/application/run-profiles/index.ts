@@ -87,7 +87,7 @@ async function each(
  * chose none, or one that has not published its files yet.
  */
 export async function runProfiles(options: RunProfilesOptions, key: RunAttemptReadKey): Promise<RunProfiles> {
-  const run = await options.runs.getRun(key);
+  const run = await options.runs.getRun({ id: key.id, scope: key.scope });
   const chosen = chosenRecordings(run.recordings);
   const reply: RunProfiles = { runId: key.id, attemptId: key.attemptId, recordings: [] };
   if (chosen.length === 0) return reply;
