@@ -62,6 +62,8 @@ export function createConfigSchema(input: {
     const ajv = new Ajv2020({
       strict: true,
       allErrors: false,
+      // Each error carries the shape it came from, so `issues` can tell which branch was meant.
+      verbose: true,
       validateFormats: true,
       coerceTypes: false,
       useDefaults: false,
