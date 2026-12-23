@@ -14,6 +14,8 @@ export interface RuntimeCeilings {
   pool: PoolCapacity;
   perRun: Budget;
   supportedProfiles: readonly string[];
+  /** The least CPU and memory the installed engines accept for one run; absent when not reported. */
+  smallestRun?: Pick<PoolCapacity, 'cpuMillis' | 'memoryBytes'>;
 }
 
 export function safeInteger(value: number, minimum = 1): void {
@@ -85,7 +87,9 @@ export function validateRunDefaults(defaults: RunDefaults, values: InstallationV
     ...field(paths?.engineProfile, 'unsupported_profile'),
     ...field(paths?.supportedProfiles, 'unsupported_profile'),
   ]);
-  validateBudget(defaults.budget, values.perRunCeilings, {
+  // CPU and memory saved above a ceiling or the pool are limited on use, so they always pass here.
+  const usable = withinPool(defaults.budget, withinPool(values.perRunCeilings, values.pool));
+  validateBudget(usable, values.perRunCeilings, {
     value: paths?.budget,
     limit: paths?.ceiling,
     reason: 'above_ceiling',

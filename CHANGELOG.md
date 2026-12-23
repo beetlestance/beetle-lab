@@ -23,8 +23,14 @@ previous release.
   too. Per-run CPU and memory ceilings, run defaults and organisation caps above the pool now count as the pool and
   apply again when it is raised.
 - Settings, Shared capacity has one action for both directions: **CPU and memory for runs**.
-- Lowering the installation's values, or an organisation's cap, cancels queued runs that reserved more and notes why
-  on each; queued exports above the installation's values are cancelled too. Running runs are never stopped.
+- Lowering the installation's values, or an organisation's cap, cancels the queued runs that fitted before and no
+  longer fit, with a note on each naming who lowered it and an audit entry with the count; queued exports likewise.
+  Settings says how many before you save. Running runs are never stopped, and other saves cancel nothing.
+- A new CPU or memory value above the pool is refused. So is a pool or organisation cap below the smallest run the
+  installed engine accepts. Values saved earlier stay saved and are limited to the pool.
+- The offline capacity tool refuses a per-run memory above a lowered pool, and `--share auto` says when it replaces
+  one.
+- The installation's pool does not limit what a remote agent runs in total; it uses its own machine's capacity.
 - The agent's runtime pool can go below the per-run ceilings; `below_run_ceiling` now means below the smallest run an
   engine accepts.
 

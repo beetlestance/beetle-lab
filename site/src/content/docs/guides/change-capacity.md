@@ -22,12 +22,19 @@ the machine share, per-run memory and the output pool.
 Lower the values in **Shared capacity** and apply them; raise them again the same way.
 
 - Running runs are never stopped. New runs start only when they fit under the new values.
-- A queued run that reserved more than the new values is cancelled, with a note on the run saying
-  why. Start a new run from the suite; it is sized to fit.
+- A queued run or export that fitted before and no longer fits is cancelled. Settings says how many
+  before you save. Each cancelled run has a note naming who lowered the value, and the audit list
+  records who and how many. Start a new run from the suite; it is sized to fit. Saving anything
+  else, or raising a value, cancels nothing.
+- These values size the agent that comes with your installation. A
+  [remote agent](/guides/remote-agents/) uses its own machine's capacity, and this pool does not
+  limit what it runs in total. One run is never larger than the pool, on any agent.
 - A run is never given more CPU or memory than the current values, even where the installation's
   per-run ceiling, a run default or an organisation's cap is higher. Those stay saved and apply
   again when you raise the values.
-- Very small values leave runs unable to start: an engine has a smallest run it accepts.
+- A value below the smallest run an engine accepts is refused, for the pool and for an
+  organisation's cap. An installation set up before the machine share may have a large smallest run;
+  [use the machine share](#use-the-machine-share) lowers it.
 
 :::caution[Stop work first]
 Stop the backend and the agent before you begin. The operation refuses while any
@@ -72,6 +79,10 @@ instead, with a new operation ID. It reads the CPU count and memory from Docker,
 the control reserve and headroom free, and sets the runtime pool and the per-run
 ceilings to what remains. New installations already start this way. Each organisation
 can then lower its own cap in **Settings**.
+
+`--share auto` replaces a pool you lowered in Settings, and says so in a `notice` with the result.
+`--memory-mib` above a lowered pool is refused, because it would change nothing: raise the pool
+first.
 
 ## Wait for an idle or cool host
 

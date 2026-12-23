@@ -163,6 +163,9 @@
   border-color: color-mix(in srgb, var(--status-success) 25%, var(--line));
   background: color-mix(in srgb, var(--status-success) 8%, var(--panel));
 }
+.settings-savebar-notice {
+  display: block;
+}
 .settings-savebar-actions {
   display: flex;
   gap: var(--s-10);

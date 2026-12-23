@@ -7,6 +7,14 @@ import type { PublishedObservation } from '../observation/index.js';
 import { AgentHttpError } from '../transport/index.js';
 import { capacityObservation, capacityPolicyDigest } from './capacity-observation.js';
 
+/** Settings refuses a pool below this: no installed profile would accept a run that small. */
+function smallestRun({ profiles }: PoolConfiguration): { cpuMillis: number; memoryBytes: number } {
+  return {
+    cpuMillis: Math.max(...profiles.map(({ minimum }) => minimum.cpuMillis)),
+    memoryBytes: Math.max(...profiles.map(({ minimum }) => minimum.memoryBytes)),
+  };
+}
+
 /** One informational frame; only the full publisher/journal can authorize admission. */
 export class CapabilityView {
   private policyDigest: { configuration: PoolConfiguration; digest: string } | undefined;
@@ -86,7 +94,7 @@ export class CapabilityView {
         installedIdentity: engine.installedIdentity,
         capabilities: [...engine.manifest.capabilities],
       })),
-      ...(policy ? { capacityPolicy: policy } : {}),
+      ...(policy ? { capacityPolicy: { ...policy, smallestRun: smallestRun(configuration) } } : {}),
     };
   }
 }

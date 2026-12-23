@@ -18,6 +18,7 @@ import {
 } from './runtime-pool.js';
 import { applyPool } from './apply-pool.js';
 import type { Outcome } from './apply-pool.js';
+import { poolNotice, smallestText } from './lowering.js';
 import type { Installation } from './patch.js';
 
 /** One request ID per intent: an unknown outcome replays the same ID; a decided one starts afresh. */
@@ -69,22 +70,24 @@ function Message({ outcome, policy }: { outcome: Outcome; policy: RuntimePoolPol
  */
 export function RuntimePool({ data, status }: { data: Installation; status: InstallationStatus }): ReactNode {
   const policy = status.pool.policy;
-  return policy ? <RuntimePoolForm data={data} policy={policy} limit={measuredLimit(status)} /> : null;
+  return policy ? <RuntimePoolForm data={data} status={status} policy={policy} /> : null;
 }
 
 interface FormProps {
   data: Installation;
+  status: InstallationStatus;
   policy: RuntimePoolPolicy;
-  limit: PoolValues | null;
 }
 
-function RuntimePoolForm({ data, policy, limit }: FormProps) {
+function RuntimePoolForm({ data, status, policy }: FormProps) {
+  const limit = measuredLimit(status);
   const saved = data.values.pool;
   const [cpus, setCpus] = useState(() => cpuText(saved.cpuMillis));
   const [gib, setGib] = useState(() => gibText(saved.memoryBytes));
   const { outcome, send } = usePoolChange(data, policy);
   const pool = { cpuMillis: parseCpus(cpus), memoryBytes: parseGib(gib) };
   const ready = pool.cpuMillis !== undefined && pool.memoryBytes !== undefined;
+  const notice = poolNotice(pool, saved, status);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (ready) void send({ cpuMillis: pool.cpuMillis!, memoryBytes: pool.memoryBytes! });
@@ -96,6 +99,7 @@ function RuntimePoolForm({ data, policy, limit }: FormProps) {
         Runs together may use up to {poolText(saved)} (installed with {poolText(policy.installed)}).
         {limit ? ` This machine can give up to ${poolText(limit)}.` : ' The machine limit is not measured yet.'} Running
         runs finish; queued runs that reserved more than a lower value are cancelled.
+        {policy.smallestRun ? ` The smallest run needs ${smallestText(policy.smallestRun)}.` : ''}
       </p>
       <label>
         CPUs <input inputMode="decimal" value={cpus} onChange={(event) => setCpus(event.target.value)} />
@@ -103,6 +107,7 @@ function RuntimePoolForm({ data, policy, limit }: FormProps) {
       <label>
         Memory (GiB) <input inputMode="decimal" value={gib} onChange={(event) => setGib(event.target.value)} />
       </label>
+      {notice && <p role="status">{notice}</p>}
       <button type="submit" disabled={!ready || outcome.kind === 'sending'}>
         {outcome.kind === 'sending' ? 'Applying…' : 'Apply CPU and memory'}
       </button>

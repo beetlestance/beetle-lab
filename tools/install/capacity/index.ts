@@ -102,6 +102,8 @@ interface CapacityChangeResult {
   installationId: string;
   operationId: string;
   status: 'changed' | 'unchanged';
+  /** Present when the change also undid something the owner had set. */
+  notice?: string;
 }
 interface Owners {
   readonly io: RecoveryIO;
@@ -141,11 +143,21 @@ async function applyPlanned(
   check(c.context);
   return { state, pending };
 }
-async function commitCapacity(c: Captured, owners: Owners, state: State, input: CapacityChangeInput): Promise<void> {
+type Pool = { cpuMillis: number; memoryBytes: number };
+/** `--share auto` sets the shared pool to the machine share, also over a pool the owner had lowered. */
+function replacedNotice(before: Pool, installed: Pool): string | undefined {
+  if (before.cpuMillis >= installed.cpuMillis && before.memoryBytes >= installed.memoryBytes) return undefined;
+  return (
+    `The shared pool had been lowered to ${before.cpuMillis} millicores and ${before.memoryBytes} bytes. ` +
+    'The machine share replaces it; lower it again in Settings if you still want that.'
+  );
+}
+/** Returns the shared pool the change replaced. */
+async function commitCapacity(c: Captured, owners: Owners, state: State, input: CapacityChangeInput): Promise<Pool> {
   if (owners.postgres) {
     const done = await applyPlanned(c, owners, state, input, owners.postgres);
     await publishState(c, done.state, done.pending, true);
-    return;
+    return done.pending.expectedSettings.values.pool;
   }
   const io = owners.io;
   const custody = owners.source!.metadataCustody!;
@@ -161,6 +173,7 @@ async function commitCapacity(c: Captured, owners: Owners, state: State, input: 
     const done = await applyPlanned(c, owners, state, input, database.value);
     await io.close(database);
     await publishState(c, done.state, done.pending, true);
+    return done.pending.expectedSettings.values.pool;
   } finally {
     await io.close(database);
   }
@@ -213,9 +226,16 @@ async function perform(c: Captured, owners: Owners, input: CapacityChangeInput):
       state.pending.operationId === input.operationId &&
         canonical(state.pending.increase) === canonical(input.increase),
     );
+  const installed = (await effectiveRequest(c, files, state)).agentPolicy.pool;
   await openSource(c, owners, state);
-  await commitCapacity(c, owners, state, input);
-  return { installationId: state.receipt.installationId, operationId: input.operationId, status: 'changed' };
+  const replaced = await commitCapacity(c, owners, state, input);
+  const notice = input.increase.resource === 'share' ? replacedNotice(replaced, installed) : undefined;
+  return {
+    installationId: state.receipt.installationId,
+    operationId: input.operationId,
+    status: 'changed',
+    ...(notice ? { notice } : {}),
+  };
 }
 /** Both leases, the cold proof and, for local metadata, custody of `metadata.sqlite` (plan P7: or the bound schema). */
 async function openSource(c: Captured, owners: Owners, state: State): Promise<void> {

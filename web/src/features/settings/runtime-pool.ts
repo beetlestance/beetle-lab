@@ -75,7 +75,9 @@ export function savedText(failure: ApiClientFailure): string {
     case 'conflict':
       return 'Settings changed since this page was read. The new value was not saved; check it and try again.';
     case 'invalid_value':
-      return 'Settings did not accept that value, so it was not saved.';
+      return failure.protocol?.fields.some((field) => field.reason === 'below_smallest_run')
+        ? 'That is less than the smallest run an engine accepts, so it was not saved.'
+        : 'Settings did not accept that value, so it was not saved.';
     case 'capacity_unavailable':
       return 'The agent has not confirmed that much capacity, so it was not saved. Try again.';
     default:

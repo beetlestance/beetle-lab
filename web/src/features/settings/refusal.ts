@@ -59,6 +59,7 @@ const reasonText: Record<Reason, string> = {
   above_runtime: 'More than this machine can give one run.',
   unsupported_profile: 'Not an engine profile this installation supports.',
   rule_required: 'Keep at least one rule on, or choose Off.',
+  below_smallest_run: 'Less than the smallest run an engine accepts.',
 };
 
 /** The limit side of a pair: a ceiling under the default, or a pool under a ceiling. */

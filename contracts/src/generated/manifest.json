@@ -11,7 +11,7 @@
     "runner/v1/capacity-observation.schema.json": "efad072f97e16535fa72de86e7389cfcde58061e05cf05c15dfee292143a6d7c",
     "runner/v1/capacity-policy-change.schema.json": "72a6967cec9343e3f792dd051a4ba9694dd92595c6a2336c70bc7914aae86ec9",
     "runner/v1/capacity-policy-reply.schema.json": "3d6b5ee8c3cc796743440a688467b8d53f902d7231e7873e43998b7736f793ca",
-    "runner/v1/capacity-policy-status.schema.json": "34f1efe9c43fcf07bd947bb5f22da330b688d1e81bcb0b36268a9a911382cdd4",
+    "runner/v1/capacity-policy-status.schema.json": "73fe712032286211b342926734e9eb1286ff5c42b7a4b204fa47616c22fff146",
     "runner/v1/common.schema.json": "781ef0c2b508e89e1bd7b1a8f29c4ce7c4ebd404428d2d30a1687d80d4b5f209",
     "runner/v1/control-event.schema.json": "f3df74a8aacc8fd8b88b8a1075c349a6635d59bc883a9b50bd0125660e7f96db",
     "runner/v1/engine-manifest.schema.json": "4a47545c5294ef5742de8b42957609bb864512893a492544c723fcf1238ca722",

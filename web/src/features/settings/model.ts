@@ -165,9 +165,10 @@ export function retentionRow(data: SettingsData): RowFacts {
 export function installationRows(data: Extract<SettingsData, { values: unknown }>) {
   const here = { origin: 'Set here', setHere: true, canInherit: false };
   const pool = poolOrder.map((key) => fixedRow(`pool.${key}`, poolCopy[key], data.values.pool[key], here));
-  const ceilings = limitOrder.map((key) =>
-    fixedRow(`ceiling.${key}`, ceilingCopy[key], data.values.perRunCeilings[key], here),
-  );
+  const ceilings = limitOrder.map((key) => ({
+    ...fixedRow(`ceiling.${key}`, ceilingCopy[key], data.values.perRunCeilings[key], here),
+    note: ceilingNote(data, key),
+  }));
   const admin: RowFacts = {
     id: 'administratorName',
     label: 'Administrator name',
@@ -176,6 +177,16 @@ export function installationRows(data: Extract<SettingsData, { values: unknown }
     ...(data.values.administratorName ? here : { ...here, origin: 'Not set; shown as Administrator' }),
   };
   return { pool, ceilings, admin };
+}
+
+/** A ceiling saved above a lowered pool is kept; say what applies meanwhile. */
+function ceilingNote(data: Extract<SettingsData, { values: unknown }>, key: keyof Budget): string | undefined {
+  if (key !== 'cpuMillis' && key !== 'memoryBytes') return undefined;
+  const stored = data.values.perRunCeilings[key];
+  const pool = data.values.pool[key];
+  if (stored <= pool) return undefined;
+  const unit = ceilingCopy[key].unit;
+  return `Set to ${quantity(stored, unit)} here; the shared pool limits it to ${quantity(pool, unit)} for now.`;
 }
 
 function fixedRow(

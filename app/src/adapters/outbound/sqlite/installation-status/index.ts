@@ -46,6 +46,12 @@ const chargedExportsSql = `SELECT cpu_millis AS cpu,memory_bytes AS memory FROM 
 const queuedSql = `SELECT
  (SELECT count(*) FROM runs r INDEXED BY runs_pending WHERE ${runPending} AND r.state='queued') AS runs,
  (SELECT count(*) FROM export_jobs INDEXED BY exports_pending WHERE ${exportPending} AND state='queued') AS exports`;
+// What each queued run or export reserved, so Settings can say what a lower pool would cancel.
+const reservationsSql = `SELECT i.cpu_millis AS cpu,i.memory_bytes AS memory
+ FROM runs r INDEXED BY runs_pending JOIN execution_intents i ON i.attempt_id=r.active_attempt_id
+ WHERE ${runPending} AND r.state='queued' AND r.cancellation_requested=0
+ UNION ALL SELECT cpu_millis AS cpu,memory_bytes AS memory FROM export_jobs INDEXED BY exports_pending
+ WHERE ${exportPending} AND state='queued' AND cancellation_requested=0 LIMIT 128`;
 const aheadSql = `SELECT
  (SELECT count(*) FROM runs r INDEXED BY runs_pending JOIN execution_intents i ON i.attempt_id=r.active_attempt_id
    WHERE ${runPending} AND r.state='queued' AND r.cancellation_requested=0 AND i.queue_order<?) +
@@ -124,6 +130,10 @@ class InstallationStatusReads {
         poolMemoryBytes: pool ? Math.min(values.memoryBytes, pool.memoryBytes) : null,
         queuedRuns: count(queued.runs),
         queuedExports: count(queued.exports),
+        queuedReservations: this.db
+          .prepare(reservationsSql)
+          .all()
+          .map((row) => ({ cpuMillis: count(row.cpu), memoryBytes: count(row.memory) })),
       },
       storage: {
         chargedBytes: count(usage?.charged_bytes),

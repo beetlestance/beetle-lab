@@ -7,6 +7,7 @@ import type {
   WorkspaceSettings,
 } from '@beetle/contracts/api';
 import type { RuntimeCeilings } from './validation.js';
+import type { AccessVia, PrincipalKind } from '../access/index.js';
 import type { SettingsChain } from './resolve.js';
 
 export type SettingsRequest =
@@ -16,6 +17,15 @@ export interface SettingsCommand {
   id: string;
   request: SettingsRequest;
   intentDigest: string;
+  /** Who asked, for the run notes and audit row of anything the change cancels; not part of the intent. */
+  actor?: SettingsActor;
+}
+export interface SettingsActor {
+  kind: PrincipalKind | 'system';
+  id: string | null;
+  name: string | null;
+  via: AccessVia;
+  tokenId?: string;
 }
 export interface SettingsEvidence {
   chain: SettingsChain;

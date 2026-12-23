@@ -25,6 +25,7 @@ export function runtimePoolPolicy(status: CapacityPolicyStatus): RuntimePoolPoli
     version: status.version,
     installed: values(status.baseline),
     adopted: values(status.adopted),
+    ...(status.smallestRun ? { smallestRun: values(status.smallestRun) } : {}),
     latest: status.latest ? runtimePoolReceipt(status.latest) : null,
   };
 }
