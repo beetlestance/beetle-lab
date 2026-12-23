@@ -44,6 +44,6 @@ it at all (decision 079). Both deny by default and `tools/check-permissions.ts` 
 
 `caller/` (`@beetle/contracts/api/caller`) is the part of an API client that does not depend on who calls:
 `createLabClient`, `value` (the reply or a `LabCallError` with the API's error), `startRun`, `waitForRun`,
-`uploadInput` and `exportRunScript`. It only makes ordinary requests with the headers it was given. The MCP server
-uses it (decision 080).
+`uploadInput`, `exportRunScript` and `applyCapacity` (lower or raise the CPU and memory for runs; the Settings page
+uses it too). It only makes ordinary requests with the headers it was given. The MCP server uses it (decision 080).
 

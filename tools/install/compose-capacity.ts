@@ -13,7 +13,7 @@ import { settleSetup } from './compose/settlement.js';
 import { createStarterRequest } from './starter.js';
 import { installedRequest } from './src/installed-request.js';
 import { canonical, digest, requireInput, capture } from './src/capture.js';
-import { ProvisionError } from './types.js';
+import { BelowPoolError, ProvisionError } from './types.js';
 import { changeInstalledCapacity } from './capacity/index.js';
 import { changeSensorPolicy } from './sensors/index.js';
 import { sensorChange } from './sensors/arguments.js';
@@ -78,6 +78,7 @@ export async function runComposeCapacity(
     process.stderr.write(
       (error instanceof ProvisionError || error instanceof RecoveryError ? error.code : 'recovery_required') + '\n',
     );
+    if (error instanceof BelowPoolError) process.stderr.write(error.hint + '\n');
   } finally {
     success = await settleSetup({ home, gate, success, operation });
     process.removeListener('SIGINT', abort);

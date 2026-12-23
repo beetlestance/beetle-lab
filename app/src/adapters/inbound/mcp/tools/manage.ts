@@ -1,4 +1,5 @@
 import { uploadInput, value } from '@beetle/contracts/api/caller';
+import { setCapacity } from './capacity.js';
 import type { LabClient } from '@beetle/contracts/api/caller';
 import { ORGANIZATION, REQUEST_ID, WORKSPACE, WORKSPACE_IDS, adds, alters, given, input, object } from './tool.js';
 import { scopeOf, str, text, uuid, whole, workspaceParams } from './tool.js';
@@ -130,7 +131,7 @@ const configuration: Tool[] = [
       name: 'update_settings',
       title: 'Change settings',
       description:
-        'Changes installation, organisation (organizationId) or workspace (both IDs) settings; the audit log records old and new values. A retention policy can later delete results: confirm with the user first.',
+        'Changes installation, organisation (organizationId) or workspace (both IDs) settings; the audit log records old and new values. To change the installation CPU or memory use set_capacity. Lowering an organisation capacity cancels its queued runs that reserved more. A retention policy can later delete results. Confirm either with the user first.',
       annotations: alters,
       run: updateSettings,
     },
@@ -140,21 +141,11 @@ const configuration: Tool[] = [
   manage(
     {
       name: 'set_capacity',
-      title: 'Change the capacity pool',
+      title: 'Change CPU and memory for runs',
       description:
-        'Asks the agent for a new CPU and memory pool. expectedVersion is pool.policy.version from get_installation_status. Confirm with the user first.',
+        'Lowers or raises the CPU and memory all runs may use together, as the Settings page does, applied at once. expectedVersion is version from get_settings (installation). Running runs finish. Lowering cancels queued runs and exports that reserved more (see pool.queuedReservations in get_installation_status): confirm with the user first. The installation pool does not limit the total of remote agents.',
       annotations: alters,
-      run: (lab, args) =>
-        value(
-          lab.api.requestRuntimePool({
-            body: {
-              scope: { kind: 'installation' },
-              requestId: str(args, 'requestId'),
-              expectedVersion: args.expectedVersion as number,
-              pool: { cpuMillis: args.cpuMillis as number, memoryBytes: args.memoryBytes as number },
-            },
-          }),
-        ),
+      run: setCapacity,
     },
     { ...version, cpuMillis: whole('CPU in millicores'), memoryBytes: whole('Memory in bytes') },
     ['expectedVersion', 'cpuMillis', 'memoryBytes'],

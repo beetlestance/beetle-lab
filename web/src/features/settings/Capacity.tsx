@@ -33,7 +33,7 @@ export function Capacity({
           );
         })}
       </ul>
-      {status.data && <RuntimePool status={status.data} />}
+      {status.data && <RuntimePool data={data} status={status.data} />}
       <h2 className="settings-subhead">Per-run ceilings</h2>
       <ul className="setting-rows" aria-label="Per-run ceilings">
         {rows.ceilings.map((row) => (

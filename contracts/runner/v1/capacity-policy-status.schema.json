@@ -52,6 +52,10 @@
     "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
     "baseline": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/capacity-policy-status#/$defs/amounts" },
     "adopted": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/capacity-policy-status#/$defs/amounts" },
+    "smallestRun": {
+      "description": "Additive. The least CPU and memory a run of any installed engine profile may reserve.",
+      "$ref": "https://beetle-lab.dev/contracts/runner/v1/capacity-policy-status#/$defs/pool"
+    },
     "latest": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/capacity-policy-status#/$defs/receipt" }
   },
   "required": ["version", "baseline", "adopted"],

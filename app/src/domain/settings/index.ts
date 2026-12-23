@@ -12,7 +12,7 @@ export { validateInstallation, validateRetention, installationDefaults, poolLowe
 export type { RuntimeCeilings } from './validation.js';
 export { decideSettingsChange } from './transition.js';
 export { checkedSettingsFields } from './fields.js';
-export type { SettingsRequest, SettingsCommand, SettingsEvidence, SettingsChange } from './types.js';
+export type { SettingsActor, SettingsRequest, SettingsCommand, SettingsEvidence, SettingsChange } from './types.js';
 export { storageFits } from './storage.js';
 export type { StorageFitInput } from './storage.js';
 export { resolveCapacity, sizeRun, requestLimits, capacityKeys, HISTORY_RUNS } from './capacity.js';

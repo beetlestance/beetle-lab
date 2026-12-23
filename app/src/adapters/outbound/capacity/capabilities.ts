@@ -120,5 +120,6 @@ export function ceilings(
     },
     perRun: { ...frame.capacity },
     supportedProfiles: configuration.profiles.map((pin) => pin.engine.profileId),
+    ...(frame.capacityPolicy?.smallestRun ? { smallestRun: { ...frame.capacityPolicy.smallestRun } } : {}),
   };
 }

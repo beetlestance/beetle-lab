@@ -11,6 +11,9 @@ sessions or streams. It is a client of the public API and nothing else.
 - `protocol.ts`: JSON-RPC for revision 2026-07-28 and the earlier `initialize` handshake.
 - `tools/`: one thin adapter and schema per tool, over `@beetle/contracts/api/caller`.
 
+`set_capacity` runs `applyCapacity` from the caller, the Settings page's own steps: agent pool if the values do not
+fit it, then the shared pool. Each step audits itself, so both directions are recorded by the API.
+
 Rules: no permission decision (hiding Can manage tools is convenience; unknown is shown), no credential of its own,
 no cookie, no import outside this folder, the API contracts, the caller and Fastify's types (`check:architecture`).
 A tool that needs something the API cannot do adds it to the API first. A changing tool requires the

@@ -19,6 +19,8 @@ are rejected at caller ingress and worker dequeue, preserving fresh state.
 Worker reads/decisions treat expired observations and clock rollback as unknown.
 Rollback-time updates are discarded; a persistent high-water source-time fence requires a
 genuinely later observation before recovery. Queueing never refreshes age.
+A settings change cancels the queued runs and exports that fitted before it and no longer do, writes who did it on
+each run and one `cancelOutgrownWork` audit row with the counts, all in its transaction (`outgrown.ts`).
 Settings reductions retain charges; input admission counts payload+64 KiB and one
 configured reserve. Private advances require exact versions and trusted byte service.
 Queue <=64(default32); suites/large reads/readOffer/ingest/output sources SHARE TWO originals, post-run producers <=1 (`largeLane`); input 64 KiB/reply 1 MiB;

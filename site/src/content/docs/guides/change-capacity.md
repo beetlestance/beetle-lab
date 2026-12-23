@@ -10,11 +10,33 @@ total output pool. It keeps history, credentials, retention and every other
 setting, including organisation and workspace overrides.
 
 :::tip[Shared CPU and memory]
-To let all runs together use more CPU or memory, raise the runtime pool in
-**Settings › Installation › Shared capacity**, up to what the machine can give. It applies without a
-restart. Lowering it waits until no run is active. Use this guide only for
+To change how much CPU or memory all runs together may use, you do not need this guide. In
+**Settings › Installation › Shared capacity**, enter the values under **CPU and memory for runs** and
+choose **Apply CPU and memory**. Lower or higher, it applies without a restart, up to what the
+machine can give. See [lower CPU or memory](#lower-cpu-or-memory). Use the rest of this guide for
 the machine share, per-run memory and the output pool.
 :::
+
+## Lower CPU or memory
+
+Lower the values in **Shared capacity** and apply them; raise them again the same way. An agent
+[connected over MCP](/guides/connect-an-agent/) does the same with its `set_capacity` tool.
+
+- Running runs are never stopped. New runs start only when they fit under the new values.
+- A queued run or export that fitted before and no longer fits is cancelled. Settings says how many
+  before you save. Each cancelled run has a note naming who lowered the value, and the audit list
+  records who and how many. Start a new run from the suite; it is sized to fit. Saving anything
+  else, or raising a value, cancels nothing.
+- These values size the agent that comes with your installation. A
+  [remote agent](/guides/remote-agents/) keeps its own machine's capacity. The pool still applies
+  there in two ways: one run is never larger than it, and one organisation's runs running at the
+  same time on that agent stay within it together. Different organisations can together use more.
+- A run is never given more CPU or memory than the current values, even where the installation's
+  per-run ceiling, a run default or an organisation's cap is higher. Those stay saved and apply
+  again when you raise the values.
+- A value below the smallest run an engine accepts is refused, for the pool and for an
+  organisation's cap. An installation set up before the machine share may have a large smallest run;
+  [use the machine share](#use-the-machine-share) lowers it.
 
 :::caution[Stop work first]
 Stop the backend and the agent before you begin. The operation refuses while any
@@ -59,6 +81,10 @@ instead, with a new operation ID. It reads the CPU count and memory from Docker,
 the control reserve and headroom free, and sets the runtime pool and the per-run
 ceilings to what remains. New installations already start this way. Each organisation
 can then lower its own cap in **Settings**.
+
+`--share auto` replaces a pool you lowered in Settings, and says so in a `notice` with the result.
+`--memory-mib` above a lowered pool is refused, because it would change nothing: raise the pool
+first.
 
 ## Wait for an idle or cool host
 

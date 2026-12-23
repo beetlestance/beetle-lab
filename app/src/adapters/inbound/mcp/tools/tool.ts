@@ -3,6 +3,9 @@ import type { WorkspaceScope } from '@beetle/contracts/api';
 
 export type Schema = Readonly<Record<string, unknown>>;
 export type Args = Readonly<Record<string, unknown>>;
+/** A call the tool itself turns down, with a message for the caller. */
+export class ToolRefusal extends Error {}
+
 export interface Tool {
   readonly name: string;
   readonly title: string;

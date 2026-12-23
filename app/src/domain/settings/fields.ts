@@ -17,6 +17,7 @@ const reasons: readonly FieldReason[] = [
   'above_runtime',
   'unsupported_profile',
   'rule_required',
+  'below_smallest_run',
 ];
 const leaves = (root: SettingsRoot) => [
   `${root}/runDefaults/engineProfile`,

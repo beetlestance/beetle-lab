@@ -50,7 +50,7 @@ import type { SqlConnection } from './connection.js';
 import { Entities } from './entities.js';
 import { Namespaces } from './namespaces.js';
 import { Reads } from './reads.js';
-import { Settings } from './settings.js';
+import { QueueAwareSettings as Settings } from './outgrown.js';
 import { transaction } from './transaction.js';
 import { suiteOperation, operationMessageLimit } from './input.js';
 import { StorageError, type Bootstrap, type Operation, type Value } from './protocol.js';

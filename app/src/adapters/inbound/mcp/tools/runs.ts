@@ -1,6 +1,7 @@
 import { exportRunScript, startRun, value } from '@beetle/contracts/api/caller';
 import { REQUEST_ID, WORKSPACE, WORKSPACE_IDS, adds, alters, input, object, scopeOf, str } from './tool.js';
 import { text, uuid, whole, workspaceParams } from './tool.js';
+import { ToolRefusal } from './tool.js';
 import type { Tool } from './tool.js';
 
 const RUN = { ...WORKSPACE, runId: uuid('Run ID') };
@@ -8,6 +9,8 @@ const RUN = { ...WORKSPACE, runId: uuid('Run ID') };
 const PART = 70_000;
 
 function part(script: string, offset: number) {
+  if (offset >= script.length)
+    throw new ToolRefusal(`offset ${offset} is past the end of the script, which has ${script.length} characters`);
   let end = Math.min(script.length, offset + PART);
   while (JSON.stringify(script.slice(offset, end)).length > PART) end = offset + Math.floor((end - offset) * 0.8);
   // Never between the two halves of one character.

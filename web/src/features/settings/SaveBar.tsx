@@ -45,6 +45,7 @@ export function SaveBar({
   invalid,
   state,
   refused,
+  notice,
   waitForEdit,
   onSave,
   onDiscard,
@@ -55,6 +56,8 @@ export function SaveBar({
   state: SavePhase;
   /** From refusedText. */
   refused?: string | undefined;
+  /** What saving will do, when that is more than changing values. */
+  notice?: string | undefined;
   /** A refusal placed on rows: Save waits for an edit. */
   waitForEdit?: boolean | undefined;
   onSave: () => void;
@@ -64,7 +67,10 @@ export function SaveBar({
   const blocked = state.phase === 'failed' && unknownOutcome(state.failure);
   return (
     <div className={barTone(count, state, refused)}>
-      <p role={refused ? 'alert' : 'status'}>{refused ?? barMessage(name, count, invalid, state)}</p>
+      <p role={refused ? 'alert' : 'status'}>
+        {refused ?? barMessage(name, count, invalid, state)}
+        {!refused && notice && <strong className="settings-savebar-notice">{notice}</strong>}
+      </p>
       <div className="settings-savebar-actions">
         <Button variant="text" size="sm" disabled={count === 0 || pending} onClick={onDiscard}>
           Discard

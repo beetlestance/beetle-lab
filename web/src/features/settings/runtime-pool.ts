@@ -40,7 +40,7 @@ const refusals: Readonly<Record<NonNullable<RuntimePoolReceipt['reason']>, strin
     'The runtime pool changed since this page was read. Nothing changed; check the new value and try again.',
   capacity_unknown: 'The agent has no fresh Docker measurement to check this against. Nothing changed.',
   above_limit: 'That is more than this machine can give runs. Nothing changed.',
-  below_run_ceiling: 'That is less than one run may use. Lower the per-run ceilings first. Nothing changed.',
+  below_run_ceiling: 'That is less than the smallest run an engine accepts. Nothing changed.',
   superseded: 'A newer runtime pool request replaced this one.',
   baseline_changed: 'The installed capacity changed, so this request was dropped.',
 };
@@ -66,5 +66,21 @@ export function failureText(failure: ApiClientFailure): string {
       return 'The agent could not be reached. Nothing changed.';
     default:
       return 'The request did not reach the agent. Nothing changed.';
+  }
+}
+
+/** What a refused shared pool save means; the agent's pool may already have been raised. */
+export function savedText(failure: ApiClientFailure): string {
+  switch ('protocol' in failure ? failure.protocol?.code : undefined) {
+    case 'conflict':
+      return 'Settings changed since this page was read. The new value was not saved; check it and try again.';
+    case 'invalid_value':
+      return failure.protocol?.fields.some((field) => field.reason === 'below_smallest_run')
+        ? 'That is less than the smallest run an engine accepts, so it was not saved.'
+        : 'Settings did not accept that value, so it was not saved.';
+    case 'capacity_unavailable':
+      return 'The agent has not confirmed that much capacity, so it was not saved. Try again.';
+    default:
+      return 'The new value could not be confirmed as saved. Reload to see it.';
   }
 }

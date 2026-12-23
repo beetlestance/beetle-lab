@@ -152,6 +152,13 @@ run then stops at `output_limit`, incomplete. Report the shortfall; ask the user
 delete runs or raise the pool. Never delete results unless asked. Run `isolated` or
 pool-sized tests one at a time.
 
+Change the CPU and memory all runs may use only when the user asks (MCP: `set_capacity`).
+With `curl`, a token with Can manage does the same two steps in this order: if either value
+is above `pool.policy.adopted` in `getInstallationStatus`, `requestRuntimePool` for the
+larger of each and wait for `adopted`; then `patchInstallationSettings` with the whole
+`pool` group. Lowering needs only the patch, limits new runs at once and cancels queued
+runs and exports that reserved more (`pool.queuedReservations`): say how many first.
+
 ## What an outcome means
 
 | You see                                       | Meaning                                                                                                               | Do                                                                                          |

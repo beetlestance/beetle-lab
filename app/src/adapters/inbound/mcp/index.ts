@@ -42,7 +42,7 @@ function arrivalOf(origin: string, request: FastifyRequest): Arrival | Answer {
   const arrival = carried(request);
   // The protocol requires this check of its own endpoint.
   if (!arrival || (sent !== undefined && sent !== origin)) return rpcError(403, null, -32001, 'Origin not allowed');
-  if (!arrival.headers.authorization?.startsWith('Bearer '))
+  if (!/^bearer /i.test(arrival.headers.authorization ?? ''))
     return rpcError(401, null, -32001, 'A Beetle Lab token is required as a bearer');
   return arrival;
 }

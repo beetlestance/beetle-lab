@@ -16,6 +16,26 @@ previous release.
 - With OpenID Connect sign-in, every start removes Can manage from tokens that were not made in a signed-in session,
   so a token made while the installation was on loopback never keeps it.
 
+### Fixed: CPU and memory could not be lowered
+
+- **An owner can lower the installation's CPU and memory, live, and raise them again.** A new installation gives each
+  run the whole machine share, so lowering was refused as "Below the per-run ceiling" and the runtime pool refused it
+  too. Per-run CPU and memory ceilings, run defaults and organisation caps above the pool now count as the pool and
+  apply again when it is raised.
+- Settings, Shared capacity has one action for both directions: **CPU and memory for runs**. The MCP tool
+  `set_capacity` takes the same steps; its `expectedVersion` is now the settings `version` from `get_settings`.
+- Lowering the installation's values, or an organisation's cap, cancels the queued runs that fitted before and no
+  longer fit, with a note on each naming who lowered it and an audit entry with the count; queued exports likewise.
+  Settings says how many before you save. Running runs are never stopped, and other saves cancel nothing.
+- A new CPU or memory value above the pool is refused. So is a pool or organisation cap below the smallest run the
+  installed engine accepts. Values saved earlier stay saved and are limited to the pool.
+- The offline capacity tool refuses a per-run memory above a lowered pool, and `--share auto` says when it replaces
+  one.
+- A remote agent keeps its own machine's capacity. On it, one run is never larger than the installation's pool, and
+  one organisation's running runs together stay within the pool; different organisations can together use more.
+- The agent's runtime pool can go below the per-run ceilings; `below_run_ceiling` now means below the smallest run an
+  engine accepts.
+
 ### Setup downloads missing images
 
 - **Setup downloads the images it needs when the Docker host does not have them**: at first install, on an upgrade and on

@@ -3,6 +3,7 @@ import type { LabClient } from '@beetle/contracts/api/caller';
 import { manageTools } from './manage.js';
 import { readTools } from './read.js';
 import { runTools } from './runs.js';
+import { ToolRefusal } from './tool.js';
 import type { Args, Schema, Tool } from './tool.js';
 
 export const tools: readonly Tool[] = [...readTools, ...runTools, ...manageTools];
@@ -55,6 +56,7 @@ function problems(schema: Tool['inputSchema'], args: Args): string[] {
   return [...missing, ...wrong];
 }
 function failure(error: unknown): Record<string, unknown> {
+  if (error instanceof ToolRefusal) return { message: error.message };
   if (!(error instanceof LabCallError)) return { message: 'The MCP server could not complete the call' };
   const { kind, status, error: api, issues } = error.failure;
   if (api) return { status, ...api };

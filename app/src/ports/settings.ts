@@ -1,5 +1,11 @@
 import type { SettingsChange, SettingsCommand } from '../domain/settings/index.js';
-export type { SettingsRequest, SettingsCommand, SettingsEvidence, SettingsChange } from '../domain/settings/index.js';
+export type {
+  SettingsActor,
+  SettingsRequest,
+  SettingsCommand,
+  SettingsEvidence,
+  SettingsChange,
+} from '../domain/settings/index.js';
 
 /**
  * One write transaction: check scoped requestId/digest receipt; matching intent

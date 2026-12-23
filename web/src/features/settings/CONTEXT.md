@@ -15,7 +15,8 @@ drafted: "Will inherit 0.5 GB from installation, not saved yet"); the installati
 shared pool and per-run ceilings, with host facts from `getInstallationStatus` (035) and the
 engines' slow-storage notice (`../engines/storage-slow.tsx`).
 Pool memory/CPU rows add the measured `pool.limit` (`PoolLimit.tsx`). With an agent `pool.policy`,
-`RuntimePool.tsx` raises the CPU/memory runtime pool live (`requestRuntimePool`, one request ID per intent) and shows adopted/pending/refused; without one the note links the change-capacity guide.
+`RuntimePool.tsx` changes CPU and memory for runs in one action (`apply-pool.ts`: `requestRuntimePool` when the values
+do not fit the adopted pool, then the settings patch; one request ID per intent and step); without one the note links the change-capacity guide.
 Unsaved changes (`useSave.ts`) live in the query client under `settings-draft`, so a
 level keeps its draft when left; the level tab shows the count. `patch.ts` turns the
 draft into one PATCH: changed leaves for scoped levels, complete groups for the
