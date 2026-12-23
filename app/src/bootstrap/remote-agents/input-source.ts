@@ -16,7 +16,7 @@ function readFailure(error: unknown): 'busy' | 'unreadable' {
   if (LASTING.has(code)) return 'unreadable';
   // Only the metadata store failing may stop the delivery loop, not a file or object store.
   if (storeFailed(error) && !(error instanceof InputByteError)) throw error;
-  throw new Error(`Run input could not be read: ${code}`, { cause: error });
+  throw Object.assign(new Error('Run input could not be read', { cause: error }), { code: 'input_store_unavailable' });
 }
 /** What remote agents are sent: the installation's published inputs, from local disk or the S3 store alike. */
 export function runnerInputs(service: InputService | undefined): RunnerInputSource {
@@ -27,13 +27,14 @@ export function runnerInputs(service: InputService | undefined): RunnerInputSour
       active += 1;
       return () => void (active -= 1);
     },
-    read: async ({ organizationId, workspaceId }, input, signal) => {
+    read: async ({ organizationId, workspaceId }, input, offset, signal) => {
       if (!service) return 'unreadable';
       const chunks: Uint8Array[] = [];
       const scope = { kind: 'workspace', organizationId, workspaceId } as const;
       const write = (chunk: Uint8Array) => Promise.resolve(void chunks.push(Uint8Array.from(chunk)));
       try {
-        const record = await service.read({ scope, id: input.id }, undefined, { write }, signal ? { signal } : {});
+        const range = { start: offset, endExclusive: input.bytes };
+        const record = await service.read({ scope, id: input.id }, range, { write }, signal ? { signal } : {});
         if (record.sha256 !== input.sha256 || record.bytes !== input.bytes) return 'unreadable';
         return Buffer.concat(chunks);
       } catch (error) {

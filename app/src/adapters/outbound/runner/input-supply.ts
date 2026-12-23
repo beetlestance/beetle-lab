@@ -1,4 +1,5 @@
-import { missingInputs } from '@beetle/contracts/agent-link';
+import { INPUT_PIECE_BYTES, missingInputs } from '@beetle/contracts/agent-link';
+import type { MissingInput } from '@beetle/contracts/agent-link';
 import type { ClientResult, Offer } from '@beetle/contracts';
 import type { RunnerAttemptIdentity, RunnerInputSource } from '../../../ports/runner.js';
 import { scopeHeaders } from './identity.js';
@@ -6,14 +7,14 @@ import { nativeCall } from './native.js';
 import { protocolReply } from './transport.js';
 import type { Connection } from './transport.js';
 
-/** No new file is started after this, so the agent's events and cancellations wait for one file at most. */
+/** No new piece is started after this, so the agent's events and cancellations wait for one piece at most. */
 const TURN_MS = 5000;
 interface Supply {
   readonly connection: Connection;
   readonly identity: RunnerAttemptIdentity;
   readonly inputs: RunnerInputSource;
 }
-/** The agent cannot be reached or is full; anything else it answers holds the attempt back with a log line. */
+/** The agent cannot be reached; anything it answers instead holds the attempt back with a log line. */
 function unreachable(result: ClientResult<unknown>): boolean {
   return !result.ok && ['transport', 'timeout', 'cancelled'].includes(result.error.kind);
 }
@@ -46,9 +47,11 @@ function request<T>(
     }
   });
 }
-function refused(result: Extract<ClientResult<unknown>, { ok: false }>): Error {
-  const status = 'status' in result.error ? String(result.error.status) : result.error.kind;
-  return new Error(`Agent refused run inputs: ${status}`);
+const statusOf = (result: ClientResult<unknown>): number | undefined =>
+  !result.ok && 'status' in result.error ? result.error.status : undefined;
+/** The code is what the backend's `agent_item_refused` line shows. */
+function refused(code: 'agent_disk_full' | 'input_refused'): Error {
+  return Object.assign(new Error('Agent refused run inputs'), { code });
 }
 
 /** Decision 078: brings a run's inputs to a remote agent, which has neither the backend's disk nor its store. */
@@ -58,12 +61,12 @@ export async function supplyInputs(supply: Supply, offer: Offer, signal?: AbortS
   const reply = await request(
     supply,
     { method: 'POST', path: '', body, kind: 'ordinary' },
-    (value) => missingInputs(value, list.length),
+    (value) => missingInputs(value, list),
     signal,
   );
   if (!reply.ok) {
     if (unreachable(reply)) return 'later';
-    throw refused(reply);
+    throw refused(statusOf(reply) === 429 ? 'agent_disk_full' : 'input_refused');
   }
   if (reply.value.length === 0) return 'ready';
   const leave = supply.inputs.enter();
@@ -74,22 +77,36 @@ export async function supplyInputs(supply: Supply, offer: Offer, signal?: AbortS
     leave();
   }
 }
-async function send(supply: Supply, offer: Offer, missing: readonly number[], signal?: AbortSignal) {
-  const started = performance.now();
-  for (const at of missing) {
-    if (signal?.aborted || performance.now() - started > TURN_MS) return 'later';
-    const bytes = await supply.inputs.read(supply.identity, offer.inputs[at]!, signal);
-    if (bytes === 'busy') return 'later';
-    if (bytes === 'unreadable') return 'ready';
-    const sent = await request(
-      supply,
-      { method: 'PUT', path: `/${at}`, body: bytes, kind: 'input' },
-      () => undefined,
-      signal,
-    );
-    if (sent.ok) continue;
-    if (unreachable(sent)) return 'later';
-    throw refused(sent);
+async function send(supply: Supply, offer: Offer, missing: readonly MissingInput[], signal?: AbortSignal) {
+  const until = performance.now() + TURN_MS;
+  for (const { at, offset } of missing) {
+    if (signal?.aborted || performance.now() > until) return 'later';
+    const rest = await supply.inputs.read(supply.identity, offer.inputs[at]!, offset, signal);
+    if (rest === 'busy') return 'later';
+    if (rest === 'unreadable') return 'ready';
+    if (!(await sendFile(supply, { at, offset, rest, until }, signal))) return 'later';
   }
   return 'ready';
+}
+/** False: call again; the agent then says how much of the file it has. */
+async function sendFile(
+  supply: Supply,
+  file: MissingInput & { rest: Uint8Array; until: number },
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const { at, offset, rest, until } = file;
+  let sent = 0;
+  do {
+    if (signal?.aborted || performance.now() > until) return false;
+    const body = rest.subarray(sent, sent + INPUT_PIECE_BYTES);
+    const path = `/${at}/${offset + sent}`;
+    const result = await request(supply, { method: 'PUT', path, body, kind: 'input' }, () => undefined, signal);
+    if (!result.ok) {
+      // 429: the agent still has the end of a cut piece in hand.
+      if (unreachable(result) || statusOf(result) === 429) return false;
+      throw refused('input_refused');
+    }
+    sent += body.byteLength;
+  } while (sent < rest.byteLength);
+  return true;
 }

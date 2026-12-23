@@ -23,6 +23,8 @@ export function receivedInputs(
         return BEFORE_COPY.includes(state) ? 'before' : 'past';
       } catch (error) {
         if (error instanceof JournalError && error.code === 'not_found') return 'unknown';
+        // A settled run has left the journal's serving table: it ended long ago.
+        if (error instanceof JournalError && error.code === 'conflict') return 'past';
         throw error;
       }
     },

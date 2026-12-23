@@ -1,5 +1,5 @@
 import type { Readable } from 'node:stream';
-import { INPUT_TRANSFER_BYTES, transferList } from '@beetle/contracts/agent-link';
+import { INPUT_PIECE_BYTES, transferList } from '@beetle/contracts/agent-link';
 import type { TransferInput } from '@beetle/contracts/agent-link';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ReceiveError } from '../received-inputs/index.js';
@@ -56,9 +56,10 @@ export function registerReceivedInputs(
   void server.register(async (scope) => {
     // The body is written to disk as it arrives, never held in memory.
     scope.addContentTypeParser('application/octet-stream', (_request, payload, done) => done(null, payload));
-    scope.put(`${ROUTE}/:position`, { bodyLimit: INPUT_TRANSFER_BYTES }, async (request, reply) => {
-      const at = decimal((request.params as { position?: unknown }).position, 0);
-      await inputs.receive(run(request), at, request.body as Readable).catch(refused);
+    scope.put(`${ROUTE}/:position/:offset`, { bodyLimit: INPUT_PIECE_BYTES }, async (request, reply) => {
+      const { position, offset } = request.params as { position?: unknown; offset?: unknown };
+      const [at, from] = [decimal(position, 0), decimal(offset, 0)];
+      await inputs.receive(run(request), at, from, request.body as Readable).catch(refused);
       return answer(reply, {});
     });
   });

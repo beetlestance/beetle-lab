@@ -61,9 +61,11 @@ export type RunnerInput = Offer['inputs'][number];
 export interface RunnerInputSource {
   /** One of the installation's few transfers at a time, or null while all are taken. */
   enter(): (() => void) | null;
+  /** The input's bytes from `offset` to its end. */
   read(
     scope: Pick<RunnerAttemptIdentity, 'organizationId' | 'workspaceId'>,
     input: RunnerInput,
+    offset: number,
     signal?: AbortSignal,
   ): Promise<Uint8Array | 'busy' | 'unreadable'>;
 }

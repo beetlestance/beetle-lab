@@ -60,8 +60,9 @@ installer and both engine images across with `docker save` and `docker load`, an
 
 The backend sends a run's input files to the agent before the run starts, and only the ones the agent does
 not have yet. The agent keeps a file for a day after it came, or until the runs waiting for it have
-started. The connection must carry one file, 8 MiB at most, within 30 seconds: about 2.5 Mbit/s. A run
-waits while the agent's disk is too full to take its files.
+started. A slow or broken connection only delays the
+start: the transfer goes on where it stopped. A run also waits while the agent's disk is too full to take
+its files; the backend log then says `agent_disk_full`.
 
 ## Choose where tests run
 

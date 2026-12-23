@@ -30,4 +30,4 @@ Live reads use two of the same ordinary credits, separate from source transfer;
 fixed path,64 KiB frame/freshness and late-abort checks follow actual native close.
 `capacity-policy.ts`: PUT /runner/v1/capacity-policy on an ordinary credit with the observed journal authority; the reply's receipt must match the request.
 With trace export on (decision 054) `nativeCall` is one client span and adds `traceparent`; off, nothing is added.
-`input-supply.ts` (remote agents only): lists a run's inputs to the agent and sends the missing ones before the offer; one 30 s credit of the ordinary eight per file.
+`input-supply.ts` (remote agents only): lists a run's inputs to the agent and sends the missing ones before the offer; one 10 s credit of the ordinary eight per piece.

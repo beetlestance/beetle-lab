@@ -1,4 +1,4 @@
-import { INPUT_TRANSFER_MS } from '@beetle/contracts/agent-link';
+import { INPUT_PIECE_MS } from '@beetle/contracts/agent-link';
 import type { ClientResult } from '@beetle/contracts';
 
 const signalAborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, 'aborted')!.get!;
@@ -66,7 +66,7 @@ function settledResult<T>(result: ClientResult<T>, failure: 'cancelled' | 'timeo
 
 type CallKind = 'offer' | 'ordinary' | 'source' | 'live' | 'history' | 'input';
 /** Calls that move more than one reply's worth of bytes. */
-const LONG_MS: Partial<Record<CallKind, number>> = { history: 30_000, input: INPUT_TRANSFER_MS };
+const LONG_MS: Partial<Record<CallKind, number>> = { history: 30_000, input: INPUT_PIECE_MS };
 
 /** Credits belong to original work; abort is only a stop request. No wait queue. */
 export class CallCredits {

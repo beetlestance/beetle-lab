@@ -9,7 +9,7 @@ import { lstat, mkdir, open, readdir, readFile, rename, rm, rmdir, statfs, write
 import { dirname, join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { transferList } from '@beetle/contracts/agent-link';
-import type { TransferInput } from '@beetle/contracts/agent-link';
+import type { MissingInput, TransferInput } from '@beetle/contracts/agent-link';
 
 export interface InputRun {
   readonly organizationId: string;
@@ -43,6 +43,7 @@ const PARTS = '.parts';
 const names = (path: string): Promise<string[]> => readdir(path).catch(() => []);
 const pathOf = (run: Pick<InputRun, 'organizationId' | 'workspaceId'>, input: TransferInput): string =>
   join(run.organizationId, run.workspaceId, input.id, input.sha256);
+const partOf = (path: string): string => createHash('sha256').update(path).digest('hex');
 
 export class ReceivedInputs {
   private work: Promise<unknown> = Promise.resolve();
@@ -53,28 +54,27 @@ export class ReceivedInputs {
   constructor(private readonly options: ReceivedInputsOptions) {
     this.now = options.now ?? Date.now;
   }
-  /** Drops torn transfers of an earlier process, then sweeps now and every ten minutes. */
+  /** Sweeps now and every ten minutes; what an earlier process received of a file is still good. */
   async start(): Promise<void> {
-    await rm(this.path(PARTS), { recursive: true, force: true });
     for (const name of [PARTS, PINS]) await mkdir(this.path(name), { mode: 0o700, recursive: true });
     const sweep = () => void this.serial(() => this.sweep(UNUSED_MS)).catch(() => undefined);
     sweep();
     this.timer = setInterval(sweep, SWEEP_MS);
     this.timer.unref();
   }
-  /** Keeps the run's files from now on, and says which are not here. */
-  list(run: InputRun, inputs: readonly TransferInput[]): Promise<number[]> {
+  /** Keeps the run's files from now on, and says which are not here, or only in part. */
+  list(run: InputRun, inputs: readonly TransferInput[]): Promise<MissingInput[]> {
     return this.serial(async () => {
       await this.pin({ ...run, inputs });
       const seen = new Set<string>();
-      const missing: number[] = [];
+      const missing: MissingInput[] = [];
       for (const [at, input] of inputs.entries()) {
         const path = pathOf(run, input);
         if (seen.has(path)) continue;
         seen.add(path);
-        if (!(await this.holds(path, input.bytes))) missing.push(at);
+        if (!(await this.holds(path, input.bytes))) missing.push({ at, offset: await this.received(path, input) });
       }
-      const bytes = missing.reduce((sum, at) => sum + inputs[at]!.bytes, 0);
+      const bytes = missing.reduce((sum, { at, offset }) => sum + inputs[at]!.bytes - offset, 0);
       if (bytes > 0 && !(await this.fits(bytes))) {
         await this.sweep(0);
         if (!(await this.fits(bytes))) throw new ReceiveError('space');
@@ -82,30 +82,48 @@ export class ReceivedInputs {
       return missing;
     });
   }
-  /** Takes one listed file; it appears under its name only when its size and SHA-256 are the listed ones. */
-  async receive(run: InputRun, at: number, body: Readable): Promise<void> {
+  /**
+   * Takes the piece of a listed file that starts at `offset`, which must be where the file here ends. Bytes of a cut
+   * piece stay. The file appears under its name only when its size and SHA-256 are the listed ones.
+   */
+  async receive(run: InputRun, at: number, offset: number, body: Readable): Promise<void> {
     if (this.closed) throw new ReceiveError('closed');
     if (this.body) throw new ReceiveError('busy');
     this.body = body;
-    const part = this.path(PARTS, randomUUID());
     try {
       const pin = await this.readPin(run.attemptId);
       const input = pin?.inputs[at];
       if (!pin || !input || pin.organizationId !== run.organizationId || pin.workspaceId !== run.workspaceId)
         throw new ReceiveError('unlisted');
-      await store(part, input, body);
-      const final = this.path(pathOf(run, input));
-      await this.serial(async () => {
-        await mkdir(dirname(final), { mode: 0o700, recursive: true });
-        // Never replaces a file: a run may be reading it.
-        if (!(await this.holds(pathOf(run, input), input.bytes))) await rename(part, final);
-      });
+      const path = pathOf(run, input);
+      if ((await this.received(path, input)) !== offset) throw new ReceiveError('unlisted');
+      const part = this.path(PARTS, partOf(path));
+      const size = await append(part, input, offset, body);
+      if (size === input.bytes) await this.complete(path, input, part);
     } finally {
       this.body = undefined;
-      await rm(part, { force: true });
     }
   }
-  /** Ends a transfer under way; the backend sends that file again. */
+  private async complete(path: string, input: TransferInput, part: string): Promise<void> {
+    if ((await digest(part)) !== input.sha256) {
+      await rm(part, { force: true });
+      throw new ReceiveError('torn');
+    }
+    const final = this.path(path);
+    await this.serial(async () => {
+      await mkdir(dirname(final), { mode: 0o700, recursive: true });
+      // Never replaces a file: a run may be reading it.
+      if (await this.holds(path, input.bytes)) await rm(part, { force: true });
+      else await rename(part, final);
+    });
+  }
+  private async received(path: string, input: TransferInput): Promise<number> {
+    const part = this.path(PARTS, partOf(path));
+    const size = (await lstat(part).catch(() => undefined))?.size ?? 0;
+    // Whole but not under its name: being checked now, or the process ended before that. Sent again, it starts anew.
+    return size < input.bytes ? size : 0;
+  }
+  /** Ends a transfer under way; the backend goes on from what arrived. */
   async close(): Promise<void> {
     this.closed = true;
     clearInterval(this.timer);
@@ -149,7 +167,9 @@ export class ReceivedInputs {
     const needed = new Set<string>();
     for (const name of await names(this.path(PINS))) {
       const pin = await this.readPin(name);
-      if (pin && !(await this.finished(pin, name))) for (const input of pin.inputs) needed.add(pathOf(pin, input));
+      // One run the journal cannot answer for keeps its files and never stops the sweep.
+      if (pin && !(await this.finished(pin, name).catch(() => false)))
+        for (const input of pin.inputs) needed.add(pathOf(pin, input));
       else await rm(this.path(PINS, name), { force: true });
     }
     return needed;
@@ -161,6 +181,9 @@ export class ReceivedInputs {
   }
   private async sweep(unusedMs: number): Promise<void> {
     const needed = await this.needed();
+    const parts = new Set([...needed].map(partOf));
+    for (const name of await names(this.path(PARTS)))
+      if (!parts.has(name)) await rm(this.path(PARTS, name), { force: true });
     for (const organization of await names(this.options.root)) {
       if (organization.startsWith('.')) continue;
       for (const workspace of await names(this.path(organization)))
@@ -186,20 +209,27 @@ export class ReceivedInputs {
         return;
   }
 }
-async function store(part: string, input: TransferInput, body: Readable): Promise<void> {
-  const flags = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW;
+const digest = async (path: string): Promise<string> =>
+  createHash('sha256')
+    .update(await readFile(path))
+    .digest('hex');
+/** Writes on from `offset` and returns the size reached; a piece past the listed size removes the file. */
+async function append(part: string, input: TransferInput, offset: number, body: Readable): Promise<number> {
+  const start = offset === 0 ? constants.O_TRUNC : constants.O_APPEND;
+  const flags = constants.O_WRONLY | constants.O_CREAT | constants.O_NOFOLLOW | start;
   const handle = await open(part, flags, 0o600);
+  let size = offset;
   try {
-    const hash = createHash('sha256');
-    let size = 0;
     for await (const chunk of body as AsyncIterable<Buffer>) {
       size += chunk.length;
-      if (size > input.bytes) throw new ReceiveError('torn');
-      hash.update(chunk);
+      if (size > input.bytes) {
+        await rm(part, { force: true });
+        throw new ReceiveError('torn');
+      }
       await handle.writeFile(chunk);
     }
-    if (size !== input.bytes || hash.digest('hex') !== input.sha256) throw new ReceiveError('torn');
     await handle.sync();
+    return size;
   } catch (error) {
     if (error instanceof ReceiveError || (error as NodeJS.ErrnoException).code === 'ENOSPC') throw error;
     throw new ReceiveError('torn');

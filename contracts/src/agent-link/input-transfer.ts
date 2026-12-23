@@ -1,10 +1,12 @@
 /**
  * How a run's inputs reach a remote agent (decision 078). Before the offer the backend posts the run's list; the
- * agent answers with the positions it does not hold, and the backend puts each of those by position.
+ * agent answers with the files it does not hold and how much of each it has, and the backend puts the rest in
+ * pieces. What arrived of a cut piece is kept, so a file gets there over a link of any speed.
  */
 export const INPUT_TRANSFER_BYTES = 8_388_608;
 export const INPUT_TRANSFER_FILES = 128;
-export const INPUT_TRANSFER_MS = 30_000;
+export const INPUT_PIECE_BYTES = 524_288;
+export const INPUT_PIECE_MS = 10_000;
 
 export interface TransferInput {
   readonly id: string;
@@ -25,6 +27,11 @@ function transferInput(value: unknown): TransferInput {
     throw new Error('Invalid input list');
   return { id: name, sha256, bytes: bytes as number };
 }
+/** A file the agent lacks: its position in the list, and the bytes of it that are already there. */
+export interface MissingInput {
+  readonly at: number;
+  readonly offset: number;
+}
 /** The run's inputs, in the offer's order. */
 export function transferList(value: unknown): TransferInput[] {
   const { inputs } = fields(value);
@@ -32,11 +39,17 @@ export function transferList(value: unknown): TransferInput[] {
     throw new Error('Invalid input list');
   return inputs.map(transferInput);
 }
-/** Positions in the list the agent still needs. */
-export function missingInputs(value: unknown, count: number): number[] {
+export function missingInputs(value: unknown, inputs: readonly TransferInput[]): MissingInput[] {
   const { missing } = fields(value);
-  if (!Array.isArray(missing) || missing.length > count || new Set(missing).size !== missing.length)
-    throw new Error('Invalid input reply');
-  if (!missing.every((at) => Number.isInteger(at) && at >= 0 && at < count)) throw new Error('Invalid input reply');
-  return missing as number[];
+  if (!Array.isArray(missing) || missing.length > inputs.length) throw new Error('Invalid input reply');
+  const seen = new Set<unknown>();
+  return missing.map((entry) => {
+    const { at, offset } = fields(entry);
+    const input = Number.isInteger(at) ? inputs[at as number] : undefined;
+    if (!input || seen.has(at)) throw new Error('Invalid input reply');
+    if (!Number.isSafeInteger(offset) || (offset as number) < 0 || (offset as number) > input.bytes)
+      throw new Error('Invalid input reply');
+    seen.add(at);
+    return { at: at as number, offset: offset as number };
+  });
 }
