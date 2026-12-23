@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { apiOperations } from '@beetle/contracts/api';
 import { ApiFault } from '../adapters/inbound/http/api-errors.js';
 import { apiRoutePath } from '../adapters/inbound/http/api-route.js';
+import { MCP_PATH } from '../adapters/inbound/mcp/index.js';
 import { METADATA_SCHEMA_VERSION } from '../adapters/outbound/sqlite/schema.js';
 // The bundler inlines this field at build time, so the image reports the version it was built from.
 import { version as bundledVersion } from '../../package.json';
@@ -84,6 +85,8 @@ export function protectUpgrade(
   server.addHook('onRequest', async (request) => {
     if (request.method === 'GET' || request.method === 'HEAD' || !closed()) return;
     const route = `${request.method} ${request.routeOptions.url}`;
+    // Decision 080: an MCP request changes nothing itself; each API call it makes is gated here.
+    if (route === `POST ${MCP_PATH}`) return;
     if (upgradeFenceExchanges.has(route) || (draining() && upgradeDrainExchanges.has(route))) return;
     throw new ApiFault('upgrade_pending');
   });

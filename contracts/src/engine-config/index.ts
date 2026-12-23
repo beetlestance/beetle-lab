@@ -1,6 +1,9 @@
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
 import { encodeJson } from '../json.js';
+import { configIssues } from './issues.js';
+import type { ConfigIssue } from './issues.js';
+export type { ConfigIssue } from './issues.js';
 import type { ResultDigest } from '../result-seal.js';
 
 declare const installed: unique symbol;
@@ -10,6 +13,8 @@ export interface ConfigSchema {
   readonly schemaDigest: string;
   /** Structural preflight; compilation and dataset parsing remain admitted engine work. */
   validate(input: unknown): boolean;
+  /** What is wrong with an invalid configuration, for the author to fix; empty when it is valid. */
+  issues(input: unknown): ConfigIssue[];
 }
 export class ConfigSchemaError extends Error {
   constructor() {
@@ -77,6 +82,14 @@ export function createConfigSchema(input: {
           return validator(JSON.parse(encodeJson(raw, 1_048_576))) === true;
         } catch {
           return false;
+        }
+      },
+      issues: (raw: unknown) => {
+        try {
+          if (validator(JSON.parse(encodeJson(raw, 1_048_576))) === true) return [];
+          return configIssues(validator.errors ?? []);
+        } catch {
+          return [];
         }
       },
     }) as ConfigSchema;

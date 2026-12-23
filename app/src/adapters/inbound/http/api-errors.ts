@@ -63,6 +63,13 @@ export class ManageRequired extends ApiFault {
     this.name = 'ManageRequired';
   }
 }
+/** An invalid value whose fields are already named in the public, value-free form. */
+export class InvalidFields extends ApiFault {
+  constructor(readonly fields: ApiError['fields']) {
+    super('invalid_value');
+    this.name = 'InvalidFields';
+  }
+}
 export interface ApiErrorOptions {
   /** Composition maps concrete adapter errors without coupling HTTP to storage. */
   classify?: (error: unknown) => Code | undefined;
@@ -209,6 +216,7 @@ const fieldIssues = {
 } as const;
 function fieldErrors(error: unknown, code: Code, options: ApiErrorOptions): ApiError['fields'] {
   try {
+    if (error instanceof InvalidFields) return error.fields.slice(0, 16);
     if (code === 'invalid_value') {
       const settings = checkedSettingsFields(options.settingsFields?.(error));
       if (settings.length > 0) return settings;

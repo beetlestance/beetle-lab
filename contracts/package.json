@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./tooling/inference": "./scripts/inference.ts",
     "./api": "./src/api/index.ts",
+    "./api/caller": "./src/api/caller/index.ts",
     "./engine-config": "./src/engine-config/index.ts",
     "./engine-config/k6": "./src/engine-config/k6.ts",
     "./output-source": "./src/output-source/index.ts",

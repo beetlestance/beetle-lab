@@ -128,6 +128,18 @@ function layerIssue(file: string, target: string, resolved: string): string | un
   }
   return undefined;
 }
+/**
+ * Decision 080: the MCP server is a client of the public API and nothing else. It may import its own files, the
+ * API contracts and client, and Fastify's types for its endpoint: no application, domain, storage, session or
+ * permission code.
+ */
+function mcpIssue(file: string, edge: ImportEdge, resolved: string): string | undefined {
+  const folder = 'app/src/adapters/inbound/mcp/';
+  if (!file.startsWith(folder) || resolved.startsWith(folder)) return undefined;
+  if (edge.target === '@beetle/contracts/api' || edge.target === '@beetle/contracts/api/caller') return undefined;
+  if (edge.target === 'fastify' && edge.typeOnly) return undefined;
+  return `The MCP server reaches Lab only through its public API: ${edge.target}`;
+}
 export function boundaryIssues(file: string, targets: readonly (string | ImportEdge)[]): ArchitectureIssue[] {
   return targets.flatMap((input) => {
     const edge = typeof input === 'string' ? { target: input, typeOnly: false } : input;
@@ -136,7 +148,8 @@ export function boundaryIssues(file: string, targets: readonly (string | ImportE
     const reason =
       environmentIssue(file, edge, resolved) ??
       runtimeIssue(file, target, resolved) ??
-      layerIssue(file, target, resolved);
+      layerIssue(file, target, resolved) ??
+      mcpIssue(file, edge, resolved);
     return reason ? [{ file, reason }] : [];
   });
 }
