@@ -22,7 +22,7 @@ import type { ExecutionOperation } from '../execution/index.js';
 import { mapK6Result } from '../result/index.js';
 import { publishK6Result, type ResultPublication } from '../publication/index.js';
 import { Artifacts, outputRoot } from '../artifact-custody/index.js';
-import { AttemptTarget } from './target.js';
+import { AttemptTarget, recordingBytes, recordingRun } from './target.js';
 import { executionLimits } from './reservation.js';
 import { ArchiveCapacityReached, MetricArchive } from './archive/index.js';
 import type { MetricWindow } from '../../aggregation/index.js';
@@ -144,6 +144,7 @@ class Attempt {
         this.input!.offer.budget.outputBytes,
         !!result.value.suite.targetSampling,
         this.options.liveMetricMailbox,
+        recordingBytes(result.value.suite.recordings, this.input!.offer.recordings),
       ),
       this.input!.manifest,
     );
@@ -164,6 +165,7 @@ class Attempt {
       signal: this.fence.controller.signal,
       wall: this.ports.clock.wall,
       check: () => this.fence.check(),
+      recording: recordingRun(this.input!.offer, compiled, this.fence, this.options.gracefulCancellation),
     });
     this.fence.check();
     const reservation = this.reservation!;
@@ -319,6 +321,7 @@ class Attempt {
       1,
       artifacts.reduce((sum, artifact) => sum + artifact.bytes, 0) - historyWork.published + historyWork.produced,
     );
+    artifacts.push(...(await this.target.writeRecordings(this.artifacts!)));
     return { artifacts, evidence, native: mapped.body.nativeOverview };
   }
   private artifactQuiescence(): 'confirmed' | 'failed' {

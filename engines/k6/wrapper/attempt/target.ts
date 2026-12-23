@@ -5,6 +5,12 @@ import type { TargetSamplingOwner, TargetSamplingReport } from '../target-sampli
 import { TargetArchive } from '../target-archive/index.js';
 import type { TargetArchivePrefix } from '../target-archive/index.js';
 import { AttemptError } from './types.js';
+import { Recordings } from '../recordings/index.js';
+import type { RecordingChoice } from '@beetle/contracts/recordings';
+import type { EngineResult, Offer } from '@beetle/contracts';
+import type { Artifacts } from '../artifact-custody/index.js';
+import type { AttemptFence } from '../lifecycle/index.js';
+export { recordingBytes } from '@beetle/contracts/recordings';
 
 interface Input {
   readonly suite: CompiledInput['suite'];
@@ -15,8 +21,35 @@ interface Input {
   readonly signal: AbortSignal;
   readonly wall: () => number;
   readonly check: () => void;
+  readonly recording: RecordingRun;
 }
-/** Target sampling and its serial archive share one cleanup/collection owner. */
+/** Decision 084: the run's choice, and the time left for this attempt. */
+interface RecordingRun {
+  readonly choice: RecordingChoice | undefined;
+  readonly deadlineMs: number;
+  readonly remaining: () => number;
+  readonly cancelled: () => boolean;
+}
+export function recordingRun(
+  offer: { readonly recordings?: Offer['recordings'] },
+  compiled: CompiledInput,
+  fence: AttemptFence,
+  cancellation: AbortSignal | undefined,
+): RecordingRun {
+  return {
+    choice: offer.recordings,
+    deadlineMs: compiled.attempt.deadlineMs,
+    remaining: () => fence.lifetimeRemaining(),
+    cancelled: () => cancellation?.aborted === true,
+  };
+}
+/** A stop leaves at least this for collection and publication. */
+const STOP_RESERVE_MS = 15_000;
+const STOP_TIMEOUT_MS = 60_000;
+/** The service's own end is this long after the load's upper bound. */
+const RECORDING_MARGIN_MS = 120_000;
+const NEVER = new AbortController().signal;
+/** Target sampling, its serial archive and the profiles share one cleanup/collection owner. */
 export class AttemptTarget {
   private sampler: TargetSamplingOwner | undefined;
   private archive: TargetArchive | undefined;
@@ -26,6 +59,18 @@ export class AttemptTarget {
   private failed = false;
   private fault: AttemptError | undefined;
   private reportValue: TargetSamplingReport | undefined;
+  private recorder: Recordings | undefined;
+  /**
+   * The profiles the run chose and what became of each; nothing when it chose none. They count
+   * against the run's output limit, which the agent checks, not against a phase's.
+   */
+  async writeRecordings(artifacts: Artifacts): Promise<EngineResult['artifacts']> {
+    const written: EngineResult['artifacts'] = [];
+    if (!this.recorder) return written;
+    for (const { name, content } of this.recorder.recorded()) written.push(await artifacts.recording(name, content));
+    written.push(await artifacts.recordings(this.recorder.report()));
+    return written;
+  }
   get failure(): AttemptError | undefined {
     return this.fault;
   }
@@ -56,9 +101,21 @@ export class AttemptTarget {
     return this.archive.syncPrefix();
   }
   async start(input: Input): Promise<void> {
-    if (!input.suite.targetSampling) return;
+    const recorder = new Recordings({
+      target: input.suite.target,
+      paths: input.suite.recordings,
+      choice: input.recording.choice,
+    });
+    if (!input.suite.targetSampling && !recorder.chosen) return;
     if (this.input) throw new AttemptError('execution');
     this.input = input;
+    if (recorder.chosen) this.recorder = recorder;
+    await this.startSampling(input);
+    const bound = input.suite.loadPlan.execution.upperBoundMs + RECORDING_MARGIN_MS;
+    await this.recorder?.start(Math.min(bound, input.recording.deadlineMs - input.wall()), input.signal);
+  }
+  private async startSampling(input: Input): Promise<void> {
+    if (!input.suite.targetSampling) return;
     try {
       this.sampler = await startTargetSampling({
         target: input.suite.target,
@@ -105,7 +162,23 @@ export class AttemptTarget {
     });
     for (const sample of this.sampler!.recent(256)) await this.archive.append(sample);
   }
+  /** Profiles are fetched before the cooldown readings, within what the attempt has left. */
+  private async stopRecordings(): Promise<void> {
+    const input = this.input;
+    if (!this.recorder || !input) return;
+    const cooldown = input.suite.targetSampling?.cooldownMs ?? 0;
+    let remaining = 0;
+    try {
+      remaining = input.recording.remaining() - cooldown - STOP_RESERVE_MS;
+    } catch {
+      // A stopped attempt has no time left; the recordings are only discarded.
+    }
+    const timeout = Math.min(STOP_TIMEOUT_MS, remaining);
+    const discard = input.recording.cancelled() ? 'cancelled' : timeout < 1000 ? 'no_time' : undefined;
+    await this.recorder.stop(discard ? STOP_TIMEOUT_MS : timeout, discard ? NEVER : input.signal, discard);
+  }
   async finish(): Promise<void> {
+    await this.stopRecordings();
     try {
       this.reportValue = await this.sampler?.finish();
       await this.recording;
@@ -121,6 +194,8 @@ export class AttemptTarget {
   }
   close(): Promise<void> {
     this.closing ??= Promise.resolve().then(async () => {
+      // An attempt that never reached collection still frees the service.
+      await this.recorder?.stop(STOP_TIMEOUT_MS, NEVER, 'cancelled');
       // A sampler record can be waiting on archive initialization. Drain that exact
       // original before closing its file; a concurrent close would corrupt ownership.
       const sampled = await Promise.allSettled([this.sampler?.close(), this.recording]);

@@ -2,6 +2,8 @@ import { captureK6Diagnostics } from '@beetle/contracts/k6-diagnostics';
 import { captureK6Warnings } from '@beetle/contracts/k6-warnings';
 import { K6_NATIVE_LOG_BYTES, K6_NATIVE_LOG_FILE, K6_NATIVE_LOG_KIND } from '@beetle/contracts/k6-native-log';
 import { captureTargetRuntimeReport } from '@beetle/contracts/target-runtime';
+import { RECORDINGS, RECORDINGS_REPORT } from '@beetle/contracts/recordings';
+import type { RecordingName, RecordingsReport } from '@beetle/contracts/recordings';
 import { constants } from 'node:fs';
 import type { BigIntStats } from 'node:fs';
 import { lstat, open, realpath } from 'node:fs/promises';
@@ -74,8 +76,9 @@ export class Artifacts {
     return value;
   }
   private async write(file: FileHandle, bytes: Uint8Array): Promise<void> {
+    const limit = Math.ceil(bytes.length / 65_536) + 32;
     for (let offset = 0, calls = 0; offset < bytes.length;) {
-      if (++calls > 32) throw new AttemptError('artifact');
+      if (++calls > limit) throw new AttemptError('artifact');
       const length = Math.min(65_536, bytes.length - offset);
       const written = await this.checked(() => file.write(bytes, offset, length, offset));
       if (!Number.isSafeInteger(written.bytesWritten) || written.bytesWritten < 1 || written.bytesWritten > length) {
@@ -234,6 +237,18 @@ export class Artifacts {
       throw new AttemptError('output_limit');
     const bytes = Buffer.from(content);
     return this.custody(K6_NATIVE_LOG_FILE, bytes.length, hash(bytes), bytes, K6_NATIVE_LOG_KIND);
+  }
+  /** A profile as the service returned it (decision 084): written as given, never parsed here. */
+  async recording(name: RecordingName, content: Uint8Array): Promise<Artifact> {
+    this.options.fence.check();
+    const { file, kind, maximumBytes } = RECORDINGS[name];
+    if (content.length < 1 || content.length > maximumBytes) throw new AttemptError('output_limit');
+    const bytes = Buffer.from(content);
+    return this.custody(file, bytes.length, hash(bytes), bytes, kind);
+  }
+  async recordings(report: RecordingsReport): Promise<Artifact> {
+    const { file, kind, maximumBytes } = RECORDINGS_REPORT;
+    return this.encoded(report, maximumBytes, file, kind);
   }
   async target(value: unknown, allowance: number): Promise<Artifact> {
     return this.encoded(captureTargetRuntimeReport(value), allowance, 'target-runtime.json', 'target-runtime');

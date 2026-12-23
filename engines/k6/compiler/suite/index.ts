@@ -1,3 +1,5 @@
+import { RECORDINGS } from '@beetle/contracts/recordings';
+import type { RecordingPaths } from '@beetle/contracts/recordings';
 import { compileLoadPlan } from '../index.js';
 import { metricLayout } from '../../plan/index.js';
 import { freezeSchema } from '../schema-freeze.js';
@@ -32,6 +34,13 @@ function validateNames(config: ValidatedSuiteConfig): void {
   }
   if (new Set(config.requests.map((request) => request.name)).size !== config.requests.length)
     fail('duplicate_name', '/requests');
+}
+function compileRecordings(paths: RecordingPaths): RecordingPaths {
+  for (const { pathKey } of Object.values(RECORDINGS)) {
+    const path = paths[pathKey];
+    if (path !== undefined && !safeRelativePath(path)) fail('target', `/recordings/${pathKey}`);
+  }
+  return { ...paths };
 }
 /** Pure compiler. digest must be trusted SHA-256; all input content is immutable and integrity checked. */
 export function compileSuite(
@@ -74,6 +83,7 @@ export function compileSuite(
         fail('target', '/targetSampling');
       result.targetSampling = { ...sampling };
     }
+    if (config.recordings) result.recordings = compileRecordings(config.recordings);
     metricLayout(result);
     result.identity.digest = checkedDigest(
       options.digest,

@@ -184,9 +184,8 @@
             }
           ]
         },
-        "pinned": {
-          "type": "boolean"
-        },
+        "pinned": { "type": "boolean" },
+        "recordings": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunRecordings" },
         "pinnedAt": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunTimestamp"
         },

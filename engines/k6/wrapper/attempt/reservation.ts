@@ -1,5 +1,6 @@
 import { K6_DIAGNOSTIC_BYTES } from '@beetle/contracts/k6-diagnostics';
 import { K6_NATIVE_LOG_BYTES } from '@beetle/contracts/k6-native-log';
+import { RECORDINGS_REPORT } from '@beetle/contracts/recordings';
 import { AttemptError } from './types.js';
 import type { StagedHeaders } from '../input/index.js';
 import type { ExecutionLimits } from '../execution/index.js';
@@ -17,14 +18,25 @@ export interface OutputReservation {
   readonly result: number;
   readonly target: number;
   readonly targetHistory: number;
+  /** Profiles the run chose (decision 084), with their report file. */
+  readonly recordings: number;
   readonly live: number;
   readonly build: number;
   readonly execution: number;
   readonly history: number;
   readonly historyCollect: number;
 }
+/** The profiles and their report file (decision 084). */
+function recordingReserve(space = 0): number {
+  return enabledBytes(space > 0, space + RECORDINGS_REPORT.maximumBytes);
+}
 /** Logical retained/peak file bytes; parser work and physical disk blocks are separate. */
-export function reserveOutput(total: number, targetSampling = false, liveMailbox = false): OutputReservation {
+export function reserveOutput(
+  total: number,
+  targetSampling = false,
+  liveMailbox = false,
+  recordingSpace?: number,
+): OutputReservation {
   if (!Number.isSafeInteger(total) || total < 1) throw new AttemptError('output_limit');
   const control = Math.min(64 * MiB, Math.max(65_536, Math.floor(total / 32)));
   const reports = 524_288;
@@ -37,6 +49,8 @@ export function reserveOutput(total: number, targetSampling = false, liveMailbox
   const target = enabledBytes(targetSampling, MiB);
   const targetHistory = enabledBytes(targetSampling, enabledBytes(liveMailbox, MiB));
   const live = enabledBytes(liveMailbox, Math.min(8 * MiB, Math.floor(total / 8)));
+  // Admission added exactly this to the run's output limit, so nothing else shrinks for it.
+  const recordings = recordingReserve(recordingSpace);
   const available =
     total -
     control -
@@ -49,7 +63,8 @@ export function reserveOutput(total: number, targetSampling = false, liveMailbox
     target -
     targetHistory -
     live -
-    reports;
+    reports -
+    recordings;
   if (!Number.isSafeInteger(available)) throw new AttemptError('output_limit');
   const history = Math.min(256 * MiB, Math.floor(available / 4));
   const build = Math.min(89 * MiB, available - history);
@@ -57,9 +72,20 @@ export function reserveOutput(total: number, targetSampling = false, liveMailbox
   const execution = build + MiB + history + targetHistory;
   if (
     !Number.isSafeInteger(
-      control + numeric + warnings + diagnostics + nativeLog + result + execution + target + live + reports,
+      control +
+        numeric +
+        warnings +
+        diagnostics +
+        nativeLog +
+        result +
+        execution +
+        target +
+        live +
+        reports +
+        recordings,
     ) ||
-    control + numeric + warnings + diagnostics + nativeLog + result + execution + target + live + reports > total
+    control + numeric + warnings + diagnostics + nativeLog + result + execution + target + live + reports + recordings >
+      total
   )
     throw new AttemptError('output_limit');
   return Object.freeze({
@@ -72,6 +98,7 @@ export function reserveOutput(total: number, targetSampling = false, liveMailbox
     result,
     target,
     targetHistory,
+    recordings,
     live,
     build,
     execution,
@@ -86,7 +113,7 @@ export function phaseReservation(reserved: OutputReservation, manifest: StagedHe
   const collect = manifest.phases.find((phase) => phase.phase === 'collect')!.outputBytes;
   const execute = manifest.phases.find((phase) => phase.phase === 'execute')!.outputBytes;
   const live = Math.min(reserved.live, Math.floor(execute / 8));
-  const history = Math.min(reserved.history, execute - MiB - live - reserved.targetHistory);
+  const history = Math.min(reserved.history, execute - MiB - live - reserved.targetHistory - reserved.recordings);
   const historyCollect =
     collect -
     MiB -

@@ -15,6 +15,15 @@
       },
       "additionalProperties": false
     },
+    "RunRecordings": {
+      "description": "Decision 084: the profiles a run records from the service under test. All are off unless true. A recording needs its path in the suite's `recordings`; its size limit is added to the run's output limit.",
+      "type": "object",
+      "properties": {
+        "cpuProfile": { "type": "boolean" },
+        "memoryProfile": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
     "CreateRunRequest": {
       "type": "object",
       "properties": {
@@ -36,6 +45,9 @@
         },
         "executionPolicy": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunExecutionPolicy"
+        },
+        "recordings": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunRecordings"
         },
         "note": {
           "description": "Optional initial run note, saved atomically with run admission. Omitted or null leaves the note unwritten.",
