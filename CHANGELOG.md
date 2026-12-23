@@ -4,6 +4,12 @@ previous release.
 
 ## Unreleased
 
+- A run can record a CPU profile and the memory held by function from a Node.js service that offers
+  [start and stop routes](https://www.beetlestance.com/lab/docs/guides/service-health/). The result lists the top
+  functions and offers the files. Recordings are chosen per run, are off unless chosen, and add their size limits to
+  the run's output limit. Runs queued across this upgrade must be started again. Upgrade remote agents too.
+- API: suites take `recordings`, `createRun` takes `recordings`, new `getRunProfiles`, and a refusal for output space
+  reports `outputRoom`. MCP: `start_run` takes `recordings`, new `get_run_profiles`.
 - Docs and agent skill: how to [build a test from real traffic](https://www.beetlestance.com/lab/docs/guides/real-traffic/)
   and how to [add a stats endpoint](https://www.beetlestance.com/lab/docs/guides/service-health/) to your service.
 - Tokens have separate permissions instead of **Can manage**: Read, Run tests, Edit suites, Change settings and Manage

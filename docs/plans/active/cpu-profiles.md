@@ -1,7 +1,6 @@
 # CPU and memory profiles in a run
 
-Status: approved 23 December 2026, not started. Build it after the faster result transfer, because
-profiles can be several megabytes.
+Status: approved 23 December 2026. Steps 1 to 3 are in progress (decision 084); 4 to 6 are not started.
 
 ## Goal
 
