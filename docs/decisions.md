@@ -523,8 +523,8 @@ Audit. Every agent change says who made it, which agent and what changed, never 
 
 ## 084. A run records profiles through routes on the service
 
-A run can record a V8 CPU profile and a sampling heap profile. The suite names the paths, each run chooses, and both
-are off unless chosen.
+A run can record a CPU profile and a memory profile: V8's from Node.js, pprof from Go. The suite names the paths,
+each run chooses, and both are off unless chosen.
 
 - The service runs its own profiler behind `<path>/start` and `<path>/stop`. Lab holds no inspector connection to the
   target and nothing is written on its disk. A recording ends by itself after the time the start call gives.
@@ -544,6 +544,20 @@ two profiles. It is taken only from a target that certainly is on the agent's ow
 cooldown, gzipped as it arrives and dropped over 32 MiB. Lab never parses it. Downloading needs what starting a run
 needs. It goes when its run is deleted; deleting one file alone would change the output deletion ledger in both
 databases, so it was not built.
+
+Go (added 24 December 2026) uses the same routes and returns `runtime/pprof` files.
+
+- The file says what it is: gzip is pprof, anything else is V8's JSON. Nobody declares a runtime, and the suite's
+  `format` field stays as it was. The engine stores pprof under its own kinds (`cpu-profile-pprof`,
+  `memory-profile-pprof`) so the download gets the `.pb.gz` name `go tool pprof` expects. No migration.
+- The chart worker decodes `profile.proto` itself (no new dependency): only the fields Lab shows, unzipping stops at
+  32 MiB, and strings, tables, stacks and the call tree are all bounded.
+- CPU is the `cpu` value and memory `inuse_space`, so self and total agree with `go tool pprof -top`. Go cannot
+  limit its heap profile to one recording: it shows all the heap in use at the end, and the page says so.
+- Go has no heap snapshot that Lab takes; snapshots stay Node.js only.
+
+The sampling defaults are CPU every 10 ms and memory every 32 KiB. What recording costs the service has not been
+measured. Source maps and recording several copies of a service are not built.
 
 Not chosen: an inspector port on the target (network access to it is code execution), writing profiles to the
 service's disk, and continuous profiling.
