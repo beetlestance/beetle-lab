@@ -257,11 +257,11 @@ class ApplicationOwner {
   /** Decision 080: the MCP server; a history viewer has no tokens to call it with. */
   private registerAssistants(store: Metadata, authorize: onRequestAsyncHookHandler): void {
     if (this.mode.historical) return;
-    const { externalOrigin, mcpOrigin, ingress } = this.options;
+    const { externalOrigin, mcpOrigin } = this.options;
     const addresses = oauthAddresses(externalOrigin, mcpOrigin ?? externalOrigin, MCP_PATH);
     const relay = { name: RELAY_HEADER, value: RELAY_MARK };
     registerMcp(this.server, { externalOrigin, relay, resourceMetadata: addresses.resourceMetadata });
-    const oauth = { store: store.access, addresses, ingress: ingress ?? 'socket', authorize };
+    const oauth = { store: store.access, addresses, authorize };
     registerOAuth(this.server, oauth, MCP_PATH);
   }
   /** Decision 077: the access operations exist only where there are users to manage (not in a history viewer). */

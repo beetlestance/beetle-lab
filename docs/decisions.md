@@ -472,11 +472,17 @@ Rules.
 - Consent is a page in Lab that needs a click, sends CSRF proof and cannot be framed. Nothing is approved silently. It
   offers the permissions of 081, Read and Run tests ticked, and refuses one the role cannot use.
 - A code works once, for 60 seconds, for its client, redirect address, resource and verifier; a second use revokes
-  the connection. Requests and codes are in memory and bounded; registration, `authorize` and `token` are rate
-  limited, and at most 500 clients are kept.
+  the connection.
+- A caller without a credential makes Lab store nothing. A client id is the registration, and a waiting sign-in is the
+  request the browser carries to the consent page, both signed with a key of the running process. A client is kept
+  once a person connects it (at most 500); a restart forgets waiting sign-ins and clients nobody connected. Codes and
+  answered requests, which only signed-in people create, are in memory and bounded. There is no rate limit on these
+  calls: behind a proxy every caller can have one address, so a shared count let a stranger turn people away.
 - An access token lasts an hour and is taken by the API only through the MCP server, which marks its in-process
-  requests. A refresh token rotates on every use, and using an old one revokes the connection. A connection lasts 90
-  days unless chosen, at most 365. Only digests are stored.
+  requests. A refresh token rotates on every use. For 30 seconds the one just used is answered with the same new
+  pair, so that two refreshes at once, or a repeat after a lost reply, keep the connection; the pair is held in memory
+  only for that. After that, or after a restart, using an old one revokes the connection. A connection lasts 90 days
+  unless chosen, at most 365. Only digests are stored.
 - A connection is a token with a client (SQLite 069, PostgreSQL step 69): the same lists, revocation, audit and checks
   of permission and role on every call. Disabling the user revokes it, as it revokes tokens; signing out of the
   browser does not. It cannot create tokens or connections. A new sign-in from the same client replaces the old one.

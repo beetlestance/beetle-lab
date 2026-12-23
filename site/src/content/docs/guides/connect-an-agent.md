@@ -44,8 +44,8 @@ Claude Code forget it, so revoke it in Beetle Lab as well.
 
 Behind the scenes Beetle Lab is the OAuth 2.1 authorization server of its own `/mcp`, so your
 identity provider needs no extra client. The program holds an access token that lasts an hour
-and works only at `/mcp`, and a refresh token that changes on every use. If an old refresh
-token is ever used again, the whole connection is revoked.
+and works only at `/mcp`, and a refresh token that changes on every use. If a replaced refresh
+token is used again after 30 seconds, the whole connection is revoked.
 
 Browser sign-in works with programs that receive the answer on the same computer, at a
 `localhost`, `127.0.0.1` or `::1` address. Web-based clients are not supported. A client that
