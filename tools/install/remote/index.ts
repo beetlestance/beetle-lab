@@ -144,7 +144,8 @@ try {
   process.stdout.write(`${await setup(process.env)}\n`);
 } catch (error) {
   const code = error instanceof ProvisionError ? `${error.code}: ` : '';
-  const reason = stopped.signal.aborted ? 'cancelled' : `${code}${(error as Error).message}`;
+  const cancelled = error instanceof ProvisionError && error.code === 'cancelled';
+  const reason = cancelled ? 'cancelled' : `${code}${(error as Error).message}`;
   process.stderr.write(`Agent setup failed: ${reason}\n`);
   process.exitCode = 1;
 }

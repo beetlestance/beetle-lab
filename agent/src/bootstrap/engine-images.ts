@@ -5,9 +5,16 @@ import type { EngineProviderSettings } from '../engine-provider/index.js';
 
 /** Waiting runs are driven several times a second; Docker is asked about one image at most this often. */
 const RECHECK_MS = 5_000;
-/** A rebuild gives a new image ID, so a source install must migrate, which needs an idle installation. */
-const REPAIR =
-  'docker compose pull; built from source: cancel waiting runs, docker compose down, docker compose up --build -d';
+/**
+ * A rebuild gives a new image ID. A source install must migrate to it, which needs an idle installation; a remote
+ * host needs the backend's own image again.
+ */
+const REPAIR = {
+  bundled:
+    'docker compose pull; built from source: cancel waiting runs, docker compose down, docker compose up --build -d',
+  remote:
+    "docker compose -f compose.agent.yml pull; built from source: docker save the image on the backend's host, docker load it here",
+};
 interface Seen {
   readonly at: number;
   readonly missing: boolean;
@@ -18,6 +25,8 @@ export interface EngineImagesOptions {
   readonly catalog: Catalog;
   readonly transport: DockerTransport;
   readonly engineProvider?: EngineProviderSettings;
+  /** Set on a remote agent (decision 078). */
+  readonly receivedInputRoot?: string;
 }
 /**
  * Whether Docker still holds an installed engine image, asked before a run is admitted. An image cleanup on the
@@ -52,7 +61,12 @@ export class EngineImages {
   };
   private log(image: string, { name, missing }: Seen): void {
     const event = missing
-      ? { event: 'engine_image_missing', image, name, repair: REPAIR }
+      ? {
+          event: 'engine_image_missing',
+          image,
+          name,
+          repair: REPAIR[this.options.receivedInputRoot === undefined ? 'bundled' : 'remote'],
+        }
       : { event: 'engine_image_restored', image, name };
     try {
       this.write(`${JSON.stringify({ component: 'agent', ...event })}\n`);
@@ -62,10 +76,16 @@ export class EngineImages {
   }
 }
 
-/** Only Docker's own "no such image" holds a run; any other trouble is left to the launch. */
+/**
+ * Only Docker's own "no such image" starts a wait and only its "here it is" ends one. Any other answer (an error, a
+ * timeout, a restarting daemon) keeps what was known, so trouble with an image never seen missing is left to the launch.
+ */
 function seen(reply: DockerReply, last: Seen | undefined): Seen {
-  const name = (reply.ok && reply.status === 200 ? nameOf(reply.body) : undefined) ?? last?.name;
-  return { at: performance.now(), missing: reply.ok && reply.status === 404, ...(name && { name }) };
+  const at = performance.now();
+  if (reply.ok && reply.status === 404) return { ...last, at, missing: true };
+  if (!reply.ok || reply.status !== 200) return { missing: false, ...last, at };
+  const name = nameOf(reply.body) ?? last?.name;
+  return { at, missing: false, ...(name && { name }) };
 }
 function nameOf(body: unknown): string | undefined {
   const { RepoTags: tags, RepoDigests: digests } = (body ?? {}) as { RepoTags?: unknown; RepoDigests?: unknown };

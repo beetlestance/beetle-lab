@@ -284,15 +284,14 @@ async function recordedImages(
   const matches = (names: ImageNames) =>
     origins.some(
       (externalOrigin) =>
-        digest(canonical(capture({ ...withImages(request, names), externalOrigin }, context).request)) ===
-        baseline.receipt.requestDigest,
+        digest(canonical({ ...withImages(request, names), externalOrigin })) === baseline.receipt.requestDigest,
     );
   if (matches(requestImages(request))) return request;
   const pins = [baseline.selector, baseline.receipt]
     .filter((receipt) => receipt !== undefined)
     .map((receipt) => imageIds(record(selectInstalledConfiguration(receipt, 'agent.json', baseline.agent, digest))));
   const release = baseline.selector?.release;
-  // At most two IDs per role, each inspected once; `combinations` keeps sixteen names per role.
+  // At most two IDs per role, each inspected once; `spellings` bounds the names per role.
   const names = async (role: keyof ImageNames, given: string) => {
     const ids = [...new Set(pins.map((pin) => pin[role]).filter((value) => value !== undefined))];
     const held = (await Promise.all(ids.map((id) => repoTags(context, id)))).flat();

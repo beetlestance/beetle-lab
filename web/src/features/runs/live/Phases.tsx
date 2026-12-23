@@ -69,7 +69,7 @@ const capacityReasons: Record<NonNullable<RunQueueStatus['capacityBlockReason']>
   clock_rollback: 'Waiting for the agent host clock to catch up with its last recorded time.',
   cpu_unavailable: 'Waiting for CPU: the runs already admitted leave too little for this one.',
   engine_image_missing:
-    "The engine image is missing from the agent's Docker host, probably removed by an image cleanup. Run `docker compose pull` there and this run starts by itself. If the images were built from source, cancel the waiting runs, then run `docker compose down` and `docker compose up --build -d`.",
+    "The engine image is missing from the agent's Docker host, probably removed by an image cleanup. Run `docker compose pull` there (on a remote agent's host `docker compose -f compose.agent.yml pull`) and this run starts by itself. If you built the images from source, see Troubleshooting, A run stays queued.",
 };
 
 function waitLabel(queue: RunQueueStatus): string {

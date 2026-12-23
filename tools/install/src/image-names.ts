@@ -53,7 +53,8 @@ export function captureNames(value: unknown): ImageNames {
     ...(Object.hasOwn(v, 'export') ? { export: v.export as string } : {}),
   });
 }
-const most = 16;
+/** Per role. Three roles give at most 13,824 combinations, each one hash of a small request. */
+const most = 24;
 /** Where releases are published: the likely name of an image Docker has lost, when this run names another one. */
 const PUBLISHED = 'ghcr.io/beetlestance/beetle-lab';
 export interface ImageCandidates {
@@ -94,12 +95,15 @@ export function spellings(input: {
     earlier.push(...known.flatMap(({ tag }) => (tag ? [tag.replace(/\d+\.\d+\.\d+/u, installed)] : [])));
   const tags = unique([...known.map(({ tag }) => tag), ...earlier]);
   const digests = unique([...input.held.map((name) => parts(name).digest), ...input.ids]);
-  const names = unique(known.map(({ repository }) => repository)).flatMap((repository) => [
+  const names = unique(known.map(({ repository }) => repository)).map((repository) => [
     ...digests.map((imageDigest) => `${repository}@${imageDigest}`),
     ...tags.flatMap((tag) => digests.map((imageDigest) => `${repository}:${tag}@${imageDigest}`)),
     ...tags.map((tag) => `${repository}:${tag}`),
   ]);
-  return unique([...input.held, input.given, ...names])
+  // One name of each repository in turn, so that an alias with many tags cannot push out the others.
+  const longest = Math.max(...names.map(({ length }) => length));
+  const inTurn = Array.from({ length: longest }, (_, index) => names.map((list) => list[index])).flat();
+  return unique([...input.held, input.given, ...inTurn])
     .filter(validReference)
     .slice(0, most);
 }
