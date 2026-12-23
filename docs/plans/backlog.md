@@ -4,7 +4,7 @@ Open product work only. Current behaviour is in [capabilities](../system/capabil
 
 ## Open work
 
-None listed.
+- [Environments (local, stage, prod)](proposed/environments.md), after the next release.
 
 ## Described but not built
 
