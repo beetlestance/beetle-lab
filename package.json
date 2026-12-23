@@ -1,6 +1,6 @@
 {
   "name": "beetle-lab",
-  "version": "3.7.0",
+  "version": "3.10.0",
   "description": "Local container-based testing workbench with isolated k6 engines.",
   "private": true,
   "beetle": {
@@ -17,10 +17,11 @@
     "dev": "docker compose up --build",
     "dev:web": "vite --config web/vite.config.ts --host 127.0.0.1",
     "build:web": "vite build --config web/vite.config.ts",
-    "check": "npm run typecheck && npm run format:check && npm run lint && npm run check:architecture && npm run check:permissions",
+    "check": "npm run typecheck && npm run format:check && npm run lint && npm run check:architecture && npm run check:permissions && npm run check:release",
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p web/tsconfig.json --noEmit && tsc -p engines/k6/tsconfig.runtime.json --noEmit",
     "lint": "node --import tsx tools/lint.ts",
     "check:architecture": "node --import tsx tools/check-architecture.ts",
+    "check:release": "node --import tsx tools/release/compose.ts --check",
     "check:site-docs": "node --import tsx tools/check-site-docs.ts",
     "check:status-colours": "node --import tsx tools/check-status-colours.ts",
     "generate:contracts": "node --import tsx contracts/scripts/generate.ts",

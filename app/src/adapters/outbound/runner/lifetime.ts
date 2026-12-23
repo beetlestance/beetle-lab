@@ -64,9 +64,9 @@ function settledResult<T>(result: ClientResult<T>, failure: 'cancelled' | 'timeo
   return { ok: false, error: { kind: failure } };
 }
 
-type CallKind = 'offer' | 'ordinary' | 'source' | 'live' | 'history' | 'input';
+type CallKind = 'offer' | 'ordinary' | 'source' | 'bundle' | 'live' | 'history' | 'input';
 /** Calls that move more than one reply's worth of bytes. */
-const LONG_MS: Partial<Record<CallKind, number>> = { history: 30_000, input: INPUT_PIECE_MS };
+const LONG_MS: Partial<Record<CallKind, number>> = { bundle: 30_000, history: 30_000, input: INPUT_PIECE_MS };
 
 /** Credits belong to original work; abort is only a stop request. No wait queue. */
 export class CallCredits {
@@ -88,6 +88,7 @@ export class CallCredits {
   private subsetFull(kind: Exclude<CallKind, 'offer'>): boolean {
     switch (kind) {
       case 'source':
+      case 'bundle':
         return this.sources >= 2;
       case 'live':
         return this.live >= 2;
@@ -100,7 +101,7 @@ export class CallCredits {
   private count(kind: CallKind, delta: number): void {
     if (kind === 'offer') this.offers += delta;
     else this.ordinary += delta;
-    if (kind === 'source') this.sources += delta;
+    if (kind === 'source' || kind === 'bundle') this.sources += delta;
     if (kind === 'live') this.live += delta;
     if (kind === 'history') this.history += delta;
   }

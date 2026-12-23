@@ -3,7 +3,11 @@ import type { EventBinding } from './events.js';
 import type { OutputArtifactState } from './output-custody.js';
 
 export const OUTPUT_CHUNK_BYTES = 65_536;
+/** Most bytes one append takes: a bundled transfer records its progress this often. */
+export const OUTPUT_APPEND_BYTES = 1_048_576;
 export const OUTPUT_FILE_RECORD_BYTES = 4096;
+/** A download over this is paced by its client for long: one such read is admitted beside the two jobs. */
+export const OUTPUT_PACED_BYTES = 4 * 1_048_576;
 export interface OutputFileRecord<B extends OutputBinding = EventBinding> {
   readonly binding: B;
   readonly artifact: OutputArtifactState;
@@ -35,6 +39,8 @@ export interface OutputReadRequest<B extends OutputBinding = EventBinding> {
   readonly start: number;
   readonly endExclusive: number;
   readonly sink: { write(bytes: Uint8Array): Promise<void> };
+  /** The sink goes at a client's speed. One such read takes neither of the two job slots. */
+  readonly paced?: true;
 }
 export type OutputByteErrorCode =
   | 'invalid_input'

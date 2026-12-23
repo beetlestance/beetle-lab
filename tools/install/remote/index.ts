@@ -3,19 +3,22 @@
  * rewrites its configuration from the backend's current engine catalogue. Safe to run again.
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { chmod, chown, mkdir, rename, stat, writeFile, lstat } from 'node:fs/promises';
+import { chmod, chown, mkdir, readFile, rename, stat, writeFile, lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { UnixDockerTransport } from '../../../agent/src/backends/docker/index.js';
 import { enterContainerIdentity } from '../../../agent/src/bootstrap/index.js';
 import { readLinkState, writeLinkState } from '../../../agent/src/link/index.js';
+import { ProvisionError } from '../types.js';
 import { pullMissingImages } from '../src/image-pull.js';
-import { matchCatalogue } from './catalogue.js';
+import { keepEarlier, matchCatalogue } from './catalogue.js';
 import type { Catalogue } from './catalogue.js';
 import { hostPolicy, inspectHost, SetupRefusal } from './host.js';
 import type { HostFacts } from './host.js';
 import { journalAuthority } from './journal.js';
 import { enrol, enrolledCatalogue, startJoin } from './link.js';
 
+/** Ctrl+C and `compose down` stop a download; as PID 1 nothing would without a handler. */
+const stopped = new AbortController();
 const DOCKER_SOCKET = '/var/run/docker.sock';
 type Environment = Readonly<Record<string, string | undefined>>;
 const directories = ['', 'config', 'agent', 'agent/journal', 'agent/staging', 'agent/inputs'];
@@ -57,7 +60,16 @@ async function credential(path: string): Promise<void> {
   );
   if (!present) await replace(path, randomBytes(48).toString('base64url'));
 }
-async function configure(data: string, environment: Environment, catalogue: Catalogue, host: HostFacts) {
+/** The map this host was last set up with; none before the first setup. */
+async function earlierImages(data: string): Promise<Record<string, string>> {
+  const text = await readFile(join(data, 'config/agent.json'), 'utf8').catch(() => '{}');
+  return (JSON.parse(text) as { localImages?: Record<string, string> }).localImages ?? {};
+}
+async function configure(
+  data: string,
+  environment: Environment,
+  { catalogue, host, localImages }: { catalogue: Catalogue; host: HostFacts; localImages: Record<string, string> },
+) {
   const config = join(data, 'config');
   const instance = required(environment, 'BEETLE_COMPOSE_INSTANCE');
   const agent = {
@@ -78,6 +90,7 @@ async function configure(data: string, environment: Environment, catalogue: Cata
     configuration: hostPolicy(host),
     providers: { inputRoot: join(data, 'agent/inputs'), secretBindings: [] },
     engines: catalogue.engines,
+    ...(Object.keys(localImages).length ? { localImages } : {}),
     // Only the link reaches the runner listener.
     listen: { host: '127.0.0.1', port: 4312 },
   };
@@ -94,6 +107,10 @@ async function configure(data: string, environment: Environment, catalogue: Cata
       configDigests: { 'agent.json': createHash('sha256').update(text).digest('hex') },
     }),
   );
+}
+async function download(docker: UnixDockerTransport, images: readonly string[]): Promise<void> {
+  await pullMissingImages(images, { docker, socketPath: DOCKER_SOCKET, signal: stopped.signal });
+  if (stopped.signal.aborted) throw new ProvisionError('cancelled');
 }
 async function setup(environment: Environment): Promise<string> {
   const home = required(environment, 'BEETLE_COMPOSE_HOME');
@@ -114,16 +131,13 @@ async function setup(environment: Environment): Promise<string> {
     required(environment, 'BEETLE_COMPOSE_EXPORT_IMAGE'),
   ];
   // Before joining: the backend holds an unproven connection for seconds, not for a download.
-  await pullMissingImages([agent, ...engines], {
-    docker,
-    socketPath: DOCKER_SOCKET,
-    signal: new AbortController().signal,
-  });
+  await download(docker, [agent, ...engines]);
   const joining = known ? null : await startJoin(token!, address);
   const catalogue = known ?? joining!.catalogue;
   const host = await inspectHost(docker, { agent, engines }, `beetle-${instance}-targets`);
-  matchCatalogue(catalogue, host, home, instance);
-  await configure(data, environment, catalogue, host);
+  const matched = matchCatalogue(catalogue, host, home, instance);
+  const localImages = keepEarlier(matched, catalogue, await earlierImages(data));
+  await configure(data, environment, { catalogue, host, localImages });
   const configPath = join(data, 'config/agent.json');
   const workerUrl = new URL('./agent-worker.js', import.meta.url);
   const authority = await journalAuthority(configPath, join(data, 'agent/journal/journal.sqlite'), workerUrl);
@@ -136,10 +150,13 @@ async function setup(environment: Environment): Promise<string> {
 }
 
 process.umask(0o077);
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => stopped.abort());
 try {
   process.stdout.write(`${await setup(process.env)}\n`);
 } catch (error) {
-  const reason = error instanceof SetupRefusal ? error.message : (error as Error).message;
+  const code = error instanceof ProvisionError ? `${error.code}: ` : '';
+  const cancelled = error instanceof ProvisionError && error.code === 'cancelled';
+  const reason = cancelled ? 'cancelled' : `${code}${(error as Error).message}`;
   process.stderr.write(`Agent setup failed: ${reason}\n`);
   process.exitCode = 1;
 }

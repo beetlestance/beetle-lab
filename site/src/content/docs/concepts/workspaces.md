@@ -53,6 +53,9 @@ A run keeps the workspace of the suite it ran. Moving a suite to another folder
 never changes its existing runs. Runs can only be compared with other runs in the
 same workspace.
 
+An Owner or Admin also sets, for one workspace, a required agent label that every run on a shared agent must follow, and
+whether its runs may go to [personal agents](/guides/run-on/#personal-agents) (on by default).
+
 ## Folders
 
 Each workspace has a **root folder**, created with it. Below it you can nest
@@ -100,7 +103,9 @@ share its capacity, which starts equal to the installation's pool. Beetle sizes
 each run when it accepts it: an isolated run gets the whole organisation
 capacity; a parallel run gets 1.5 times the highest memory and 1.25 times the
 highest CPU its suite used in its last three runs, or the whole capacity when
-there is no usable history. Two runs against the same target never run at once.
+there is no usable history. A size Beetle picks is never more than the largest
+agent that may take the run can hold. Two runs against the same target never run at once, except that a target on the
+agent's own machine is [counted per agent](/guides/run-on/).
 
 The most specific value wins: a workspace override beats the organisation's,
 which beats the installation's. Each limit is overridden on its own, so a
@@ -109,10 +114,16 @@ Retention is one policy and is replaced as a whole.
 
 Overrides cannot escape the installation's limits:
 
-- Organisation capacity must lie between 1 and the installation's pool.
+- Organisation capacity must lie between 1 and the installation's pool. If the pool is later
+  lowered below a saved cap, the cap counts as the pool until it is raised again.
 - Every run limit must lie between 1 and the installation's per-run ceiling.
 - The engine profile must be one the installation supports.
-- A value out of range is refused. Nothing is silently clamped.
+- A value out of range is refused when you set it, and so is a new value above the pool. A capacity
+  below the smallest run an engine accepts is refused too.
+- Lowering an organisation's capacity or an installation per-run ceiling cancels the queued runs that
+  fitted before and no longer fit; running runs finish.
+- CPU and memory per run never exceed the installation's pool, even where a ceiling or default
+  saved earlier is higher; the settings page shows the value that applies.
 
 The settings page shows each effective value together with the level it comes
 from, for example **Inherited from organization** or **Set here**. Choose

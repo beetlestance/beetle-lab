@@ -107,6 +107,8 @@ export interface CompiledSuite {
   selections: SelectionPlan[];
   readiness?: ReadinessPlan;
   targetSampling?: TargetSamplingConfig;
+  /** Where the target records profiles (decision 084); the run chooses which to make. */
+  recordings?: { format?: 'v8'; cpuProfilePath?: string; memoryProfilePath?: string; heapSnapshotPath?: string };
   identity: {
     digest: string;
     engine: CompileInput['engine'];
@@ -114,6 +116,11 @@ export interface CompiledSuite {
     secrets: SuiteConfig['secrets'];
     reproducibility: 'pinned' | 'unknown';
   };
+}
+/** Files the builder keeps large data in, by the position of the dataset or request each one belongs to. */
+export interface DataFiles {
+  readonly datasets: Readonly<Record<string, string>>;
+  readonly bodies: Readonly<Record<string, string>>;
 }
 export interface CompileOptions {
   input: ValidatedCompileInput;

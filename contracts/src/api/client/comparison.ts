@@ -45,17 +45,18 @@ function resultSource(item: RunComparisonItem): boolean {
   if (item.result === null && ['ready', 'missing'].includes(item.metric.availability)) return false;
   return item.result === null || item.metric.reason !== 'result_absent';
 }
-function itemPresentation(item: RunComparisonItem, baseline: RunComparisonItem, index: number): boolean {
+function itemPresentation(item: RunComparisonItem, items: readonly RunComparisonItem[], index: number): boolean {
+  const baseline = items[0]!;
   if (
     !setMatches(item.differences.fields, comparisonFields(baseline, item)) ||
-    !setMatches(item.warnings, comparisonWarnings(item))
+    !setMatches(item.warnings, comparisonWarnings(item, baseline, items))
   )
     return false;
   return index !== 0 || (item.differences.configChanges.length === 0 && !item.differences.limited);
 }
 function itemMatches(
   item: RunComparisonItem,
-  baseline: RunComparisonItem,
+  items: readonly RunComparisonItem[],
   request: RunComparisonRequest,
   index: number,
 ): boolean {
@@ -65,7 +66,7 @@ function itemMatches(
     comparisonScenarioIntentsMatch(item.scenarioIntents) &&
     paths(item) &&
     resultSource(item) &&
-    itemPresentation(item, baseline, index) &&
+    itemPresentation(item, items, index) &&
     comparisonMetricMatches(item.metric, request.metric, index === 0)
   );
 }
@@ -85,7 +86,7 @@ export function runComparisonSnapshotMatches(snapshot: RunComparisonSnapshot, re
       !comparisonBindingMatches(snapshot.metric, snapshot.metricBinding)
     )
       return false;
-    return snapshot.items.every((item, index) => itemMatches(item, snapshot.items[0]!, request, index));
+    return snapshot.items.every((item, index) => itemMatches(item, snapshot.items, request, index));
   } catch {
     return false;
   }

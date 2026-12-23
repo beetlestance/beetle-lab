@@ -8,7 +8,7 @@ import type {
 } from '@beetle/contracts/api';
 import { immutableSnapshot, requireRule, sameScope, sameUuid } from '../../domain/namespaces/index.js';
 import type { SettingsIdentity, SettingsReader, SettingsView } from '../../ports/settings-reader.js';
-import type { SettingsRequest, SettingsStore } from '../../ports/settings.js';
+import type { SettingsActor, SettingsRequest, SettingsStore } from '../../ports/settings.js';
 import type { IntentDigest } from '../namespaces/index.js';
 import { patchSettings } from './mutate.js';
 
@@ -101,14 +101,15 @@ export async function patchScopedSettings<S extends SettingsScope>(input: {
   reader: SettingsReader;
   store: SettingsStore;
   digest: IntentDigest;
+  actor?: SettingsActor | undefined;
 }): Promise<Views[S['kind']]> {
   const expected = authority(input.scope);
   const request = snapshot(input.request, 65536);
   if (!validateApi(requests[expected.kind], request).ok) throw new Error('Invalid settings request');
   requireRule(sameScope(expected, request.scope), 'not_found');
-  const { store, digest, reader } = input;
+  const { store, digest, reader, actor } = input;
   const identity = await getSettingsIdentity(authority(expected), reader);
   const boundedStore: SettingsStore = { execute: async (command) => snapshot(await store.execute(command), 65536) };
-  const change = await patchSettings({ id: identity.id, request, store: boundedStore, digest });
+  const change = await patchSettings({ id: identity.id, request, store: boundedStore, digest, actor });
   return checkedView(expected, change.settings) as Views[S['kind']];
 }

@@ -64,6 +64,11 @@ export function formatBytes(bytes: number | null | undefined): string | null {
   return `${unit === 0 ? integer.format(value) : decimal.format(Math.round(value * 10) / 10)} ${units[unit]}`;
 }
 
+/** "2.65 CPU and 7.8 GB": the CPU and memory of a run, or the most an agent holds for one. */
+export function runSize(size: { cpuMillis: number; memoryBytes: number }): string {
+  return `${decimal.format(size.cpuMillis / 1000)} CPU and ${formatBytes(size.memoryBytes)}`;
+}
+
 /** Start time when 031 recorded one, otherwise the request time (labelled by the caller). */
 export function startedAt(run: Pick<Run, 'startedAt' | 'requestedAt'>): { iso: string; recorded: boolean } {
   return run.startedAt ? { iso: run.startedAt, recorded: true } : { iso: run.requestedAt, recorded: false };

@@ -14,9 +14,11 @@ import { ManageOrganization } from '../organizations/Manage.js';
 import { ParentRetentionControls } from '../retention/Parent.js';
 import { RetentionControls } from '../retention/index.js';
 import { Capacity } from './Capacity.js';
+import { draftNotice } from './lowering.js';
+import { useInstallationStatus } from '../engines/status.js';
 import { Upgrade } from '../upgrade/index.js';
 import { AccessViews } from '../access/index.js';
-import { WorkspaceAgentLabel } from '../agents/index.js';
+import { PersonalAgentsSetting, WorkspaceAgentLabel } from '../agents/index.js';
 import { useAccess } from '../../app/access.js';
 import { settingsRead } from './intents.js';
 import type { SettingsData } from './intents.js';
@@ -171,6 +173,7 @@ function SettingsView({ data, framed }: { data: SettingsData; framed: boolean })
           {!isAdmin && <p className="settings-readonly-note">{readOnlyNote}</p>}
           <SettingsPanel data={data} view={view} />
           {workspace && <WorkspaceAgentLabel scope={workspace} />}
+          {workspace && <PersonalAgentsSetting scope={workspace} />}
         </>
       )}
       {workspace && isAdmin && <WorkspaceRetention scope={workspace} batch={batch} selectBatch={selectBatch} />}
@@ -208,6 +211,7 @@ function SettingsForm({
   const installation = 'values' in data ? data : undefined;
   const conflict = isConflict(save.state);
   const latest = useLatestSettings(settingsKey(data.scope), data.scope, conflict);
+  const status = useInstallationStatus();
   return (
     <>
       <p className="settings-editing">
@@ -226,6 +230,7 @@ function SettingsForm({
           invalid={Object.keys(built.errors).length}
           state={save.state}
           refused={form.refusal}
+          notice={draftNotice(data, built, status.data)}
           waitForEdit={form.placed}
           onDiscard={form.discard}
           onSave={() => built.patch && save.save(data, built.patch)}

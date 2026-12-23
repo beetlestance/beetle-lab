@@ -19,12 +19,15 @@ are rejected at caller ingress and worker dequeue, preserving fresh state.
 Worker reads/decisions treat expired observations and clock rollback as unknown.
 Rollback-time updates are discarded; a persistent high-water source-time fence requires a
 genuinely later observation before recovery. Queueing never refreshes age.
+A settings change cancels the queued runs and exports that fitted before it and no longer do, writes who did it on
+each run and one `cancelOutgrownWork` audit row with the counts, all in its transaction (`outgrown.ts`).
+Which queued work fits its limits is one test (`queued-work.ts`), shared with the status read that counts it.
 Settings reductions retain charges; input admission counts payload+64 KiB and one
 configured reserve. Private advances require exact versions and trusted byte service.
-Queue <=64(default32); suites/large reads/readOffer/ingest/output sources SHARE TWO originals, post-run producers <=1 (`largeLane`); input 64 KiB/reply 1 MiB;
+Queue <=64(default32); suites/large reads/readOffer/ingest/output sources SHARE TWO originals, post-run producers <=1 (`largeLane`; `listRunArtifacts` filtered to `kinds`, at most 8 files in one page, is not one of them); input 64 KiB/reply 1 MiB;
 revision 2 MiB/config 1 MiB, Offer reply 2 MiB+64 KiB with fixed carrier; worker heap<=128 MiB.
-SQLite cache 2 MiB/busy 100 ms; startup fails after 5 s without open/migration `progress` (decision 041), then 5 s without a completed worker reply; `storage-latency.ts` keeps rolling p50/p99/max (diagnostics only: `storage_slow` over 1 s, latency fields on `worker_failed`).
-Bounded FIFO bursts can exceed 5 s total while progressing; no mutation retry, except
+SQLite cache 2 MiB/busy 100 ms; startup fails after 5 s without open/migration `progress` (decision 041), then 30 s without a completed worker reply (decision 085); `storage-latency.ts` keeps rolling p50/p99/max (diagnostics only: `storage_slow` over 1 s, latency fields on `worker_failed`).
+Bounded FIFO bursts can exceed 30 s total while progressing; no mutation retry, except
 capacity-wait.ts: settings/export create, once, after a definite capacity refusal and the next observation (<=2 s).
 Close drains admitted FIFO work; close/abort await worker termination, including failure paths.
 access_* (migration 061, access/, dec. 077; supersedes oidc_owner 052 and automation_token 053, which stay unused): users, grants, sessions, tokens, service accounts, seen machines, audit and settings, one `access` operation family (`wire.ts` closed specs, one transaction per command) routed through the local-session credential dispatch. access_tokens.can_manage and access_audit.token_id (065, dec. 079). access_attribution (062, dec. 077): who created a run, suite, revision, input or export, written in the creating transaction (`access/attribution.ts`; the caller travels with the worker message). attempt_set_asides (054, attempt-set-aside/, dec. 064): a per-attempt integrity refusal (`AttemptIntegrityError`, code `unavailable`) in copy release, retirement, reclamation, deletion (with retention Apply) or settlement records one immutable marker and refuses `attempt_set_aside`, which does not fail the worker (`setAsideRefusals` at the Store; copy release and retirement in their own transaction); scans exclude marked attempts and deletion facts refuse them; attempt_set_aside_clearances (057, set-aside-clearance/): the owner's clearRunSetAside re-runs every check in one transaction and, if they pass, deletes the marker beside its permanent clearance row. execution_stopped_chart_jobs (058, chart-jobs/, dec. 065): one trigger-free row per stopped attempt, cascading with it; the finalisation transaction enqueues it, `claimChartJob`/`finishChartJob`/`recoverChartJobs` drive it for the backend's chart queue (see the chart worker contract). execution_live_history and execution_live_windows (060, live-history/, dec. 076): the interim chart of a going run, one header and at most 600 thinned windows per attempt, cascading with it; `listLiveAttempts`/`recordLiveFrame`/`readLiveHistory`/`sweepLiveHistory` serve the backend's recorder and the live-history route, and the stopped history read falls back to it. run_pins (migration 033, run-pins/): receipt-first pin/unpin, terminal runs, <=256 per workspace;
@@ -32,7 +35,7 @@ triggers fence retention frames, retirement, admitted removal and pinned-run int
 Migrations are transactional; legacy rows stay unadopted and indexed.\nRun history uses one scoped read snapshot, fixed covering indexes (migration 017),\nlimit+1 time/UUID keys and a strict query-bound cursor; no native/metric reads.
 Immutable indexed pins serialize with deletion; tombstones stay charged; counts/shapes: input-metadata.md.
 execution_intents: order/identity/profile digest/budget/mode/policy 1 staging scalars.
-execution_records: immutable intent/order, charge, bounded snapshot/gen1/outbox custody; header admissionWait only while offered (045; `cpu_unavailable` from 055, decision 066).
+execution_records: immutable intent/order, charge, bounded snapshot/gen1/outbox custody; header admissionWait only while offered (045; `cpu_unavailable` from 055, decision 066; `engine_image_missing` from 064).
 attempt_output_allocations: scoped immutable maximum+65536/version 1; no settlement.
 Deferred claim links need record/output/possible delivery together; usage charges input/output once.
 Private reserveRunOutput requires a caller transaction; hasUntrackedOwnership uses partial indices, independent of Run state/Offer bytes.

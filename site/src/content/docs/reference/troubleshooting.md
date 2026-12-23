@@ -18,6 +18,11 @@ current reason. Common ones:
 - **The machine is too small for the budget you want.** Budgets must fit your
   settings and the installed pool; to allow larger runs,
   [change capacity](/guides/change-capacity/).
+- **No agent is large enough.** The run reserved more CPU or memory than any agent that may run its suite can hold.
+  Cancel it and start a new one, or see [run sizes on agents](/guides/remote-agents/#run-sizes-on-agents-of-different-sizes).
+- **The engine image is missing.** Something removed it from the Docker host, such as `docker image prune -a`. Run
+  `docker compose pull` and the run starts by itself. If you build from source, cancel the waiting runs, then run
+  `docker compose down` and `docker compose up --build -d`. For a remote agent, see [Add an agent](/guides/remote-agents/#add-an-agent).
 
 If starting a run is refused outright, the queue limit was reached. Wait for queued work to finish.
 
@@ -94,8 +99,13 @@ On slower storage, `docker compose logs backend agent` shows a line such as `{"c
 
 - `startup_timeout`: opening or migrating the database made no progress for 5 s; a slow start
   that keeps finishing steps takes as long as it needs. The data volume is slow or stalled.
-- `progress_timeout`: work was waiting, but nothing finished for 5 s. Writes that are slow but
-  still completing do not cause it. A write in flight may have committed; restart checks it.
+- `progress_timeout`: work was waiting, but nothing finished for 30 s. Writes that are slow but
+  still completing, and a disk that pauses for less than that, do not cause it. A write in flight may
+  have committed; restart checks it.
+- `storage_failure` just after a `storage_slow` line for `postgres_statement`: PostgreSQL did not
+  answer within 25 s (or the connection was lost). Check the database and its disk.
+
+A shorter pause restarts nothing: requests wait for it to end, and the logs show `storage_slow`.
 
 A container that stays `unhealthy` without restarting has a disk that stopped completing writes: it cannot exit before
 its fsync returns, and Docker restarts only on exit. It recovers once the disk responds; else check the host.
@@ -123,7 +133,7 @@ The `setup` container prints one code on standard error and exits 1. Read it wit
 
 | Code                              | Meaning                                                                                                                                                                                                            | What to do                                                                                                                                                                                                                                                                             |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `upgrade_required`                | The images moved since the installation was set up, for example after `docker compose up --build` on a newer checkout                                                                                              | [Upgrade the installation](/guides/upgrade/), or start it with the images it was set up with                                                                                                                                                                                           |
+| `upgrade_required`                | The images moved since the installation was set up, for example after `docker compose up --build` on a newer checkout                                                                                              | [Upgrade the installation](/guides/upgrade/), or start it with the images it was set up with. After a rollback: [retry](/guides/upgrade/#retry-without-a-command)                                                                                                                      |
 | `image_unavailable`               | The Docker host does not have an image and could not download it; the next line names the image and Docker's reason. Nothing was changed                                                                           | Check the image name and the host's network, or bring the image in yourself (`docker pull` after `docker login` for a private registry, `docker load`, or a build), then run setup again                                                                                               |
 | `upgrade_blocked ITEMS`           | An upgrade command refused; each item names a reason                                                                                                                                                               | See below                                                                                                                                                                                                                                                                              |
 | `move_required`                   | The installation's data is still in the host folder from before the Docker volume, or a move is unfinished                                                                                                         | [Move it into the volume](/guides/move-data-to-volume/)                                                                                                                                                                                                                                |
@@ -165,16 +175,11 @@ The `setup` container prints one code on standard error and exits 1. Read it wit
 
 ## Image names
 
-An installation is pinned to image IDs, not to image names. You may change
-`BEETLE_AGENT_IMAGE`, `BEETLE_ENGINE_IMAGE` or another image setting, for
-example to a newer version tag. If the images moved, startup asks for the
-[upgrade](/guides/upgrade/), which records the change.
+An installation is pinned to image IDs, not to image names. You may change `BEETLE_AGENT_IMAGE`,
+`BEETLE_ENGINE_IMAGE` or another image setting, and write it as `name:tag`, `name@sha256:…` or
+`name:tag@sha256:…`. If the image itself changed, startup [upgrades](/guides/upgrade/).
 
-Until an upgrade records it, startup recognises the installation by the names it
-was set up with, found in the tags Docker holds for the images it runs now or was
-set up with. An upgrade to other names records them, after which no tag or
-`BEETLE_*_IMAGE` override naming them is needed. If startup or `setup upgrade`
-refuses with `recovery_required` after a name change, no such tag is left (for a
-source install, for example `beetle-lab-agent:rewrite`): give the images the
-installation runs now the old names with `docker tag <image> <old name>`, run
-the upgrade, then remove the tags.
+Setup records the names it used. An installation last set up or upgraded by 3.7.0 or earlier may not have them, and
+setup then works them out from the images on the host. If it stops with `recovery_required` after a name change, those
+images are gone: run `docker compose -f docker-compose.previous.yml pull` with the previous release's file and start again.
+For a source install, give the images it runs now the old names with `docker tag <image> <old name>`.

@@ -1,5 +1,6 @@
 import type { InstallationRecord } from '../../../app/src/domain/settings/index.js';
 import { validateInstallation } from '../../../app/src/domain/settings/index.js';
+import { BelowPoolError } from '../types.js';
 import type { ProvisionContext, ProvisionRequest } from '../types.js';
 import { capture, requireInput } from '../src/capture.js';
 import { machineShare, SHARE_STEP } from './share.js';
@@ -23,6 +24,7 @@ export function planMemoryChange(
   );
   requireInput(memoryBytes > settings.values.perRunCeilings.memoryBytes);
   requireInput(memoryBytes <= previous.agentPolicy.pool.memoryBytes);
+  if (memoryBytes > settings.values.pool.memoryBytes) throw new BelowPoolError();
   const installationValues = structuredClone(settings.values);
   installationValues.perRunCeilings.memoryBytes = memoryBytes;
   installationValues.runDefaults.budget.memoryBytes = memoryBytes;

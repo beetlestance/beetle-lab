@@ -7,7 +7,7 @@ import { UnixDockerTransport } from '../../agent/src/backends/docker/index.js';
 import { capture, path, requireInput } from './src/capture.js';
 import { readRequest } from './src/files.js';
 import type { ProvisionRequest } from './types.js';
-import { ProvisionError } from './types.js';
+import { BelowPoolError, ProvisionError } from './types.js';
 import { changeInstalledCapacity } from './capacity/index.js';
 import { RecoveryError } from '../recovery/offline.js';
 function argumentsFor(argv: readonly string[]): Record<string, string> {
@@ -74,6 +74,7 @@ export async function runCapacityCli(argv: readonly string[]): Promise<number> {
   } catch (error) {
     const code = error instanceof ProvisionError || error instanceof RecoveryError ? error.code : 'recovery_required';
     process.stderr.write(code + '\n');
+    if (error instanceof BelowPoolError) process.stderr.write(error.hint + '\n');
     return 1;
   } finally {
     process.removeListener('SIGINT', abort);

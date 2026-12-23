@@ -41,14 +41,24 @@ export type Leaves = Readonly<Record<string, unknown>>;
 const drafted = (leaves: Leaves, id: string, saved: number) =>
   typeof leaves[id] === 'number' ? (leaves[id] as number) : saved;
 
+/** A run default stays within the per-run ceiling and, for CPU and memory, the pool. */
+function budgetLimit(data: SettingsData, key: keyof Budget, leaves: Leaves): RowLimit {
+  const source = `the installation’s ${ceilingNames[key]}`;
+  if (!('values' in data)) {
+    const maximum = data.effective.runDefaults.budget[key].allowedRange.maximum;
+    return { maximum, source, raise: capacityLink(`ceiling.${key}`, 'Raise it in Installation settings.') };
+  }
+  const ceiling = drafted(leaves, `ceiling.${key}`, data.values.perRunCeilings[key]);
+  const maximum =
+    key === 'cpuMillis' || key === 'memoryBytes'
+      ? Math.min(ceiling, drafted(leaves, `pool.${key}`, data.values.pool[key]))
+      : ceiling;
+  return { maximum, source, raise: capacityLink(`ceiling.${key}`, 'Raise it in Shared capacity.') };
+}
+
 export function rowLimit(data: SettingsData, rowId: string, leaves: Leaves = {}): RowLimit | undefined {
   const [group, key] = rowId.split('.') as [string, keyof Budget];
-  if (group === 'budget' && key in ceilingNames) {
-    const saved = data.effective.runDefaults.budget[key].allowedRange.maximum;
-    const maximum = 'values' in data ? drafted(leaves, `ceiling.${key}`, data.values.perRunCeilings[key]) : saved;
-    const raise = 'values' in data ? 'Raise it in Shared capacity.' : 'Raise it in Installation settings.';
-    return { maximum, source: `the installation’s ${ceilingNames[key]}`, raise: capacityLink(`ceiling.${key}`, raise) };
-  }
+  if (group === 'budget' && key in ceilingNames) return budgetLimit(data, key, leaves);
   if (group === 'capacity') return capacityLimit(data, key);
   const pool = poolNames[key as keyof typeof poolNames];
   if (group === 'ceiling' && pool && 'values' in data) {

@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Principal } from '../../../../domain/access/index.js';
 import type { AccessStore, Actor } from '../../../../ports/access.js';
-import { principalOf } from './context.js';
+import { auditDetailOf, principalOf } from './context.js';
 import { enforceBody } from './enforce.js';
-import { routeNeed, SELF_AUDITED } from '@beetle/contracts/api';
+import { AUDITED_SESSION, routeNeed, SELF_AUDITED } from '@beetle/contracts/api';
 
 /** Routes outside the catalogue that run before sign-in: the provider redirects. */
 const NAVIGATION = new Set(['GET /api/v2/auth/oidc/start', 'GET /api/v2/auth/oidc/callback']);
@@ -55,7 +55,8 @@ function auditable(request: FastifyRequest, reply: FastifyReply): { principal: P
   const route = routeNeed(request.method, request.routeOptions.url);
   const change = request.method !== 'GET' && request.method !== 'HEAD';
   if (!change || !principal || !route || reply.statusCode >= 300 || SELF_AUDITED.has(route.name)) return undefined;
-  return route.need === 'exchange' || route.need === 'session' ? undefined : { principal, name: route.name };
+  const silent = route.need === 'exchange' || (route.need === 'session' && !AUDITED_SESSION.has(route.name));
+  return silent ? undefined : { principal, name: route.name };
 }
 function workspaceOf(params: Record<string, unknown> | undefined): string | null {
   const id = typeof params?.workspaceId === 'string' ? params.workspaceId.toLowerCase() : '';
@@ -82,7 +83,7 @@ function recordChange(store: AccessStore) {
           targetKind: null,
           targetId: createdId(payload) ?? target(params),
           workspaceId: workspaceOf(params),
-          detail: null,
+          detail: auditDetailOf(request) ?? null,
         },
         new Date().toISOString(),
       );

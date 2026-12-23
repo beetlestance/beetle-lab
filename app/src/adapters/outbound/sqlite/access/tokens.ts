@@ -1,11 +1,12 @@
 import type { SqlConnection } from '../connection.js';
 import type { Actor, NewToken, Refused, TokenRow } from '../../../../ports/access.js';
 import { audit, label, num, requireAdmin, str, strOrNull } from './common.js';
+import { PERMISSION_COLUMNS, permissionsOf, permissionValues } from './permissions.js';
 
 const refuse = (refused: Refused['refused']): Refused => ({ refused });
-const MAX_ACTIVE_TOKENS = 100;
+export const MAX_ACTIVE_TOKENS = 100;
 const TOKEN =
-  'SELECT t.id,t.name,t.prefix,t.user_id,t.created_at,t.expires_at,t.last_used_at,t.revoked_at,t.can_manage,u.name AS owner_name,u.email AS owner_email FROM access_tokens t JOIN access_users u ON u.id=t.user_id';
+  'SELECT t.id,t.name,t.prefix,t.user_id,t.created_at,t.expires_at,t.last_used_at,t.revoked_at,t.can_run,t.can_edit,t.can_settings,t.can_agents,t.client_id,u.name AS owner_name,u.email AS owner_email FROM access_tokens t JOIN access_users u ON u.id=t.user_id';
 function toToken(row: Parameters<typeof str>[0]): TokenRow {
   return {
     id: str(row, 'id'),
@@ -17,7 +18,8 @@ function toToken(row: Parameters<typeof str>[0]): TokenRow {
     expiresAt: strOrNull(row, 'expires_at'),
     lastUsedAt: strOrNull(row, 'last_used_at'),
     revokedAt: strOrNull(row, 'revoked_at'),
-    canManage: num(row, 'can_manage') === 1,
+    permissions: permissionsOf(row),
+    connection: strOrNull(row, 'client_id') !== null,
   };
 }
 export function listTokens(db: SqlConnection, userId: string | null): TokenRow[] {
@@ -35,8 +37,17 @@ export function createToken(db: SqlConnection, actor: Actor, token: NewToken, no
     .get(token.userId);
   if (num(active!, 'n') >= MAX_ACTIVE_TOKENS) return refuse('conflict');
   db.prepare(
-    'INSERT INTO access_tokens(id,user_id,name,prefix,token_sha256,created_at,expires_at,can_manage) VALUES(?,?,?,?,?,?,?,?)',
-  ).run(token.id, token.userId, token.name, token.prefix, token.digest, now, token.expiresAt, token.canManage ? 1 : 0);
+    `INSERT INTO access_tokens(id,user_id,name,prefix,token_sha256,created_at,expires_at,${PERMISSION_COLUMNS}) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
+  ).run(
+    token.id,
+    token.userId,
+    token.name,
+    token.prefix,
+    token.digest,
+    now,
+    token.expiresAt,
+    ...permissionValues(token.permissions),
+  );
   audit(
     db,
     actor,
@@ -45,7 +56,7 @@ export function createToken(db: SqlConnection, actor: Actor, token: NewToken, no
       targetKind: 'token',
       targetId: token.id,
       workspaceId: null,
-      detail: `${token.name}, expires ${token.expiresAt}${token.canManage ? ', can manage' : ''}`,
+      detail: `${token.name}, expires ${token.expiresAt}, may ${token.permissions.join(' ')}`,
     },
     now,
   );

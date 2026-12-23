@@ -41,5 +41,10 @@ declare module 'k6/metrics' {
     add(value: number, tags?: Readonly<Record<string, string>>): void;
   }
 }
-/** k6 init-context file loader. Only native.ts calls it, for trusted staged names. */
+declare module 'k6/data' {
+  /** Built once for all virtual users; elements are read-only copies. */
+  export type SharedArray<T> = readonly T[];
+  export const SharedArray: new <T>(name: string, build: () => T[]) => SharedArray<T>;
+}
+/** k6 init-context file loader. Only native.ts and data.ts call it, for trusted staged names. */
 declare function open(path: string): string;

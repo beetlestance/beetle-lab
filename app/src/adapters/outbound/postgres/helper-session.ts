@@ -62,7 +62,7 @@ function clientConfig(settings: PostgresConnectionSettings): ClientConfig {
     ...(settings.schema === undefined ? {} : { options: `-c search_path=${searchPath(settings.schema)}` }),
     statement_timeout: settings.statementTimeoutMs,
     lock_timeout: settings.statementTimeoutMs,
-    idle_in_transaction_session_timeout: settings.statementTimeoutMs * 4,
+    idle_in_transaction_session_timeout: settings.idleInTransactionTimeoutMs,
     connectionTimeoutMillis: settings.connectTimeoutMs,
     keepAlive: true,
     types: { getTypeParser: parser as never },

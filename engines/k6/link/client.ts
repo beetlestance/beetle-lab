@@ -48,12 +48,17 @@ export interface Limits {
 }
 export const CONNECT_MS = 5_000;
 export const IDLE_MS = 10_000;
+/**
+ * Decision 085: an upload is answered only once the agent's disk has taken it, so it waits past the agent's
+ * own 30 s stall bound. It is not retried. A dead network still ends the run through the renewal watchdog.
+ */
+const STORED_IDLE_MS = 40_000;
 /** A file's whole transfer may take this plus one second for each 256 KiB, however slowly the network goes. */
 const TRANSFER_BASE_MS = 60_000;
 const TRANSFER_CHUNK = 262_144;
-export const transferLimits = (bytes: number): Limits => ({
+export const transferLimits = (bytes: number, idleMs = IDLE_MS): Limits => ({
   connectMs: CONNECT_MS,
-  idleMs: IDLE_MS,
+  idleMs,
   overallMs: TRANSFER_BASE_MS + Math.ceil(bytes / TRANSFER_CHUNK) * 1000,
 });
 /** Small calls: renew is tried twice inside the 15 s renewal tick; live frames are dropped, not retried. */
@@ -231,7 +236,7 @@ export class AgentLink {
       'PUT',
       `/engine/v1/output/${index}?path=${encodeURIComponent(file.path)}`,
       { 'content-length': file.size, 'content-type': 'application/octet-stream', 'x-beetle-sha256': file.sha256 },
-      transferLimits(file.size),
+      transferLimits(file.size, STORED_IDLE_MS),
     );
     const done = new Promise<void>((resolve, reject) => {
       req.on('error', reject);

@@ -21,7 +21,10 @@ export const AGENT_COMMANDS: readonly string[] = [
   'revoke',
   'requirement',
   'putRequirement',
+  'personalAllowed',
+  'putPersonalAllowed',
   'runAgent',
+  'runHost',
 ];
 
 export function agentOperation(input: unknown): input is AgentOperation {

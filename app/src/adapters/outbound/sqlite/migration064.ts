@@ -5,13 +5,15 @@
  * guards that count held executions are recreated to leave a revoked agent's out, and the two
  * that demand an output receipt for a terminal run let revocation end it without one. The two
  * capacity guards stop comparing raw usage, which still holds a revoked agent's unused reservations:
- * the code that reserves checks `claimableUsage` in the same transaction. Metadata migration 064.
+ * the code that reserves checks `claimableUsage` in the same transaction. The advisory agent wait may also
+ * be `engine_image_missing`. Metadata migration 064.
  */
 import { heldCharge, revocationClosing } from './agents/charge.js';
 import { absenceTerminalTriggerSql } from './output-absence/guards.js';
 import { sourceTerminalTriggerSql } from './output-finalization/guards.js';
 import { executionLimitTriggerSql } from './execution-guards.js';
 import { cleanupControlInsertSql } from './migration021.js';
+import { headerWithCpuWait } from './migration055.js';
 import { markerFundingSql } from './migration026.js';
 import { markerBindingSql } from './migration030.js';
 import { workspaceBusySql } from './workspace-retirement/visibility.js';
@@ -56,5 +58,7 @@ DROP TRIGGER cleanup_control_insert;
 ${cleanupControlInsertSql()}
 DROP TRIGGER namespace_marker_funding;
 ${markerFundingSql()}
+DROP TRIGGER output_header_update;
+${headerWithCpuWait.replace("'cpu_unavailable')", "'cpu_unavailable','engine_image_missing')")}
 PRAGMA user_version=64;
 `;

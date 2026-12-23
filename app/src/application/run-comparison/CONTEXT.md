@@ -15,6 +15,8 @@ kind. Missing input, missing points, source absence and missing results differ.
 Metric archive parsing/projection/native custody remain in run-metrics.
 Fingerprint target, inline/uploaded inputs and secret references only; never resolve
 secrets or infer target revision/contention. Shared contracts own warning/diff facts.
+Each item's `agent` is what its claim recorded (`agents.runHost`), null when nothing was. target-reach.ts classifies the
+saved address as machine-local, private or other, without resolving it; docs/system/contracts/remote-agents.md.
 Equal revision pins skip diff traversal only after canonical content equality.
 Other config diffs cap 65536 visited/4096 pending pairs,depth 64,100 pointers and512
 encoded bytes per pointer; limits become explicit root/parent limited changes.

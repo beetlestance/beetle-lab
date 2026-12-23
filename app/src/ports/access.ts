@@ -5,6 +5,7 @@ import type {
   InstallationRole,
   PrincipalKind,
   PrincipalRecord,
+  TokenPermission,
   WorkspaceRole,
 } from '../domain/access/index.js';
 export type { AccessRefusal, PrincipalRecord } from '../domain/access/index.js';
@@ -67,7 +68,37 @@ export interface TokenRow {
   readonly expiresAt: string | null;
   readonly lastUsedAt: string | null;
   readonly revokedAt: string | null;
-  readonly canManage: boolean;
+  readonly permissions: readonly TokenPermission[];
+  /** Decision 082: made by browser sign-in rather than as a personal token. */
+  readonly connection: boolean;
+}
+/** Decision 082: what a client registered. The name is the client's own claim. */
+export interface OAuthClient {
+  readonly id: string;
+  readonly name: string;
+  readonly redirectUris: readonly string[];
+}
+/** The secrets of a connection, as digests: the access token now, the refresh family and its current token. */
+export interface ConnectionSecrets {
+  readonly accessDigest: string;
+  readonly accessExpiresAt: string;
+  readonly refreshDigest: string;
+}
+export interface NewConnection extends ConnectionSecrets {
+  readonly id: string;
+  readonly userId: string;
+  /** Stored with the connection if it is not yet; its id is the storage id. */
+  readonly client: OAuthClient;
+  readonly name: string;
+  readonly familyDigest: string;
+  readonly expiresAt: string;
+  readonly permissions: readonly TokenPermission[];
+}
+export interface Refresh {
+  readonly clientId: string;
+  readonly familyDigest: string;
+  readonly refreshDigest: string;
+  readonly next: ConnectionSecrets;
 }
 export interface NewToken {
   readonly id: string;
@@ -76,7 +107,7 @@ export interface NewToken {
   readonly prefix: string;
   readonly digest: string;
   readonly expiresAt: string;
-  readonly canManage: boolean;
+  readonly permissions: readonly TokenPermission[];
 }
 /** Exact matches; null leaves that field unfiltered. */
 export interface AuditFilter {
@@ -136,6 +167,8 @@ export interface AccessStore {
   signIn(identity: Identity, claim: OwnerClaim, session: NewSession, now: string): Promise<SignInResult>;
   logout(digest: string): Promise<void>;
   ensureLocalOwner(now: string): Promise<PrincipalRecord>;
+  /** Decisions 079 and 081: takes all but Read and Run tests from the loopback Owner's tokens once sign-in is a provider's. */
+  dropLocalManage(now: string): Promise<void>;
   principal(kind: PrincipalKind, id: string): Promise<PrincipalRecord | null>;
   listUsers(): Promise<{ items: UserRow[]; truncated: boolean }>;
   patchUser(
@@ -176,6 +209,12 @@ export interface AccessStore {
   listTokens(userId: string | null): Promise<TokenRow[]>;
   createToken(actor: Actor, token: NewToken, now: string): Promise<TokenRow | Refused>;
   revokeToken(actor: Actor, tokenId: string, onlyUserId: string | null, now: string): Promise<{ done: true } | Refused>;
+  /** Decision 082: a client that a person has connected, else null. */
+  getClient(id: string): Promise<OAuthClient | null>;
+  /** Replaces the user's earlier connection of the same client. Refused `conflict` when a limit is reached. */
+  createConnection(actor: Actor, connection: NewConnection, now: string): Promise<{ done: true } | Refused>;
+  /** A refresh token used a second time revokes the connection. */
+  refreshConnection(refresh: Refresh, now: string): Promise<{ expiresAt: string } | Refused>;
   recordAudit(
     actor: Actor,
     entry: {

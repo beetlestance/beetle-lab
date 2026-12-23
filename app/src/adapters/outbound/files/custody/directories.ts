@@ -1,3 +1,4 @@
+import type { BigIntStats } from 'node:fs';
 import type { FileHandle } from 'node:fs/promises';
 import { join } from 'node:path';
 import { checkRoots, privateStat, sameDirectory } from './identity.js';
@@ -21,20 +22,32 @@ export class Directories {
     readonly owner: Custody,
     private readonly roots: Roots,
   ) {}
+  /**
+   * Every pinned name still refers to its pinned directory. Each path is read once per check: the sibling
+   * roots share their ancestors, and a held directory whose name still matches is the same inode, so its
+   * handle cannot report anything else (the open handle keeps that inode number from being reused).
+   */
   async check(): Promise<void> {
     this.owner.check();
-    await checkRoots(this.owner.port, this.roots);
+    const seen = new Map<string, BigIntStats>();
+    const lstat = async (path: string) => {
+      const stat = seen.get(path) ?? (await this.owner.port.lstat(path, { bigint: true }));
+      seen.set(path, stat);
+      return stat;
+    };
+    await checkRoots({ lstat }, this.roots);
     for (const entry of this.opened.values()) {
-      const named = await this.owner.port.lstat(entry.path, { bigint: true });
-      const opened = await this.owner.port.fstat(entry.handle);
-      if (!sameDirectory(entry.stat, named) || !sameDirectory(entry.stat, opened)) fail('integrity');
+      if (!sameDirectory(entry.stat, await lstat(entry.path))) fail('integrity');
     }
     this.owner.check();
   }
+  /** Callers check before the first directory; every return here follows a check. */
   private async open(path: string): Promise<Directory> {
     const cached = this.opened.get(path);
-    if (cached) return cached;
-    await this.check();
+    if (cached) {
+      await this.check();
+      return cached;
+    }
     const stat = await this.owner.port.lstat(path, { bigint: true });
     privateStat(stat, true);
     const handle = await this.owner.open(path, directoryFlags);
@@ -49,11 +62,11 @@ export class Directories {
     input: { readonly components: readonly string[]; readonly name: string },
     create: boolean,
   ): Promise<Location> {
+    await this.check();
     let parent = await this.open(root.path);
     const path = join(root.path, ...input.components, input.name);
     for (const component of input.components) {
       const child = join(parent.path, component);
-      await this.check();
       const exists = await this.exists(child);
       if (!exists && !create) return { path, parent, reachable: false, absentAncestor: child };
       if (!exists) {
@@ -67,9 +80,11 @@ export class Directories {
       }
       const directory = await this.open(child);
       // Also flush existing ancestors: a restarted job cannot know which mkdir persisted.
+      // `open` has just checked; one check after both flushes covers them.
       if (create) {
-        await this.sync(directory);
-        await this.sync(parent);
+        await this.owner.port.sync(directory.handle);
+        await this.owner.port.sync(parent.handle);
+        await this.check();
       }
       parent = directory;
     }

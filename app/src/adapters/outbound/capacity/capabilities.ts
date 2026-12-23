@@ -120,5 +120,18 @@ export function ceilings(
     },
     perRun: { ...frame.capacity },
     supportedProfiles: configuration.profiles.map((pin) => pin.engine.profileId),
+    ...(frame.capacityPolicy?.smallestRun ? { smallestRun: { ...frame.capacityPolicy.smallestRun } } : {}),
   };
+}
+/** The agent's own rule (agent/src/backends/docker/capacity.ts), applied again: a remote host is not trusted. */
+const PLATFORM = /^[A-Za-z0-9][A-Za-z0-9 ._()/+:~-]{0,63}$/u;
+/**
+ * The host facts a frame measured; an agent that reports none leaves them out. A platform text
+ * outside the rule is dropped, so it is recorded as not recorded and never fails a claim.
+ */
+export function daemonHost(frame: Capabilities) {
+  const daemon = frame.observation.daemonCapacity;
+  if (!daemon) return {};
+  const platform = Object.entries(frame.observation.platform ?? {}).filter(([, value]) => PLATFORM.test(value));
+  return { host: { ...daemon, ...Object.fromEntries(platform) } };
 }

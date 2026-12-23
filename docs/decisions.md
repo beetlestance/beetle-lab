@@ -151,6 +151,8 @@ Capacity is set the way Docker sets it: Isolated. the whole organisation cap. Pa
 
 Amended 19 December 2026: CPU and memory a run request names are reserved as asked, within the cap and the per-run ceilings. A parallel run without history gets the workspace run default instead of the whole cap, so new suites run side by side instead of queueing one behind another.
 
+Amended 23 December 2026: with agents of different sizes (078), a size Beetle picks is capped to the largest agent that may run the suite, offline ones included, and a requested size that none can hold is refused. The sizing rule is otherwise unchanged. A queued run no agent can hold says so and is not cancelled. Until a matching agent has reported its capacity, admission is as before.
+
 ## 037. Installation data lives in a Docker volume
 
 All of a Compose installation's data moves from the host folder `.beetle/` into one local-driver named volume, `beetle-<instance>-data`: Same paths inside. Setup, backend and agent mount the volume at the absolute path they use today (`$BEETLE_HOME` and its subpaths), so configuration files, receipts and recorded staging paths keep their values.
@@ -165,7 +167,7 @@ A released attempt's engine container and live mailbox volume are named and auth
 
 ## 040. Image references locate images; image IDs identify them
 
-An existing Compose installation may run with image references (`BEETLE_AGENT_IMAGE`, `BEETLE_ENGINE_IMAGE`, `BEETLE_EXPORT_IMAGE`) other than the ones it was set up with. The receipt's request digest is unchanged. Setup downloads an image only when Docker does not hold its reference; one that is present, however it got there, is never pulled again. The recorded references are, in order:
+An existing Compose installation may run with image references (`BEETLE_AGENT_IMAGE`, `BEETLE_ENGINE_IMAGE`, `BEETLE_EXPORT_IMAGE`) other than the ones it was set up with. The receipt's request digest is unchanged. Setup downloads an image only when Docker does not hold its reference; one that is present, however it got there, is never pulled again. Every first setup and upgrade writes the references the request digest was recorded with in the selector (`imageNames`). An installation from 3.7.0 or earlier may have none: setup then tries every spelling of the same image (`name:tag`, `name@digest`, `name:tag@digest`) and uses only one that reproduces the recorded request digest. The agent still never pulls: a run whose image Docker has lost waits as `engine_image_missing`.
 
 ## 041. Startup and migrations fail on 5 s without progress
 
@@ -174,6 +176,8 @@ The agent Journal and the backend metadata database fail startup after 5 s witho
 ## 042. Slow and stalling storage
 
 Slow is not stalled. 5 s without progress stays the stall bound, at run time (037) and at startup (041). Latency is diagnostics only. Each database worker times its operations and reports p50, p99 and max; Journal latency stays in the agent. It is in the agent's logs and `/healthz`, not in installation status or the app.
+
+Amended by [085](#085-a-running-installation-rides-out-a-storage-stall-of-about-25-s): at run time the bound is 30 s; startup stays 5 s.
 
 ## 043. Upgrade from an oldest-supported release
 
@@ -307,6 +311,8 @@ The four limits above apply to the medians. the harness already computes; The 3.
 
 No self-upgrade in place. The app never pulls images, rewrites deployment files or restarts its own services. The app notifies. It shows that a newer release is available, as the release check does now. The app prepares. Preparing an upgrade drains the installation and runs the pre-checks the upgrade would otherwise fail on, before anything stops:
 
+After a rollback nothing upgrades again on its own, because the same images would most likely fail the same way. The operator runs `setup upgrade`, or, where an orchestrator owns the containers and no command can be run, starts setup with `BEETLE_RETRY_UPGRADE` set to the rolled-back operation's ID. An ID allows one try and a plain on/off switch would loop.
+
 ## 072. The repeated-memory baseline is trial 1
 
 Growth is measured from trial 1 to trial 3.
@@ -375,7 +381,9 @@ Ownership. An agent is bound at enrolment to its journal authority. The claim of
 
 Offline. A delivered run stays with its agent and takes its outcome when the agent returns. There is no automatic give-up, so a late result can never contradict a recorded one. Revoking the agent is how its unfinished runs are closed, as `errored` with `runtime_lost` (075).
 
-One catalogue. Every agent runs the installation's engine catalogue with the same image IDs, from the same container paths (`BEETLE_HOME`) and target network name (`BEETLE_INSTANCE`). Exports and live capacity changes stay on the bundled agent.
+One catalogue. Every agent runs the installation's engine catalogue with the same images, from the same container paths (`BEETLE_HOME`) and target network name (`BEETLE_INSTANCE`). Exports and live capacity changes stay on the bundled agent.
+
+One release, many image IDs. A Docker image ID depends on the processor and the image store, so requiring the backend's IDs would refuse an arm64 host beside an amd64 one. The backend's ID stays the identity everywhere (offers, journals, results, comparison), and setup matches it to the host's own image by content digest: the ID and the registry digests that Docker verified. The agent swaps the two only at its Docker socket. Rejected: the index digest as the identity everywhere (source builds have none, and every stored run and installed identity would need a migration), matching by version number or tag (either can name other content), and taking a remote agent's word for its digests (the comparison is between the backend's own images and the host's).
 
 Inputs. The backend sends a run's published inputs over the agent's own connection before it offers the run, only the files the agent does not hold, read from local disk or the S3 store (044) alike. An agent host therefore has no store key and needs no route to a store. A file goes in pieces of 512 KiB and continues where a cut one stopped, so a link of any speed will do; it is checked by SHA-256. Four agents are sent files at once, and one agent's turn starts no new piece after 5 s, so its events and cancellations wait about 15 s at most. The agent keeps a file while a run that has not copied it yet needs it, then until a day after it came.
 
@@ -384,6 +392,8 @@ Blast radius. What an agent sends affects its own runs only: a bad reply or evid
 Storage is SQLite migration 064 and PostgreSQL step 64 (`agents`, `agent_requirements`, the two guards that count held executions, and the two that let revocation end a run without an output receipt). Rejected: a store key on every agent host (it reads every workspace's inputs), short-lived signed links (they expire while a run waits, and the host must reach the store), the backend dialling agents (every host would need an inbound port and its own certificate), mutual TLS with a private certificate authority (more to issue, rotate and revoke for the same identity) and several backends behind one database.
 
 ## 079. A personal token may carry "Can manage"
+
+Amended by 081: separate permissions replace the one "Can manage" grant, and a token may manage agents.
 
 Amends 059 and 077 (23 December 2026). An agent or script that prepares tests needs to create suites and set capacity, which no token could do.
 
@@ -398,3 +408,165 @@ Never a token: users, roles, grants, service accounts and sign-in settings; mint
 Attribution. An audit row made with a personal token keeps the token's ID and shows its current name. A token without the permission is refused with the code `forbidden` and the message "This token does not have the Can manage permission".
 
 A retention policy is a setting, so such a token can change it. That deletes nothing: retention is applied only by a signed-in Owner or Admin from a preview.
+
+Added with 080, after review: the check lists the forbidden operations by name, so moving one out of the refused list
+fails; the audit row of a settings, agent label or capacity change carries what changed (not the administrator's name);
+and with provider sign-in every start takes Can manage from each token the audit log does not show as made in a
+signed-in session, because anyone on a loopback machine could have made it.
+
+## 080. The MCP server is a client of the public API
+
+Decision 082 adds browser sign-in: the bearer may also be a connection's access token.
+
+MCP, a command line and any other client are API clients. Authentication, permissions, validation, rate limits and
+audit happen in one place, the API.
+
+- The backend serves `/mcp` (Streamable HTTP, revision 2026-07-28 and the earlier `initialize` handshake; no sessions,
+  no streams). Every tool call is one or more `/api/v2` requests carrying the caller's own bearer unchanged. The layer
+  holds no credential, has no fallback identity and never reads a cookie; without a bearer it answers 401.
+- Requests go through the server's own HTTP pipeline in process, so every guard runs. Nothing from the request chooses
+  where the bearer goes, and only `/api/v2/` paths are possible, so a call cannot loop back.
+- It makes no permission decision. It hides the tools whose permission `getAccessMe` says the token lacks; the API's
+  403 is what counts and is passed through with its field errors. What the API cannot say is added to the API.
+- It imports only the API contracts and the shared caller (`@beetle/contracts/api/caller`); `check:architecture`
+  holds that.
+- Every changing tool requires a `requestId` from the caller, so a repeat is never a second change. A waiting call
+  (`get_run` with a wait, `export_script`) stops when the client disconnects, and one token has at most 4.
+- No MCP SDK: stateless tools-only JSON-RPC is small, and the SDK would add a large dependency tree to the backend.
+
+## 081. A token has separate permissions
+
+Amends 079 (23 December 2026). "Can manage" gave one script everything or nothing, and could not reach agents.
+
+The permissions. `read` (always), `run` (Run tests), `edit` (Edit suites), `settings` (Change settings) and `agents`
+(Manage agents). `contracts/src/api/token-operations.ts` puts every operation in one permission or in "never", and
+`npm run check:permissions` holds that. A bearer has one permission set on its principal, whatever issued it; a
+provider token has `read` and `run`, as before. A call needs the permission and the owner's current role and grants,
+checked on every request; a missing set allows nothing.
+
+Agents. A token with `agents` may list, add, change and revoke agents, for an Owner or Admin. Adding one answers with
+its join token, so the reply is `no-store`, never logged, and audited with the token's ID. No MCP tool adds an agent.
+
+Existing tokens keep what they had (SQLite 068, PostgreSQL step 68): `run` for all, `edit` and `settings` where "Can
+manage" was on, `agents` for none. With provider sign-in, every start still takes all but `read` and `run` from each
+token the audit log does not show as made in a signed-in session.
+
+Clients. `createAccessToken` takes `permissions`; `canManage: true` alone still means `edit` and `settings` as well.
+`canManage` and `tokenCanManage` in replies now mean "may do more than read and run tests", which for every token made
+before this is what they meant.
+
+## 082. Browser sign-in for MCP
+
+23 December 2026. A person connects a program to `/mcp` by signing in through the browser, with no token file. Lab is
+the OAuth 2.1 authorization server of its own `/mcp`, and the person proves who they are with Lab's existing browser
+session, from provider sign-in or local pairing. The provider needs no extra client or audience, permissions stay in
+Lab, and access is listed and revoked in Lab. Lab takes no provider token here and passes none on.
+
+What is offered. Protected resource metadata (RFC 9728) and server metadata (RFC 8414), dynamic client registration
+(RFC 7591), the authorization code grant with S256 PKCE and refresh tokens, `resource` (RFC 8707) required at
+`authorize`, and `iss` in the answer (RFC 9207). Public clients only. No scopes, no revocation endpoint, no other
+grant. Client ID metadata documents are not offered, so Lab fetches no address a client gives.
+
+Rules.
+
+- Redirect addresses are `http` on loopback, matched exactly; `127.0.0.1` and `::1` may change port (RFC 8252).
+  An unknown client or address is answered on Lab's own page, never by a redirect.
+- Consent is a page in Lab that needs a click, sends CSRF proof and cannot be framed. Nothing is approved silently. It
+  offers the permissions of 081, Read and Run tests ticked, and refuses one the role cannot use.
+- A code works once, for 60 seconds, for its client, redirect address, resource and verifier; a second use revokes
+  the connection.
+- A caller without a credential makes Lab store nothing. A client id is the registration, and a waiting sign-in is the
+  request the browser carries to the consent page, both signed with a key of the running process; every registration is its own
+  client, even when two send the same values. A client is kept
+  once a person connects it (at most 500); a restart forgets waiting sign-ins and clients nobody connected. Codes and
+  answered requests, which only signed-in people create, are in memory and bounded. There is no rate limit on these
+  calls: behind a proxy every caller can have one address, so a shared count let a stranger turn people away.
+  Instead, the store lookups and token rotations anyone can ask for wait their turn, four at a time, so that they
+  cannot fill the store's queue.
+- An access token lasts an hour and is taken by the API only through the MCP server, which marks its in-process
+  requests. A refresh token rotates on every use. For 30 seconds the one just used is answered with the same new
+  pair, so that two refreshes at once, or a repeat after a lost reply, keep the connection; the pair is held in memory
+  only for that. After that, or after a restart, using an old one revokes the connection. A connection lasts 90 days
+  unless chosen, at most 365. Only digests are stored.
+- A connection is a token with a client (SQLite 069, PostgreSQL step 69): the same lists, revocation, audit and checks
+  of permission and role on every call. Disabling the user revokes it, as it revokes tokens; signing out of the
+  browser does not. It cannot create tokens or connections. A new sign-in from the same client replaces the old one.
+
+Two addresses. Everything a program calls is on `BEETLE_MCP_ORIGIN` (the external origin unless set); sign-in and
+consent are on the external origin. Both come from configuration, never from the request's `Host`. Behind a proxy that
+rewrites `Host` the backend cannot tell which address was used, so browser sign-in serves one address.
+
+## 083. The person starting a run chooses its agent, and agents may be personal
+
+Amends 078 (23 December 2026). A suite is shared, but each person tests a build on their own machine, and a label on the
+workspace or suite sent everyone's runs to one place.
+
+The choice. `createRun` takes `runOn`: any shared agent, a label or one agent. It is stored with the run and kept by a
+retry. A suite's required label is only the default. A workspace's required label stays a rule for every run on a
+shared agent.
+
+Personal agents. An agent may have one owner. Only the owner's runs that name it go to it, with no exception for
+administrators; no label attracts anything to it, and it takes no exports. A workspace's required label does not apply
+to it: otherwise it would be useless in a labelled workspace, and an owner who could label it would get round the label
+anyway. Instead a workspace has "Allow personal agents", on by default, changed with the right to change its settings.
+Someone who may run tests adds and removes their own, at most 3 (32 in all, apart from the shared agents' places), in a browser session; a token never adds an agent for
+this. The rule is checked when the run is created and again when it is claimed, in one place, which later protected
+environments will use.
+
+Queued runs that can no longer use their named personal agent stay queued and say so; none is moved or cancelled.
+
+Same target. A target that certainly is the agent's own machine (loopback, localhost, Docker's host names) is
+exclusive per agent, not per installation. Every other target, `.local` and dotless names included, keeps one run at a
+time.
+
+Audit. Every agent change says who made it, which agent and what changed, never the join token.
+
+## 084. A run records profiles through routes on the service
+
+A run can record a V8 CPU profile and a sampling heap profile. The suite names the paths, each run chooses, and both
+are off unless chosen.
+
+- The service runs its own profiler behind `<path>/start` and `<path>/stop`. Lab holds no inspector connection to the
+  target and nothing is written on its disk. A recording ends by itself after the time the start call gives.
+- The engine starts before the load and stops after it, before the cooldown readings. Every call has its own limit, and
+  a failed or missing recording is reported with one reason and never changes the outcome.
+- Each recording is an ordinary run file with its own size limit. Admission adds the chosen limits to the run's output
+  limit and refuses, with both numbers, a run the ceiling or pool cannot hold. An over-limit file is dropped whole.
+- The files come from the target, so only the chart worker's child parses them, with limits on bytes, nodes, samples
+  and depth. The API serves a prepared summary. Downloads are the ordinary artifact route and permission.
+- The summary holds the flame graph already pruned (1500 frames of 0.2% or more, no idle time), so the page never
+  reads a profile. A comparison warns when its runs chose different recordings.
+- The choice travels on the offer only when a run chose a recording. Older agents have other engine image pins and
+  receive no work after the upgrade until they are updated.
+
+A heap snapshot (added 23 December 2026) holds whatever the service has in memory, so it has stricter rules than the
+two profiles. It is taken only from a target that certainly is on the agent's own machine, one `POST` after the
+cooldown, gzipped as it arrives and dropped over 32 MiB. Lab never parses it. Downloading needs what starting a run
+needs. It goes when its run is deleted; deleting one file alone would change the output deletion ledger in both
+databases, so it was not built.
+
+Not chosen: an inspector port on the target (network access to it is code execution), writing profiles to the
+service's disk, and continuous profiling.
+
+## 085. A running installation rides out a storage stall of about 25 s
+
+Amends 042 and 044. A host whose disk stopped for about 5 s restarted the backend and the agent: the workers failed
+after 5 s without progress, and a PostgreSQL statement failed the backend at 4.5 s. A restart does not make a disk
+faster, and it interrupts the runs in hand.
+
+- A running metadata or Journal worker fails after 30 s with work waiting and nothing finished (`STORAGE_STALL_MS`),
+  not 5 s. A worker that exits or throws is still noticed at once; only one that hangs takes longer to be noticed.
+- PostgreSQL statements and lock waits are limited to 25 s, not 4 s, so a stalled statement still fails before the
+  worker's bound. The helper thread's 2 s heartbeat is counted in the caller's own waits, so a frozen process is not
+  read as a dead helper.
+- A PostgreSQL session idle inside a transaction is ended after 40 s (was 16 s, four statement timeouts), so a lost
+  host does not hold the owner lock for long.
+- An engine may wait 40 s idle for the agent to store an upload (was 10 s), so results that meet a stall are not
+  lost. The token renewal that detects a lost agent is unchanged.
+- Nothing is retried that was not before. A longer wait only lets an in-flight write report its own result, so fewer
+  writes end with an unknown outcome.
+- Startup keeps 5 s without progress (041): nothing is running yet, and the restart policy tries again.
+
+Cost: requests that need the database wait for the stall to end (the queue still refuses past 32 with a retryable
+503), `/healthz` stays 200 until the worker fails, and a hung worker is restarted 25 s later than before. A stall
+longer than the bound ends as it did: the process exits and the next one recovers from durable state.

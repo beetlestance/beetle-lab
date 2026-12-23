@@ -6,6 +6,7 @@ import type {
   SourceEnvelope,
   SourceChunkRequest,
   SourceChunk,
+  SourceBundleRequest,
   StoppedDeliveryHistory,
 } from '@beetle/contracts/output-source';
 
@@ -26,6 +27,17 @@ export interface RunnerOutputClient {
     artifactBytes: number,
     signal?: AbortSignal,
   ): Promise<ClientResult<Owned<SourceChunk>>>;
+  /**
+   * Ranges of several artifacts as one stream of decompressed bytes, handed to `receive` while they
+   * arrive. The bytes are untrusted and may end early. `unsupported` means an older agent, which
+   * has only `sourceChunk`. `receive` runs to its end before this settles; if it rejects, the
+   * connection is dropped and the caller keeps its own error.
+   */
+  sourceBundle?(
+    request: SourceBundleRequest,
+    receive: (bytes: AsyncIterable<Uint8Array>) => Promise<void>,
+    signal?: AbortSignal,
+  ): Promise<ClientResult<'received' | 'unsupported'>>;
 }
 
 /** Output facade shares the same installation connection and original-call owner. */

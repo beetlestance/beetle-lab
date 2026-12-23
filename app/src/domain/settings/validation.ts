@@ -4,7 +4,8 @@ import { budgetKeys, field, poolKeys, positive, refuse } from './fields.js';
 import type { BudgetKey, FieldReason } from './fields.js';
 
 export { budgetKeys } from './fields.js';
-const pooledBudgetKeys = ['cpuMillis', 'memoryBytes', 'pids', 'outputBytes'] as const;
+/** CPU and memory are not here: the pool may go below those ceilings, which then apply up to the pool. */
+const pooledBudgetKeys = ['pids', 'outputBytes'] as const;
 
 /** Caller-reported current capacity; null means unknown, never an invented host size.
  * Accounting limits do not assert hard enforcement of output/storage by a runtime.
@@ -13,6 +14,8 @@ export interface RuntimeCeilings {
   pool: PoolCapacity;
   perRun: Budget;
   supportedProfiles: readonly string[];
+  /** The least CPU and memory the installed engines accept for one run; absent when not reported. */
+  smallestRun?: Pick<PoolCapacity, 'cpuMillis' | 'memoryBytes'>;
 }
 
 export function safeInteger(value: number, minimum = 1): void {
@@ -59,6 +62,18 @@ export function validateBudget(budget: Budget, ceilings: Budget, paths?: BudgetP
   });
 }
 
+/** CPU and memory one run may use now: the smaller of the stored value and the pool. */
+export function withinPool<Value extends Pick<Budget, 'cpuMillis' | 'memoryBytes'>>(
+  value: Value,
+  pool: Pick<PoolCapacity, 'cpuMillis' | 'memoryBytes'>,
+): Value {
+  return {
+    ...value,
+    cpuMillis: Math.min(value.cpuMillis, pool.cpuMillis),
+    memoryBytes: Math.min(value.memoryBytes, pool.memoryBytes),
+  };
+}
+
 /** Pointers for run defaults; absent pointers belong to a level the caller does not own. */
 export interface RunDefaultPaths {
   engineProfile?: string | undefined;
@@ -72,7 +87,9 @@ export function validateRunDefaults(defaults: RunDefaults, values: InstallationV
     ...field(paths?.engineProfile, 'unsupported_profile'),
     ...field(paths?.supportedProfiles, 'unsupported_profile'),
   ]);
-  validateBudget(defaults.budget, values.perRunCeilings, {
+  // CPU and memory saved above a ceiling or the pool are limited on use, so they always pass here.
+  const usable = withinPool(defaults.budget, withinPool(values.perRunCeilings, values.pool));
+  validateBudget(usable, values.perRunCeilings, {
     value: paths?.budget,
     limit: paths?.ceiling,
     reason: 'above_ceiling',
@@ -149,7 +166,7 @@ export function validateInstallation(
   });
   safeInteger(runtime.pool.freeSpaceReserveBytes, 0);
   requireRule(values.pool.freeSpaceReserveBytes <= runtime.pool.freeSpaceReserveBytes, 'capacity_unavailable');
-  validateBudget(values.perRunCeilings, runtime.perRun, {
+  validateBudget(withinPool(values.perRunCeilings, values.pool), runtime.perRun, {
     value: installationPaths(locate).ceiling,
     reason: 'above_runtime',
   });

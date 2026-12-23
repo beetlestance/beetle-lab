@@ -21,7 +21,8 @@ If the health check fails it rolls back to the backup and stops; start the previ
 `docker compose -f docker-compose.previous.yml up -d --no-build`. If work is still in progress
 (`upgrade_blocked runs`, for example), nothing was changed: start the previous release, let the
 work finish or drain it, then start the new one again. After a rolled-back upgrade, setup does not
-retry on its own; run `docker compose run --rm setup upgrade` to try again.
+retry on its own; run `docker compose run --rm setup upgrade` to try again, or see
+[Retry without a command](#retry-without-a-command).
 
 If it stops with `move_required` instead, first [move the data into the Docker volume](/guides/move-data-to-volume/). Skip the releases in between: each release names its **floor**, the oldest release it upgrades from (the release notes give it; `setup upgrade status` prints `releases.floor`), and one upgrade moves any installation at or above the floor straight to it. The steps below run the same upgrade by hand, one stage at a time.
 
@@ -65,7 +66,7 @@ upgrade_blocked engine_containers,runs
 | `release_not_supported`                                        | The installation's release is below this release's floor, or newer than this release (downgrading is not supported). The next line names both. Upgrade first with a release whose floor it meets, then with this one; `status` shows `releases.floor` |
 | `metadata_schema`, `journal_schema`, `recovery_control_schema` | A database is older than the floor's or newer than this release's. Do not edit it; restore it from a backup of the release the installation records                                                                                                   |
 
-A refusal with `conflict` means a service still holds the installation: stop it and run the command again. `recovery_required` means something other than the images differs, or Docker lost the [image names](/reference/troubleshooting/#image-names) it was set up with; the upgrade will not guess.
+A refusal with `conflict` means a service still holds the installation: stop it and run the command again. `recovery_required` means something other than the images differs, or the images it was set up with are gone from the host (see [Image names](/reference/troubleshooting/#image-names)). Nothing was changed, so the previous version can start again.
 
 ## Run the upgrade
 
@@ -83,7 +84,7 @@ docker compose run --rm setup upgrade activate
 docker compose up -d
 ```
 
-A source install keeps its file with `cp docker-compose.yml docker-compose.previous.yml` instead of `mv` and `curl`. Carry your own edits into the new file before `prepare`, and fetch that release's [maintenance files](/guides/backup-and-restore/). `setup upgrade` downloads any image it needs that is still missing. Each `setup upgrade` command prints one JSON line and exits 0 on success, for example `{"operationId":"…","status":"awaiting_activation",…}`; on failure it prints the code on standard error and exits 1. One command may take up to 30 minutes.
+A source install keeps its file with `cp docker-compose.yml docker-compose.previous.yml` instead of `mv` and `curl`. Carry your own edits into the new file before `prepare`, and fetch that release's [maintenance files](/guides/backup-and-restore/). `setup upgrade` downloads any image it needs that is still missing, but without your `docker login`: for a private registry run `docker compose pull` first. Each `setup upgrade` command prints one JSON line and exits 0 on success, for example `{"operationId":"…","status":"awaiting_activation",…}`; on failure it prints the code on standard error and exits 1. One command may take up to 30 minutes.
 
 ## What prepare does
 
@@ -141,6 +142,18 @@ docker compose -f docker-compose.previous.yml up -d --no-build
 With metadata in PostgreSQL, the result and `status` carry `metadataRollback`. `automatic`: the installation points at the untouched original schema again. `operator_backup`: the upgrade migrated the schema in place, which a rollback cannot undo. Restore the database backup you took before preparing, then start the previous release as above. Until you do, the previous release may refuse the migrated schema. Setup records the path before the migration runs, so it reports `operator_backup` even when the migration failed, and a failed migration leaves the schema as it was.
 
 A release file's digests select exactly the old images, pulled again if Docker removed them; a source install's old tags still name them unless you rebuilt the same version. If setup still reports `upgrade_required`, the old images are gone: prepare the upgrade again.
+
+## Retry without a command
+
+When something else starts the containers for you, there may be no way to run `setup upgrade`. After a rollback, fix the
+cause and start setup with the operation ID it prints:
+
+```sh
+BEETLE_RETRY_UPGRADE=5f0c1a52-7c39-4a55-9d0f-2f5d1c1e8b10
+```
+
+Put it in `.env` for Compose, or add it to the setup container's environment (`docker run -e`). Setup then upgrades as on
+any other start. The value allows one try: if that rolls back too, setup prints a new ID. You can leave the setting in place.
 
 ## Interrupted or refused
 

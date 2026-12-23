@@ -2,6 +2,13 @@ import { Link } from 'react-router-dom';
 import type { RunComparisonItem } from '@beetle/contracts/api';
 import { routes } from '../../../app/routes.js';
 const warnings: Record<RunComparisonItem['warnings'][number], string> = {
+  agent_not_recorded: 'The agent this run used was not recorded.',
+  different_agent: 'Ran on a different agent.',
+  agent_host_changed: 'Same agent, but its host facts changed.',
+  machine_local_target: 'The target address depends on the machine: probably a different service.',
+  private_network_target: 'The target address is private: it may be a different service.',
+  different_run_size: 'Reserved CPU or memory differs from the baseline.',
+  different_recordings: 'Recorded different profiles than the baseline.',
   unknown_target_revision: 'Target revision is unknown.',
   unknown_contention: 'Actual contention is unknown.',
   unknown_secret_version: 'Secret versions are unknown.',

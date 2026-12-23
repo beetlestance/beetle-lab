@@ -88,7 +88,7 @@ function typeOutput(types: Message[]): string {
     + '\nexport interface ApiTypes {\n' + apiTypeRows(types) + '\n}\n';
 }
 /** Several members per line keep the generated module under the 400-line module cap. */
-function apiTypeRows(types: Message[], perRow = 6): string {
+function apiTypeRows(types: Message[], perRow = 12): string {
   const rows: string[] = [];
   for (let index = 0; index < types.length; index += perRow)
     rows.push('  ' + types.slice(index, index + perRow).map(message => `${message.name}: ${message.name};`).join(' '));

@@ -13,7 +13,7 @@ import type {
 } from '@beetle/contracts/api';
 import { immutableSnapshot, requireRule, sameScope, sameUuid } from '../namespaces/index.js';
 import { budgetKeys } from './fields.js';
-import { resolveCapacity } from './capacity.js';
+import { capacityKeys, resolveCapacity } from './capacity.js';
 import type { CapacityKey, OrganizationCapacity } from './capacity.js';
 import type { BudgetKey, SettingsRoot } from './fields.js';
 import {
@@ -22,6 +22,7 @@ import {
   validateInstallationPolicy,
   validateRetention,
   validateRunDefaults,
+  withinPool,
 } from './validation.js';
 import type { RunDefaultPaths, RuntimeCeilings } from './validation.js';
 
@@ -87,6 +88,13 @@ function defaultPaths(owner: Owner, sources: RunResolution['sources']): RunDefau
   };
 }
 
+/** CPU and memory a suite or request names are refused above the limit, never silently reduced. */
+function requireRequestedFits(defaults: RunDefaults, sources: RunResolution['sources'], usable: Budget): void {
+  capacityKeys.forEach((key) =>
+    requireRule(typeof sources.budget[key] !== 'string' || defaults.budget[key] <= usable[key], 'invalid_value'),
+  );
+}
+
 function resolveDefaults(input: {
   chain: SettingsChain;
   layers: readonly { scope: ResolutionSource; overrides: RunDefaultOverrides }[];
@@ -121,7 +129,10 @@ function resolveDefaults(input: {
     // Invalid ancestor policy must not be hidden by a valid descendant override.
     validateRunDefaults(defaults, values, defaultPaths(input.owner ?? unowned, sources));
   });
-  return immutableSnapshot({ defaults, sources });
+  // A default above a lowered pool or ceiling stays stored and applies again when that is raised.
+  const usable = withinPool(values.perRunCeilings, values.pool);
+  requireRequestedFits(defaults, sources, usable);
+  return immutableSnapshot({ defaults: { ...defaults, budget: withinPool(defaults.budget, usable) }, sources });
 }
 
 function resolveRetention(
@@ -167,11 +178,12 @@ function effectiveBudget(
   inherited: RunResolution | undefined,
 ): EffectiveBudget {
   const budget = {} as EffectiveBudget;
+  const ceilings = withinPool(values.perRunCeilings, values.pool);
   budgetKeys.forEach((key) => {
     budget[key] = {
       value: resolved.defaults.budget[key],
       source: settingsSource(resolved.sources.budget[key]),
-      allowedRange: { minimum: 1, maximum: values.perRunCeilings[key] },
+      allowedRange: { minimum: 1, maximum: ceilings[key] },
       ...(inherited && {
         inherited: { value: inherited.defaults.budget[key], source: settingsSource(inherited.sources.budget[key]) },
       }),

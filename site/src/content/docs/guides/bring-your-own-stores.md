@@ -159,8 +159,7 @@ running keeps serving the API and the frontend keeps working, but a fresh
 answers. Bring the store up first.
 :::
 
-A marker that disappears, or is replaced by another installation's, is not an
-outage: the backend stops with `binding_changed`.
+A marker that disappears, or is replaced by another installation's, is not an outage: the backend stops with `binding_changed`.
 
 ## Backups
 

@@ -1,6 +1,6 @@
 # Environments (local, stage, prod)
 
-Status: proposed. The design is approved; build it after the next release.
+Status: approved on 23 December 2026, in progress. Nothing here is built yet.
 
 A workspace defines its environments once. A suite lists the ones it supports and holds, for each, only what differs:
 input files, included requests, load and pass rules. A completely different test stays a separate suite. Suites that
@@ -13,18 +13,25 @@ list none run exactly as today.
 | **Chosen:** per-environment parts are stored in the suite revision | One history; a revision pins the whole test; shared fixes reach all    | Editing prod's part makes a new revision      |
 | Separate per-environment records with their own versions           | Edits to one environment leave others alone; no new revision for stage | A run depends on two histories that can drift |
 
-**Environment** (new, per workspace, at most 16): name, address, variables, secret references (provider, locator,
+**Environment** (new, per workspace, at most 16): name, one address per service (at most 32), variables, secret references (provider, locator,
 version; never values), required agent label, limits (maximum requests per second and duration), `confirm` and
 `adminsOnly`. Either switch makes it **protected**. Each edit writes an immutable version. Environments are archived,
 not deleted, because runs refer to them; retiring a workspace removes them.
 
-**Suite revision** gains an optional `environments` list beside `config`. `config` stays the k6 config contract, version
+**Services:** an address is stored under a service name, such as `catalog` or `search`, so one `stage` environment covers
+every service of the workspace. A suite tests one service and names it once, for all its environments. A run uses the
+address its environment holds for that service; if there is none, the suite is "Not ready" there and the run is refused.
+Another service's address is never used instead, even when the environment holds only one. Variables, secrets, labels,
+limits and protection belong to the environment and apply to all its services.
+
+**Suite revision** gains an optional `environments` part beside `config`: the service name and the list of supported
+environments. `config` stays the k6 config contract, version
 1, and is the **shared setup**. The k6 schema, `/reference/k6-config.json`, engine, agent and runner protocol do not
 change.
 
 - The list names environments by id. A run takes each one's latest version, so editing an address needs no new revision.
 - The revision digest covers `environments` only when present, so old digests stay valid.
-- `createSuiteRevision` **keeps the current list when the field is omitted**; `null` removes it. Otherwise an older
+- `createSuiteRevision` **keeps the current part when the field is omitted**; `null` removes it. Otherwise an older
   script saving a revision would silently drop environments.
 - The revision's input manifest is every file the shared setup or any environment names, so all are pinned. The limit
   stays 64 files per suite. A run's Offer carries only what it uses.
@@ -41,25 +48,26 @@ A closed set in its own API schema. There is no free-form patching.
 | `load`                    | Optional. Replaces scenarios and selections together; otherwise shared, with excluded requests removed from selections. A scenario left with no requests stops the run |
 | `passRules`               | Optional. Replaces the whole `slos` list                                                                                                                               |
 | `targetSampling`          | Optional `false`, for an environment without the debug endpoint                                                                                                        |
+| `recordings`              | Optional `false`, for an environment without the profiling routes. A run that asks for a recording there is refused                                                    |
 
 Request method, path, query, headers, inline body and checks cannot differ, so a fix applies everywhere. Values that
-must differ use **variables**, `{{env.name}}`, in paths, query and header values, JSON body strings and the readiness
-and sampling paths (not inside input files). Resolution replaces them before the compiler sees them; values cannot
+must differ use **variables**, `{{env.name}}`, in paths, query and header values, JSON body strings and the readiness,
+sampling and recording paths (not inside input files). Resolution replaces them before the compiler sees them; values cannot
 contain `{` or `}`, and an unknown name stops the run. **Secrets:** the shared setup declares names, and every reference
 a run uses comes from the environment, never from the suite's own, which may be a stage key.
 
 ## Resolution
 
 One pure function in the backend, `resolve(revision, environment version) → config, input manifest, problems, digest`,
-keeps the included requests, drops unused datasets and secrets, applies the environment part, sets the address,
-variables and secret references, then checks the k6 config schema and the environment's limits. The result is a plain
+keeps the included requests, drops unused datasets and secrets, applies the environment part, sets the service's
+address, variables and secret references, then checks the k6 config schema and the environment's limits. The result is a plain
 version 1 config. The existing compiler validates it unchanged on the agent at admission, before any traffic ([decision
 007](../../decisions.md#007-preflight-before-enqueue-semantic-validation-under-admission)); the preview cannot promise
 that this will pass. Run creation, preview and export call this function. The web app, MCP server and any command line
 tool are clients of the API; none resolves or authorises on its own.
 
 **Stored with each run:** the Offer already keeps the full config it ran with, so it keeps the resolved one, and the run
-records the environment id, version and name. A new read, `getRunConfig`, returns them. Result and live pages,
+records the environment id, version and name, and the service. A new read, `getRunConfig`, returns them. Result and live pages,
 comparison and run export must use it instead of the revision's config. Later edits never change old runs.
 
 ## Run request and API
@@ -67,7 +75,7 @@ comparison and run export must use it instead of the revision's config. Later ed
 - `createRun` takes `environmentId` and `expectedDigest` (from the preview). If the environment changed since, it fails
   with `conflict` instead of running something unseen.
 - A suite with environments and no `environmentId` is refused (422); there is no default. A suite without environments
-  is unchanged and refuses one. Missing parts, unknown variables and broken limits are 422 with a field for each
+  is unchanged and refuses one. Missing parts, a missing address, unknown variables and broken limits are 422 with a field for each
   problem.
 - Replaying a `requestId` returns the first run, even if the environment has changed since. Retry copies the source
   run's config and environment version (decision 050); an archived environment refuses it, and today's role and
@@ -108,8 +116,8 @@ environment aimed at the same address. Environments are guard rails, not access 
 
 - **Agent labels:** an agent must carry the workspace's, suite's and environment's labels (the last from the version
   stored with the run). A secret binding the agent lacks fails at setup, as today; the preview cannot see bindings.
-- **Sizing:** the last three runs of the same suite **and environment**, else the workspace default. The agent-aware
-  sizing now in progress needs the same filter.
+- **Sizing:** the last three runs of the same suite **and environment**, else the workspace default. The
+  agent-aware sizing needs the same filter.
 - **One run per target:** unchanged, on the resolved scheme, host and port.
 - **Machine addresses** (`host.docker.internal`, bare names) mean a different service on each agent. The editor warns
   and asks for a label.
@@ -121,8 +129,10 @@ environment aimed at the same address. Environments are guard rails, not access 
 
 ## Screens
 
-- **Workspace → Environments:** name, address, label and "protected" mark; a form for the fields above.
-- **Suite editor:** tabs "Shared, local, stage, prod". An environment tab has included requests, one row per file (own
+- **Workspace → Environments:** name, addresses by service, label and "protected" mark; a form for the
+  fields above.
+- **Suite editor:** tabs "Shared, local, stage, prod". The service is chosen on Shared, from the names the environments
+  use. An environment tab has included requests, one row per file (own
   or shared), and load and rules as "Same as shared" with "Change". Changed parts are marked; a tab with something
   missing says "Not ready" and names it. Request fields are edited on Shared only.
 - **Start dialog:** choose the environment (none preselected when there are several). The preview shows problems,
@@ -143,13 +153,14 @@ environment aimed at the same address. Environments are guard rails, not access 
 
 ## Build order
 
-Each merges alone. Check by hand with a synthetic `catalog` service as "local" and "stage", on SQLite and PostgreSQL.
+Each merges alone. Check by hand with synthetic `catalog` and `search` services as "local" and "stage", on SQLite and PostgreSQL.
 
 1. **Run a suite in an environment.** Environments, variables, secrets, labels, limits, confirmation, request and file
    parts (load and rules stay shared until 2), resolution, preview, run, retry, export, `getRunConfig` and its readers,
    sizing, screens, MCP tools and docs. Tokens cannot run protected ones yet.
-   _Done:_ one suite runs in both, and an old suite behaves as before. _Check:_ upgrade with existing runs and see old
-   results unchanged; remove a file choice and see the run refused; edit an environment and see an old run unchanged;
+   _Done:_ one suite runs in both, a suite for the other service uses its own address there, and an old suite behaves as
+   before. _Check:_ upgrade with existing runs and see old
+   results unchanged; remove a file choice, then a service's address, and see the run refused; edit an environment and see an old run unchanged;
    try a VU plan with no wait against a limit, and a protected run with a token.
 2. **Different tests per environment.** Data, load, rule and sampling parts.
    _Done:_ one suite runs a short check in stage and a heavier one in local. _Check:_ compare each preview with what the
@@ -172,9 +183,8 @@ Throttling during a run, per-environment request contents, organisation-wide env
 environment, schedules, protecting an address against runs that choose no environment, approval by a second person, and
 protected runs by machine identities.
 
-## Questions for the owner
+## Answers from the owner
 
-1. Is one address per environment enough when a workspace has services on different ports? Recommended: yes, and a
-   second service gets its own environment. Otherwise: named addresses.
-2. May a personal token with a new permission run protected environments? Recommended: yes.
-3. Do you want `adminsOnly` as well as confirmation? Recommended: yes, off by default.
+1. Each service has its own address in each environment.
+2. A personal token needs a separate permission to run protected environments.
+3. `adminsOnly` is available beside confirmation, off by default.

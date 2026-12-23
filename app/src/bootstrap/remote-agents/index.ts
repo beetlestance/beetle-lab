@@ -22,6 +22,8 @@ export interface RemoteAgentsOptions {
   readonly dataRoot: string;
   readonly release?: string | undefined;
   readonly link?: AgentLinkSettings | undefined;
+  /** What the bundled agent, and never a remote one, last reported about the backend's own images. */
+  readonly bundled: () => AgentStatusView | null;
   /** Remote agents have no shared disk: a run's inputs are read here and sent to them. */
   readonly inputs: InputService | undefined;
 }
@@ -87,13 +89,14 @@ export class RemoteAgents {
     return this.options.link ? null : 'link_disabled';
   }
   /** The token is returned once and stored only as its digest. */
-  async create(name: string, labels: readonly string[]) {
+  async create(name: string, labels: readonly string[], ownerUserId: string | null) {
     const token = joinToken(this.options.connection.expectedInstallationId, this.pin, randomBytes(32));
     const now = new Date();
     const agent = await this.options.metadata.agents.create({
       id: randomUUID(),
       name,
       labels,
+      ownerUserId,
       tokenDigest: tokenDigest(token),
       expiresAt: new Date(now.getTime() + TOKEN_MS).toISOString(),
       now: now.toISOString(),
@@ -125,6 +128,7 @@ export class RemoteAgents {
           installationId: connection.expectedInstallationId,
           release: this.options.release ?? 'unknown',
           ...link!.catalogue,
+          releaseDigests: this.options.bundled()?.lastFacts?.releaseDigests ?? {},
         }),
       enrol: async ({ digest, publicKey, journalAuthority, release }) => {
         const now = new Date().toISOString();

@@ -8,8 +8,8 @@ import { constants } from 'node:fs';
 import { lstat, mkdir, open, readdir, readFile, rename, rm, rmdir, statfs, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { Readable } from 'node:stream';
-import { transferList } from '@beetle/contracts/agent-link';
-import type { MissingInput, TransferInput } from '@beetle/contracts/agent-link';
+import { INPUT_PIECE_BYTES, transferList } from '@beetle/contracts/agent-link';
+import type { InputReply, MissingInput, TransferInput } from '@beetle/contracts/agent-link';
 
 export interface InputRun {
   readonly organizationId: string;
@@ -17,7 +17,7 @@ export interface InputRun {
   readonly attemptId: string;
   readonly generation: number;
 }
-export type ReceiveFailure = 'space' | 'unlisted' | 'torn' | 'busy' | 'closed';
+export type ReceiveFailure = 'space' | 'unlisted' | 'torn' | 'oversize' | 'busy' | 'closed';
 export class ReceiveError extends Error {
   constructor(readonly reason: ReceiveFailure) {
     super(`Input transfer ${reason}`);
@@ -63,8 +63,10 @@ export class ReceivedInputs {
     this.timer.unref();
   }
   /** Keeps the run's files from now on, and says which are not here, or only in part. */
-  list(run: InputRun, inputs: readonly TransferInput[]): Promise<MissingInput[]> {
+  list(run: InputRun, inputs: readonly TransferInput[]): Promise<InputReply> {
     return this.serial(async () => {
+      // Read first: a piece that ends meanwhile makes the offsets newer, never older.
+      const busy = this.body !== undefined;
       await this.pin({ ...run, inputs });
       const seen = new Set<string>();
       const missing: MissingInput[] = [];
@@ -79,8 +81,8 @@ export class ReceivedInputs {
         await this.sweep(0);
         if (!(await this.fits(bytes))) throw new ReceiveError('space');
       }
-      return missing;
-    });
+      return { missing, busy };
+    }).catch(spaceFailure);
   }
   /**
    * Takes the piece of a listed file that starts at `offset`, which must be where the file here ends. Bytes of a cut
@@ -91,18 +93,23 @@ export class ReceivedInputs {
     if (this.body) throw new ReceiveError('busy');
     this.body = body;
     try {
-      const pin = await this.readPin(run.attemptId);
-      const input = pin?.inputs[at];
-      if (!pin || !input || pin.organizationId !== run.organizationId || pin.workspaceId !== run.workspaceId)
-        throw new ReceiveError('unlisted');
-      const path = pathOf(run, input);
-      if ((await this.received(path, input)) !== offset) throw new ReceiveError('unlisted');
-      const part = this.path(PARTS, partOf(path));
-      const size = await append(part, input, offset, body);
-      if (size === input.bytes) await this.complete(path, input, part);
+      await this.take(run, at, offset, body);
+    } catch (error) {
+      spaceFailure(error);
     } finally {
       this.body = undefined;
     }
+  }
+  private async take(run: InputRun, at: number, offset: number, body: Readable): Promise<void> {
+    const pin = await this.readPin(run.attemptId);
+    const input = pin?.inputs[at];
+    if (!pin || !input || pin.organizationId !== run.organizationId || pin.workspaceId !== run.workspaceId)
+      throw new ReceiveError('unlisted');
+    const path = pathOf(run, input);
+    if ((await this.received(path, input)) !== offset) throw new ReceiveError('unlisted');
+    const part = this.path(PARTS, partOf(path));
+    const size = await append(part, input, offset, body);
+    if (size === input.bytes) await this.complete(path, input, part);
   }
   private async complete(path: string, input: TransferInput, part: string): Promise<void> {
     if ((await digest(part)) !== input.sha256) {
@@ -213,6 +220,12 @@ const digest = async (path: string): Promise<string> =>
   createHash('sha256')
     .update(await readFile(path))
     .digest('hex');
+/** A full disk or quota is the run's reason to wait, wherever it shows. */
+const diskFull = (error: unknown): boolean =>
+  ['ENOSPC', 'EDQUOT'].includes((error as NodeJS.ErrnoException | null)?.code ?? '');
+function spaceFailure(error: unknown): never {
+  throw diskFull(error) ? new ReceiveError('space') : error;
+}
 /** Writes on from `offset` and returns the size reached; a piece past the listed size removes the file. */
 async function append(part: string, input: TransferInput, offset: number, body: Readable): Promise<number> {
   const start = offset === 0 ? constants.O_TRUNC : constants.O_APPEND;
@@ -221,6 +234,7 @@ async function append(part: string, input: TransferInput, offset: number, body: 
   let size = offset;
   try {
     for await (const chunk of body as AsyncIterable<Buffer>) {
+      if (size + chunk.length - offset > INPUT_PIECE_BYTES) throw new ReceiveError('oversize');
       size += chunk.length;
       if (size > input.bytes) {
         await rm(part, { force: true });
@@ -231,7 +245,7 @@ async function append(part: string, input: TransferInput, offset: number, body: 
     await handle.sync();
     return size;
   } catch (error) {
-    if (error instanceof ReceiveError || (error as NodeJS.ErrnoException).code === 'ENOSPC') throw error;
+    if (error instanceof ReceiveError || diskFull(error)) throw error;
     throw new ReceiveError('torn');
   } finally {
     await handle.close();

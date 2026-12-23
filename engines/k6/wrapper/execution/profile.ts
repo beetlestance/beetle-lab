@@ -73,6 +73,7 @@ export function snapshot(input: ExecutionOptions): AcceptedOptions {
     binary: path(input.binary),
     emptyConfig: path(input.emptyConfig),
     outputDirectory: path(input.outputDirectory),
+    dataDirectory: path(input.dataDirectory),
     uid: input.uid,
     limits: limits(input.limits),
     window: input.window,

@@ -84,6 +84,7 @@ execute phase (every 1–60 s, one request at a time, no credentials, at most 64
 per reply, up to 256 samples). These are figures your service reports about
 itself, such as memory or garbage collection, and they are labelled as such, never
 as engine measurements.
+[Show your service's memory and CPU](/guides/service-health/) explains how to add that URL.
 
 ## Load advice
 
@@ -135,6 +136,11 @@ note, and a chart shows one chosen metric for each run.
 - Warnings point out what could make the runs unequal: different target revision,
   contention from other runs, unknown secret versions, disabled sampling, or a
   missing or partial result.
+- Each run shows the [agent](/guides/remote-agents/) it ran on, that host's CPU,
+  memory, architecture, operating system and Docker version, and the CPU and memory
+  reserved for the run, all as they were then. Warnings at the top say when the
+  agent, the host or the reserved size differs from the baseline, or the agent was
+  [not recorded](/guides/remote-agents/#compare-runs-from-different-hosts).
 - Each run's chart keeps its own time axis and scale; the charts are not overlaid.
 
 A comparison states differences; it never claims two runs were equivalent. The

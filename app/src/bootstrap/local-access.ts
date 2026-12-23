@@ -43,5 +43,9 @@ export async function openApplicationSession(
   });
 }
 async function implicitOwner(accounts: AccessStore | undefined, oidc: boolean) {
-  return accounts && !oidc ? accounts.ensureLocalOwner(new Date().toISOString()) : undefined;
+  if (!accounts) return undefined;
+  const now = new Date().toISOString();
+  if (!oidc) return accounts.ensureLocalOwner(now);
+  await accounts.dropLocalManage(now);
+  return undefined;
 }

@@ -163,6 +163,17 @@ Browser artefact reads (`web/src/lib/verified-artifact.ts`) share two whole orig
 Session, scope, attempt or artefact changes retire display without releasing unsettled originals.
 The [artifact viewer](artifact-preview.md) uses a separate 32 MiB profile and bounded text excerpts.
 
+## Recorded profiles
+
+A run that chose recordings (decision 084) may seal `cpu-profile.cpuprofile`, `memory-profile.heapprofile`,
+`heap-snapshot.heapsnapshot.gz` (kind `heap-snapshot`; never parsed, and its content route needs `ws:run`) and
+`recordings.json`, which says what became of each. Limits and names are in `@beetle/contracts/recordings`. They are
+ordinary artifacts of the sealed set and are not charged to an execution phase. `getRunProfiles` needs `ws:read`,
+reads published bytes, and returns a summary built by the chart worker; `pending` means ask again. Summaries are
+cached in memory and are never published evidence. Function names and URLs are the target's text. `flame` lists the
+call tree depth-first: at most 1500 frames of 0.2% of the whole or more, 128 deep, without idle time. A reply that
+would pass the client's 2 MiB cap leaves out flame graphs, largest first; the functions and downloads stay.
+
 ## Run comparison
 
 `POST …/comparisons` is a CSRF-guarded read with no side effects.
@@ -177,7 +188,7 @@ The [artifact viewer](artifact-preview.md) uses a separate 32 MiB profile and bo
 
 Identity, version, active attempt and pinned revision are rechecked after source
 reads. Differences are facts with fixed warnings (unknown secret version, target
-revision or contention, sampler disabled, missing or partial result, limited diff,
+revision or contention, sampler disabled, different recordings, missing or partial result, limited diff,
 metric unavailable or partial); they never claim runs are comparable. Engine result
 summaries never override a Run's application outcome. Without a metric selection no
 metric bytes are read, and a series ordinal is never a cross-run identity. Equal

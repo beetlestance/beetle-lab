@@ -18,11 +18,11 @@ import { UnixDockerTransport } from '../../../agent/src/backends/docker/index.js
 import { provisionFreshInstallation, inspectReadyConfiguration, ProvisionError } from '../index.js';
 import { upgradeInstallation } from '../upgrade/index.js';
 import { settleFencedStart } from './fenced-start.js';
-import { explainUpgradeRequired, restoreHint, RolledBackError, rolledBackHint, withRestore } from './previous.js';
+import { explainUpgradeRequired, restoreHint, RETRY_VARIABLE, RolledBackError } from './previous.js';
+import { rolledBackHint, withRestore } from './previous.js';
 import { MIGRATE, migrateOnStart, migrateOnStartOr } from './migrate-on-start.js';
 import type { CandidateFactory, UpgradeAction } from '../upgrade/index.js';
 import { composeCandidate } from '../upgrade/candidate.js';
-import { originAccessFor } from '../../../app/src/bootstrap/configuration.js';
 import { canonical, digest, check } from '../src/capture.js';
 import { ComposeHome } from './home.js';
 import { ComposeGate } from './gate.js';
@@ -109,7 +109,7 @@ function reportBindingChanged(error: BindingChangedError): void {
 }
 /** The hint after the code line; a `binding_changed` refusal has already printed its own. */
 function trailingHint(error: unknown): string | undefined {
-  if (error instanceof RolledBackError) return rolledBackHint;
+  if (error instanceof RolledBackError) return rolledBackHint(error);
   if (!(error instanceof ProvisionError) || error instanceof BindingChangedError) return undefined;
   if (error instanceof ImagePullError) return `${error.message}\n`;
   return storeHint(error) ?? hints[error.code];
@@ -155,7 +155,11 @@ export async function runComposeSetup(
     const options = composeOptions(environment);
     // Decision 058: the upgrade's candidate backend (explicit or on start) needs the OIDC settings.
     const oidc = args[0] === 'check-storage' ? [] : await composeOidcEnvironment(environment);
-    const captured = { ...options, storeEnvironment: [...options.storeEnvironment, ...oidc] };
+    const captured = {
+      ...options,
+      storeEnvironment: [...options.storeEnvironment, ...oidc],
+      retryUpgrade: environment[RETRY_VARIABLE],
+    };
     if (storageArguments(args)) result = await checkStorageCommand(captured.home, operation);
     else {
       const docker = new UnixDockerTransport(DOCKER_SOCKET);
@@ -199,7 +203,7 @@ export async function runComposeSetup(
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url)
   process.exitCode = await runComposeSetup(process.env, process.argv.slice(2));
 
-type Captured = ReturnType<typeof composeOptions>;
+type Captured = ReturnType<typeof composeOptions> & { readonly retryUpgrade: string | undefined };
 /** Ordinary setup, `upgrade`, `origin` and `store move`: the home is adopted and the configuration gate held. */
 async function setupHome(input: {
   home: ComposeHome;
@@ -229,18 +233,21 @@ async function setupHome(input: {
           ...owned,
           home: captured.home,
           action,
+          access: captured.access,
           backendImage: captured.backendImage,
           storeEnvironment: captured.storeEnvironment,
         })
       : await initialize({
           ...owned,
           homePath: captured.home,
+          retryUpgrade: captured.retryUpgrade,
           upgradeOnStart: (installed) =>
             upgrade({
               ...owned,
               context: { ...context, deadline: performance.now() + UPGRADE_DEADLINE_MS },
               home: captured.home,
               action: installed,
+              access: captured.access,
               backendImage: captured.backendImage,
               storeEnvironment: captured.storeEnvironment,
             }),
@@ -322,7 +329,8 @@ async function initialize(input: {
   gate: ComposeGate;
   request: ProvisionRequest;
   context: ProvisionContext;
-  upgradeOnStart: (action: UpgradeAction) => Promise<{ status: string; installationId: string | null }>;
+  upgradeOnStart: Parameters<typeof migrateOnStart>[0];
+  retryUpgrade: string | undefined;
 }) {
   const { fresh, home, gate, request, context } = input;
   if (fresh) {
@@ -334,7 +342,7 @@ async function initialize(input: {
     return { installationId: installed.installationId, status: 'created', ...report };
   }
   const ready = await inspectReadyConfiguration(request, context).catch((error: unknown) =>
-    explainUpgradeRequired(input.homePath, request.root, error).catch(migrateOnStartOr),
+    explainUpgradeRequired(input.homePath, request.root, error).catch(migrateOnStartOr(input.retryUpgrade)),
   );
   if (ready === MIGRATE) return migrateOnStart(input.upgradeOnStart);
   const installed = ready;
@@ -351,6 +359,8 @@ interface UpgradeRun {
   request: ProvisionRequest;
   context: ProvisionContext;
   action: UpgradeAction;
+  /** `BEETLE_ACCESS`, which a loopback origin does not say: the candidate starts in the mode the backend will. */
+  access: 'local' | 'network';
   backendImage: string | undefined;
   /** Decisions 044 and 058: the candidate backend's BEETLE_S3_*, AWS_* and BEETLE_OIDC_* entries. */
   storeEnvironment: readonly string[];
@@ -366,7 +376,7 @@ function candidateFor(input: UpgradeRun, backendImage: string): CandidateFactory
       home: input.home,
       root: input.request.root,
       externalOrigin: input.request.externalOrigin,
-      access: originAccessFor(input.request.externalOrigin),
+      access: input.access,
       backendImage,
       agentContainer: input.request.agentContainer,
       storeEnvironment: input.storeEnvironment,

@@ -63,6 +63,7 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/metrics/samples | implemented | RunAttemptParams | RunMetricSamplesQuery | none | 200 | RunMetricSamplesPage |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/metrics/overview | implemented | RunAttemptParams | none | none | 200 | RunMetricOverview |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/metrics/chart-history | implemented | RunAttemptParams | none | none | 200 | RunChartHistory |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/profiles | implemented | RunAttemptParams | none | none | 200 | RunProfiles |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/metrics/stopped-history | implemented | RunAttemptParams | none | none | 200 | RunStoppedHistory |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/metrics/latency-attribution | implemented | RunAttemptParams | none | none | 200 | RunLatencyAttribution |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/metrics/live | implemented | RunAttemptParams | none | none | 200 | LiveMetricSnapshot |
@@ -114,11 +115,19 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | GET | /api/v2/access/tokens/all | implemented | none | none | none | 200 | AccessTokenList |
 | POST | /api/v2/access/tokens | implemented | none | none | CreateAccessTokenRequest | 201 | AccessTokenGrant |
 | DELETE | /api/v2/access/tokens/{tokenId} | implemented | AccessTokenParams | none | EmptyRequest | 200 | AccessReceipt |
+| POST | /api/v2/access/oauth-requests | implemented | none | none | OAuthRequestRef | 200 | OAuthRequestView |
+| POST | /api/v2/access/oauth-requests/decision | implemented | none | none | OAuthDecisionRequest | 200 | OAuthDecision |
 | GET | /api/v2/access/audit | implemented | none | AuditQuery | none | 200 | AuditPage |
 | GET | /api/v2/installation/agents | implemented | none | none | none | 200 | AgentList |
 | POST | /api/v2/installation/agents | implemented | none | none | CreateAgentRequest | 201 | AgentEnrolment |
 | PATCH | /api/v2/installation/agents/{agentId} | implemented | AgentParams | none | PatchAgentRequest | 200 | AgentItem |
 | DELETE | /api/v2/installation/agents/{agentId} | implemented | AgentParams | none | none | 200 | AgentRevocation |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/run-agents | implemented | WorkspaceParams | none | none | 200 | RunAgentOptions |
+| GET | /api/v2/access/me/agents | implemented | none | none | none | 200 | AgentList |
+| POST | /api/v2/access/me/agents | implemented | none | none | CreateMyAgentRequest | 201 | AgentEnrolment |
+| DELETE | /api/v2/access/me/agents/{agentId} | implemented | AgentParams | none | none | 200 | AgentRevocation |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/personal-agents | implemented | WorkspaceParams | none | none | 200 | PersonalAgentsPolicy |
+| PUT | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/personal-agents | implemented | WorkspaceParams | none | PersonalAgentsPolicy | 200 | PersonalAgentsPolicy |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/agent-label | implemented | WorkspaceParams | none | none | 200 | AgentRequirement |
 | PUT | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/agent-label | implemented | WorkspaceParams | none | AgentRequirement | 200 | AgentRequirement |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId}/agent-label | implemented | SuiteParams | none | none | 200 | AgentRequirement |

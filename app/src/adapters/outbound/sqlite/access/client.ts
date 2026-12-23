@@ -12,6 +12,7 @@ export function accessClient(call: (operation: AccessOperation) => Promise<unkno
     signIn: (identity, claim, session, now) => c('signIn', { identity, claim, session, now }),
     logout: (digest) => c('logout', { digest }),
     ensureLocalOwner: (now) => c('ensureLocalOwner', { now }),
+    dropLocalManage: (now) => c('dropLocalManage', { now }),
     principal: (kind, id) => c('principal', { kind, id }),
     listUsers: () => c('listUsers'),
     patchUser: (actor, userId, change, now) => c('patchUser', { actor, userId, change, now }),
@@ -29,6 +30,9 @@ export function accessClient(call: (operation: AccessOperation) => Promise<unkno
     listTokens: (userId) => c('listTokens', { userId }),
     createToken: (actor, token, now) => c('createToken', { actor, token, now }),
     revokeToken: (actor, tokenId, onlyUserId, now) => c('revokeToken', { actor, tokenId, onlyUserId, now }),
+    getClient: (id) => c('getClient', { id }),
+    createConnection: (actor, connection, now) => c('createConnection', { actor, connection, now }),
+    refreshConnection: (refresh, now) => c('refreshConnection', { refresh, now }),
     recordAudit: (actor, entry, now) => c('recordAudit', { actor, entry, now }),
     listAudit: (before, limit, filter) => c('listAudit', { before, limit, filter }),
   };

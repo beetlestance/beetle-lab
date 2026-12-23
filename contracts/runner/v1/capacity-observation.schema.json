@@ -50,6 +50,16 @@
       "required": ["cpuMillis", "memoryBytes"],
       "additionalProperties": false
     },
+    "platform": {
+      "description": "Additive 1.0: what Docker info says the daemon host is, only when it measured daemonCapacity.",
+      "type": "object",
+      "properties": {
+        "architecture": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/capacity-observation#/$defs/label" },
+        "operatingSystem": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/capacity-observation#/$defs/label" },
+        "dockerVersion": { "$ref": "https://beetle-lab.dev/contracts/runner/v1/capacity-observation#/$defs/label" }
+      },
+      "additionalProperties": false
+    },
     "physicalPidCapacity": { "type": "null" },
     "runtimeControls": {
       "type": "array",

@@ -1,5 +1,11 @@
-/** Domain (a): SQLite migration 064 (decision 078), the agents and label requirements. Step 64 reuses it. */
-export const agentsSql = `
+import { agentSizeStepSql } from '../steps/step067.js';
+import { agentOwnerStepSql } from '../steps/step070.js';
+
+/**
+ * Domain (a): SQLite migration 064 (decision 078), the agents and label requirements. Step 64 reuses it, so it stays
+ * frozen: a later column goes into a step of its own, which the baseline adds after these tables.
+ */
+export const agentTablesSql = `
 CREATE TABLE agents (
  id text PRIMARY KEY CHECK(length(id)=36),
  kind text NOT NULL CHECK(kind IN ('bundled','remote')),
@@ -25,3 +31,4 @@ CREATE TABLE agent_requirements (
 INSERT INTO agents(id,kind,name,labels_json,created_at)
  VALUES('00000000-0000-4000-8000-0000000000a1','bundled','bundled','[]','2026-12-23T00:00:00.000Z');
 `;
+export const agentsSql = `${agentTablesSql}${agentSizeStepSql}${agentOwnerStepSql}`;

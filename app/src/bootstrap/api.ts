@@ -35,6 +35,9 @@ import { configureSchemaCompilers } from '../adapters/inbound/http/schema-compil
 import { workspaceVisibility } from '../adapters/inbound/http/workspace-visibility.js';
 import { registerAccessHooks } from '../adapters/inbound/http/access/audit-hook.js';
 import { registerAccessRoutes } from '../adapters/inbound/http/access/routes.js';
+import { MCP_PATH, registerMcp } from '../adapters/inbound/mcp/index.js';
+import { oauthAddresses, registerOAuth } from '../adapters/inbound/http/oauth/index.js';
+import { RELAY_HEADER, RELAY_MARK } from '../adapters/inbound/http/access/relay.js';
 import { captureLocalExternalOrigin } from '../adapters/inbound/http/session/index.js';
 import { storageChecker } from '../adapters/inbound/http/installation-status/storage-check.js';
 import { probeDataRoot } from '../adapters/outbound/storage-probe/index.js';
@@ -49,6 +52,8 @@ export interface ApplicationOptions {
   readonly onStorageFailure?: (error: unknown) => void;
   readonly configurationCheck?: () => Promise<void>;
   readonly externalOrigin: string;
+  /** Decision 082: the address MCP clients use; the external origin when absent. */
+  readonly mcpOrigin?: string;
   readonly historical?: HistoricalOptions;
   readonly recoveryControl?: { readonly path: string; readonly installationId: string };
   readonly localAccess?: 'paired' | 'automatic';
@@ -132,7 +137,7 @@ class ApplicationOwner {
     return this.artifactHttp?.close();
   }
   private readView() {
-    return this.mode.reads(this.agentRuntime);
+    return { ...this.mode.reads(this.agentRuntime), ...(this.agent ? { dataRoot: this.agent.dataRoot } : {}) };
   }
   private async openDataRoot(): Promise<DataRootHealth | undefined> {
     const agent = this.agent;
@@ -169,6 +174,7 @@ class ApplicationOwner {
       this.dataRoot = await this.openDataRoot();
       registerAccessHooks(this.server, this.mode.historical ? undefined : store.access);
       this.session.registerRoutes(this.server);
+      this.registerAssistants(store, this.session.authorize);
       const publicAuthorize = workspaceVisibility(this.session.authorize, store, this.mode.historical);
       this.registerAccess(publicAuthorize, store);
       registerAuthoring(this.server, store, publicAuthorize, clearances);
@@ -235,6 +241,7 @@ class ApplicationOwner {
       dataRoot: agent.dataRoot,
       release: this.options.release,
       link: this.options.agentLink,
+      bundled: () => this.agentRuntime?.agentStatus?.() ?? null,
       inputs: this.inputRuntime?.inputs,
     });
     const route = this.remoteAgents.route;
@@ -246,6 +253,16 @@ class ApplicationOwner {
     const delivery = await Promise.allSettled([Promise.resolve().then(last)]);
     const remotes = await Promise.allSettled([this.remoteAgents?.close()]);
     throwCloseFailures([...delivery, ...remotes]);
+  }
+  /** Decision 080: the MCP server; a history viewer has no tokens to call it with. */
+  private registerAssistants(store: Metadata, authorize: onRequestAsyncHookHandler): void {
+    if (this.mode.historical) return;
+    const { externalOrigin, mcpOrigin } = this.options;
+    const addresses = oauthAddresses(externalOrigin, mcpOrigin ?? externalOrigin, MCP_PATH);
+    const relay = { name: RELAY_HEADER, value: RELAY_MARK };
+    registerMcp(this.server, { externalOrigin, relay, resourceMetadata: addresses.resourceMetadata });
+    const oauth = { store: store.access, addresses, authorize };
+    registerOAuth(this.server, oauth, MCP_PATH);
   }
   /** Decision 077: the access operations exist only where there are users to manage (not in a history viewer). */
   private registerAccess(authorize: onRequestAsyncHookHandler, store: Metadata): void {

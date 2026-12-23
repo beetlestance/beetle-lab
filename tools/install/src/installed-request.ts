@@ -11,8 +11,16 @@ import { captureOriginSelector } from './origin-selector.js';
 import type { OriginSelector } from './origin-selector.js';
 import { PrivateFiles } from './files.js';
 import { parse } from './receipt.js';
-import { captureRecordedImages, combinations, requestImages, validReference, withImages } from './image-names.js';
+import {
+  captureRecordedImages,
+  combinations,
+  requestImages,
+  spellings,
+  validReference,
+  withImages,
+} from './image-names.js';
 import type { RecordedImages } from './image-names.js';
+import { validRelease } from './release.js';
 import type { ImageNames } from '../types.js';
 import { captureStoreBinding, compareStoreBinding } from '../../../app/src/bootstrap/store-binding.js';
 import { compareMetadataBinding } from '../../../app/src/bootstrap/metadata-store.js';
@@ -259,13 +267,12 @@ function originOptions(
 }
 /**
  * Decision 040: the request with the image references its digest was recorded with. The
- * selector names them once an upgrade moved to other references; otherwise they are the
- * current ones, or, when those no longer match, the tags Docker still holds for the image
- * IDs pinned now (the selector's generation) or at setup (the receipt). An upgrade that
- * kept the references re-pins without recording them, and Docker prunes the images an
- * installation was set up with, so the selected pins are searched first. Only the names
- * matter: a combination is used only when it reproduces the recorded digest exactly; with
- * none, the current references stay and the digest check refuses as before.
+ * selector names them; an installation from before it did (3.7.0 and earlier, until its next
+ * upgrade) uses the current ones, or, when those no longer match, the spellings of the image
+ * IDs pinned now (the selector's generation) or at setup (the receipt), the selected pins
+ * first (`spellings`). Only the names matter: a combination is used only when it reproduces
+ * the recorded digest exactly; with none, the current references stay and the digest check
+ * refuses as before.
  */
 async function recordedImages(
   request: ProvisionRequest,
@@ -277,23 +284,24 @@ async function recordedImages(
   const matches = (names: ImageNames) =>
     origins.some(
       (externalOrigin) =>
-        digest(canonical(capture({ ...withImages(request, names), externalOrigin }, context).request)) ===
-        baseline.receipt.requestDigest,
+        digest(canonical({ ...withImages(request, names), externalOrigin })) === baseline.receipt.requestDigest,
     );
   if (matches(requestImages(request))) return request;
   const pins = [baseline.selector, baseline.receipt]
     .filter((receipt) => receipt !== undefined)
     .map((receipt) => imageIds(record(selectInstalledConfiguration(receipt, 'agent.json', baseline.agent, digest))));
-  // At most two IDs per role, each inspected once; `combinations` keeps eight names per role.
-  const tags = async (ids: (string | undefined)[]) => {
-    const names: string[] = [];
-    for (const id of new Set(ids.filter((value) => value !== undefined))) names.push(...(await repoTags(context, id)));
-    return [...new Set(names)];
+  const release = baseline.selector?.release;
+  // At most two IDs per role, each inspected once; `spellings` bounds the names per role.
+  const names = async (role: keyof ImageNames, given: string) => {
+    const ids = [...new Set(pins.map((pin) => pin[role]).filter((value) => value !== undefined))];
+    const held = (await Promise.all(ids.map((id) => repoTags(context, id)))).flat();
+    return spellings({ role, held, given, ids, installed: validRelease(release) ? release : undefined });
   };
+  const given = context.images ?? requestImages(request);
   const candidates = {
-    agent: await tags(pins.map((pin) => pin.agent)),
-    engine: await tags(pins.map((pin) => pin.engine)),
-    ...(request.exportEngine ? { export: await tags(pins.map((pin) => pin.export)) } : {}),
+    agent: await names('agent', given.agent),
+    engine: await names('engine', given.engine),
+    ...(request.exportEngine ? { export: await names('export', given.export ?? request.exportEngine.image) } : {}),
   };
   const found = combinations(candidates).find(matches);
   return found ? capture(withImages(request, found), context).request : request;

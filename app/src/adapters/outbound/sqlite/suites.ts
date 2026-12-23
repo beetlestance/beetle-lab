@@ -1,3 +1,5 @@
+import { requireDatasetRows } from './dataset-rows.js';
+import { requireInputTotal } from './run-offer.js';
 import { attributedOne, recordAttribution } from './access/attribution.js';
 import { sqlIntegerColumn } from './sql-columns.js';
 import { StorageError } from './protocol.js';
@@ -93,6 +95,7 @@ export class Suites {
     const metadata = command.request.metadata ? this.metadata(scope, suite, command.request.metadata) : null;
     const config = command.request.config;
     requireRule(k6ConfigSchema.validate(config));
+    requireInputTotal(config);
     const manifest = inputManifest(config);
     for (const pin of manifest) {
       const row = this.db
@@ -103,6 +106,7 @@ export class Suites {
         .get(scope.organizationId, scope.workspaceId, pin.id, pin.sha256, pin.bytes);
       requireRule(row !== undefined, 'not_found');
     }
+    requireDatasetRows(this.db, scope, config);
     const ordinal = this.nextOrdinal(scope, suite.id);
     let canonicalConfig = '';
     digestMutationIntent(config, (text) => {

@@ -1,3 +1,4 @@
+import type { OutputRoom, RunSize } from '../../../domain/settings/index.js';
 import type { OrganizationOverview } from '@beetle/contracts/api';
 import type { OrganizationOverviewQuery } from '../../../ports/overview.js';
 import type {
@@ -147,7 +148,16 @@ export const STORAGE_ERROR_CODES = Object.freeze([
   'workspace_name_conflict',
   'suite_name_conflict',
   'folder_depth',
+  'suite_input_total',
+  'suite_input_rows',
   'attempt_set_aside',
+  'agent_not_allowed',
+  'agent_label_required',
+  'personal_agents_off',
+  'snapshot_target',
+  'agent_limit',
+  'personal_agent_limit',
+  'personal_agent_total',
 ] as const);
 export type ErrorCode = (typeof STORAGE_ERROR_CODES)[number];
 export class StorageError extends Error {
@@ -156,6 +166,10 @@ export class StorageError extends Error {
     /** Closed settings leaf pointers carried from a settings refusal; empty otherwise. */
     readonly fields: readonly SemanticField[] = [],
     options?: ErrorOptions,
+    /** The largest agent's size, on a start refused because no agent can hold the run. */
+    readonly largest?: RunSize,
+    /** The output limits of a start whose recordings have no room. */
+    readonly room?: OutputRoom,
   ) {
     super(`Storage ${code}`, options);
     this.name = 'StorageError';
@@ -313,7 +327,15 @@ export type Reply =
   | { kind: 'ready' }
   | { kind: 'startup_error'; code: ErrorCode }
   | { kind: 'result'; messageId: number; ok: true; value: Value }
-  | { kind: 'result'; messageId: number; ok: false; code: ErrorCode; fields?: SemanticField[] };
+  | {
+      kind: 'result';
+      messageId: number;
+      ok: false;
+      code: ErrorCode;
+      fields?: SemanticField[];
+      largest?: RunSize;
+      room?: OutputRoom;
+    };
 export interface Bootstrap {
   installation: InstallationRecord;
   runtime: RuntimeObservation | null;

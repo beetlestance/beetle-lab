@@ -14,7 +14,7 @@ import type { Captured } from '../src/capture.js';
 import { configurationStatePath, paths } from '../src/configuration.js';
 import { PrivateFiles } from '../src/files.js';
 import { readReceipt } from '../src/receipt.js';
-import { requestImages, sameImages } from '../src/image-names.js';
+import { requestImages } from '../src/image-names.js';
 import { releaseIdentity } from '../src/release.js';
 import type { Receipt } from '../src/receipt.js';
 
@@ -68,16 +68,11 @@ export async function publishSelector(
   }
 }
 /**
- * Decision 040: the fence records the image references the request digest was recorded with
- * when this upgrade inspects other ones, so later runs can rebuild the digest after the old
- * tags are gone. Unchanged references leave the selector without the field.
+ * Decision 040: the selector always names the image references the request digest was recorded
+ * with, so later runs can rebuild the digest under any other spelling and after the images are gone.
  */
 function withImageNames(receipt: Receipt, c: Captured): Receipt {
-  const { imageNames: _previous, ...rest } = receipt;
-  void _previous;
-  const recorded = requestImages(c.request);
-  const inspected = c.context.images;
-  return inspected && !sameImages(recorded, inspected) ? { ...rest, imageNames: { version: 1, recorded } } : rest;
+  return { ...receipt, imageNames: { version: 1, recorded: requestImages(c.request) } };
 }
 /** Opens the Journal through its public entrypoint (applying its own migrations) and approves the new profiles. */
 export async function configureJournal(c: Captured, selector: Receipt, authority: string): Promise<void> {

@@ -232,6 +232,10 @@ export class RunArtifacts {
     const start = query.cursor === undefined ? null : captureRunArtifactCursor(query.cursor);
     const ordinal = start?.ordinal ?? 0;
     if (start) checkPosition(start, page, artifacts.length);
+    if (query.kinds) {
+      const items = artifacts.filter((item) => query.kinds!.includes(item.kind)).slice(0, query.limit);
+      return { ...page, items, nextCursor: null };
+    }
     const items = artifacts.slice(ordinal, ordinal + query.limit);
     const next = ordinal + items.length;
     return {

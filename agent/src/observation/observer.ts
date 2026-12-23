@@ -135,6 +135,7 @@ class Observer implements ResourceObserver {
       },
       diskSource: 'statfs',
       daemonId: daemon.daemonId,
+      ...(daemon.platform ? { platform: daemon.platform } : {}),
       freeDiskBytes,
       controls: ['cpu', 'memory', 'pids'],
       ...(hostUsage ? { hostUsage } : {}),

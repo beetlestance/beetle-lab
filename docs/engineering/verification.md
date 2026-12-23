@@ -8,6 +8,7 @@ The project has no test suites. A change is ready when it builds, typechecks and
 | Typecheck                 | `npm run typecheck`                                                   |
 | Format and lint           | `npm run format:check`, `npm run lint`                                |
 | Module boundaries         | `npm run check:architecture`                                          |
+| Release files             | `npm run check:release`                                               |
 | Build                     | `npm run build:web`, `npm run build:api`, `npm run build:agent`       |
 | Images                    | `docker build` of each Dockerfile target (CI builds all six on amd64) |
 

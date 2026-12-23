@@ -20,4 +20,6 @@ adapter over the same staging roots and lease, reporting each remote job to the 
 It gives S3 the disposable read cache `<dataRoot>/chart-cache` (decision 068); local files remove it.
 While that health says unreachable, `publishedBytes.read` refuses with `unavailable` before any
 request. The scheduler defers a `store_unavailable` transfer like `transport`.
+`waiting-read.ts` wraps the published-bytes read that HTTP routes use: the store runs two jobs at once,
+so a read it refuses as `busy` is tried again until the request's deadline.
 Focused S3 checks: `npx vitest run app/test/output-runtime/object-store.test.ts` (fake store).

@@ -3,6 +3,7 @@ import { immutableSnapshot, nextVersion, requireRule, sameScope, sameUuid } from
 import { patchInstallationValues, patchScopedOverrides } from './patch.js';
 import { poolLowered } from './validation.js';
 import { resolveEffectiveSettings } from './resolve.js';
+import { requireNewInstallationValues, requireNewOverrides } from './new-values.js';
 import type { SettingsChain, SettingsRecord } from './resolve.js';
 import type { SettingsChange, SettingsCommand, SettingsEvidence, SettingsRequest } from './types.js';
 
@@ -39,9 +40,24 @@ function updatedChain(
   return { current, next, chain: { ...chain, workspace: { ...next, scope: next.scope } } };
 }
 
+function requireNewValues(
+  current: SettingsRecord,
+  next: SettingsRecord,
+  limits: { chain: SettingsChain; evidence: SettingsEvidence },
+): void {
+  const smallest = limits.evidence.runtime?.smallestRun;
+  if ('values' in current && 'values' in next) requireNewInstallationValues(current.values, next.values, smallest);
+  else if ('overrides' in current && 'overrides' in next)
+    requireNewOverrides(current.overrides, next.overrides, {
+      installation: limits.chain.installation.values,
+      smallest,
+    });
+}
+
 export function decideSettingsChange(command: SettingsCommand, evidence: SettingsEvidence): SettingsChange {
   const { chain, current, next } = updatedChain(command, evidence.chain);
   const effective = resolveEffectiveSettings({ scope: command.request.scope, chain, runtime: evidence.runtime });
+  requireNewValues(current, next, { chain, evidence });
   const admission =
     'values' in current && 'values' in next && poolLowered(current.values.pool, next.values.pool)
       ? 'drain'

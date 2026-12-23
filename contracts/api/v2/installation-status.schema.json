@@ -148,6 +148,11 @@
         },
         "queuedRuns": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
         "queuedExports": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count" },
+        "queuedReservations": {
+          "type": "array",
+          "items": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/QueuedReservation" },
+          "maxItems": 8192
+        },
         "limit": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/PoolLimit" },
         "policy": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/RuntimePoolPolicy" }
       },
@@ -248,12 +253,12 @@
         "runId": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" },
         "state": { "enum": ["queued", "dispatching", "active", "finalizing", "finished", "cancelled", "errored"] },
         "capacityBlockReason": {
-          "description": "Advisory. While waiting is backend_queue, the backend's own fit; while agent_admission, the agent's latest reported deferral, or null when it reported none. The last seven values come only from the agent.",
+          "description": "Advisory. While waiting is backend_queue, the backend's own fit; while agent_admission, the agent's latest reported deferral, or null when it reported none. An agent on another release than the backend is never ready and needs updating; its runs wait as capacity_unknown or chosen_agent_offline. agents_too_small says no agent that may run the suite can hold the run, with agentSize; it is never cancelled for that. The last eight values come only from the agent.",
           "anyOf": [
             {
               "enum": [
                 "capacity_unknown",
-                "no_matching_agent",
+                "no_matching_agent", "agents_too_small", "chosen_agent_offline", "chosen_agent_draining", "chosen_agent_unavailable",
                 "profile_unavailable",
                 "per_run_ceiling",
                 "budget_unavailable",
@@ -269,12 +274,14 @@
                 "earlier_run",
                 "host_busy",
                 "clock_rollback",
-                "cpu_unavailable"
+                "cpu_unavailable",
+                "engine_image_missing"
               ]
             },
             { "type": "null" }
           ]
         },
+        "agentSize": {"type": "object", "description": "Additive. Only with agents_too_small: what the run reserved, and the most the largest agent that may run it can hold, offline ones included.", "properties": {"needs": {"type": "object", "properties": {"cpuMillis": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count"}, "memoryBytes": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count"}}, "required": ["cpuMillis", "memoryBytes"], "additionalProperties": false}, "largest": {"type": "object", "properties": {"cpuMillis": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count"}, "memoryBytes": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count"}}, "required": ["cpuMillis", "memoryBytes"], "additionalProperties": false}}, "required": ["needs", "largest"], "additionalProperties": false},
         "waiting": { "enum": ["backend_queue", "agent_admission", "not_waiting"] },
         "position": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/OptionalPositive" },
         "slots": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/SlotUsage" },
@@ -356,6 +363,7 @@
           "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/RuntimePoolAmounts"
         },
         "adopted": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/RuntimePoolAmounts" },
+        "smallestRun": { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/RuntimePoolAmounts" },
         "latest": {
           "anyOf": [
             { "$ref": "https://beetle-lab.dev/contracts/api/v2/installation-status#/$defs/RuntimePoolReceipt" },

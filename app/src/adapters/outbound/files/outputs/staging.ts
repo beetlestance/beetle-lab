@@ -55,6 +55,7 @@ export class LocalStaging {
   private clock!: () => number;
   private readonly jobs = new Set<FileJob<unknown>>();
   private readonly tokens = new Map<string, FileJob<unknown>>();
+  private paced?: FileJob<unknown> | undefined;
   private fenced = false;
   private broken = false;
   private closing?: Promise<void>;
@@ -79,6 +80,7 @@ export class LocalStaging {
   }
   private done(job: FileJob<unknown>): void {
     this.jobs.delete(job);
+    if (this.paced === job) this.paced = undefined;
     if (job.token) this.tokens.delete(job.token);
   }
   private stop(): void {
@@ -86,8 +88,11 @@ export class LocalStaging {
     for (const job of this.jobs) job.policy.controller.abort();
   }
   /** Admits one job: global and per-token credits are reserved before any input is read. */
-  protected run<T>(context: OutputFileContext, capture: Capture<T>): OutputFileJob<T> {
-    if (this.fenced || this.jobs.size >= 2) return this.refused(this.fenced ? 'closed' : 'busy');
+  protected run<T>(context: OutputFileContext, capture: Capture<T>, paced = false): OutputFileJob<T> {
+    // A paced read holds its place for as long as its client takes, so it does not count against the two.
+    const beside = paced && !this.paced;
+    const full = !beside && this.jobs.size - (this.paced ? 1 : 0) >= 2;
+    if (this.fenced || full) return this.refused(this.fenced ? 'closed' : 'busy');
     const job = new FileJob<T>({
       port: this.port,
       roots: this.roots,
@@ -100,6 +105,7 @@ export class LocalStaging {
       },
     });
     this.jobs.add(job as FileJob<unknown>);
+    if (beside) this.paced = job as FileJob<unknown>;
     try {
       const work = capture(job as FileJob<unknown>, (input) => {
         const key = token(input);

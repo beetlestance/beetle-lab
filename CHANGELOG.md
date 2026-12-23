@@ -4,15 +4,201 @@ previous release.
 
 ## Unreleased
 
-### Setup downloads missing images
+## 3.10.0 — 2026-12-23
 
-- **Setup downloads the images it needs when the Docker host does not have them**: at first install, on an upgrade and on
-  a remote agent's host. It takes up to 15 minutes, never replaces an image that is already there, and says which image
-  failed and why (`image_unavailable`). A failed download changes nothing, so run setup again. An image behind a registry
-  login still has to be pulled first.
-- The `engine-image` and `export-image` containers are gone; they only existed to bring those images in. The Compose files
-  keep both names at `scale: 0`, so `docker compose pull` and `up --build` work as before. If you wrote your own Compose
-  file, you can drop the two containers and setup's `depends_on` for them.
+### Upgrading from 3.9.0
+
+What you must do:
+
+- Let every run and export finish, or cancel them, queued runs included: the upgrade refuses while one is left.
+- Use the new release's `docker-compose.yml` and follow
+  [Upgrade an installation](https://www.beetlestance.com/lab/docs/guides/upgrade/). Carry your own edits into the new
+  file.
+- Update every remote agent to 3.10.0 with the new `compose.agent.yml`. Until then it gets no runs, and runs that only it
+  may take stay queued.
+
+What is new: CPU profiles, memory profiles and heap snapshots recorded with a run, flame graphs, and an installation that
+rides out a short disk or database pause instead of restarting.
+
+### Recordings
+
+- A run can record a CPU profile and the memory held by function from a Node.js service that offers
+  [start and stop routes](https://www.beetlestance.com/lab/docs/guides/profiles/). The result lists the top functions,
+  shows a flame graph and offers the files. Recordings are chosen per run, are off unless chosen, and add their size
+  limits to the run's output limit.
+- A run can also take a heap snapshot of a service on the agent's own machine, after the load. It is off unless chosen,
+  stored gzipped up to 32 MiB and kept as long as the run. Downloading it needs permission to run tests. It can hold
+  passwords, tokens or user data.
+- A comparison warns when its runs recorded different profiles.
+
+### Reliability
+
+- A disk or PostgreSQL that stops answering for up to about 25 s no longer restarts the backend or the agent: they wait
+  30 s for their databases instead of 5 s, and PostgreSQL statements may take 25 s instead of 4 s. An engine waits longer
+  for the agent to store its results, so a run that ends during such a pause keeps them. A hung database worker is now
+  restarted after 30 s.
+- A large run file is no longer cut off 30 seconds into its download. A file over 4 MiB has time to match its size at
+  128 KiB a second or faster, up to 10 minutes, one such download at a time. It no longer takes one of the two places
+  that run output is stored through.
+
+### API and MCP
+
+- Suites take `recordings`, including `recordings.heapSnapshotPath`. `createRun` takes `recordings`, including
+  `recordings.heapSnapshot`. New `getRunProfiles`. A refusal for output space reports `outputRoom`.
+- A profile summary has `flame`. A comparison run has `environment.recordings` and may warn `different_recordings`.
+- MCP: `start_run` takes `recordings`, new `get_run_profiles`.
+
+## 3.9.0 — 2026-12-23
+
+### Upgrading from 3.8.0
+
+What you must do:
+
+- Let every run and export finish, or cancel them: the upgrade refuses while one is in progress.
+- With metadata in your own PostgreSQL, back the database up first. The upgrade moves the metadata schema to 70.
+- Use the new release's `docker-compose.yml` and follow
+  [Upgrade an installation](https://www.beetlestance.com/lab/docs/guides/upgrade/). Carry your own edits into the new
+  file.
+- Update every remote agent to 3.9.0 with the new `compose.agent.yml`. Until then it gets no runs, and runs that only it
+  may take stay queued.
+- If you rely on workspace labels to control where tests run, turn **Allow personal agents** off in those workspaces. It
+  is on by default, and a personal agent does not need the workspace's required label.
+- For browser sign-in from MCP clients, your own reverse proxy must forward `/oauth/` and `/.well-known/oauth-*`. Set
+  `BEETLE_MCP_ORIGIN` if programs use another address than people do.
+
+What is new: choose the agent when starting a run, personal agents, separate token permissions, browser sign-in for MCP,
+and runs that finish sooner.
+
+What behaves differently:
+
+- A suite's required label is only the default for its runs: whoever starts a run can choose another agent.
+- Targets on the agent's own machine, such as `localhost` or `host.docker.internal`, are one run at a time per agent
+  rather than per installation.
+- **Can manage** on tokens is replaced by separate permissions. Existing tokens keep what they had, but none may manage
+  agents: create a new token for that.
+
+### Agents and runs
+
+- **Run on**: whoever starts a run chooses any shared agent, a label or one agent (app, `createRun.runOn`, MCP
+  `start_run`, new `list_run_agents`). A workspace's required label still applies to every run on a shared agent.
+- Personal agents: add your own machine under **My agents** (no Manage agents right needed); only your runs that name it
+  go to it. Workspaces have a new **Allow personal agents** setting.
+- Agent changes, personal ones included, are recorded in the audit log.
+- API: agent records have `owner`.
+- A run finishes sooner. After the test ends, the backend now takes the result files from the agent as compressed
+  bundles of up to 4 MiB instead of 64 KiB at a time, stores two files at once, and checks its file directories far
+  less often.
+
+### Tokens and MCP
+
+- Token permissions are Read, Run tests, Edit suites, Change settings and Manage agents. A refusal names the missing
+  permission.
+- API: `createAccessToken` takes `permissions`; `canManage` still works without it. Token records and `getAccessMe`
+  list the permissions. `canManage` and `tokenCanManage` now mean "may do more than read and run tests". Token records
+  have `kind` (`token` or `connection`).
+- MCP: tools are offered by permission, with new `list_agents`, `update_agent` and `revoke_agent`.
+- MCP: sign in through the browser. Add only the URL, sign in, pick permissions and you are connected, with no token
+  file. Connections are listed and revoked under **My tokens**.
+
+### Fixes and docs
+
+- Fixed: with OIDC, an issuer URL without a path (`https://id.example.com`) never gave the configured owner email the
+  Owner role. Sign in again after upgrading to claim it.
+- Fixed: an upgrade of an installation with network access on a loopback origin failed its health check and was rolled
+  back.
+- Docs and agent skill: how to [build a test from real traffic](https://www.beetlestance.com/lab/docs/guides/real-traffic/)
+  and how to [add a stats endpoint](https://www.beetlestance.com/lab/docs/guides/service-health/) to your service.
+
+## 3.8.0 — 2026-12-23
+
+### Upgrading from 3.7.0
+
+What you must do:
+
+- Let every run and export finish, or cancel them: the upgrade refuses while one is in progress.
+- With metadata in your own PostgreSQL, back the database up first. The upgrade changes the metadata database.
+- Use the new release's `docker-compose.yml` and follow
+  [Upgrade an installation](https://www.beetlestance.com/lab/docs/guides/upgrade/). Carry your own edits into the new
+  file. If you wrote your own Compose file, you can drop the `engine-image` and `export-image` containers and setup's
+  `depends_on` for them.
+- With a private registry, run `docker compose pull` first: setup does not use your `docker login`.
+
+What is new: comparisons say where each run ran. Remote agents, an MCP server and the **Can manage** permission for
+tokens change nothing until you use them (existing tokens do not get the permission).
+
+What behaves differently:
+
+- Lowering CPU, memory or a per-run limit can cancel queued runs and exports (see below).
+- More than 32 MiB of input files in one run is refused when the suite is saved or the run is started.
+- A data file with more than 10,000 rows or 64 columns, or data files with more than 250,000 cells in one suite, are
+  refused when the suite is saved or the run is started. Such runs already failed, as `setup_failed`.
+- A suite that cannot be turned into a k6 script ends the run as `setup_failed`, not `artifact_incomplete`.
+- A run whose engine image was removed from the Docker host waits instead of failing.
+- Setup downloads images that the Docker host does not have.
+- A start that asks for more CPU or memory than any agent that may run the suite can hold is refused.
+- Fixed: on PostgreSQL, 3.7.0's run history page failed with "Internal error".
+
+### Runs fit the agents that may run them
+
+- A size Beetle picks (an isolated run, from the suite's history, or the run default) is never more than the largest
+  agent that may run the suite can hold, going by its labels and each agent's last known capacity, offline agents
+  included. Until a matching agent has reported its capacity, sizing is as before.
+- **A start that asks for more CPU or memory than any such agent can hold is refused** (422 `invalid_value`, with
+  `largestRun`), where it used to queue for good. This covers **Run again** too.
+- A queued run that no matching agent can hold, for example after a label or agent change, says so on its page, in
+  `getRunQueue` (`agents_too_small`, with `agentSize`) and in the MCP `get_run`. It is not cancelled.
+- Metadata migration 067.
+
+### Remote agents: run tests from other hosts (decision 078)
+
+- **One backend can drive several agents.** A remote agent is another Docker host that dials the backend over TLS 1.3
+  and needs no inbound port. Add it under Settings, Agents with a single-use join token, then start it with
+  `compose.agent.yml`. The bundled agent and a single-host installation work as before.
+- Turn it on with `compose.agents.yml` and `BEETLE_AGENT_LINK_URL`. Releases now also carry `compose.agent.yml` and
+  `compose.agents.yml`.
+- The host must run the backend's release but can have another processor or Docker image store, for example an Apple
+  Silicon Mac with a backend on an AMD64 server. Setup compares the images' content digests and refuses other images.
+- Agents carry labels; a workspace or a suite can require one. Each queued run goes to the least busy matching agent,
+  a run stays with its agent to the end, and capacity is counted per agent. Agents can be drained and revoked.
+- An agent host needs no store and no store key. The backend reads a run's input files from wherever the installation
+  keeps them, local disk or S3, and sends the agent the ones it does not have before the run starts. The agent checks
+  each SHA-256 and removes a file a day after it came once no waiting run needs it.
+- Only add hosts you trust: an agent sees the inputs of the runs it is given, and can attract unlabelled runs from every
+  workspace by overstating its capacity.
+- What one agent sends or how slowly it answers affects its own runs only. A revoked agent's unfinished runs do not
+  keep storage they never filled from new runs, uploads, deletions or retention.
+- A remote agent keeps its own machine's capacity. On it, one run is never larger than the installation's pool, and
+  one organisation's running runs together stay within its cap, which is never above the pool. Different
+  organisations can together use more.
+
+### Comparisons say where each run ran
+
+- **Each run records the agent it ran on**: its name at that time, the host's CPU count and memory, architecture,
+  operating system and Docker version. A later rename, revoke or hardware change does not alter it. Runs from before
+  this release show "Not recorded".
+- A comparison shows the agent, its host and the run's size, and warns when the runs used different agents, when the same
+  agent's host changed, when the reserved CPU or memory differs, and when the target address means another service on
+  another machine (`localhost`, `host.docker.internal`, a container or private name). The API reply gains `agent` and
+  `environment.targetReach`; the warnings never block a comparison.
+- Run history names the agent on each row once a remote agent is among the listed runs.
+- Metadata migration 066. Update remote agents to this release to have their operating system and Docker version
+  recorded.
+
+### Retry a rolled-back upgrade without running a command
+
+- **`BEETLE_RETRY_UPGRADE=<operation ID>`** lets setup try a rolled-back upgrade once more when it starts, for
+  installations where something else starts the containers. Setup prints the ID. `docker compose run --rm setup upgrade`
+  works as before.
+
+### MCP server for agents (decision 080)
+
+- `/.well-known/` answers 404 rather than the app's page, so an MCP client that looks there for OAuth sign-in no
+  longer fails with a JSON parse error.
+- **Agents can connect to Lab over MCP** at `/mcp`, with a personal access token. Tools list suites and runs, start,
+  cancel and compare runs, read results and export scripts; with Can manage they also create workspaces, suites and
+  revisions, upload inputs and change settings, including the CPU and memory for runs. It is a client of the public API:
+  permissions, limits and audit are the same. **Connect an agent over MCP** in the docs shows how to add it to Claude
+  Code without pasting the token.
 
 ### Tokens with "Can manage" (decision 079)
 
@@ -20,27 +206,68 @@ previous release.
   create and edit workspaces, suites and revisions, upload inputs and change settings, including capacity, within its
   owner's roles. It is off by default, existing tokens do not get it, and both token lists show which have it.
 - No token can manage users, access or tokens, upgrade, apply retention or delete organisations, workspaces or runs.
-- **Settings, Audit** now names the token a change was made with.
-- The metadata schema is 65 (SQLite migration 065, PostgreSQL step 65).
+- **Settings, Audit** names the token a change was made with and shows the old and new values of a settings change.
+- `getAccessMe` says whether a token has Can manage (`tokenCanManage`).
+- With OpenID Connect sign-in, every start removes Can manage from tokens that were not made in a signed-in session,
+  so a token made while the installation was on loopback never keeps it.
 
-### Remote agents: run tests from other hosts (decision 078)
+### Lowering CPU and memory
 
-- **One backend can drive several agents.** A remote agent is another Docker host that dials the backend over TLS 1.3
-  and needs no inbound port. Add it under Settings, Agents with a single-use join token, then start it with
-  `compose.agent.yml`. The bundled agent and a single-host installation work as before.
-- Agents carry labels; a workspace or a suite can require one. Each queued run goes to the least busy matching agent,
-  a run stays with its agent to the end, and capacity is counted per agent. Agents can be drained and revoked.
-- Turn it on with `compose.agents.yml` and `BEETLE_AGENT_LINK_URL`. Releases now also carry `compose.agent.yml` and
-  `compose.agents.yml`.
-- An agent host needs no store and no store key. The backend reads a run's input files from wherever the installation
-  keeps them, local disk or S3, and sends the agent the ones it does not have before the run starts. The agent checks
-  each SHA-256 and removes a file a day after it came once no waiting run needs it.
-- Only add hosts you trust: an agent sees the inputs of the runs it is given, and can attract unlabelled runs from every
-  workspace by overstating its capacity.
-- What one agent sends or how slowly it answers affects its own runs only; the others keep running and publishing.
-- One join token holds one waiting connection, a full share of unproven connections closes its oldest, and a revoked
-  agent's unfinished runs no longer keep the storage they never filled from new runs, uploads, deletions or retention.
-- The metadata schema is 64 (SQLite migration 064, PostgreSQL step 64).
+- **An owner can lower the installation's CPU and memory, live, and raise them again.** In 3.7.0 a new installation
+  gave each run the whole machine share, so lowering was refused as "Below the per-run ceiling". Per-run CPU and memory
+  ceilings, run defaults and organisation caps above the pool now count as the pool and apply again when it is raised.
+- Settings, Shared capacity has one action for both directions: **CPU and memory for runs**.
+- Lowering the pool or a per-run ceiling (CPU, memory, processes, time limit or output) cancels the queued runs and
+  exports that fitted before and no longer fit. Lowering an organisation's cap does the same for its queued runs; caps
+  do not apply to exports. Each cancelled run has a note naming who lowered the value, and an audit entry has the
+  count. Settings says how many before you save an installation value. Running runs are never stopped, and other saves
+  cancel nothing.
+- A new CPU or memory value above the pool is refused. So is a pool or organisation cap below the smallest run the
+  installed engine accepts. Values saved earlier stay saved and are limited to the pool.
+- The offline capacity tool refuses a per-run memory above a lowered pool, and `--share auto` says when it replaces
+  one.
+- For API clients: the runtime pool can go below the per-run ceilings, and `below_run_ceiling` now means below the
+  smallest run an engine accepts.
+
+### Fixed: runs with more than about 2 MB of input files
+
+- **A run whose input files came to more than about 2 MB no longer ends as `artifact_incomplete`.** Rows and bodies were
+  written into the k6 script twice while it was built, against a build limit of 4 MiB. Anything past 256 KiB now stays
+  in files beside the script. One 8 MiB file and 32 MiB of datasets in one run work with the default 512 MiB of memory.
+  All virtual users share one copy of the rows, and the data no longer counts towards the output budget.
+- Request bodies of several MiB are rendered in well under a second instead of ten.
+- A refused suite configuration now names the fields that are wrong.
+
+### Setup and upgrade
+
+- **Setup downloads the images it needs when the Docker host does not have them**: at first install, on an upgrade and on
+  a remote agent's host. It takes up to 15 minutes, never replaces an image that is already there, and says which image
+  failed and why (`image_unavailable`). A failed download changes nothing, so run setup again.
+- **A run whose engine image was removed from the Docker host waits instead of failing**, on the bundled and on remote
+  agents, and says so. Run `docker compose pull` there and it starts by itself. An agent also starts without the image.
+- **Fixed: an upgrade stopped with `recovery_required` when the images were given as `name:tag@sha256:…`**, or when
+  Docker listed the released images under another spelling than the release file's. Setup now recognises every spelling
+  and records the names at each setup and upgrade.
+- The `engine-image` and `export-image` containers are gone; they only existed to bring those images in. The Compose files
+  keep both names at `scale: 0`, so `docker compose pull` and `up --build` work as before.
+
+### Fixed: a restart of the agent could still lose running tests
+
+- **When the agent was restarted while the cleanup of an earlier run was failing** (the cluster or task runner had not
+  answered for a moment), it did not exit until Docker killed it, up to 45 s later. Running engines give up after 30 s
+  without an agent, so their runs ended `runtime_lost`. The agent now exits at once and the next one carries on.
+
+### Fixed: script exports of suites with input files, with an S3 store
+
+- **With an S3 store configured, exporting the script of a suite that uses an input file never finished**: it stayed
+  "publishing". The agent looked for the file on its own disk; it now copies it from the store. An export that is already
+  stuck stays stuck: cancelling does not end it, and setup refuses the upgrade while it is there
+  (`upgrade_blocked exports`). Installations without a store were not affected.
+
+### Fixed: run history on PostgreSQL
+
+- **In 3.7.0, on PostgreSQL, the run history page failed with "Internal error"** and `listRuns` with
+  `includeCounts=true` returned 500, on the first page of any workspace. SQLite installations were not affected.
 
 ## 3.7.0 — 2026-12-23
 

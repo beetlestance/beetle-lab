@@ -9,7 +9,8 @@ Admission fits delivered output as sealed bytes + late history; a receipted (020
 Every live quota includes spool, snapshot, checkpoint, hold, collection, source and delivery
 charges. ACK/prune releases event bytes only. Native free disk is independent.
 
-Migrations commit one step each and post `progress`; startup fails after 5 s without it (decision 041).
+Migrations commit one step each and post `progress`; startup fails after 5 s without it (decision 041),
+and a running worker after 30 s without a completed reply while work waits (decision 085).
 Migration 011 preserves bounded original scheduling records and active/released ownership.
 Unsafe identity/staging/totals/debt fail their step atomically; never enlarge quotas or infer absent bytes.
 Admission reads scalar counters,64 active and100 queue candidates; SQL hold guards stay bounded; readiness is process-local; cold inspection: absence-closed = terminal.

@@ -60,7 +60,8 @@
         "staging_unavailable",
         "disk_unavailable",
         "host_busy",
-        "cpu_unavailable"
+        "cpu_unavailable",
+        "engine_image_missing"
       ]
     },
     "exitEvidence": {

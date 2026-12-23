@@ -20,7 +20,7 @@ import { initialize, initializeHistorical, registerConnection } from './schema.j
 import { openPostgresMetadata } from '../postgres/worker.js';
 import type { PostgresMetadataLocation } from '../postgres/worker.js';
 import type { SqlConnection } from './connection.js';
-import { Store, safeCode, settingsFields } from './store.js';
+import { Store, largestRun, outputRoom, safeCode, settingsFields } from './store.js';
 import { operationCode } from './safe-code.js';
 import { StorageError } from './protocol.js';
 import type { Bootstrap, Command, Reply, Operation, Value } from './protocol.js';
@@ -81,6 +81,16 @@ function openConnection(data: WorkerData, progress: () => void): SqlConnection {
   registerConnection(db);
   return db;
 }
+/** A refusal with what its operation may name: settings leaves, or the two numbers of a refused start. */
+function refusal(failure: Extract<Reply, { ok: false }>, message: unknown, error: unknown): Reply {
+  const largest = largestRun(error);
+  if (largest) return { ...failure, largest };
+  const room = outputRoom(error);
+  if (room) return { ...failure, room };
+  const fields = settingsFields(message, error);
+  return fields.length > 0 ? { ...failure, fields } : failure;
+}
+
 function start(): void {
   let store: Store;
   let runtimeTtlMs: number;
@@ -121,9 +131,7 @@ function start(): void {
     } catch (error) {
       const code = operationCode(error);
       if (code === 'internal') reportRefusal(message, error);
-      const failure = { kind: 'result', messageId, ok: false, code } satisfies Reply;
-      const fields = settingsFields(message, error);
-      port.postMessage((fields.length > 0 ? { ...failure, fields } : failure) satisfies Reply);
+      port.postMessage(refusal({ kind: 'result', messageId, ok: false, code }, message, error));
     }
   });
   port?.postMessage({ kind: 'ready' } satisfies Reply);

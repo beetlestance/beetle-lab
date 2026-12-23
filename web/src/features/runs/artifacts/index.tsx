@@ -73,6 +73,10 @@ const holds: Record<string, string> = {
   'target-runtime': 'Target runtime samples',
   'metric-windows': 'Recorded metric windows, one JSON object per line',
   'metric-index': 'Metric window lookup index',
+  'cpu-profile': 'CPU profile (.cpuprofile)',
+  'memory-profile': 'Memory held by function (.heapprofile)',
+  'heap-snapshot': 'Heap snapshot, gzipped; can hold secrets, and downloading needs permission to run tests',
+  recordings: 'What became of each chosen recording',
 };
 /** Native UTF-8 kinds; attachment media types stay governed by the shared download policy. */
 const textKinds = new Set([
@@ -87,6 +91,7 @@ const textKinds = new Set([
   'target-runtime',
   'metric-windows',
   'metric-index',
+  'recordings',
 ]);
 
 function ArtifactList({ page }: { page: RunArtifactPage }) {

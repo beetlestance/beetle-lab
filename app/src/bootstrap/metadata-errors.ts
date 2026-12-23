@@ -31,6 +31,15 @@ const codes = {
   workspace_name_conflict: 'conflict',
   suite_name_conflict: 'conflict',
   folder_depth: 'invalid_value',
+  suite_input_total: 'invalid_value',
+  suite_input_rows: 'invalid_value',
+  agent_not_allowed: 'invalid_value',
+  agent_label_required: 'invalid_value',
+  personal_agents_off: 'invalid_value',
+  snapshot_target: 'invalid_value',
+  agent_limit: 'capacity_unavailable',
+  personal_agent_limit: 'capacity_unavailable',
+  personal_agent_total: 'capacity_unavailable',
   // Decision 064: the Run's attempt was set aside; its outputs cannot be removed or released.
   attempt_set_aside: 'conflict',
 } as const satisfies Record<ErrorCode, ApiError['code']>;
@@ -64,19 +73,36 @@ export function metadataFieldIssue(error: unknown): FieldIssue | undefined {
 export function metadataSettingsFields(error: unknown): readonly unknown[] {
   return error instanceof StorageError && error.code === 'invalid_value' ? error.fields : [];
 }
+export function metadataLargestRun(error: unknown): unknown {
+  return error instanceof StorageError ? error.largest : undefined;
+}
 const fieldIssues = [
   'folder_name_conflict',
   'folder_depth',
+  'suite_input_total',
+  'suite_input_rows',
+  'agent_not_allowed',
+  'agent_label_required',
+  'personal_agents_off',
+  'snapshot_target',
+  'agent_limit',
+  'personal_agent_limit',
+  'personal_agent_total',
   'suite_name_conflict',
   'organization_slug_conflict',
   'workspace_name_conflict',
 ] as const;
 type FieldIssue = (typeof fieldIssues)[number];
 
+export function metadataOutputRoom(error: unknown): unknown {
+  return error instanceof StorageError ? error.room : undefined;
+}
 /** Every metadata error bridge the API server takes, in one place for composition. */
 export const metadataErrorOptions = Object.freeze({
   classify: classifyMetadataError,
   explain: explainMetadataError,
   fieldIssue: metadataFieldIssue,
   settingsFields: metadataSettingsFields,
+  largestRun: metadataLargestRun,
+  outputRoom: metadataOutputRoom,
 });

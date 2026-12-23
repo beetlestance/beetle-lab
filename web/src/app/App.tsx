@@ -48,6 +48,8 @@ const SuiteScript = lazy(() =>
 const MyTokens = lazy(() =>
   import('../features/profile-tokens/index.js').then((module) => ({ default: module.MyTokens })),
 );
+const MyAgents = lazy(() => import('../features/agents/index.js').then((module) => ({ default: module.MyAgents })));
+const Connect = lazy(() => import('../features/connect/index.js').then((module) => ({ default: module.Connect })));
 const Reference = lazy(() =>
   import('../features/reference/index.js').then((module) => ({ default: module.Reference })),
 );
@@ -121,6 +123,8 @@ function AppRoutes() {
       <Route path={routes.reference} element={<Reference />} />
       <Route path={routes.engines} element={<Engines />} />
       <Route path={routes.profileTokens} element={<MyTokens />} />
+      <Route path={routes.profileAgents} element={<MyAgents />} />
+      <Route path={routes.connect} element={<Connect />} />
       <Route path={routes.comparisonPattern} element={<ComparisonRoute />} />
       <Route path={routes.suiteScriptPattern} element={<SuiteScriptRoute />} />
       <Route element={<SettingsFrame />}>

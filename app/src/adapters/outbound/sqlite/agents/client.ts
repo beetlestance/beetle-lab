@@ -18,8 +18,11 @@ export function agentClient(call: (operation: AgentOperation) => Promise<unknown
     update: (id, change) => c('update', { id, change }),
     revoke: (id, now) => c('revoke', { id, now }),
     requirement: (scopeId) => c('requirement', { scopeId }),
+    personalAllowed: (workspaceId) => c('personalAllowed', { workspaceId }),
+    putPersonalAllowed: (workspaceId, allowed) => c('putPersonalAllowed', { workspaceId, allowed }),
     putRequirement: (input) => c('putRequirement', { input }),
     runAgent: (input) => c('runAgent', { input }),
+    runHost: (input) => c('runHost', { input }),
   };
   return Object.freeze(store);
 }

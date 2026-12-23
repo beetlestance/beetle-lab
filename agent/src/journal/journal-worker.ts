@@ -7,7 +7,7 @@ import { DEFAULT_QUOTA_BYTES } from './event-input.js';
 import type { ErrorCode, Operation, Reply, Value } from './protocol.js';
 import { JournalError, StartupTimeout } from './options.js';
 import type { JournalOptions } from './options.js';
-import { StorageLatency } from './storage-latency.js';
+import { STORAGE_STALL_MS, StorageLatency } from './storage-latency.js';
 import type { StorageLatencySnapshot } from './storage-latency.js';
 interface Pending {
   resolve(value: Value): void;
@@ -232,7 +232,7 @@ export abstract class JournalWorker {
     if (!reset && this.progressTimer) return;
     clearTimeout(this.progressTimer);
     this.progressTimer = this.pending.size
-      ? setTimeout(() => this.fail('unavailable', 'progress_timeout'), 5000)
+      ? setTimeout(() => this.fail('unavailable', 'progress_timeout'), STORAGE_STALL_MS)
       : undefined;
   }
 

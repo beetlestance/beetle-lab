@@ -25,9 +25,17 @@ an explicit trusted local action, never uploaded by a job. It owns:
 Images are acquired and verified before timed execution; nothing is pulled during
 a measurement. At startup (`agent/src/bootstrap/installed-images.ts`) each installed
 image is inspected read-only by exact local ID: environment, Linux architecture
-matching the daemon, runtime and absence of inherited volumes. A missing or
-mismatched image fails startup before the journal opens; there is no implicit
-pull, emulation or tag selection.
+matching the daemon, runtime and absence of inherited volumes. A mismatched image
+fails startup before the journal opens; there is no implicit pull, emulation or tag
+selection. An image Docker no longer holds does not: no container refers to it between
+runs, so an image cleanup on the host can remove it. Before each admission the agent asks
+Docker for the image (`agent/src/bootstrap/engine-images.ts`, at most every 5 s per
+image). While it is missing the run or export waits, uncharged and cancellable, as
+`admissionWait: engine_image_missing`, and the log names the image and the repair. The ID
+fixes the content, so once `docker compose pull` brings the same digest back the run
+starts by itself. A remote agent may hold the same release under another ID
+([remote agents](remote-agents.md#the-same-release-on-another-host)). A source build gets a new image ID every time, so there the
+installation has to [upgrade](upgrade.md) to the rebuilt image.
 
 ## Catalogue registration
 
@@ -106,11 +114,19 @@ after the matching charged reservation exists, within the
 | Phase      | k6 owner                               | Work                                                                                                             |
 | ---------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `validate` | `wrapper/input`                        | Header reads, then one `compile()`: inputs ≤ 8 MiB each / 32 MiB total, hash and UTF-8 checks, suite compilation |
-| `prepare`  | `build`                                | Bundle `suite.js` (≤ 64 MiB, plan data ≤ 24 MiB) with pinned esbuild                                             |
+| `prepare`  | `build`                                | Bundle `suite.js` (≤ 64 MiB, plan ≤ 24 MiB) with pinned esbuild; larger input data goes beside it (below)        |
 | `execute`  | `wrapper/process`, `wrapper/execution` | One native k6 process; starts only after the readiness marker                                                    |
 | `collect`  | `wrapper/execution`, `report`          | Native summary (≤ 1 MiB), numeric evidence, reports (≤ 512 KiB)                                                  |
 | `seal`     | `wrapper/result`                       | Result seal per [decision 009](../../decisions.md#009-engine-result-content-seal)                                |
 
+- Dataset rows and input bodies stay in `suite.js` up to 256 KiB in all. The rest is written to
+  `/beetle/input/data-{datasets,bodies}-<n>.json` (≤ 128 MiB, mode 0400), which k6 reads in init: rows
+  through one `SharedArray` each, so all virtual users share one copy; bodies once per virtual user, as when they stood
+  in the script, because a shared body would be parsed again for every request. The input folder is not an output: these files cost no output
+  budget, count towards no phase budget and are never collected. Standalone exports keep everything in the script, so
+  their data has to fit the `prepare` phase twice (about 2 MB with the installed 4 MiB).
+- Input files that fail validation, and a suite that cannot be built, end the wrapper with exit 77: the run closes
+  `setup_failed`, because k6 never ran and no result is missing.
 - Each phase runs once. Validation completes before readiness or target load;
   validation OOM or timeout is an execution failure, not invalid configuration.
 - Manifest phase budgets never extend the admitted wall and monotonic deadline,

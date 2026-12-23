@@ -34,7 +34,7 @@ async function text(url: URL, maximum: number): Promise<string> {
 /** Only shipped source data is published; no runtime configuration/environment is read. */
 export async function referenceResources(): Promise<ReadonlyMap<string, Asset>> {
   const [skill, markdown, license] = await Promise.all([
-    text(new URL('../integrations/beetle-lab/SKILL.md', import.meta.url), 16384),
+    text(new URL('../integrations/beetle-lab/SKILL.md', import.meta.url), 24576),
     text(new URL(import.meta.resolve('@beetle/contracts/api/reference')), 32768),
     text(new URL('../../LICENSE', import.meta.url), 4096),
   ]);

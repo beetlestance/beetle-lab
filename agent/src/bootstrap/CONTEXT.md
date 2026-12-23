@@ -15,7 +15,8 @@ totals) only when both were measured, with informational poolLimit and the sampl
 Startup aborts fence continuations after originals settle. Shutdown starts intake,
 publication, scheduling, installation and staging drains independently, then guard
 and observer closes. Journal closes only after all cleanup succeeds. Failure retains
-the process owner/journal; another runtime cannot hide uncertain ownership.
+the process owner/journal; another runtime cannot hide uncertain ownership. serve.ts then exits 1 at once: running
+engines wait 30 s for the next agent, Docker's kill comes after 45 s.
 Executable still owns listening and transport lifetime; no artifact deletion ACK.
 
 Contract: docs/system/contracts/execution-protocol.md. Checks: npx --no-install vitest run
@@ -30,7 +31,7 @@ Startup/shutdown diagnostics expose at most four allow-listed cause codes, never
 credentials; failure cannot block cleanup. capability-health.ts: a capability gap logs after 30 s, fails /healthz after 120 s.
 
 Startup order: reserve the single process owner, then check installation root,
-daemon binding, installed images and the ready authority gate against the journal
+daemon binding, installed images (a mismatch fails; one Docker lost does not, `engine-images.ts` then makes its runs wait) and the ready authority gate against the journal
 UUID before opening the journal; then start guards, the publisher, then the
 scheduler. Ready to admit only after the publisher commits an observation. At most
 one failed runtime owner is kept. `CapacityPolicyService` mirrors the journal's live pool for capabilities and polls each second only while a lowering is pending.
@@ -38,4 +39,6 @@ one failed runtime owner is kept. `CapacityPolicyService` mirrors the journal's 
 container-entry.ts (built as container.js) records early stops (early-stop.ts), then loads main.
 `main.js` serves or runs `reconcile [--apply]` (decision 030; stop-signal.ts first): same
 owner, startup checks, then only shared RetirementServices; no configure, guard, scheduler or server.
+configuration.ts wraps the Docker transport in `PinnedImages`: on a remote agent `localImages` maps the backend's image IDs to this
+host's; the bundled agent reports each image's `releaseDigests` in capabilities (docs/system/contracts/remote-agents.md).
 `received-inputs.ts`: with `BEETLE_AGENT_LINK_FILE` set the agent uses no artefact store; its input root is filled by the backend (decision 078).

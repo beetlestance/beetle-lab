@@ -22,6 +22,7 @@ import { enforce } from '../access/enforce.js';
 import { routeNeed } from '@beetle/contracts/api';
 import { isIP } from 'node:net';
 import { isRecheck, sessionViewOf, setPrincipal, setSessionView } from '../access/context.js';
+import { RELAY_HEADER, RELAY_MARK } from '../access/relay.js';
 import { localSessionAuth, userSessionAuth } from './authentication.js';
 import type { SessionAuth } from './authentication.js';
 
@@ -300,7 +301,11 @@ async function admitBearer(request: FastifyRequest, headers: Headers, options: G
   const header = singleHeader(headers, 'authorization');
   if (!options.bearer) throw new ApiFault('token_invalid');
   const caller = { client: clientAddress(request, headers, options.ingress), recheck: isRecheck(request) };
-  permit(request, await options.bearer.authenticate(header, caller));
+  const principal = await options.bearer.authenticate(header, caller);
+  // Decision 082: a connection's token is for the MCP server; presented to the API directly it is not a token at all.
+  if (principal.connection && !equalSecret(singleHeader(headers, RELAY_HEADER), RELAY_MARK))
+    throw new ApiFault('token_invalid');
+  permit(request, principal);
 }
 function createGuard(options: GuardOptions) {
   return (exchange?: 'pair' | 'local', logoutReplay = false): onRequestAsyncHookHandler =>

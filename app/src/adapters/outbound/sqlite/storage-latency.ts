@@ -1,5 +1,10 @@
 import { performance } from 'node:perf_hooks';
 
+/**
+ * Decision 085: a running database worker with work waiting and nothing finished for this long has
+ * failed. Long enough to ride out a disk that stops for tens of seconds.
+ */
+export const STORAGE_STALL_MS = 30_000;
 /** One operation slower than this logs `storage_slow` (rate-limited). */
 export const STORAGE_SLOW_MS = 1000;
 const WINDOW_MS = 300_000;

@@ -35,7 +35,9 @@ function storageFailure(error: unknown): void {
 function signal(): void {
   void stop().catch((error) => {
     reportFailure('shutdown_failed', error);
-    process.exitCode = 1;
+    // Every close has settled; what failed is in the Journal for the next agent. Staying up until Docker's kill
+    // would outlast the 30 s that running engines wait for an agent.
+    process.exit(1);
   });
 }
 process.once('SIGINT', signal);

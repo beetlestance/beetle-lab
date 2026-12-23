@@ -15,7 +15,9 @@ import { StorageError } from '../protocol.js';
 import { heldCharge } from '../agents/charge.js';
 import { storedUuid } from '../stored-values.js';
 import { transaction } from '../transaction.js';
+import { queuedReservations } from '../queued-work.js';
 import { agentWaitReason } from './agent-wait.js';
+import { outsizedRun } from '../agents/sizes.js';
 import { metadataUpgradePath } from './upgrade-path.js';
 import type { StatusOperation } from './wire.js';
 export { statusOperation, checkStatusOperation } from './wire.js';
@@ -157,7 +159,7 @@ class InstallationStatusReads {
       runId: lower(run.id),
       state: run.state,
       waiting,
-      ...(this.capacityReason ? { capacityBlockReason: this.blockReason(run, waiting) } : {}),
+      ...(this.capacityReason ? this.blocked(run, waiting) : {}),
       position: waiting === 'backend_queue' ? this.position(lower(run.id), scope) : null,
       slots: this.pool(charged).pool.slots,
       holders: charged.runs
@@ -165,6 +167,17 @@ class InstallationStatusReads {
         .map((row) => ({ runId: row.runId, suiteId: row.suiteId, suiteName: row.suiteName })),
       otherWorkspaceRuns: charged.runs.filter((row) => !own(row)).length,
     };
+  }
+  /** A queued run too large for every agent says so before any passing reason. */
+  private blocked(
+    run: Run,
+    waiting: RunQueueFacts['waiting'],
+  ): Pick<RunQueueFacts, 'capacityBlockReason' | 'agentSize'> {
+    const { pool } = this.settings.capacity().installation.values;
+    const agentSize = waiting === 'backend_queue' ? outsizedRun(this.db, run, pool) : null;
+    return agentSize
+      ? { capacityBlockReason: 'agents_too_small', agentSize }
+      : { capacityBlockReason: this.blockReason(run, waiting) };
   }
   private blockReason(
     run: Run,
@@ -198,7 +211,11 @@ export function readInstallationStatus(
   if (operation.kind === 'getMetadataUpgradePath') return { path: metadataUpgradePath(db) };
   const reads = new InstallationStatusReads(db, settings, runReads, capacityReason);
   return transaction(db, () => {
-    if (operation.kind === 'getPoolUsage') return reads.pool();
+    if (operation.kind === 'getPoolUsage') {
+      const usage = reads.pool();
+      // Only Settings needs the sizes; a run's queue read does not pay for them.
+      return { ...usage, pool: { ...usage.pool, queuedReservations: queuedReservations(db, settings) } };
+    }
     return operation.kind === 'getUnfinishedWork' ? reads.unfinished() : reads.queue(operation.key);
   });
 }

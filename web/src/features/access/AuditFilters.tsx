@@ -14,6 +14,7 @@ export const NO_FILTER: AuditFilter = { actorId: '', action: '', workspaceId: ''
 
 /** The actions the store records itself; every other change is recorded under its API operation name. */
 const STORE_ACTIONS = [
+  'cancelOutgrownWork',
   'grant.delete',
   'grant.put',
   'owner.claim',

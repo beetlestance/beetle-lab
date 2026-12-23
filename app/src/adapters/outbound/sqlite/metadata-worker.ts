@@ -44,7 +44,7 @@ import type { DispatchOperation } from './dispatch-wire.js';
 import { captureWorkerReply } from './worker-reply.js';
 import type { WorkerReply } from './worker-reply.js';
 import { StartupTimeout, StorageError } from './protocol.js';
-import { StorageLatency } from './storage-latency.js';
+import { STORAGE_STALL_MS, StorageLatency } from './storage-latency.js';
 import type { StorageLatencySnapshot } from './storage-latency.js';
 import type { Bootstrap, ErrorCode, Operation, Value } from './protocol.js';
 
@@ -244,7 +244,7 @@ export abstract class MetadataWorker {
         return;
       }
       this.release(reply.messageId);
-      pending.reject(new StorageError(reply.code, reply.fields));
+      pending.reject(new StorageError(reply.code, reply.fields, undefined, reply.largest, reply.room));
     }
   }
 
@@ -335,7 +335,7 @@ export abstract class MetadataWorker {
     if (!reset && this.progressTimer) return;
     clearTimeout(this.progressTimer);
     this.progressTimer = this.pending.size
-      ? setTimeout(() => this.fail('unavailable', 'progress_timeout'), 5000)
+      ? setTimeout(() => this.fail('unavailable', 'progress_timeout'), STORAGE_STALL_MS)
       : undefined;
   }
 

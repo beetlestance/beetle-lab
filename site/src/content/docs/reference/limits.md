@@ -32,12 +32,22 @@ settings, inherited from installation to organisation to workspace; see
 | Upload piece  | 64 KiB                                           |
 | Folder import | 128 files, 8 MiB each, 128 MiB in total, depth 8 |
 
+## Datasets
+
+| Limit                     | Value   |
+| ------------------------- | ------- |
+| Datasets per suite        | 64      |
+| Rows per dataset          | 10,000  |
+| Columns per dataset       | 64      |
+| Cells across all datasets | 250,000 |
+| Characters per cell       | 4,096   |
+
 ## Request bodies and templates
 
 | Limit                         | Value             |
 | ----------------------------- | ----------------- |
 | Body, literal or rendered     | 8 MiB             |
-| All content loaded by one run | 32 MiB            |
+| All content loaded by one run | 32 MiB, per use   |
 | Template source               | 4,096 characters  |
 | Template substitution         | 65,536 characters |
 

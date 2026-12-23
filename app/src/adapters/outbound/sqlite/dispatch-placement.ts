@@ -1,18 +1,25 @@
+import { holds } from '../../../domain/settings/index.js';
+import type { RunSize } from '../../../domain/settings/index.js';
+import { storedSize } from './agents/sizes.js';
+import { runDemand } from './agents/demand.js';
+import { allowsAgent } from '../../../domain/runs/agent-choice.js';
+import type { AgentDemand, ChoosableAgent } from '../../../domain/runs/agent-choice.js';
 import type { ExportConfiguration } from '../../../ports/exports.js';
 import type { DispatchBlockReason } from '../../../ports/dispatch.js';
 import type { RunConfiguration } from '../../../ports/runs.js';
 import type { RuntimeObservation } from '../../../ports/runtime.js';
-import type { SqlConnection } from './connection.js';
+import type { SqlConnection, SqlRow } from './connection.js';
 import type { DispatchFact } from './dispatch-candidates.js';
 import { DispatchEligibilityOwner, blocked } from './dispatch-eligibility.js';
 import type { Settings } from './settings.js';
 
 /** One agent that may take new runs, with the policy counted against it alone (decision 078). */
-interface Candidate {
+interface Candidate extends ChoosableAgent {
   readonly bundled: boolean;
   readonly authority: string | null;
-  readonly labels: readonly string[];
   readonly policy: DispatchEligibilityOwner;
+  /** From its latest report, connected or not; null when it never reported. */
+  readonly size: RunSize | null;
 }
 export type Placed =
   | {
@@ -25,24 +32,46 @@ export type Placed =
   | { kind: 'blocked'; reason: DispatchBlockReason };
 
 interface AgentRow {
+  readonly id: string;
   readonly kind: string;
   readonly journal_authority: string | null;
   readonly labels_json: string;
+  readonly owner_user_id: string | null;
 }
 function agentRows(db: SqlConnection): AgentRow[] {
   return db
     .prepare(
-      `SELECT kind,journal_authority,labels_json FROM agents WHERE draining=0 AND revoked_at IS NULL
-       AND (kind='bundled' OR journal_authority IS NOT NULL) ORDER BY kind,created_at,id`,
+      `SELECT id,kind,journal_authority,labels_json,owner_user_id,run_cpu_millis,run_memory_bytes FROM agents
+       WHERE draining=0 AND revoked_at IS NULL AND (kind='bundled' OR journal_authority IS NOT NULL)
+       ORDER BY kind,created_at,id`,
     )
     .all() as unknown as AgentRow[];
 }
+/** A chosen agent that is no candidate at all: say which of the reasons it is. */
+function absent(db: SqlConnection, demand: AgentDemand): DispatchBlockReason {
+  if (demand.choice?.kind !== 'agent') return 'no_matching_agent';
+  const row = db
+    .prepare('SELECT id,labels_json,owner_user_id,draining FROM agents WHERE id=? AND revoked_at IS NULL')
+    .get(demand.choice.agentId);
+  const usable =
+    row &&
+    allowsAgent(
+      {
+        id: row.id as string,
+        ownerUserId: (row.owner_user_id as string | null) ?? null,
+        labels: JSON.parse(row.labels_json as string) as string[],
+      },
+      demand,
+    );
+  if (!usable) return 'chosen_agent_unavailable';
+  return Number(row.draining) === 1 ? 'chosen_agent_draining' : 'chosen_agent_offline';
+}
 
-/** Chooses the agent for each queued run: connected, not draining, labelled, fitting and least loaded. */
+/** Chooses the agent for each queued run: connected, not draining, allowed, fitting and least loaded. */
 export class Placement {
   private readonly candidates: readonly Candidate[];
   private readonly barriers = new Map<Candidate, number | null>();
-  private readonly labelled: boolean;
+  private readonly demands = new Map<string, AgentDemand>();
   constructor(
     private readonly db: SqlConnection,
     settings: Settings,
@@ -60,27 +89,23 @@ export class Placement {
           }
         : undefined;
       return {
+        id: row.id,
+        ownerUserId: row.owner_user_id,
         bundled,
         authority,
         labels: JSON.parse(row.labels_json) as string[],
         policy: new DispatchEligibilityOwner(db, settings, config, exports, view),
+        size: storedSize(row as unknown as SqlRow, settings.capacity().installation.values.pool),
       };
     });
-    this.labelled = db.prepare('SELECT 1 FROM agent_requirements LIMIT 1').get() !== undefined;
   }
-  /** The workspace's required label and the suite's: a suite narrows the choice, never widens it. */
-  private required(runId: string): string[] {
-    if (!this.labelled) return [];
-    const row = this.db
-      .prepare(
-        `SELECT (SELECT label FROM agent_requirements WHERE scope_id=r.workspace_id) workspace,
-         (SELECT label FROM agent_requirements WHERE scope_id=r.suite_id) suite FROM runs r WHERE r.id=?`,
-      )
-      .get(runId);
-    return [row?.workspace, row?.suite].filter((label): label is string => typeof label === 'string');
+  private demand(runId: string): AgentDemand {
+    let demand = this.demands.get(runId);
+    if (!demand) this.demands.set(runId, (demand = runDemand(this.db, runId)));
+    return demand;
   }
   private accepts(candidate: Candidate, row: DispatchFact): boolean {
-    return this.required(row.run_id).every((label) => candidate.labels.includes(label));
+    return allowsAgent(candidate, this.demand(row.run_id));
   }
   private eligible(row: DispatchFact): Candidate[] {
     return this.candidates
@@ -108,24 +133,35 @@ export class Placement {
       if (runtime === null || policy.storage === null) reasons.push('capacity_unknown');
       else return { kind: 'ready', remote: candidate.authority, runtime, storage: policy.storage };
     }
-    return blocked(this.explain(reasons));
+    return blocked(this.explain(row, reasons));
   }
   /** Why the run waits for resources or isolation; null when some agent could take it now. */
   reason(
     row: DispatchFact,
   ): Exclude<DispatchBlockReason, 'isolated_predecessor' | 'not_queued' | 'untracked_intent'> | null {
     const reasons: DispatchBlockReason[] = [];
-    for (const { policy } of this.eligible(row)) {
+    for (const { policy } of this.couldHold(row)) {
       const own = policy.individual(row);
       const reason =
         own.kind === 'blocked' ? own.reason : policy.isolationConflict(row) ? 'isolated' : policy.sharingConflict(row);
       if (reason === null) return null;
       reasons.push(reason);
     }
-    return this.explain(reasons) as ReturnType<Placement['reason']>;
+    return this.explain(row, reasons) as ReturnType<Placement['reason']>;
+  }
+  /** An agent too small for the run says nothing about why it waits for one that is large enough. */
+  private couldHold(row: DispatchFact): Candidate[] {
+    const eligible = this.eligible(row);
+    const need = { cpuMillis: row.cpu_millis, memoryBytes: row.memory_bytes };
+    const holding = eligible.filter(({ size }) => size === null || holds(size, need));
+    return holding.length > 0 ? holding : eligible;
   }
   /** A fitting reason from a connected agent says more than another agent being offline. */
-  private explain(reasons: readonly DispatchBlockReason[]): DispatchBlockReason {
-    return reasons.find((reason) => reason !== 'capacity_unknown') ?? reasons[0] ?? 'no_matching_agent';
+  private explain(row: DispatchFact, reasons: readonly DispatchBlockReason[]): DispatchBlockReason {
+    const found = reasons.find((reason) => reason !== 'capacity_unknown') ?? reasons[0];
+    if (found === undefined) return absent(this.db, this.demand(row.run_id));
+    return found === 'capacity_unknown' && this.demand(row.run_id).choice?.kind === 'agent'
+      ? 'chosen_agent_offline'
+      : found;
   }
 }

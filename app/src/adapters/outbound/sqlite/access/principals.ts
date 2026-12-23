@@ -3,6 +3,8 @@ import type { SqlConnection } from '../connection.js';
 import type { PrincipalRecord } from '../../../../domain/access/index.js';
 import type { Identity, MachineClaims, NewSession, OwnerClaim, SignInResult } from '../../../../ports/access.js';
 import { audit, loadPrincipal, num, str, strOrNull, SYSTEM } from './common.js';
+import { permissionsOf, PLAIN_ONLY } from './permissions.js';
+import { PROVIDER_PERMISSIONS } from '../../../../domain/access/index.js';
 
 const TOUCH_MS = 60_000;
 const SEEN_LIMIT = 100;
@@ -23,17 +25,24 @@ export function authSession(db: SqlConnection, digest: string, now: string): Pri
 export function authToken(db: SqlConnection, digest: string, now: string): PrincipalRecord | null {
   const row = db
     .prepare(
-      'SELECT id,user_id,token_sha256,expires_at,revoked_at,last_used_at,can_manage FROM access_tokens WHERE token_sha256=?',
+      'SELECT id,user_id,token_sha256,expires_at,revoked_at,last_used_at,can_run,can_edit,can_settings,can_agents,client_id,access_expires_at FROM access_tokens WHERE token_sha256=?',
     )
     .get(digest);
   if (!row || !timingSafeEqual(Buffer.from(str(row, 'token_sha256')), Buffer.from(digest))) return null;
   if (row.revoked_at !== null || (row.expires_at !== null && str(row, 'expires_at') <= now)) return null;
+  // Decision 082: a connection's access token is short-lived, and is good over MCP only.
+  const connection = strOrNull(row, 'client_id') !== null;
+  if (connection && str(row, 'access_expires_at') <= now) return null;
   const principal = loadPrincipal(db, 'user', str(row, 'user_id'));
   if (!principal) return null;
   if (stale(strOrNull(row, 'last_used_at'), now))
     db.prepare('UPDATE access_tokens SET last_used_at=? WHERE id=?').run(now, str(row, 'id'));
-  return { ...principal, tokenId: str(row, 'id'), canManage: num(row, 'can_manage') === 1 };
+  return { ...principal, tokenId: str(row, 'id'), permissions: permissionsOf(row), connection };
 }
+
+/** Decision 081: what a provider's token may ask for. */
+const provided = (principal: PrincipalRecord | null): PrincipalRecord | null =>
+  principal && { ...principal, permissions: PROVIDER_PERMISSIONS };
 
 function noteMachine(db: SqlConnection, claims: MachineClaims, now: string): void {
   const seen = db.prepare('SELECT last_seen_at FROM access_seen_machines WHERE subject=?').get(claims.subject);
@@ -58,14 +67,14 @@ export function authMachine(db: SqlConnection, claims: MachineClaims, now: strin
   const user = db
     .prepare('SELECT id FROM access_users WHERE issuer=? AND subject=?')
     .get(claims.issuer, claims.subject);
-  if (user) return loadPrincipal(db, 'user', str(user, 'id'));
+  if (user) return provided(loadPrincipal(db, 'user', str(user, 'id')));
   const account = db
     .prepare('SELECT id,last_seen_at FROM access_service_accounts WHERE subject IS NOT NULL AND subject=?')
     .get(claims.subject);
   if (account) {
     if (stale(strOrNull(account, 'last_seen_at'), now))
       db.prepare('UPDATE access_service_accounts SET last_seen_at=? WHERE id=?').run(now, str(account, 'id'));
-    return loadPrincipal(db, 'service_account', str(account, 'id'));
+    return provided(loadPrincipal(db, 'service_account', str(account, 'id')));
   }
   noteMachine(db, claims, now);
   return null;
@@ -88,8 +97,35 @@ export function ensureLocalOwner(db: SqlConnection, now: string): PrincipalRecor
   return loadPrincipal(db, 'user', str(owner, 'id'))!;
 }
 
+/**
+ * Decisions 079 and 081: with sign-in on a provider, permissions beyond Read and Run tests stay only on a token made
+ * in a signed-in session. One made while anyone on this machine was the Owner loses them at every such start,
+ * whoever owns it by then; the audit log, which is never pruned, says how each token was made.
+ */
+export function dropLocalManage(db: SqlConnection, now: string): void {
+  const tokens = db
+    .prepare(
+      "SELECT t.id FROM access_tokens t WHERE (t.can_edit=1 OR t.can_settings=1 OR t.can_agents=1) AND NOT EXISTS (SELECT 1 FROM access_audit a WHERE a.action='token.create' AND a.target_id=t.id AND a.via='session')",
+    )
+    .all();
+  for (const token of tokens) {
+    const id = str(token, 'id');
+    db.prepare(`UPDATE access_tokens SET ${PLAIN_ONLY} WHERE id=?`).run(id);
+    const entry = { action: 'token.manage_removed', targetKind: 'token', targetId: id, workspaceId: null };
+    audit(db, SYSTEM, { ...entry, detail: 'Not made in a signed-in session' }, now);
+  }
+}
+
 const sameEmail = (left: string | null, right: string): boolean =>
   left !== null && left.toLowerCase() === right.toLowerCase();
+
+/**
+ * The token's issuer against the configured one, exactly, but for one spelling: an issuer configured without a path
+ * is held as a URL, which adds a `/` that the provider's `iss` need not have.
+ */
+function sameIssuer(issuer: string, configured: string): boolean {
+  return issuer === configured || (configured === `${new URL(configured).origin}/` && `${issuer}/` === configured);
+}
 
 /** Decision 058 rules kept: the configured owner email, verified, at the configured issuer. */
 function claimPending(db: SqlConnection, claim: OwnerClaim): boolean {
@@ -106,7 +142,7 @@ function claimPending(db: SqlConnection, claim: OwnerClaim): boolean {
 function takeOwnership(db: SqlConnection, userId: string, claim: OwnerClaim, now: string): void {
   const previous = db.prepare("SELECT id,issuer FROM access_users WHERE role='owner' AND id<>?").get(userId);
   if (previous && previous.issuer === 'beetle:local') {
-    db.prepare('UPDATE access_tokens SET user_id=? WHERE user_id=?').run(userId, str(previous, 'id'));
+    db.prepare(`UPDATE access_tokens SET user_id=?,${PLAIN_ONLY} WHERE user_id=?`).run(userId, str(previous, 'id'));
     db.prepare('DELETE FROM access_users WHERE id=?').run(str(previous, 'id'));
   } else if (previous) db.prepare("UPDATE access_users SET role='admin' WHERE id=?").run(str(previous, 'id'));
   db.prepare("UPDATE access_users SET role='owner' WHERE id=?").run(userId);
@@ -170,7 +206,7 @@ export function signIn(
   now: string,
 ): SignInResult {
   const wantsOwnership =
-    identity.issuer === claim.issuer && sameEmail(identity.email, claim.email) && claimPending(db, claim);
+    sameIssuer(identity.issuer, claim.issuer) && sameEmail(identity.email, claim.email) && claimPending(db, claim);
   if (wantsOwnership && !identity.emailVerified) return { refused: 'email_unverified' };
   const existing = db
     .prepare('SELECT disabled FROM access_users WHERE issuer=? AND subject=?')

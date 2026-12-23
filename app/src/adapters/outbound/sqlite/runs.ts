@@ -1,10 +1,13 @@
 import { normalizedRunNote } from '../../../application/runs/index.js';
-import { attributedOne, recordAttribution } from './access/attribution.js';
+import { actingUser, attributedOne, recordAttribution } from './access/attribution.js';
 import { reserveCleanupControl } from './cleanup-control/index.js';
 import { checkExecutionQueue } from './execution-queue.js';
+import { requireDatasetRows } from './dataset-rows.js';
 import { checkRevisionPins } from './revision-pins.js';
 import { insertExecutionIntent } from './execution-intents.js';
 import type { SqlConnection } from './connection.js';
+import { isOwnMachine } from '@beetle/contracts/recordings';
+import type { RecordingChoice, RecordingPaths } from '@beetle/contracts/recordings';
 import { writeNoteGrams } from '../postgres/grams.js';
 import { encodeJson } from '@beetle/contracts';
 import type { Offer } from '@beetle/contracts';
@@ -13,6 +16,7 @@ import type { Run, SuiteRevision } from '@beetle/contracts/api';
 import type { RetryRunCommand, RunCommand } from '../../../ports/runs.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import { lower } from './input-values.js';
+import { StorageError } from './protocol.js';
 import { normalizedScope } from './suites.js';
 import type { Suites } from './suites.js';
 import type { Settings } from './settings.js';
@@ -20,7 +24,11 @@ import type { RunConfiguration, RunProfilePin } from '../execution-profiles/inde
 import { checkedRunConfiguration } from '../execution-profiles/index.js';
 import { makeRunOffer } from './run-offer.js';
 import { insertAttemptTarget, readSuiteUsage } from './run-usage.js';
-import { requestLimits, sizeRun } from '../../../domain/settings/index.js';
+import { fitAgents, recordingRoom, requestLimits, sizeRun } from '../../../domain/settings/index.js';
+import type { RunSize } from '../../../domain/settings/index.js';
+import { agentSizes } from './agents/sizes.js';
+import { chooseAgent, demandOf } from './agents/demand.js';
+import type { AgentDemand } from '../../../domain/runs/agent-choice.js';
 import { readRetrySource, requireBudgetFits, requireSameRevision, retriedRun } from './run-retry.js';
 
 function queuedReply(run: Run, note: string | null): Run {
@@ -34,6 +42,12 @@ function queuedReply(run: Run, note: string | null): Run {
     finishedAt: null,
     pinned: false,
   };
+}
+
+/** Decision 084: a heap snapshot holds the service's data, so only a local service gives one. */
+function requireSnapshotTarget(config: { target?: unknown }, choice: RecordingChoice | undefined): void {
+  if (choice?.heapSnapshot === true && !(typeof config.target === 'string' && isOwnMachine(config.target)))
+    throw new StorageError('snapshot_target');
 }
 
 /** One receipt-first mutation admits both a new Run and a retry (decision 050). */
@@ -66,8 +80,13 @@ export class Runs {
     const revision = this.suites.getRevision({ scope, id: source.revisionId }, 'omit');
     requireSameRevision(source, revision);
     checkRevisionPins(this.db, revision);
+    requireDatasetRows(this.db, scope, revision.config);
     const admitted = this.settings.resolveRun(scope, { engineProfile: source.engine.profileId });
     requireBudgetFits(source.budget, admitted);
+    // The retry keeps the source's choice, and whoever retries must be allowed to make it.
+    const suite = { workspaceId: scope.workspaceId, suiteId: source.suiteId };
+    const runOn = chooseAgent(this.db, suite, source.runOn);
+    this.fit(source.budget, source.budget, demandOf(this.db, suite, runOn ?? null, actingUser()));
     const profile = this.profile(source.engine.profileId, revision);
     checkExecutionQueue(this.db, this.config.pendingLimit);
     const run = retriedRun(source, {
@@ -76,6 +95,7 @@ export class Runs {
       requestedAt: command.requestedAt,
       requestedBy: this.settings.administratorName(),
       engine: profile.engine,
+      runOn,
     });
     requireRule(validateApi('Run', run).ok);
     this.insert(run, makeRunOffer(run, revision, profile), profile);
@@ -90,11 +110,17 @@ export class Runs {
     requireRule(profile.engine.id === revision.engineId && profile.engine.configVersion === revision.configVersion);
     return profile;
   }
+  /** Never more than one agent that may run the suite can hold; what was asked for is refused instead. */
+  private fit(size: RunSize, requested: Partial<RunSize> | undefined, demand: AgentDemand) {
+    const { pool } = this.settings.capacity().installation.values;
+    return fitAgents(size, requested, agentSizes(this.db, demand, pool));
+  }
   create(command: RunCommand): Run {
     const scope = normalizedScope(command.request.scope);
     this.suites.workspace(scope);
     const revision = this.suites.getRevision({ scope, id: command.request.revisionId }, 'omit');
     checkRevisionPins(this.db, revision);
+    requireDatasetRows(this.db, scope, revision.config);
     // Decision 036, amended: CPU and memory in the request are reserved as asked (sizeRun); the
     // remaining limits (processes, time, output) are honoured within the ceilings.
     const limits = requestLimits(command.request.budget);
@@ -110,6 +136,16 @@ export class Runs {
       policy: command.request.executionPolicy,
       history: readSuiteUsage(this.db, scope, revision.suiteId),
     });
+    const suite = { workspaceId: scope.workspaceId, suiteId: revision.suiteId };
+    const runOn = chooseAgent(this.db, suite, command.request.runOn);
+    const size = this.fit(sizing.budget, command.request.budget, demandOf(this.db, suite, runOn ?? null, actingUser()));
+    requireSnapshotTarget(revision.config, command.request.recordings);
+    const room = recordingRoom(
+      resolved.defaults.budget.outputBytes,
+      revision.config.recordings as RecordingPaths | undefined,
+      command.request.recordings,
+      Math.min(resolved.ceilings.outputBytes, this.settings.capacity().installation.values.pool.outputBytes),
+    );
     const profile = this.profile(resolved.defaults.engineProfile, revision);
     checkExecutionQueue(this.db, this.config.pendingLimit);
     const run: Run = {
@@ -128,9 +164,11 @@ export class Runs {
       cancellationRequested: false,
       reason: null,
       engine: profile.engine,
-      budget: { ...resolved.defaults.budget, ...sizing.budget },
+      budget: { ...resolved.defaults.budget, ...size, outputBytes: room.outputBytes },
+      ...(room.recordings ? { recordings: room.recordings } : {}),
       executionPolicy: command.request.executionPolicy,
       settingsVersions: resolved.versions,
+      ...(runOn ? { runOn } : {}),
     };
     requireRule(validateApi('Run', run).ok);
     const offer = makeRunOffer(run, revision, profile);
@@ -154,8 +192,8 @@ export class Runs {
     this.db
       .prepare(
         `INSERT INTO runs(id,organization_id,workspace_id,suite_id,revision_id,active_attempt_id,
-      version,state,outcome,validation_status,cancellation_requested,reason,requested_at,snapshot_json)
-      VALUES(?,?,?,?,?,?,1,'queued','pending','pending',0,NULL,?,?)`,
+      version,state,outcome,validation_status,cancellation_requested,reason,requested_at,snapshot_json,run_on_json)
+      VALUES(?,?,?,?,?,?,1,'queued','pending','pending',0,NULL,?,?,?)`,
       )
       .run(
         run.id,
@@ -166,6 +204,7 @@ export class Runs {
         run.activeAttemptId,
         run.requestedAt,
         encodeJson(run, 65536),
+        run.runOn ? encodeJson(run.runOn, 512) : null,
       );
     this.db
       .prepare(

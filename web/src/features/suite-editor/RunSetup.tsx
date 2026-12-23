@@ -8,8 +8,9 @@ import { isObj, objects, setEntry, text } from './model.js';
 import type { Obj, SetConfig } from './model.js';
 import { OptionalTitle } from './OptionalTitle.js';
 import { SecretsSection } from './SecretsSection.js';
+import { Recordings } from './Recordings.js';
 
-/** "Suite / Edit / Run setup": every scenario, the request mix, readiness and target sampling. */
+/** "Suite / Edit / Run setup": every scenario, the request mix, readiness, target sampling and profiles. */
 export function RunSetup({ config, set, inputs }: { config: Config; set: SetConfig; inputs: InputCatalog }) {
   return (
     <>
@@ -17,6 +18,7 @@ export function RunSetup({ config, set, inputs }: { config: Config; set: SetConf
       <RequestMix config={config} set={set} />
       <Readiness config={config} set={set} />
       <Sampling config={config} set={set} />
+      <Recordings config={config} set={set} />
       <SecretsSection config={config} set={set} />
       <SetupDatasets config={config} set={set} inputs={inputs} />
     </>

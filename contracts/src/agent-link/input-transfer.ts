@@ -39,8 +39,17 @@ export function transferList(value: unknown): TransferInput[] {
     throw new Error('Invalid input list');
   return inputs.map(transferInput);
 }
-export function missingInputs(value: unknown, inputs: readonly TransferInput[]): MissingInput[] {
-  const { missing } = fields(value);
+/** `busy`: the agent is still taking a piece, so the offsets may be behind; ask again before sending. */
+export interface InputReply {
+  readonly missing: readonly MissingInput[];
+  readonly busy: boolean;
+}
+export function inputReply(value: unknown, inputs: readonly TransferInput[]): InputReply {
+  const { missing, busy } = fields(value);
+  if (typeof busy !== 'boolean') throw new Error('Invalid input reply');
+  return { missing: missingInputs(missing, inputs), busy };
+}
+function missingInputs(missing: unknown, inputs: readonly TransferInput[]): MissingInput[] {
   if (!Array.isArray(missing) || missing.length > inputs.length) throw new Error('Invalid input reply');
   const seen = new Set<unknown>();
   return missing.map((entry) => {

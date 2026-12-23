@@ -76,6 +76,9 @@ const ACCESS_OPERATIONS: ReadonlySet<string> = new Set([
   'createAccessToken',
   'revokeAccessToken',
   'listAuditLog',
+  // Decision 082: a sign-in waiting for consent belongs to no namespace.
+  'getOAuthRequest',
+  'decideOAuthRequest',
   // Decision 078: agents and required labels are bound by their route alone.
   'listAgents',
   'createAgent',
@@ -86,6 +89,13 @@ const ACCESS_OPERATIONS: ReadonlySet<string> = new Set([
   'getSuiteAgentLabel',
   'putSuiteAgentLabel',
   'getRunAgent',
+  // Decision 083: a person's own agents, and the run choices of one workspace.
+  'listRunAgents',
+  'listMyAgents',
+  'createMyAgent',
+  'revokeMyAgent',
+  'getWorkspacePersonalAgents',
+  'putWorkspacePersonalAgents',
 ]);
 const accessOperation = (name: string): boolean => ACCESS_OPERATIONS.has(name);
 function session(operation: ApiOperation): boolean {

@@ -126,6 +126,15 @@ export class ProvisionError extends Error {
     this.name = 'ProvisionError';
   }
 }
+/** A refused capacity change that would have had no effect; `hint` is printed after the code. */
+export class BelowPoolError extends ProvisionError {
+  readonly hint =
+    'The shared CPU and memory pool in Settings is lower than this memory, so it would change nothing. ' +
+    'Raise the pool first, under Settings, Installation, Shared capacity.';
+  constructor() {
+    super('invalid_input');
+  }
+}
 /** An image Docker does not hold and could not download, with Docker's own reason. */
 export class ImagePullError extends ProvisionError {
   constructor(

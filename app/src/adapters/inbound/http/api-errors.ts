@@ -2,7 +2,8 @@ import { MetricReadError } from '../../../ports/run-metrics.js';
 import { randomUUID } from 'node:crypto';
 import Fastify from 'fastify';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { ApiError } from '@beetle/contracts/api';
+import { TOKEN_PERMISSION_LABELS } from '@beetle/contracts/api';
+import type { ApiError, TokenPermission } from '@beetle/contracts/api';
 import { SemanticError } from '../../../domain/namespaces/index.js';
 import { checkedSettingsFields } from '../../../domain/settings/index.js';
 import { InputByteError } from '../../../ports/input-bytes.js';
@@ -56,11 +57,25 @@ export class OriginRefusal extends ApiFault {
     this.name = 'OriginRefusal';
   }
 }
-/** Decision 079: a token without "Can manage" asked for an operation that needs it. Same code, a plainer message. */
-export class ManageRequired extends ApiFault {
-  constructor() {
+/** Decision 081: a token without a permission asked for an operation that needs it. Same code, a plainer message. */
+export class PermissionRequired extends ApiFault {
+  constructor(readonly permission: TokenPermission) {
     super('forbidden');
-    this.name = 'ManageRequired';
+    this.name = 'PermissionRequired';
+  }
+}
+/** Another large download holds the one place. Same code, a plainer message. */
+export class TransferBusy extends ApiFault {
+  constructor() {
+    super('capacity_unavailable');
+    this.name = 'TransferBusy';
+  }
+}
+/** An invalid value whose fields are already named in the public, value-free form. */
+export class InvalidFields extends ApiFault {
+  constructor(readonly fields: ApiError['fields']) {
+    super('invalid_value');
+    this.name = 'InvalidFields';
   }
 }
 export interface ApiErrorOptions {
@@ -74,12 +89,25 @@ export interface ApiErrorOptions {
   ) =>
     | 'folder_name_conflict'
     | 'folder_depth'
+    | 'suite_input_total'
+    | 'suite_input_rows'
+    | 'agent_not_allowed'
+    | 'agent_label_required'
+    | 'personal_agents_off'
+    | 'snapshot_target'
+    | 'agent_limit'
+    | 'personal_agent_limit'
+    | 'personal_agent_total'
     | 'suite_name_conflict'
     | 'organization_slug_conflict'
     | 'workspace_name_conflict'
     | undefined;
   /** Settings leaf pointers from a settings refusal; only the closed settings set is echoed. */
   settingsFields?: (error: unknown) => readonly unknown[];
+  /** The two output limits of a start whose recordings have no room. */
+  outputRoom?: (error: unknown) => unknown;
+  /** The two numbers of a start no agent can hold. */
+  largestRun?: (error: unknown) => unknown;
 }
 type Reason = NonNullable<ApiError['reason']>;
 const reasons: readonly Reason[] = [
@@ -206,27 +234,113 @@ const fieldIssues = {
   organization_slug_conflict: { code: 'conflict', field: { path: '/slug', code: 'conflict' } },
   workspace_name_conflict: { code: 'conflict', field: { path: '/name', code: 'conflict' } },
   folder_depth: { code: 'invalid_value', field: { path: '/parentFolderId', code: 'range' } },
+  suite_input_total: {
+    code: 'invalid_value',
+    field: { path: '/config/datasets', code: 'range' },
+    message: 'Input files of one run may add up to 32 MiB at most',
+  },
+  suite_input_rows: {
+    code: 'invalid_value',
+    field: { path: '/config/datasets', code: 'range' },
+    message: 'A dataset may have up to 10,000 rows and 64 columns, and all datasets of one suite 250,000 cells',
+  },
+  agent_not_allowed: {
+    code: 'invalid_value',
+    field: { path: '/runOn', code: 'conflict' },
+    message: 'This agent belongs to someone else or no longer exists',
+  },
+  agent_label_required: {
+    code: 'invalid_value',
+    field: { path: '/runOn', code: 'conflict' },
+    message: 'This workspace requires an agent label that the chosen agent does not have',
+  },
+  snapshot_target: {
+    code: 'invalid_value',
+    field: { path: '/recordings/heapSnapshot', code: 'range' },
+    message: "A heap snapshot can only be taken from a target on the agent's own machine",
+  },
+  personal_agents_off: {
+    code: 'invalid_value',
+    field: { path: '/runOn', code: 'conflict' },
+    message: 'This workspace does not allow personal agents',
+  },
+  agent_limit: { code: 'capacity_unavailable', message: 'The limit of 64 shared agents is reached' },
+  personal_agent_limit: {
+    code: 'capacity_unavailable',
+    message: 'The limit of 3 personal agents for one person is reached',
+  },
+  personal_agent_total: {
+    code: 'capacity_unavailable',
+    message: 'The limit of 32 personal agents on this installation is reached',
+  },
 } as const;
-function fieldErrors(error: unknown, code: Code, options: ApiErrorOptions): ApiError['fields'] {
+type Detail = Pick<ApiError, 'fields'> & Partial<Pick<ApiError, 'message'>>;
+const knownDetail = (known: (typeof fieldIssues)[keyof typeof fieldIssues]): Detail => ({
+  fields: 'field' in known ? [{ ...known.field }] : [],
+  ...('message' in known ? { message: known.message } : {}),
+});
+function fieldErrors(error: unknown, code: Code, options: ApiErrorOptions): Detail {
   try {
+    if (error instanceof InvalidFields) return { fields: error.fields.slice(0, 16) };
     if (code === 'invalid_value') {
       const settings = checkedSettingsFields(options.settingsFields?.(error));
-      if (settings.length > 0) return settings;
+      if (settings.length > 0) return { fields: settings };
     }
     const issue = options.fieldIssue?.(error);
     const known = issue ? fieldIssues[issue] : undefined;
-    if (known && known.code === code) return [{ ...known.field }];
+    if (known && known.code === code) return knownDetail(known);
   } catch {
     /* A failed diagnostic must not replace or broaden the original failure. */
   }
-  return [];
+  return { fields: [] };
+}
+const NO_ROOM = "The recordings do not fit the run's output limit";
+/** Only a schema-valid pair of byte limits is echoed, with its fixed message. */
+function noRoom(error: unknown, code: Code, options: ApiErrorOptions): Partial<ApiError> {
+  if (code !== 'invalid_value') return {};
+  try {
+    const outputRoom = options.outputRoom?.(error);
+    if (outputRoom === undefined) return {};
+    const checked = validateApi('ApiError', { ...apiErrorResponse(code).body, message: NO_ROOM, outputRoom });
+    return checked.ok
+      ? { message: NO_ROOM, outputRoom: checked.value.outputRoom!, fields: [{ path: '/recordings', code: 'range' }] }
+      : {};
+  } catch {
+    return {};
+  }
+}
+const TOO_LARGE = 'No agent that may run this suite is large enough for this CPU and memory';
+/** Only a schema-valid pair of numbers is echoed, with its fixed message. */
+function tooLarge(error: unknown, code: Code, options: ApiErrorOptions): Partial<ApiError> {
+  if (code !== 'invalid_value') return {};
+  try {
+    const largestRun = options.largestRun?.(error);
+    if (largestRun === undefined) return {};
+    const checked = validateApi('ApiError', { ...apiErrorResponse(code).body, message: TOO_LARGE, largestRun });
+    return checked.ok ? { message: TOO_LARGE, largestRun: checked.value.largestRun! } : {};
+  } catch {
+    return {};
+  }
 }
 function sendFailure(error: unknown, reply: FastifyReply, options: ApiErrorOptions): FastifyReply {
   const code = codeFor(error, options.classify);
   const reason = code === 'conflict' || code === 'protected_dependency' ? reasonFor(error, options.explain) : undefined;
   const failure = apiErrorResponse(code, reason);
-  failure.body.fields = fieldErrors(error, code, options);
-  if (error instanceof ManageRequired) failure.body.message = 'This token does not have the Can manage permission';
+  Object.assign(
+    failure.body,
+    fieldErrors(error, code, options),
+    tooLarge(error, code, options),
+    noRoom(error, code, options),
+  );
+  if (error instanceof TransferBusy)
+    failure.body.message = 'Another large file is being downloaded. Try again shortly' as NonNullable<
+      ApiError['message']
+    >;
+  if (error instanceof PermissionRequired)
+    failure.body.message =
+      `This token does not have the ${TOKEN_PERMISSION_LABELS[error.permission]} permission` as NonNullable<
+        ApiError['message']
+      >;
   const detailed = code === 'protected_dependency' || code === 'conflict';
   const result = detailed
     ? { ...failure, body: { ...failure.body, ...dependencies(error) } }

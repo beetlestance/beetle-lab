@@ -39,6 +39,8 @@ export interface BackendEnvironment extends OidcEnvironment, AgentLinkEnvironmen
   readonly BEETLE_INSTALLATION_RECEIPT_FILE?: string;
   readonly BEETLE_AGENT_CONFIG_FILE?: string;
   readonly BEETLE_DATA_DIR?: string;
+  /** Decision 082: the address MCP clients use, when it is not the external origin. */
+  readonly BEETLE_MCP_ORIGIN?: string | undefined;
   readonly BEETLE_EXTERNAL_ORIGIN?: string;
   readonly BEETLE_LISTEN_HOST?: string;
   readonly BEETLE_LISTEN_PORT?: string;
@@ -261,7 +263,10 @@ function localAccessOf(environment: BackendEnvironment): 'paired' | 'automatic' 
 function originOf(environment: BackendEnvironment) {
   const externalOrigin = environment.BEETLE_EXTERNAL_ORIGIN;
   if (!externalOrigin || externalOrigin.length > 2048) throw new BootstrapError('configuration');
-  return { externalOrigin, originMode: originAccess(environment.BEETLE_ACCESS, externalOrigin) };
+  const mcpOrigin = environment.BEETLE_MCP_ORIGIN || externalOrigin;
+  // Loopback or HTTPS, in canonical form, whatever the access mode.
+  originAccess('network', mcpOrigin);
+  return { externalOrigin, mcpOrigin, originMode: originAccess(environment.BEETLE_ACCESS, externalOrigin) };
 }
 /** Installation-owned config and private existing data root only. No guessed
  * machine capacity: actual source observations are published after startup.
@@ -280,7 +285,7 @@ export async function loadBackendConfiguration(
   const config = absolute(environment.BEETLE_CONFIG_FILE);
   const agentConfig = absolute(environment.BEETLE_AGENT_CONFIG_FILE);
   const root = absolute(environment.BEETLE_DATA_DIR);
-  const { externalOrigin, originMode } = originOf(environment);
+  const { externalOrigin, mcpOrigin, originMode } = originOf(environment);
   const oidc = offline ? undefined : await oidcConfiguration(environment, originMode, externalOrigin);
   const receipt = offline?.baseline
     ? { value: offline.receipt, assertCurrent: async () => undefined }
@@ -306,6 +311,7 @@ export async function loadBackendConfiguration(
       ...stores,
       ...(agentLink ? { agentLink } : {}),
       externalOrigin,
+      mcpOrigin,
       nativeLogDays,
       access: originMode,
       ...(oidc ? { oidc } : {}),

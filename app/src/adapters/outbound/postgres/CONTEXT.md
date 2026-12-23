@@ -1,18 +1,18 @@
 # Postgres metadata (plans P4 and P5)
 
-`dialect*.ts` hold pure SQL helpers; `baseline/` creates metadata schema 65 (`POSTGRES_BASELINE_SCHEMA_VERSION` = `METADATA_SCHEMA_VERSION`)
+`dialect*.ts` hold pure SQL helpers; `baseline/` creates metadata schema 66 (`POSTGRES_BASELINE_SCHEMA_VERSION` = `METADATA_SCHEMA_VERSION`)
 in one script ([baseline/CONTEXT.md](baseline/CONTEXT.md)): (a) namespaces, installation rows (with the access tables of migration 061, decision 077), suites and inputs; (b) runs, dispatch,
 execution, events and exports; (c) outputs, copy releases, set-aside attempts and clearances (migrations 054 and 057, decision 064), the stopped chart jobs (058, decision 065), the interim live history (060, decision 076), settlement, retention, history and search; then `crossDomainSql`. Every SQLite
-table, index and view and 551 of 557 triggers; the 6 gram folds are written by the application on Postgres only (`grams.ts`, a no-op on SQLite). `migrations.ts`: the chain from the floor (53, 3.0.0) to the baseline (steps 54 set-asides, 55 `cpu_unavailable`, 56 empty, 57 clearances, 58 chart jobs, 61 access), run inside the caller's transaction by the upgrade's copy and in-place paths; a step may hold only statements that run in a transaction block (decision 067). P7: every foreign key not already deferred is `DEFERRABLE INITIALLY IMMEDIATE`, so `SET CONSTRAINTS ALL DEFERRED` (the `defer_foreign_keys` shim) defers all of them as SQLite does.
+table, index and view and 551 of 557 triggers; the 6 gram folds are written by the application on Postgres only (`grams.ts`, a no-op on SQLite). `migrations.ts`: the chain from the floor (53, 3.0.0) to the baseline (steps 54 set-asides, 55 `cpu_unavailable`, 56 empty, 57 clearances, 58 chart jobs, 61 access, 66 run host), run inside the caller's transaction by the upgrade's copy and in-place paths; a step may hold only statements that run in a transaction block (decision 067). P7: every foreign key not already deferred is `DEFERRABLE INITIALLY IMMEDIATE`, so `SET CONSTRAINTS ALL DEFERRED` (the `defer_foreign_keys` shim) defers all of them as SQLite does.
 
 Worker (P5): the SQLite metadata worker opens `PostgresConnection` (`connection.ts`) when `options.postgres`
 is set, from a bound `stores.metadata` ([metadata store](../../../../../docs/system/contracts/metadata-store.md)). P6: `marker.ts`
 (`beetle_installation`, checked on open), `setup/` (setup's session, privilege checks, round trips), `execNative`/`queryNative` untranslated.
 The worker stays synchronous: `bridge.ts` posts each statement to a helper thread (`helper.ts`, async `pg`) and
 blocks in `Atomics.wait` slices on a shared signal word; the helper beats a heartbeat word every 50 ms. A dead or
-wedged helper, a missed deadline (statement timeout + 500 ms) or a protocol fault breaks the bridge for good and
+wedged helper (2 s of the caller's waits without a heartbeat), a missed deadline (statement timeout of 25 s, decision 085, + 500 ms) or a protocol fault breaks the bridge for good and
 terminates it. Helper: `execArgv: []`, 32 MiB old generation; a process-wide `--max-old-space-size` or `--max-semi-space-size` (NODE_OPTIONS) overrides that, so the helper refuses to start with `heap_limit` (`unavailable`) when V8 reports a larger limit. `helper-session.ts`: TLS from `sslmode`
-(`verify-full` default, CA file), password file, `statement_timeout`, `application_name`, a session advisory
+(`verify-full` default, CA file), password file, `statement_timeout` and an idle-in-transaction timeout, `application_name`, a session advisory
 lock (`owner-lock.ts`; held elsewhere is `owned`), and one idle reconnect that retakes the lock (inside a
 transaction, a dropped session is `unavailable`). A binding's `schema` (plan P7, an upgrade's copy `beetle_<operation>`) is the session's `search_path`, set in the startup options. `worker.ts` checks server ≥ 19 and `beetle_meta`: newer is
 `schema_newer`, older or missing `unavailable`. Statement times feed `storage-latency.ts` as `postgres_statement`.

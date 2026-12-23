@@ -1,6 +1,6 @@
 {
   "name": "@beetle/contracts",
-  "version": "3.7.0",
+  "version": "3.10.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./tooling/inference": "./scripts/inference.ts",
     "./api": "./src/api/index.ts",
+    "./api/caller": "./src/api/caller/index.ts",
     "./engine-config": "./src/engine-config/index.ts",
     "./engine-config/k6": "./src/engine-config/k6.ts",
     "./output-source": "./src/output-source/index.ts",
@@ -17,6 +18,7 @@
     "./live-mailbox": "./src/live-mailbox/index.ts",
     "./engine-link": "./src/engine-link/index.ts",
     "./target-runtime": "./src/target-runtime/index.ts",
+    "./recordings": "./src/recordings/index.ts",
     "./k6-metrics": "./src/k6-metrics/index.ts",
     "./k6-live": "./src/k6-live/index.ts",
     "./api/reference": "./src/api/generated/reference.md",

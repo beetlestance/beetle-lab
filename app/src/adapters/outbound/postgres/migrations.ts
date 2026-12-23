@@ -1,7 +1,7 @@
 import { POSTGRES_BASELINE_SCHEMA_VERSION } from './baseline/index.js';
 import type { PostgresConnection } from './connection.js';
 import { setAsideClearancesSql } from './baseline/set-asides.js';
-import { outputHeaderFunctionReplaceSql } from './baseline/after-c.js';
+import { outputHeaderCpuWaitSql, outputHeaderFunctionReplaceSql } from './baseline/after-c.js';
 import { chartJobsSql } from './baseline/chart-jobs.js';
 import { liveHistorySql } from './baseline/live-history.js';
 import { step054Sql } from './steps/step054.js';
@@ -10,7 +10,12 @@ import { accessStepSql } from './steps/step061.js';
 import { attributionStepSql } from './steps/step062.js';
 import { closureViewsSql } from './steps/step063.js';
 import { manageTokensStepSql } from './steps/step065.js';
-import { agentsSql } from './baseline/agents.js';
+import { hostStepSql } from './steps/step066.js';
+import { agentSizeStepSql } from './steps/step067.js';
+import { tokenPermissionStepSql } from './steps/step068.js';
+import { connectionStepSql } from './steps/step069.js';
+import { agentOwnerStepSql, runChoiceStepSql } from './steps/step070.js';
+import { agentTablesSql } from './baseline/agents.js';
 import { executionLimitFunctionSql } from './baseline/execution.js';
 import { markerFundingFunctionSql, workspaceBusyFunctionSql } from './baseline/namespaces.js';
 import { cleanupControlFunctionSql } from './baseline/settlement.js';
@@ -41,7 +46,7 @@ export const postgresMigrations: readonly PostgresMigration[] = [
   // SQLite migration 054 (decision 064): set-aside attempts, frozen as the schema-54 baseline made them.
   { to: 54, sql: step054Sql },
   // SQLite migration 055 (decision 066): the advisory admission wait may be `cpu_unavailable`.
-  { to: 55, sql: outputHeaderFunctionReplaceSql },
+  { to: 55, sql: outputHeaderCpuWaitSql },
   // SQLite migration 056 is an empty step that keeps the numbering contiguous.
   { to: 56, sql: 'SELECT 1;' },
   // SQLite migration 057 (decision 064): set-aside clearances; the marker's delete now needs one.
@@ -60,13 +65,23 @@ export const postgresMigrations: readonly PostgresMigration[] = [
   // SQLite migration 063: a run the agent stopped on its own shutdown closes instead of staying `finalizing`.
   { to: 63, sql: closureViewsSql },
   // SQLite migration 064 (decision 078): agents and label requirements, and the two counts of held
-  // executions and the two capacity guards that leave a revoked agent's out.
+  // executions and the two capacity guards that leave a revoked agent's out; the wait `engine_image_missing`.
   {
     to: 64,
-    sql: `${agentsSql}${executionLimitFunctionSql}${workspaceBusyFunctionSql}${revocationTerminalSql}${cleanupControlFunctionSql}${markerFundingFunctionSql}`,
+    sql: `${agentTablesSql}${executionLimitFunctionSql}${workspaceBusyFunctionSql}${revocationTerminalSql}${cleanupControlFunctionSql}${markerFundingFunctionSql}${outputHeaderFunctionReplaceSql}`,
   },
   // SQLite migration 065 (decision 079): "Can manage" on a token, and the token an audit row was made with.
   { to: 65, sql: manageTokensStepSql },
+  // SQLite migration 066: where each run ran, recorded at its claim.
+  { to: 66, sql: hostStepSql },
+  // SQLite migration 067: the most one run can hold on each agent.
+  { to: 67, sql: agentSizeStepSql },
+  // SQLite migration 068 (decision 081): a token's permissions in place of "Can manage".
+  { to: 68, sql: tokenPermissionStepSql },
+  // SQLite migration 069 (decision 082): browser sign-in connections and their registered clients.
+  { to: 69, sql: connectionStepSql },
+  // SQLite migration 070 (decision 083): a personal agent's owner and a run's chosen agent.
+  { to: 70, sql: `${agentOwnerStepSql}${runChoiceStepSql}` },
 ];
 
 export class PostgresMigrationError extends Error {

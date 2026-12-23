@@ -384,3 +384,17 @@
   gap: var(--s-24);
   margin-top: var(--s-20);
 }
+
+.compare-column-agent {
+  display: block;
+  color: var(--mute);
+  font-size: var(--fs-xs);
+  font-weight: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.compare-agent-warnings {
+  margin: 0;
+  padding-left: var(--s-20);
+  overflow-wrap: anywhere;
+}

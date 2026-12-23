@@ -15,6 +15,10 @@ The skill is served by your own installation, so it always matches the version y
 run. It works with any agent that reads skill files, such as Claude Code, and with
 others if you point them at the file.
 
+An agent that speaks the Model Context Protocol can also
+[connect to your installation over MCP](/guides/connect-an-agent/) and use tools instead of
+`curl`. The two work together.
+
 ## Install the skill
 
 Replace the origin with the address you open Beetle Lab on. For Claude Code:
@@ -33,17 +37,19 @@ fields.
 
 ## What the agent can do
 
-| Ask for                      | What the agent does                                                                                             |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| A new test                   | Writes a suite configuration from a worked example, saves it as a revision and fixes any errors the API reports |
-| Service health during a test | Adds target sampling when your service has a stats endpoint, so the result shows its memory and CPU             |
-| A run                        | Sizes the budget for the test, checks there is room in the pool, starts the run and waits for it                |
-| A result                     | Reports the outcome, which rules failed and why, and keeps partial results marked as partial                    |
-| A slow result                | Checks whether k6 itself ran short of CPU before blaming the service                                            |
-| A waiting run                | Tells you what the run is waiting for, such as output space, instead of just "queued"                           |
-| A comparison                 | Compares two to four finished runs and says whether they are comparable                                         |
-| The breaking point           | Uses a `ramp-until` load plan to find the rate at which latency crosses your limit                              |
-| A standalone script          | Exports a k6 script for a saved revision                                                                        |
+| Ask for                      | What the agent does                                                                                                              |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| A new test                   | Writes a suite configuration from a worked example, saves it as a revision and fixes any errors the API reports                  |
+| Service health during a test | Adds target sampling when your service has a stats endpoint, so the result shows its memory and CPU                              |
+| A realistic test             | Takes the request mix and peak rate from your monitoring, if it has access, and [turns them into a suite](/guides/real-traffic/) |
+| A stats endpoint             | Adds one to your service, following [the guide](/guides/service-health/)                                                         |
+| A run                        | Sizes the budget for the test, checks there is room in the pool, starts the run and waits for it                                 |
+| A result                     | Reports the outcome, which rules failed and why, and keeps partial results marked as partial                                     |
+| A slow result                | Checks whether k6 itself ran short of CPU before blaming the service                                                             |
+| A waiting run                | Tells you what the run is waiting for, such as output space, instead of just "queued"                                            |
+| A comparison                 | Compares two to four finished runs and says whether they are comparable                                                          |
+| The breaking point           | Uses a `ramp-until` load plan to find the rate at which latency crosses your limit                                               |
+| A standalone script          | Exports a k6 script for a saved revision                                                                                         |
 
 The skill includes a complete example configuration. A test compiles that example
 with the same compiler the engine uses, so it cannot fall out of date.
@@ -69,9 +75,7 @@ The skill keeps the agent inside the same rules as the app:
 - Give it a [personal access token](/guides/automation/#create-the-token) as a header file it
   can read, such as `~/.beetle-lab-token` with mode `0600`, and tell it the path. The agent
   passes the file to `curl` with `-H @file` and never prints the token.
-- The token can start, cancel, compare and export runs and read everything. It cannot create
-  suites, revisions or inputs. On a loopback installation the agent saves those through the
-  same automatic local sign-in as the browser; with [OpenID Connect
-  sign-in](/guides/sign-in-oidc/) you create the suite in the app and the agent runs it.
+- With the default [permissions](/guides/automation/#permissions) the token reads what you can read and starts,
+  cancels and exports runs. To let the agent create suites, save revisions or upload inputs, tick **Edit suites**.
 - For pipelines that only start a saved suite and fail the build, the
   [curl recipes](/guides/automation/) are simpler and need no agent.

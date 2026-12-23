@@ -37,6 +37,7 @@ const sections: readonly [string, (config: Config) => unknown][] = [
   ['Secrets changed', (config) => config.secrets],
   ['Readiness probe changed', (config) => config.readiness],
   ['Target sampling changed', (config) => config.targetSampling],
+  ['Profile recording paths changed', (config) => config.recordings],
 ];
 
 /**

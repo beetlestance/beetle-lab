@@ -13,7 +13,9 @@ import type { RunValues } from '../execution-request/index.js';
 import { captureRequest, initialValues, sizedByBeetle } from '../execution-request/index.js';
 import { useWriteLocked } from '../../app/access.js';
 import { useSubmission } from '../runs/useSubmission.js';
+import { RunOnSelect, useRunOn } from '../agents/index.js';
 import { targetOf } from './details.js';
+import { RecordingFields, useRecordings } from './RecordingChoice.js';
 import { BudgetFacts, BudgetFields, budgetErrors, Preview, RevisionSelect, useBudgetDraft } from './StartFields.js';
 
 type StartProps = {
@@ -92,8 +94,10 @@ function StartForm({
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const submit = useSubmission();
+  const runOn = useRunOn(suite);
   const locked = submit.pending || submit.unknown;
   const revision = useSuiteRevision(suite, revisionId);
+  const recordings = useRecordings(revision.data?.config);
   const listed = revisions.some((item) => item.id === revisionId);
   const options = listed || !revision.data ? revisions : [revision.data, ...revisions];
   const overBudget = changing && Object.values(budgetErrors(settings, draft.text)).some(Boolean);
@@ -105,6 +109,9 @@ function StartForm({
         captureRequest({ revision: revision.data, settings, values: run, requestId: crypto.randomUUID() }),
       );
       if (note.trim()) body.note = note;
+      if (runOn.choice) body.runOn = runOn.choice;
+      runOn.remember();
+      recordings.attach(body);
       setError(null);
       void submit.send(body);
     } catch (failure) {
@@ -133,6 +140,8 @@ function StartForm({
           target={revision.data ? targetOf(revision.data.config) : null}
         />
         <RunOptions settings={settings} values={values} setValues={setValues} />
+        <RunOnSelect runOn={runOn} />
+        <RecordingFields recordings={recordings} />
         {changing && <BudgetFields settings={settings} text={draft.text} change={draft.change} />}
         <TextInput
           label="Note for this run (optional)"

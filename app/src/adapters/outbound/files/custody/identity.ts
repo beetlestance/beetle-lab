@@ -82,7 +82,7 @@ export async function pinRoots(port: NativePort, stagingRoot: string, publishedR
   await checkRoots(port, roots);
   return roots;
 }
-export async function checkRoots(port: NativePort, roots: Roots): Promise<void> {
+export async function checkRoots(port: Pick<NativePort, 'lstat'>, roots: Roots): Promise<void> {
   for (const root of [roots.stage, roots.published]) {
     for (const entry of [...root.ancestors, root]) {
       if (!sameDirectory(entry.stat, await port.lstat(entry.path, { bigint: true }))) fail('integrity');

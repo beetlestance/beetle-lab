@@ -43,6 +43,7 @@ import { schema as ApiRunHistoryCounts } from './run-history-counts.js';
 import { schema as ApiRunHistory } from './run-history.js';
 import { schema as ApiRunMetricOverview } from './run-metric-overview.js';
 import { schema as ApiRunMetrics } from './run-metrics.js';
+import { schema as ApiRunProfiles } from './run-profiles.js';
 import { schema as ApiRunRequests } from './run-requests.js';
 import { schema as ApiRunResult } from './run-result.js';
 import { schema as ApiRun } from './run.js';
@@ -55,12 +56,16 @@ import { schema as ApiSuiteRequests } from './suite-requests.js';
 import { schema as ApiSuite } from './suite.js';
 import { schema as ApiUpgrade } from './upgrade.js';
 /** Complete reference closure; runner result schemas are shared, never copied. */
-export const apiSchemas = freezeSchema([Common, EngineResult, StandaloneExportResult, ResultEvidence, ResultExecution, AgentEvent, EventEnvelope, WrapperEvents, SupervisorEvents, TargetRuntimeReport, TargetRuntimeUnits, ApiAccessTokens, ApiAccess, ApiAgents, ApiCapacity, ApiCommon, ApiEngineCatalogue, ApiExportJobs, ApiInputColumns, ApiInputRequests, ApiInput, ApiInstallationStatus, LiveHistoryPrefix, LiveHistory, LiveMetrics, ApiNamespaceRequests, ApiNamespace, ApiOrganizationWorkspaceSummary, ApiOverview, ApiParameters, ApiRetentionStatus, ApiRetentionTraversal, ApiRetention, ApiRevisionScript, ApiRunArtifacts, ApiRunChartHistory, ApiRunComparison, ApiRunEventStream, ApiRunEvents, ApiRunHistoryCounts, ApiRunHistory, ApiRunMetricOverview, ApiRunMetrics, ApiRunRequests, ApiRunResult, ApiRun, ApiSession, ApiSettingsOverrides, ApiSettingsValues, ApiSettings, ApiSuiteListing, ApiSuiteRequests, ApiSuite, ApiUpgrade] as const);
+export const apiSchemas = freezeSchema([Common, EngineResult, StandaloneExportResult, ResultEvidence, ResultExecution, AgentEvent, EventEnvelope, WrapperEvents, SupervisorEvents, TargetRuntimeReport, TargetRuntimeUnits, ApiAccessTokens, ApiAccess, ApiAgents, ApiCapacity, ApiCommon, ApiEngineCatalogue, ApiExportJobs, ApiInputColumns, ApiInputRequests, ApiInput, ApiInstallationStatus, LiveHistoryPrefix, LiveHistory, LiveMetrics, ApiNamespaceRequests, ApiNamespace, ApiOrganizationWorkspaceSummary, ApiOverview, ApiParameters, ApiRetentionStatus, ApiRetentionTraversal, ApiRetention, ApiRevisionScript, ApiRunArtifacts, ApiRunChartHistory, ApiRunComparison, ApiRunEventStream, ApiRunEvents, ApiRunHistoryCounts, ApiRunHistory, ApiRunMetricOverview, ApiRunMetrics, ApiRunProfiles, ApiRunRequests, ApiRunResult, ApiRun, ApiSession, ApiSettingsOverrides, ApiSettingsValues, ApiSettings, ApiSuiteListing, ApiSuiteRequests, ApiSuite, ApiUpgrade] as const);
 export const apiMessageSchemas = freezeSchema({
   AccessToken: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/AccessToken' },
   AccessTokenList: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/AccessTokenList' },
   CreateAccessTokenRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/CreateAccessTokenRequest' },
   AccessTokenGrant: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/AccessTokenGrant' },
+  OAuthRequestRef: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/OAuthRequestRef' },
+  OAuthRequestView: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/OAuthRequestView' },
+  OAuthDecisionRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/OAuthDecisionRequest' },
+  OAuthDecision: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/OAuthDecision' },
   AuditEntry: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/AuditEntry' },
   AuditQuery: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/AuditQuery' },
   AuditPage: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/AuditPage' },
@@ -70,6 +75,7 @@ export const apiMessageSchemas = freezeSchema({
   AccessRole: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/AccessRole' },
   InstallationRole: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/InstallationRole' },
   PrincipalKind: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/PrincipalKind' },
+  TokenPermissions: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/TokenPermissions' },
   AccessVia: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/AccessVia' },
   AccessGrant: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/AccessGrant' },
   AccessMe: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/AccessMe' },
@@ -91,21 +97,30 @@ export const apiMessageSchemas = freezeSchema({
   WorkspaceAccessParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/WorkspaceAccessParams' },
   UserParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/UserParams' },
   ServiceAccountParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/ServiceAccountParams' },
+  RunOnRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunOnRequest' },
+  RunOn: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunOn' },
   AgentLabelName: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentLabelName' },
   AgentItem: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentItem' },
   AgentList: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentList' },
   CreateAgentRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/CreateAgentRequest' },
   AgentEnrolment: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentEnrolment' },
   PatchAgentRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/PatchAgentRequest' },
+  PersonalAgentsPolicy: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/PersonalAgentsPolicy' },
+  CreateMyAgentRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/CreateMyAgentRequest' },
+  RunAgentOption: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunAgentOption' },
+  RunAgentOptions: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunAgentOptions' },
   AgentRevocation: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentRevocation' },
   AgentParams: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentParams' },
   AgentRequirement: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/AgentRequirement' },
+  RunAgentRef: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunAgentRef' },
+  RunHostRecord: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunHostRecord' },
   RunAgentView: { $ref: 'https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunAgentView' },
   InstallationCapacity: { $ref: 'https://beetle-lab.dev/contracts/api/v2/capacity#/$defs/InstallationCapacity' },
   StorageCheckRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/capacity#/$defs/StorageCheckRequest' },
   StorageCheck: { $ref: 'https://beetle-lab.dev/contracts/api/v2/capacity#/$defs/StorageCheck' },
   Uuid: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid' },
   Budget: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Budget' },
+  QueuedReservation: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/QueuedReservation' },
   Version: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Version' },
   Count: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/Count' },
   PositiveInteger: { $ref: 'https://beetle-lab.dev/contracts/api/v2/common#/$defs/PositiveInteger' },
@@ -277,7 +292,14 @@ export const apiMessageSchemas = freezeSchema({
   RunLatencyEndpoint: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunLatencyEndpoint' },
   RunLatencyRise: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunLatencyRise' },
   RunLatencyAttribution: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunLatencyAttribution' },
+  ProfileFunction: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/ProfileFunction' },
+  ProfileFlame: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/ProfileFlame' },
+  ProfileSummary: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/ProfileSummary' },
+  RunRecording: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/RunRecording' },
+  RunProfiles: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/RunProfiles' },
   RequestedBudget: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RequestedBudget' },
+  RunRecordings: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunRecordings' },
+  RunRecordingsRead: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunRecordingsRead' },
   CreateRunRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/CreateRunRequest' },
   CancelRunRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/CancelRunRequest' },
   RetryRunRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RetryRunRequest' },

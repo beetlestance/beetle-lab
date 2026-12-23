@@ -614,6 +614,16 @@
     "implementation": "implemented"
   },
   {
+    "name": "getRunProfiles",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/profiles",
+    "response": "RunProfiles",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "RunAttemptParams",
+    "implementation": "implemented"
+  },
+  {
     "name": "getRunStoppedHistory",
     "method": "GET",
     "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/metrics/stopped-history",
@@ -1126,6 +1136,8 @@
     "params": "AccessTokenParams",
     "implementation": "implemented"
   },
+  {"name": "getOAuthRequest", "method": "POST", "path": "/api/v2/access/oauth-requests", "response": "OAuthRequestView", "successStatus": 200, "error": "ApiError", "request": "OAuthRequestRef", "implementation": "implemented"},
+  {"name": "decideOAuthRequest", "method": "POST", "path": "/api/v2/access/oauth-requests/decision", "request": "OAuthDecisionRequest", "response": "OAuthDecision", "successStatus": 200, "error": "ApiError", "implementation": "implemented"},
   {
     "name": "listAuditLog",
     "method": "GET",
@@ -1174,6 +1186,66 @@
     "successStatus": 200,
     "error": "ApiError",
     "params": "AgentParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "listRunAgents",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/run-agents",
+    "response": "RunAgentOptions",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "WorkspaceParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "listMyAgents",
+    "method": "GET",
+    "path": "/api/v2/access/me/agents",
+    "response": "AgentList",
+    "successStatus": 200,
+    "error": "ApiError",
+    "implementation": "implemented"
+  },
+  {
+    "name": "createMyAgent",
+    "method": "POST",
+    "path": "/api/v2/access/me/agents",
+    "response": "AgentEnrolment",
+    "successStatus": 201,
+    "error": "ApiError",
+    "request": "CreateMyAgentRequest",
+    "implementation": "implemented"
+  },
+  {
+    "name": "revokeMyAgent",
+    "method": "DELETE",
+    "path": "/api/v2/access/me/agents/{agentId}",
+    "response": "AgentRevocation",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "AgentParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "getWorkspacePersonalAgents",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/personal-agents",
+    "response": "PersonalAgentsPolicy",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "WorkspaceParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "putWorkspacePersonalAgents",
+    "method": "PUT",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/personal-agents",
+    "response": "PersonalAgentsPolicy",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "PersonalAgentsPolicy",
+    "params": "WorkspaceParams",
     "implementation": "implemented"
   },
   {
