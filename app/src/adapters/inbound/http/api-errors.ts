@@ -56,6 +56,13 @@ export class OriginRefusal extends ApiFault {
     this.name = 'OriginRefusal';
   }
 }
+/** Decision 079: a token without "Can manage" asked for an operation that needs it. Same code, a plainer message. */
+export class ManageRequired extends ApiFault {
+  constructor() {
+    super('forbidden');
+    this.name = 'ManageRequired';
+  }
+}
 export interface ApiErrorOptions {
   /** Composition maps concrete adapter errors without coupling HTTP to storage. */
   classify?: (error: unknown) => Code | undefined;
@@ -219,6 +226,7 @@ function sendFailure(error: unknown, reply: FastifyReply, options: ApiErrorOptio
   const reason = code === 'conflict' || code === 'protected_dependency' ? reasonFor(error, options.explain) : undefined;
   const failure = apiErrorResponse(code, reason);
   failure.body.fields = fieldErrors(error, code, options);
+  if (error instanceof ManageRequired) failure.body.message = 'This token does not have the Can manage permission';
   const detailed = code === 'protected_dependency' || code === 'conflict';
   const result = detailed
     ? { ...failure, body: { ...failure.body, ...dependencies(error) } }

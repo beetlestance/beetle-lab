@@ -16,9 +16,10 @@ the target, workspace and resource budget the user asked for.
 2. Download `/reference/public-api.json` (operations, schemas) and `/reference/k6-config.json`
    (the suite schema). Keep them on disk; extract only the operations and `$ref`
    definitions you need. Use only operations marked `implementation: implemented`.
-3. Ask for the user's token file (one `Authorization: Bearer …` line, mode 600, created under Profile › My tokens); send it as `curl -H @FILE` and never print it. It may read and `createRun`, `cancelRun`, `compareRuns`,
-   `createExport`, `createRunExport`; else 403. To save suites, revisions or inputs on loopback, POST `{}` to `/api/v2/auth/local`
-   with a cookie jar, `X-Beetle-Local: 1` and `Origin`, sending its CSRF value as `X-Beetle-CSRF`; with OIDC the user saves suites in the app.
+3. Ask for the user's token file (one `Authorization: Bearer …` line, mode 600, created under Profile › My tokens); send it as `curl -H @FILE` and never print it. Every token may read and `createRun`, `cancelRun`, `compareRuns`,
+   `createExport`, `createRunExport`. One created with **Can manage** may also `createWorkspace`, `createSuite`, `patchSuite`,
+   `createSuiteRevision`, upload inputs and change settings, within its owner's roles. A 403 saying the token lacks
+   Can manage: ask the user for such a token, or to do it in the app. Never work around it.
 4. `listOrganizations`, then `listWorkspaces`; use the workspace the user names.
    Every scoped body carries `"scope": {"kind": "workspace", "organizationId": …, "workspaceId": …}`.
 

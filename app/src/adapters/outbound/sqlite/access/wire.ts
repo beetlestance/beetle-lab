@@ -50,6 +50,7 @@ const actor = shape({
   id: nullable(uuid),
   name: nullable(text(256)),
   via: oneOf('local', 'session', 'token', 'idp_token'),
+  tokenId: optional(uuid),
 });
 const kind = oneOf('user', 'service_account');
 const grantRole = oneOf('member', 'viewer');
@@ -123,7 +124,7 @@ const specs: Record<string, Record<string, Check>> = {
   listTokens: { userId: nullable(uuid) },
   createToken: {
     actor,
-    token: shape({ id: uuid, userId: uuid, name: text(128), prefix: text(16), digest, expiresAt: ts }),
+    token: shape({ id: uuid, userId: uuid, name: text(128), prefix: text(16), digest, expiresAt: ts, canManage: bool }),
     now: ts,
   },
   revokeToken: { actor, tokenId: uuid, onlyUserId: nullable(uuid), now: ts },

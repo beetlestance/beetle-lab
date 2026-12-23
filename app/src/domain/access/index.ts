@@ -23,6 +23,8 @@ export interface PrincipalRecord {
   /** Only for a session: the CSRF token and expiry stored with it. */
   readonly session?: { readonly csrfToken: string; readonly expiresAt: string };
   readonly tokenId?: string;
+  /** Decision 079: only for a personal token created with "Can manage". */
+  readonly canManage?: boolean;
 }
 export interface Principal extends PrincipalRecord {
   readonly via: AccessVia;

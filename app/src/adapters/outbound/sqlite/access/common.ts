@@ -23,7 +23,7 @@ export function audit(
   now: string,
 ): void {
   db.prepare(
-    'INSERT INTO access_audit(at,actor_kind,actor_id,actor_name,via,action,target_kind,target_id,workspace_id,detail) VALUES(?,?,?,?,?,?,?,?,?,?)',
+    'INSERT INTO access_audit(at,actor_kind,actor_id,actor_name,via,action,target_kind,target_id,workspace_id,detail,token_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
   ).run(
     now,
     actor.kind,
@@ -35,6 +35,7 @@ export function audit(
     entry.targetId,
     entry.workspaceId,
     entry.detail?.slice(0, 512) ?? null,
+    actor.tokenId ?? null,
   );
 }
 export const SYSTEM: Actor = { kind: 'system', id: null, name: null, via: 'session' };

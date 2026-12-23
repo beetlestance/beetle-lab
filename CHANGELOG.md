@@ -14,6 +14,15 @@ previous release.
   keep both names at `scale: 0`, so `docker compose pull` and `up --build` work as before. If you wrote your own Compose
   file, you can drop the two containers and setup's `depends_on` for them.
 
+### Tokens with "Can manage" (decision 079)
+
+- **A personal token can be allowed to manage.** The new **Can manage** checkbox under Profile, My tokens lets a token
+  create and edit workspaces, suites and revisions, upload inputs and change settings, including capacity, within its
+  owner's roles. It is off by default, existing tokens do not get it, and both token lists show which have it.
+- No token can manage users, access or tokens, upgrade, apply retention or delete organisations, workspaces or runs.
+- **Settings, Audit** now names the token a change was made with.
+- The metadata schema is 65 (SQLite migration 065, PostgreSQL step 65).
+
 ### Remote agents: run tests from other hosts (decision 078)
 
 - **One backend can drive several agents.** A remote agent is another Docker host that dials the backend over TLS 1.3

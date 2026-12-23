@@ -1,6 +1,6 @@
 # Postgres metadata (plans P4 and P5)
 
-`dialect*.ts` hold pure SQL helpers; `baseline/` creates metadata schema 64 (`POSTGRES_BASELINE_SCHEMA_VERSION` = `METADATA_SCHEMA_VERSION`)
+`dialect*.ts` hold pure SQL helpers; `baseline/` creates metadata schema 65 (`POSTGRES_BASELINE_SCHEMA_VERSION` = `METADATA_SCHEMA_VERSION`)
 in one script ([baseline/CONTEXT.md](baseline/CONTEXT.md)): (a) namespaces, installation rows (with the access tables of migration 061, decision 077), suites and inputs; (b) runs, dispatch,
 execution, events and exports; (c) outputs, copy releases, set-aside attempts and clearances (migrations 054 and 057, decision 064), the stopped chart jobs (058, decision 065), the interim live history (060, decision 076), settlement, retention, history and search; then `crossDomainSql`. Every SQLite
 table, index and view and 551 of 557 triggers; the 6 gram folds are written by the application on Postgres only (`grams.ts`, a no-op on SQLite). `migrations.ts`: the chain from the floor (53, 3.0.0) to the baseline (steps 54 set-asides, 55 `cpu_unavailable`, 56 empty, 57 clearances, 58 chart jobs, 61 access), run inside the caller's transaction by the upgrade's copy and in-place paths; a step may hold only statements that run in a transaction block (decision 067). P7: every foreign key not already deferred is `DEFERRABLE INITIALLY IMMEDIATE`, so `SET CONSTRAINTS ALL DEFERRED` (the `defer_foreign_keys` shim) defers all of them as SQLite does.

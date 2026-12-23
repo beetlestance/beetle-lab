@@ -1,7 +1,11 @@
 import type { AccessToken } from '@beetle/contracts/api';
 
 export const tokenIntro =
-  'Scripts, CI and AI agents call the API with a token instead of a browser session. Each token belongs to you and can only do what your own roles allow, limited to reading and to starting, cancelling, comparing and exporting runs. It cannot change settings, suites or inputs, or manage access. Create one per script so you can revoke it alone.';
+  'Scripts, CI and AI agents call the API with a token instead of a browser session. Each token belongs to you and can only do what your own roles allow. By default it can read, and start, cancel, compare and export runs. With Can manage it can also change suites, inputs and settings. No token can manage access or delete organisations, workspaces or runs. Create one per script so you can revoke it alone.';
+
+export const manageLabel = 'Can manage';
+export const manageWarning =
+  'This token can create and change workspaces, suites and inputs, and change settings, including capacity, wherever your roles allow it. Leave it off unless the script needs that, and give it a short expiry.';
 
 export const defaultExpiryDays = 90;
 export const maxExpiryDays = 365;

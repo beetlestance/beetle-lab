@@ -58,3 +58,8 @@
   font-family: var(--font-mono);
   font-size: var(--fs-sm);
 }
+/* Its warning is a sentence or two: its own row, so the button follows it. */
+.profile-token-manage {
+  flex-basis: 100%;
+  max-width: 72ch;
+}

@@ -15,6 +15,8 @@ export interface Actor {
   readonly id: string | null;
   readonly name: string | null;
   readonly via: AccessVia;
+  /** Decision 079: the personal token that acted. */
+  readonly tokenId?: string;
 }
 export interface UserRow {
   readonly id: string;
@@ -65,6 +67,16 @@ export interface TokenRow {
   readonly expiresAt: string | null;
   readonly lastUsedAt: string | null;
   readonly revokedAt: string | null;
+  readonly canManage: boolean;
+}
+export interface NewToken {
+  readonly id: string;
+  readonly userId: string;
+  readonly name: string;
+  readonly prefix: string;
+  readonly digest: string;
+  readonly expiresAt: string;
+  readonly canManage: boolean;
 }
 /** Exact matches; null leaves that field unfiltered. */
 export interface AuditFilter {
@@ -87,6 +99,8 @@ export interface AuditRow {
   /** Current names, null when the entity is gone. */
   readonly targetName: string | null;
   readonly workspaceName: string | null;
+  readonly tokenId: string | null;
+  readonly tokenName: string | null;
 }
 export interface Identity {
   readonly issuer: string;
@@ -160,11 +174,7 @@ export interface AccessStore {
     now: string,
   ): Promise<{ done: true } | Refused>;
   listTokens(userId: string | null): Promise<TokenRow[]>;
-  createToken(
-    actor: Actor,
-    token: { id: string; userId: string; name: string; prefix: string; digest: string; expiresAt: string },
-    now: string,
-  ): Promise<TokenRow | Refused>;
+  createToken(actor: Actor, token: NewToken, now: string): Promise<TokenRow | Refused>;
   revokeToken(actor: Actor, tokenId: string, onlyUserId: string | null, now: string): Promise<{ done: true } | Refused>;
   recordAudit(
     actor: Actor,

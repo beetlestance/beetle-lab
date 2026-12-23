@@ -150,6 +150,7 @@ function registerTokens(server: FastifyInstance, store: AccessStore): void {
           prefix: token.slice(0, TOKEN_PREFIX.length + 4),
           digest: tokenDigest(token),
           expiresAt,
+          canManage: body.canManage === true,
         },
         new Date(created).toISOString(),
       ),

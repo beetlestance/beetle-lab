@@ -18,7 +18,7 @@ const routePath = (path: string): string => path.replace(/\{([A-Za-z]+)\}/g, ':$
  * - `owner`, `admin`: the Owner; the Owner or an Admin. Browser session only.
  * - `org`: a principal that sees the organization. `ws:read`, `ws:write`, `ws:run`: that role in the workspace;
  *   `ws:run` also starts and exports. `folder:write`: Member in the workspace the folder belongs to.
- * A bearer (personal token or provider token) reaches only the needs in `BEARER_NEEDS`.
+ * Whether a bearer (personal token or provider token) may ask for an operation is `token-operations.ts`.
  */
 export type Need =
   | 'public'
@@ -34,17 +34,6 @@ export type Need =
   | 'ws:write'
   | 'ws:run'
   | 'folder:write';
-
-/** Decision 059's automation surface, kept: reads, and start, cancel, compare and export. */
-export const BEARER_NEEDS: ReadonlySet<Need> = new Set([
-  'public',
-  'any',
-  'filtered',
-  'seen',
-  'org',
-  'ws:read',
-  'ws:run',
-]);
 
 const operationNeeds: Readonly<Record<string, Need>> = {
   // Namespaces
@@ -185,8 +174,14 @@ const byteNeeds: Readonly<Record<string, Need>> = {
   [`GET ${INPUT_CONTENT_ROUTE}`]: 'ws:read',
   [`PUT ${INPUT_CHUNK_ROUTE}`]: 'ws:write',
 };
-/** The names byte routes go by, for the ones that change something and so reach the audit list. */
-const byteNames: Readonly<Record<string, string>> = { [`PUT ${INPUT_CHUNK_ROUTE}`]: 'uploadInputChunk' };
+/** The names byte routes go by, in the token lists and, for the one that changes something, in the audit list. */
+const byteNames: Readonly<Record<string, string>> = {
+  [`GET ${RUN_ARTIFACT_CONTENT_ROUTE}`]: 'downloadRunArtifact',
+  [`GET ${RUN_EVENT_STREAM_ROUTE}`]: 'streamRunEvents',
+  [`GET ${EXPORT_CONTENT_ROUTE}`]: 'downloadExport',
+  [`GET ${INPUT_CONTENT_ROUTE}`]: 'downloadInput',
+  [`PUT ${INPUT_CHUNK_ROUTE}`]: 'uploadInputChunk',
+};
 /**
  * Operations the generic audit hook skips: the handler or the store writes its own row, or, for
  * `uploadInputChunk`, the rows of the `createInput` and `sealInput` around it record the upload.
