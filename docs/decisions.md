@@ -539,6 +539,12 @@ are off unless chosen.
 - The choice travels on the offer only when a run chose a recording. Older agents have other engine image pins and
   receive no work after the upgrade until they are updated.
 
+A heap snapshot (added 23 December 2026) holds whatever the service has in memory, so it has stricter rules than the
+two profiles. It is taken only from a target that certainly is on the agent's own machine, one `POST` after the
+cooldown, gzipped as it arrives and dropped over 32 MiB. Lab never parses it. Downloading needs what starting a run
+needs. It goes when its run is deleted; deleting one file alone would change the output deletion ledger in both
+databases, so it was not built.
+
 Not chosen: an inspector port on the target (network access to it is code execution), writing profiles to the
 service's disk, and continuous profiling.
 

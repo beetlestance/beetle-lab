@@ -4,6 +4,10 @@ previous release.
 
 ## Unreleased
 
+- A run can also take a heap snapshot of a service on the agent's own machine, after the load. It is off unless chosen,
+  stored gzipped up to 32 MiB, kept as long as the run, and downloading it needs permission to run tests. It can hold
+  passwords, tokens or user data. Upgrade remote agents too.
+- API: suites take `recordings.heapSnapshotPath`, `createRun` takes `recordings.heapSnapshot`.
 - A disk or PostgreSQL that stops answering for up to about 25 s no longer restarts the backend or the agent: they
   wait 30 s for their databases instead of 5 s, and PostgreSQL statements may take 25 s instead of 4 s. An engine
   waits longer for the agent to store its results, so a run that ends during such a pause keeps them. A hung database

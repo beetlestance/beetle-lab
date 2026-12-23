@@ -76,7 +76,7 @@
       "description": "What became of one recording the run chose. `reason` says why one is missing; a missing recording never changes the outcome. `summaryState` is `pending` while the file is being read: ask again.",
       "type": "object",
       "properties": {
-        "name": { "enum": ["cpuProfile", "memoryProfile"] },
+        "name": { "enum": ["cpuProfile", "memoryProfile", "heapSnapshot"] },
         "status": { "enum": ["recorded", "missing"] },
         "reason": {
           "enum": [
@@ -117,7 +117,7 @@
         "attemptId": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" },
         "recordings": {
           "type": "array",
-          "maxItems": 2,
+          "maxItems": 3,
           "items": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/RunRecording" }
         }
       },

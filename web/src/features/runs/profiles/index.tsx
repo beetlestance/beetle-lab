@@ -4,6 +4,7 @@ import { runArtifactContentPath } from '@beetle/contracts/api';
 import type { Run, RunRecording } from '@beetle/contracts/api';
 import { RECORDINGS } from '@beetle/contracts/recordings';
 import { readResult, useApi } from '../../../app/api.js';
+import { useSessionAccess } from '../../../app/session.js';
 import { queryKeys } from '../../../app/queries.js';
 import { Button } from '../../../components/Button.js';
 import { formatBytes } from '../../run-results/format.js';
@@ -45,6 +46,21 @@ function Download({ run, item }: { run: Run; item: RunRecording }) {
   );
 }
 
+/** Lab never opens a snapshot; taking it out needs more than reading the run. */
+function Snapshot({ run, item }: { run: Run; item: RunRecording }) {
+  const { readOnly } = useSessionAccess();
+  if (!item.artifactId) return null;
+  return (
+    <>
+      <p>
+        It can hold passwords, tokens or user data, and is kept as long as the run. Unzip it and load it in the Memory
+        tab of your browser’s developer tools.
+      </p>
+      {readOnly ? <p>Downloading it needs permission to run tests.</p> : <Download run={run} item={item} />}
+    </>
+  );
+}
+
 function Recording({ run, item }: { run: Run; item: RunRecording }) {
   const title = titles[item.name];
   return (
@@ -56,7 +72,7 @@ function Recording({ run, item }: { run: Run; item: RunRecording }) {
       ) : (
         item.summaryState && <p role="status">{unread[item.summaryState]}</p>
       )}
-      <Download run={run} item={item} />
+      {item.name === 'heapSnapshot' ? <Snapshot run={run} item={item} /> : <Download run={run} item={item} />}
     </article>
   );
 }

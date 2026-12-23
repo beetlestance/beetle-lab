@@ -1,5 +1,6 @@
-import { chosenRecordings, RECORDINGS } from '@beetle/contracts/recordings';
+import { chosenRecordings, PROFILE_NAMES, RECORDINGS } from '@beetle/contracts/recordings';
 import type {
+  ProfileName,
   RecordingChoice,
   RecordingName,
   RecordingOutcome,
@@ -29,7 +30,7 @@ export interface Recorded {
  * the service ends a recording by itself after `maxDurationMs` if no stop ever arrives.
  */
 export class Recordings {
-  private readonly stops = new Map<RecordingName, URL>();
+  private readonly stops = new Map<ProfileName, URL>();
   private readonly missing = new Map<RecordingName, RecordingReason>();
   private readonly bodies = new Map<RecordingName, Uint8Array>();
   private readonly names: readonly RecordingName[];
@@ -41,9 +42,26 @@ export class Recordings {
     return this.names.length > 0;
   }
   async start(maxDurationMs: number, signal: AbortSignal): Promise<void> {
-    await Promise.all(this.names.map((name) => this.startOne(name, maxDurationMs, signal)));
+    const profiles = PROFILE_NAMES.filter((name) => this.names.includes(name));
+    await Promise.all(profiles.map((name) => this.startOne(name, maxDurationMs, signal)));
   }
-  private async startOne(name: RecordingName, maxDurationMs: number, signal: AbortSignal): Promise<void> {
+  /** Whether the run has a heap snapshot still to take. */
+  get wantsSnapshot(): boolean {
+    return this.names.includes('heapSnapshot');
+  }
+  /** Taken after the load and the cooldown. There is nothing to start, so nothing to stop. */
+  async snapshot(timeoutMs: number, signal: AbortSignal, discard?: RecordingReason): Promise<void> {
+    if (!this.wantsSnapshot) return;
+    if (discard) return void this.missing.set('heapSnapshot', discard);
+    const { pathKey, maximumBytes } = RECORDINGS.heapSnapshot;
+    const path = this.options.paths?.[pathKey];
+    const url = path === undefined ? null : recordingUrl(this.options.target, path);
+    if (!url) return void this.missing.set('heapSnapshot', 'not_configured');
+    const reply = await post({ ...this.call(url, timeoutMs, signal), maximumBytes, compress: true });
+    if (reply.ok) this.bodies.set('heapSnapshot', reply.body);
+    else this.missing.set('heapSnapshot', reply.reason);
+  }
+  private async startOne(name: ProfileName, maxDurationMs: number, signal: AbortSignal): Promise<void> {
     const path = this.options.paths?.[RECORDINGS[name].pathKey];
     const start = path === undefined ? null : recordingUrl(this.options.target, path, 'start');
     const stop = path === undefined ? null : recordingUrl(this.options.target, path, 'stop');

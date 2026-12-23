@@ -12,6 +12,9 @@
         },
         "memoryProfile": {
           "type": "boolean"
+        },
+        "heapSnapshot": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false

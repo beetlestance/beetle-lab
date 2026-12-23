@@ -8,6 +8,8 @@ export function artifactDownload(artifact: Pick<Artifact, 'artifactId' | 'kind'>
 }
 /** V8's own extensions, so a downloaded profile opens in the browser's developer tools. */
 function profileFormat(kind: string) {
+  // A compressed file: developer tools open it once it is unzipped.
+  if (kind === 'heap-snapshot') return { contentType: 'application/gzip', extension: 'heapsnapshot.gz' };
   if (kind !== 'cpu-profile' && kind !== 'memory-profile') return undefined;
   const extension = kind === 'cpu-profile' ? 'cpuprofile' : 'heapprofile';
   return { contentType: 'application/json; charset=utf-8', extension };

@@ -15,7 +15,8 @@ function cut(root: TreeNode, totals: Totals, whole: number): number {
     const node = pending.pop()!;
     if (idle(node)) continue;
     sizes.push(totals.get(node)!);
-    pending.push(...node.children);
+    // One at a time: a node can have more children than a call takes arguments.
+    for (const child of node.children) pending.push(child);
   }
   sizes.sort((a, b) => b - a);
   const next = sizes[PROFILE_LIMITS.frames] ?? 0;

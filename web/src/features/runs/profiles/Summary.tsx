@@ -23,7 +23,11 @@ export function ProfileTable({ title, summary }: { title: string; summary: Summa
   const rows = [...summary.functions].sort((a, b) => b[order] - a[order]).slice(0, SHOWN);
   return (
     <>
-      {summary.flame && <FlameGraph flame={summary.flame} unit={summary.unit} title={title} />}
+      {summary.flame ? (
+        <FlameGraph flame={summary.flame} unit={summary.unit} title={title} />
+      ) : (
+        <p className="result-muted">The flame graph is too large to show here. The downloaded file has all of it.</p>
+      )}
       <p className="result-muted">
         {cpu
           ? `${amount(whole, summary.unit)} spent running code, ${amount(summary.idle, summary.unit)} idle.`

@@ -16,7 +16,7 @@ const refused: Readonly<Record<number, string>> = {
 const explained = (failure: ApiClientFailure) =>
   Boolean(failure.protocol?.largestRun) ||
   Boolean(failure.protocol?.outputRoom) ||
-  failure.protocol?.fields.some((field) => field.path === '/runOn') === true;
+  failure.protocol?.fields.some((field) => ['/runOn', '/recordings/heapSnapshot'].includes(field.path)) === true;
 function failureText(failure: ApiClientFailure) {
   const named = failure.protocol?.code === 'upgrade_pending' || failure.protocol?.code === 'storage_stalled';
   if (named || explained(failure)) return errorMessage(failure);
