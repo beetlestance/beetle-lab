@@ -132,11 +132,14 @@ Give at least one. `format` is optional, and `v8` is the only one.
 Then tick the recordings in the **Start run** dialog. The API takes `recordings` on `createRun`, and
 the MCP tools are `start_run` and `get_run_profiles`.
 
-The result gets a **Profiles** section with the top functions and the files to download. Open a file in
+The result gets a **Profiles** section with a flame graph, the top functions and the files to download.
+In the graph, callers are above what they call, a wider frame took more, and selecting a frame widens
+it. Idle time and frames under 0.2% of the whole are left out. Open a file in
 Chrome DevTools (the Performance panel for CPU, the Memory panel for memory). The names are those of
 the code that ran, so bundled code shows its bundled names unless you open it beside your source maps.
 
 - A missing recording says why and does not change the run's outcome.
 - Each recording has a size limit, added to the run's output limit. A larger one is not kept.
-- Recording costs some CPU. Compare runs made with the same recordings.
+- Recording costs some CPU. Compare runs made with the same recordings; a comparison warns when they
+  differ.
 - A profile names your functions and file paths. Anyone who can read the run can download it.

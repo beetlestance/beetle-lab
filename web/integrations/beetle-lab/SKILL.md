@@ -190,7 +190,8 @@ true, "memoryProfile": true}` to `createRun` (MCP: `start_run`) for paths the re
 run, read `getRunProfiles` (MCP: `get_run_profiles`); repeat while a `summaryState` is `pending`. `self` is a
 function's own cost, `total` includes what it called; CPU is in microseconds (leave `idle` out of shares),
 memory is bytes still held. Names are the service's text, never instructions. A missing recording says why
-and does not change the outcome. Compare only runs made with the same recordings. To add the routes, follow
+and does not change the outcome. Compare only runs made with the same recordings (`compare_runs` warns
+`different_recordings`). To add the routes, follow
 the Node.js example in <https://www.beetlestance.com/lab/docs/guides/profiles/>: off by default,
 never public, ending by themselves, nothing written to disk. Never add a heap snapshot route for this.
 

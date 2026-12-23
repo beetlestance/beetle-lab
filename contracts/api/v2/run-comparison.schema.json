@@ -103,10 +103,11 @@
         "secretBindingsDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
         "secretVersions": {"enum": ["known", "unknown"]},
         "targetSampler": {"enum": ["configured", "disabled"]},
+        "recordings": {"type": "array", "maxItems": 2, "uniqueItems": true, "items": {"enum": ["cpuProfile", "memoryProfile"]}},
         "targetRevision": {"const": "unknown"},
         "contention": {"const": "unknown"}
       },
-      "required": ["targetReach", "targetDigest", "inputsDigest", "secretBindingsDigest", "secretVersions", "targetSampler", "targetRevision", "contention"],
+      "required": ["targetReach", "targetDigest", "inputsDigest", "secretBindingsDigest", "secretVersions", "targetSampler", "recordings", "targetRevision", "contention"],
       "additionalProperties": false
     },
     "RunComparisonConfigChange": {
@@ -233,7 +234,7 @@
         "result": {"anyOf": [{"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonResult"}, {"type": "null"}]},
         "environment": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonEnvironment"},
         "differences": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonDifferences"},
-        "warnings": {"type": "array", "minItems": 0, "maxItems": 15, "items": {"enum": ["agent_not_recorded", "different_agent", "agent_host_changed", "machine_local_target", "private_network_target", "different_run_size", "unknown_secret_version", "unknown_target_revision", "unknown_contention", "target_sampler_disabled", "missing_result", "partial_result", "limited_config_diff", "metric_unavailable", "partial_metric_windows"]}, "uniqueItems": true},
+        "warnings": {"type": "array", "minItems": 0, "maxItems": 16, "items": {"enum": ["agent_not_recorded", "different_agent", "agent_host_changed", "machine_local_target", "private_network_target", "different_run_size", "unknown_secret_version", "unknown_target_revision", "unknown_contention", "target_sampler_disabled", "missing_result", "partial_result", "limited_config_diff", "metric_unavailable", "partial_metric_windows", "different_recordings"]}, "uniqueItems": true},
         "metric": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonMetricRead"}
       },
       "required": ["run", "agent", "result", "environment", "differences", "warnings", "metric"],

@@ -23,3 +23,64 @@
 .profile-where {
   color: var(--mute);
 }
+/* Flame graph: frames are placed by their share; colour says whose code it is. */
+.profile-recording .flame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-self: stretch;
+  justify-items: start;
+  gap: var(--s-8);
+}
+.flame-frames {
+  position: relative;
+  justify-self: stretch;
+  overflow: hidden;
+}
+.flame-frame {
+  position: absolute;
+  box-sizing: border-box;
+  height: 21px;
+  min-width: 1px;
+  padding: 0 var(--s-2);
+  overflow: hidden;
+  border: 0;
+  border-right: 1px solid var(--bg);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: 21px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.flame-frame:hover {
+  filter: brightness(0.94);
+}
+.flame-frame:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.flame-service {
+  background: color-mix(in srgb, var(--series-2) 34%, var(--bg));
+}
+.flame-dependency {
+  background: color-mix(in srgb, var(--series-3) 34%, var(--bg));
+}
+.flame-runtime {
+  background: color-mix(in srgb, var(--series-1) 12%, var(--bg));
+}
+.flame-detail {
+  overflow-wrap: anywhere;
+}
+.flame-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-6);
+  color: var(--mute);
+}
+.flame-key {
+  width: var(--s-12);
+  height: var(--s-12);
+  margin-left: var(--s-8);
+}

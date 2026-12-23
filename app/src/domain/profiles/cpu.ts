@@ -2,6 +2,7 @@ import { count, expect, Functions, list, PROFILE_LIMITS, record, safe } from './
 import type { ProfileSummary } from './frames.js';
 import { accumulate, leading } from './summary.js';
 import type { TreeNode } from './summary.js';
+import { flameGraph } from './flame.js';
 
 interface Indexed extends TreeNode {
   parented: boolean;
@@ -59,7 +60,7 @@ export function summarizeCpu(input: unknown): ProfileSummary {
   const functions = new Functions();
   const tree = nodes(profile.nodes, functions);
   const samples = sampled(profile, tree.byId);
-  accumulate(tree.root);
+  const totals = accumulate(tree.root);
   const all = functions.all();
   // Every other figure of the reply is a part of this one, so it bounds them all.
   const total = safe(Math.round(all.reduce((sum, item) => sum + item.self, 0)));
@@ -70,6 +71,7 @@ export function summarizeCpu(input: unknown): ProfileSummary {
     idle: Math.round(idle.reduce((sum, item) => sum + item.self, 0)),
     samples,
     nodes: tree.byId.size,
+    flame: flameGraph(tree.root, totals),
     functions: leading(all).map((item) => ({ ...item, self: Math.round(item.self), total: Math.round(item.total) })),
   };
 }

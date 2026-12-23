@@ -4,6 +4,10 @@ previous release.
 
 ## Unreleased
 
+- Recorded profiles show a flame graph on the run result, and a comparison warns when its runs recorded different
+  profiles.
+- API: a profile summary has `flame`, and a comparison run has `environment.recordings` and may warn
+  `different_recordings`.
 - A run can record a CPU profile and the memory held by function from a Node.js service that offers
   [start and stop routes](https://www.beetlestance.com/lab/docs/guides/profiles/). The result lists the top
   functions and offers the files. Recordings are chosen per run, are off unless chosen, and add their size limits to

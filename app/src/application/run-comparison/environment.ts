@@ -1,4 +1,5 @@
 import { encodeCanonicalJson } from '@beetle/contracts';
+import { chosenRecordings } from '@beetle/contracts/recordings';
 import type { ResultDigest } from '@beetle/contracts';
 import type { RunComparisonEnvironment, RunComparisonResult } from '@beetle/contracts/api';
 import type { Source } from './source.js';
@@ -25,6 +26,7 @@ export function environment(source: Source, digest: ResultDigest): RunComparison
     secretBindingsDigest: fingerprint(secrets, 'secret-bindings', digest),
     secretVersions: secrets.some((secret) => secret.version === undefined) ? 'unknown' : 'known',
     targetSampler: source.config.targetSampling === undefined ? 'disabled' : 'configured',
+    recordings: [...chosenRecordings(source.run.recordings)],
     targetRevision: 'unknown',
     contention: 'unknown',
   };

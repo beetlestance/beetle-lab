@@ -11,7 +11,7 @@ export interface TreeNode {
  * Adds each node to its function's own and total value. A function already on the stack adds no
  * total again, so recursion counts once. Iterative: the tree comes from outside.
  */
-export function accumulate(root: TreeNode): void {
+export function accumulate(root: TreeNode): ReadonlyMap<TreeNode, number> {
   const onStack = new Set<ProfileFunction>();
   const totals = new Map<TreeNode, number>();
   const stack: { node: TreeNode; next: number; outer: boolean }[] = [];
@@ -39,6 +39,7 @@ export function accumulate(root: TreeNode): void {
       onStack.delete(node.fn);
     }
   }
+  return totals;
 }
 
 /** The leading functions by own value and by total, without the profiler's own root and idle. */
