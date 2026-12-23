@@ -1,50 +1,41 @@
 import { normalizedName } from '../namespaces/index.js';
-import { validAddress } from './address.js';
-import type { EnvironmentSettings } from './types.js';
+import { parseValues } from './env-text.js';
+import type { EnvironmentSettings, SecretReference } from './types.js';
 
 export type SettingIssue = { path: string; code: 'format' | 'conflict' };
 
-function repeated(path: string, keys: readonly string[]): SettingIssue[] {
-  return keys.flatMap((key, index) =>
-    keys.indexOf(key) === index ? [] : [{ path: `${path}/${index}/name`, code: 'conflict' as const }],
-  );
-}
-/** The settings as stored: only the known fields, in a fixed order, with the name normalised. */
+const references = (secrets: readonly SecretReference[]): SecretReference[] =>
+  secrets.map(({ name, provider, locator, version }) => ({
+    name,
+    provider,
+    locator,
+    ...(version === undefined ? {} : { version }),
+  }));
+/**
+ * The settings as stored: only the known fields, in a fixed order. What the type fixes cannot be chosen: prod always
+ * asks and never takes a personal agent; local never asks and always may.
+ */
 export function canonicalSettings(input: EnvironmentSettings): EnvironmentSettings {
+  const { type } = input;
   return {
     name: normalizedName(input.name),
-    services: input.services.map(({ service, address }) => ({ service, address })),
-    variables: input.variables.map(({ name, value }) => ({ name, value })),
-    secrets: input.secrets.map(({ name, provider, locator, version }) => ({
-      name,
-      provider,
-      locator,
-      ...(version === undefined ? {} : { version }),
-    })),
-    agentLabel: input.agentLabel,
+    type,
+    agent: input.agent,
     limits: { maxRequestsPerSecond: input.limits.maxRequestsPerSecond, maxDurationMs: input.limits.maxDurationMs },
-    confirm: input.confirm,
     adminsOnly: input.adminsOnly,
+    confirm: type === 'prod' || (type === 'stage' && input.confirm),
+    personalAgents: type === 'local' || (type === 'stage' && input.personalAgents),
+    values: input.values,
+    secrets: references(input.secrets),
   };
 }
-/** Rules the schema cannot express: usable addresses, and each name once. */
-export function settingsIssues(settings: EnvironmentSettings): SettingIssue[] {
-  const addresses = settings.services.flatMap((entry, index) =>
-    validAddress(entry.address) ? [] : [{ path: `/services/${index}/address`, code: 'format' as const }],
+/** Rules the schema cannot express: readable values, and each secret name once. */
+export function valueIssues(values: string, secrets: readonly SecretReference[] = []): SettingIssue[] {
+  const lines = parseValues(values).issues.map(({ line }) => ({ path: `/values/${line}`, code: 'format' as const }));
+  const names = secrets.map((secret) => secret.name);
+  const repeated = names.flatMap((name, index) =>
+    names.indexOf(name) === index ? [] : [{ path: `/secrets/${index}/name`, code: 'conflict' as const }],
   );
-  return [
-    ...addresses,
-    ...repeated(
-      '/services',
-      settings.services.map((entry) => entry.service),
-    ),
-    ...repeated(
-      '/variables',
-      settings.variables.map((entry) => entry.name),
-    ),
-    ...repeated(
-      '/secrets',
-      settings.secrets.map((entry) => entry.name),
-    ),
-  ];
+  return [...lines, ...repeated];
 }
+export const canonicalReferences = references;

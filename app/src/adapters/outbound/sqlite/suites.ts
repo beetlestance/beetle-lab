@@ -14,13 +14,19 @@ import type { Suite, SuiteRevision, WorkspaceScope, SuiteMetadataChanges } from 
 import type { SuiteCommand, SuiteKey } from '../../../ports/suites.js';
 import { digestMutationIntent } from '../../../application/namespaces/index.js';
 import { inputManifest, revisionDigest as digestOf } from '../../../domain/suites/index.js';
-import { environmentPins } from '../../../domain/environments/index.js';
-import { requireEnvironmentInputs, revisionPart } from './suite-environments.js';
+import { filePins, literalFiles } from '../../../domain/environments/index.js';
+import { addressWarnings, revisionPart } from './suite-environments.js';
+import type { CheckedPart } from './suite-environments.js';
 import { requireRule, normalizedName, foldedName, nextVersion } from '../../../domain/namespaces/index.js';
 import type { Entities } from './entities.js';
 import { lower, sha256 } from './input.js';
 
 export { normalizedScope } from './input-values.js';
+interface SuiteMetadata {
+  folder: string;
+  name: string;
+  description: string | null;
+}
 /** Omitted keeps the current description, null clears it, text follows name rules. */
 function nextDescription(supplied: string | null | undefined, previous: Suite | undefined): string | null {
   if (supplied === undefined) return previous?.description ?? null;
@@ -96,21 +102,18 @@ export class Suites {
     requireRule(suite.version === command.request.expectedVersion, 'conflict');
     const metadata = command.request.metadata ? this.metadata(scope, suite, command.request.metadata) : null;
     const config = command.request.config;
-    requireRule(k6ConfigSchema.validate(config));
-    requireInputTotal(config);
-    const environments = this.part(scope, suite, command);
-    const manifest = inputManifest(config, environmentPins(environments));
-    for (const pin of manifest) {
-      const row = this.db
-        .prepare(
-          `SELECT id FROM input_blobs WHERE organization_id=? AND workspace_id=?
-        AND id=? AND sha256=? AND bytes=? AND state='published'`,
-        )
-        .get(scope.organizationId, scope.workspaceId, pin.id, pin.sha256, pin.bytes);
-      requireRule(row !== undefined, 'not_found');
+    const checked = this.part(scope, suite, command);
+    const environments = checked?.part;
+    if (!environments) {
+      requireRule(k6ConfigSchema.validate(config));
+      requireInputTotal(config);
     }
-    requireDatasetRows(this.db, scope, config);
-    requireEnvironmentInputs(this.db, scope, config, environments);
+    // With environments the configuration holds variables; each environment's filled one was checked above.
+    const manifest = environments
+      ? inputManifest(literalFiles(config), filePins(environments.files))
+      : inputManifest(config);
+    this.requirePublished(scope, manifest);
+    if (!environments) requireDatasetRows(this.db, scope, config);
     const ordinal = this.nextOrdinal(scope, suite.id);
     let canonicalConfig = '';
     digestMutationIntent(config, (text) => {
@@ -142,6 +145,11 @@ export class Suites {
     for (const pin of manifest)
       insertPin.run(lower(command.id), scope.organizationId, scope.workspaceId, pin.id, pin.sha256, pin.bytes);
     recordAttribution(this.db, 'revision', command.id);
+    this.makeCurrent(scope, suite, command.id, metadata);
+    return this.reply(scope, command.id, checked);
+  }
+  /** The suite points at the new revision, with any change of its details saved with it. */
+  private makeCurrent(scope: WorkspaceScope, suite: Suite, revisionId: string, metadata: SuiteMetadata | null): void {
     const version = nextVersion(suite.version);
     if (metadata)
       this.db
@@ -150,7 +158,7 @@ export class Suites {
       WHERE organization_id=? AND workspace_id=? AND id=?`,
         )
         .run(
-          lower(command.id),
+          lower(revisionId),
           version,
           metadata.folder,
           metadata.name,
@@ -166,17 +174,34 @@ export class Suites {
     } else
       this.db
         .prepare('UPDATE suites SET current_revision_id=?,version=? WHERE id=?')
-        .run(lower(command.id), version, suite.id);
-    return this.getRevision({ scope, id: command.id }, 'new');
+        .run(lower(revisionId), version, suite.id);
+  }
+  private requirePublished(scope: WorkspaceScope, manifest: ReturnType<typeof inputManifest>): void {
+    for (const pin of manifest) {
+      const row = this.db
+        .prepare(
+          `SELECT id FROM input_blobs WHERE organization_id=? AND workspace_id=?
+        AND id=? AND sha256=? AND bytes=? AND state='published'`,
+        )
+        .get(scope.organizationId, scope.workspaceId, pin.id, pin.sha256, pin.bytes);
+      requireRule(row !== undefined, 'not_found');
+    }
+  }
+  /** The saved revision; with environments, what would still refuse a run goes with the reply to the save. */
+  private reply(scope: WorkspaceScope, id: string, checked: CheckedPart | undefined): SuiteRevision {
+    const revision = this.getRevision({ scope, id }, 'new');
+    if (!checked) return revision;
+    const warnings = [...checked.warnings, ...addressWarnings(this.db, this, scope, revision)].slice(0, 32);
+    return warnings.length ? { ...revision, warnings } : revision;
   }
   private part(scope: WorkspaceScope, suite: Suite, command: Extract<SuiteCommand, { kind: 'createSuiteRevision' }>) {
     const current = suite.currentRevisionId
       ? this.getRevision({ scope, id: suite.currentRevisionId }, 'omit').environments
       : undefined;
-    const { config, environments } = command.request;
-    return revisionPart(this.db, scope, config, environments, current);
+    const { config, environments: sent } = command.request;
+    return revisionPart(this.db, { scope, config, sent, previous: current });
   }
-  private metadata(scope: WorkspaceScope, suite: Suite, change: SuiteMetadataChanges) {
+  private metadata(scope: WorkspaceScope, suite: Suite, change: SuiteMetadataChanges): SuiteMetadata {
     const folder = lower(change.folderId ?? suite.folderId);
     this.entities.folderRow(scope, folder);
     const name = change.name === undefined ? suite.name : normalizedName(change.name);

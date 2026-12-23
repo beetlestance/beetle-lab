@@ -39,6 +39,12 @@ function checkForbidden(): void {
   for (const name of never)
     if (!FORBIDDEN.includes(name)) failures.push(`Add ${name} to the forbidden operations of this check`);
 }
+/**
+ * Changes of the caller's own settings and of nothing else, which a token of that list may make although the route
+ * asks only for membership of the organisation. Each is named: a token list reaches no other such change.
+ */
+const OWN: Readonly<Record<string, string>> = { putLocalValues: 'run' };
+const excepted = (name: string, access: string) => access === 'never' || name === 'getAccessMe' || OWN[name] === access;
 function checkTokenLists(): void {
   const lists = Object.entries(tokenOperationLists) as [keyof typeof tokenOperationLists, readonly string[]][];
   const needs = new Map(permissionTable().map((entry) => [entry.name, entry.need]));
@@ -50,7 +56,7 @@ function checkTokenLists(): void {
     for (const name of names) {
       const need = needs.get(name);
       if (need === undefined) failures.push(`Token list names an unknown operation: ${name}`);
-      else if (access === 'never' || name === 'getAccessMe') continue;
+      else if (excepted(name, access)) continue;
       else if (!reachable[access]?.has(need)) failures.push(`A token must never reach ${name}`);
     }
   }

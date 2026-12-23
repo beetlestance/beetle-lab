@@ -147,7 +147,8 @@ export async function loadSources(
     } catch {
       throw new ComparisonError('unavailable');
     }
-    if (!schema.validate(revision.config)) throw new ComparisonError('unavailable');
+    // A suite with environments holds placeholders; what the run stored is checked instead.
+    if (!revision.environments && !schema.validate(revision.config)) throw new ComparisonError('unavailable');
     const resolved = await runConfig(run, key, options, schema);
     owner.check();
     const result = resultBinding(captureApi('RunResultSnapshot', await options.results.getRunResult(key), 73728), run);

@@ -42,11 +42,11 @@ export const fieldIssues = {
   environment_name_conflict: { code: 'conflict', field: { path: '/name', code: 'conflict' } },
   environment_limit: {
     code: 'capacity_unavailable',
-    message: 'The limit of 16 environments in a workspace is reached',
+    message: 'The limit of 16 environments in an organisation is reached',
   },
   environment_person_only: {
     code: 'forbidden',
-    message: 'Only a signed-in person can create, change or archive a protected environment',
+    message: 'Only a signed-in person can change a protected environment or its values',
   },
   environment_run_person_only: {
     code: 'forbidden',
@@ -56,13 +56,9 @@ export const fieldIssues = {
   environment_personal_agent: {
     code: 'invalid_value',
     field: { path: '/runOn', code: 'conflict' },
-    message: 'A protected environment cannot run on a personal agent',
+    message: 'This environment cannot run on a personal agent',
   },
-  environment_agent_label: {
-    code: 'invalid_value',
-    field: { path: '/runOn', code: 'conflict' },
-    message: 'This environment requires an agent label that the chosen agent does not have',
-  },
+  environment_local_person: { code: 'forbidden', message: 'Only a signed-in person has local values' },
   agent_limit: { code: 'capacity_unavailable', message: 'The limit of 64 shared agents is reached' },
   personal_agent_limit: {
     code: 'capacity_unavailable',

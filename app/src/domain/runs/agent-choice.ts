@@ -20,8 +20,6 @@ export interface AgentDemand {
   readonly workspaceLabel: string | null;
   /** Only a default: an explicit choice replaces it. */
   readonly suiteLabel: string | null;
-  /** Required by the run's environment; null for a run without one. */
-  readonly environmentLabel: string | null;
   /** Who started the run, if they are a person who may still run in its workspace; only they use their own agents. */
   readonly person: string | null;
   /** The workspace's "Allow personal agents" setting. */
@@ -38,9 +36,7 @@ function ownerMayUse(agent: ChoosableAgent, demand: AgentDemand): boolean {
 }
 
 export function allowsAgent(agent: ChoosableAgent, demand: AgentDemand): boolean {
-  const { choice, workspaceLabel, suiteLabel, environmentLabel } = demand;
-  // An environment's label is required of every agent, a personal one too.
-  if (environmentLabel !== null && !agent.labels.includes(environmentLabel)) return false;
+  const { choice, workspaceLabel, suiteLabel } = demand;
   // A personal agent needs no label, and its labels attract nothing.
   if (agent.ownerUserId !== null) return ownerMayUse(agent, demand);
   if (workspaceLabel !== null && !agent.labels.includes(workspaceLabel)) return false;

@@ -4,10 +4,10 @@ export interface EnvironmentOperation {
   readonly command: string;
   readonly args: Record<string, unknown>;
 }
-/** One environment's stored settings. */
-export const ENVIRONMENT_DOCUMENT_BYTES = 65_536;
-export const ENVIRONMENT_MESSAGE_BYTES = 131_072;
-/** A full list: the limit of environments, each at its largest. */
-export const ENVIRONMENT_REPLY_BYTES = 1_572_864;
-/** Unarchived environments in one workspace. */
+/** One stored document: settings, or the values one workspace or person adds. */
+export const ENVIRONMENT_DOCUMENT_BYTES = 524_288;
+export const ENVIRONMENT_MESSAGE_BYTES = 1_048_576;
+/** A full list: the limit of environments, each at its largest, with a workspace's values beside them. */
+export const ENVIRONMENT_REPLY_BYTES = 17_825_792;
+/** Unarchived environments in one organization. */
 export const ENVIRONMENT_LIMIT = 16;

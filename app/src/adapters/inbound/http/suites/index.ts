@@ -58,8 +58,10 @@ export function registerSuiteRoutes(server: FastifyInstance, options: Options): 
     });
     registerApiOperation(scoped, 'createSuiteRevision', ({ params, body }) => {
       requireRule(sameScope(scope(params), body.scope), 'not_found');
-      requireValidConfig(body.config);
+      // With variables the configuration is checked per environment, where the store knows the values.
       if (body.environments) requireKnownPart(body.config, body.environments);
+      else if (body.environments === null || !JSON.stringify(body.config).includes('${'))
+        requireValidConfig(body.config);
       return mutateSuite({
         operation: {
           kind: 'createSuiteRevision',

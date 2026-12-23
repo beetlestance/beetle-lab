@@ -11,6 +11,10 @@ export function environmentClient(call: (operation: EnvironmentOperation) => Pro
     create: (id, request) => c('create', { id, request }),
     update: (id, request) => c('update', { id, request }),
     archive: (id, request) => c('archive', { id, request }),
+    listWorkspace: (scope) => c('listWorkspace', { scope }),
+    putWorkspaceValues: (id, request) => c('putWorkspace', { id, request }),
+    getLocalValues: (scope, id) => c('getLocal', { scope, id }),
+    putLocalValues: (id, request) => c('putLocal', { id, request }),
   };
   return Object.freeze(store);
 }

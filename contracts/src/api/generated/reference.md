@@ -133,11 +133,15 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId}/agent-label | implemented | SuiteParams | none | none | 200 | AgentRequirement |
 | PUT | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId}/agent-label | implemented | SuiteParams | none | AgentRequirement | 200 | AgentRequirement |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/agent | implemented | RunParams | none | none | 200 | RunAgentView |
-| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments | implemented | WorkspaceParams | none | none | 200 | EnvironmentList |
-| POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments | implemented | WorkspaceParams | none | CreateEnvironmentRequest | 201 | Environment |
-| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments/{environmentId} | implemented | EnvironmentParams | none | none | 200 | Environment |
-| PATCH | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments/{environmentId} | implemented | EnvironmentParams | none | UpdateEnvironmentRequest | 200 | Environment |
-| POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments/{environmentId}/archive | implemented | EnvironmentParams | none | ArchiveEnvironmentRequest | 200 | Environment |
+| GET | /api/v2/organizations/{organizationId}/environments | implemented | OrganizationParams | none | none | 200 | EnvironmentList |
+| POST | /api/v2/organizations/{organizationId}/environments | implemented | OrganizationParams | none | CreateEnvironmentRequest | 201 | Environment |
+| GET | /api/v2/organizations/{organizationId}/environments/{environmentId} | implemented | EnvironmentParams | none | none | 200 | Environment |
+| PATCH | /api/v2/organizations/{organizationId}/environments/{environmentId} | implemented | EnvironmentParams | none | UpdateEnvironmentRequest | 200 | Environment |
+| POST | /api/v2/organizations/{organizationId}/environments/{environmentId}/archive | implemented | EnvironmentParams | none | ArchiveEnvironmentRequest | 200 | Environment |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments | implemented | WorkspaceParams | none | none | 200 | WorkspaceEnvironmentList |
+| PUT | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments/{environmentId}/values | implemented | WorkspaceEnvironmentParams | none | PutWorkspaceValuesRequest | 200 | WorkspaceEnvironment |
+| GET | /api/v2/organizations/{organizationId}/environments/{environmentId}/local-values | implemented | EnvironmentParams | none | none | 200 | LocalValues |
+| PUT | /api/v2/organizations/{organizationId}/environments/{environmentId}/local-values | implemented | EnvironmentParams | none | PutLocalValuesRequest | 200 | LocalValues |
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/preview | implemented | WorkspaceParams | none | PreviewRunRequest | 200 | RunPreview |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/config | implemented | RunParams | none | none | 200 | RunConfig |
 

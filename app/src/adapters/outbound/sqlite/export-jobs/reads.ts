@@ -10,18 +10,20 @@ import type { Suites } from '../suites.js';
 import { StorageError } from '../protocol.js';
 import { attributedOne } from '../access/attribution.js';
 import { storedJson } from '../stored-values.js';
+import { currentExportDigest } from './environment.js';
 export type ExportRow = Record<string, SqlOutputValue>;
 const header = `id,organization_id,workspace_id,attempt_id,version,state,cancellation_requested,cancelled_by,reason,last_agent_report_at,
  CASE WHEN length(CAST(intent_json AS BLOB))<=32768 THEN intent_json END intent_json`;
 /** Real indexed statement, also exercised by native EXPLAIN qualification. */
 export const latestRevisionExportSql = `SELECT ${header} FROM export_jobs
  WHERE organization_id=? AND workspace_id=? AND revision_id=? AND coalesce(json_extract(environment_json,'$.id'),'')=?
- ORDER BY queue_order DESC LIMIT 1`;
+ AND coalesce(json_extract(environment_json,'$.digest'),'')=? ORDER BY queue_order DESC LIMIT 1`;
 /** Newest ready job only, through the partial ready index (migration 043); never a page or state scan. */
 export const readyRevisionExportSql = `SELECT ${header} FROM export_jobs INDEXED BY exports_revision_ready
  WHERE organization_id=? AND workspace_id=? AND revision_id=? AND state='ready'
- AND coalesce(json_extract(environment_json,'$.id'),'')=? ORDER BY queue_order DESC LIMIT 1`;
-/** A script made for one environment is never offered for another, or for none. */
+ AND coalesce(json_extract(environment_json,'$.id'),'')=? AND coalesce(json_extract(environment_json,'$.digest'),'')=?
+ ORDER BY queue_order DESC LIMIT 1`;
+/** A script made for one environment, or from other values, is never offered. */
 const environmentOf = (key: ExportKey) => (key.environmentId === undefined ? '' : lower(key.environmentId));
 export function projectExport(db: SqlConnection, row: ExportRow): ExportJob {
   if (typeof row.intent_json !== 'string') throw new StorageError('unavailable');
@@ -98,8 +100,11 @@ export class ExportReads {
     if (!revision) throw new StorageError('not_found');
     const row = this.db
       .prepare(latestRevisionExportSql)
-      .get(scope.organizationId, scope.workspaceId, revisionId, environmentOf(key));
+      .get(scope.organizationId, scope.workspaceId, revisionId, environmentOf(key), this.digestOf(key));
     return { scope, revisionId, job: row ? projectExport(this.db, row) : null };
+  }
+  private digestOf(key: ExportKey): string {
+    return currentExportDigest(this.db, this.suites, key);
   }
   /** Same refusal as export submission: a revision declaring secrets never has a script to read. */
   latestReady(key: ExportKey): LatestRevisionExport {
@@ -121,7 +126,7 @@ export class ExportReads {
     requireRule(key.environmentId !== undefined || (secrets.ok && secrets.value.length === 0));
     const row = this.db
       .prepare(readyRevisionExportSql)
-      .get(scope.organizationId, scope.workspaceId, revisionId, environmentOf(key));
+      .get(scope.organizationId, scope.workspaceId, revisionId, environmentOf(key), this.digestOf(key));
     return { scope, revisionId, job: row ? projectExport(this.db, row) : null };
   }
   list(query: ExportList): ExportJobPage {

@@ -83,6 +83,8 @@ export const baselineDomains: readonly BaselineDomain[] = [
       'revision_input_pins',
       'environments',
       'environment_versions',
+      'environment_workspace_values',
+      'environment_person_values',
     ],
     sql:
       namespacesSql +

@@ -79,7 +79,8 @@
       ],
       "additionalProperties": false
     },
-    "EnvironmentParams": {"type": "object", "properties": {"organizationId": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"}, "workspaceId": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"}, "environmentId": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"}}, "required": ["organizationId", "workspaceId", "environmentId"], "additionalProperties": false},
+    "EnvironmentParams": {"type": "object", "properties": {"organizationId": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"}, "environmentId": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"}}, "required": ["organizationId", "environmentId"], "additionalProperties": false},
+    "WorkspaceEnvironmentParams": {"type": "object", "properties": {"organizationId": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"}, "workspaceId": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"}, "environmentId": {"$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"}}, "required": ["organizationId", "workspaceId", "environmentId"], "additionalProperties": false},
     "EnvironmentQuery": {"type": "object", "properties": {"environmentId": {"description": "Which environment of a suite that has them.", "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"}}, "required": [], "additionalProperties": false},
     "RunParams": {
       "type": "object",

@@ -1,4 +1,5 @@
-import type { Config } from './types.js';
+import { problem } from './types.js';
+import type { Config, EnvironmentSettings, RunProblem } from './types.js';
 
 type Scenario = Record<string, unknown> & { id: string; name: string; executor: string };
 type Entry = { wait: { durationMs: number } };
@@ -74,4 +75,23 @@ export function planLoad(config: Config): PlanLoad {
     durationMs: Math.max(0, ...loads.map((load) => load.end)),
     unbounded,
   };
+}
+/** Checked before the run; nothing throttles during it. */
+export function limitProblems(load: PlanLoad, limits: EnvironmentSettings['limits']): RunProblem[] {
+  const { maxRequestsPerSecond: allowed, maxDurationMs: longest } = limits;
+  const problems: RunProblem[] = [];
+  const rateField = '/limits/maxRequestsPerSecond';
+  const peak = load.peakRequestsPerSecond;
+  if (allowed !== null && peak === null) {
+    const message = `Scenario ${load.unbounded.join(', ')} has a request without a wait, so its rate has no bound; this environment allows ${allowed} a second`;
+    problems.push(problem('rate_unbounded', rateField, message));
+  } else if (allowed !== null && peak !== null && peak > allowed) {
+    const message = `Peak load is ${peak} requests a second; this environment allows ${allowed}`;
+    problems.push(problem('rate_limit', rateField, message));
+  }
+  if (longest !== null && load.durationMs > longest) {
+    const message = `The plan can take ${Math.ceil(load.durationMs / 1000)} s; this environment allows ${Math.floor(longest / 1000)} s`;
+    problems.push(problem('duration_limit', '/limits/maxDurationMs', message));
+  }
+  return problems;
 }

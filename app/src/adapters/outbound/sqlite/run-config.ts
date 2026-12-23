@@ -5,13 +5,14 @@ import type { RunKey } from '../../../ports/runs.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import type { SqlConnection } from './connection.js';
 import { StorageError } from './protocol.js';
-import { resolvedDigest } from './run-environment.js';
+import { storedRunValues } from './run-admission.js';
+import { configDigest } from './run-environment.js';
 import type { RunReads } from './run-reads.js';
 import { storedJson } from './stored-values.js';
 
 /**
  * The configuration a run was made with, from its Offer: what every reader of a run uses. For an environment's run
- * it differs from the revision's: fewer requests, that environment's address, variables, files and secret names.
+ * it differs from the revision's: values filled in, only what runs there, and that environment's secret references.
  */
 export function readRunConfig(db: SqlConnection, reads: RunReads, key: RunKey): RunConfig {
   const run = reads.get(key);
@@ -32,8 +33,9 @@ export function readRunConfig(db: SqlConnection, reads: RunReads, key: RunKey): 
     revisionDigest: run.revisionDigest,
     config: offer.config,
     inputManifest: offer.inputs,
-    digest: resolvedDigest(run.revisionDigest, environment, offer.config, offer.inputs),
+    digest: configDigest(run.revisionDigest, environment, offer.config, offer.inputs),
     environment,
+    values: storedRunValues(db, run.id),
   };
   const parsed = validateApi('RunConfig', value);
   if (!parsed.ok) throw new StorageError('unavailable');

@@ -4,7 +4,7 @@ import type { Suite, SuiteRevision, SuiteRevisionSummary, WorkspaceScope } from 
 import type { SuiteKey } from '../../../ports/suites.js';
 import { sameScope } from '../../../domain/namespaces/index.js';
 import { inputManifest, revisionDigest } from '../../../domain/suites/index.js';
-import { environmentPins } from '../../../domain/environments/index.js';
+import { filePins, literalFiles } from '../../../domain/environments/index.js';
 import { digestMutationIntent } from '../../../application/namespaces/index.js';
 import { k6ConfigSchema } from '../execution-profiles/index.js';
 import { sha256 } from './input-values.js';
@@ -113,8 +113,11 @@ function json(input: unknown, maximum: number): unknown {
 }
 function revisionContent(value: SuiteRevision): void {
   try {
-    if (!k6ConfigSchema.validate(value.config)) throw new StorageError('unavailable');
-    const expected = inputManifest(value.config, environmentPins(value.environments));
+    // With environments the stored configuration holds variables, so only its filled forms meet the schema.
+    if (!value.environments && !k6ConfigSchema.validate(value.config)) throw new StorageError('unavailable');
+    const expected = value.environments
+      ? inputManifest(literalFiles(value.config), filePins(value.environments.files))
+      : inputManifest(value.config);
     if (digestMutationIntent(expected, sha256) !== digestMutationIntent(value.inputManifest, sha256))
       throw new StorageError('unavailable');
     const digest = revisionDigest(value.config, value.inputManifest, value.environments, (content) =>

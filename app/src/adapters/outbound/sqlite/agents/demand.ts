@@ -2,7 +2,7 @@ import type { Run } from '@beetle/contracts/api';
 import { allows, roleIn } from '../../../../domain/access/index.js';
 import type { AgentChoice, AgentDemand } from '../../../../domain/runs/agent-choice.js';
 import { allowsAgent } from '../../../../domain/runs/agent-choice.js';
-import { isProtected } from '../../../../domain/environments/index.js';
+import { keepsPersonalAgentsOut } from '../../../../domain/environments/index.js';
 import type { EnvironmentSettings } from '../../../../domain/environments/index.js';
 import { loadPrincipal } from '../access/common.js';
 import { actingUser } from '../access/attribution.js';
@@ -14,20 +14,26 @@ export interface SuiteOfRun {
   readonly suiteId: string;
 }
 export interface EnvironmentDemand {
-  readonly label: string | null;
-  readonly protected: boolean;
+  /** Prod, and stage unless an administrator allowed it: never a personal agent. */
+  readonly personalForbidden: boolean;
 }
-const NO_ENVIRONMENT: EnvironmentDemand = { label: null, protected: false };
-/** What the environment version a run was made with asks of its agent. */
+const NO_ENVIRONMENT: EnvironmentDemand = { personalForbidden: false };
+/**
+ * What the environment of a stored run asks of its agent: the version the run was made with and the one now, so that
+ * an administrator taking the permission away also stops a queued run.
+ */
 function storedEnvironment(db: SqlConnection, id: unknown, version: unknown): EnvironmentDemand {
   if (typeof id !== 'string') return NO_ENVIRONMENT;
-  const row = db
-    .prepare('SELECT document_json FROM environment_versions WHERE environment_id=? AND version=?')
-    .get(id, version as number);
-  // Removed with a retired workspace, whose runs have all ended; nothing personal may take it.
-  if (!row) return { label: null, protected: true };
-  const settings = JSON.parse(row.document_json as string) as EnvironmentSettings;
-  return { label: settings.agentLabel, protected: isProtected(settings) };
+  const rows = db
+    .prepare(
+      `SELECT v.document_json FROM environment_versions v JOIN environments e ON e.id=v.environment_id
+       WHERE v.environment_id=? AND v.version IN (?,e.version)`,
+    )
+    .all(id, version as number);
+  // Nothing personal may take a run whose environment cannot be read.
+  if (!rows.length) return { personalForbidden: true };
+  const settings = rows.map((row) => JSON.parse(row.document_json as string) as EnvironmentSettings);
+  return { personalForbidden: settings.some(keepsPersonalAgentsOut) };
 }
 /** The person, if they are active and may still start runs in the workspace. */
 function mayRun(db: SqlConnection, userId: string | null, workspaceId: string): string | null {
@@ -54,11 +60,9 @@ export function demandOf(
     choice,
     workspaceLabel: label('workspace'),
     suiteLabel: label('suite'),
-    environmentLabel: environment.label,
     // Only a run that names an agent can reach a personal one.
     person: choice?.kind === 'agent' ? mayRun(db, userId, workspaceId) : null,
-    // A protected environment's runs stay off personal machines.
-    personalAllowed: !environment.protected && personalAgentsAllowed(db, workspaceId),
+    personalAllowed: !environment.personalForbidden && personalAgentsAllowed(db, workspaceId),
   };
 }
 const storedChoice = (value: unknown): AgentChoice | null =>
@@ -84,14 +88,6 @@ export function runDemand(db: SqlConnection, runId: string): AgentDemand {
   );
 }
 
-function requireEnvironmentAgent(
-  agent: { readonly ownerUserId: string | null; readonly labels: readonly string[] },
-  environment: EnvironmentDemand,
-): void {
-  if (agent.ownerUserId !== null && environment.protected) throw new StorageError('environment_personal_agent');
-  if (environment.label !== null && !agent.labels.includes(environment.label))
-    throw new StorageError('environment_agent_label');
-}
 /** A personal agent takes only its owner's runs, and only where personal agents are allowed. */
 function requireOwnAgent(ownerUserId: string | null, demand: AgentDemand): void {
   if (ownerUserId === null) return;
@@ -121,7 +117,7 @@ export function chooseAgent(
     labels: JSON.parse(row.labels_json as string) as string[],
   };
   const demand = demandOf(db, suite, { kind: 'agent', agentId }, actingUser(), environment);
-  requireEnvironmentAgent(agent, environment);
+  if (agent.ownerUserId !== null && environment.personalForbidden) throw new StorageError('environment_personal_agent');
   requireOwnAgent(agent.ownerUserId, demand);
   if (!allowsAgent(agent, demand)) throw new StorageError('agent_label_required');
   return { kind: 'agent', agentId, agentName: row.name as string };

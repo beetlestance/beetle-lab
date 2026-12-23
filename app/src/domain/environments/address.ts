@@ -1,6 +1,6 @@
 /**
- * The engine's own rules for a target and a request path (`engines/k6/compiler/suite/target.ts`), applied when an
- * environment is saved and resolved so that a mistake is named before a run is queued. The engine checks again.
+ * The engine's own rules for a target and a request path (`engines/k6/compiler/suite/target.ts`), applied to values
+ * filled into them so that a mistake is named before a run is queued. The engine checks again.
  */
 export function hasControl(value: string, maximum = 31): boolean {
   return [...value].some((char) => char.charCodeAt(0) <= maximum || char.charCodeAt(0) === 127);
@@ -32,6 +32,13 @@ export function safeRelativePath(value: string): boolean {
     !decoded.startsWith('//') &&
     !decoded.split('/').some((segment) => segment === '.' || segment === '..')
   );
+}
+/** Scheme, host and port as written, or null for anything that is not an http or https address. */
+export function originOf(value: string): string | null {
+  const url = parsed(value);
+  if (!url || !['http:', 'https:'].includes(url.protocol) || !url.hostname) return null;
+  url.hostname = url.hostname.replace(/\.+$/, '');
+  return url.origin.toLowerCase();
 }
 /** The address names something only the agent's own machine or its network can reach. */
 export function machineAddress(value: string): boolean {

@@ -169,7 +169,7 @@ export const STORAGE_ERROR_CODES = Object.freeze([
   'environment_run_person_only',
   'environment_admins_only',
   'environment_personal_agent',
-  'environment_agent_label',
+  'environment_local_person',
 ] as const);
 export type ErrorCode = (typeof STORAGE_ERROR_CODES)[number];
 export class StorageError extends Error {

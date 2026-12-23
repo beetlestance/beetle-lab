@@ -4,7 +4,10 @@ import { boundedCopy } from '../input-values.js';
 import { ENVIRONMENT_MESSAGE_BYTES, ENVIRONMENT_REPLY_BYTES } from './limits.js';
 import type { EnvironmentOperation } from './limits.js';
 
-export const ENVIRONMENT_COMMANDS: readonly string[] = ['list', 'get', 'create', 'update', 'archive'];
+export const ENVIRONMENT_COMMANDS: readonly string[] = [
+  ...['list', 'get', 'create', 'update', 'archive'],
+  ...['listWorkspace', 'putWorkspace', 'getLocal', 'putLocal'],
+];
 
 export function environmentOperation(input: unknown): input is EnvironmentOperation {
   const descriptor = input && typeof input === 'object' ? Object.getOwnPropertyDescriptor(input, 'kind') : undefined;

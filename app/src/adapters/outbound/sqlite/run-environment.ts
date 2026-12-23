@@ -1,31 +1,50 @@
-import type { Environment, RunEnvironment, SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
+import type {
+  Environment,
+  RunEnvironment,
+  RunOnRequest,
+  RunPreview,
+  SuiteRevision,
+  WorkspaceScope,
+} from '@beetle/contracts/api';
 import { K6_INPUT_TOTAL_BYTES, k6InputBytes } from '@beetle/contracts/engine-config/k6';
 import { digestMutationIntent } from '../../../application/namespaces/index.js';
-import { isProtected, problem, resolveEnvironment } from '../../../domain/environments/index.js';
-import type { Resolution, RunProblem } from '../../../domain/environments/index.js';
-import { k6ConfigSchema } from '../execution-profiles/index.js';
+import { limitProblems, planLoad, problem, resolveEnvironment } from '../../../domain/environments/index.js';
+import type { Config, PlanLoad, Resolution, RunProblem } from '../../../domain/environments/index.js';
 import { isAdmin } from '../../../domain/access/index.js';
+import { isProtected } from '../../../domain/environments/index.js';
+import { k6ConfigSchema } from '../execution-profiles/index.js';
 import { actingCaller, actingPerson } from './access/attribution.js';
 import { loadPrincipal } from './access/common.js';
 import type { SqlConnection } from './connection.js';
-import { readEnvironment, settingsOf } from './environments/records.js';
+import { requireDatasetRows } from './dataset-rows.js';
+import { personKey } from './environments/person.js';
+import { readEnvironment, readPersonValues, readWorkspaceValues } from './environments/records.js';
+import type { PersonAdditions } from './environments/records.js';
 import { sha256 } from './input-values.js';
 import { RunRefused, StorageError } from './protocol.js';
 
-/** Of exactly the configuration that runs and the environment version it came from. */
-export function resolvedDigest(
+type Scope = WorkspaceScope;
+export const refused = (problems: readonly RunProblem[]) => new RunRefused(problems.slice(0, 32));
+
+/** Of exactly the configuration a run has and the environment version it came from: what a protected retry names. */
+export function configDigest(
   revisionDigest: string,
   environment: { id: string; version: number } | null,
   config: SuiteRevision['config'],
   inputManifest: SuiteRevision['inputManifest'],
 ): string {
+  const at = environment ? { id: environment.id, version: environment.version } : null;
+  return digestMutationIntent({ kind: 'resolvedRun', revisionDigest, environment: at, config, inputManifest }, sha256);
+}
+/** What the preview shows and a run must still match: the configuration, where values came from and the default agent. */
+function previewDigest(resolved: Omit<ResolvedEnvironment, 'digest'>, revisionDigest: string): string {
+  const { resolution, environment, person, revision } = resolved;
   return digestMutationIntent(
     {
-      kind: 'resolvedRun',
-      revisionDigest,
-      environment: environment ? { id: environment.id, version: environment.version } : null,
-      config,
-      inputManifest,
+      kind: 'previewRun',
+      run: configDigest(revisionDigest, environment, revision.config, revision.inputManifest),
+      values: resolution.values,
+      agent: person?.agent ?? environment.agent,
     },
     sha256,
   );
@@ -34,12 +53,14 @@ export interface ResolvedEnvironment {
   readonly environment: Environment;
   readonly run: RunEnvironment;
   readonly resolution: Resolution;
+  /** The starting person's own additions, in a local environment only. */
+  readonly person: PersonAdditions | null;
   readonly problems: RunProblem[];
   /** The revision with its configuration and manifest replaced by the resolved ones: what a run is made from. */
   readonly revision: SuiteRevision;
+  readonly load: PlanLoad | null;
   readonly digest: string;
 }
-export const refused = (problems: readonly RunProblem[]) => new RunRefused(problems);
 
 /** A suite with environments needs one named, and one without refuses one. */
 export function requireChoice(revision: SuiteRevision, environmentId: string | undefined): void {
@@ -48,41 +69,92 @@ export function requireChoice(revision: SuiteRevision, environmentId: string | u
   if (!revision.environments && environmentId !== undefined)
     throw refused([problem('not_listed', '/environmentId', 'This suite has no environments')]);
 }
-function engineProblems(resolution: Resolution): RunProblem[] {
-  if (resolution.problems.length) return resolution.problems;
-  if (!k6ConfigSchema.validate(resolution.config))
-    return [problem('config_invalid', '/config', 'The configuration is not valid once this environment is filled in')];
-  if (k6InputBytes(resolution.config) <= K6_INPUT_TOTAL_BYTES) return [];
-  return [problem('config_invalid', '/datasets', 'Input files of one run may add up to 32 MiB at most')];
+function rowProblems(db: SqlConnection, scope: Scope, config: Config): RunProblem[] {
+  try {
+    requireDatasetRows(db, scope, config);
+    return [];
+  } catch (error) {
+    if (!(error instanceof StorageError) || error.code !== 'suite_input_rows') throw error;
+    return [problem('config_invalid', '/datasets', 'A dataset has too many rows or columns')];
+  }
+}
+/** What the engine itself would refuse, and the environment's limits, on a configuration with every value filled. */
+export function filledProblems(
+  db: SqlConnection,
+  scope: Scope,
+  config: Config,
+  limits: Environment['limits'],
+): { problems: RunProblem[]; load: PlanLoad | null } {
+  if (!k6ConfigSchema.validate(config)) {
+    const issues = k6ConfigSchema.issues(config).slice(0, 8);
+    const named = issues.map(({ path }) =>
+      problem('config_invalid', `/config${path}`, `${path || '/'} is not valid once the values are filled in`),
+    );
+    return { problems: named, load: null };
+  }
+  if (k6InputBytes(config) > K6_INPUT_TOTAL_BYTES) {
+    const message = 'Input files of one run may add up to 32 MiB at most';
+    return { problems: [problem('config_invalid', '/datasets', message)], load: null };
+  }
+  const load = planLoad(config);
+  return { problems: [...rowProblems(db, scope, config), ...limitProblems(load, limits)], load };
 }
 /** The one environment resolution behind run creation, preview and export. */
 export function resolveRunEnvironment(
   db: SqlConnection,
-  scope: WorkspaceScope,
+  scope: Scope,
   revision: SuiteRevision,
   environmentId: string,
 ): ResolvedEnvironment {
-  const environment = readEnvironment(db, scope, environmentId);
+  const environment = readEnvironment(db, scope.organizationId, environmentId);
+  const workspace = readWorkspaceValues(db, environment.id, scope.workspaceId);
+  const who = environment.type === 'local' ? personKey() : null;
+  const person = who ? readPersonValues(db, environment.id, who) : null;
   const resolution = resolveEnvironment({
     config: revision.config,
     part: revision.environments!,
-    environmentId: environment.id,
-    settings: settingsOf(environment),
+    environment,
+    levels: { organization: environment.values, workspace: workspace.values, person: person?.values ?? '' },
+    secrets: { organization: environment.secrets, workspace: workspace.secrets },
   });
   const archived = environment.archived
     ? [problem('archived', '/environmentId', `${environment.name} is archived`)]
     : [];
-  const problems = [...archived, ...engineProblems(resolution)];
-  const resolved = { ...revision, config: resolution.config, inputManifest: resolution.inputManifest };
-  const { id, version, name } = environment;
-  return {
+  const checked = resolution.problems.length
+    ? { problems: resolution.problems, load: null }
+    : filledProblems(db, scope, resolution.config, environment.limits);
+  const { id, version, name, type } = environment;
+  const resolved = {
     environment,
-    run: { id, version, name, service: resolution.service },
+    run: { id, version, name, type },
     resolution,
-    problems,
-    revision: resolved,
-    digest: resolvedDigest(revision.digest, environment, resolved.config, resolved.inputManifest),
+    person,
+    problems: [...archived, ...checked.problems],
+    revision: { ...revision, config: resolution.config, inputManifest: resolution.inputManifest },
+    load: checked.load,
   };
+  return { ...resolved, digest: previewDigest(resolved, revision.digest) };
+}
+
+export interface AgentDefault {
+  readonly agent: RunOnRequest | null;
+  readonly from: RunPreview['agentFrom'];
+}
+/** What was asked for, else in local the person's own default, else the environment's. */
+export function chosenAgent(
+  asked: RunOnRequest | undefined,
+  resolved: Pick<ResolvedEnvironment, 'person' | 'environment'>,
+): AgentDefault {
+  if (asked) return { agent: asked, from: 'request' };
+  if (resolved.person?.agent) return { agent: resolved.person.agent, from: 'person' };
+  const agent = resolved.environment.agent;
+  return { agent, from: agent ? 'environment' : 'none' };
+}
+/** A local address means whichever machine the agent is on, so the run has to say which. */
+export function agentProblems(environment: Environment, { agent }: AgentDefault): RunProblem[] {
+  if (environment.type !== 'local' || (agent && agent.kind !== 'any')) return [];
+  const message = 'A local run must name an agent or a label: the address means whichever machine the agent is on';
+  return [problem('agent_required', '/runOn', message)];
 }
 function callerIsAdmin(db: SqlConnection): boolean {
   const caller = actingCaller();
@@ -92,18 +164,17 @@ function callerIsAdmin(db: SqlConnection): boolean {
   return !!principal && isAdmin({ ...principal, via: 'session' });
 }
 /**
- * Who may run a protected environment. For now only a signed-in person or the loopback browser: a personal token, a
- * provider token and a machine identity are refused.
+ * Who may run an environment. A protected one takes only a signed-in person or the loopback browser for now: a
+ * personal token, a provider token and a machine identity are refused. `adminsOnly` holds for every caller.
  */
 export function protectionRefusal(
   db: SqlConnection,
   environment: Environment,
 ): 'environment_run_person_only' | 'environment_admins_only' | null {
-  if (!isProtected(environment)) return null;
-  if (!actingPerson()) return 'environment_run_person_only';
+  if (isProtected(environment) && !actingPerson()) return 'environment_run_person_only';
   return environment.adminsOnly && !callerIsAdmin(db) ? 'environment_admins_only' : null;
 }
-/** A protected run states what it expects to run; anything else that changed since the preview refuses it. */
+/** A protected run states what it expects to run; anything that changed since refuses it. */
 export function requireExpected(environment: Environment, digest: string, expected: string | undefined): void {
   if (expected === undefined) {
     if (isProtected(environment))
