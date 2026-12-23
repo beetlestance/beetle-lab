@@ -4,6 +4,17 @@ previous release.
 
 ## Unreleased
 
+- **Run on**: whoever starts a run chooses any shared agent, a label or one agent (app, `createRun.runOn`, MCP
+  `start_run`, new `list_run_agents`). A suite's required label is now only the default; a workspace's still applies to
+  every run on a shared agent.
+- Personal agents: add your own machine under **My agents** (no Manage agents right needed); only your runs that name it
+  go to it. Workspaces have a new **Allow personal agents** setting.
+- Targets on the agent's own machine, such as `localhost` or `host.docker.internal`, are now one run at a time per
+  agent rather than per installation.
+- Agent changes, personal ones included, are recorded in the audit log.
+- Upgrade note: **Allow personal agents** is on by default, and a personal agent does not need the workspace's required
+  label. If you rely on workspace labels to control where tests run, turn it off in those workspaces.
+- API: agent records have `owner`. This release moves the metadata schema to 70.
 - Docs and agent skill: how to [build a test from real traffic](https://www.beetlestance.com/lab/docs/guides/real-traffic/)
   and how to [add a stats endpoint](https://www.beetlestance.com/lab/docs/guides/service-health/) to your service.
 - Tokens have separate permissions instead of **Can manage**: Read, Run tests, Edit suites, Change settings and Manage

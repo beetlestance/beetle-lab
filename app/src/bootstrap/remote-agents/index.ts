@@ -89,13 +89,14 @@ export class RemoteAgents {
     return this.options.link ? null : 'link_disabled';
   }
   /** The token is returned once and stored only as its digest. */
-  async create(name: string, labels: readonly string[]) {
+  async create(name: string, labels: readonly string[], ownerUserId: string | null) {
     const token = joinToken(this.options.connection.expectedInstallationId, this.pin, randomBytes(32));
     const now = new Date();
     const agent = await this.options.metadata.agents.create({
       id: randomUUID(),
       name,
       labels,
+      ownerUserId,
       tokenDigest: tokenDigest(token),
       expiresAt: new Date(now.getTime() + TOKEN_MS).toISOString(),
       now: now.toISOString(),

@@ -32,6 +32,9 @@ revision, where you can compare it with another revision or
 [export it](/guides/export-scripts/). **Run this revision** opens **Start run**
 with that revision chosen.
 
+A suite's required agent label is the default for its runs. Whoever starts a run can choose another
+[place to run it](/guides/run-on/), such as their own machine.
+
 ## Inputs
 
 **Inputs** are files your suites read: datasets for parameterising requests and

@@ -11,6 +11,8 @@ export interface StartRun {
   readonly budget?: CreateRunRequest['budget'] | undefined;
   readonly executionPolicy?: CreateRunRequest['executionPolicy'] | undefined;
   readonly note?: string | undefined;
+  /** Decision 083: which agent runs it; the suite's default when omitted. */
+  readonly runOn?: CreateRunRequest['runOn'] | undefined;
 }
 const workspaceParams = ({ organizationId, workspaceId }: WorkspaceScope) => ({ organizationId, workspaceId });
 
@@ -27,6 +29,7 @@ export async function startRun(api: ApiClient, run: StartRun): Promise<Run> {
     executionPolicy: run.executionPolicy ?? { mode: 'parallel', preferIdle: false },
     ...(run.budget === undefined ? {} : { budget: run.budget }),
     ...(run.note === undefined ? {} : { note: run.note }),
+    ...(run.runOn === undefined ? {} : { runOn: run.runOn }),
   };
   return value(api.createRun({ params, body }));
 }

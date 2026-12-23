@@ -57,6 +57,8 @@ const READ_OPERATIONS: ReadonlySet<string> = new Set([
   'getRunResult',
   'getRunQueue',
   'getRunAgent',
+  'listRunAgents',
+  'getWorkspacePersonalAgents',
   'listRunEvents',
   'streamRunEvents',
   'listRunArtifacts',
@@ -97,6 +99,7 @@ const SETTINGS_OPERATIONS: ReadonlySet<string> = new Set([
   'patchInstallationSettings',
   'patchOrganizationSettings',
   'patchWorkspaceSettings',
+  'putWorkspacePersonalAgents',
   'requestRuntimePool',
 ]);
 
@@ -130,6 +133,10 @@ const REFUSED_OPERATIONS: ReadonlySet<string> = new Set([
   'getOAuthRequest',
   'decideOAuthRequest',
   'listAuditLog',
+  // Decision 083: a person's own agents are added and removed in the browser.
+  'listMyAgents',
+  'createMyAgent',
+  'revokeMyAgent',
   // Upgrades and the storage check.
   'getUpgradeStatus',
   'startUpgradeDrain',

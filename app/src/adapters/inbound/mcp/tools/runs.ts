@@ -1,5 +1,5 @@
 import { exportRunScript, startRun, value } from '@beetle/contracts/api/caller';
-import { REQUEST_ID, WORKSPACE, WORKSPACE_IDS, adds, alters, input, object, scopeOf, str } from './tool.js';
+import { REQUEST_ID, WORKSPACE, WORKSPACE_IDS, adds, alters, input, object, reads, scopeOf, str } from './tool.js';
 import { text, uuid, whole, workspaceParams } from './tool.js';
 import { ToolRefusal } from './tool.js';
 import type { Tool } from './tool.js';
@@ -29,7 +29,7 @@ export const runTools: readonly Tool[] = [
     needs: 'run',
     title: 'Start a run',
     description:
-      'Starts a load test of a saved revision: it sends real traffic to the target in that revision. Only test a target the user has named. Uses the workspace default engine profile and a parallel run unless told otherwise.',
+      "Starts a load test of a saved revision: it sends real traffic to the target in that revision. Only test a target the user has named. Uses the workspace default engine profile and a parallel run unless told otherwise. A local address such as host.docker.internal means the machine of the agent that runs it: to test the user's own machine, name their agent in runOn (list_run_agents).",
     inputSchema: input(
       {
         ...WORKSPACE,
@@ -39,6 +39,9 @@ export const runTools: readonly Tool[] = [
         budget: object('Optional limits: pids, timeoutMs, outputBytes, cpuMillis, memoryBytes'),
         executionPolicy: object('{"mode": "parallel" or "isolated", "preferIdle": boolean}'),
         note: text('Note kept with the run'),
+        runOn: object(
+          'Which agent: {"kind": "agent", "agentId": "..."}, {"kind": "label", "label": "..."} or {"kind": "any"}. Omitted: the suite\'s default',
+        ),
       },
       [...WORKSPACE_IDS, 'requestId', 'revisionId'],
     ),
@@ -53,7 +56,18 @@ export const runTools: readonly Tool[] = [
         budget: args.budget as never,
         executionPolicy: args.executionPolicy as never,
         note: args.note as string | undefined,
+        runOn: args.runOn as never,
       }),
+  },
+  {
+    name: 'list_run_agents',
+    needs: 'read',
+    title: 'List agents a run can use',
+    description:
+      "The agents the token's owner may name in start_run for this workspace: the shared ones and their personal ones, with state and labels. A personal agent takes only runs that name it.",
+    inputSchema: input(WORKSPACE, [...WORKSPACE_IDS]),
+    annotations: reads,
+    run: (lab, args) => value(lab.api.listRunAgents({ params: workspaceParams(args) })),
   },
   {
     name: 'cancel_run',

@@ -1,54 +1,66 @@
 /** Decision 078: managing agents (Owner or Admin) and the label a workspace or suite requires. */
-import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import { agentItem, listAgents } from '../../../../application/agents/index.js';
-import type { AgentDirectory, AgentRecord, AgentStore } from '../../../../ports/agents.js';
-import type { AgentStatusView } from '../../../../ports/installation-status.js';
+import type { AgentRecord, AgentStore } from '../../../../ports/agents.js';
 import { ApiFault } from '../api-errors.js';
 import { registerApiOperation } from '../api-route.js';
 import { changedValues } from '../settings/audit-detail.js';
+import type { Principal } from '../../../../domain/access/index.js';
+import { agentChange, agentRevoked } from './audit-detail.js';
+import type { AgentRouteOptions } from './options.js';
+import { ownerId, registerOwnAgentRoutes, viewerId } from './own.js';
 
-export interface AgentRouteOptions {
-  readonly store: AgentStore;
-  readonly directory: AgentDirectory;
-  /** The bundled agent's last capacity sample. */
-  readonly bundled: () => AgentStatusView | null;
-  /** Throws `not_found` when the workspace, or the suite in it, does not exist. */
-  readonly exists: (scope: { organizationId: string; workspaceId: string; suiteId?: string }) => Promise<unknown>;
-  readonly authorize: onRequestAsyncHookHandler;
-}
+export type { AgentRouteOptions } from './options.js';
+
 async function found(store: AgentStore, id: string): Promise<AgentRecord> {
   const record = await store.get(id);
   if (!record) throw new ApiFault('not_found');
   return record;
 }
 
+/**
+ * The owner a change asks for. An administrator may take a shared agent as their own, never another person's; only the
+ * owner shares it again, so nobody's machine is opened to others without them.
+ */
+function newOwner(record: AgentRecord, personal: boolean | undefined, principal: Principal | undefined) {
+  if (personal === undefined) return {};
+  const caller = ownerId(principal);
+  if (record.ownerUserId !== null && record.ownerUserId !== caller) throw new ApiFault('forbidden');
+  return { ownerUserId: personal ? caller : null };
+}
+
 function registerManagement(server: FastifyInstance, options: AgentRouteOptions): void {
   const { store, directory, bundled } = options;
-  registerApiOperation(server, 'listAgents', () => listAgents(directory, bundled()));
-  registerApiOperation(server, 'createAgent', async ({ body }) => {
+  registerApiOperation(server, 'listAgents', ({ principal }) => listAgents(directory, bundled(), viewerId(principal)));
+  registerApiOperation(server, 'createAgent', async ({ body, principal, note }) => {
     if (directory.enrolmentRefusal()) throw new ApiFault('conflict');
-    const created = await directory.create(body.name, body.labels);
+    const owner = body.personal ? ownerId(principal) : null;
+    const created = await directory.create(body.name, body.labels, owner);
     // The only other refusal is a name already in use.
     if (!created) throw new ApiFault('conflict');
-    return { ...created, agent: agentItem(created.agent, directory, bundled()) };
+    note?.(agentChange(null, created.agent));
+    return { ...created, agent: agentItem(created.agent, directory, bundled(), viewerId(principal)) };
   });
-  registerApiOperation(server, 'patchAgent', async ({ params, body }) => {
+  registerApiOperation(server, 'patchAgent', async ({ params, body, principal, note }) => {
     const id = params.agentId.toLowerCase();
-    await found(store, id);
+    const current = await found(store, id);
     const changed = await store.update(id, {
+      ...newOwner(current, body.personal, principal),
       ...(body.name === undefined ? {} : { name: body.name }),
       ...(body.labels === undefined ? {} : { labels: body.labels }),
       ...(body.draining === undefined ? {} : { draining: body.draining }),
     });
     // Revoked, a taken name, or renaming the bundled agent.
     if (!changed) throw new ApiFault('conflict');
-    return agentItem(changed, directory, bundled());
+    note?.(agentChange(current, changed));
+    return agentItem(changed, directory, bundled(), viewerId(principal));
   });
-  registerApiOperation(server, 'revokeAgent', async ({ params }) => {
+  registerApiOperation(server, 'revokeAgent', async ({ params, note }) => {
     const id = params.agentId.toLowerCase();
-    await found(store, id);
+    const current = await found(store, id);
     const revoked = await directory.revoke(id);
     if (!revoked) throw new ApiFault('conflict');
+    note?.(agentRevoked(current, revoked.closedRuns));
     return revoked;
   });
 }
@@ -73,6 +85,18 @@ function registerRequirements(server: FastifyInstance, { store, exists }: AgentR
       label: body.label,
     });
     return read(workspaceId);
+  });
+  registerApiOperation(server, 'getWorkspacePersonalAgents', async ({ params }) => {
+    await exists(params);
+    return { allowed: await store.personalAllowed(params.workspaceId.toLowerCase()) };
+  });
+  registerApiOperation(server, 'putWorkspacePersonalAgents', async ({ params, body, note }) => {
+    await exists(params);
+    const workspaceId = params.workspaceId.toLowerCase();
+    const before = await store.personalAllowed(workspaceId);
+    note?.(changedValues({ personalAgents: before }, { personalAgents: body.allowed }));
+    await store.putPersonalAllowed(workspaceId, body.allowed);
+    return { allowed: body.allowed };
   });
   registerApiOperation(server, 'getSuiteAgentLabel', async ({ params }) => {
     await exists(params);
@@ -103,6 +127,7 @@ export function registerAgentRoutes(server: FastifyInstance, options: AgentRoute
   server.register(async (scoped) => {
     scoped.addHook('onRequest', options.authorize);
     registerManagement(scoped, options);
+    registerOwnAgentRoutes(scoped, options);
     registerRequirements(scoped, options);
   });
 }

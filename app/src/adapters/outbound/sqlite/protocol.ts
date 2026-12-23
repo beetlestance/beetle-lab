@@ -151,6 +151,12 @@ export const STORAGE_ERROR_CODES = Object.freeze([
   'suite_input_total',
   'suite_input_rows',
   'attempt_set_aside',
+  'agent_not_allowed',
+  'agent_label_required',
+  'personal_agents_off',
+  'agent_limit',
+  'personal_agent_limit',
+  'personal_agent_total',
 ] as const);
 export type ErrorCode = (typeof STORAGE_ERROR_CODES)[number];
 export class StorageError extends Error {

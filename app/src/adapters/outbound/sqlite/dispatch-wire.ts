@@ -32,6 +32,9 @@ const kinds = ['dispatchScan', 'dispatchReadOffer', 'dispatchClaim', 'dispatchOb
 const reasons = [
   'capacity_unknown',
   'no_matching_agent',
+  'chosen_agent_offline',
+  'chosen_agent_draining',
+  'chosen_agent_unavailable',
   'profile_unavailable',
   'per_run_ceiling',
   'budget_unavailable',
