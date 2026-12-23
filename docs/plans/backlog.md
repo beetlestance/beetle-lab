@@ -4,6 +4,7 @@ Open product work only. Current behaviour is in [capabilities](../system/capabil
 
 ## Open work
 
+- [Environments (local, stage, prod)](active/environments.md): approved, in progress.
 - A run whose copied result file fails its checksum stays in finalizing. Ending it needs the metadata guards to let a copy restart from zero, a stored retry count (a migration) and a finalisation path that closes the run as incomplete.
 
 ## Described but not built
