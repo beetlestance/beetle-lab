@@ -12,6 +12,8 @@ function sourceDisposition(error: ProtocolError, status: number): boolean {
       return status === 409 && error.retry === 'transport';
     case 'source_unavailable':
       return status === 409 && error.retry === 'never';
+    case 'source_damaged':
+      return status === 409 && error.retry === 'never';
     case 'source_absent':
       return status === 409 && error.retry === 'never';
     default:

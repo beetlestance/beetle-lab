@@ -61,14 +61,14 @@ function Inventory({ run, terminal, heading: title = 'Published artifacts' }: Pr
   );
 }
 
-/** Files the run declared that no copy from the agent could match; they are never downloadable. */
+/** Files the run declared that the agent could not supply intact; they are never downloadable. */
 function Damaged({ files }: { files: RunArtifactPage['damaged'] }) {
   if (!files) return null;
   const names = files.map((file) => file.relativePath).join(', ');
   return (
     <p role="alert">
-      Not published: {names}. Every copy taken from the agent failed its checksum, so the run is incomplete. Files
-      listed as published were verified.
+      Not published: {names}. The agent could not supply a copy that matches what the run recorded (damaged, missing or
+      of another size), so the run is incomplete. Files listed as published were verified.
     </p>
   );
 }

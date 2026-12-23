@@ -2,9 +2,27 @@ import { nativeCustody, NativeCustodyError } from '../native-custody/index.js';
 import { OutputFiles } from './files.js';
 import { OutputLifetime } from './lifetime.js';
 import { nodePorts, OutputFailure } from './ports.js';
+import type { OpenOutput } from './files.js';
 import type { OutputPorts } from './ports.js';
 import { snapshotRange } from './range-budget.js';
 import type { OutputRange, OutputRangeOptions, OutputRangeResult } from './range-types.js';
+
+/**
+ * A file that is gone from the readable source root, or has another size, is `damaged`: waiting cannot
+ * bring it back. A root that is missing or another directory, and a failed read, stay as they were.
+ */
+async function declared(files: OutputFiles, artifact: OutputRangeOptions['artifact']): Promise<OpenOutput> {
+  let opened: OpenOutput;
+  try {
+    opened = await files.openOutput(artifact.relativePath);
+  } catch (error) {
+    if (await files.gone(artifact.relativePath)) throw new OutputFailure('damaged');
+    throw error;
+  }
+  if (opened.file.stat.size === BigInt(artifact.bytes)) return opened;
+  await files.closeOutput(opened);
+  throw new OutputFailure('damaged');
+}
 
 /** Private fault seam; range originals have an independent processwide bound. */
 export function startRange(input: OutputRangeOptions, ports: OutputPorts = nodePorts): OutputRange {
@@ -31,10 +49,10 @@ export function startRange(input: OutputRangeOptions, ports: OutputPorts = nodeP
       return options;
     },
     async (options) => {
-      files = new OutputFiles({ ...options.root, root: options.root }, ports, owner);
-      const opened = await files.openOutput(options.artifact.relativePath);
+      const source = { ...options.root, root: options.root, declared: options.declared ?? [] };
+      files = new OutputFiles(source, ports, owner);
+      const opened = await declared(files, options.artifact);
       try {
-        if (opened.file.stat.size !== BigInt(options.artifact.bytes)) throw new OutputFailure('integrity');
         const value = Buffer.alloc(Math.min(options.length, options.artifact.bytes - options.offset));
         let position = 0;
         while (position < value.length)

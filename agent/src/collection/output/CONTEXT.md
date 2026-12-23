@@ -38,3 +38,6 @@ through original quiescence. It shares OutputLifetime and OutputFiles custody wi
 collection, pins the stored root before payload IO and returns <=65536 owned bytes.
 EOF still opens/checks/closes; success follows closes and final named checks.
 Chunks remain provisional until the backend verifies the whole artifact SHA256. Stall health times each native `io` and close as `collection` against this deadline window (`storage-stall/`); each `io` is paced with staging to two threads (`io-pacing/`), closes are not.
+A range fails `damaged` when the pinned root is present and the file is gone from it, or has another size.
+With a declared file gone the root's times have changed; only then are they not compared, so the other
+files are still read from the same device and inode, under the same per-file checks.

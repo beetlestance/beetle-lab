@@ -133,10 +133,7 @@ const headlines: Record<Variant, (context: Context) => Headline> = {
   incomplete: ({ name, held, result, recorded }) => ({
     title: `${name} results are incomplete`,
     sentence: recorded
-      ? join(
-          ...held,
-          'Some result files are missing or could not be verified. Published artifacts shows what is available.',
-        )
+      ? join(...held, 'Some result files are missing or could not be verified. Artifacts shows what is available.')
       : incompleteSentence(held, result),
   }),
   errored: ({ run, name, held }) => ({

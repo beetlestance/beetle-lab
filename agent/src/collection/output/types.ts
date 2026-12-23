@@ -17,6 +17,8 @@ export type OutputCollectionReason =
   | 'missing'
   | 'custody'
   | 'integrity'
+  /** A committed source file that is gone or has another size: it will not come back (range reads only). */
+  | 'damaged'
   | 'result'
   | 'output_limit';
 export interface OutputCollectionOptions {

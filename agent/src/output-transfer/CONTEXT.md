@@ -18,5 +18,8 @@ An absent source followed by a released/rejected snapshot is re-read once after
 that terminal fact before unavailable is allowed. Existing-source and pending
 paths add no query; source/closure proofs and request budget fences still apply.
 
+A range that fails `damaged` is `source_damaged` on the wire, apart from `source_unavailable`, which a later
+call may not repeat.
+
 Contract: docs/system/contracts/outputs-collection.md. Public value validation lives in
 @beetle/contracts/output-source; root/checkpoint/runtime remain agent-private.

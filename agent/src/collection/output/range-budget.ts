@@ -33,11 +33,23 @@ function signal(input: unknown): AbortSignal | undefined {
   if (input === undefined || input instanceof AbortSignal) return input;
   throw new OutputFailure('invalid_options');
 }
+function paths(input: unknown): readonly string[] | undefined {
+  if (input === undefined) return undefined;
+  if (!Array.isArray(input) || input.length > 128) throw new OutputFailure('invalid_options');
+  return Object.freeze(
+    Array.from({ length: input.length }, (_, index) => {
+      const value = own(input, String(index));
+      if (typeof value !== 'string' || value.length > 4096) throw new OutputFailure('invalid_options');
+      return value;
+    }),
+  );
+}
 /** Admission precedes every descriptor trap; captured fields never invoke accessors. */
 export function snapshotRange(input: OutputRangeOptions): OutputRangeOptions {
   try {
     const root = captureCollectionRootIdentity(own(input, 'root'));
     const declaration = artifact(own(input, 'artifact'));
+    const declared = paths(own(input, 'declared'));
     const offset = own(input, 'offset');
     const length = own(input, 'length');
     const deadline = own(input, 'deadline');
@@ -48,6 +60,7 @@ export function snapshotRange(input: OutputRangeOptions): OutputRangeOptions {
     return Object.freeze({
       root,
       artifact: declaration,
+      ...(declared === undefined ? {} : { declared }),
       offset,
       length,
       deadline,

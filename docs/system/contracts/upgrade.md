@@ -28,8 +28,9 @@ starts a second one; a blocked prepare changes nothing and names the previous re
   queue, attempts, delivery or staging. A `finalizing` run that an agent up to 3.6.0 left by stopping its
   engine on shutdown (no user cancel, nothing running) is not a blocker: the new release closes it
   ([settlement](outputs-settlement.md)). Nor, upgrading from a metadata schema before 71, is a `finalizing` run whose
-  execution is released and whose source is adopted with a file not yet published: a damaged copy stops a run there for
-  ever, and the new release resumes the transfer ([decision 086](../../decisions.md#086-a-copy-that-never-matches-ends-the-run-as-incomplete)). An attempt with an output absence closure is terminal
+  execution is released and whose source is adopted with a file not yet published: a damaged copy, or a source file the
+  agent has lost or holds at another size, stops a run there for ever, and the new release resumes the transfer
+  ([decision 086](../../decisions.md#086-a-copy-that-never-matches-ends-the-run-as-incomplete)). An attempt with an output absence closure is terminal
   even though the closure freezes it before `exited` (a never-started or refused attempt). Unfinished input uploads, publications and deletions
   are not blockers: no process owns them while the services are stopped, so the sealed copy
   carries their rows and bytes, and the backend's startup recovery resumes or finishes them

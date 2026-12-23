@@ -11,7 +11,9 @@ import { fail } from './values.js';
 export function historyProjection(publication: Publication): RunHistoryProjection {
   const base = pendingRunHistoryMetrics();
   const page = publication.page;
-  const publishedArtifactBytes = page.availability === 'ready' ? artifactBytes(page.items) : null;
+  // Every declared file, a damaged one included: it stays charged, and the stored summary must equal the manifest's sum.
+  const declared = [...page.items, ...(page.damaged ?? [])];
+  const publishedArtifactBytes = page.availability === 'ready' ? artifactBytes(declared) : null;
   const archive = publication.archive;
   if (!archive) return { ...base, publishedArtifactBytes, availability: unavailable(publication) };
   const artifact = page.items.find((item) => item.kind === 'numeric-final');

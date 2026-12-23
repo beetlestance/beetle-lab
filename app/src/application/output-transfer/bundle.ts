@@ -77,6 +77,10 @@ async function unpack(state: Receiving, request: SourceBundleRequest, bytes: Asy
   await reader.finished();
 }
 
+/** One entry is damaged at the agent: only pieces tell which. */
+function damagedEntry(reply: ClientResult<unknown>): boolean {
+  return !reply.ok && reply.error.protocol?.reason === 'source_damaged';
+}
 /**
  * A bundle that failed without bringing anything may be one the agent cannot build within the call's
  * time, so pieces are tried instead. A refusal about the source (below 500) is not such a failure.
@@ -115,7 +119,7 @@ async function receive(state: Receiving, pending: readonly FileRecord[]): Promis
   owner.check();
   // What arrived before a dropped connection is recorded, so the next bundle starts after it.
   if (state.received > before) return true;
-  if (failedToDeliver(reply) || sourceReply(reply, key.binding) === 'unsupported') return false;
+  if (failedToDeliver(reply) || damagedEntry(reply) || sourceReply(reply, key.binding) === 'unsupported') return false;
   fail('transport');
 }
 

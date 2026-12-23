@@ -6,7 +6,7 @@ import type { OutputFileRecord, OutputFileReceipt, OutputFileJob } from '../../p
 import { OUTPUT_CHUNK_BYTES, OutputByteError } from '../../ports/output-bytes.js';
 import type { OutputTransferOptions } from '../../ports/output-transfer.js';
 import type { TransferOwner } from './ownership.js';
-import { client, sourceReply } from './source.js';
+import { client, sourceDamaged, sourceReply } from './source.js';
 import { damageRecord, record, receipt, uuid } from './validation.js';
 import { isExportOutput } from '../../domain/output-owner/index.js';
 import { fail, requireTransfer as check } from './errors.js';
@@ -138,6 +138,9 @@ async function appendChunks(
     const response = await owner.call(() =>
       output.sourceChunk(selector, value.artifact.bytes, owner.controller.signal),
     );
+    // Counted like a copy that does not match: the same bound, the same end.
+    if (sourceDamaged(response, value.binding) && !isExportOutput(value.binding))
+      return damaged(transfer, value, new OutputByteError('damaged'));
     const received = sourceReply(response, value.binding);
     check(received !== null);
     const chunk = verifySourceChunk(received, selector, value.artifact.bytes);

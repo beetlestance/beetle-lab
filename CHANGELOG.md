@@ -18,6 +18,8 @@ This release changes the metadata schema to 71.
 - A run whose copied result file does not match its checksum no longer stays `finalizing` for ever. The file is copied
   again, three times in all; if it still does not match, the run ends `errored` as incomplete, the other files are
   published and the damaged one is named on the run's page.
+- The same now ends a run whose file is gone or has another size on the agent. Update every remote agent for this: an
+  older one keeps such a run `finalizing`.
 - A slow download of a run's `metric-windows` file no longer makes that run's charts fail until the download ends
   (up to 10 minutes for a large file), or holds up other runs' charts behind it.
 

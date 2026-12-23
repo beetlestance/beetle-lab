@@ -126,10 +126,11 @@ export async function readBundle(
     if (entry.offset + entry.length > artifact.bytes) throw new OutputTransferError('invalid_input');
     return { entry, artifact };
   });
+  const paths = declared.map((value) => value.relativePath);
   const value = await writeBundle(items, (artifact, offset, length) =>
     ranged(options.gate, call, (lease) => {
       const { deadline, signal } = call.budget;
-      const range = { root: source.root, artifact, offset, length, deadline, signal };
+      const range = { root: source.root, artifact, declared: paths, offset, length, deadline, signal };
       return readBytes(options.readRange, range, call.budget, lease);
     }),
   );

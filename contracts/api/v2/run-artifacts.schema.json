@@ -44,7 +44,7 @@
           }
         },
         "damaged": {
-          "description": "Files the run declared that are not available: every copy taken from the agent failed its checksum. Never listed in items; omitted while there is none.",
+          "description": "Files the run declared that are not available: the agent could not supply a copy that matches what was recorded. Never listed in items; omitted while there is none.",
           "type": "array",
           "minItems": 1,
           "maxItems": 128,

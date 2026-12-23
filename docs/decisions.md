@@ -591,10 +591,16 @@ stayed `finalizing` for ever: the staged bytes could not go back, and finalisati
 
 - A damaged copy is discarded and taken again from the first byte, three copies in all. The count is stored in the
   file's slot, so a restart does not start it again.
+- A source file gone from the agent's readable output folder, or of another size, gets its own permanent reply,
+  `source_damaged`, and is counted the same way. A missing or different folder and a failed read keep
+  `source_unavailable`, which is not counted: they can pass. One missing file changes the folder's times, so the other
+  files are then read from the same folder (same device and inode) without comparing its times; each file keeps its own
+  checks and its SHA-256.
+- An agent from before 71 answers `source_unavailable` for these files, and its run waits until the agent is updated.
 - After the third, the file is `damaged`: nothing of it is kept or published. The other files are published, and a run
   that would have finished is errored, inconclusive, `artifact_incomplete`. It never passes or fails its thresholds.
-- Only a mismatch of content or size counts. An unreachable agent or store, and a file the agent itself refuses to
-  serve, are retried without limit as before: waiting can still deliver them.
+- Only content or size that does not match, and a file that is gone, count. An unreachable agent or store, and a file
+  the agent refuses for any other reason, are retried without limit as before: waiting can still deliver them.
 - Such a run could not be cancelled or deleted, and would have refused the upgrade that fixes it. So an upgrade from
   before schema 71 carries a `finalizing` run that is only waiting for its files across, as it does input uploads.
 - Metadata schema 71 changes the slot guard, the finalisation view and the deletion guard. It adds no table or column.
