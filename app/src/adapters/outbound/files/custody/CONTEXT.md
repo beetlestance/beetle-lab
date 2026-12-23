@@ -3,6 +3,9 @@
 Public entrypoint: `index.ts`; shared app-local physical primitives only.
 `Custody` retains every opened file/directory descriptor through original close.
 `Directories` pins private canonical sibling roots and checks named/open ancestry.
+One check looks each path up once; an open directory is proved by the status of its name,
+because a held descriptor keeps its inode from being reused. Checks still bracket every open,
+read, write and flush.
 Locations take trusted, previously validated path components and a final name.
 `PhysicalFile` checks private ownership, inode identity, links and full SHA256;
 reads allocate at most `FILE_CHUNK_BYTES` (65536) bytes.

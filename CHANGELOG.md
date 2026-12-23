@@ -2,6 +2,12 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+A run finishes sooner. After the test ends, the backend now takes the result files from the agent as
+compressed bundles of up to 4 MiB instead of 64 KiB at a time, stores two files at once, and checks its
+file directories far less often. Nothing to do on upgrade; an older agent keeps working the earlier way.
+
 ## 3.8.0 — 2026-12-23
 
 ### Upgrading from 3.7.0

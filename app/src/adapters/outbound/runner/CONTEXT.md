@@ -8,7 +8,10 @@ Generated runner methods, shared bounded encoding, and shipped validators own DT
 Two Offer and eight ordinary original calls share credits across every facade.
 The output facade uses a maximum-two source subset of those same eight ordinary
 credits, acquired before request capture and retained through original native close.
-No queue, retries, redirect, address fallback, proxy, keepalive or decompression.
+No queue, retries, redirect, address fallback, proxy, keepalive or transport encoding.
+`source-bundle.ts` is the one reply that is not JSON: a bounded gzip body (<=4259840 bytes),
+read as it arrives and decompressed only as the caller takes it. It holds a source credit for
+at most 30 s. A cut body ends the stream early; a 404 `invalid_protocol` means an older agent.
 DNS completes before one pinned address is used. Abort prevents late DNS delivery.
 Calls retain DNS/request/response/socket ownership until actual native completion.
 Complete valid EOF is retained through abort/deadline and cleanup errors while

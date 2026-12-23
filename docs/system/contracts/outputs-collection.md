@@ -126,8 +126,9 @@ and DELETE, even with recursive triggers off.
 ## Source transfer
 
 `GET /runner/v1/attempts/:id/source` (reply ≤ 75776 bytes), `POST …/source/chunk` (body ≤ 1024, reply
-≤ 90112) and `GET …/source/absence` (reply ≤ 2048) use bearer authentication, scoped headers, exact
-attempt and physical authority and `Connection: close`; [values](outputs-settlement.md#public-source-values).
+≤ 90112), `POST …/source/bundle` (body ≤ 16384, reply ≤ 4259840) and `GET …/source/absence` (reply ≤ 2048)
+use bearer authentication, scoped headers, exact attempt and physical authority and `Connection: close`;
+[values](outputs-settlement.md#public-source-values).
 
 | Condition                                                                   | Status, reason, retry                                                                                                                                                                |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -140,6 +141,17 @@ attempt and physical authority and `Connection: close`; [values](outputs-settlem
 
 - A chunk names one declared artifact, an offset and a length of 1–65536; offset = total bytes returns
   empty base64 with `eof` after a real checked open and close. Paths are never accepted.
+- A bundle names 1–64 distinct declared artifacts, each with an offset and a length inside it, at most
+  4 MiB in all. The reply is one gzip stream (`application/octet-stream`): for each entry, in request
+  order, the line `artifactId offset length` and then exactly that many bytes. Every range is read under
+  the same checks as a chunk. The reply is held, compressed, until all ranges are read.
+- The backend asks for the missing bytes of all artifacts together, at most 4 MiB at a time, and treats
+  the reply as untrusted. It compares each header byte for byte with what it asked for, so nothing in the
+  reply chooses an artifact, a length or a path; anything else, a byte after the last entry or a corrupt
+  stream is an integrity failure. It decompresses only as it stores and never holds more than one
+  1 MiB block of a file. A stream that ends early keeps what it staged and the next bundle starts there.
+- An agent without the route answers 404 `invalid_protocol`; the backend then takes chunks. A backend
+  without bundles never calls it, so either side may be older.
 - The range reader pins the stored root tuple before any payload read and through the final checks.
   Same-size mutation between reads can change bytes, so chunks are provisional until the backend
   verifies the whole-file SHA-256. A disconnect or deadline never releases an issued read or credit.
@@ -151,11 +163,15 @@ The output runtime (`app/src/bootstrap/output-runtime`) opens before capacity is
 replaced or misconfigured lease fences output work and is never recreated, no other handle may open it,
 and an interrupted first initialisation fails startup unless it proves no output was held.
 
+- One file job looks each path up once per check of its pinned directories: repeats inside one check
+  compare the same names a moment apart. It checks again before and after every descriptor it opens,
+  every read, write and flush. `append` neither creates nor flushes directories: they were made and
+  flushed before the staging identity was recorded.
 - Paths derive only from organisation/workspace/run/attempt/upload-token UUIDs, never engine paths.
   Expected length and SHA-256 come from the adopted manifest.
 - `prepare` reconciles the token or creates an empty staging file for fresh state only; it never
   truncates an unexplained tail, replaces a missing known file, turns absence into an empty artifact or
-  allocates a file for a lost reply. `append` takes 1–65536 bytes at exactly the durable offset,
+  allocates a file for a lost reply. `append` takes 1–1048576 bytes at exactly the durable offset,
   compares any overlap and writes the suffix. Per-operation deadline ≤ 300000 ms since the last native return.
 - Publication is a no-overwrite hard link, verified two-alias custody, then staging unlink: one inode
   charged once. Receipts need full length, SHA-256, flushes and post-close checks; a changed file is never
@@ -167,6 +183,9 @@ and an interrupted first initialisation fails startup unless it proves no output
 | `recordProgress`    | same writer, native receipt                | store identity, monotonic offset ≤ expected |
 | `beginPublication`  | same writer, full offset, staging identity | transferring → publishing                   |
 | `recordPublication` | publishing, published native receipt       | published identity, writer null             |
+
+A bundled transfer records progress once per appended block: a whole file up to 1 MiB, else each MiB.
+Two publications of one transfer run at once, as many as the file store admits.
 
 Each write needs the exact slot version and advances it by one; equal replay returns current state.
 Migration 010 guards reject phase regression, offset reduction, writer replacement and DELETE/REPLACE;
