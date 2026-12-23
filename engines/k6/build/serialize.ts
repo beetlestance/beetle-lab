@@ -104,6 +104,15 @@ function admit(bytes: number, token: string, maximum: number): number {
   if (next > Math.min(maxDataBytes, maximum)) throw new Error('script_limit');
   return next;
 }
+/** The value's size in the plan, or undefined once it is over `maximum`; stops counting there. */
+export function planBytesWithin(value: unknown, maximum: number): number | undefined {
+  let bytes = 0;
+  for (const token of chunks(value)) {
+    bytes += Buffer.byteLength(token);
+    if (bytes > maximum) return undefined;
+  }
+  return bytes;
+}
 /** Two bounded passes, no full-corpus intermediate string or stringify-then-check. */
 export async function writePlanData(path: string, value: unknown, maximumBytes = maxDataBytes): Promise<number> {
   if (!Number.isSafeInteger(maximumBytes) || maximumBytes < 1) throw new Error('script_limit');

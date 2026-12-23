@@ -60,6 +60,17 @@ previous release.
   agent's unfinished runs no longer keep the storage they never filled from new runs, uploads, deletions or retention.
 - The metadata schema is 64 (SQLite migration 064, PostgreSQL step 64).
 
+### Fixed: runs with more than about 2 MB of input files
+
+- **A run whose input files came to more than about 2 MB no longer ends as `artifact_incomplete`.** Rows and bodies were
+  written into the k6 script twice while it was built, against a build limit of 4 MiB. Anything past 256 KiB now stays
+  in files beside the script. One 8 MiB file and 32 MiB of datasets in one run work with the default 512 MiB of memory.
+  All virtual users share one copy of the rows, and the data no longer counts towards the output budget. An existing installation gets this with the new engine image.
+- Input files over 32 MiB in one run are refused when the suite is saved or the run is started, with a message that says
+  so. The suite editor shows it too.
+- A suite that cannot be turned into a k6 script ends the run as `setup_failed`, not `artifact_incomplete`.
+- Request bodies of several MiB are rendered in well under a second instead of ten.
+
 ## 3.7.0 — 2026-12-23
 
 ### Fixed: every input upload answered 503

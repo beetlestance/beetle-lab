@@ -35,16 +35,24 @@ between one backend and many agents. The runner requests themselves are the
 A remote agent has neither the backend's disk nor its S3 store. Before the offer, the backend brings the run's
 published inputs over the link, from whichever of the two the installation uses:
 
-| Request                                                          | Rule                                                                                                                                                                                                                                                            |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /runner/v1/attempts/{attemptId}/inputs`                    | `{inputs: [{id, sha256, bytes}]}` in the offer's order. Pins the files to the run and answers `{missing: [{at, offset}]}`: position, and the bytes of it already there. 429 when the missing ones would not leave the free space the engine output guard needs. |
-| `PUT /runner/v1/attempts/{attemptId}/inputs/{position}/{offset}` | The next piece of one file as `application/octet-stream`: 512 KiB at most, within 10 s, one at a time. What arrived of a cut piece is kept. The file gets its name only when size and SHA-256 match.                                                            |
+| Request                                                          | Rule                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /runner/v1/attempts/{attemptId}/inputs`                    | `{inputs: [{id, sha256, bytes}]}` in the offer's order. Pins the files to the run and answers `{missing: [{at, offset}], busy}`: position, and the bytes of it already there; `busy` while the agent is still taking a piece, of this run or another. |
+| `PUT /runner/v1/attempts/{attemptId}/inputs/{position}/{offset}` | The next piece of one file as `application/octet-stream`: 512 KiB at most (413 over it), within 10 s, one at a time. What arrived of a cut piece is kept. The file gets its name only when size and SHA-256 match.                                    |
+
+Either answers 429 when the disk is full or the missing files would not leave the free space the engine output guard
+needs, and 503 while the agent is closing or has another piece in hand.
 
 - Four agents are sent files at once. One agent's turn starts no new piece after 5 s; the next turn asks again what
   is missing, so a slow link, a cut one or a restart of either side goes on where it stopped.
+- After a cut piece, a 503 or a `busy` list the backend leaves the run alone for 1, 2, 4, then 8 s, until a piece arrives
+  whole. Nothing is logged: on a link that takes longer than 10 s for a piece (under about 52 KB/s) this is the normal
+  course.
+- The backend reads a file from its store once and keeps it in memory while it is being sent: four files at most, each
+  dropped 30 s after its last use.
 - An input the backend cannot read (deleted, damaged) does not hold the run: it is offered without it and fails while
   it is prepared, as on a single host. A store that cannot be reached holds the run back, retried
-  after 1 s to 60 s. The log line's code is `input_store_unavailable`, or `agent_disk_full` for the 429.
+  after 1 s to 60 s. The log line's code is `input_store_unavailable`, or `agent_disk_full` for a 429 to either request.
 - A pin goes when its run is past `preparing`, or after an hour when the run was never offered. A file goes when no pin
   names it and a day has passed since it came, or at once when space is short.
 - Only an agent with `BEETLE_AGENT_LINK_FILE` has these routes; the bundled agent reads the backend's folder or store.

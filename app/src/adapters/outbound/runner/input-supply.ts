@@ -1,4 +1,4 @@
-import { INPUT_PIECE_BYTES, missingInputs } from '@beetle/contracts/agent-link';
+import { INPUT_PIECE_BYTES, inputReply } from '@beetle/contracts/agent-link';
 import type { MissingInput } from '@beetle/contracts/agent-link';
 import type { ClientResult, Offer } from '@beetle/contracts';
 import type { RunnerAttemptIdentity, RunnerInputSource } from '../../../ports/runner.js';
@@ -56,23 +56,33 @@ function refused(code: 'agent_disk_full' | 'input_refused'): Error {
 
 /** Decision 078: brings a run's inputs to a remote agent, which has neither the backend's disk nor its store. */
 export async function supplyInputs(supply: Supply, offer: Offer, signal?: AbortSignal): Promise<'ready' | 'later'> {
+  const { inputs, identity } = supply;
+  if (inputs.waiting(identity.attemptId)) return 'later';
   const list = offer.inputs.map(({ id, sha256, bytes }) => ({ id, sha256, bytes }));
   const body = JSON.stringify({ inputs: list });
   const reply = await request(
     supply,
     { method: 'POST', path: '', body, kind: 'ordinary' },
-    (value) => missingInputs(value, list),
+    (value) => inputReply(value, list),
     signal,
   );
   if (!reply.ok) {
-    if (unreachable(reply)) return 'later';
+    if (unreachable(reply) || statusOf(reply) === 503) return 'later';
     throw refused(statusOf(reply) === 429 ? 'agent_disk_full' : 'input_refused');
   }
-  if (reply.value.length === 0) return 'ready';
-  const leave = supply.inputs.enter();
+  const { missing, busy } = reply.value;
+  if (missing.length === 0) {
+    inputs.resume(identity.attemptId);
+    return 'ready';
+  }
+  if (busy) {
+    inputs.hold(identity.attemptId);
+    return 'later';
+  }
+  const leave = inputs.enter();
   if (!leave) return 'later';
   try {
-    return await send(supply, offer, reply.value, signal);
+    return await send(supply, offer, missing, signal);
   } finally {
     leave();
   }
@@ -81,32 +91,35 @@ async function send(supply: Supply, offer: Offer, missing: readonly MissingInput
   const until = performance.now() + TURN_MS;
   for (const { at, offset } of missing) {
     if (signal?.aborted || performance.now() > until) return 'later';
-    const rest = await supply.inputs.read(supply.identity, offer.inputs[at]!, offset, signal);
-    if (rest === 'busy') return 'later';
-    if (rest === 'unreadable') return 'ready';
-    if (!(await sendFile(supply, { at, offset, rest, until }, signal))) return 'later';
+    const bytes = await supply.inputs.read(supply.identity, offer.inputs[at]!, signal);
+    if (bytes === 'busy') return 'later';
+    if (bytes === 'unreadable') return 'ready';
+    if (!(await sendFile(supply, { at, offset, bytes, until }, signal))) return 'later';
   }
   return 'ready';
 }
 /** False: call again; the agent then says how much of the file it has. */
 async function sendFile(
   supply: Supply,
-  file: MissingInput & { rest: Uint8Array; until: number },
+  file: MissingInput & { bytes: Uint8Array; until: number },
   signal?: AbortSignal,
 ): Promise<boolean> {
-  const { at, offset, rest, until } = file;
-  let sent = 0;
+  const { inputs, identity } = supply;
+  let next = file.offset;
   do {
-    if (signal?.aborted || performance.now() > until) return false;
-    const body = rest.subarray(sent, sent + INPUT_PIECE_BYTES);
-    const path = `/${at}/${offset + sent}`;
+    if (signal?.aborted || performance.now() > file.until) return false;
+    const body = file.bytes.subarray(next, next + INPUT_PIECE_BYTES);
+    const path = `/${file.at}/${next}`;
     const result = await request(supply, { method: 'PUT', path, body, kind: 'input' }, () => undefined, signal);
     if (!result.ok) {
-      // 429: the agent still has the end of a cut piece in hand.
-      if (unreachable(result) || statusOf(result) === 429) return false;
-      throw refused('input_refused');
+      // 503: the agent is closing, or still has the end of a cut piece in hand.
+      if (!unreachable(result) && statusOf(result) !== 503)
+        throw refused(statusOf(result) === 429 ? 'agent_disk_full' : 'input_refused');
+      inputs.hold(identity.attemptId);
+      return false;
     }
-    sent += body.byteLength;
-  } while (sent < rest.byteLength);
+    inputs.resume(identity.attemptId);
+    next += body.byteLength;
+  } while (next < file.bytes.byteLength);
   return true;
 }

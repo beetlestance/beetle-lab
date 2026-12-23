@@ -191,10 +191,15 @@ expansion; there is no second compiler.
 | Limit                          | Value                    |
 | ------------------------------ | ------------------------ |
 | Input or rendered body         | 8 MiB                    |
-| Aggregate loaded content       | 32 MiB                   |
+| Aggregate loaded content       | 32 MiB, per use          |
 | Configuration                  | 1 MiB                    |
 | Template source / substitution | 4096 / 65,536 characters |
 | Plan serialisation admission   | 24 MiB                   |
+
+The aggregate counts each dataset and body that names an input, so an input used twice counts twice
+(`contracts/src/engine-config/k6-inputs.ts`). Saving a revision or starting a run over it answers 422 `invalid_value`
+with the limit in the message; the engine checks it again. Content past 256 KiB in all does not enter the script
+([wrapper phases](engines.md#wrapper-phases)).
 
 A JSON string or text input without `{{` template delimiters is a literal body,
 appended byte-exactly under the body cap. Content with delimiters uses the

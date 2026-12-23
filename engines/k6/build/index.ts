@@ -4,15 +4,16 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 import { metricLayout } from '../plan/index.js';
-import type { CompiledSuite, DeepReadonly } from '../plan/index.js';
+import type { CompiledSuite, DataFiles, DeepReadonly } from '../plan/index.js';
 import { validateAttempt } from '../runtime/index.js';
 import type { AttemptBudget } from '../runtime/index.js';
+import { separateData } from './data.js';
 import { writePlanData } from './serialize.js';
 
 const engineRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const policySource = createRequire(import.meta.url).resolve('@beetle/contracts/k6-metrics');
 const scriptCap = 64 * 1_048_576;
-const nativeExternals = ['k6', 'k6/http', 'k6/execution', 'k6/metrics'];
+const nativeExternals = ['k6', 'k6/http', 'k6/execution', 'k6/metrics', 'k6/data'];
 async function admitRuntimeSource(): Promise<void> {
   const policy = await lstat(policySource);
   if (!policy.isFile()) throw new Error('script_source');
@@ -28,10 +29,19 @@ async function admitRuntimeSource(): Promise<void> {
     }
   }
 }
-function entrypoint(suite: DeepReadonly<CompiledSuite>, attempt: AttemptBudget): string {
+/** The plan as the script sees it: whole, or with its large data read from files. */
+function planImport(files: DataFiles | undefined, directory: string): string[] {
+  if (!files) return [`import suite from './plan.json';`];
+  return [
+    `import plan from './plan.json';`,
+    `import { attachData } from ${JSON.stringify(join(directory, 'data.ts'))};`,
+    `const suite = attachData(plan, ${JSON.stringify(files)});`,
+  ];
+}
+function entrypoint(suite: DeepReadonly<CompiledSuite>, attempt: AttemptBudget, files?: DataFiles): string {
   const directory = join(engineRoot, 'runtime');
   const imports = [
-    `import suite from './plan.json';`,
+    ...planImport(files, directory),
     `import { createNativeRuntime, nativeIteration, nativeSetup, nativeOptions, summaryProjection } from ${JSON.stringify(join(directory, 'native-entry.ts'))};`,
     `export const attempt = ${JSON.stringify(attempt)};`,
     'export const options = nativeOptions(suite, attempt);',
@@ -107,6 +117,8 @@ export interface BuildInput {
   readonly attempt: AttemptBudget;
   /** Caller-reserved logical file bytes, including simultaneous plan/entry/bundle scratch. */
   readonly maximumBuildBytes?: number;
+  /** Where large data goes instead of into the script. Absent (standalone export): the script holds everything. */
+  readonly dataDirectory?: string;
 }
 export interface BuildOutput {
   readonly scriptPath: string;
@@ -117,15 +129,18 @@ export async function buildRuntimeScript(input: BuildInput): Promise<BuildOutput
   const attempt = validateAttempt(input.attempt);
   metricLayout(input.suite);
   const maximum = input.maximumBuildBytes ?? Number.MAX_SAFE_INTEGER;
-  const entry = entrypoint(input.suite, attempt);
-  const entryBytes = Buffer.byteLength(entry);
-  if (!Number.isSafeInteger(maximum) || maximum <= entryBytes) throw new Error('script_limit');
   await admitRuntimeSource();
   await freshScript(join(input.outputDirectory, 'suite.js'));
+  const { suite, files } = input.dataDirectory
+    ? await separateData(input.suite, input.dataDirectory)
+    : { suite: input.suite };
+  const entry = entrypoint(suite, attempt, files);
+  const entryBytes = Buffer.byteLength(entry);
+  if (!Number.isSafeInteger(maximum) || maximum <= entryBytes) throw new Error('script_limit');
   await mkdir(input.outputDirectory, { recursive: true, mode: 0o700 });
   const staging = await mkdtemp(join(input.outputDirectory, '.native-build-'));
   try {
-    const planBytes = await writePlanData(join(staging, 'plan.json'), input.suite, maximum - entryBytes);
+    const planBytes = await writePlanData(join(staging, 'plan.json'), suite, maximum - entryBytes);
     await writeFile(join(staging, 'entry.ts'), entry, { flag: 'wx', mode: 0o600 });
     const output = await bundle(staging, maximum - entryBytes - planBytes);
     const bytes = (await stat(output)).size;
