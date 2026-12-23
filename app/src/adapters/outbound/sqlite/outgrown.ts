@@ -13,7 +13,7 @@ import { Settings } from './settings.js';
 import { Suites } from './suites.js';
 
 const NOTE =
-  'Cancelled by Beetle Lab: the shared CPU or memory was lowered below what this run had reserved. Start a new run from the suite.';
+  'Cancelled by Beetle Lab: the CPU or memory allowed here was lowered below what this run had reserved. Start a new run from the suite.';
 
 const unsent = (row: DispatchFact) =>
   row.state === 'queued' && row.possible_delivery === 0 && row.cancellation_requested === 0;

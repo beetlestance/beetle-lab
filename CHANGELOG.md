@@ -23,12 +23,10 @@ previous release.
   too. Per-run CPU and memory ceilings, run defaults and organisation caps above the pool now count as the pool and
   apply again when it is raised.
 - Settings, Shared capacity has one action for both directions: **CPU and memory for runs**.
-- Lowering cancels queued runs and exports that reserved more than the new values, and notes why on each run. Running
-  runs are never stopped.
+- Lowering the installation's values, or an organisation's cap, cancels queued runs that reserved more and notes why
+  on each; queued exports above the installation's values are cancelled too. Running runs are never stopped.
 - The agent's runtime pool can go below the per-run ceilings; `below_run_ceiling` now means below the smallest run an
   engine accepts.
-- Do not go back to an older release while the pool is below a per-run ceiling: it cannot read those settings. Raise
-  the pool first.
 
 ### Setup downloads missing images
 

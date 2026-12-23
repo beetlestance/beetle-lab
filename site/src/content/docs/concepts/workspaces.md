@@ -114,6 +114,7 @@ Overrides cannot escape the installation's limits:
 - Every run limit must lie between 1 and the installation's per-run ceiling.
 - The engine profile must be one the installation supports.
 - A value out of range is refused when you set it.
+- Lowering an organisation's capacity cancels its queued runs that reserved more; running runs finish.
 - CPU and memory per run never exceed the installation's pool, even where a ceiling or default
   saved earlier is higher; the settings page shows the value that applies.
 
