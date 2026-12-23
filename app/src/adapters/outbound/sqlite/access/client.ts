@@ -30,7 +30,6 @@ export function accessClient(call: (operation: AccessOperation) => Promise<unkno
     listTokens: (userId) => c('listTokens', { userId }),
     createToken: (actor, token, now) => c('createToken', { actor, token, now }),
     revokeToken: (actor, tokenId, onlyUserId, now) => c('revokeToken', { actor, tokenId, onlyUserId, now }),
-    registerClient: (client, now) => c('registerClient', { client, now }),
     getClient: (id) => c('getClient', { id }),
     createConnection: (actor, connection, now) => c('createConnection', { actor, connection, now }),
     refreshConnection: (refresh, now) => c('refreshConnection', { refresh, now }),

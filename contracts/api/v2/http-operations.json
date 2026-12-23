@@ -1126,8 +1126,8 @@
     "params": "AccessTokenParams",
     "implementation": "implemented"
   },
-  {"name": "getOAuthRequest", "method": "GET", "path": "/api/v2/access/oauth-requests/{requestId}", "response": "OAuthRequestView", "successStatus": 200, "error": "ApiError", "params": "OAuthRequestParams", "implementation": "implemented"},
-  {"name": "decideOAuthRequest", "method": "POST", "path": "/api/v2/access/oauth-requests/{requestId}/decision", "request": "OAuthDecisionRequest", "response": "OAuthDecision", "successStatus": 200, "error": "ApiError", "params": "OAuthRequestParams", "implementation": "implemented"},
+  {"name": "getOAuthRequest", "method": "POST", "path": "/api/v2/access/oauth-requests", "response": "OAuthRequestView", "successStatus": 200, "error": "ApiError", "request": "OAuthRequestRef", "implementation": "implemented"},
+  {"name": "decideOAuthRequest", "method": "POST", "path": "/api/v2/access/oauth-requests/decision", "request": "OAuthDecisionRequest", "response": "OAuthDecision", "successStatus": 200, "error": "ApiError", "implementation": "implemented"},
   {
     "name": "listAuditLog",
     "method": "GET",

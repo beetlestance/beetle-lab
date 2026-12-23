@@ -7,7 +7,7 @@ const LOOPBACK = new Set(['127.0.0.1', '[::1]', 'localhost']);
 const ANY_PORT = new Set(['127.0.0.1', '[::1]']);
 
 function loopbackRedirect(value: string): URL | undefined {
-  if (value.length > 512 || !URL.canParse(value)) return undefined;
+  if (value.length > 256 || !URL.canParse(value)) return undefined;
   const url = new URL(value);
   const plain = url.protocol === 'http:' && !url.username && !url.password && !url.hash && url.href === value;
   return plain && LOOPBACK.has(url.hostname) ? url : undefined;

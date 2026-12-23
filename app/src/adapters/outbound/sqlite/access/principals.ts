@@ -119,6 +119,14 @@ export function dropLocalManage(db: SqlConnection, now: string): void {
 const sameEmail = (left: string | null, right: string): boolean =>
   left !== null && left.toLowerCase() === right.toLowerCase();
 
+/**
+ * The token's issuer against the configured one, exactly, but for one spelling: an issuer configured without a path
+ * is held as a URL, which adds a `/` that the provider's `iss` need not have.
+ */
+function sameIssuer(issuer: string, configured: string): boolean {
+  return issuer === configured || (configured === `${new URL(configured).origin}/` && `${issuer}/` === configured);
+}
+
 /** Decision 058 rules kept: the configured owner email, verified, at the configured issuer. */
 function claimPending(db: SqlConnection, claim: OwnerClaim): boolean {
   const owner = db.prepare("SELECT issuer FROM access_users WHERE role='owner'").get();
@@ -198,7 +206,7 @@ export function signIn(
   now: string,
 ): SignInResult {
   const wantsOwnership =
-    identity.issuer === claim.issuer && sameEmail(identity.email, claim.email) && claimPending(db, claim);
+    sameIssuer(identity.issuer, claim.issuer) && sameEmail(identity.email, claim.email) && claimPending(db, claim);
   if (wantsOwnership && !identity.emailVerified) return { refused: 'email_unverified' };
   const existing = db
     .prepare('SELECT disabled FROM access_users WHERE issuer=? AND subject=?')
