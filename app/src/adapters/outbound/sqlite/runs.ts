@@ -1,5 +1,5 @@
 import { normalizedRunNote } from '../../../application/runs/index.js';
-import { attributedOne, recordAttribution } from './access/attribution.js';
+import { actingUser, attributedOne, recordAttribution } from './access/attribution.js';
 import { reserveCleanupControl } from './cleanup-control/index.js';
 import { checkExecutionQueue } from './execution-queue.js';
 import { requireDatasetRows } from './dataset-rows.js';
@@ -24,6 +24,8 @@ import { insertAttemptTarget, readSuiteUsage } from './run-usage.js';
 import { fitAgents, requestLimits, sizeRun } from '../../../domain/settings/index.js';
 import type { RunSize } from '../../../domain/settings/index.js';
 import { agentSizes } from './agents/sizes.js';
+import { chooseAgent, demandOf } from './agents/demand.js';
+import type { AgentDemand } from '../../../domain/runs/agent-choice.js';
 import { readRetrySource, requireBudgetFits, requireSameRevision, retriedRun } from './run-retry.js';
 
 function queuedReply(run: Run, note: string | null): Run {
@@ -72,7 +74,10 @@ export class Runs {
     requireDatasetRows(this.db, scope, revision.config);
     const admitted = this.settings.resolveRun(scope, { engineProfile: source.engine.profileId });
     requireBudgetFits(source.budget, admitted);
-    this.fit(source.budget, source.budget, { workspaceId: scope.workspaceId, suiteId: source.suiteId });
+    // The retry keeps the source's choice, and whoever retries must be allowed to make it.
+    const suite = { workspaceId: scope.workspaceId, suiteId: source.suiteId };
+    const runOn = chooseAgent(this.db, suite, source.runOn);
+    this.fit(source.budget, source.budget, demandOf(this.db, suite, runOn ?? null, actingUser()));
     const profile = this.profile(source.engine.profileId, revision);
     checkExecutionQueue(this.db, this.config.pendingLimit);
     const run = retriedRun(source, {
@@ -81,6 +86,7 @@ export class Runs {
       requestedAt: command.requestedAt,
       requestedBy: this.settings.administratorName(),
       engine: profile.engine,
+      runOn,
     });
     requireRule(validateApi('Run', run).ok);
     this.insert(run, makeRunOffer(run, revision, profile), profile);
@@ -96,9 +102,9 @@ export class Runs {
     return profile;
   }
   /** Never more than one agent that may run the suite can hold; what was asked for is refused instead. */
-  private fit(size: RunSize, requested: Partial<RunSize> | undefined, suite: { workspaceId: string; suiteId: string }) {
+  private fit(size: RunSize, requested: Partial<RunSize> | undefined, demand: AgentDemand) {
     const { pool } = this.settings.capacity().installation.values;
-    return fitAgents(size, requested, agentSizes(this.db, suite, pool));
+    return fitAgents(size, requested, agentSizes(this.db, demand, pool));
   }
   create(command: RunCommand): Run {
     const scope = normalizedScope(command.request.scope);
@@ -121,10 +127,9 @@ export class Runs {
       policy: command.request.executionPolicy,
       history: readSuiteUsage(this.db, scope, revision.suiteId),
     });
-    const size = this.fit(sizing.budget, command.request.budget, {
-      workspaceId: scope.workspaceId,
-      suiteId: revision.suiteId,
-    });
+    const suite = { workspaceId: scope.workspaceId, suiteId: revision.suiteId };
+    const runOn = chooseAgent(this.db, suite, command.request.runOn);
+    const size = this.fit(sizing.budget, command.request.budget, demandOf(this.db, suite, runOn ?? null, actingUser()));
     const profile = this.profile(resolved.defaults.engineProfile, revision);
     checkExecutionQueue(this.db, this.config.pendingLimit);
     const run: Run = {
@@ -146,6 +151,7 @@ export class Runs {
       budget: { ...resolved.defaults.budget, ...size },
       executionPolicy: command.request.executionPolicy,
       settingsVersions: resolved.versions,
+      ...(runOn ? { runOn } : {}),
     };
     requireRule(validateApi('Run', run).ok);
     const offer = makeRunOffer(run, revision, profile);
@@ -169,8 +175,8 @@ export class Runs {
     this.db
       .prepare(
         `INSERT INTO runs(id,organization_id,workspace_id,suite_id,revision_id,active_attempt_id,
-      version,state,outcome,validation_status,cancellation_requested,reason,requested_at,snapshot_json)
-      VALUES(?,?,?,?,?,?,1,'queued','pending','pending',0,NULL,?,?)`,
+      version,state,outcome,validation_status,cancellation_requested,reason,requested_at,snapshot_json,run_on_json)
+      VALUES(?,?,?,?,?,?,1,'queued','pending','pending',0,NULL,?,?,?)`,
       )
       .run(
         run.id,
@@ -181,6 +187,7 @@ export class Runs {
         run.activeAttemptId,
         run.requestedAt,
         encodeJson(run, 65536),
+        run.runOn ? encodeJson(run.runOn, 512) : null,
       );
     this.db
       .prepare(

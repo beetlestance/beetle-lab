@@ -121,6 +121,12 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | POST | /api/v2/installation/agents | implemented | none | none | CreateAgentRequest | 201 | AgentEnrolment |
 | PATCH | /api/v2/installation/agents/{agentId} | implemented | AgentParams | none | PatchAgentRequest | 200 | AgentItem |
 | DELETE | /api/v2/installation/agents/{agentId} | implemented | AgentParams | none | none | 200 | AgentRevocation |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/run-agents | implemented | WorkspaceParams | none | none | 200 | RunAgentOptions |
+| GET | /api/v2/access/me/agents | implemented | none | none | none | 200 | AgentList |
+| POST | /api/v2/access/me/agents | implemented | none | none | CreateMyAgentRequest | 201 | AgentEnrolment |
+| DELETE | /api/v2/access/me/agents/{agentId} | implemented | AgentParams | none | none | 200 | AgentRevocation |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/personal-agents | implemented | WorkspaceParams | none | none | 200 | PersonalAgentsPolicy |
+| PUT | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/personal-agents | implemented | WorkspaceParams | none | PersonalAgentsPolicy | 200 | PersonalAgentsPolicy |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/agent-label | implemented | WorkspaceParams | none | none | 200 | AgentRequirement |
 | PUT | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/agent-label | implemented | WorkspaceParams | none | AgentRequirement | 200 | AgentRequirement |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId}/agent-label | implemented | SuiteParams | none | none | 200 | AgentRequirement |

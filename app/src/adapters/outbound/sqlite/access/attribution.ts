@@ -26,6 +26,11 @@ export function withActing<T>(input: unknown, work: () => T): T {
   }
 }
 
+/** The signed-in person behind the operation being run; null for a service account, loopback or system work. */
+export function actingUser(): string | null {
+  return acting?.kind === 'user' ? acting.id.toLowerCase() : null;
+}
+
 /** Called inside the transaction that creates the resource; loopback and system work record nothing. */
 export function recordAttribution(db: SqlConnection, kind: AttributedKind, resourceId: string): void {
   if (!acting) return;

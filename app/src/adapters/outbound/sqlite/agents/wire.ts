@@ -21,6 +21,8 @@ export const AGENT_COMMANDS: readonly string[] = [
   'revoke',
   'requirement',
   'putRequirement',
+  'personalAllowed',
+  'putPersonalAllowed',
   'runAgent',
   'runHost',
 ];

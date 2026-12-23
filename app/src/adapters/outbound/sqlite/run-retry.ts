@@ -49,7 +49,14 @@ export function requireBudgetFits(
 /** The new Run: the source's recorded inputs, fresh identities, this admission's requester. */
 export function retriedRun(
   source: Run,
-  fresh: { id: string; attemptId: string; requestedAt: string; requestedBy: string | null; engine: Run['engine'] },
+  fresh: {
+    id: string;
+    attemptId: string;
+    requestedAt: string;
+    requestedBy: string | null;
+    engine: Run['engine'];
+    runOn: Run['runOn'];
+  },
 ): Run {
   return {
     id: lower(fresh.id),
@@ -71,5 +78,6 @@ export function retriedRun(
     executionPolicy: source.executionPolicy,
     settingsVersions: source.settingsVersions,
     retryOf: source.id,
+    ...(fresh.runOn ? { runOn: fresh.runOn } : {}),
   };
 }

@@ -88,15 +88,7 @@ export function AppShell({ children, onSearch }: AppShellProps) {
             </button>
             <ThemeSwitch className="shell-theme" />
             {signOut && signedInAs && <span className="shell-account">{signedInAs}</span>}
-            {!readOnly && (
-              <Link
-                className="btn btn-text btn-sm shell-tokens"
-                to={routes.profileTokens}
-                aria-current={pathname === routes.profileTokens ? 'page' : undefined}
-              >
-                My tokens
-              </Link>
-            )}
+            {!readOnly && <ProfileLinks pathname={pathname} />}
             {signOut && (
               <button type="button" className="btn btn-text btn-sm shell-sign-out" onClick={signOut}>
                 Sign out
@@ -117,6 +109,25 @@ export function AppShell({ children, onSearch }: AppShellProps) {
       </main>
     </div>
   );
+}
+
+/** The person's own pages. The loopback browser has no identity, so it has no agents of its own. */
+function ProfileLinks({ pathname }: { pathname: string }) {
+  const { me } = useAccess();
+  const links = [
+    { to: routes.profileTokens, label: 'My tokens' },
+    ...(me && me.via !== 'local' ? [{ to: routes.profileAgents, label: 'My agents' }] : []),
+  ];
+  return links.map((link) => (
+    <Link
+      key={link.to}
+      className="btn btn-text btn-sm shell-tokens"
+      to={link.to}
+      aria-current={pathname === link.to ? 'page' : undefined}
+    >
+      {link.label}
+    </Link>
+  ));
 }
 
 function usePhoneMenu(pathname: string) {
