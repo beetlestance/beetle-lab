@@ -31,6 +31,7 @@ const handlers: Record<string, Handler> = {
     principals.signIn(db, as<Identity>(a.identity), as<OwnerClaim>(a.claim), as<NewSession>(a.session), as(a.now)),
   logout: (db, a) => principals.logout(db, as(a.digest)),
   ensureLocalOwner: (db, a) => principals.ensureLocalOwner(db, as(a.now)),
+  dropLocalManage: (db, a) => principals.dropLocalManage(db, as(a.now)),
   principal: (db, a) => loadPrincipal(db, as<PrincipalKind>(a.kind), as(a.id)),
   listUsers: (db) => directory.listUsers(db),
   patchUser: (db, a) => directory.patchUser(db, as<Actor>(a.actor), as(a.userId), as(a.change), as(a.now)),

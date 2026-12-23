@@ -87,6 +87,7 @@ const specs: Record<string, Record<string, Check>> = {
   },
   logout: { digest },
   ensureLocalOwner: { now: ts },
+  dropLocalManage: { now: ts },
   principal: { kind, id: uuid },
   listUsers: {},
   patchUser: {

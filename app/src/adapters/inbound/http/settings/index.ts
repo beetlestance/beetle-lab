@@ -2,8 +2,9 @@ import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import type { SettingsReader } from '../../../../ports/settings-reader.js';
 import type { SettingsStore } from '../../../../ports/settings.js';
 import type { IntentDigest } from '../../../../application/namespaces/index.js';
-import { getSettings, patchScopedSettings } from '../../../../application/settings/index.js';
+import { getSettings } from '../../../../application/settings/index.js';
 import { registerApiOperation } from '../api-route.js';
+import { patchRecorded } from './audit-detail.js';
 
 export interface SettingsRouteOptions {
   readonly reader: SettingsReader;
@@ -22,18 +23,14 @@ export function registerSettingsRoutes(server: FastifyInstance, options: Setting
     registerApiOperation(scoped, 'getInstallationSettings', () =>
       getSettings({ kind: 'installation' }, dependencies.reader),
     );
-    registerApiOperation(scoped, 'patchInstallationSettings', ({ body }) =>
-      patchScopedSettings({ ...dependencies, scope: { kind: 'installation' }, request: body }),
+    registerApiOperation(scoped, 'patchInstallationSettings', ({ body, note }) =>
+      patchRecorded(note, dependencies, { kind: 'installation' }, body),
     );
     registerApiOperation(scoped, 'getOrganizationSettings', ({ params }) =>
       getSettings({ kind: 'organization', organizationId: params.organizationId }, dependencies.reader),
     );
-    registerApiOperation(scoped, 'patchOrganizationSettings', ({ params, body }) =>
-      patchScopedSettings({
-        ...dependencies,
-        scope: { kind: 'organization', organizationId: params.organizationId },
-        request: body,
-      }),
+    registerApiOperation(scoped, 'patchOrganizationSettings', ({ params, body, note }) =>
+      patchRecorded(note, dependencies, { kind: 'organization', organizationId: params.organizationId }, body),
     );
     registerApiOperation(scoped, 'getWorkspaceSettings', ({ params }) =>
       getSettings(
@@ -41,12 +38,13 @@ export function registerSettingsRoutes(server: FastifyInstance, options: Setting
         dependencies.reader,
       ),
     );
-    registerApiOperation(scoped, 'patchWorkspaceSettings', ({ params, body }) =>
-      patchScopedSettings({
-        ...dependencies,
-        scope: { kind: 'workspace', organizationId: params.organizationId, workspaceId: params.workspaceId },
-        request: body,
-      }),
+    registerApiOperation(scoped, 'patchWorkspaceSettings', ({ params, body, note }) =>
+      patchRecorded(
+        note,
+        dependencies,
+        { kind: 'workspace', organizationId: params.organizationId, workspaceId: params.workspaceId },
+        body,
+      ),
     );
   });
 }

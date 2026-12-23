@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Principal } from '../../../../domain/access/index.js';
 import type { AccessStore, Actor } from '../../../../ports/access.js';
-import { principalOf } from './context.js';
+import { auditDetailOf, principalOf } from './context.js';
 import { enforceBody } from './enforce.js';
 import { routeNeed, SELF_AUDITED } from '@beetle/contracts/api';
 
@@ -82,7 +82,7 @@ function recordChange(store: AccessStore) {
           targetKind: null,
           targetId: createdId(payload) ?? target(params),
           workspaceId: workspaceOf(params),
-          detail: null,
+          detail: auditDetailOf(request) ?? null,
         },
         new Date().toISOString(),
       );

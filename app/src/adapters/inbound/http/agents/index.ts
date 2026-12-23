@@ -5,6 +5,7 @@ import type { AgentDirectory, AgentRecord, AgentStore } from '../../../../ports/
 import type { AgentStatusView } from '../../../../ports/installation-status.js';
 import { ApiFault } from '../api-errors.js';
 import { registerApiOperation } from '../api-route.js';
+import { changedValues } from '../settings/audit-detail.js';
 
 export interface AgentRouteOptions {
   readonly store: AgentStore;
@@ -57,10 +58,13 @@ function registerRequirements(server: FastifyInstance, { store, exists }: AgentR
     await exists(params);
     return read(params.workspaceId.toLowerCase());
   });
-  registerApiOperation(server, 'putWorkspaceAgentLabel', async ({ params, body }) => {
+  const noteLabel = async (scopeId: string, label: string | null, note: ((detail: string) => void) | undefined) =>
+    note?.(changedValues({ agentLabel: await store.requirement(scopeId) }, { agentLabel: label }));
+  registerApiOperation(server, 'putWorkspaceAgentLabel', async ({ params, body, note }) => {
     await exists(params);
     const workspaceId = params.workspaceId.toLowerCase();
     const organizationId = params.organizationId.toLowerCase();
+    await noteLabel(workspaceId, body.label, note);
     await store.putRequirement({
       scopeKind: 'workspace',
       scopeId: workspaceId,
@@ -74,9 +78,10 @@ function registerRequirements(server: FastifyInstance, { store, exists }: AgentR
     await exists(params);
     return read(params.suiteId.toLowerCase());
   });
-  registerApiOperation(server, 'putSuiteAgentLabel', async ({ params, body }) => {
+  registerApiOperation(server, 'putSuiteAgentLabel', async ({ params, body, note }) => {
     await exists(params);
     const scopeId = params.suiteId.toLowerCase();
+    await noteLabel(scopeId, body.label, note);
     await store.putRequirement({
       scopeKind: 'suite',
       scopeId,
