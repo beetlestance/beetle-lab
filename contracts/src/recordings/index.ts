@@ -38,6 +38,31 @@ export const RECORDINGS = Object.freeze({
   }),
 } as const);
 
+/** Go's profiles are gzipped `profile.proto`; V8's are JSON. They are stored under their own kind. */
+export const PPROF = Object.freeze({
+  cpuProfile: Object.freeze({ kind: 'cpu-profile-pprof', file: 'cpu-profile.pb.gz' }),
+  memoryProfile: Object.freeze({ kind: 'memory-profile-pprof', file: 'memory-profile.pb.gz' }),
+} as const);
+export type ProfileFormat = 'v8' | 'pprof';
+
+/** JSON never starts with these two bytes, so nobody has to say which runtime the service is. */
+export const isGzip = (content: Uint8Array): boolean => content[0] === 0x1f && content[1] === 0x8b;
+
+/** The run file a recording is stored as, told from its first bytes. A snapshot has one form. */
+export function recordingFile(name: RecordingName, content: Uint8Array): { kind: string; file: string } {
+  return name !== 'heapSnapshot' && isGzip(content) ? PPROF[name] : RECORDINGS[name];
+}
+
+/** The format of a stored file of this kind. */
+export function recordingFormat(kind: string): ProfileFormat {
+  return Object.values(PPROF).some((item) => item.kind === kind) ? 'pprof' : 'v8';
+}
+
+/** Every kind a recording can be stored as. */
+export function recordingKinds(name: RecordingName): readonly string[] {
+  return name === 'heapSnapshot' ? [RECORDINGS[name].kind] : [RECORDINGS[name].kind, PPROF[name].kind];
+}
+
 /** The run file that says what became of each recording. */
 export const RECORDINGS_REPORT = Object.freeze({ kind: 'recordings', file: 'recordings.json', maximumBytes: 4096 });
 
@@ -64,7 +89,8 @@ export interface RecordingOutcome {
 export interface RecordingsReport {
   readonly format: 'beetle-recordings';
   readonly version: 1;
-  readonly profileFormat: 'v8';
+  /** `pprof` when a recorded profile is one. */
+  readonly profileFormat: ProfileFormat;
   readonly recordings: readonly RecordingOutcome[];
 }
 
@@ -107,5 +133,6 @@ export function decodeRecordingsReport(bytes: Uint8Array): RecordingsReport | nu
   if (value?.format !== 'beetle-recordings' || value.version !== 1 || !Array.isArray(value.recordings)) return null;
   const recordings = value.recordings.slice(0, RECORDING_NAMES.length).map(outcome);
   if (recordings.some((item) => item === null)) return null;
-  return { format: 'beetle-recordings', version: 1, profileFormat: 'v8', recordings: recordings as RecordingOutcome[] };
+  const profileFormat = value.profileFormat === 'pprof' ? 'pprof' : 'v8';
+  return { format: 'beetle-recordings', version: 1, profileFormat, recordings: recordings as RecordingOutcome[] };
 }

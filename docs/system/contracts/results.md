@@ -165,14 +165,18 @@ The [artifact viewer](artifact-preview.md) uses a separate 32 MiB profile and bo
 
 ## Recorded profiles
 
-A run that chose recordings (decision 084) may seal `cpu-profile.cpuprofile`, `memory-profile.heapprofile`,
-`heap-snapshot.heapsnapshot.gz` (kind `heap-snapshot`; never parsed, and its content route needs `ws:run`) and
-`recordings.json`, which says what became of each. Limits and names are in `@beetle/contracts/recordings`. They are
+A run that chose recordings (decision 084) may seal a CPU and a memory profile, `heap-snapshot.heapsnapshot.gz`
+(kind `heap-snapshot`; never parsed, and its content route needs `ws:run`) and `recordings.json`, which says what
+became of each. A profile's first bytes decide its name: V8 JSON is `cpu-profile.cpuprofile` or
+`memory-profile.heapprofile`; gzip is pprof, `cpu-profile.pb.gz` or `memory-profile.pb.gz` under the kinds
+`cpu-profile-pprof` and `memory-profile-pprof`. Limits and names are in `@beetle/contracts/recordings`. They are
 ordinary artifacts of the sealed set and are not charged to an execution phase. `getRunProfiles` needs `ws:read`,
-reads published bytes, and returns a summary built by the chart worker; `pending` means ask again. Summaries are
-cached in memory and are never published evidence. Function names and URLs are the target's text. `flame` lists the
-call tree depth-first: at most 1500 frames of 0.2% of the whole or more, 128 deep, without idle time. A reply that
-would pass the client's 2 MiB cap leaves out flame graphs, largest first; the functions and downloads stay.
+reads published bytes, and returns a summary built by the chart worker with each recording's `format` (`v8` or
+`pprof`); `pending` means ask again. A pprof file is unzipped to at most 32 MiB; over a limit is `limit`,
+unreadable is `malformed`. Summaries are cached in memory and are never published evidence. Function names and URLs
+are the target's text. `flame` lists the call tree depth-first: at most 1500 frames of 0.2% of the whole or more,
+128 deep, without idle time. A reply that would pass the client's 2 MiB cap leaves out flame graphs, largest first;
+the functions and downloads stay.
 
 ## Run comparison
 

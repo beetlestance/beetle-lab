@@ -1,6 +1,8 @@
 import {
   chosenRecordings,
   decodeRecordingsReport,
+  recordingFormat,
+  recordingKinds,
   RECORDING_NAMES,
   RECORDINGS,
   RECORDINGS_REPORT,
@@ -23,15 +25,15 @@ export interface RunProfilesOptions {
   readonly read: (key: RunAttemptReadKey, artifactId: string) => Promise<Uint8Array>;
 }
 
-/** The report and the recording files: at most four of an attempt's files, read without a large page. */
+/** The report and the recording files: a few of an attempt's files, read without a large page. */
 async function published(options: RunProfilesOptions, key: RunAttemptReadKey): Promise<readonly Artifact[]> {
-  const kinds = [RECORDINGS_REPORT.kind, ...RECORDING_NAMES.map((name) => RECORDINGS[name].kind)];
+  const kinds = [RECORDINGS_REPORT.kind, ...RECORDING_NAMES.flatMap(recordingKinds)];
   return (await options.artifacts.listRunArtifacts({ ...key, limit: kinds.length, kinds })).items;
 }
 
 const missing = (name: RecordingName, reason: Recording['reason']): Recording => ({
   ...{ name, status: 'missing', reason },
-  ...{ artifactId: null, bytes: null, summaryState: null, summary: null },
+  ...{ format: null, artifactId: null, bytes: null, summaryState: null, summary: null },
 });
 
 /** A file over its limit is never read into memory: the agent that sent it is not trusted for its size. */
@@ -60,7 +62,10 @@ async function recorded(
   name: RecordingName,
   file: Artifact,
 ): Promise<Recording> {
-  const stored = { name, status: 'recorded' as const, reason: null, artifactId: file.artifactId, bytes: file.bytes };
+  const stored = {
+    ...{ name, status: 'recorded' as const, reason: null, format: recordingFormat(file.kind) },
+    ...{ artifactId: file.artifactId, bytes: file.bytes },
+  };
   // A heap snapshot holds the service's data: it is a download and is never read here.
   if (name === 'heapSnapshot') return { ...stored, summaryState: null, summary: null };
   const result = await summarized(options, key, name, file);
@@ -87,7 +92,7 @@ async function each(
   const results: Recording[] = [];
   // One at a time: the chart worker reads one profile at a time.
   for (const name of chosen) {
-    const file = files.find((item) => item.kind === RECORDINGS[name].kind);
+    const file = files.find((item) => recordingKinds(name).includes(item.kind));
     const reason = outcomes.find((item) => item.name === name)?.reason ?? 'not_collected';
     results.push(file ? await recorded(options, key, name, file) : missing(name, reason));
   }

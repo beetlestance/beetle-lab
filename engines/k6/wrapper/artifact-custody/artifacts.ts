@@ -2,7 +2,7 @@ import { captureK6Diagnostics } from '@beetle/contracts/k6-diagnostics';
 import { captureK6Warnings } from '@beetle/contracts/k6-warnings';
 import { K6_NATIVE_LOG_BYTES, K6_NATIVE_LOG_FILE, K6_NATIVE_LOG_KIND } from '@beetle/contracts/k6-native-log';
 import { captureTargetRuntimeReport } from '@beetle/contracts/target-runtime';
-import { RECORDINGS, RECORDINGS_REPORT } from '@beetle/contracts/recordings';
+import { recordingFile, RECORDINGS, RECORDINGS_REPORT } from '@beetle/contracts/recordings';
 import type { RecordingName, RecordingsReport } from '@beetle/contracts/recordings';
 import { constants } from 'node:fs';
 import type { BigIntStats } from 'node:fs';
@@ -241,7 +241,8 @@ export class Artifacts {
   /** A profile as the service returned it (decision 084): written as given, never parsed here. */
   async recording(name: RecordingName, content: Uint8Array): Promise<Artifact> {
     this.options.fence.check();
-    const { file, kind, maximumBytes } = RECORDINGS[name];
+    const { maximumBytes } = RECORDINGS[name];
+    const { file, kind } = recordingFile(name, content);
     if (content.length < 1 || content.length > maximumBytes) throw new AttemptError('output_limit');
     const bytes = Buffer.from(content);
     return this.custody(file, bytes.length, hash(bytes), bytes, kind);

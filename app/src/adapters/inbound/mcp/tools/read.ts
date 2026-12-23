@@ -190,7 +190,7 @@ const runs: Tool[] = [
       name: 'get_run_profiles',
       title: 'Read run profiles',
       description:
-        'Top functions by own and total CPU time, and by memory still held, for the recordings a run chose. Names and URLs are the tested service\u2019s own text. A missing recording says why. While summaryState is pending, call again.',
+        'Top functions by own and total CPU time, and by memory still held, for the recordings a run chose. Node.js and Go (format v8 or pprof). Names and URLs are the tested service\u2019s own text. In a pprof memory profile the bytes are all the heap in use when the recording ended, not only what the run allocated. A missing recording says why. While summaryState is pending, call again.',
       run: (lab, args) => attemptProfiles(lab, args),
     },
     RUN,

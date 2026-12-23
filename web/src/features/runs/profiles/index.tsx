@@ -2,14 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { artifactDownload } from '@beetle/contracts';
 import { runArtifactContentPath } from '@beetle/contracts/api';
 import type { Run, RunRecording } from '@beetle/contracts/api';
-import { RECORDINGS } from '@beetle/contracts/recordings';
+import { PPROF, RECORDINGS } from '@beetle/contracts/recordings';
 import { readResult, useApi } from '../../../app/api.js';
 import { useSessionAccess } from '../../../app/session.js';
 import { queryKeys } from '../../../app/queries.js';
 import { Button } from '../../../components/Button.js';
 import { formatBytes } from '../../run-results/format.js';
 import { ProfileTable } from './Summary.js';
-import { reasons, titles, unread } from './words.js';
+import { reasons, SNAPSHOT_NODE_ONLY, titles, unread } from './words.js';
 import './profiles.css';
 
 function useProfiles(run: Run) {
@@ -27,7 +27,7 @@ function useProfiles(run: Run) {
 
 function Download({ run, item }: { run: Run; item: RunRecording }) {
   if (!item.artifactId) return null;
-  const { kind } = RECORDINGS[item.name];
+  const { kind } = item.format === 'pprof' && item.name !== 'heapSnapshot' ? PPROF[item.name] : RECORDINGS[item.name];
   const href = runArtifactContentPath({
     organizationId: run.scope.organizationId,
     workspaceId: run.scope.workspaceId,
@@ -61,14 +61,19 @@ function Snapshot({ run, item }: { run: Run; item: RunRecording }) {
   );
 }
 
+function notRecorded({ name, reason }: RunRecording): string {
+  const why = `Not recorded. ${reason ? reasons[reason] : ''}`;
+  return name === 'heapSnapshot' && reason === 'not_offered' ? why + SNAPSHOT_NODE_ONLY : why;
+}
+
 function Recording({ run, item }: { run: Run; item: RunRecording }) {
   const title = titles[item.name];
   return (
     <article className="profile-recording" aria-label={title}>
       <h3>{title}</h3>
-      {item.status === 'missing' && <p>{`Not recorded. ${item.reason ? reasons[item.reason] : ''}`}</p>}
+      {item.status === 'missing' && <p>{notRecorded(item)}</p>}
       {item.summary ? (
-        <ProfileTable title={title} summary={item.summary} />
+        <ProfileTable title={title} summary={item.summary} format={item.format} />
       ) : (
         item.summaryState && <p role="status">{unread[item.summaryState]}</p>
       )}

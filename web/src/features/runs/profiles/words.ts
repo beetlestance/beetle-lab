@@ -26,9 +26,16 @@ export const reasons: Readonly<Record<NonNullable<RunRecording['reason']>, strin
 export const unread: Readonly<Record<string, string>> = {
   pending: 'Reading the recording…',
   limit: 'This recording is too complex to summarize here. Download it and open it in your own tool.',
-  malformed: 'This file is not a V8 profile, so there is no summary. Download it to check what the service returned.',
+  malformed:
+    'This is not a profile Lab can read for this recording (V8, or pprof with CPU time or memory in use), or it is damaged. Download it to check what the service returned.',
   unavailable: 'The summary is unavailable right now. The file can still be downloaded.',
 };
+
+/** Added to a missing heap snapshot: a Go service has no route that would give one. */
+export const SNAPSHOT_NODE_ONLY = ' Heap snapshots are taken from Node.js services only.';
+
+/** A file name and, when the profile gives one, its line. */
+export const location = (url: string, line: number) => (line > 0 ? `${url}:${line}` : url);
 
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 export function amount(value: number, unit: 'microseconds' | 'bytes'): string {
