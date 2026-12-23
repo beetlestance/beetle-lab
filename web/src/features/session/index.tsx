@@ -49,7 +49,7 @@ export function SessionApp(options: SessionOptions) {
  * read once and removed from the address, so a reload does not repeat it.
  */
 function readSignInRedirect(): ReturnType<typeof signInRedirect> {
-  const read = signInRedirect(window.location.search);
+  const read = signInRedirect(window.location.search, window.location.pathname);
   const url = new URL(window.location.href);
   if (url.searchParams.has('sign_in') || url.searchParams.has('return_to')) {
     url.searchParams.delete('sign_in');

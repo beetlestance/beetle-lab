@@ -22,6 +22,7 @@ import { enforce } from '../access/enforce.js';
 import { routeNeed } from '@beetle/contracts/api';
 import { isIP } from 'node:net';
 import { isRecheck, sessionViewOf, setPrincipal, setSessionView } from '../access/context.js';
+import { RELAY_HEADER, RELAY_MARK } from '../access/relay.js';
 import { localSessionAuth, userSessionAuth } from './authentication.js';
 import type { SessionAuth } from './authentication.js';
 
@@ -286,7 +287,7 @@ function permit(request: FastifyRequest, principal: Principal): void {
  * proxy, which sets `X-Beetle-Client` from its own socket and overwrites any client value; any other listener uses
  * its peer. `X-Forwarded-For` is never read.
  */
-function clientAddress(request: FastifyRequest, headers: Headers, ingress: SessionIngress): string {
+export function clientAddress(request: FastifyRequest, headers: Headers, ingress: SessionIngress): string {
   const named = ingress === 'loopback-proxy' ? headers.get('x-beetle-client') : undefined;
   const value = named?.length === 1 ? named[0] : undefined;
   return value !== undefined && isIP(value) !== 0 ? value : (request.raw.socket?.remoteAddress ?? 'unknown');
@@ -300,7 +301,11 @@ async function admitBearer(request: FastifyRequest, headers: Headers, options: G
   const header = singleHeader(headers, 'authorization');
   if (!options.bearer) throw new ApiFault('token_invalid');
   const caller = { client: clientAddress(request, headers, options.ingress), recheck: isRecheck(request) };
-  permit(request, await options.bearer.authenticate(header, caller));
+  const principal = await options.bearer.authenticate(header, caller);
+  // Decision 082: a connection's token is for the MCP server; presented to the API directly it is not a token at all.
+  if (principal.connection && !equalSecret(singleHeader(headers, RELAY_HEADER), RELAY_MARK))
+    throw new ApiFault('token_invalid');
+  permit(request, principal);
 }
 function createGuard(options: GuardOptions) {
   return (exchange?: 'pair' | 'local', logoutReplay = false): onRequestAsyncHookHandler =>

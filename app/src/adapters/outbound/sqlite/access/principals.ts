@@ -25,16 +25,19 @@ export function authSession(db: SqlConnection, digest: string, now: string): Pri
 export function authToken(db: SqlConnection, digest: string, now: string): PrincipalRecord | null {
   const row = db
     .prepare(
-      'SELECT id,user_id,token_sha256,expires_at,revoked_at,last_used_at,can_run,can_edit,can_settings,can_agents FROM access_tokens WHERE token_sha256=?',
+      'SELECT id,user_id,token_sha256,expires_at,revoked_at,last_used_at,can_run,can_edit,can_settings,can_agents,client_id,access_expires_at FROM access_tokens WHERE token_sha256=?',
     )
     .get(digest);
   if (!row || !timingSafeEqual(Buffer.from(str(row, 'token_sha256')), Buffer.from(digest))) return null;
   if (row.revoked_at !== null || (row.expires_at !== null && str(row, 'expires_at') <= now)) return null;
+  // Decision 082: a connection's access token is short-lived, and is good over MCP only.
+  const connection = strOrNull(row, 'client_id') !== null;
+  if (connection && str(row, 'access_expires_at') <= now) return null;
   const principal = loadPrincipal(db, 'user', str(row, 'user_id'));
   if (!principal) return null;
   if (stale(strOrNull(row, 'last_used_at'), now))
     db.prepare('UPDATE access_tokens SET last_used_at=? WHERE id=?').run(now, str(row, 'id'));
-  return { ...principal, tokenId: str(row, 'id'), permissions: permissionsOf(row) };
+  return { ...principal, tokenId: str(row, 'id'), permissions: permissionsOf(row), connection };
 }
 
 /** Decision 081: what a provider's token may ask for. */

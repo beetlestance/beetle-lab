@@ -5,6 +5,7 @@ import type { AccessOperation } from './wire.js';
 import * as principals from './principals.js';
 import * as directory from './directory.js';
 import * as tokens from './tokens.js';
+import * as connections from './connections.js';
 import { listAudit } from './audit-log.js';
 import { audit, loadPrincipal } from './common.js';
 import type { Actor, AuditFilter, Identity, MachineClaims, NewSession, OwnerClaim } from '../../../../ports/access.js';
@@ -63,6 +64,10 @@ const handlers: Record<string, Handler> = {
   listTokens: (db, a) => tokens.listTokens(db, as(a.userId)),
   createToken: (db, a) => tokens.createToken(db, as<Actor>(a.actor), as(a.token), as(a.now)),
   revokeToken: (db, a) => tokens.revokeToken(db, as<Actor>(a.actor), as(a.tokenId), as(a.onlyUserId), as(a.now)),
+  registerClient: (db, a) => connections.registerClient(db, as(a.client), as(a.now)),
+  getClient: (db, a) => connections.getClient(db, as(a.id)),
+  createConnection: (db, a) => connections.createConnection(db, as<Actor>(a.actor), as(a.connection), as(a.now)),
+  refreshConnection: (db, a) => connections.refreshConnection(db, as(a.refresh), as(a.now)),
   recordAudit: (db, a) => audit(db, as<Actor>(a.actor), as(a.entry), as(a.now)),
   listAudit: (db, a) => listAudit(db, as(a.before), as(a.limit), as<AuditFilter>(a.filter)),
 };

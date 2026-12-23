@@ -4,7 +4,8 @@ web/Dockerfile bundles the current React application and serves it with a pinned
 unprivileged NGINX image. Port8080, uid/gid 101, read-only rootfs and bounded writable
 /tmp belong to deployment. No Node/backend/agent runtime shares this container.
 
-Only /api/v2/ proxies to private backend:4311 through Docker DNS. Original Host,
+/api/v2/, /mcp, the OAuth paths and their three metadata documents (decision 082) proxy to private backend:4311
+through Docker DNS, all with backend-proxy.conf. Original Host,
 Origin, Cookie and CSRF headers reach existing backend authorization. No automatic
 upstream retries or proxy/request buffering; native HTTP transfer failures retain
 their meaning. Backend deadlines remain authoritative. /healthz proves only the

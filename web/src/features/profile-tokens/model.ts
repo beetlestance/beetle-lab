@@ -2,7 +2,7 @@ import { TOKEN_PERMISSION_LABELS } from '@beetle/contracts/api';
 import type { AccessToken, TokenPermission } from '@beetle/contracts/api';
 
 export const tokenIntro =
-  'Scripts, CI and AI agents call the API with a token instead of a browser session. Each token belongs to you and can only do what you tick, and only as far as your own roles allow. No token can manage people, access or tokens, or delete organisations, workspaces or runs. Create one per script so you can revoke it alone.';
+  'Scripts, CI and AI agents call the API with a token instead of a browser session. Each token belongs to you and can only do what you tick, and only as far as your own roles allow. No token can manage people, access or tokens, or delete organisations, workspaces or runs. Create one per script so you can revoke it alone. Programs you connected by signing in through the browser are listed here too.';
 
 export const permissionGroups: readonly { title: string; permissions: readonly TokenPermission[] }[] = [
   { title: 'Tests', permissions: ['read', 'run', 'edit'] },

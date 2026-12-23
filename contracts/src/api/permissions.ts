@@ -154,6 +154,8 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   listAllTokens: 'admin',
   createAccessToken: 'session',
   revokeAccessToken: 'session',
+  getOAuthRequest: 'session',
+  decideOAuthRequest: 'session',
   listAuditLog: 'admin',
   // Agents (decision 078)
   listAgents: 'admin',

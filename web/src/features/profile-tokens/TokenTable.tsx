@@ -48,10 +48,15 @@ function TokenRow({ token, owners }: { token: AccessToken; owners: boolean }) {
   const [revoking, setRevoking] = useState(false);
   return (
     <tr>
-      <th scope="row">{token.name}</th>
+      <th scope="row">
+        {token.name}
+        {token.kind === 'connection' && (
+          <small className="field-hint profile-token-claim">Name given by the program</small>
+        )}
+      </th>
       {owners && <Td data-label="Owner">{token.ownerName ?? 'Unnamed'}</Td>}
       <Td data-label="Token" className="access-identity profile-token-prefix">
-        {token.prefix}…
+        {token.kind === 'connection' ? 'Browser sign-in' : `${token.prefix}…`}
       </Td>
       <Td data-label="Permissions">{permissionSummary(token.permissions)}</Td>
       <Td data-label="Created" muted>
@@ -93,14 +98,15 @@ function Revoke({ token, owner, onClose }: { token: AccessToken; owner: boolean;
   return (
     <ConfirmAction
       title={`Revoke ${token.name}?`}
-      action="Revoke token"
+      action="Revoke"
       busy={action.busy}
       failure={action.failure}
       onConfirm={revoke}
       onClose={onClose}
     >
-      Scripts and agents that use this token{owner && token.ownerName ? ` (${token.ownerName}’s)` : ''} stop working at
-      once. This cannot be undone; create a new token if it is needed again.
+      Whatever uses this {token.kind === 'connection' ? 'connection' : 'token'}
+      {owner && token.ownerName ? ` (${token.ownerName}’s)` : ''} stops working at once. This cannot be undone;{' '}
+      {token.kind === 'connection' ? 'sign in again from the program' : 'create a new token'} if it is needed again.
     </ConfirmAction>
   );
 }

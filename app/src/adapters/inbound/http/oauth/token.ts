@@ -1,0 +1,116 @@
+import { randomUUID } from 'node:crypto';
+import type { FastifyReply } from 'fastify';
+import type { AccessStore } from '../../../../ports/access.js';
+import type { OAuthAddresses } from './addresses.js';
+import type { Approval, Authorizations } from './pending.js';
+import { oauthError } from './reply.js';
+import { digestOf, newAccessToken, provesChallenge, refreshFamily, refreshToken, secret } from './secrets.js';
+
+/** How long an access token is good for; the connection itself has the expiry the person chose. */
+const ACCESS_SECONDS = 3600;
+const DAY_MS = 86_400_000;
+const iso = (ms: number): string => new Date(ms).toISOString();
+
+export interface TokenContext {
+  readonly store: AccessStore;
+  readonly addresses: OAuthAddresses;
+  readonly waiting: Authorizations;
+}
+type Form = ReadonlyMap<string, string>;
+const refused = (reply: FastifyReply) =>
+  oauthError(reply, 400, 'invalid_grant', 'The code or refresh token is not valid; sign in again');
+
+function issued(reply: FastifyReply, access: string, refresh: string, seconds: number): FastifyReply {
+  return reply
+    .code(200)
+    .header('Cache-Control', 'no-store')
+    .header('Pragma', 'no-cache')
+    .send({ access_token: access, token_type: 'Bearer', expires_in: seconds, refresh_token: refresh });
+}
+const seconds = (now: number, expiresAt: number): number =>
+  Math.max(1, Math.min(ACCESS_SECONDS, Math.floor((expiresAt - now) / 1000)));
+
+/** The code must come back from the same client, for the same address, with the verifier of its challenge. */
+function proven(approval: Approval, form: Form): boolean {
+  const { request } = approval;
+  return (
+    form.get('client_id') === request.clientId &&
+    form.get('redirect_uri') === request.redirectUri &&
+    provesChallenge(form.get('code_verifier') ?? '', request.challenge)
+  );
+}
+async function exchange(context: TokenContext, form: Form, reply: FastifyReply): Promise<FastifyReply> {
+  const id = randomUUID();
+  const found = context.waiting.redeem(form.get('code') ?? '', id);
+  if (!found) return refused(reply);
+  const now = Date.now();
+  if ('replayed' in found) {
+    const { actor, userId } = found.replayed;
+    await context.store.revokeToken(actor, found.connectionId, userId, iso(now));
+    return refused(reply);
+  }
+  const { approval } = found;
+  if (!proven(approval, form)) return refused(reply);
+  const family = secret();
+  const access = newAccessToken();
+  const refresh = refreshToken(family);
+  const expiresAt = now + approval.expiresInDays * DAY_MS;
+  const life = seconds(now, expiresAt);
+  const stored = await context.store.createConnection(
+    approval.actor,
+    {
+      id,
+      userId: approval.userId,
+      clientId: approval.request.clientId,
+      name: approval.request.clientName,
+      permissions: approval.permissions,
+      familyDigest: digestOf(family),
+      accessDigest: digestOf(access),
+      accessExpiresAt: iso(now + life * 1000),
+      refreshDigest: digestOf(refresh),
+      expiresAt: iso(expiresAt),
+    },
+    iso(now),
+  );
+  return 'refused' in stored ? refused(reply) : issued(reply, access, refresh, life);
+}
+async function renew(context: TokenContext, form: Form, reply: FastifyReply): Promise<FastifyReply> {
+  const presented = form.get('refresh_token') ?? '';
+  const family = refreshFamily(presented);
+  if (!family) return refused(reply);
+  const now = Date.now();
+  const access = newAccessToken();
+  const next = refreshToken(family);
+  const stored = await context.store.refreshConnection(
+    {
+      clientId: form.get('client_id') ?? '',
+      familyDigest: digestOf(family),
+      refreshDigest: digestOf(presented),
+      next: {
+        accessDigest: digestOf(access),
+        accessExpiresAt: iso(now + ACCESS_SECONDS * 1000),
+        refreshDigest: digestOf(next),
+      },
+    },
+    iso(now),
+  );
+  if ('refused' in stored) return refused(reply);
+  return issued(reply, access, next, seconds(now, Date.parse(stored.expiresAt)));
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+export async function token(context: TokenContext, form: Form | undefined, reply: FastifyReply): Promise<FastifyReply> {
+  if (!form || !UUID.test(form.get('client_id') ?? ''))
+    return oauthError(reply, 400, 'invalid_request', 'A form with client_id, each parameter once, is expected');
+  const resource = form.get('resource');
+  if (
+    resource !== undefined &&
+    resource !== context.addresses.resource &&
+    resource !== `${context.addresses.resource}/`
+  )
+    return oauthError(reply, 400, 'invalid_target', 'Tokens are issued for this installation’s MCP address only');
+  const grant = form.get('grant_type');
+  if (grant === 'authorization_code') return exchange(context, form, reply);
+  if (grant === 'refresh_token') return renew(context, form, reply);
+  return oauthError(reply, 400, 'unsupported_grant_type', 'authorization_code and refresh_token are supported');
+}

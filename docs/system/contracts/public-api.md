@@ -71,7 +71,10 @@ forbidden`. Identity: the cookie session's user, or a bearer. `Authorization` me
   the operation's permission and a role that allows it; a provider token has `read` and `run`. Anything unlisted is
   refused with 403 `forbidden` (a missing permission is named in the message); an invalid token is 401
   `token_invalid`; failures are limited to 60 a minute (`429`). `/access/*` holds users, settings, service accounts, seen machine
-  identities, tokens and the audit list; workspace grants are under `/organizations/{o}/workspaces/{w}/access`. The legacy
+  identities, tokens and the audit list. Browser sign-in for MCP ([decision 082](../../decisions.md#082-browser-sign-in-for-mcp))
+  adds `/oauth/authorize`, `/oauth/token`, `/oauth/register` and `/.well-known/oauth-*` outside `/api/v2`, and two
+  session-only operations for its consent page, `/access/oauth-requests/{id}` and `.../decision`. A connection's access
+  token (`bla_`) is taken only from the MCP server's own in-process calls. Workspace grants are under `/organizations/{o}/workspaces/{w}/access`. The legacy
   `/installation/automation-token` routes are gone.
 
 ## Automation

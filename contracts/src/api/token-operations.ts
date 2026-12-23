@@ -127,6 +127,8 @@ const REFUSED_OPERATIONS: ReadonlySet<string> = new Set([
   'listAllTokens',
   'createAccessToken',
   'revokeAccessToken',
+  'getOAuthRequest',
+  'decideOAuthRequest',
   'listAuditLog',
   // Upgrades and the storage check.
   'getUpgradeStatus',

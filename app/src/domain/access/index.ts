@@ -31,6 +31,8 @@ export interface PrincipalRecord {
   readonly tokenId?: string;
   /** Decision 081: every bearer's permissions, whatever issued it; a session or the loopback browser has none. */
   readonly permissions?: readonly TokenPermission[];
+  /** Decision 082: a browser sign-in connection, whose access token is meant for the MCP server alone. */
+  readonly connection?: boolean;
 }
 export interface Principal extends PrincipalRecord {
   readonly via: AccessVia;

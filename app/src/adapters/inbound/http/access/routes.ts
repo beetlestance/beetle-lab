@@ -54,8 +54,9 @@ function me(principal: Principal): AccessMe {
 }
 const canManage = (permissions: readonly TokenPermission[]): boolean =>
   permissions.some((permission) => !PLAIN_PERMISSIONS.includes(permission));
-const tokenView = (row: TokenRow): AccessToken => ({
+const tokenView = ({ connection, ...row }: TokenRow): AccessToken => ({
   ...row,
+  kind: connection ? 'connection' : 'token',
   permissions: [...row.permissions],
   canManage: canManage(row.permissions),
 });

@@ -28,7 +28,7 @@ measurements live in evidence.
 - A source-bound recorded-chart read supplies sampled actual windows, observed peak traffic and recorded native-window VU means; the result UI plots it with shared hover.
 - Scoped overviews include exact hourly submission counts and current outcomes; the organisation overview also summarises its first 100 workspaces (suites, 24-hour runs, running suite).
 - Public HTTP API, generated schemas and downloadable AI-agent instructions under
-  `/reference`; a run's events also stream as server-sent events with `Last-Event-ID` resume (decision 047). An MCP server is not shipped.
+  `/reference`; a run's events also stream as server-sent events with `Last-Event-ID` resume (decision 047).
 - Organisation CPU and memory caps with computed per-run caps (decision 036), explicit
   retention controls; run pinning protects up to 256 runs per workspace. A run whose stored records disagree is set aside and shown so, instead of stopping the backend; the owner can clear it once its records agree again, with a permanent record (decision 064). Retiring a workspace removes
   everything in it, pinned runs included, after a preview of what goes (decision 056).
@@ -65,6 +65,8 @@ measurements live in evidence.
   A personal token has permissions (decision 081): read, run tests, edit suites, change settings and manage agents,
   within its owner's roles; the audit list names the token.
 - An MCP server at `/mcp` (decision 080) offers agents a tool set over the public API with the caller's own token.
+- Browser sign-in for MCP (decision 082): a program connects with the URL alone; the person signs in and picks
+  permissions, and lists and revokes connections beside tokens.
 - All installation data lives in one Docker volume; `setup move-data` moves an older host folder
   into it once (decision 037), and deleting moved runs removes their copied outputs (038).
   The agent removes settled engine containers from its Journal facts (039). Image references

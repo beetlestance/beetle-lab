@@ -4,9 +4,9 @@ import { audit, label, num, requireAdmin, str, strOrNull } from './common.js';
 import { PERMISSION_COLUMNS, permissionsOf, permissionValues } from './permissions.js';
 
 const refuse = (refused: Refused['refused']): Refused => ({ refused });
-const MAX_ACTIVE_TOKENS = 100;
+export const MAX_ACTIVE_TOKENS = 100;
 const TOKEN =
-  'SELECT t.id,t.name,t.prefix,t.user_id,t.created_at,t.expires_at,t.last_used_at,t.revoked_at,t.can_run,t.can_edit,t.can_settings,t.can_agents,u.name AS owner_name,u.email AS owner_email FROM access_tokens t JOIN access_users u ON u.id=t.user_id';
+  'SELECT t.id,t.name,t.prefix,t.user_id,t.created_at,t.expires_at,t.last_used_at,t.revoked_at,t.can_run,t.can_edit,t.can_settings,t.can_agents,t.client_id,u.name AS owner_name,u.email AS owner_email FROM access_tokens t JOIN access_users u ON u.id=t.user_id';
 function toToken(row: Parameters<typeof str>[0]): TokenRow {
   return {
     id: str(row, 'id'),
@@ -19,6 +19,7 @@ function toToken(row: Parameters<typeof str>[0]): TokenRow {
     lastUsedAt: strOrNull(row, 'last_used_at'),
     revokedAt: strOrNull(row, 'revoked_at'),
     permissions: permissionsOf(row),
+    connection: strOrNull(row, 'client_id') !== null,
   };
 }
 export function listTokens(db: SqlConnection, userId: string | null): TokenRow[] {

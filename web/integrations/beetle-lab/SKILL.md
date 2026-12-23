@@ -19,11 +19,10 @@ are the same API with the same rules below, and take no token from you.
 2. Download `/reference/public-api.json` (operations, schemas) and `/reference/k6-config.json`
    (the suite schema). Keep them on disk; extract only the operations and `$ref`
    definitions you need. Use only operations marked `implementation: implemented`.
-3. Ask for the user's token file (one `Authorization: Bearer …` line, mode 600, created under Profile › My tokens); send it as `curl -H @FILE` and never print it. A token has permissions: read (always); run tests
-   (`createRun`, `cancelRun`, `createExport`, `createRunExport`); edit suites (`createWorkspace`, `createSuite`,
-   `patchSuite`, `createSuiteRevision`, inputs); change settings; manage agents. All within its owner's roles;
-   `getAccessMe` lists them in `tokenPermissions`. A 403 naming a permission the token lacks: ask the user for such a
-   token, or to do it in the app. Never work around it. `createAgent` answers with a join token: never print it.
+3. Ask for the user's token file (one `Authorization: Bearer …` line, mode 600, created under Profile › My tokens); send it as `curl -H @FILE` and never print it. Token permissions, within its
+   owner's roles: read; run (`createRun`, `cancelRun`, `createExport`, `createRunExport`); edit suites and inputs;
+   settings; agents (`createAgent` returns a join token: never print it). `getAccessMe` lists them. On a 403 naming
+   a missing one, ask for such a token. Never work around it.
 4. `listOrganizations`, then `listWorkspaces`; use the workspace the user names.
    Every scoped body carries `"scope": {"kind": "workspace", "organizationId": …, "workspaceId": …}`.
 

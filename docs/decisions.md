@@ -414,6 +414,8 @@ signed-in session, because anyone on a loopback machine could have made it.
 
 ## 080. The MCP server is a client of the public API
 
+Decision 082 adds browser sign-in: the bearer may also be a connection's access token.
+
 MCP, a command line and any other client are API clients. Authentication, permissions, validation, rate limits and
 audit happen in one place, the API.
 
@@ -450,3 +452,35 @@ token the audit log does not show as made in a signed-in session.
 Clients. `createAccessToken` takes `permissions`; `canManage: true` alone still means `edit` and `settings` as well.
 `canManage` and `tokenCanManage` in replies now mean "may do more than read and run tests", which for every token made
 before this is what they meant.
+
+## 082. Browser sign-in for MCP
+
+23 December 2026. A person connects a program to `/mcp` by signing in through the browser, with no token file. Lab is
+the OAuth 2.1 authorization server of its own `/mcp`, and the person proves who they are with Lab's existing browser
+session, from provider sign-in or local pairing. The provider needs no extra client or audience, permissions stay in
+Lab, and access is listed and revoked in Lab. Lab takes no provider token here and passes none on.
+
+What is offered. Protected resource metadata (RFC 9728) and server metadata (RFC 8414), dynamic client registration
+(RFC 7591), the authorization code grant with S256 PKCE and refresh tokens, `resource` (RFC 8707) required at
+`authorize`, and `iss` in the answer (RFC 9207). Public clients only. No scopes, no revocation endpoint, no other
+grant. Client ID metadata documents are not offered, so Lab fetches no address a client gives.
+
+Rules.
+
+- Redirect addresses are `http` on loopback, matched exactly; `127.0.0.1` and `::1` may change port (RFC 8252).
+  An unknown client or address is answered on Lab's own page, never by a redirect.
+- Consent is a page in Lab that needs a click, sends CSRF proof and cannot be framed. Nothing is approved silently. It
+  offers the permissions of 081, Read and Run tests ticked, and refuses one the role cannot use.
+- A code works once, for 60 seconds, for its client, redirect address, resource and verifier; a second use revokes
+  the connection. Requests and codes are in memory and bounded; registration, `authorize` and `token` are rate
+  limited, and at most 500 clients are kept.
+- An access token lasts an hour and is taken by the API only through the MCP server, which marks its in-process
+  requests. A refresh token rotates on every use, and using an old one revokes the connection. A connection lasts 90
+  days unless chosen, at most 365. Only digests are stored.
+- A connection is a token with a client (SQLite 069, PostgreSQL step 69): the same lists, revocation, audit and checks
+  of permission and role on every call. Disabling the user revokes it, as it revokes tokens; signing out of the
+  browser does not. It cannot create tokens or connections. A new sign-in from the same client replaces the old one.
+
+Two addresses. Everything a program calls is on `BEETLE_MCP_ORIGIN` (the external origin unless set); sign-in and
+consent are on the external origin. Both come from configuration, never from the request's `Host`. Behind a proxy that
+rewrites `Host` the backend cannot tell which address was used, so browser sign-in serves one address.

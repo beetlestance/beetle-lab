@@ -111,7 +111,9 @@ default, 365 at most). A token is shown once, starts with `blt_`, can be revoked
 what you tick among its [permissions](/guides/automation/#permissions) and what your role allows.
 It loses power when its owner's role drops and stops when the user is disabled.
 Owners and admins can see and revoke every token. The single installation token of earlier
-releases became a token of the Owner.
+releases became a token of the Owner. An AI agent can also
+[sign in through the browser](/guides/connect-an-agent/#sign-in-through-the-browser), with no
+token file.
 
 When a loopback installation moves to sign-in, its tokens move to the Owner but keep only Read and
 Run tests: anyone on that machine could have made them. Create a new token if you need it.

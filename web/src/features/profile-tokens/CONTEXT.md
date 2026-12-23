@@ -6,6 +6,8 @@ account name in the shell. Each person creates tokens (name, expiry in days, def
 decision 081 in PermissionFields.tsx, default Read and Run tests; what the role cannot use is focusable, disabled
 and explained; both lists show each token's permissions),
 sees them with prefix, created, expires, last used and status, and revokes them (confirm first).
+Connections made by browser
+sign-in (decision 082) are rows of the same lists, marked and revoked like tokens.
 The plaintext `blt_…` token comes back once in createAccessToken: it is held in component state,
 shown as the `Authorization: Bearer …` header line with copy and a curl example that reads a header
 file, and dropped by Hide or by leaving the screen. Never stored, put in an address or logged.

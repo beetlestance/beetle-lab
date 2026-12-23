@@ -76,6 +76,9 @@ const ACCESS_OPERATIONS: ReadonlySet<string> = new Set([
   'createAccessToken',
   'revokeAccessToken',
   'listAuditLog',
+  // Decision 082: a sign-in waiting for consent belongs to no namespace.
+  'getOAuthRequest',
+  'decideOAuthRequest',
   // Decision 078: agents and required labels are bound by their route alone.
   'listAgents',
   'createAgent',

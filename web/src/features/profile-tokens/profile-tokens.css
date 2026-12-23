@@ -9,6 +9,8 @@
 .profile-tokens-head p,
 .profile-tokens-list > p {
   margin: 0;
+  flex-wrap: nowrap;
+  align-items: stretch;
   max-width: 72ch;
   color: var(--muted);
 }
@@ -64,6 +66,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: var(--s-12);
+  flex-wrap: nowrap;
+  align-items: stretch;
   max-width: 72ch;
 }
 .permission-group {
@@ -89,7 +93,21 @@
   opacity: 0.6;
   cursor: default;
 }
+/* The consent page reads top to bottom: what asks, what it may do, for how long, then the answer. */
+.connect-form {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  max-width: 72ch;
+}
+.connect-request {
+  overflow-wrap: anywhere;
+}
 /* A token prefix is read as one word. */
 .profile-token-prefix {
   white-space: nowrap;
+}
+/* What the program calls itself is its own claim, said on the line under the name. */
+.profile-token-claim {
+  display: block;
 }
