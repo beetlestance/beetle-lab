@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { UnixDockerTransport } from '../../../agent/src/backends/docker/index.js';
 import { enterContainerIdentity } from '../../../agent/src/bootstrap/index.js';
 import { readLinkState, writeLinkState } from '../../../agent/src/link/index.js';
+import { ProvisionError } from '../types.js';
 import { pullMissingImages } from '../src/image-pull.js';
 import { matchCatalogue } from './catalogue.js';
 import type { Catalogue } from './catalogue.js';
@@ -16,6 +17,8 @@ import type { HostFacts } from './host.js';
 import { journalAuthority } from './journal.js';
 import { enrol, enrolledCatalogue, startJoin } from './link.js';
 
+/** Ctrl+C and `compose down` stop a download; as PID 1 nothing would without a handler. */
+const stopped = new AbortController();
 const DOCKER_SOCKET = '/var/run/docker.sock';
 type Environment = Readonly<Record<string, string | undefined>>;
 const directories = ['', 'config', 'agent', 'agent/journal', 'agent/staging', 'agent/inputs'];
@@ -95,6 +98,10 @@ async function configure(data: string, environment: Environment, catalogue: Cata
     }),
   );
 }
+async function download(docker: UnixDockerTransport, images: readonly string[]): Promise<void> {
+  await pullMissingImages(images, { docker, socketPath: DOCKER_SOCKET, signal: stopped.signal });
+  if (stopped.signal.aborted) throw new ProvisionError('cancelled');
+}
 async function setup(environment: Environment): Promise<string> {
   const home = required(environment, 'BEETLE_COMPOSE_HOME');
   const instance = required(environment, 'BEETLE_COMPOSE_INSTANCE');
@@ -114,11 +121,7 @@ async function setup(environment: Environment): Promise<string> {
     required(environment, 'BEETLE_COMPOSE_EXPORT_IMAGE'),
   ];
   // Before joining: the backend holds an unproven connection for seconds, not for a download.
-  await pullMissingImages([agent, ...engines], {
-    docker,
-    socketPath: DOCKER_SOCKET,
-    signal: new AbortController().signal,
-  });
+  await download(docker, [agent, ...engines]);
   const joining = known ? null : await startJoin(token!, address);
   const catalogue = known ?? joining!.catalogue;
   const host = await inspectHost(docker, { agent, engines }, `beetle-${instance}-targets`);
@@ -136,10 +139,12 @@ async function setup(environment: Environment): Promise<string> {
 }
 
 process.umask(0o077);
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => stopped.abort());
 try {
   process.stdout.write(`${await setup(process.env)}\n`);
 } catch (error) {
-  const reason = error instanceof SetupRefusal ? error.message : (error as Error).message;
+  const code = error instanceof ProvisionError ? `${error.code}: ` : '';
+  const reason = stopped.signal.aborted ? 'cancelled' : `${code}${(error as Error).message}`;
   process.stderr.write(`Agent setup failed: ${reason}\n`);
   process.exitCode = 1;
 }

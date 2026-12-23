@@ -25,9 +25,16 @@ an explicit trusted local action, never uploaded by a job. It owns:
 Images are acquired and verified before timed execution; nothing is pulled during
 a measurement. At startup (`agent/src/bootstrap/installed-images.ts`) each installed
 image is inspected read-only by exact local ID: environment, Linux architecture
-matching the daemon, runtime and absence of inherited volumes. A missing or
-mismatched image fails startup before the journal opens; there is no implicit
-pull, emulation or tag selection.
+matching the daemon, runtime and absence of inherited volumes. A mismatched image
+fails startup before the journal opens; there is no implicit pull, emulation or tag
+selection. An image Docker no longer holds does not: no container refers to it between
+runs, so an image cleanup on the host can remove it. Before each admission the agent asks
+Docker for the image (`agent/src/bootstrap/engine-images.ts`, at most every 5 s per
+image). While it is missing the run or export waits, uncharged and cancellable, as
+`admissionWait: engine_image_missing`, and the log names the image and the repair. The ID
+fixes the content, so once `docker compose pull` brings the same digest back the run
+starts by itself. A source build gets a new image ID every time, so there the
+installation has to [upgrade](upgrade.md) to the rebuilt image.
 
 ## Catalogue registration
 

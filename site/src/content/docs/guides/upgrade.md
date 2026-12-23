@@ -65,7 +65,7 @@ upgrade_blocked engine_containers,runs
 | `release_not_supported`                                        | The installation's release is below this release's floor, or newer than this release (downgrading is not supported). The next line names both. Upgrade first with a release whose floor it meets, then with this one; `status` shows `releases.floor` |
 | `metadata_schema`, `journal_schema`, `recovery_control_schema` | A database is older than the floor's or newer than this release's. Do not edit it; restore it from a backup of the release the installation records                                                                                                   |
 
-A refusal with `conflict` means a service still holds the installation: stop it and run the command again. `recovery_required` means something other than the images differs, or Docker lost the [image names](/reference/troubleshooting/#image-names) it was set up with; the upgrade will not guess.
+A refusal with `conflict` means a service still holds the installation: stop it and run the command again. `recovery_required` means something other than the images differs, or the images it was set up with are gone from the host (see [Image names](/reference/troubleshooting/#image-names)). Nothing was changed, so the previous version can start again.
 
 ## Run the upgrade
 
@@ -83,7 +83,7 @@ docker compose run --rm setup upgrade activate
 docker compose up -d
 ```
 
-A source install keeps its file with `cp docker-compose.yml docker-compose.previous.yml` instead of `mv` and `curl`. Carry your own edits into the new file before `prepare`, and fetch that release's [maintenance files](/guides/backup-and-restore/). `setup upgrade` downloads any image it needs that is still missing. Each `setup upgrade` command prints one JSON line and exits 0 on success, for example `{"operationId":"…","status":"awaiting_activation",…}`; on failure it prints the code on standard error and exits 1. One command may take up to 30 minutes.
+A source install keeps its file with `cp docker-compose.yml docker-compose.previous.yml` instead of `mv` and `curl`. Carry your own edits into the new file before `prepare`, and fetch that release's [maintenance files](/guides/backup-and-restore/). `setup upgrade` downloads any image it needs that is still missing, but without your `docker login`: for a private registry run `docker compose pull` first. Each `setup upgrade` command prints one JSON line and exits 0 on success, for example `{"operationId":"…","status":"awaiting_activation",…}`; on failure it prints the code on standard error and exits 1. One command may take up to 30 minutes.
 
 ## What prepare does
 

@@ -14,13 +14,13 @@ import { encodeJson } from '@beetle/contracts';
 import { type PoolConfiguration, addResources } from '../admission/index.js';
 import { openJournal, type Journal } from '../journal/index.js';
 import { InstallationStateError, openServingState, type ServingState } from '../installation-state/index.js';
-import type { Stager } from '../staging/index.js';
 import {
   verifyInstallation,
   stagingVolume,
   NamespaceBinding,
   NamespaceBindingError,
   boundRootNamespace,
+  type Stager,
   type VerifiedRoot,
 } from '../staging/index.js';
 import { Supervisor } from '../supervisor/index.js';
@@ -45,7 +45,7 @@ import type { FastifyInstance } from 'fastify';
 import { CapabilityView } from './capabilities.js';
 import { CapacityPolicyService } from './capacity-policy.js';
 import { installationStatePath } from './authority-state.js';
-import { verifyInstalledImages } from './installed-images.js';
+import { EngineImages, verifyInstalledImages } from './installed-images.js';
 import { AgentRuntimeError, type AgentRuntime, type AgentRuntimeOptions, type ReconcileRuntime } from './types.js';
 import { reconcileHandle } from './reconcile-handle.js';
 import { CapabilityHealth } from './capability-health.js';
@@ -236,6 +236,7 @@ class RuntimeOwner {
       guard: this.output,
       timeout: this.timeout,
       stoppedHistoryApproval: liveApproval,
+      imageMissing: new EngineImages(options).missing,
       stagerFor: (engine) => {
         const stager = this.stagers.get(engine);
         if (!stager) throw new AgentRuntimeError('startup');

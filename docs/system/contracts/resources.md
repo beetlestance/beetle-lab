@@ -93,11 +93,11 @@ neither contacts the agent nor grants dispatch. [Engine metadata](engine-metadat
   it is `disabled`; before a sample, `unknown`. No HTTP reply is `unreachable`; a refusal or failed
   check is `unavailable`; a ready sample older than 5000 ms, or future-dated, is `stale`.
 - Host and staging quantities are `measured` only from a fresh ready sample, else `unknown`; backend space comes from the backend's own data-root sample (`bootstrap/data-root-health.ts`, every 5 s, unknown after 15 s; [decision 053](../../decisions.md#053-the-backend-watches-its-own-data-root-and-keeps-a-metadata-floor)), so it is measured without an agent. Additive 1.0 `daemonCapacity` (raw Docker-info totals when both were measured, else `not_measured`) brings `poolLimit` (totals minus control reserve and headroom; `pool.limit`, informational, never admission or a settings limit; `pool.policy` mirrors the [live pool policy](#live-pool-policy)) and `hostUsage`: a procfs read (`observation/host-usage.ts`) whose CPU count and MemTotal equal Docker info's; CPU use is the busy share since the previous matching read. Otherwise `not_measured`.
-  Image presence means the pinned digest was verified at agent start (`verifyInstalledImages`); no later re-inspection.
+  Image presence means the pinned digest was verified at agent start (`verifyInstalledImages`); no later re-inspection here. A missing image is found before admission ([engines](engines.md#manifest)).
 - Pool usage mirrors backend dispatch accounting (charged runs and exports, ≤ 64); agent admission
   stays final. Queue position counts uncancelled queued runs and exports ahead by `queue_order`.
   Holders are named only within the workspace; others are counted. `capacityBlockReason` is individual fit only; null never grants dispatch.
-  While `waiting` is `agent_admission` it is the agent's latest reported deferral (advisory `admissionWait`, e.g. `output_unavailable` when retained results fill the output pool, `cpu_unavailable` when the runs already charged leave too little CPU), or null if none reported.
+  While `waiting` is `agent_admission` it is the agent's latest reported deferral (advisory `admissionWait`, e.g. `output_unavailable` when retained results fill the output pool, `cpu_unavailable` when the runs already charged leave too little CPU, `engine_image_missing` while Docker does not hold the engine image), or null if none reported.
 
 ## Timeout watchdog
 

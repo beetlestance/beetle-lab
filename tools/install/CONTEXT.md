@@ -29,7 +29,7 @@ Moved images alone make ready replay refuse with upgrade_required; upgrade/ owns
 explicit offline re-pin, its fence, sealed backup and pre-activation rollback.
 src/installed-request.ts rebuilds an existing installation's request with its baseline
 settings and policy, so shipped defaults reach new installations only (decision 031),
-with its recorded origin and recorded image references (selector, else tags of the pinned-now or set-up image IDs), inspecting the given ones (decision 040);
+with its recorded origin and recorded image references (selector `imageNames`, always written since 3.8.0; else src/image-names.ts tries every spelling of the pinned-now or set-up images against the request digest), inspecting the given ones (decision 040);
 origin/ owns the offline origin change (decision 033), sensors/ the offline sensor policy; move/ the one-time copy of pre-volume host data into the volume (037);
 src/store-marker.ts writes a fresh S3 store's marker before anything local, then the selector records `stores` (decision 044);
 store-move/ owns `setup store move artefacts` between local disk and S3 (decision 049) and `setup store move metadata` (plan P6).

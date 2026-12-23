@@ -289,10 +289,11 @@ const O = 'OLD.snapshot_json';
 const HEADER_KEYS =
   "('protocolVersion','organizationId','workspaceId','attemptId','generation','intentDigest','state','phase','lastSeq'," +
   "'retainedStartSeq','cancelRequested','admissionWait','systemStopReason','exitEvidence','admission')";
-// SQLite migrations 045 and 055 (decision 066: `cpu_unavailable`).
+// SQLite migrations 045, 055 (decision 066: `cpu_unavailable`) and 064 (`engine_image_missing`).
 const WAITS =
   "('capacity_unknown','clock_rollback','concurrency','isolated','earlier_attempt','retention_capacity'," +
-  "'budget_unavailable','output_unavailable','staging_unavailable','disk_unavailable','host_busy','cpu_unavailable')";
+  "'budget_unavailable','output_unavailable','staging_unavailable','disk_unavailable','host_busy','cpu_unavailable'," +
+  "'engine_image_missing')";
 
 const outputHeaderFunction = `
 CREATE FUNCTION output_header_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
@@ -322,11 +323,14 @@ CREATE FUNCTION output_header_update() RETURNS trigger LANGUAGE plpgsql AS $$ BE
  RETURN NEW; END $$;`;
 const outputHeader = `${outputHeaderFunction}
 ${row('output_header_update', 'BEFORE UPDATE', 'execution_records', 'output_header_update')}`;
-/** Migration step 55: the header function with `cpu_unavailable`; its trigger already exists. */
+/** Migration step 64: the header function with today's waits; its trigger already exists. */
 export const outputHeaderFunctionReplaceSql = outputHeaderFunction.replace(
   'CREATE FUNCTION',
   'CREATE OR REPLACE FUNCTION',
 );
+
+/** Migration step 55, frozen: the same function before `engine_image_missing`. */
+export const outputHeaderCpuWaitSql = outputHeaderFunctionReplaceSql.replace(",'engine_image_missing'", '');
 
 /** The domain (b) triggers on domain (c) tables, to run after the domain (c) files. */
 export const domainBAfterCSql = epoch + runs + runPinInsert + runEventInsert + events + dispatch + outputHeader;

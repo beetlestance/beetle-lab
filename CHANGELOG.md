@@ -8,8 +8,14 @@ previous release.
 
 - **Setup downloads the images it needs when the Docker host does not have them**: at first install, on an upgrade and on
   a remote agent's host. It takes up to 15 minutes, never replaces an image that is already there, and says which image
-  failed and why (`image_unavailable`). A failed download changes nothing, so run setup again. An image behind a registry
-  login still has to be pulled first.
+  failed and why (`image_unavailable`). A failed download changes nothing, so run setup again. Setup does not use
+  your `docker login`: for a private registry run `docker compose pull` first.
+- **A run whose engine image was removed from the Docker host waits instead of failing**, on the bundled and on remote
+  agents, and says so. Run `docker compose pull` there and it starts by itself. An agent also starts without the image.
+- Stopping a remote agent's setup (Ctrl+C, `docker compose down`) stops its download, and a failed one names
+  `image_unavailable`.
+- **Fixed: an upgrade stopped with `recovery_required` when the images were given as `name:tag@sha256:…`**, or when
+  Docker listed the released images under another spelling than the release file's. Setup now recognises every spelling and records the names at each setup and upgrade.
 - The `engine-image` and `export-image` containers are gone; they only existed to bring those images in. The Compose files
   keep both names at `scale: 0`, so `docker compose pull` and `up --build` work as before. If you wrote your own Compose
   file, you can drop the two containers and setup's `depends_on` for them.

@@ -1,7 +1,7 @@
 import { POSTGRES_BASELINE_SCHEMA_VERSION } from './baseline/index.js';
 import type { PostgresConnection } from './connection.js';
 import { setAsideClearancesSql } from './baseline/set-asides.js';
-import { outputHeaderFunctionReplaceSql } from './baseline/after-c.js';
+import { outputHeaderCpuWaitSql, outputHeaderFunctionReplaceSql } from './baseline/after-c.js';
 import { chartJobsSql } from './baseline/chart-jobs.js';
 import { liveHistorySql } from './baseline/live-history.js';
 import { step054Sql } from './steps/step054.js';
@@ -41,7 +41,7 @@ export const postgresMigrations: readonly PostgresMigration[] = [
   // SQLite migration 054 (decision 064): set-aside attempts, frozen as the schema-54 baseline made them.
   { to: 54, sql: step054Sql },
   // SQLite migration 055 (decision 066): the advisory admission wait may be `cpu_unavailable`.
-  { to: 55, sql: outputHeaderFunctionReplaceSql },
+  { to: 55, sql: outputHeaderCpuWaitSql },
   // SQLite migration 056 is an empty step that keeps the numbering contiguous.
   { to: 56, sql: 'SELECT 1;' },
   // SQLite migration 057 (decision 064): set-aside clearances; the marker's delete now needs one.
@@ -60,10 +60,10 @@ export const postgresMigrations: readonly PostgresMigration[] = [
   // SQLite migration 063: a run the agent stopped on its own shutdown closes instead of staying `finalizing`.
   { to: 63, sql: closureViewsSql },
   // SQLite migration 064 (decision 078): agents and label requirements, and the two counts of held
-  // executions and the two capacity guards that leave a revoked agent's out.
+  // executions and the two capacity guards that leave a revoked agent's out; the wait `engine_image_missing`.
   {
     to: 64,
-    sql: `${agentsSql}${executionLimitFunctionSql}${workspaceBusyFunctionSql}${revocationTerminalSql}${cleanupControlFunctionSql}${markerFundingFunctionSql}`,
+    sql: `${agentsSql}${executionLimitFunctionSql}${workspaceBusyFunctionSql}${revocationTerminalSql}${cleanupControlFunctionSql}${markerFundingFunctionSql}${outputHeaderFunctionReplaceSql}`,
   },
   // SQLite migration 065 (decision 079): "Can manage" on a token, and the token an audit row was made with.
   { to: 65, sql: manageTokensStepSql },

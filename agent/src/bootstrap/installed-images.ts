@@ -3,6 +3,7 @@ import type { Catalog } from '../catalog/index.js';
 import type { DockerReply, DockerTransport, Operation } from '../backends/docker/index.js';
 import type { InstalledEngine } from '../catalog/index.js';
 import { performance } from 'node:perf_hooks';
+export { EngineImages } from './engine-images.js';
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid installed image');
@@ -34,7 +35,12 @@ function matches(
     encodeJson(environment, 16_384) === encodeJson(engine.profile.effectiveImage.environment, 16_384)
   );
 }
-/** Read-only installed image pins. Never pulls, tags, mutates or starts an image. */
+const acceptable = (reply: DockerReply, engine: Readonly<InstalledEngine>, info: Record<string, unknown>) =>
+  (reply.ok && reply.status === 404) || matches(body(reply), engine, info);
+/**
+ * Read-only installed image pins. Never pulls, tags, mutates or starts an image. One Docker no longer holds
+ * does not stop the agent: its runs wait (`EngineImages`), and an image ID fixes its content for when it returns.
+ */
 export async function verifyInstalledImages(input: {
   catalog: Catalog;
   transport: DockerTransport;
@@ -49,13 +55,12 @@ export async function verifyInstalledImages(input: {
       const reply = await transport.request({ ...operation, method: 'GET', path });
       if (operation.signal?.aborted || performance.now() >= operation.deadline)
         throw new Error('Installation inspection expired');
-      return body(reply);
+      return reply;
     };
-    const info = await request('/v1.47/info');
+    const info = body(await request('/v1.47/info'));
     if (operation.signal?.aborted || info.ID !== input.expectedDaemonId || info.OSType !== 'linux') return false;
     for (const engine of input.catalog.engines) {
-      const image = await request(`/v1.47/images/${engine.profile.imageDigest}/json`);
-      if (operation.signal?.aborted || !matches(image, engine, info)) return false;
+      if (!acceptable(await request(`/v1.47/images/${engine.profile.imageDigest}/json`), engine, info)) return false;
     }
     return true;
   } catch {

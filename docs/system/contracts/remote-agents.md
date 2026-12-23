@@ -85,7 +85,8 @@ stored for them, not against what they reserved.
 the backend's catalogue. It refuses a host whose `BEETLE_HOME`, `BEETLE_INSTANCE` or engine image IDs
 differ, naming what to set. Running it again after an update rewrites the configuration and keeps the
 identity. Images the host does not hold are [downloaded first](installation.md#missing-images), before
-the join token is used, because the backend closes an unproven connection after 10 s. Upgrade the backend first, then drain and update each agent.
+the join token is used, because the backend closes an unproven connection after 10 s. An engine image removed later makes
+that host's runs wait ([engines](engines.md#manifest)). Upgrade the backend first, then drain and update each agent.
 
 ## Code
 
