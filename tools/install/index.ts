@@ -1,3 +1,4 @@
+import { requestImages } from './src/image-names.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import type { ProvisionContext, ProvisionRequest, ProvisionResult } from './types.js';
@@ -86,6 +87,7 @@ async function create(c: Captured, files: PrivateFiles): Promise<ProvisionResult
       ...receipt,
       version: SELECTOR_VERSION,
       release: releaseIdentity.release,
+      imageNames: { version: 1, recorded: requestImages(c.request) },
       ...(stores ? { stores } : {}),
     }),
   );

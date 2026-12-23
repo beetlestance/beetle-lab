@@ -32,6 +32,8 @@ export interface InstallationOptions {
   readonly timeout: Pick<TimeoutGuard, 'watch'>;
   /** Trusted lookup of preconfigured, verified Stager services; never job-supplied paths/providers. */
   stagerFor(engine: Readonly<InstalledEngine>): Pick<Stager, 'prepare'>;
+  /** Whether Docker lost an installed engine image; the run then waits before it is admitted. */
+  readonly imageMissing?: (imageDigest: string, operation: Operation) => Promise<boolean>;
   readonly wallNow?: () => number;
   readonly monotonicNow?: () => number;
   /** Whether a file operation outside the Journal is past its bound; defaults to the process monitor. */

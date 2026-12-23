@@ -29,9 +29,7 @@ export function withImages(r: ProvisionRequest, names: ImageNames): ProvisionReq
       : {}),
   };
 }
-export const sameImages = (a: ImageNames, b: ImageNames): boolean =>
-  a.agent === b.agent && a.engine === b.engine && a.export === b.export;
-/** The selector's `imageNames`: the references the request digest was recorded with. */
+/** The selector's `imageNames`, written at setup and at each upgrade: the references the request digest was recorded with. */
 export interface RecordedImages {
   readonly version: 1;
   readonly recorded: ImageNames;
@@ -55,9 +53,58 @@ export function captureNames(value: unknown): ImageNames {
     ...(Object.hasOwn(v, 'export') ? { export: v.export as string } : {}),
   });
 }
-const most = 8;
+const most = 16;
+/** Where releases are published: the likely name of an image Docker has lost, when this run names another one. */
+const PUBLISHED = 'ghcr.io/beetlestance/beetle-lab';
+export interface ImageCandidates {
+  readonly agent: string[];
+  readonly engine: string[];
+  readonly export?: string[];
+}
+function parts(name: string): { repository: string; tag?: string; digest?: string } {
+  const [named = '', imageDigest] = name.split('@');
+  const colon = named.indexOf(':', named.lastIndexOf('/') + 1);
+  return {
+    repository: colon < 0 ? named : named.slice(0, colon),
+    ...(colon < 0 ? {} : { tag: named.slice(colon + 1) }),
+    ...(imageDigest === undefined ? {} : { digest: imageDigest }),
+  };
+}
+/**
+ * One image has several spellings: `name:tag`, `name@digest` and `name:tag@digest`. Docker keeps only the
+ * ones it was pulled by, and none once it is pruned, so the spelling the installation was set up with is
+ * rebuilt from what is known: `held` (Docker's names for the pinned image), `given` (this run's reference),
+ * the pinned `ids` (the digest itself on the containerd image store) and the tags of the `installed`
+ * release. Guesses are harmless: only one that reproduces the recorded request digest is ever used.
+ */
+export function spellings(input: {
+  role: keyof ImageNames;
+  held: readonly string[];
+  given: string;
+  ids: readonly string[];
+  installed?: string | undefined;
+}): string[] {
+  const known = [...(input.held.length ? input.held : [PUBLISHED]), input.given].map(parts);
+  const unique = (values: readonly (string | undefined)[]) => [
+    ...new Set(values.filter((value) => value !== undefined)),
+  ];
+  const { installed } = input;
+  const earlier = installed === undefined ? [] : [`${installed}-${input.role}`];
+  if (installed !== undefined)
+    earlier.push(...known.flatMap(({ tag }) => (tag ? [tag.replace(/\d+\.\d+\.\d+/u, installed)] : [])));
+  const tags = unique([...known.map(({ tag }) => tag), ...earlier]);
+  const digests = unique([...input.held.map((name) => parts(name).digest), ...input.ids]);
+  const names = unique(known.map(({ repository }) => repository)).flatMap((repository) => [
+    ...digests.map((imageDigest) => `${repository}@${imageDigest}`),
+    ...tags.flatMap((tag) => digests.map((imageDigest) => `${repository}:${tag}@${imageDigest}`)),
+    ...tags.map((tag) => `${repository}:${tag}`),
+  ]);
+  return unique([...input.held, input.given, ...names])
+    .filter(validReference)
+    .slice(0, most);
+}
 /** Every combination of the candidate references per role, the first of each list first. */
-export function combinations(candidates: { agent: string[]; engine: string[]; export?: string[] }): ImageNames[] {
+export function combinations(candidates: ImageCandidates): ImageNames[] {
   const out: ImageNames[] = [];
   const exports = candidates.export === undefined ? [undefined] : candidates.export.slice(0, most);
   for (const agent of candidates.agent.slice(0, most))

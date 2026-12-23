@@ -248,7 +248,7 @@
         "runId": { "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" },
         "state": { "enum": ["queued", "dispatching", "active", "finalizing", "finished", "cancelled", "errored"] },
         "capacityBlockReason": {
-          "description": "Advisory. While waiting is backend_queue, the backend's own fit; while agent_admission, the agent's latest reported deferral, or null when it reported none. The last seven values come only from the agent.",
+          "description": "Advisory. While waiting is backend_queue, the backend's own fit; while agent_admission, the agent's latest reported deferral, or null when it reported none. The last eight values come only from the agent.",
           "anyOf": [
             {
               "enum": [
@@ -269,7 +269,8 @@
                 "earlier_run",
                 "host_busy",
                 "clock_rollback",
-                "cpu_unavailable"
+                "cpu_unavailable",
+                "engine_image_missing"
               ]
             },
             { "type": "null" }

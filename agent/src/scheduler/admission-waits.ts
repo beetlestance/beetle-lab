@@ -20,6 +20,7 @@ const waits: Readonly<Record<string, AdmissionWait>> = {
   output_unavailable: 'output_unavailable',
   staging_busy: 'staging_unavailable',
   disk_unavailable: 'disk_unavailable',
+  engine_image_missing: 'engine_image_missing',
   idle_unknown: 'host_busy',
   runtime_busy: 'host_busy',
   thermal_unknown: 'host_busy',

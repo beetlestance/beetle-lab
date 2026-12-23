@@ -30,7 +30,7 @@ Startup/shutdown diagnostics expose at most four allow-listed cause codes, never
 credentials; failure cannot block cleanup. capability-health.ts: a capability gap logs after 30 s, fails /healthz after 120 s.
 
 Startup order: reserve the single process owner, then check installation root,
-daemon binding, installed images and the ready authority gate against the journal
+daemon binding, installed images (a mismatch fails; one Docker lost does not, `engine-images.ts` then makes its runs wait) and the ready authority gate against the journal
 UUID before opening the journal; then start guards, the publisher, then the
 scheduler. Ready to admit only after the publisher commits an observation. At most
 one failed runtime owner is kept. `CapacityPolicyService` mirrors the journal's live pool for capabilities and polls each second only while a lowering is pending.

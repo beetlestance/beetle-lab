@@ -97,7 +97,8 @@ The downloaded file is yours to change, for example the port, bind address or
 container limits. You can also write your own: use the published images
 `ghcr.io/beetlestance/beetle-lab:<version>-<role>`, where `<role>` is `frontend`,
 `backend`, `agent`, `installer`, `engine` or `export`, for example `2.0.2-backend`.
-Setup downloads the agent, engine and export images it is given if the host does not have them.
+Setup downloads the agent, engine and export images it is given if the host does not have them. It does not use your
+`docker login`; for images behind one, run `docker compose pull` first or list all of them as services, as the released file does.
 To swap one image without editing the file, set its variable, such as
 `BEETLE_BACKEND_IMAGE`. Each release also carries `env.example`, every setting with its
 default; copy it to `.env` next to `docker-compose.yml` and change what you need.

@@ -255,6 +255,8 @@ async function reservationFor(
   if (current && !('status' in current)) return current;
   context.guard(entry, budget);
   if (current) return current;
+  if (offer && !entry.cancelled && (await context.options.imageMissing?.(offer.engine.imageDigest, budget)))
+    return readProgress(context, entry, budget, { kind: 'deferred', reason: 'engine_image_missing' });
   if (!context.acquireStage()) return { kind: 'deferred', reason: 'staging_busy' };
   context.releaseStage();
   return admit(context, entry, budget);

@@ -56,6 +56,9 @@ backend. Released images match. If you built your installation from source, copy
 installer and both engine images across with `docker save` and `docker load`, and set the
 `BEETLE_*_IMAGE` variables to their names.
 
+If a cleanup on the host removes an engine image, runs sent there wait and say so. Run
+`docker compose -f compose.agent.yml pull` on that host and they start.
+
 ## Input files
 
 The backend sends a run's input files to the agent before the run starts, and only the ones the agent does
