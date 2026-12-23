@@ -2,6 +2,7 @@ import type { SqlConnection } from '../connection.js';
 import { StorageError } from '../protocol.js';
 import { transaction } from '../transaction.js';
 import type { AgentOperation } from './limits.js';
+import { personalAgentsAllowed } from './demand.js';
 import * as hosts from './run-host.js';
 import * as records from './records.js';
 import * as revocation from './revoke.js';
@@ -25,6 +26,8 @@ const handlers: Record<string, Handler> = {
   update: (db, a) => records.updateAgent(db, as(a.id), as(a.change)),
   revoke: (db, a) => revocation.revokeAgent(db, as(a.id), as(a.now)),
   requirement: (db, a) => revocation.requirement(db, as(a.scopeId)),
+  personalAllowed: (db, a) => personalAgentsAllowed(db, as(a.workspaceId)),
+  putPersonalAllowed: (db, a) => revocation.putPersonalAgents(db, as(a.workspaceId), as(a.allowed)),
   putRequirement: (db, a) => revocation.putRequirement(db, as(a.input)),
   runAgent: (db, a) => hosts.runAgent(db, as(a.input)),
   runHost: (db, a) => hosts.runHost(db, as(a.input)),

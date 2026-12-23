@@ -14,6 +14,7 @@ import { hostStepSql } from './steps/step066.js';
 import { agentSizeStepSql } from './steps/step067.js';
 import { tokenPermissionStepSql } from './steps/step068.js';
 import { connectionStepSql } from './steps/step069.js';
+import { agentOwnerStepSql, runChoiceStepSql } from './steps/step070.js';
 import { agentTablesSql } from './baseline/agents.js';
 import { executionLimitFunctionSql } from './baseline/execution.js';
 import { markerFundingFunctionSql, workspaceBusyFunctionSql } from './baseline/namespaces.js';
@@ -79,6 +80,8 @@ export const postgresMigrations: readonly PostgresMigration[] = [
   { to: 68, sql: tokenPermissionStepSql },
   // SQLite migration 069 (decision 082): browser sign-in connections and their registered clients.
   { to: 69, sql: connectionStepSql },
+  // SQLite migration 070 (decision 083): a personal agent's owner and a run's chosen agent.
+  { to: 70, sql: `${agentOwnerStepSql}${runChoiceStepSql}` },
 ];
 
 export class PostgresMigrationError extends Error {

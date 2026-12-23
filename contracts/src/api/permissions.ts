@@ -167,6 +167,12 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   getSuiteAgentLabel: 'ws:read',
   putSuiteAgentLabel: 'ws:write',
   getRunAgent: 'ws:read',
+  listRunAgents: 'ws:read',
+  listMyAgents: 'session',
+  createMyAgent: 'session',
+  revokeMyAgent: 'session',
+  getWorkspacePersonalAgents: 'ws:read',
+  putWorkspacePersonalAgents: 'admin',
 };
 /** Routes outside the JSON catalogue: the byte transfers. */
 const byteNeeds: Readonly<Record<string, Need>> = {

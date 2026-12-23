@@ -14,6 +14,7 @@ import { hasUntrackedOwnership } from './execution-ownership.js';
 import { chargedFacts, retainedClaim } from './dispatch-candidates.js';
 import type { DispatchFact } from './dispatch-candidates.js';
 import { StorageError } from './protocol.js';
+import { targetReach } from '../../../application/run-comparison/target-reach.js';
 import { REMOTE_AGENT_RUN_LIMIT } from './agents/limits.js';
 import { claimableUsage, unfinalizedRuns } from './agents/charge.js';
 
@@ -43,6 +44,9 @@ type IndividualReason = Exclude<
   | 'not_queued'
   | 'untracked_intent'
   | 'ownership_unknown'
+  | 'chosen_agent_offline'
+  | 'chosen_agent_draining'
+  | 'chosen_agent_unavailable'
 >;
 type IndividualEligibility = { kind: 'ready' } | { kind: 'blocked'; reason: IndividualReason };
 export function blocked<Reason extends DispatchBlockReason>(reason: Reason): { kind: 'blocked'; reason: Reason } {
@@ -255,8 +259,10 @@ export class DispatchEligibilityOwner {
    */
   sharingConflict(row: ExecutionResourceFact): 'same_target' | 'organization_capacity' | null {
     const target = targetKey(row.target);
-    // Two runs against one service skew each other wherever they run.
-    if (target !== null && this.everywhere.some((active) => targetKey(active.target) === target)) return 'same_target';
+    // Two runs against one service skew each other wherever they run. An address of "this machine" is a different
+    // service on each agent's machine, so there only this agent's runs count.
+    const rivals = target !== null && targetReach(row.target!) === 'machine_local' ? this.active : this.everywhere;
+    if (target !== null && rivals.some((active) => targetKey(active.target) === target)) return 'same_target';
     const organization = row.organization_id;
     if (organization === undefined) return null;
     const cap = this.organizationCap(organization);

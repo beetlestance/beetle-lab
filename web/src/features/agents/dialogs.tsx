@@ -18,6 +18,8 @@ function AgentFields(props: {
   labels: string;
   disabled: boolean;
   nameLocked?: boolean;
+  /** A person's own agent takes only runs that name it, so it needs no labels. */
+  unlabelled?: boolean | undefined;
   setName: (value: string) => void;
   setLabels: (value: string) => void;
 }) {
@@ -29,19 +31,31 @@ function AgentFields(props: {
         disabled={props.disabled || props.nameLocked}
         onChange={(event) => props.setName(event.target.value)}
       />
-      <TextInput
-        label="Labels"
-        value={props.labels}
-        disabled={props.disabled}
-        spellCheck={false}
-        onChange={(event) => props.setLabels(event.target.value)}
-      />
-      <p className="access-note">{labelHint}</p>
+      {!props.unlabelled && (
+        <>
+          <TextInput
+            label="Labels"
+            value={props.labels}
+            disabled={props.disabled}
+            spellCheck={false}
+            onChange={(event) => props.setLabels(event.target.value)}
+          />
+          <p className="access-note">{labelHint}</p>
+        </>
+      )}
     </>
   );
 }
 
-export function AddAgent({ onClose }: { onClose: () => void }) {
+const refusal = (error: unknown): string => {
+  const code = error instanceof ApiFailure ? error.failure.protocol?.code : undefined;
+  if (code === 'conflict') return 'Another agent already has this name.';
+  if (code === 'capacity_unavailable') return 'No more agents can be added. Revoke one you no longer use.';
+  return 'The agent was not added. Try again.';
+};
+
+/** `own`: the person's own agent (decision 083); otherwise a shared one. */
+export function AddAgent({ own, onClose }: { own?: boolean; onClose: () => void }) {
   const api = useApi();
   const client = useQueryClient();
   const [name, setName] = useState('');
@@ -54,11 +68,11 @@ export function AddAgent({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setFailure(null);
     try {
-      setCreated(await readResult(api.createAgent({ body: { name, labels: parsed! } })));
-      await client.invalidateQueries({ queryKey: queryKeys.agents });
+      const call = own ? api.createMyAgent({ body: { name } }) : api.createAgent({ body: { name, labels: parsed! } });
+      setCreated(await readResult(call));
+      await client.invalidateQueries({ queryKey: own ? queryKeys.myAgents : queryKeys.agents });
     } catch (error) {
-      const conflict = error instanceof ApiFailure && error.failure.protocol?.code === 'conflict';
-      setFailure(conflict ? 'Another agent already has this name.' : 'The agent was not added. Try again.');
+      setFailure(refusal(error));
     } finally {
       setBusy(false);
     }
@@ -66,7 +80,7 @@ export function AddAgent({ onClose }: { onClose: () => void }) {
   if (created) return <JoinInstructions created={created} onClose={onClose} />;
   return (
     <Dialog
-      title="Add agent"
+      title={own ? 'Add your agent' : 'Add agent'}
       onClose={onClose}
       dismissible={!busy}
       description="You get a join token that works once, within one hour."
@@ -87,7 +101,14 @@ export function AddAgent({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <AgentFields name={name} labels={labels} disabled={busy} setName={setName} setLabels={setLabels} />
+      <AgentFields
+        name={name}
+        labels={labels}
+        disabled={busy}
+        unlabelled={own}
+        setName={setName}
+        setLabels={setLabels}
+      />
       {failure && <Banner tone="danger">{failure}</Banner>}
     </Dialog>
   );
@@ -162,6 +183,7 @@ export function EditAgent({ agent, onClose }: { agent: AgentItem; onClose: () =>
         name={name}
         labels={labels}
         disabled={action.busy}
+        unlabelled={agent.owner !== null}
         nameLocked={bundled}
         setName={setName}
         setLabels={setLabels}

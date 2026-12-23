@@ -17,6 +17,9 @@ export interface AgentRecord {
   readonly tokenExpiresAt: string | null;
   /** Runs charged to this agent that have not ended. */
   readonly activeRuns: number;
+  /** Decision 083: null for a shared agent. */
+  readonly ownerUserId: string | null;
+  readonly ownerName: string | null;
 }
 export interface AgentCredential {
   readonly id: string;
@@ -56,7 +59,7 @@ export interface AgentDirectory {
   /** A remote agent's live connection and last capacity sample. */
   status(id: string): { online: boolean; view: AgentStatusView } | null;
   enrolmentRefusal(): 'link_disabled' | null;
-  create(name: string, labels: readonly string[]): Promise<AgentInvitation | null>;
+  create(name: string, labels: readonly string[], ownerUserId: string | null): Promise<AgentInvitation | null>;
   revoke(id: string): Promise<{ closedRuns: number } | null>;
 }
 export interface AgentStore {
@@ -68,6 +71,7 @@ export interface AgentStore {
     id: string;
     name: string;
     labels: readonly string[];
+    ownerUserId: string | null;
     tokenDigest: string;
     expiresAt: string;
     now: string;
@@ -81,11 +85,14 @@ export interface AgentStore {
   seen(id: string, release: string, now: string): Promise<null>;
   update(
     id: string,
-    change: { name?: string; labels?: readonly string[]; draining?: boolean },
+    change: { name?: string; labels?: readonly string[]; draining?: boolean; ownerUserId?: string | null },
   ): Promise<AgentRecord | null>;
   /** Ends the agent for good and closes its unfinished runs as `runtime_lost`; a pending one is deleted. */
   revoke(id: string, now: string): Promise<{ closedRuns: number } | null>;
   requirement(scopeId: string): Promise<string | null>;
+  /** Decision 083: whether runs in the workspace may go to personal agents. */
+  personalAllowed(workspaceId: string): Promise<boolean>;
+  putPersonalAllowed(workspaceId: string, allowed: boolean): Promise<null>;
   putRequirement(input: {
     scopeKind: 'workspace' | 'suite';
     scopeId: string;

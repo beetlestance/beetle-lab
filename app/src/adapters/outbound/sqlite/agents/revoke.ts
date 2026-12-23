@@ -48,3 +48,8 @@ export function putRequirement(
     ).run(input.scopeId, input.scopeKind, input.organizationId, input.workspaceId, input.label);
   return null;
 }
+export function putPersonalAgents(db: SqlConnection, workspaceId: string, allowed: boolean): null {
+  db.prepare('DELETE FROM personal_agents_off WHERE workspace_id=?').run(workspaceId);
+  if (!allowed) db.prepare('INSERT INTO personal_agents_off(workspace_id) VALUES(?)').run(workspaceId);
+  return null;
+}

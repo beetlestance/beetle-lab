@@ -11,7 +11,7 @@ host that runs load engines. It dials your backend, so it needs no inbound port.
 
 ## Before you start
 
-- You are an Owner or Admin.
+- You are an Owner or Admin. To add only [your own machine](/guides/run-on/#personal-agents), being able to run tests is enough.
 - The new host has Docker with Compose and can reach your backend. It needs no access to your
   S3 store, if you use one: the backend sends each run's input files.
 
@@ -86,12 +86,8 @@ its files; the backend log then says `agent_disk_full`.
 
 ## Choose where tests run
 
-Give a workspace or a suite a required label: its runs then go only to agents that carry it. When
-both have one, the agent must carry both, so a suite can narrow the choice but never leave the
-workspace's. With no label, a run goes to the least busy agent. One remote agent runs 16 at most.
-Two runs never hit the same target at once, wherever they run.
-
-Put the target where the chosen agent's engines can reach it.
+Whoever starts a run picks an agent, a label or the default, and a person can add an agent of their own. See
+[Choose where a run goes](/guides/run-on/).
 
 ## Compare runs from different hosts
 
@@ -110,20 +106,19 @@ than the first run that has one), and then also about the target:
 | A private IP address, or a name ending `.internal`, `.lan`, `.corp`, `.svc` and the like                                                | It is one service only if both agents share that network.                          |
 
 This is read from the saved address alone, without looking it up. No warning means only that the address does not look
-like one of these. The rule that two runs never hit the same target at once compares addresses, so two agents also wait
-for each other on `host.docker.internal`.
+like one of these.
 
 ## Run sizes on agents of different sizes
 
 A run is sized before its agent is chosen, from the suite's recent runs wherever they ran. Beetle never picks more than
-the largest agent that may run the suite can hold, going by the required labels and each agent's last reported capacity,
-offline agents included.
+the largest agent that may take this run can hold, going by your **Run on** choice, the workspace's label and each agent's
+last reported capacity, offline agents included.
 
 - CPU or memory you set on a run that no such agent can hold refuses the start, and names the largest size.
 - A queued run that no agent can hold any more, after a label, agent or capacity change, says what it needs and what the
   largest agent has. It stays queued: cancel it, or connect, resume or relabel a larger agent.
 
-An agent counts once it has reported its capacity. A run sized for a larger agent waits for it, so give a suite a label
+An agent counts once it has reported its capacity. A run sized for a larger agent waits for it, so name an agent or a label
 when it must run on a particular machine.
 
 ## Drain, revoke and outages

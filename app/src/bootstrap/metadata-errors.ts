@@ -33,6 +33,9 @@ const codes = {
   folder_depth: 'invalid_value',
   suite_input_total: 'invalid_value',
   suite_input_rows: 'invalid_value',
+  agent_not_allowed: 'invalid_value',
+  agent_label_required: 'invalid_value',
+  personal_agents_off: 'invalid_value',
   // Decision 064: the Run's attempt was set aside; its outputs cannot be removed or released.
   attempt_set_aside: 'conflict',
 } as const satisfies Record<ErrorCode, ApiError['code']>;
@@ -74,6 +77,9 @@ const fieldIssues = [
   'folder_depth',
   'suite_input_total',
   'suite_input_rows',
+  'agent_not_allowed',
+  'agent_label_required',
+  'personal_agents_off',
   'suite_name_conflict',
   'organization_slug_conflict',
   'workspace_name_conflict',

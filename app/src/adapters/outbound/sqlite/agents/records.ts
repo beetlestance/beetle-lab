@@ -1,7 +1,7 @@
 import type { AgentCredential, AgentEnrolment, AgentRecord } from '../../../../ports/agents.js';
 import type { SqlConnection, SqlRow } from '../connection.js';
 import { StorageError } from '../protocol.js';
-import { AGENT_LIMIT } from './limits.js';
+import { AGENT_LIMIT, PERSONAL_AGENT_LIMIT } from './limits.js';
 import { audit, SYSTEM } from '../access/common.js';
 
 const text = (row: SqlRow, key: string): string | null => (row[key] as string | null) ?? null;
@@ -11,7 +11,8 @@ const active = `(SELECT count(*) FROM execution_records e JOIN runs r ON r.id=e.
   CASE WHEN a.kind='remote' THEN e.journal_authority=a.journal_authority
   ELSE NOT EXISTS(SELECT 1 FROM agents x WHERE x.journal_authority=e.journal_authority) END) active_runs`;
 const columns = `a.id,a.kind,a.name,a.labels_json,a.draining,a.journal_authority,a.release,a.created_at,
-  a.last_seen_at,a.revoked_at,a.token_expires_at,${active}`;
+  a.last_seen_at,a.revoked_at,a.token_expires_at,a.owner_user_id,
+  (SELECT coalesce(u.name,u.email,u.id) FROM access_users u WHERE u.id=a.owner_user_id) owner_name,${active}`;
 
 function record(row: SqlRow): AgentRecord {
   return {
@@ -27,6 +28,8 @@ function record(row: SqlRow): AgentRecord {
     revokedAt: text(row, 'revoked_at'),
     tokenExpiresAt: text(row, 'token_expires_at'),
     activeRuns: Number(row.active_runs),
+    ownerUserId: text(row, 'owner_user_id'),
+    ownerName: text(row, 'owner_name'),
   };
 }
 /** Every agent that still exists, then as many of the most recently revoked as the reply holds. */
@@ -50,17 +53,39 @@ function nameTaken(db: SqlConnection, name: string, except: string): boolean {
     db.prepare('SELECT 1 FROM agents WHERE name=? AND revoked_at IS NULL AND id<>?').get(name, except) !== undefined
   );
 }
+/** A person's own agents are few, so that one person cannot take every place. */
+function requirePersonalRoom(db: SqlConnection, userId: string): void {
+  const own = db.prepare('SELECT count(*) n FROM agents WHERE owner_user_id=? AND revoked_at IS NULL').get(userId);
+  if (Number(own?.n) >= PERSONAL_AGENT_LIMIT) throw new StorageError('queue_full');
+}
 export function createAgent(
   db: SqlConnection,
-  input: { id: string; name: string; labels: string[]; tokenDigest: string; expiresAt: string; now: string },
+  input: {
+    id: string;
+    name: string;
+    labels: string[];
+    ownerUserId: string | null;
+    tokenDigest: string;
+    expiresAt: string;
+    now: string;
+  },
 ): AgentRecord | null {
   const live = db.prepare('SELECT count(*) n FROM agents WHERE revoked_at IS NULL').get();
   if (Number(live?.n) >= AGENT_LIMIT) throw new StorageError('queue_full');
+  if (input.ownerUserId !== null) requirePersonalRoom(db, input.ownerUserId);
   if (nameTaken(db, input.name, input.id)) return null;
   db.prepare(
-    `INSERT INTO agents(id,kind,name,labels_json,token_digest,token_expires_at,created_at)
-     VALUES(?,'remote',?,?,?,?,?)`,
-  ).run(input.id, input.name, JSON.stringify(input.labels), input.tokenDigest, input.expiresAt, input.now);
+    `INSERT INTO agents(id,kind,name,labels_json,owner_user_id,token_digest,token_expires_at,created_at)
+     VALUES(?,'remote',?,?,?,?,?,?)`,
+  ).run(
+    input.id,
+    input.name,
+    JSON.stringify(input.labels),
+    input.ownerUserId,
+    input.tokenDigest,
+    input.expiresAt,
+    input.now,
+  );
   return getAgent(db, input.id);
 }
 export function pendingAgent(db: SqlConnection, tokenDigest: string, now: string): { id: string; name: string } | null {
@@ -117,18 +142,25 @@ export function seenAgent(db: SqlConnection, id: string, release: string, now: s
   db.prepare('UPDATE agents SET last_seen_at=?,release=? WHERE id=?').run(now, release, id);
   return null;
 }
-export function updateAgent(
-  db: SqlConnection,
-  id: string,
-  change: { name?: string; labels?: string[]; draining?: boolean },
-): AgentRecord | null {
+type AgentChange = { name?: string; labels?: string[]; draining?: boolean; ownerUserId?: string | null };
+/** A revoked agent, a name in use, and the bundled agent's name or owner do not change. */
+function mayChange(db: SqlConnection, current: AgentRecord, change: AgentChange): boolean {
+  if (current.revokedAt !== null) return false;
+  // The bundled agent is everyone's: exports run on it.
+  if (change.ownerUserId && current.kind === 'bundled') return false;
+  if (change.name === undefined) return true;
+  return current.kind !== 'bundled' && !nameTaken(db, change.name, current.id);
+}
+export function updateAgent(db: SqlConnection, id: string, change: AgentChange): AgentRecord | null {
   const current = getAgent(db, id);
-  if (!current || current.revokedAt !== null) return null;
-  if (change.name !== undefined && (current.kind === 'bundled' || nameTaken(db, change.name, id))) return null;
-  db.prepare('UPDATE agents SET name=?,labels_json=?,draining=? WHERE id=?').run(
+  if (!current || !mayChange(db, current, change)) return null;
+  const owner = change.ownerUserId === undefined ? current.ownerUserId : change.ownerUserId;
+  if (owner !== null && owner !== current.ownerUserId) requirePersonalRoom(db, owner);
+  db.prepare('UPDATE agents SET name=?,labels_json=?,draining=?,owner_user_id=? WHERE id=?').run(
     change.name ?? current.name,
     JSON.stringify(change.labels ?? current.labels),
     Number(change.draining ?? current.draining),
+    owner,
     id,
   );
   return getAgent(db, id);

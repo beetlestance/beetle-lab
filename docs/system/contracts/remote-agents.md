@@ -21,16 +21,23 @@ between one backend and many agents. The runner requests themselves are the
 
 - A run belongs to the journal authority its claim wrote. Every attempt, event, output, deletion and
   release request is routed by it; nothing about a run is ever sent to another agent.
-- Candidates for a queued run: connected, not draining, not revoked, carrying every required label:
-  the workspace's and the suite's. A suite narrows the choice and cannot leave the workspace's. The
-  least loaded by CPU share wins; the bundled agent on a tie.
+- A run carries the choice it was started with (`runs.run_on_json`, decision 083): none, any, a label or one agent. A
+  retry keeps it.
+- Candidates for a queued run: connected, not draining, not revoked, and allowed by
+  `domain/runs/agent-choice.ts`, the one rule used at creation, sizing and claim. A shared agent must carry the
+  workspace's label and match the choice (no choice: the suite's label). A personal agent (`agents.owner_user_id`) is
+  allowed only when the run names it, the person who started the run is its owner and may still run in the workspace,
+  and the workspace has not turned personal agents off (`personal_agents_off`); no label applies to it. The least loaded
+  by CPU share wins; the bundled agent on a tie.
+- The same-target rule is installation-wide, except that a `machine_local` target
+  (`application/run-comparison/target-reach.ts`) is counted per agent.
 - No candidate: the run stays queued, `no_matching_agent` or the candidate's own reason.
 - A remote agent's capacity is what it reports, within its host's policy, and it holds 16 runs at
   most: the ones charged, or the ones with output reserved and not finalized, whichever is more. The
   installation's pool setting and the live pool controls apply to the bundled agent only.
 - Each report also stores the most one run can hold on that agent (the smaller of its pool and per-run
   ceiling; migration 067), so an offline agent still counts. Admission caps a size Beetle picks to the
-  one such agent, among those not revoked and carrying the required labels, that keeps most of it,
+  one such agent, among those not revoked and allowed for the run, that keeps most of it,
   preferring agents not draining. A requested CPU or memory, and a retry's budget, that none of them
   holds is `invalid_value` with `largestRun`. With none known, sizing is unchanged.
 - A queued run that no matching agent taking runs can hold reports `agents_too_small` with `agentSize`;
@@ -50,8 +57,8 @@ list's contexts answer from it alone.
 (same agent, a fact both recorded differs); `different_run_size` (CPU or memory budget); and with a different agent,
 `machine_local_target` or `private_network_target` from `environment.targetReach`, read from the saved address without
 resolving it (`application/run-comparison/target-reach.ts`). A baseline with no record is replaced, for the agent and
-target warnings only, by the first run that has one. The same-target dispatch rule still compares addresses
-alone: two agents' machines may forward one local name to the same service.
+target warnings only, by the first run that has one. The same-target dispatch rule counts such a local name per
+agent, so two agents on one computer are a documented limit.
 
 ## Inputs
 
