@@ -10,6 +10,7 @@ import type { RetentionTraversalPage } from '../generated/types.js';
 import { retentionResponseMatches, retentionRequestMatches } from './retention-ownership.js';
 import { workspaceOverviewMatches, organizationOverviewMatches } from '../overview.js';
 import type { WorkspaceOverview, OrganizationOverview, InputUsagePage } from '../generated/types.js';
+import type { WorkspaceEnvironment, WorkspaceEnvironmentList } from '../generated/types.js';
 import { exportOwnership, exportRequestMatches } from './export-ownership.js';
 import { runComparisonRequestMatches, runComparisonSnapshotMatches } from './comparison.js';
 import type { RunComparisonRequest, RunComparisonSnapshot } from '../generated/types.js';
@@ -306,8 +307,26 @@ function revisionOwnership(operation: ApiOperation, input: PreparedInput, reply:
   return !reply.items || reply.items.every((item) => sameUuid(item.suiteId, input.params.suiteId));
 }
 
+/** A workspace's view of environments: each environment belongs to the organisation above the route's workspace. */
+function workspaceEnvironmentOwnership(
+  operation: ApiOperation,
+  input: PreparedInput,
+  value: unknown,
+): boolean | undefined {
+  const organization: SettingsScope = { kind: 'organization', organizationId: input.params.organizationId! };
+  const owned = (item: WorkspaceEnvironment) => equal(organization, item.environment.scope);
+  if (operation.response === 'WorkspaceEnvironment') {
+    const item = value as WorkspaceEnvironment;
+    return owned(item) && sameUuid(item.environment.id, input.params.environmentId);
+  }
+  if (operation.response !== 'WorkspaceEnvironmentList') return undefined;
+  const list = value as WorkspaceEnvironmentList;
+  return equal(routeOwner(input), list.scope) && list.items.every(owned);
+}
 /** Fixed-shape replies whose rows carry no scope: overviews and input usage (revision references only). */
 function overviewOwnership(operation: ApiOperation, input: PreparedInput, value: unknown): boolean | undefined {
+  const environments = workspaceEnvironmentOwnership(operation, input, value);
+  if (environments !== undefined) return environments;
   if (operation.response === 'InputUsagePage') {
     const page = value as InputUsagePage;
     return equal(routeOwner(input), page.scope) && sameUuid(page.inputId, input.params.inputId);
