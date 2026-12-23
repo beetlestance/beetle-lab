@@ -12,7 +12,7 @@ import { closureViewsSql } from './steps/step063.js';
 import { manageTokensStepSql } from './steps/step065.js';
 import { hostStepSql } from './steps/step066.js';
 import { agentSizeStepSql } from './steps/step067.js';
-import { agentsSql } from './baseline/agents.js';
+import { agentTablesSql } from './baseline/agents.js';
 import { executionLimitFunctionSql } from './baseline/execution.js';
 import { markerFundingFunctionSql, workspaceBusyFunctionSql } from './baseline/namespaces.js';
 import { cleanupControlFunctionSql } from './baseline/settlement.js';
@@ -65,7 +65,7 @@ export const postgresMigrations: readonly PostgresMigration[] = [
   // executions and the two capacity guards that leave a revoked agent's out; the wait `engine_image_missing`.
   {
     to: 64,
-    sql: `${agentsSql}${executionLimitFunctionSql}${workspaceBusyFunctionSql}${revocationTerminalSql}${cleanupControlFunctionSql}${markerFundingFunctionSql}${outputHeaderFunctionReplaceSql}`,
+    sql: `${agentTablesSql}${executionLimitFunctionSql}${workspaceBusyFunctionSql}${revocationTerminalSql}${cleanupControlFunctionSql}${markerFundingFunctionSql}${outputHeaderFunctionReplaceSql}`,
   },
   // SQLite migration 065 (decision 079): "Can manage" on a token, and the token an audit row was made with.
   { to: 65, sql: manageTokensStepSql },
