@@ -11,6 +11,11 @@ previous release.
 - The guide gives measured [heap snapshot costs](https://www.beetlestance.com/lab/docs/guides/heap-snapshots/): taking one
   can pause a service for many seconds and need many times its heap in extra memory.
 
+### Fixed
+
+- A slow download of a run's `metric-windows` file no longer makes that run's charts fail until the download ends
+  (up to 10 minutes for a large file), or holds up other runs' charts behind it.
+
 ## 3.10.0 — 2026-12-23
 
 ### Upgrading from 3.9.0

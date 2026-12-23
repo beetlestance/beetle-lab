@@ -75,7 +75,7 @@ intake and a committed collection intent.
 | Advisory prefix history ([native owner](../../../agent/src/collection/live-history/CONTEXT.md)) | shares range credits; the stopped hold names extents only and grants no source, publication or release authority                |
 | Agent source routes                                                                             | 2 source originals including the stopped hold and its range reads, each with one of 32 request slots reserved before body parse |
 | Backend runner client                                                                           | source calls use at most 2 of the 8 ordinary gateway credits                                                                    |
-| Backend byte store (`app/src/adapters/outbound/files/outputs`)                                  | 2 jobs, one original per upload token                                                                                           |
+| Backend byte store (`app/src/adapters/outbound/files/outputs`)                                  | 2 jobs, one original per upload token; published reads of it share it                                                           |
 | Transfer owner / output runtime / downloads                                                     | 2 run transfers / 2 active bindings / 1 HTTP download, no queues                                                                |
 
 - Capacity is reserved before input capture; refusal issues no filesystem call. Readers overlap;

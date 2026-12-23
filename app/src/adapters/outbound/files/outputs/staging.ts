@@ -31,7 +31,8 @@ export interface StagingSeam {
   nativePort: NativePort;
   clock?: () => number;
 }
-export type Claim = (input: unknown) => OutputFileRecord<OutputBinding>;
+/** `shared` admits readers of one token beside each other; every other claim holds the token alone. */
+export type Claim = (input: unknown, access?: 'shared') => OutputFileRecord<OutputBinding>;
 export type Capture<T> = (job: FileJob<unknown>, claim: Claim) => () => Promise<T>;
 let processOwner: LocalStaging | undefined;
 /** One namespace owner per process, whichever store holds it; released by its close. */
@@ -41,9 +42,25 @@ export function ownProcess(owner: LocalStaging): boolean {
   return true;
 }
 
+/** Who holds each token: one job alone, or any number of readers. */
+class Tokens {
+  private readonly held = new Map<string, { shared: boolean; jobs: Set<FileJob<unknown>> }>();
+  take(key: string, job: FileJob<unknown>, shared: boolean): void {
+    const holder = this.held.get(key);
+    if (holder && !(shared && holder.shared)) fail('busy');
+    job.token = key;
+    if (holder) holder.jobs.add(job);
+    else this.held.set(key, { shared, jobs: new Set([job]) });
+  }
+  release(job: FileJob<unknown>): void {
+    const holder = job.token ? this.held.get(job.token) : undefined;
+    if (holder?.jobs.delete(job) && holder.jobs.size === 0) this.held.delete(job.token!);
+  }
+}
+
 /**
  * The local half of every output byte store: the namespace lease, pinned sibling roots, job
- * admission (two originals, one per token), and resumable staging (`prepare` for transferring
+ * admission (two originals; one per token, except that reads of a token share it), and resumable staging (`prepare` for transferring
  * records and `append`). Publication, published reads and removal belong to the subclass:
  * the local file store, or a remote store that publishes staged bytes elsewhere.
  */
@@ -54,7 +71,7 @@ export class LocalStaging {
   private port!: NativePort;
   private clock!: () => number;
   private readonly jobs = new Set<FileJob<unknown>>();
-  private readonly tokens = new Map<string, FileJob<unknown>>();
+  private readonly tokens = new Tokens();
   private paced?: FileJob<unknown> | undefined;
   private fenced = false;
   private broken = false;
@@ -81,7 +98,7 @@ export class LocalStaging {
   private done(job: FileJob<unknown>): void {
     this.jobs.delete(job);
     if (this.paced === job) this.paced = undefined;
-    if (job.token) this.tokens.delete(job.token);
+    this.tokens.release(job);
   }
   private stop(): void {
     this.fenced = true;
@@ -107,11 +124,9 @@ export class LocalStaging {
     this.jobs.add(job as FileJob<unknown>);
     if (beside) this.paced = job as FileJob<unknown>;
     try {
-      const work = capture(job as FileJob<unknown>, (input) => {
+      const work = capture(job as FileJob<unknown>, (input, access) => {
         const key = token(input);
-        if (this.tokens.has(key)) fail('busy');
-        job.token = key;
-        this.tokens.set(key, job as FileJob<unknown>);
+        this.tokens.take(key, job as FileJob<unknown>, access === 'shared');
         const value = record(input);
         if (value.artifact.token !== key) fail('invalid_input');
         return value;

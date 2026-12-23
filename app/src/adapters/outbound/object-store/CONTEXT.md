@@ -7,7 +7,7 @@ startup probe and fresh setup. `bootstrap/output-runtime/roots.ts` selects it fr
 region (default `us-east-1`), prefix, path style and installation ID. No secret is ever in it.
 
 Staging is the local half (`files/outputs/staging.ts`, `remote.ts`): the same lease, roots, two-job
-and per-token credits, `prepare` of a transferring record and `append`. Remote work runs inside an
+and per-token credits (published reads of one token share it), `prepare` of a transferring record and `append`. Remote work runs inside an
 admitted native job, so close, cancellation and the no-progress deadline apply to it too.
 Publish requires this installation's marker, uploads the staged file (one PUT up to 8 MiB, else
 multipart in 8 MiB parts, at most 10,000) with `x-amz-checksum-sha256` and `If-None-Match: *`,
