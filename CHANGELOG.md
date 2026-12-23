@@ -4,6 +4,9 @@ previous release.
 
 ## Unreleased
 
+- A large run file is no longer cut off 30 seconds into its download. A file over 4 MiB has time to match its size at
+  128 KiB a second or faster, up to 10 minutes, one such download at a time. It no longer takes one of the two places
+  that run output is stored through.
 - A run can also take a heap snapshot of a service on the agent's own machine, after the load. It is off unless chosen,
   stored gzipped up to 32 MiB, kept as long as the run, and downloading it needs permission to run tests. It can hold
   passwords, tokens or user data. Upgrade remote agents too.
@@ -19,7 +22,7 @@ previous release.
 - A run can record a CPU profile and the memory held by function from a Node.js service that offers
   [start and stop routes](https://www.beetlestance.com/lab/docs/guides/profiles/). The result lists the top
   functions and offers the files. Recordings are chosen per run, are off unless chosen, and add their size limits to
-  the run's output limit. Runs queued across this upgrade must be started again. Upgrade remote agents too.
+  the run's output limit. Upgrade remote agents too.
 - API: suites take `recordings`, `createRun` takes `recordings`, new `getRunProfiles`, and a refusal for output space
   reports `outputRoom`. MCP: `start_run` takes `recordings`, new `get_run_profiles`.
 

@@ -64,6 +64,13 @@ export class PermissionRequired extends ApiFault {
     this.name = 'PermissionRequired';
   }
 }
+/** Another large download holds the one place. Same code, a plainer message. */
+export class TransferBusy extends ApiFault {
+  constructor() {
+    super('capacity_unavailable');
+    this.name = 'TransferBusy';
+  }
+}
 /** An invalid value whose fields are already named in the public, value-free form. */
 export class InvalidFields extends ApiFault {
   constructor(readonly fields: ApiError['fields']) {
@@ -325,6 +332,10 @@ function sendFailure(error: unknown, reply: FastifyReply, options: ApiErrorOptio
     tooLarge(error, code, options),
     noRoom(error, code, options),
   );
+  if (error instanceof TransferBusy)
+    failure.body.message = 'Another large file is being downloaded. Try again shortly' as NonNullable<
+      ApiError['message']
+    >;
   if (error instanceof PermissionRequired)
     failure.body.message =
       `This token does not have the ${TOKEN_PERMISSION_LABELS[error.permission]} permission` as NonNullable<

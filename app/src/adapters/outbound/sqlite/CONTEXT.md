@@ -24,7 +24,7 @@ each run and one `cancelOutgrownWork` audit row with the counts, all in its tran
 Which queued work fits its limits is one test (`queued-work.ts`), shared with the status read that counts it.
 Settings reductions retain charges; input admission counts payload+64 KiB and one
 configured reserve. Private advances require exact versions and trusted byte service.
-Queue <=64(default32); suites/large reads/readOffer/ingest/output sources SHARE TWO originals, post-run producers <=1 (`largeLane`); input 64 KiB/reply 1 MiB;
+Queue <=64(default32); suites/large reads/readOffer/ingest/output sources SHARE TWO originals, post-run producers <=1 (`largeLane`; `listRunArtifacts` filtered to `kinds`, at most 8 files in one page, is not one of them); input 64 KiB/reply 1 MiB;
 revision 2 MiB/config 1 MiB, Offer reply 2 MiB+64 KiB with fixed carrier; worker heap<=128 MiB.
 SQLite cache 2 MiB/busy 100 ms; startup fails after 5 s without open/migration `progress` (decision 041), then 30 s without a completed worker reply (decision 085); `storage-latency.ts` keeps rolling p50/p99/max (diagnostics only: `storage_slow` over 1 s, latency fields on `worker_failed`).
 Bounded FIFO bursts can exceed 30 s total while progressing; no mutation retry, except

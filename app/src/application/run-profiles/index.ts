@@ -1,4 +1,10 @@
-import { chosenRecordings, decodeRecordingsReport, RECORDINGS, RECORDINGS_REPORT } from '@beetle/contracts/recordings';
+import {
+  chosenRecordings,
+  decodeRecordingsReport,
+  RECORDING_NAMES,
+  RECORDINGS,
+  RECORDINGS_REPORT,
+} from '@beetle/contracts/recordings';
 import type { ProfileName, RecordingName, RecordingsReport } from '@beetle/contracts/recordings';
 import { API_MAXIMUM_JSON_BYTES, validateApi } from '@beetle/contracts/api';
 import type { RunArtifactPage, RunProfiles } from '@beetle/contracts/api';
@@ -17,17 +23,10 @@ export interface RunProfilesOptions {
   readonly read: (key: RunAttemptReadKey, artifactId: string) => Promise<Uint8Array>;
 }
 
-async function published(options: RunProfilesOptions, key: RunAttemptReadKey): Promise<Artifact[]> {
-  const found: Artifact[] = [];
-  let cursor: string | undefined;
-  // An attempt publishes at most 128 artifacts.
-  for (let page = 0; page < 8; page++) {
-    const next = await options.artifacts.listRunArtifacts({ ...key, limit: 100, ...(cursor ? { cursor } : {}) });
-    found.push(...next.items);
-    if (!next.nextCursor) break;
-    cursor = next.nextCursor;
-  }
-  return found;
+/** The report and the recording files: at most four of an attempt's files, read without a large page. */
+async function published(options: RunProfilesOptions, key: RunAttemptReadKey): Promise<readonly Artifact[]> {
+  const kinds = [RECORDINGS_REPORT.kind, ...RECORDING_NAMES.map((name) => RECORDINGS[name].kind)];
+  return (await options.artifacts.listRunArtifacts({ ...key, limit: kinds.length, kinds })).items;
 }
 
 const missing = (name: RecordingName, reason: Recording['reason']): Recording => ({

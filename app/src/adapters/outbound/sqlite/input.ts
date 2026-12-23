@@ -325,6 +325,11 @@ const interactiveKinds = [
   'getRunEvents',
   'listRunArtifacts',
 ];
+/** A page filtered to a few kinds is a few rows, not a large original. */
+function largeRead(operation: Operation, kind: string): boolean {
+  if (kind === 'listRunArtifacts' && dataProperty(dataProperty(operation, 'query'), 'kinds')) return false;
+  return interactiveKinds.includes(kind);
+}
 /**
  * One two-original allowance is shared by suites, Offers, event batches and large reads.
  * Background producer work may hold only one of the two, so it never refuses a read alone.
@@ -336,8 +341,7 @@ export function largeLane(operation: Operation): 'background' | 'interactive' | 
     const method = dataProperty(dataProperty(operation, 'operation'), 'method');
     return method === 'adopt' || method === 'source' ? 'background' : undefined;
   }
-  if (retentionOperation(operation) || suiteOperation(operation) || interactiveKinds.includes(kind))
-    return 'interactive';
+  if (retentionOperation(operation) || suiteOperation(operation) || largeRead(operation, kind)) return 'interactive';
   return undefined;
 }
 export function largeOperation(operation: Operation): boolean {

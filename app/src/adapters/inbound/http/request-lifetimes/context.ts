@@ -3,12 +3,12 @@ import { ApiFault } from '../api-errors.js';
 
 /** One transport lifetime, independent of framework request.signal and body EOF. */
 export class RequestContext {
-  readonly deadline: number;
+  private ends: number;
   readonly controller = new AbortController();
   readonly originals = new Set<Promise<unknown>>();
   private responseDone = false;
   private retired = false;
-  private readonly timer: ReturnType<typeof setTimeout>;
+  private timer: ReturnType<typeof setTimeout>;
   private readonly aborted = () => this.abort();
   private readonly requestClosed = () => {
     if (!this.request.raw.complete) this.abort();
@@ -25,13 +25,25 @@ export class RequestContext {
     private readonly retire: () => void,
     lifetimeMs = 30_000,
   ) {
-    this.deadline = performance.now() + lifetimeMs;
+    this.ends = performance.now() + lifetimeMs;
     this.timer = setTimeout(() => this.destroy(), lifetimeMs);
     this.timer.unref();
     request.raw.once('aborted', this.aborted);
     request.raw.once('close', this.requestClosed);
     reply.raw.once('close', this.responseClosed);
     reply.raw.once('finish', this.responseFinished);
+  }
+  get deadline(): number {
+    return this.ends;
+  }
+  /** A longer lifetime for a response whose size is now known; never a shorter one. */
+  extend(lifetimeMs: number): void {
+    const ends = performance.now() + lifetimeMs;
+    if (this.retired || this.signal.aborted || ends <= this.ends) return;
+    this.ends = ends;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.destroy(), lifetimeMs);
+    this.timer.unref();
   }
   get signal(): AbortSignal {
     return this.controller.signal;
