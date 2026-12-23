@@ -34,3 +34,8 @@
 .suite-environment-unchosen {
   color: var(--status-warning);
 }
+
+/* Inside the form the sections already space themselves; the page's own tab margin would double it. */
+.suite-config .editor-sections > .tabs {
+  margin-bottom: 0;
+}

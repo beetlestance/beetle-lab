@@ -136,10 +136,6 @@
   list-style: none;
   overflow-wrap: anywhere;
 }
-.start-run-preview-facts {
-  max-height: 18rem;
-  overflow-y: auto;
-}
 .start-run-note {
   margin: 0;
   color: var(--mute);

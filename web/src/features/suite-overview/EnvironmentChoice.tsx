@@ -72,7 +72,7 @@ function agentText({ agent, agentFrom }: RunPreview, agents: readonly AgentOptio
 function PreviewFacts({ preview, agents }: { preview: RunPreview; agents: readonly AgentOption[] }) {
   const peak = preview.peakRequestsPerSecond;
   return (
-    <dl className="start-run-facts start-run-preview-facts">
+    <dl className="start-run-facts">
       <dt>Address</dt>
       <dd className="number">{preview.address ?? 'None'}</dd>
       <dt>Values</dt>
@@ -85,7 +85,7 @@ function PreviewFacts({ preview, agents }: { preview: RunPreview; agents: readon
       <dd>{orNone(preview.requests.map((item) => `${item.method} ${item.path}`))}</dd>
       <dt>Peak load</dt>
       <dd>
-        {peak === null ? 'No bound: a request has no wait' : `${peak} requests a second`}, up to{' '}
+        {peak === null ? 'No bound: a request has no wait' : `${peak} ${peak === 1 ? 'request' : 'requests'} a second`}, up to{' '}
         {clock(preview.durationMs)}
       </dd>
       <dt>Pass rules</dt>

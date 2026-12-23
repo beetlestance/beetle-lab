@@ -49,15 +49,15 @@ function Values({ run, close }: { run: Run; close: () => void }) {
     </Dialog>
   );
 }
-/** The environment a run was in, and on request the values it used. */
+/** On request, the values a run in an environment used. */
 export function RunValuesAction({ run }: { run: Run }) {
   const [open, setOpen] = useState(false);
   if (!run.environment) return null;
   return (
     <>
-      , in {run.environment.name}{' '}
+      {' '}
       <Button variant="text" size="sm" onClick={() => setOpen(true)}>
-        Values
+        Values used
       </Button>
       {open && <Values run={run} close={() => setOpen(false)} />}
     </>

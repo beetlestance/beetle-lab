@@ -1,3 +1,4 @@
+import './environments.css';
 import { useId } from 'react';
 import { parseEnv } from './envText.js';
 
