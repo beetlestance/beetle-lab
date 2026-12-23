@@ -82,9 +82,8 @@ export function registerMcp(server: FastifyInstance, options: { readonly externa
     handler: async (request, reply) => send(reply, await answer(admitted.get(request)!, request.body)),
   });
   // No sessions and no server-to-client stream, so there is nothing to GET or DELETE.
-  server.route({
-    method: ['GET', 'DELETE'],
-    url: MCP_PATH,
-    handler: async (_request, reply) => reply.code(405).header('Allow', 'POST').send(),
-  });
+  const notAllowed = async (_request: FastifyRequest, reply: FastifyReply) =>
+    reply.code(405).header('Allow', 'POST').send();
+  // Answered before any body is read, whatever the request claims to carry.
+  server.route({ method: ['GET', 'DELETE'], url: MCP_PATH, onRequest: notAllowed, handler: notAllowed });
 }
