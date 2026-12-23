@@ -50,7 +50,8 @@ async function store(
   const end = entry.offset + entry.length;
   // Preparation may find more on disk than was recorded (a stop between a write and its record).
   // Those bytes are skipped here, as the piece method skips them; publication hashes the whole file.
-  const staged = Math.min(end, value.artifact.offset) - entry.offset;
+  // Preparation itself may give the file up, which puts it back at offset 0: the whole entry is then read past.
+  const staged = value.artifact.phase === 'damaged' ? 0 : Math.min(end, value.artifact.offset) - entry.offset;
   check(staged >= 0);
   // Preparation has recorded them, so they count as progress of this bundle.
   state.received += staged;
