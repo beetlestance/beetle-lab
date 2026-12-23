@@ -33,10 +33,11 @@ const phases: readonly (readonly [RegExp, string])[] = [
   [/\/output-retirement$/, 'retirement'],
   [/\/export$/, 'export'],
   [/\/live-(metrics|history)$/, 'live'],
+  [/\/inputs(\/[^/]+\/[^/]+)?$/, 'dispatch'],
 ];
 /**
  * The run lifecycle phase of one backend-to-agent call, from its route template: dispatch
- * (an offer), status, events, acknowledge, cancel, collection, finalization, retirement, export,
+ * (an offer and the inputs sent ahead of it), status, events, acknowledge, cancel, collection, finalization, retirement, export,
  * live reads and capacity. Anything else is `other`.
  */
 export function agentPhase(method: string, template: string): string {
@@ -54,7 +55,8 @@ export function agentTemplate(path: string): { readonly template: string; readon
   } catch {
     attemptId = '';
   }
-  return { template: `/runner/v1/attempts/{attemptId}${match[2] ?? ''}`, attemptId };
+  const rest = (match[2] ?? '').replace(/^\/inputs\/\d+\/\d+$/, '/inputs/{position}/{offset}');
+  return { template: `/runner/v1/attempts/{attemptId}${rest}`, attemptId };
 }
 function headerValue(value: string | readonly string[] | undefined): string | undefined {
   return typeof value === 'string' ? value : undefined;

@@ -8,7 +8,7 @@ import type { AgentGateway } from '../../adapters/outbound/runner/index.js';
 import type { Metadata } from '../../adapters/outbound/sqlite/index.js';
 import { AgentStatusBoard } from '../../application/installation-status/index.js';
 import type { AgentStatusView } from '../../ports/installation-status.js';
-import type { AgentConnectionConfiguration } from '../../ports/runner.js';
+import type { AgentConnectionConfiguration, RunnerInputSource } from '../../ports/runner.js';
 import { startRuntimePoller } from '../runtime-poller.js';
 import type { RuntimePoller } from '../runtime-poller.js';
 import { createRuntimePublisher } from '../runtime-publication.js';
@@ -18,6 +18,7 @@ export interface RemoteOptions {
   readonly dataRoot: string;
   readonly connection: AgentConnectionConfiguration;
   readonly metadata: Metadata;
+  readonly inputs: RunnerInputSource;
 }
 /** No credential yet: the agent has not connected since this backend started, so nothing is sent. */
 const UNSEEN = 'x'.repeat(43);
@@ -106,7 +107,7 @@ export class RemoteAgent {
     return { ...this.options.connection, origin: this.tunnel.origin() };
   }
   private newGateway(): AgentGateway {
-    return createRunnerGateway({ configuration: this.configuration(), token: this.credential });
+    return createRunnerGateway({ configuration: this.configuration(), token: this.credential }, this.options.inputs);
   }
   private async startPoller(): Promise<void> {
     if (this.closed) return;

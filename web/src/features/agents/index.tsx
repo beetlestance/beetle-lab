@@ -31,8 +31,6 @@ const columns = [
 const unavailable: Record<Exclude<AgentList['enrolment'], 'available'>, string> = {
   link_disabled:
     'To add a remote agent, start the backend with compose.agents.yml and set BEETLE_AGENT_LINK_URL to the address agents can reach.',
-  local_store:
-    'Remote agents read run inputs from your S3 store, and this installation keeps files on local disk. Move it to S3 first.',
 };
 
 /** Settings / Installation / Agents (decision 078). */

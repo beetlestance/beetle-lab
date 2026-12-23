@@ -15,6 +15,7 @@ import type {
 import type { InstallationController } from '../installation/index.js';
 import type { Journal } from '../journal/index.js';
 import type { JournalOutputAbsence } from '../journal/index.js';
+import type { ReceivedInputs } from '../received-inputs/index.js';
 import type { OutputSourceReader } from '../output-transfer/index.js';
 
 export interface AgentHttpOptions {
@@ -48,6 +49,8 @@ export interface AgentHttpOptions {
   capabilities(): Promise<Capabilities>;
   /** Advisory admission waits added to offered attempt snapshots; absent adds none. */
   readonly admissionWaits?: { annotate(snapshot: AttemptSnapshot): AttemptSnapshot };
+  /** Remote agents only: takes the inputs the backend sends ahead of an offer (decision 078). */
+  readonly receivedInputs?: ReceivedInputs;
   /** Live CPU/memory pool request; absent (reconcile or tests) replies 503. */
   readonly capacityPolicy?: (change: CapacityPolicyChange) => Promise<CapacityPolicyReply>;
 }

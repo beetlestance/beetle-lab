@@ -96,7 +96,6 @@ async function configure(data: string, environment: Environment, catalogue: Cata
 async function setup(environment: Environment): Promise<string> {
   const home = required(environment, 'BEETLE_COMPOSE_HOME');
   const instance = required(environment, 'BEETLE_COMPOSE_INSTANCE');
-  required(environment, 'BEETLE_S3_BUCKET');
   const data = join(home, 'data');
   await prepare(data);
   const statePath = join(data, 'agent/journal/link.json');

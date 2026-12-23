@@ -11,10 +11,9 @@ host that runs load engines. It dials your backend, so it needs no inbound port.
 
 ## Before you start
 
-- Your installation keeps its files in an [S3 store](/guides/bring-your-own-stores/). Remote
-  engines read run inputs from it.
 - You are an Owner or Admin.
-- The new host has Docker with Compose and can reach your backend and your S3 store.
+- The new host has Docker with Compose and can reach your backend. It needs no access to your
+  S3 store, if you use one: the backend sends each run's input files.
 
 ## Let agents connect
 
@@ -40,33 +39,30 @@ To publish the port the backend joins one more network, which does not translate
 On Linux that leaves a backend with `BEETLE_BACKEND_INTERNAL_ONLY=true` no way out beyond name lookups
 and the host itself; Docker Desktop translates the addresses anyway, so there it can reach outside.
 
-## Make a read-only key for agents
+## Only add hosts you trust
 
-An agent host only reads run inputs. Give it a key of its own that can do nothing else; never the
-backend's key. For AWS S3, with your bucket and `BEETLE_S3_PREFIX` (drop `PREFIX/` if it is unset):
-
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [{ "Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::BUCKET/PREFIX/inputs/*" }]
-}
-```
-
-This key still reads the inputs of **every** workspace, and an agent can attract unlabelled runs from
-every workspace by claiming more capacity than it has. Only add hosts you trust with both.
+An agent sees the input files of the runs it is given, and it can attract unlabelled runs from every
+workspace by claiming more capacity than it has.
 
 ## Add an agent
 
 1. In **Settings**, **Agents**, choose **Add agent**, name it and give it labels such as `eu`.
 2. On the new host, put `compose.agent.yml` from the same release in an empty directory. Create
-   `.env` beside it with the lines from the dialog, your `BEETLE_S3_*` values, and the agent's key as
-   `BEETLE_AGENT_S3_ACCESS_KEY_ID` and `BEETLE_AGENT_S3_SECRET_ACCESS_KEY`.
+   `.env` beside it with the lines from the dialog.
 3. Run `docker compose -f compose.agent.yml up -d`.
 
 The join token works once, within one hour. The host must run the same engine images as the
 backend. Released images match. If you built your installation from source, copy its agent,
 installer and both engine images across with `docker save` and `docker load`, and set the
 `BEETLE_*_IMAGE` variables to their names.
+
+## Input files
+
+The backend sends a run's input files to the agent before the run starts, and only the ones the agent does
+not have yet. The agent keeps a file for a day after it came, or until the runs waiting for it have
+started. A slow or broken connection only delays the
+start: the transfer goes on where it stopped. A run also waits while the agent's disk is too full to take
+its files; the backend log then says `agent_disk_full`.
 
 ## Choose where tests run
 

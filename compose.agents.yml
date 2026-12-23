@@ -1,6 +1,6 @@
 # Backend override that lets remote agents connect (decision 078). Use with docker-compose.yml:
 #   docker compose -f docker-compose.yml -f compose.agents.yml up -d
-# BEETLE_AGENT_LINK_URL is `host:port` as the agent hosts reach this one; it needs BEETLE_S3_*.
+# BEETLE_AGENT_LINK_URL is `host:port` as the agent hosts reach this one.
 services:
   backend:
     environment:

@@ -7,6 +7,8 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { Socket } from 'node:net';
 import type { TLSSocket } from 'node:tls';
 
+export * from './input-transfer.js';
+
 export const LINK_VERSION = 1;
 export const LINK_MESSAGE_BYTES = 4096;
 /** The catalogue reply to setup is the only larger message. */

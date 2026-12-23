@@ -54,8 +54,9 @@ installation-wide. Standalone exports and live pool requests stay on the bundled
 - There is no automatic give-up: a late result must not contradict a recorded outcome. To
   close an agent's runs without waiting, revoke it; they become `errored` / `runtime_lost`.
 
-**Files.** Results already travel to the backend over the runner protocol. Published inputs
-must be in the external S3 store (decision 044): join tokens are refused without one.
+**Files.** Results already travel to the backend over the runner protocol. The backend sends a
+run's published inputs over the same link before the offer, from local disk or S3, so an agent
+host needs no store and no store key.
 
 **Version skew.** Upgrade the backend first, then each agent (drain, pull, rerun setup). The
 link protocol carries a version and a mismatch is refused. An agent whose engine pins differ
@@ -70,7 +71,6 @@ runs; adds, drains and revokes. Managing agents needs Owner or Admin and is audi
 
 | Choice                                                            | Alternative                               |
 | ----------------------------------------------------------------- | ----------------------------------------- |
-| Remote agents need the S3 store                                   | Backend serves inputs over the agent link |
 | Revocation is the only way to give up on an offline agent's run   | A time limit that discards late results   |
 | Organisation cap counts per agent                                 | One cap across all agents                 |
 | Signed sessions, no client certificates                           | Backend issues client certificates (mTLS) |

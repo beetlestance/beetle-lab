@@ -38,3 +38,4 @@ one failed runtime owner is kept. `CapacityPolicyService` mirrors the journal's 
 container-entry.ts (built as container.js) records early stops (early-stop.ts), then loads main.
 `main.js` serves or runs `reconcile [--apply]` (decision 030; stop-signal.ts first): same
 owner, startup checks, then only shared RetirementServices; no configure, guard, scheduler or server.
+`received-inputs.ts`: with `BEETLE_AGENT_LINK_FILE` set the agent uses no artefact store; its input root is filled by the backend (decision 078).
