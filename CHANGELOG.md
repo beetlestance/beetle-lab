@@ -4,6 +4,16 @@ previous release.
 
 ## Unreleased
 
+### Setup downloads missing images
+
+- **Setup downloads the images it needs when the Docker host does not have them**: at first install, on an upgrade and on
+  a remote agent's host. It takes up to 15 minutes, never replaces an image that is already there, and says which image
+  failed and why (`image_unavailable`). A failed download changes nothing, so run setup again. An image behind a registry
+  login still has to be pulled first.
+- The `engine-image` and `export-image` containers are gone; they only existed to bring those images in. The Compose files
+  keep both names at `scale: 0`, so `docker compose pull` and `up --build` work as before. If you wrote your own Compose
+  file, you can drop the two containers and setup's `depends_on` for them.
+
 ### Remote agents: run tests from other hosts (decision 078)
 
 - **One backend can drive several agents.** A remote agent is another Docker host that dials the backend over TLS 1.3

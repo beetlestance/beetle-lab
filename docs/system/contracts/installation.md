@@ -34,6 +34,23 @@ retries off and a 2 MiB body limit (`web/container/nginx.conf`). All Compose dat
 mounted by subpath at the same absolute paths in setup, backend and agent; engine folders are
 volume subpath mounts. Staging is exactly one read-write volume mount; ancestor mounts reject.
 
+## Missing images
+
+Packaged setup (`tools/install/compose/`, and [remote agent setup](remote-agents.md#setup-of-a-host))
+looks up its image references and asks Docker to pull the ones it does not hold
+(`tools/install/src/image-pull.ts`, `POST /images/create`):
+
+- The agent, engine and export images, for every command except `check-storage`, `upgrade status` and
+  `upgrade rollback`. `upgrade prepare` adds the backend image, which its health check starts.
+- Only Docker's 404 starts a pull. An image that is present, built locally or not, is never pulled or replaced.
+- 15 minutes for all of a run's pulls together, before the configuration steps' 30 s start and before
+  the data volume, the installation or a join token is touched; so a failed or interrupted pull is simply run again.
+- A failure is `image_unavailable`, then a line with the image and Docker's reason. Setup sends no
+  registry credentials: an image behind a login is brought to the host first (`docker pull`).
+
+The Compose files list the engine and export images as services with `scale: 0`: no container runs, but
+`up`, `pull` and `build` bring them in with the others. The agent never pulls; it checks image IDs.
+
 ## Installation layout
 
 | Path under root                   | Owner                                           | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -59,7 +76,7 @@ installation ID, `created`/`unchanged` and paths; never a credential.
 - Request: closed bounded JSON ≤ 256 KiB (`tools/install/types.ts`); fixed monotonic
   deadline ≤ 30 s; one operation per process; no retries.
 - Docker use is read-only GETs of daemon info, the agent, engine and optional export images and
-  the target network. Linux only; daemon and images share amd64 or arm64; image IDs are immutable SHA-256.
+  the target network. Packaged setup first [downloads the images that are missing](#missing-images). Linux only; daemon and images share amd64 or arm64; image IDs are immutable SHA-256.
 - The engine manifest template's `imageDigest` is replaced only by the inspected image ID.
   Profiles derive through the shared catalogue and installed identity.
 - Commit order: exclusive `initializing` receipt first; private files; Journal opened

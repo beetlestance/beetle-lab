@@ -4,6 +4,8 @@ Entry index.ts captures explicit Compose values, prepares the finite empty mount
 skeleton through retained descriptors, drops socket/runtime identity and owns a
 separate bootstrap lock. Fresh initialization delegates to the offline provisioner;
 ready checking reuses shared configuration/image-pin validation without Journal IO.
+images.ts first downloads missing images, still as root and before the home changes: a failed pull
+must leave a fresh volume fresh, since a prepared but empty home is `unsafe_root`.
 Arguments `upgrade [action]` run the explicit offline upgrade (../upgrade/) under the
 same home and gate; the home may then also hold `upgrade/`. Moved images print the command;
 after a rollback, previous.ts adds `restore` (the previous release's own Compose file) to the
