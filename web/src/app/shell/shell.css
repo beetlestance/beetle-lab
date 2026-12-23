@@ -160,6 +160,15 @@
   font: 400 var(--fs-sm) / 20px var(--font-sans);
 }
 
+/* A signed-in person's tools move under the navigation when both do not fit beside it. */
+@media (min-width: 1101px) {
+  .shell-menu {
+    flex-wrap: wrap;
+    row-gap: var(--s-8);
+    min-width: 0;
+  }
+}
+
 /* Keep the archive badge with the tools; long organization names can truncate. */
 .shell[data-read-only] .shell-menu {
   min-width: max-content;

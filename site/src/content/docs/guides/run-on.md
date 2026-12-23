@@ -39,7 +39,7 @@ Put the target where the chosen agent's engines can reach it.
 
 A personal agent belongs to one person, usually their laptop with a build running locally.
 
-- Add it under your name menu, **My agents**, then follow [Add an agent](/guides/remote-agents/#add-an-agent). You can have 3. Adding one
+- Add it under **My agents**, at the top beside your name, then follow [Add an agent](/guides/remote-agents/#add-an-agent). You can have 3. Adding one
   needs a signed-in user who can run tests somewhere, and a browser: tokens and local pairing cannot add one.
 - It takes only runs you start on it by name. It never takes unnamed or labelled runs, exports, or anyone else's runs,
   administrators' included. Labels on it mean nothing.
