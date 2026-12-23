@@ -29,7 +29,7 @@
 /* Level with the inputs: the name field's hint keeps the row from aligning at its bottom. */
 @media (min-width: 761px) {
   .profile-token-form > .btn {
-    margin-top: calc(var(--fs-md) * 1.5 + var(--s-6));
+    margin-top: 0;
   }
 }
 .profile-token-form > .banner {
@@ -58,10 +58,36 @@
   font-family: var(--font-mono);
   font-size: var(--fs-sm);
 }
-/* Its warning is a sentence or two: its own row, so the button follows it. */
-.profile-token-manage {
+/* Permissions get their own row, so the button follows them. */
+.permission-groups {
   flex-basis: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--s-12);
   max-width: 72ch;
+}
+.permission-group {
+  display: grid;
+  gap: var(--s-8);
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+  padding: var(--s-8) var(--s-12) var(--s-12);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+.permission-group legend {
+  padding: 0 var(--s-6);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.permission-row > .field-hint {
+  display: block;
+}
+.permission-row input[aria-disabled='true'],
+.permission-row:has(input[aria-disabled='true']) label {
+  opacity: 0.6;
+  cursor: default;
 }
 /* A token prefix is read as one word. */
 .profile-token-prefix {

@@ -16,8 +16,9 @@ size limits, refusals and the audit list are the same. The server stores no cred
 ## Create a token
 
 Create a [personal access token](/guides/automation/#create-the-token) with a short expiry.
-Tick [**Can manage**](/guides/automation/#can-manage) only if the agent should create suites,
-upload inputs or change settings.
+Tick only the [permissions](/guides/automation/#permissions) the agent needs: **Run tests** to
+start runs, **Edit suites** to create suites and upload inputs, **Change settings** or **Manage
+agents** for those.
 
 Never paste the token into a command or a chat: it would stay in your shell history or the
 transcript. Use one of the two ways below. Replace the origin with yours.
@@ -71,29 +72,35 @@ answers protocol revision 2026-07-28 and the earlier `initialize` handshake.
 
 ## Tools
 
-| Tools                                                                       | Token      |
-| --------------------------------------------------------------------------- | ---------- |
-| `whoami`, `list_organizations`, `list_workspaces`, `list_suites`            | Any        |
-| `get_suite`, `list_revisions`, `get_revision`, `list_inputs`                | Any        |
-| `list_runs`, `get_run`, `get_run_result`, `list_run_events`, `compare_runs` | Any        |
-| `get_installation_status`, `get_settings`                                   | Any        |
-| `start_run`, `cancel_run`, `export_script`                                  | Any        |
-| `create_workspace`, `create_suite`, `create_revision`, `upload_input`       | Can manage |
-| `update_settings`, `set_capacity`                                           | Can manage |
+| Tools                                                                       | Permission      |
+| --------------------------------------------------------------------------- | --------------- |
+| `whoami`, `list_organizations`, `list_workspaces`, `list_suites`            | Read            |
+| `get_suite`, `list_revisions`, `get_revision`, `list_inputs`                | Read            |
+| `list_runs`, `get_run`, `get_run_result`, `list_run_events`, `compare_runs` | Read            |
+| `get_installation_status`, `get_settings`                                   | Read            |
+| `start_run`, `cancel_run`, `export_script`                                  | Run tests       |
+| `create_workspace`, `create_suite`, `create_revision`, `upload_input`       | Edit suites     |
+| `update_settings`, `set_capacity`                                           | Change settings |
+| `list_agents`, `update_agent`, `revoke_agent`                               | Manage agents   |
 
-`get_settings` for the whole installation needs **Can manage**. Your role still applies:
-a Viewer cannot start a run, and a refused call says why. A token without **Can manage**
-is not offered the last two rows.
+`get_settings` for the whole installation needs **Change settings**. Your role still applies:
+a Viewer cannot start a run, and a refused call says why. Tools for a permission the token lacks
+are not listed.
+
+There is no tool that adds an agent. Adding one answers with its join token, which would stay in the
+conversation's transcript. Use **Settings › Agents › Add agent**, or call the API yourself and keep
+the reply in a private file.
 
 `start_run` sends real traffic. Name the target yourself and read what the agent is about to
 run before you approve it.
 
 ## Safe repeats
 
-Every tool that changes something needs a `requestId`: a UUID the agent chooses once for each
+Every tool that changes something, apart from the two agent tools, needs a `requestId`: a UUID the agent chooses once for each
 change it means to make, and gets back in the reply. If a reply is lost, the agent sends the
 same call with the same `requestId` and gets the original result, not a second run. A new
-`requestId` is a new change.
+`requestId` is a new change. `update_agent` sets the values you give, so repeating it changes
+nothing, and a second `revoke_agent` is refused.
 
 ## What the agent reads
 

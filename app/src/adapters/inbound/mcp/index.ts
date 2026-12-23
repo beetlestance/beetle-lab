@@ -71,7 +71,7 @@ async function admit(
     const me = await value(lab.api.getAccessMe());
     return {
       lab,
-      canManage: me.tokenCanManage,
+      permissions: me.tokenPermissions,
       header: (name) => request.raw.headersDistinct[name]?.[0],
       startWaiting: await waiting(arrival.headers.authorization!),
     };

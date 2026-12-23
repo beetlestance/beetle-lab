@@ -5,6 +5,7 @@ import type {
   InstallationRole,
   PrincipalKind,
   PrincipalRecord,
+  TokenPermission,
   WorkspaceRole,
 } from '../domain/access/index.js';
 export type { AccessRefusal, PrincipalRecord } from '../domain/access/index.js';
@@ -67,7 +68,7 @@ export interface TokenRow {
   readonly expiresAt: string | null;
   readonly lastUsedAt: string | null;
   readonly revokedAt: string | null;
-  readonly canManage: boolean;
+  readonly permissions: readonly TokenPermission[];
 }
 export interface NewToken {
   readonly id: string;
@@ -76,7 +77,7 @@ export interface NewToken {
   readonly prefix: string;
   readonly digest: string;
   readonly expiresAt: string;
-  readonly canManage: boolean;
+  readonly permissions: readonly TokenPermission[];
 }
 /** Exact matches; null leaves that field unfiltered. */
 export interface AuditFilter {
@@ -136,7 +137,7 @@ export interface AccessStore {
   signIn(identity: Identity, claim: OwnerClaim, session: NewSession, now: string): Promise<SignInResult>;
   logout(digest: string): Promise<void>;
   ensureLocalOwner(now: string): Promise<PrincipalRecord>;
-  /** Decision 079: takes "Can manage" from the loopback Owner's tokens once sign-in is a provider's. */
+  /** Decisions 079 and 081: takes all but Read and Run tests from the loopback Owner's tokens once sign-in is a provider's. */
   dropLocalManage(now: string): Promise<void>;
   principal(kind: PrincipalKind, id: string): Promise<PrincipalRecord | null>;
   listUsers(): Promise<{ items: UserRow[]; truncated: boolean }>;

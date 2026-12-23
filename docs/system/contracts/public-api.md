@@ -66,10 +66,10 @@ forbidden`. Identity: the cookie session's user, or a bearer. `Authorization` me
   CSRF): a Lab token `blt_` + 43 characters (`POST /access/tokens`, shown once, 1 to 365 days, default 90; revoked with
   `DELETE /access/tokens/{id}`) or a provider-issued JWT of a registered machine identity or of a user, verified as in
   [OIDC sign-in](oidc-sign-in.md#bearer-tokens). What a bearer may ask for is listed one operation at a time in
-  `contracts/src/api/token-operations.ts` ([decision 079](../../decisions.md#079-a-personal-token-may-carry-can-manage)):
-  every bearer reaches the reads of the workspace API and `createRun`, `cancelRun`, `compareRuns`, `createExport`,
-  `createRunExport`; a personal token created with "Can manage" also the management list; any operation in neither list
-  is refused with 403 `forbidden` (a token without the permission gets the message naming it); an invalid token is 401
+  `contracts/src/api/token-operations.ts` ([decision 081](../../decisions.md#081-a-token-has-separate-permissions)):
+  each operation belongs to one permission (`read`, `run`, `edit`, `settings`, `agents`) or to no token. A bearer needs
+  the operation's permission and a role that allows it; a provider token has `read` and `run`. Anything unlisted is
+  refused with 403 `forbidden` (a missing permission is named in the message); an invalid token is 401
   `token_invalid`; failures are limited to 60 a minute (`429`). `/access/*` holds users, settings, service accounts, seen machine
   identities, tokens and the audit list; workspace grants are under `/organizations/{o}/workspaces/{w}/access`. The legacy
   `/installation/automation-token` routes are gone.

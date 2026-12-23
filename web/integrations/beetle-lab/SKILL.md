@@ -19,10 +19,11 @@ are the same API with the same rules below, and take no token from you.
 2. Download `/reference/public-api.json` (operations, schemas) and `/reference/k6-config.json`
    (the suite schema). Keep them on disk; extract only the operations and `$ref`
    definitions you need. Use only operations marked `implementation: implemented`.
-3. Ask for the user's token file (one `Authorization: Bearer …` line, mode 600, created under Profile › My tokens); send it as `curl -H @FILE` and never print it. Every token may read and `createRun`, `cancelRun`, `compareRuns`,
-   `createExport`, `createRunExport`. One created with **Can manage** may also `createWorkspace`, `createSuite`, `patchSuite`,
-   `createSuiteRevision`, upload inputs and change settings, within its owner's roles. A 403 saying the token lacks
-   Can manage: ask the user for such a token, or to do it in the app. Never work around it.
+3. Ask for the user's token file (one `Authorization: Bearer …` line, mode 600, created under Profile › My tokens); send it as `curl -H @FILE` and never print it. A token has permissions: read (always); run tests
+   (`createRun`, `cancelRun`, `createExport`, `createRunExport`); edit suites (`createWorkspace`, `createSuite`,
+   `patchSuite`, `createSuiteRevision`, inputs); change settings; manage agents. All within its owner's roles;
+   `getAccessMe` lists them in `tokenPermissions`. A 403 naming a permission the token lacks: ask the user for such a
+   token, or to do it in the app. Never work around it. `createAgent` answers with a join token: never print it.
 4. `listOrganizations`, then `listWorkspaces`; use the workspace the user names.
    Every scoped body carries `"scope": {"kind": "workspace", "organizationId": …, "workspaceId": …}`.
 
@@ -155,7 +156,7 @@ delete runs or raise the pool. Never delete results unless asked. Run `isolated`
 pool-sized tests one at a time.
 
 Change the CPU and memory all runs may use only when the user asks (MCP: `set_capacity`).
-With `curl`, a token with Can manage does the same two steps in this order: if either value
+With `curl`, a token with Change settings does the same two steps in this order: if either value
 is above `pool.policy.adopted` in `getInstallationStatus`, `requestRuntimePool` for the
 larger of each and wait for `adopted`; then `patchInstallationSettings` with the whole
 `pool` group. Lowering needs only the patch, limits new runs at once and cancels queued

@@ -391,6 +391,8 @@ Storage is SQLite migration 064 and PostgreSQL step 64 (`agents`, `agent_require
 
 ## 079. A personal token may carry "Can manage"
 
+Amended by 081: separate permissions replace the one "Can manage" grant, and a token may manage agents.
+
 Amends 059 and 077 (23 December 2026). An agent or script that prepares tests needs to create suites and set capacity, which no token could do.
 
 The permission. A checkbox when a personal token is created, off by default, never added to an existing token; the upgrade leaves every token without it (SQLite 065, PostgreSQL step 65). With it a token may create and rename workspaces; create and edit suites and revisions; upload inputs; read and change installation settings, change organisation and workspace settings and agent labels, and change the runtime pool.
@@ -420,10 +422,31 @@ audit happen in one place, the API.
   holds no credential, has no fallback identity and never reads a cookie; without a bearer it answers 401.
 - Requests go through the server's own HTTP pipeline in process, so every guard runs. Nothing from the request chooses
   where the bearer goes, and only `/api/v2/` paths are possible, so a call cannot loop back.
-- It makes no permission decision. It hides the Can manage tools when `getAccessMe` says the token lacks it; the API's
+- It makes no permission decision. It hides the tools whose permission `getAccessMe` says the token lacks; the API's
   403 is what counts and is passed through with its field errors. What the API cannot say is added to the API.
 - It imports only the API contracts and the shared caller (`@beetle/contracts/api/caller`); `check:architecture`
   holds that.
 - Every changing tool requires a `requestId` from the caller, so a repeat is never a second change. A waiting call
   (`get_run` with a wait, `export_script`) stops when the client disconnects, and one token has at most 4.
 - No MCP SDK: stateless tools-only JSON-RPC is small, and the SDK would add a large dependency tree to the backend.
+
+## 081. A token has separate permissions
+
+Amends 079 (23 December 2026). "Can manage" gave one script everything or nothing, and could not reach agents.
+
+The permissions. `read` (always), `run` (Run tests), `edit` (Edit suites), `settings` (Change settings) and `agents`
+(Manage agents). `contracts/src/api/token-operations.ts` puts every operation in one permission or in "never", and
+`npm run check:permissions` holds that. A bearer has one permission set on its principal, whatever issued it; a
+provider token has `read` and `run`, as before. A call needs the permission and the owner's current role and grants,
+checked on every request; a missing set allows nothing.
+
+Agents. A token with `agents` may list, add, change and revoke agents, for an Owner or Admin. Adding one answers with
+its join token, so the reply is `no-store`, never logged, and audited with the token's ID. No MCP tool adds an agent.
+
+Existing tokens keep what they had (SQLite 068, PostgreSQL step 68): `run` for all, `edit` and `settings` where "Can
+manage" was on, `agents` for none. With provider sign-in, every start still takes all but `read` and `run` from each
+token the audit log does not show as made in a signed-in session.
+
+Clients. `createAccessToken` takes `permissions`; `canManage: true` alone still means `edit` and `settings` as well.
+`canManage` and `tokenCanManage` in replies now mean "may do more than read and run tests", which for every token made
+before this is what they meant.

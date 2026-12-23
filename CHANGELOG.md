@@ -2,6 +2,14 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+- Tokens have separate permissions instead of **Can manage**: Read, Run tests, Edit suites, Change settings and Manage
+  agents. Existing tokens keep what they had, and none may manage agents. A refusal names the missing permission.
+- API: `createAccessToken` takes `permissions`; `canManage` still works without it. Token records and `getAccessMe`
+  list the permissions. `canManage` and `tokenCanManage` now mean "may do more than read and run tests".
+- MCP: tools are offered by permission, with new `list_agents`, `update_agent` and `revoke_agent`.
+
 ## 3.8.0 — 2026-12-23
 
 ### Upgrading from 3.7.0

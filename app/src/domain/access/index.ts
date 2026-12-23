@@ -5,6 +5,12 @@ export type PrincipalKind = 'user' | 'service_account';
 /** `local`: the loopback profile's implicit owner. `token`, `idp_token`: a bearer, which reaches the automation surface only. */
 export type AccessVia = 'local' | 'session' | 'token' | 'idp_token';
 export type DefaultRole = 'none' | 'viewer';
+/** Decision 081: what a bearer may ask for, on top of which its owner's role still decides. */
+export type TokenPermission = 'read' | 'run' | 'edit' | 'settings' | 'agents';
+/** A provider token is not made in Lab, so it has decision 059's reads and runs. */
+export const PROVIDER_PERMISSIONS: readonly TokenPermission[] = ['read', 'run'];
+/** Past these a permission changes the installation: only a signed-in session can give it once sign-in is used. */
+export const PLAIN_PERMISSIONS: readonly TokenPermission[] = ['read', 'run'];
 
 export interface GrantRecord {
   readonly workspaceId: string;
@@ -23,8 +29,8 @@ export interface PrincipalRecord {
   /** Only for a session: the CSRF token and expiry stored with it. */
   readonly session?: { readonly csrfToken: string; readonly expiresAt: string };
   readonly tokenId?: string;
-  /** Decision 079: only for a personal token created with "Can manage". */
-  readonly canManage?: boolean;
+  /** Decision 081: every bearer's permissions, whatever issued it; a session or the loopback browser has none. */
+  readonly permissions?: readonly TokenPermission[];
 }
 export interface Principal extends PrincipalRecord {
   readonly via: AccessVia;

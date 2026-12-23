@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
+import { TOKEN_PERMISSIONS } from '@beetle/contracts/api';
 import type { AccessMe, AccessToken, AuditEntry } from '@beetle/contracts/api';
-import { isAdmin } from '../../../../domain/access/index.js';
-import type { Principal } from '../../../../domain/access/index.js';
+import { isAdmin, PLAIN_PERMISSIONS } from '../../../../domain/access/index.js';
+import type { Principal, TokenPermission } from '../../../../domain/access/index.js';
 import type { AccessStore, Actor, Refused, TokenRow } from '../../../../ports/access.js';
-import { ApiFault } from '../api-errors.js';
+import { ApiFault, InvalidFields } from '../api-errors.js';
 import { registerApiOperation } from '../api-route.js';
 import { newToken, TOKEN_PREFIX, tokenDigest } from './bearer.js';
 
@@ -45,13 +46,26 @@ function me(principal: Principal): AccessMe {
     installationRole: principal.installationRole,
     via: principal.via,
     ...(principal.via === 'token' || principal.via === 'idp_token'
-      ? { tokenCanManage: principal.via === 'token' && principal.canManage === true }
+      ? { tokenPermissions: [...(principal.permissions ?? [])], tokenCanManage: canManage(principal.permissions ?? []) }
       : {}),
     defaultRole: principal.defaultRole,
     grants: principal.grants.map((grant) => ({ ...grant })),
   };
 }
-const tokenView = (row: TokenRow): AccessToken => ({ ...row });
+const canManage = (permissions: readonly TokenPermission[]): boolean =>
+  permissions.some((permission) => !PLAIN_PERMISSIONS.includes(permission));
+const tokenView = (row: TokenRow): AccessToken => ({
+  ...row,
+  permissions: [...row.permissions],
+  canManage: canManage(row.permissions),
+});
+/** What a new token gets. `canManage` is the request of a client from before permissions could be named. */
+function requested(body: { permissions?: readonly TokenPermission[]; canManage?: boolean }): TokenPermission[] {
+  if (body.permissions && body.canManage !== undefined)
+    throw new InvalidFields([{ path: '/canManage', code: 'conflict' }]);
+  const asked = body.permissions ?? [...PLAIN_PERMISSIONS, ...(body.canManage ? (['edit', 'settings'] as const) : [])];
+  return TOKEN_PERMISSIONS.filter((permission) => permission === 'read' || asked.includes(permission));
+}
 const encodeSeq = (seq: number): string => Buffer.from(String(seq)).toString('base64url');
 function decodeSeq(cursor: string | undefined): number | null {
   if (cursor === undefined) return null;
@@ -153,7 +167,7 @@ function registerTokens(server: FastifyInstance, store: AccessStore): void {
           prefix: token.slice(0, TOKEN_PREFIX.length + 4),
           digest: tokenDigest(token),
           expiresAt,
-          canManage: body.canManage === true,
+          permissions: requested(body),
         },
         new Date(created).toISOString(),
       ),

@@ -26,6 +26,7 @@ function part(script: string, offset: number) {
 export const runTools: readonly Tool[] = [
   {
     name: 'start_run',
+    needs: 'run',
     title: 'Start a run',
     description:
       'Starts a load test of a saved revision: it sends real traffic to the target in that revision. Only test a target the user has named. Uses the workspace default engine profile and a parallel run unless told otherwise.',
@@ -56,6 +57,7 @@ export const runTools: readonly Tool[] = [
   },
   {
     name: 'cancel_run',
+    needs: 'run',
     title: 'Cancel a run',
     description: 'Stops a queued or running test. Only when the user asks.',
     inputSchema: input({ ...RUN, ...REQUEST_ID }, [...WORKSPACE_IDS, 'requestId', 'runId']),
@@ -71,6 +73,7 @@ export const runTools: readonly Tool[] = [
   },
   {
     name: 'export_script',
+    needs: 'run',
     title: 'Export a k6 script',
     description:
       'Makes a standalone k6 script of what a run executed and returns it. Sends no traffic. If the job is not ready yet, call again with the same requestId. A long script comes in parts: while the reply has nextOffset, call again with the same requestId and offset set to it, and join the parts in order. download is the API path of the whole file.',

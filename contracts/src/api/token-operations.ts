@@ -1,15 +1,32 @@
 /**
- * Decisions 077 and 079: what a bearer token may do, one operation at a time. `permissions.ts` says which role an
- * operation needs; this says whether a token may ask for it at all. The role check still follows, on every request,
- * with the token owner's current role and grants.
+ * Decisions 077, 079 and 081: what a bearer token may do, one operation at a time. `permissions.ts` says which role an
+ * operation needs; this says which token permission it needs. A call needs both, checked on every request with the
+ * token owner's current role and grants.
  *
- * Anything not in `TOKEN_OPERATIONS` or `MANAGE_OPERATIONS` is refused to tokens, so a new operation starts refused.
- * `REFUSED_OPERATIONS` is the other half of the list: `tools/check-permissions.ts` fails until every operation and
- * byte route is named in exactly one of the three.
+ * Anything in no permission's list is refused to tokens, so a new operation starts refused. `REFUSED_OPERATIONS` is
+ * the other half: `tools/check-permissions.ts` fails until every operation and byte route is named in exactly one.
  */
 
-/** Every bearer (a personal token or a provider token): decision 059's reads, and start, cancel, compare and export. */
-const TOKEN_OPERATIONS: ReadonlySet<string> = new Set([
+/** The wire names, in the order they are shown. `read` is on every token. */
+export const TOKEN_PERMISSIONS = ['read', 'run', 'edit', 'settings', 'agents'] as const;
+export type TokenPermission = (typeof TOKEN_PERMISSIONS)[number];
+export const TOKEN_PERMISSION_LABELS: Readonly<Record<TokenPermission, string>> = {
+  read: 'Read',
+  run: 'Run tests',
+  edit: 'Edit suites',
+  settings: 'Change settings',
+  agents: 'Manage agents',
+};
+
+/** Which permissions a role can use at all: `admin` is Owner or Admin, `writes` a Member of some workspace. */
+export function usablePermissions(role: { readonly admin: boolean; readonly writes: boolean }): TokenPermission[] {
+  const writes = role.admin || role.writes;
+  const usable = { read: true, run: writes, edit: writes, settings: role.admin, agents: role.admin };
+  return TOKEN_PERMISSIONS.filter((permission) => usable[permission]);
+}
+
+/** Decision 059's reads. */
+const READ_OPERATIONS: ReadonlySet<string> = new Set([
   'getAccessMe',
   'getOidcSignIn',
   'getInstallationCapacity',
@@ -34,8 +51,6 @@ const TOKEN_OPERATIONS: ReadonlySet<string> = new Set([
   'getInputColumns',
   'listInputUsage',
   'downloadInput',
-  'createRun',
-  'cancelRun',
   'compareRuns',
   'listRuns',
   'getRun',
@@ -54,8 +69,6 @@ const TOKEN_OPERATIONS: ReadonlySet<string> = new Set([
   'getRunLatencyAttribution',
   'getRunLiveMetrics',
   'getRunLiveHistory',
-  'createExport',
-  'createRunExport',
   'getLatestRevisionExport',
   'getRevisionScript',
   'listExports',
@@ -64,8 +77,9 @@ const TOKEN_OPERATIONS: ReadonlySet<string> = new Set([
   'downloadExport',
 ]);
 
-/** Only a personal token created with "Can manage". */
-const MANAGE_OPERATIONS: ReadonlySet<string> = new Set([
+const RUN_OPERATIONS: ReadonlySet<string> = new Set(['createRun', 'cancelRun', 'createExport', 'createRunExport']);
+
+const EDIT_OPERATIONS: ReadonlySet<string> = new Set([
   'createWorkspace',
   'patchWorkspace',
   'createSuite',
@@ -74,14 +88,20 @@ const MANAGE_OPERATIONS: ReadonlySet<string> = new Set([
   'createInput',
   'uploadInputChunk',
   'sealInput',
+  'putWorkspaceAgentLabel',
+  'putSuiteAgentLabel',
+]);
+
+const SETTINGS_OPERATIONS: ReadonlySet<string> = new Set([
   'getInstallationSettings',
   'patchInstallationSettings',
   'patchOrganizationSettings',
   'patchWorkspaceSettings',
-  'putWorkspaceAgentLabel',
-  'putSuiteAgentLabel',
   'requestRuntimePool',
 ]);
+
+/** Adding an agent answers with its one-time join token, so this is a permission of its own. */
+const AGENT_OPERATIONS: ReadonlySet<string> = new Set(['listAgents', 'createAgent', 'patchAgent', 'revokeAgent']);
 
 /** Never a token, whatever its owner's role: these need a signed-in browser. */
 const REFUSED_OPERATIONS: ReadonlySet<string> = new Set([
@@ -108,11 +128,6 @@ const REFUSED_OPERATIONS: ReadonlySet<string> = new Set([
   'createAccessToken',
   'revokeAccessToken',
   'listAuditLog',
-  // Agents: enrolling one mints a credential.
-  'listAgents',
-  'createAgent',
-  'patchAgent',
-  'revokeAgent',
   // Upgrades and the storage check.
   'getUpgradeStatus',
   'startUpgradeDrain',
@@ -133,7 +148,7 @@ const REFUSED_OPERATIONS: ReadonlySet<string> = new Set([
   'getWorkspaceRetentionPreview',
   'discardWorkspaceRetention',
   'clearRunSetAside',
-  // Not part of either grant.
+  // Not part of any permission.
   'createOrganization',
   'patchOrganization',
   'getOrganizationOverview',
@@ -149,15 +164,24 @@ const REFUSED_OPERATIONS: ReadonlySet<string> = new Set([
   'cancelExport',
 ]);
 
-/** `token`: any bearer; `manage`: a token with "Can manage"; `never`: listed or not, no token. */
-export type TokenAccess = 'token' | 'manage' | 'never';
+const GRANTED: Readonly<Record<TokenPermission, ReadonlySet<string>>> = {
+  read: READ_OPERATIONS,
+  run: RUN_OPERATIONS,
+  edit: EDIT_OPERATIONS,
+  settings: SETTINGS_OPERATIONS,
+  agents: AGENT_OPERATIONS,
+};
+/** The permission a bearer needs for the operation; `never`: listed or not, no token. */
+export type TokenAccess = TokenPermission | 'never';
 export function tokenAccess(operation: string): TokenAccess {
-  if (TOKEN_OPERATIONS.has(operation)) return 'token';
-  return MANAGE_OPERATIONS.has(operation) ? 'manage' : 'never';
+  return TOKEN_PERMISSIONS.find((permission) => GRANTED[permission].has(operation)) ?? 'never';
 }
 /** For the check script. */
 export const tokenOperationLists: Readonly<Record<TokenAccess, readonly string[]>> = {
-  token: [...TOKEN_OPERATIONS],
-  manage: [...MANAGE_OPERATIONS],
+  read: [...READ_OPERATIONS],
+  run: [...RUN_OPERATIONS],
+  edit: [...EDIT_OPERATIONS],
+  settings: [...SETTINGS_OPERATIONS],
+  agents: [...AGENT_OPERATIONS],
   never: [...REFUSED_OPERATIONS],
 };

@@ -9,7 +9,7 @@ import { useToast } from '../../components/Toast.js';
 import { ConfirmAction } from '../access/ConfirmAction.js';
 import { when } from '../access/format.js';
 import { useAccessAction } from '../access/useAccessAction.js';
-import { manageLabel, tokenStatus } from './model.js';
+import { permissionSummary, tokenStatus } from './model.js';
 
 const tone = { Active: 'pass', Expired: 'warn', Revoked: 'skipped' } as const;
 
@@ -27,7 +27,7 @@ export function TokenTable({
     { key: 'name', label: 'Name' },
     ...(owners ? [{ key: 'owner', label: 'Owner' }] : []),
     { key: 'prefix', label: 'Token' },
-    { key: 'manage', label: manageLabel },
+    { key: 'permissions', label: 'Permissions' },
     { key: 'created', label: 'Created' },
     { key: 'expires', label: 'Expires' },
     { key: 'used', label: 'Last used' },
@@ -53,7 +53,7 @@ function TokenRow({ token, owners }: { token: AccessToken; owners: boolean }) {
       <Td data-label="Token" className="access-identity profile-token-prefix">
         {token.prefix}…
       </Td>
-      <Td data-label={manageLabel}>{token.canManage ? <Status tone="warn">Yes</Status> : 'No'}</Td>
+      <Td data-label="Permissions">{permissionSummary(token.permissions)}</Td>
       <Td data-label="Created" muted>
         {when(token.createdAt)}
       </Td>

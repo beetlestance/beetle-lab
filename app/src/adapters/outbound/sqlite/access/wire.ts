@@ -21,6 +21,8 @@ const oneOf =
   (...values: string[]): Check =>
   (v) =>
     typeof v === 'string' && values.includes(v);
+const permissionList: Check = (v) =>
+  Array.isArray(v) && v.length <= 5 && v.every(oneOf('read', 'run', 'edit', 'settings', 'agents'));
 const nullable =
   (check: Check): Check =>
   (v) =>
@@ -125,7 +127,15 @@ const specs: Record<string, Record<string, Check>> = {
   listTokens: { userId: nullable(uuid) },
   createToken: {
     actor,
-    token: shape({ id: uuid, userId: uuid, name: text(128), prefix: text(16), digest, expiresAt: ts, canManage: bool }),
+    token: shape({
+      id: uuid,
+      userId: uuid,
+      name: text(128),
+      prefix: text(16),
+      digest,
+      expiresAt: ts,
+      permissions: permissionList,
+    }),
     now: ts,
   },
   revokeToken: { actor, tokenId: uuid, onlyUserId: nullable(uuid), now: ts },

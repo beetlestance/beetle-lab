@@ -70,6 +70,7 @@ export const apiMessageSchemas = freezeSchema({
   AccessRole: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/AccessRole' },
   InstallationRole: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/InstallationRole' },
   PrincipalKind: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/PrincipalKind' },
+  TokenPermissions: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/TokenPermissions' },
   AccessVia: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/AccessVia' },
   AccessGrant: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/AccessGrant' },
   AccessMe: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access#/$defs/AccessMe' },

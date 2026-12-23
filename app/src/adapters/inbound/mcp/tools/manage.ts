@@ -7,11 +7,11 @@ import type { Args, Tool } from './tool.js';
 
 const EXAMPLE =
   '{"version":1,"target":"https://shop.example.test","datasets":[],"secrets":[],"requests":[{"id":"home","name":"Home","method":"GET","path":"/","query":{},"headers":{},"assertions":[{"id":"ok","required":true,"kind":"statusEq","value":200}]}],"loadPlan":{"version":1,"scenarios":[{"id":"steady","name":"steady","executor":"constant-vus","vus":1,"duration":"30s","startTime":"0s","gracefulStop":"5s"}],"slos":[]},"selections":[{"scenarioId":"steady","entries":[{"requestId":"home","weight":1,"wait":{"durationMs":500,"jitterMs":0}}]}]}';
-type Fields = Pick<Tool, 'name' | 'title' | 'description' | 'annotations' | 'run'>;
+type Fields = Pick<Tool, 'name' | 'title' | 'description' | 'annotations' | 'run' | 'needs'>;
 const manage = (fields: Fields, properties: Tool['inputSchema']['properties'], required: readonly string[]): Tool => ({
+  needs: 'edit',
   ...fields,
   inputSchema: input({ ...properties, ...REQUEST_ID }, [...required, 'requestId']),
-  manage: true,
   replay: true,
 });
 const version = { expectedVersion: whole('Version you read before this change') };
@@ -39,7 +39,7 @@ const content: Tool[] = [
     {
       name: 'create_workspace',
       title: 'Create a workspace',
-      description: 'Creates a workspace. Needs Can manage and the Owner or Admin role.',
+      description: 'Creates a workspace. Needs the Edit suites permission and the Owner or Admin role.',
       annotations: adds,
       run: (lab, args) => {
         const params = { organizationId: str(args, 'organizationId') };
@@ -129,6 +129,7 @@ const configuration: Tool[] = [
   manage(
     {
       name: 'update_settings',
+      needs: 'settings',
       title: 'Change settings',
       description:
         'Changes installation, organisation (organizationId) or workspace (both IDs) settings; the audit log records old and new values. To change the installation CPU or memory use set_capacity. Lowering an installation per-run ceiling or an organisation capacity cancels queued runs created with more. A retention policy can later delete results. Confirm either with the user first.',
@@ -141,6 +142,7 @@ const configuration: Tool[] = [
   manage(
     {
       name: 'set_capacity',
+      needs: 'settings',
       title: 'Change CPU and memory for runs',
       description:
         'Lowers or raises the CPU and memory all runs may use together, as the Settings page does, applied at once. expectedVersion is version from get_settings (installation). Running runs finish. Lowering cancels queued runs and exports created with more (pool.queuedReservations in get_installation_status groups them by size): confirm with the user first. The installation pool does not limit the total of remote agents.',
