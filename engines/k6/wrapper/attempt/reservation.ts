@@ -30,6 +30,10 @@ export interface OutputReservation {
 function recordingReserve(space = 0): number {
   return enabledBytes(space > 0, space + RECORDINGS_REPORT.maximumBytes);
 }
+/** The live mailbox's share is of the limit the run had before its recordings were added. */
+function liveReserve(enabled: boolean, total: number, recordingSpace = 0): number {
+  return enabledBytes(enabled, Math.min(8 * MiB, Math.floor((total - recordingSpace) / 8)));
+}
 /** Logical retained/peak file bytes; parser work and physical disk blocks are separate. */
 export function reserveOutput(
   total: number,
@@ -48,8 +52,7 @@ export function reserveOutput(
   const result = 65_536;
   const target = enabledBytes(targetSampling, MiB);
   const targetHistory = enabledBytes(targetSampling, enabledBytes(liveMailbox, MiB));
-  // The live mailbox's share is of the limit the run had before its recordings were added.
-  const live = enabledBytes(liveMailbox, Math.min(8 * MiB, Math.floor((total - (recordingSpace ?? 0)) / 8)));
+  const live = liveReserve(liveMailbox, total, recordingSpace);
   // Admission added exactly this to the run's output limit, so nothing else shrinks for it.
   const recordings = recordingReserve(recordingSpace);
   const available =
