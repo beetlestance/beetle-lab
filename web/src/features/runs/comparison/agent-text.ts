@@ -5,8 +5,12 @@ export const NOT_RECORDED = 'Not recorded';
 
 /** The agent as it was named when the run was dispatched. */
 export function agentName({ agent }: RunComparisonItem): string {
-  if (!agent) return NOT_RECORDED;
-  return agent.kind === 'bundled' && agent.name === 'bundled' ? 'bundled agent' : agent.name;
+  return agent ? agentLabel(agent) : NOT_RECORDED;
+}
+
+/** The bundled agent's stored name is just "bundled", which reads as half a phrase on its own. */
+export function agentLabel({ kind, name }: { kind: string; name: string }): string {
+  return kind === 'bundled' && name === 'bundled' ? 'bundled agent' : name;
 }
 
 const cpus = (millis: number) => `${millis / 1000} CPU`;

@@ -44,9 +44,9 @@ list's contexts answer from it alone.
 resolving it (`application/run-comparison/target-reach.ts`). The same-target dispatch rule still compares addresses
 alone: two agents' machines may forward one local name to the same service.
 
-Sizing (decision 036) takes the suite's last three runs, and lets the newest measured, representative run of each other
-connected-or-not remote agent within its last 20 raise the newest run's peaks (`sqlite/run-usage.ts`). Revoked agents
-are left out.
+Sizing (decision 036) takes the suite's last three runs, and lets the newest measured run of each other remote agent,
+connected or not, within its last 20 raise the newest run's peaks, also when that run was held at its CPU or memory
+limit (`sqlite/run-usage.ts`). Revoked agents are left out.
 
 ## Inputs
 

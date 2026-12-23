@@ -4,6 +4,7 @@ import { routes } from '../../app/routes.js';
 import { Badge, Status } from '../../components/Badge.js';
 import { Table, Td } from '../../components/Table.js';
 import { formatTime, runStatus, startedAt } from '../run-results/format.js';
+import { agentLabel } from './comparison/agent-text.js';
 import { HistorySummaryCells } from './HistorySummaryCells.js';
 import { PinControl } from './result/PinControl.js';
 import { comparisonRunLabels } from './comparison/run-labels.js';
@@ -117,7 +118,9 @@ function HistoryIdentity({
       </Link>
       {position === 0 && <Badge tone="accent">Baseline</Badge>}
       {agents && (
-        <span className="history-cell-note">{context?.agent ? `on ${context.agent.name}` : 'agent not recorded'}</span>
+        <span className="history-cell-note">
+          {context?.agent ? `on ${agentLabel(context.agent)}` : 'agent not recorded'}
+        </span>
       )}
       {run.note && <span className="history-note">{run.note}</span>}
     </th>

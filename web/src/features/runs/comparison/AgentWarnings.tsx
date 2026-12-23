@@ -26,7 +26,10 @@ export function ComparisonAgentWarnings({ items }: { items: readonly RunComparis
   const found = messages.flatMap(([warning, text]) => {
     const runs = items
       .filter((item) => item.warnings.includes(warning))
-      .map((item) => `${labels.get(item.run.id.toLowerCase())} (${agentName(item)})`);
+      .map((item) => {
+        const label = labels.get(item.run.id.toLowerCase());
+        return item.agent ? `${label} (${agentName(item)})` : label;
+      });
     return runs.length > 0 ? [{ warning, text, runs: runs.join(', ') }] : [];
   });
   if (found.length === 0) return null;

@@ -17,7 +17,8 @@ const HOST_LOOKBACK = 20;
  *
  * A run is sized before an agent is chosen, and one host needs more CPU than another for the
  * same load. So when a remote agent not among those last runs also ran the suite lately, its
- * newest measured use can raise (never lower) the peaks.
+ * newest measured use can raise (never lower) the peaks. That holds for a run held at its CPU
+ * or memory limit too: what it used is still the least that host needed.
  */
 export function readSuiteUsage(db: SqlConnection, scope: WorkspaceScope, suiteId: string): RunUsage[] {
   const runs = db
@@ -46,14 +47,14 @@ export function readSuiteUsage(db: SqlConnection, scope: WorkspaceScope, suiteId
   }
   return raised(recent.map(usage), others);
 }
-/** The other hosts' representative peaks, folded into the newest run's measured ones. */
+/** The other hosts' measured peaks, folded into the newest run's measured ones. */
 function raised(recent: RunUsage[], others: readonly RunUsage[]): RunUsage[] {
   const [newest, ...rest] = recent;
   if (!newest) return recent;
   const peak = (key: 'peakCpuMillis' | 'peakMemoryBytes') => {
     const own = newest[key];
     if (own === null) return null;
-    return Math.max(own, ...others.filter((other) => other.representative).map((other) => other[key] ?? 0));
+    return Math.max(own, ...others.map((other) => other[key] ?? 0));
   };
   return [{ ...newest, peakCpuMillis: peak('peakCpuMillis'), peakMemoryBytes: peak('peakMemoryBytes') }, ...rest];
 }
