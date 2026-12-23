@@ -137,7 +137,7 @@ class ApplicationOwner {
     return this.artifactHttp?.close();
   }
   private readView() {
-    return this.mode.reads(this.agentRuntime);
+    return { ...this.mode.reads(this.agentRuntime), ...(this.agent ? { dataRoot: this.agent.dataRoot } : {}) };
   }
   private async openDataRoot(): Promise<DataRootHealth | undefined> {
     const agent = this.agent;

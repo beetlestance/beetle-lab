@@ -63,6 +63,7 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/metrics/samples | implemented | RunAttemptParams | RunMetricSamplesQuery | none | 200 | RunMetricSamplesPage |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/metrics/overview | implemented | RunAttemptParams | none | none | 200 | RunMetricOverview |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/metrics/chart-history | implemented | RunAttemptParams | none | none | 200 | RunChartHistory |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/profiles | implemented | RunAttemptParams | none | none | 200 | RunProfiles |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/metrics/stopped-history | implemented | RunAttemptParams | none | none | 200 | RunStoppedHistory |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/metrics/latency-attribution | implemented | RunAttemptParams | none | none | 200 | RunLatencyAttribution |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/metrics/live | implemented | RunAttemptParams | none | none | 200 | LiveMetricSnapshot |

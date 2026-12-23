@@ -43,6 +43,7 @@ import { schema as ApiRunHistoryCounts } from './run-history-counts.js';
 import { schema as ApiRunHistory } from './run-history.js';
 import { schema as ApiRunMetricOverview } from './run-metric-overview.js';
 import { schema as ApiRunMetrics } from './run-metrics.js';
+import { schema as ApiRunProfiles } from './run-profiles.js';
 import { schema as ApiRunRequests } from './run-requests.js';
 import { schema as ApiRunResult } from './run-result.js';
 import { schema as ApiRun } from './run.js';
@@ -55,7 +56,7 @@ import { schema as ApiSuiteRequests } from './suite-requests.js';
 import { schema as ApiSuite } from './suite.js';
 import { schema as ApiUpgrade } from './upgrade.js';
 /** Complete reference closure; runner result schemas are shared, never copied. */
-export const apiSchemas = freezeSchema([Common, EngineResult, StandaloneExportResult, ResultEvidence, ResultExecution, AgentEvent, EventEnvelope, WrapperEvents, SupervisorEvents, TargetRuntimeReport, TargetRuntimeUnits, ApiAccessTokens, ApiAccess, ApiAgents, ApiCapacity, ApiCommon, ApiEngineCatalogue, ApiExportJobs, ApiInputColumns, ApiInputRequests, ApiInput, ApiInstallationStatus, LiveHistoryPrefix, LiveHistory, LiveMetrics, ApiNamespaceRequests, ApiNamespace, ApiOrganizationWorkspaceSummary, ApiOverview, ApiParameters, ApiRetentionStatus, ApiRetentionTraversal, ApiRetention, ApiRevisionScript, ApiRunArtifacts, ApiRunChartHistory, ApiRunComparison, ApiRunEventStream, ApiRunEvents, ApiRunHistoryCounts, ApiRunHistory, ApiRunMetricOverview, ApiRunMetrics, ApiRunRequests, ApiRunResult, ApiRun, ApiSession, ApiSettingsOverrides, ApiSettingsValues, ApiSettings, ApiSuiteListing, ApiSuiteRequests, ApiSuite, ApiUpgrade] as const);
+export const apiSchemas = freezeSchema([Common, EngineResult, StandaloneExportResult, ResultEvidence, ResultExecution, AgentEvent, EventEnvelope, WrapperEvents, SupervisorEvents, TargetRuntimeReport, TargetRuntimeUnits, ApiAccessTokens, ApiAccess, ApiAgents, ApiCapacity, ApiCommon, ApiEngineCatalogue, ApiExportJobs, ApiInputColumns, ApiInputRequests, ApiInput, ApiInstallationStatus, LiveHistoryPrefix, LiveHistory, LiveMetrics, ApiNamespaceRequests, ApiNamespace, ApiOrganizationWorkspaceSummary, ApiOverview, ApiParameters, ApiRetentionStatus, ApiRetentionTraversal, ApiRetention, ApiRevisionScript, ApiRunArtifacts, ApiRunChartHistory, ApiRunComparison, ApiRunEventStream, ApiRunEvents, ApiRunHistoryCounts, ApiRunHistory, ApiRunMetricOverview, ApiRunMetrics, ApiRunProfiles, ApiRunRequests, ApiRunResult, ApiRun, ApiSession, ApiSettingsOverrides, ApiSettingsValues, ApiSettings, ApiSuiteListing, ApiSuiteRequests, ApiSuite, ApiUpgrade] as const);
 export const apiMessageSchemas = freezeSchema({
   AccessToken: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/AccessToken' },
   AccessTokenList: { $ref: 'https://beetle-lab.dev/contracts/api/v2/access-tokens#/$defs/AccessTokenList' },
@@ -285,6 +286,10 @@ export const apiMessageSchemas = freezeSchema({
   RunLatencyEndpoint: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunLatencyEndpoint' },
   RunLatencyRise: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunLatencyRise' },
   RunLatencyAttribution: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunLatencyAttribution' },
+  ProfileFunction: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/ProfileFunction' },
+  ProfileSummary: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/ProfileSummary' },
+  RunRecording: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/RunRecording' },
+  RunProfiles: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/RunProfiles' },
   RequestedBudget: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RequestedBudget' },
   RunRecordings: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunRecordings' },
   RunRecordingsRead: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunRecordingsRead' },

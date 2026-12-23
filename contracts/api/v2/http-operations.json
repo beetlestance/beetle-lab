@@ -614,6 +614,16 @@
     "implementation": "implemented"
   },
   {
+    "name": "getRunProfiles",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/profiles",
+    "response": "RunProfiles",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "RunAttemptParams",
+    "implementation": "implemented"
+  },
+  {
     "name": "getRunStoppedHistory",
     "method": "GET",
     "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/attempts/{attemptId}/metrics/stopped-history",

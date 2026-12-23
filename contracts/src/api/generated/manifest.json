@@ -44,6 +44,7 @@
     "api/v2/run-history.schema.json": "5f932b253ddf793229c3ea08d3c99887e4d462a680dec4c8bea897a197e54b56",
     "api/v2/run-metric-overview.schema.json": "b8a11fbd56883437e201872ff683ef927dcc2daad4d7c3b360e3fb6a68e42eaf",
     "api/v2/run-metrics.schema.json": "e1a2e86a2e404007f50d6bd29591d3e09b03b4197a02921540d635d65e21ae59",
+    "api/v2/run-profiles.schema.json": "2f9cb81a9f128cb097b98c0c1b6053f7d44952b87c1394060caf104574d4c5af",
     "api/v2/run-requests.schema.json": "02e27119537a30699432dd591a776b2b5004cc43f62bee68448c51cb56110968",
     "api/v2/run-result.schema.json": "297cc10fe77e5ca7c2e9d11124a7e4abff461eaba85f3472d1e6a0f0f81d0829",
     "api/v2/run.schema.json": "62a7bee0945e2a256aed821e9c791c913ae6764f3346a2822602d1dfde781774",
@@ -56,7 +57,7 @@
     "api/v2/suite.schema.json": "7af3b96b4831c71a420146d09f1ba496bc9d9a0901d97ff4035b862c25216dd4",
     "api/v2/upgrade.schema.json": "0daaa02500d71a95ae142021c2a10a188d58cd2070a60a02f17016a5c015834f"
   },
-  "operationsSha256": "78f9d86738848a56ec4961a2d49ffd1015c4f8b51bf43a208b6f9fc49370dc31",
+  "operationsSha256": "ac713cd5788b2c5efc4e57e36b9346506ef4701091c9ab4554dc6f7f85b8170c",
   "outputs": [
     "access-tokens.inference.ts",
     "access-tokens.ts",
@@ -125,6 +126,8 @@
     "run-metric-overview.ts",
     "run-metrics.inference.ts",
     "run-metrics.ts",
+    "run-profiles.inference.ts",
+    "run-profiles.ts",
     "run-requests.inference.ts",
     "run-requests.ts",
     "run-result.inference.ts",

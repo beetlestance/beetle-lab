@@ -9,7 +9,11 @@ import {
   HISTORY_FILE,
   JOB_DEADLINE_MS,
   JOB_FILE,
+  PROFILE_DEADLINE_MS,
+  PROFILE_HEAP_MB,
+  PROFILE_JOB_FILE,
   RESULT_FILE,
+  SUMMARY_FILE,
 } from './protocol.js';
 import type { WorkerResult } from './protocol.js';
 
@@ -20,9 +24,31 @@ async function prefer(pid: number | undefined): Promise<void> {
   await writeFile(`/proc/${pid}/oom_score_adj`, '1000').catch(() => undefined);
 }
 
+/** A job's kind: its file, its child and the file the child writes. */
+export interface JobKind {
+  readonly jobFile: string;
+  readonly child: string;
+  readonly output: string;
+  readonly heapMb: number;
+  readonly deadlineMs: number;
+}
+export function jobKinds(history: string, profile: string): readonly JobKind[] {
+  return [
+    { jobFile: JOB_FILE, child: history, output: HISTORY_FILE, heapMb: CHILD_HEAP_MB, deadlineMs: JOB_DEADLINE_MS },
+    {
+      jobFile: PROFILE_JOB_FILE,
+      child: profile,
+      output: SUMMARY_FILE,
+      heapMb: PROFILE_HEAP_MB,
+      deadlineMs: PROFILE_DEADLINE_MS,
+    },
+  ];
+}
+
 /** One child, one deadline: the worker's whole job. */
-export async function runJob(directory: string, child: string, deadlineMs = JOB_DEADLINE_MS): Promise<WorkerResult> {
-  const process = spawn(globalThis.process.execPath, [`--max-old-space-size=${CHILD_HEAP_MB}`, child, directory], {
+export async function runJob(directory: string, kind: JobKind): Promise<WorkerResult> {
+  const { child, heapMb, deadlineMs, output } = kind;
+  const process = spawn(globalThis.process.execPath, [`--max-old-space-size=${heapMb}`, child, directory], {
     stdio: ['ignore', 'ignore', 'inherit'],
     env: {},
   });
@@ -41,36 +67,37 @@ export async function runJob(directory: string, child: string, deadlineMs = JOB_
   if (late) return { ok: false, reason: 'timeout' };
   if (signal !== null) return { ok: false, reason: 'limit' };
   if (code === 0) {
-    const json = await readFile(join(directory, HISTORY_FILE), 'utf8').catch(() => undefined);
+    const json = await readFile(join(directory, output), 'utf8').catch(() => undefined);
     return json ? { ok: true, json, digest: hex(json) } : { ok: false, reason: 'malformed' };
   }
   return { ok: false, reason: code === 137 || code === 139 || code === 4 ? 'limit' : 'malformed' };
 }
 
-async function pending(root: string): Promise<string[]> {
-  const found: { name: string; at: number }[] = [];
+async function pending(root: string, kinds: readonly JobKind[]) {
+  const found: { name: string; at: number; kind: JobKind }[] = [];
   for (const name of await readdir(root)) {
     if (name.startsWith('.')) continue;
     const directory = join(root, name);
     const names: string[] = await readdir(directory).catch(() => [] as string[]);
-    if (!names.includes(JOB_FILE) || names.includes(RESULT_FILE)) continue;
-    found.push({ name, at: (await stat(join(directory, JOB_FILE))).mtimeMs });
+    const kind = kinds.find((item) => names.includes(item.jobFile));
+    if (!kind || names.includes(RESULT_FILE)) continue;
+    found.push({ name, kind, at: (await stat(join(directory, kind.jobFile))).mtimeMs });
   }
-  return found.sort((a, b) => a.at - b.at).map((entry) => entry.name);
+  return found.sort((a, b) => a.at - b.at);
 }
 
 /** Polls the spool, runs one job at a time, writes each result beside its job, and beats a heartbeat. */
-export function superviseSpool(root: string, child: string, intervalMs = 500): { close(): Promise<void> } {
+export function superviseSpool(root: string, kinds: readonly JobKind[], intervalMs = 500): { close(): Promise<void> } {
   let stopped = false;
   let turn: Promise<void> = Promise.resolve();
   const beat = () =>
     utimes(join(root, HEARTBEAT_FILE), new Date(), new Date()).catch(() => writeFile(join(root, HEARTBEAT_FILE), ''));
   const work = async () => {
     await beat();
-    for (const name of await pending(root)) {
+    for (const { name, kind } of await pending(root, kinds)) {
       if (stopped) return;
       const directory = join(root, name);
-      const result = await runJob(directory, child);
+      const result = await runJob(directory, kind);
       const temporary = join(directory, `${RESULT_FILE}.tmp`);
       await writeFile(temporary, JSON.stringify(result), { mode: 0o600 });
       await rename(temporary, join(directory, RESULT_FILE));

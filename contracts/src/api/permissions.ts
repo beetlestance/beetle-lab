@@ -105,6 +105,7 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   getRunQueue: 'ws:read',
   listRunEvents: 'ws:read',
   listRunArtifacts: 'ws:read',
+  getRunProfiles: 'ws:read',
   listRunMetricSeries: 'ws:read',
   getRunMetricSamples: 'ws:read',
   getRunMetricOverview: 'ws:read',
