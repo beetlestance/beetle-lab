@@ -159,7 +159,8 @@ With `curl`, a token with Can manage does the same two steps in this order: if e
 is above `pool.policy.adopted` in `getInstallationStatus`, `requestRuntimePool` for the
 larger of each and wait for `adopted`; then `patchInstallationSettings` with the whole
 `pool` group. Lowering needs only the patch, limits new runs at once and cancels queued
-runs and exports that reserved more (`pool.queuedReservations`): say how many first.
+runs and exports created with more (`pool.queuedReservations` groups the cancellable ones by
+size): say how many first. Lowering a per-run ceiling cancels in the same way.
 
 ## What an outcome means
 
