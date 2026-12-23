@@ -4,6 +4,10 @@ previous release.
 
 ## Unreleased
 
+- A disk or PostgreSQL that stops answering for up to about 25 s no longer restarts the backend or the agent: they
+  wait 30 s for their databases instead of 5 s, and PostgreSQL statements may take 25 s instead of 4 s. An engine
+  waits longer for the agent to store its results, so a run that ends during such a pause keeps them. A hung database
+  worker is now restarted after 30 s. Update the engine images and remote agents with the release.
 - Recorded profiles show a flame graph on the run result, and a comparison warns when its runs recorded different
   profiles.
 - API: a profile summary has `flame`, and a comparison run has `environment.recordings` and may warn

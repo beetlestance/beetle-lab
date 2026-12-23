@@ -4,7 +4,7 @@ import type { PostgresMetadataLocation } from '../worker.js';
 /**
  * Setup's own connection to the metadata database (plan P6): the bound store's settings (TLS, CA
  * and password files as the backend reads them, `metadata-store.ts`) and the installation's
- * advisory lock, so a backend cannot start beside it. Longer statements than the backend's 4 s,
+ * advisory lock, so a backend cannot start beside it. Longer statements than the backend's 25 s,
  * since the baseline script and a store move's copy run as single statements or transactions,
  * and a larger helper heap for the copy's pages.
  */

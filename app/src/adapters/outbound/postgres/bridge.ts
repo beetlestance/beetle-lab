@@ -128,15 +128,16 @@ export class SyncBridge {
   private wait(timeoutMs: number): void {
     const start = performance.now();
     let beat = Atomics.load(this.flag, HEARTBEAT);
-    let beatAt = start;
+    // Silence is counted in this thread's own slices, not by the clock: after the whole process was
+    // frozen, the helper has had no more chance to beat than one slice.
+    let silentSlices = 0;
     for (;;) {
       Atomics.wait(this.flag, SIGNAL, 0, SLICE_MS);
       if (Atomics.load(this.flag, SIGNAL) === 1) return;
-      const now = performance.now();
       const current = Atomics.load(this.flag, HEARTBEAT);
-      if (current !== beat) [beat, beatAt] = [current, now];
-      else if (now - beatAt > this.deadAfterMs) this.fail({ reason: 'helper_exit' });
-      if (now - start > timeoutMs) this.fail({ reason: 'timeout' });
+      if (current !== beat) [beat, silentSlices] = [current, 0];
+      else if (++silentSlices * SLICE_MS > this.deadAfterMs) this.fail({ reason: 'helper_exit' });
+      if (performance.now() - start > timeoutMs) this.fail({ reason: 'timeout' });
     }
   }
 

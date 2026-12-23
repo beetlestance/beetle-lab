@@ -19,8 +19,8 @@ import type { MetadataStoreBinding, MetadataStoreSettings } from './metadata-bin
  * are handed to the helper thread and never reach the binding, a log or an error.
  */
 export const POSTGRES_APPLICATION_NAME = 'beetle-lab-backend';
-/** Decision 044: below the 5 s progress watchdog. */
-export const POSTGRES_STATEMENT_TIMEOUT_MS = 4000;
+/** Decisions 044 and 085: below the progress watchdog (`STORAGE_STALL_MS`), so a stalled statement fails first. */
+export const POSTGRES_STATEMENT_TIMEOUT_MS = 25_000;
 export const POSTGRES_CONNECT_TIMEOUT_MS = 4000;
 const PASSWORD_BYTES = 1024;
 const CA_BYTES = 256 * 1024;

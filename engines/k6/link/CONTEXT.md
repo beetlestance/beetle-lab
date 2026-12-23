@@ -9,5 +9,5 @@ last, and hashes each before sending. stream-mailbox.ts is the in-memory live ma
 and only the newest is kept. client.ts speaks the callback API (register, renew, files, live, output, complete).
 Exit 75: the token could not be renewed (or the agent was unreachable), k6 was hard-stopped. Exit 76: an upload was torn or refused. Exit 77: an input
 was not the size and bytes offered, or its store refused it (`InputRefused`). Every call is bounded in client.ts (connect 5 s, idle 10 s, overall 15 s, a file
-60 s plus 1 s per 256 KiB; renew twice, download start three times, nothing else retried), and main.ts ends the process whatever the core is doing, so
+60 s plus 1 s per 256 KiB; an upload may be idle 40 s and the completion 40 s of 45 s, decision 085; renew twice, download start three times, nothing else retried), and main.ts ends the process whatever the core is doing, so
 an engine never outlives its run: the container stopping is what ends k6 (the reporter has no right to signal uid 1000).

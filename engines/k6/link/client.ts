@@ -48,12 +48,18 @@ export interface Limits {
 }
 export const CONNECT_MS = 5_000;
 export const IDLE_MS = 10_000;
+/**
+ * Decision 085: an upload and the completion are answered only once the agent's disk has taken them, so
+ * they wait past the agent's own 30 s stall bound. Neither is retried. A dead network still ends the run
+ * through the renewal watchdog.
+ */
+const STORED_IDLE_MS = 40_000;
 /** A file's whole transfer may take this plus one second for each 256 KiB, however slowly the network goes. */
 const TRANSFER_BASE_MS = 60_000;
 const TRANSFER_CHUNK = 262_144;
-export const transferLimits = (bytes: number): Limits => ({
+export const transferLimits = (bytes: number, idleMs = IDLE_MS): Limits => ({
   connectMs: CONNECT_MS,
-  idleMs: IDLE_MS,
+  idleMs,
   overallMs: TRANSFER_BASE_MS + Math.ceil(bytes / TRANSFER_CHUNK) * 1000,
 });
 /** Small calls: renew is tried twice inside the 15 s renewal tick; live frames are dropped, not retried. */
@@ -61,10 +67,12 @@ interface Policy {
   readonly attempts: number;
   readonly overallMs: number;
   readonly backoffMs: number;
+  readonly idleMs?: number;
 }
 const ONCE: Policy = { attempts: 1, overallMs: 15_000, backoffMs: 0 };
 const RENEW: Policy = { attempts: 2, overallMs: 6_000, backoffMs: 500 };
 const LIVE: Policy = { attempts: 1, overallMs: 4_000, backoffMs: 0 };
+const COMPLETE: Policy = { attempts: 1, overallMs: 45_000, backoffMs: 0, idleMs: STORED_IDLE_MS };
 const DOWNLOAD_ATTEMPTS = 3;
 const DOWNLOAD_BACKOFF_MS = 1_000;
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -132,11 +140,11 @@ export class AgentLink {
     path: string,
     body: Buffer | string | undefined,
     headers: OutgoingHttpHeaders,
-    overallMs: number,
+    { overallMs, idleMs = IDLE_MS }: Policy,
   ): Promise<Reply> {
     return new Promise((resolve, reject) => {
       const payload = body === undefined ? undefined : Buffer.from(body);
-      const limits = { connectMs: CONNECT_MS, idleMs: IDLE_MS, overallMs };
+      const limits = { connectMs: CONNECT_MS, idleMs, overallMs };
       const req = this.open(
         method,
         path,
@@ -153,7 +161,7 @@ export class AgentLink {
     const { method, path, body, headers = {}, policy, accepted } = spec;
     for (let attempt = 1; ; attempt++) {
       try {
-        const reply = await this.send(method, path, body, headers, policy.overallMs);
+        const reply = await this.send(method, path, body, headers, policy);
         if (reply.status !== accepted) throw new LinkError(reply.status);
         return reply;
       } catch (error) {
@@ -231,7 +239,7 @@ export class AgentLink {
       'PUT',
       `/engine/v1/output/${index}?path=${encodeURIComponent(file.path)}`,
       { 'content-length': file.size, 'content-type': 'application/octet-stream', 'x-beetle-sha256': file.sha256 },
-      transferLimits(file.size),
+      transferLimits(file.size, STORED_IDLE_MS),
     );
     const done = new Promise<void>((resolve, reject) => {
       req.on('error', reject);
@@ -251,7 +259,7 @@ export class AgentLink {
       path: '/engine/v1/complete',
       body: JSON.stringify(value),
       headers: { 'content-type': 'application/json' },
-      policy: ONCE,
+      policy: COMPLETE,
       accepted: 204,
     });
   }

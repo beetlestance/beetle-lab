@@ -10,7 +10,7 @@ is set, from a bound `stores.metadata` ([metadata store](../../../../../docs/sys
 (`beetle_installation`, checked on open), `setup/` (setup's session, privilege checks, round trips), `execNative`/`queryNative` untranslated.
 The worker stays synchronous: `bridge.ts` posts each statement to a helper thread (`helper.ts`, async `pg`) and
 blocks in `Atomics.wait` slices on a shared signal word; the helper beats a heartbeat word every 50 ms. A dead or
-wedged helper, a missed deadline (statement timeout + 500 ms) or a protocol fault breaks the bridge for good and
+wedged helper (2 s of the caller's waits without a heartbeat), a missed deadline (statement timeout of 25 s, decision 085, + 500 ms) or a protocol fault breaks the bridge for good and
 terminates it. Helper: `execArgv: []`, 32 MiB old generation; a process-wide `--max-old-space-size` or `--max-semi-space-size` (NODE_OPTIONS) overrides that, so the helper refuses to start with `heap_limit` (`unavailable`) when V8 reports a larger limit. `helper-session.ts`: TLS from `sslmode`
 (`verify-full` default, CA file), password file, `statement_timeout`, `application_name`, a session advisory
 lock (`owner-lock.ts`; held elsewhere is `owned`), and one idle reconnect that retakes the lock (inside a
