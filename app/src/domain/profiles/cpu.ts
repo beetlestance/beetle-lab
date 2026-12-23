@@ -1,4 +1,4 @@
-import { count, expect, Functions, list, PROFILE_LIMITS, record } from './frames.js';
+import { count, expect, Functions, list, PROFILE_LIMITS, record, safe } from './frames.js';
 import type { ProfileSummary } from './frames.js';
 import { accumulate, leading } from './summary.js';
 import type { TreeNode } from './summary.js';
@@ -61,7 +61,8 @@ export function summarizeCpu(input: unknown): ProfileSummary {
   const samples = sampled(profile, tree.byId);
   accumulate(tree.root);
   const all = functions.all();
-  const total = Math.round(all.reduce((sum, item) => sum + item.self, 0));
+  // Every other figure of the reply is a part of this one, so it bounds them all.
+  const total = safe(Math.round(all.reduce((sum, item) => sum + item.self, 0)));
   const idle = all.filter((item) => item.url === '' && item.name === '(idle)');
   return {
     unit: 'microseconds',

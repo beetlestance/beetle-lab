@@ -1,4 +1,4 @@
-import { count, expect, Functions, list, PROFILE_LIMITS, record } from './frames.js';
+import { count, expect, Functions, list, PROFILE_LIMITS, record, safe } from './frames.js';
 import type { ProfileSummary } from './frames.js';
 import { accumulate, leading } from './summary.js';
 import type { TreeNode } from './summary.js';
@@ -30,7 +30,7 @@ export function summarizeMemory(input: unknown): ProfileSummary {
   const samples = (input as { samples?: unknown }).samples;
   return {
     unit: 'bytes',
-    total,
+    total: safe(total),
     idle: 0,
     samples: Array.isArray(samples) ? Math.min(samples.length, PROFILE_LIMITS.samples) : 0,
     nodes,

@@ -41,6 +41,12 @@ export interface ProfileFunction {
   total: number;
 }
 
+/** Sums of the file's numbers can leave the safe range though each number is inside it. */
+export function safe(value: number): number {
+  expect(Number.isSafeInteger(value));
+  return value;
+}
+
 /** One entry per function, however many places in the call tree it appears. */
 export class Functions {
   private readonly byKey = new Map<string, ProfileFunction>();
@@ -49,7 +55,7 @@ export class Functions {
     expect(typeof frame.functionName === 'string' && typeof frame.url === 'string');
     const name = frame.functionName.slice(0, PROFILE_LIMITS.nameLength) || '(anonymous)';
     const url = frame.url.slice(0, PROFILE_LIMITS.urlLength);
-    const line = typeof frame.lineNumber === 'number' && frame.lineNumber >= 0 ? count(frame.lineNumber) + 1 : 0;
+    const line = typeof frame.lineNumber === 'number' && frame.lineNumber >= 0 ? safe(count(frame.lineNumber) + 1) : 0;
     const column = typeof frame.columnNumber === 'number' ? frame.columnNumber : -1;
     const key = `${name}\n${url}\n${line}\n${column}`;
     let entry = this.byKey.get(key);
