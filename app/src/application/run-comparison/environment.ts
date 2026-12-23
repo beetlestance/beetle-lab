@@ -15,7 +15,7 @@ function fingerprint(value: unknown, purpose: 'target' | 'inputs' | 'secret-bind
 }
 const lexical = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 export function environment(source: Source, digest: ResultDigest): RunComparisonEnvironment {
-  const inputs = source.revision.inputManifest
+  const inputs = source.resolved.inputManifest
     .map((item) => ({ ...item, id: item.id.toLowerCase() }))
     .sort((a, b) => lexical(a.id, b.id));
   const secrets = [...source.config.secrets].sort((a, b) => lexical(a.name, b.name));

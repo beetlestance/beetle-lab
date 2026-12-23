@@ -27,6 +27,7 @@ import type { ExportConfiguration } from '../../../ports/exports.js';
 import type { LocalSessionOperation, LocalSessionRecord } from '../../../ports/local-session.js';
 import type { AccessOperation } from './access/limits.js';
 import type { AgentOperation } from './agents/limits.js';
+import type { EnvironmentOperation } from './environments/limits.js';
 import type { OutputDeletionOperation, OutputDeletionValue } from '../../../ports/output-deletion-metadata.js';
 import type { RunExecutionSnapshot } from '../../../ports/run-live-metrics.js';
 import type {
@@ -115,10 +116,12 @@ import type {
 import type { NamespaceCommand } from '../../../ports/namespaces.js';
 import type { EntityKey, ListQuery, EntityPage } from '../../../ports/namespace-reader.js';
 export type { EntityKind, EntityKey, ListQuery, EntityPage } from '../../../ports/namespace-reader.js';
+import type { PreviewRunRequest, RunConfig, RunPreview } from '@beetle/contracts/api';
 import type { SettingsCommand, SettingsChange } from '../../../ports/settings.js';
 import type { SettingsIdentity } from '../../../ports/settings-reader.js';
 import type { InstallationRecord } from '../../../domain/settings/index.js';
 import type { SemanticField } from '../../../domain/namespaces/index.js';
+import type { RunProblem } from '../../../domain/environments/index.js';
 
 export const STORAGE_ERROR_CODES = Object.freeze([
   'invalid_input',
@@ -158,6 +161,15 @@ export const STORAGE_ERROR_CODES = Object.freeze([
   'agent_limit',
   'personal_agent_limit',
   'personal_agent_total',
+  'environment_problems',
+  'environment_changed',
+  'environment_name_conflict',
+  'environment_limit',
+  'environment_person_only',
+  'environment_run_person_only',
+  'environment_admins_only',
+  'environment_personal_agent',
+  'environment_agent_label',
 ] as const);
 export type ErrorCode = (typeof STORAGE_ERROR_CODES)[number];
 export class StorageError extends Error {
@@ -173,6 +185,12 @@ export class StorageError extends Error {
   ) {
     super(`Storage ${code}`, options);
     this.name = 'StorageError';
+  }
+}
+/** A run that cannot start in an environment: one entry for each field that stops it. */
+export class RunRefused extends StorageError {
+  constructor(readonly problems: readonly RunProblem[]) {
+    super('environment_problems');
   }
 }
 /** Cause of a startup that made no open or migration progress for 5 s: slow or stalled storage. */
@@ -200,6 +218,7 @@ export type Operation =
   | LocalSessionOperation
   | AccessOperation
   | AgentOperation
+  | EnvironmentOperation
   | OutputDeletionOperation
   | AbsenceOperation
   | ChartJobOperation
@@ -228,6 +247,8 @@ export type Operation =
   | { kind: 'runPin'; command: RunPinCommand }
   | { kind: 'clearRunSetAside'; command: ClearRunSetAsideCommand }
   | { kind: 'getRun'; key: RunKey }
+  | { kind: 'getRunConfig'; key: RunKey }
+  | { kind: 'previewRun'; request: PreviewRunRequest }
   | { kind: 'getRunResult'; key: RunKey }
   | { kind: 'getRunExecution'; key: RunKey }
   | { kind: 'getRunEvents'; query: RunEventsQuery }
@@ -293,6 +314,8 @@ export type Value =
   | DispatchObservation
   | Run
   | RunPinReceipt
+  | RunConfig
+  | RunPreview
   | RunSetAsideClearanceOutcome
   | RunPage
   | RunResultSnapshot
@@ -335,6 +358,7 @@ export type Reply =
       fields?: SemanticField[];
       largest?: RunSize;
       room?: OutputRoom;
+      problems?: RunProblem[];
     };
 export interface Bootstrap {
   installation: InstallationRecord;

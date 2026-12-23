@@ -1,0 +1,41 @@
+/**
+ * The engine's own rules for a target and a request path (`engines/k6/compiler/suite/target.ts`), applied when an
+ * environment is saved and resolved so that a mistake is named before a run is queued. The engine checks again.
+ */
+export function hasControl(value: string, maximum = 31): boolean {
+  return [...value].some((char) => char.charCodeAt(0) <= maximum || char.charCodeAt(0) === 127);
+}
+function parsed(value: string): URL | null {
+  try {
+    return new URL(value);
+  } catch {
+    return null;
+  }
+}
+/** An http or https base address without credentials, query or fragment. */
+export function validAddress(value: string): boolean {
+  if (value.length > 4096 || /[\s\\?#]/.test(value) || hasControl(value)) return false;
+  const url = parsed(value);
+  return url !== null && ['http:', 'https:'].includes(url.protocol) && !!url.hostname && !url.username && !url.password;
+}
+const badPathCharacters = (value: string) => /[\\?#]/.test(value) || hasControl(value, 32);
+export function safeRelativePath(value: string): boolean {
+  if (!value.startsWith('/') || value.startsWith('//') || badPathCharacters(value)) return false;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(value);
+  } catch {
+    return false;
+  }
+  return (
+    !badPathCharacters(decoded) &&
+    !decoded.startsWith('//') &&
+    !decoded.split('/').some((segment) => segment === '.' || segment === '..')
+  );
+}
+/** The address names something only the agent's own machine or its network can reach. */
+export function machineAddress(value: string): boolean {
+  const host = parsed(value)?.hostname.replace(/^\[|\]$/g, '') ?? '';
+  if (!host) return false;
+  return host === 'host.docker.internal' || host === '::1' || /^127\./.test(host) || !/[.:]/.test(host);
+}

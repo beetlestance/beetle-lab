@@ -16,7 +16,7 @@ import { emptyMetric, readMetric } from './metrics.js';
 /** One read-only admitted comparison; its promise retains actual originals through cleanup. */
 export function createRunComparisonService(input: RunComparisonOptions): RunComparisonService {
   const options: RunComparisonOptions = {
-    runs: { getRun: input.runs.getRun.bind(input.runs) },
+    runs: { getRun: input.runs.getRun.bind(input.runs), getRunConfig: input.runs.getRunConfig.bind(input.runs) },
     results: { getRunResult: input.results.getRunResult.bind(input.results) },
     suites: { getRevision: input.suites.getRevision.bind(input.suites) },
     metrics: { lookupRunMetricSeries: input.metrics.lookupRunMetricSeries.bind(input.metrics) },
@@ -81,7 +81,7 @@ async function executeComparison(
     };
     if (items.length > 0) {
       item.differences = {
-        ...revisionDifferences(baseline.revision, source.revision),
+        ...revisionDifferences(baseline.resolved, source.resolved),
         fields: comparisonFields(items[0]!, item),
       };
     }

@@ -15,10 +15,14 @@ const header = `id,organization_id,workspace_id,attempt_id,version,state,cancell
  CASE WHEN length(CAST(intent_json AS BLOB))<=32768 THEN intent_json END intent_json`;
 /** Real indexed statement, also exercised by native EXPLAIN qualification. */
 export const latestRevisionExportSql = `SELECT ${header} FROM export_jobs
- WHERE organization_id=? AND workspace_id=? AND revision_id=? ORDER BY queue_order DESC LIMIT 1`;
+ WHERE organization_id=? AND workspace_id=? AND revision_id=? AND coalesce(json_extract(environment_json,'$.id'),'')=?
+ ORDER BY queue_order DESC LIMIT 1`;
 /** Newest ready job only, through the partial ready index (migration 043); never a page or state scan. */
 export const readyRevisionExportSql = `SELECT ${header} FROM export_jobs INDEXED BY exports_revision_ready
- WHERE organization_id=? AND workspace_id=? AND revision_id=? AND state='ready' ORDER BY queue_order DESC LIMIT 1`;
+ WHERE organization_id=? AND workspace_id=? AND revision_id=? AND state='ready'
+ AND coalesce(json_extract(environment_json,'$.id'),'')=? ORDER BY queue_order DESC LIMIT 1`;
+/** A script made for one environment is never offered for another, or for none. */
+const environmentOf = (key: ExportKey) => (key.environmentId === undefined ? '' : lower(key.environmentId));
 export function projectExport(db: SqlConnection, row: ExportRow): ExportJob {
   if (typeof row.intent_json !== 'string') throw new StorageError('unavailable');
   const original = storedJson(row.intent_json) as ExportJob;
@@ -92,7 +96,9 @@ export class ExportReads {
       .prepare('SELECT 1 AS present FROM suite_revisions WHERE organization_id=? AND workspace_id=? AND id=?')
       .get(scope.organizationId, scope.workspaceId, revisionId);
     if (!revision) throw new StorageError('not_found');
-    const row = this.db.prepare(latestRevisionExportSql).get(scope.organizationId, scope.workspaceId, revisionId);
+    const row = this.db
+      .prepare(latestRevisionExportSql)
+      .get(scope.organizationId, scope.workspaceId, revisionId, environmentOf(key));
     return { scope, revisionId, job: row ? projectExport(this.db, row) : null };
   }
   /** Same refusal as export submission: a revision declaring secrets never has a script to read. */
@@ -111,8 +117,11 @@ export class ExportReads {
     const secrets = prepareK6SecretReferences(
       typeof revision.secrets === 'string' ? storedJson(revision.secrets) : undefined,
     );
-    requireRule(secrets.ok && secrets.value.length === 0);
-    const row = this.db.prepare(readyRevisionExportSql).get(scope.organizationId, scope.workspaceId, revisionId);
+    // With environments the shared declarations are only names; a job that exists was admitted without secrets.
+    requireRule(key.environmentId !== undefined || (secrets.ok && secrets.value.length === 0));
+    const row = this.db
+      .prepare(readyRevisionExportSql)
+      .get(scope.organizationId, scope.workspaceId, revisionId, environmentOf(key));
     return { scope, revisionId, job: row ? projectExport(this.db, row) : null };
   }
   list(query: ExportList): ExportJobPage {

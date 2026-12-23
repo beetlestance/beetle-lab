@@ -90,12 +90,28 @@ function registerIntake(scoped: FastifyInstance, options: Options): void {
   );
 }
 
+/** A run's resolved configuration, and what a start in an environment would run. Neither changes anything. */
+function registerResolved(scoped: FastifyInstance, options: Options): void {
+  registerApiOperation(scoped, 'getRunConfig', ({ params }) =>
+    options.reader.getRunConfig({ scope: scope(params), id: params.runId }),
+  );
+  registerApiOperation(
+    scoped,
+    'previewRun',
+    ({ params, body }) => {
+      requireRule(sameScope(scope(params), body.scope), 'not_found');
+      return options.reader.previewRun(body);
+    },
+    { bodyLimit: 4096 },
+  );
+}
 /** Metadata enqueue/cancellation/pin/read only; no direct dispatch or engine effects. */
 export function registerRunRoutes(server: FastifyInstance, options: Options): void {
   if (typeof options.authorize !== 'function') throw new Error('Run authorization guard required');
   registerStream(server, options);
   server.register(async (scoped) => {
     scoped.addHook('onRequest', options.authorize);
+    registerResolved(scoped, options);
     registerApiOperation(scoped, 'listRuns', ({ params, query }) =>
       listRuns({ scope: scope(params), ...query }, options.reader),
     );

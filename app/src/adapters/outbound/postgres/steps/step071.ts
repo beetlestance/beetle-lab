@@ -14,7 +14,7 @@ CREATE INDEX environments_page ON environments(organization_id,workspace_id,id);
 CREATE TABLE environment_versions (
  environment_id text NOT NULL, version bigint NOT NULL CHECK(version>=1),
  organization_id text NOT NULL, workspace_id text NOT NULL,
- document_json text NOT NULL CHECK(octet_length(document_json)<=262144),
+ document_json text NOT NULL CHECK(octet_length(document_json)<=65536),
  saved_at text NOT NULL CHECK(length(saved_at)=24),
  saved_by text CHECK(saved_by IS NULL OR length(saved_by) BETWEEN 1 AND 128),
  PRIMARY KEY(environment_id,version),

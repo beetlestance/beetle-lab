@@ -3,7 +3,8 @@ import { validateApi } from '@beetle/contracts/api';
 import type { Suite, SuiteRevision, SuiteRevisionSummary, WorkspaceScope } from '@beetle/contracts/api';
 import type { SuiteKey } from '../../../ports/suites.js';
 import { sameScope } from '../../../domain/namespaces/index.js';
-import { inputManifest } from '../../../domain/suites/index.js';
+import { inputManifest, revisionDigest } from '../../../domain/suites/index.js';
+import { environmentPins } from '../../../domain/environments/index.js';
 import { digestMutationIntent } from '../../../application/namespaces/index.js';
 import { k6ConfigSchema } from '../execution-profiles/index.js';
 import { sha256 } from './input-values.js';
@@ -44,6 +45,7 @@ export const revisionSummaryColumns = revisionBaseColumns + ',' + runCountColumn
 const contentColumns = columns([
   ['config_json', 2097152, false],
   ['input_manifest_json', 65536, false],
+  ['environments_json', 1048576, true],
 ]);
 export const revisionColumns = revisionSummaryColumns + ',' + contentColumns;
 /** `stored`: public reads. `new`: inserted in this transaction, so no Run references it yet.
@@ -112,12 +114,11 @@ function json(input: unknown, maximum: number): unknown {
 function revisionContent(value: SuiteRevision): void {
   try {
     if (!k6ConfigSchema.validate(value.config)) throw new StorageError('unavailable');
-    const expected = inputManifest(value.config);
+    const expected = inputManifest(value.config, environmentPins(value.environments));
     if (digestMutationIntent(expected, sha256) !== digestMutationIntent(value.inputManifest, sha256))
       throw new StorageError('unavailable');
-    const digest = digestMutationIntent(
-      { engineId: 'k6', configVersion: 1, config: value.config, inputManifest: value.inputManifest },
-      sha256,
+    const digest = revisionDigest(value.config, value.inputManifest, value.environments, (content) =>
+      digestMutationIntent(content, sha256),
     );
     if (digest !== value.digest) throw new StorageError('unavailable');
   } catch {
@@ -130,6 +131,9 @@ export function captureRevisionRow(input: unknown, key: SuiteKey): SuiteRevision
     ...revisionFacts(row),
     config: json(row.config_json, 2097152),
     inputManifest: json(row.input_manifest_json, 65536),
+    ...(row.environments_json === null || row.environments_json === undefined
+      ? {}
+      : { environments: json(row.environments_json, 1048576) }),
   });
   if (!parsed.ok || !sameScope(parsed.value.scope, key.scope) || parsed.value.id !== key.id.toLowerCase())
     throw new StorageError('unavailable');

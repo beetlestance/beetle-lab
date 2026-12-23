@@ -43,7 +43,7 @@ import { dispatchOperation, captureDispatchReply } from './dispatch-wire.js';
 import type { DispatchOperation } from './dispatch-wire.js';
 import { captureWorkerReply } from './worker-reply.js';
 import type { WorkerReply } from './worker-reply.js';
-import { StartupTimeout, StorageError } from './protocol.js';
+import { RunRefused, StartupTimeout, StorageError } from './protocol.js';
 import { STORAGE_STALL_MS, StorageLatency } from './storage-latency.js';
 import type { StorageLatencySnapshot } from './storage-latency.js';
 import type { Bootstrap, ErrorCode, Operation, Value } from './protocol.js';
@@ -244,7 +244,11 @@ export abstract class MetadataWorker {
         return;
       }
       this.release(reply.messageId);
-      pending.reject(new StorageError(reply.code, reply.fields, undefined, reply.largest, reply.room));
+      pending.reject(
+        reply.problems
+          ? new RunRefused(reply.problems)
+          : new StorageError(reply.code, reply.fields, undefined, reply.largest, reply.room),
+      );
     }
   }
 

@@ -13,7 +13,9 @@ import { k6ConfigSchema } from '../execution-profiles/index.js';
 import type { Suite, SuiteRevision, WorkspaceScope, SuiteMetadataChanges } from '@beetle/contracts/api';
 import type { SuiteCommand, SuiteKey } from '../../../ports/suites.js';
 import { digestMutationIntent } from '../../../application/namespaces/index.js';
-import { inputManifest } from '../../../domain/suites/index.js';
+import { inputManifest, revisionDigest as digestOf } from '../../../domain/suites/index.js';
+import { environmentPins } from '../../../domain/environments/index.js';
+import { requireEnvironmentInputs, revisionPart } from './suite-environments.js';
 import { requireRule, normalizedName, foldedName, nextVersion } from '../../../domain/namespaces/index.js';
 import type { Entities } from './entities.js';
 import { lower, sha256 } from './input.js';
@@ -96,7 +98,8 @@ export class Suites {
     const config = command.request.config;
     requireRule(k6ConfigSchema.validate(config));
     requireInputTotal(config);
-    const manifest = inputManifest(config);
+    const environments = this.part(scope, suite, command);
+    const manifest = inputManifest(config, environmentPins(environments));
     for (const pin of manifest) {
       const row = this.db
         .prepare(
@@ -107,18 +110,19 @@ export class Suites {
       requireRule(row !== undefined, 'not_found');
     }
     requireDatasetRows(this.db, scope, config);
+    requireEnvironmentInputs(this.db, scope, config, environments);
     const ordinal = this.nextOrdinal(scope, suite.id);
     let canonicalConfig = '';
     digestMutationIntent(config, (text) => {
       canonicalConfig = text;
       return sha256(text);
     });
-    const digest = digestMutationIntent({ engineId: 'k6', configVersion: 1, config, inputManifest: manifest }, sha256);
+    const digest = digestOf(config, manifest, environments, (value) => digestMutationIntent(value, sha256));
     const message = command.request.message === undefined ? null : normalizedName(command.request.message, 280);
     this.db
       .prepare(
         `INSERT INTO suite_revisions(id,suite_id,organization_id,workspace_id,ordinal,digest,config_json,input_manifest_json,
-      saved_at,message,saved_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      saved_at,message,saved_by,environments_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
       )
       .run(
         lower(command.id),
@@ -132,6 +136,7 @@ export class Suites {
         command.savedAt,
         message,
         normalizedName(this.administrator()),
+        environments ? encodeJson(environments, 1048576) : null,
       );
     const insertPin = this.db.prepare('INSERT INTO revision_input_pins VALUES(?,?,?,?,?,?)');
     for (const pin of manifest)
@@ -163,6 +168,13 @@ export class Suites {
         .prepare('UPDATE suites SET current_revision_id=?,version=? WHERE id=?')
         .run(lower(command.id), version, suite.id);
     return this.getRevision({ scope, id: command.id }, 'new');
+  }
+  private part(scope: WorkspaceScope, suite: Suite, command: Extract<SuiteCommand, { kind: 'createSuiteRevision' }>) {
+    const current = suite.currentRevisionId
+      ? this.getRevision({ scope, id: suite.currentRevisionId }, 'omit').environments
+      : undefined;
+    const { config, environments } = command.request;
+    return revisionPart(this.db, scope, config, environments, current);
   }
   private metadata(scope: WorkspaceScope, suite: Suite, change: SuiteMetadataChanges) {
     const folder = lower(change.folderId ?? suite.folderId);

@@ -12,7 +12,7 @@ import { writeNoteGrams } from '../postgres/grams.js';
 import { encodeJson } from '@beetle/contracts';
 import type { Offer } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
-import type { Run, SuiteRevision } from '@beetle/contracts/api';
+import type { Run, SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
 import type { RetryRunCommand, RunCommand } from '../../../ports/runs.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import { lower } from './input-values.js';
@@ -29,6 +29,7 @@ import type { RunSize } from '../../../domain/settings/index.js';
 import { agentSizes } from './agents/sizes.js';
 import { chooseAgent, demandOf } from './agents/demand.js';
 import type { AgentDemand } from '../../../domain/runs/agent-choice.js';
+import { admitEnvironment, environmentDemand, retryEnvironment } from './run-admission.js';
 import { readRetrySource, requireBudgetFits, requireSameRevision, retriedRun } from './run-retry.js';
 
 function queuedReply(run: Run, note: string | null): Run {
@@ -77,16 +78,18 @@ export class Runs {
     const scope = normalizedScope(command.request.scope);
     this.suites.workspace(scope);
     const source = readRetrySource(this.db, scope, command.retryOf);
-    const revision = this.suites.getRevision({ scope, id: source.revisionId }, 'omit');
-    requireSameRevision(source, revision);
-    checkRevisionPins(this.db, revision);
+    const saved = this.suites.getRevision({ scope, id: source.revisionId }, 'omit');
+    requireSameRevision(source, saved);
+    checkRevisionPins(this.db, saved);
+    const copied = source.environment ? retryEnvironment(this.db, source, command.request.expectedDigest) : null;
+    const revision = copied ? { ...saved, config: copied.config, inputManifest: copied.inputManifest } : saved;
     requireDatasetRows(this.db, scope, revision.config);
     const admitted = this.settings.resolveRun(scope, { engineProfile: source.engine.profileId });
     requireBudgetFits(source.budget, admitted);
     // The retry keeps the source's choice, and whoever retries must be allowed to make it.
     const suite = { workspaceId: scope.workspaceId, suiteId: source.suiteId };
-    const runOn = chooseAgent(this.db, suite, source.runOn);
-    this.fit(source.budget, source.budget, demandOf(this.db, suite, runOn ?? null, actingUser()));
+    const runOn = chooseAgent(this.db, suite, source.runOn, copied?.demand);
+    this.fit(source.budget, source.budget, demandOf(this.db, suite, runOn ?? null, actingUser(), copied?.demand));
     const profile = this.profile(source.engine.profileId, revision);
     checkExecutionQueue(this.db, this.config.pendingLimit);
     const run = retriedRun(source, {
@@ -118,27 +121,31 @@ export class Runs {
   create(command: RunCommand): Run {
     const scope = normalizedScope(command.request.scope);
     this.suites.workspace(scope);
-    const revision = this.suites.getRevision({ scope, id: command.request.revisionId }, 'omit');
-    checkRevisionPins(this.db, revision);
+    const saved = this.suites.getRevision({ scope, id: command.request.revisionId }, 'omit');
+    checkRevisionPins(this.db, saved);
+    const bound = admitEnvironment(this.db, scope, saved, command.request);
+    // With an environment, everything below is made from the resolved configuration.
+    const revision = bound?.revision ?? saved;
     requireDatasetRows(this.db, scope, revision.config);
     // Decision 036, amended: CPU and memory in the request are reserved as asked (sizeRun); the
     // remaining limits (processes, time, output) are honoured within the ceilings.
-    const limits = requestLimits(command.request.budget);
-    const resolved = this.settings.resolveRun(scope, {
-      engineProfile: command.request.engineProfile,
-      ...(Object.keys(limits).length === 0 ? {} : { budget: limits }),
-    });
+    const resolved = this.admittedSettings(scope, command.request);
     const sizing = sizeRun({
       capacity: resolved.capacity,
       ceilings: resolved.ceilings,
       defaults: resolved.defaults.budget,
       requested: command.request.budget,
       policy: command.request.executionPolicy,
-      history: readSuiteUsage(this.db, scope, revision.suiteId),
+      history: readSuiteUsage(this.db, scope, revision.suiteId, bound?.run.id ?? null),
     });
     const suite = { workspaceId: scope.workspaceId, suiteId: revision.suiteId };
-    const runOn = chooseAgent(this.db, suite, command.request.runOn);
-    const size = this.fit(sizing.budget, command.request.budget, demandOf(this.db, suite, runOn ?? null, actingUser()));
+    const demand = bound && environmentDemand(bound.environment);
+    const runOn = chooseAgent(this.db, suite, command.request.runOn, demand);
+    const size = this.fit(
+      sizing.budget,
+      command.request.budget,
+      demandOf(this.db, suite, runOn ?? null, actingUser(), demand),
+    );
     requireSnapshotTarget(revision.config, command.request.recordings);
     const room = recordingRoom(
       resolved.defaults.budget.outputBytes,
@@ -169,22 +176,33 @@ export class Runs {
       executionPolicy: command.request.executionPolicy,
       settingsVersions: resolved.versions,
       ...(runOn ? { runOn } : {}),
+      ...(bound ? { environment: bound.run } : {}),
     };
     requireRule(validateApi('Run', run).ok);
     const offer = makeRunOffer(run, revision, profile);
     this.insert(run, offer, profile);
     insertAttemptTarget(this.db, run.activeAttemptId, revision.config);
-    const note = normalizedRunNote(command.request.note ?? null);
-    if (note !== null)
-      this.db
-        .prepare(
-          'INSERT INTO run_notes(run_id,organization_id,workspace_id,version,note,updated_at) VALUES(?,?,?,1,?,?)',
-        )
-        .run(run.id, scope.organizationId, scope.workspaceId, note, command.requestedAt);
-    if (note !== null) writeNoteGrams(this.db, { ...scope, runId: run.id }, note, { kind: 'insert' });
+    const note = this.firstNote(run, command.request.note);
     recordAttribution(this.db, 'run', run.id);
     // The persisted snapshot stays pure intent; the response carries the fresh read annotations.
     return attributedOne(this.db, 'run', queuedReply(run, note), 'requestedBy');
+  }
+  private admittedSettings(scope: WorkspaceScope, request: RunCommand['request']) {
+    const limits = requestLimits(request.budget);
+    return this.settings.resolveRun(scope, {
+      engineProfile: request.engineProfile,
+      ...(Object.keys(limits).length === 0 ? {} : { budget: limits }),
+    });
+  }
+  private firstNote(run: Run, sent: string | null | undefined): string | null {
+    const note = normalizedRunNote(sent ?? null);
+    if (note === null) return null;
+    const { organizationId, workspaceId } = run.scope;
+    this.db
+      .prepare('INSERT INTO run_notes(run_id,organization_id,workspace_id,version,note,updated_at) VALUES(?,?,?,1,?,?)')
+      .run(run.id, organizationId, workspaceId, note, run.requestedAt);
+    writeNoteGrams(this.db, { ...run.scope, runId: run.id }, note, { kind: 'insert' });
+    return note;
   }
   private insert(run: Run, offer: string, profile: RunProfilePin): void {
     const parsedOffer = JSON.parse(offer) as Offer;
@@ -192,8 +210,9 @@ export class Runs {
     this.db
       .prepare(
         `INSERT INTO runs(id,organization_id,workspace_id,suite_id,revision_id,active_attempt_id,
-      version,state,outcome,validation_status,cancellation_requested,reason,requested_at,snapshot_json,run_on_json)
-      VALUES(?,?,?,?,?,?,1,'queued','pending','pending',0,NULL,?,?,?)`,
+      version,state,outcome,validation_status,cancellation_requested,reason,requested_at,snapshot_json,run_on_json,
+      environment_id,environment_version)
+      VALUES(?,?,?,?,?,?,1,'queued','pending','pending',0,NULL,?,?,?,?,?)`,
       )
       .run(
         run.id,
@@ -205,6 +224,8 @@ export class Runs {
         run.requestedAt,
         encodeJson(run, 65536),
         run.runOn ? encodeJson(run.runOn, 512) : null,
+        run.environment?.id ?? null,
+        run.environment?.version ?? null,
       );
     this.db
       .prepare(

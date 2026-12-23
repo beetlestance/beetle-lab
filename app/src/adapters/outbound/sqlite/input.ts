@@ -320,6 +320,7 @@ const interactiveKinds = [
   'getExportOriginal',
   'listExports',
   'getRunResult',
+  'getRunConfig',
   'getRunStoppedHistory',
   'readLiveHistory',
   'getRunEvents',
@@ -369,7 +370,9 @@ function payloadReplyLimit(operation: Operation): number {
   if (outputOperation(operation)) return outputReplyLimit(operation);
   if (eventOperation(operation)) return eventReplyLimit(operation);
   if (dispatchOperation(operation)) return dispatchReplyLimit(operation);
-  return operation.kind === 'getRevision' ? 2_097_152 : Math.max(1_048_576, operationMessageLimit(operation));
+  return ['getRevision', 'getRunConfig'].includes(operation.kind)
+    ? 2_097_152
+    : Math.max(1_048_576, operationMessageLimit(operation));
 }
 
 /** Fixed small control/read requests never use large payload envelopes. */

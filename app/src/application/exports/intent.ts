@@ -13,7 +13,7 @@ export function prepareExportCommand(input: CreateExportOperation, digest: Inten
   const copy = JSON.parse(encodeJson(input, 65536)) as CreateExportOperation & { intentDigest?: string };
   requireRule(
     Object.keys(copy).every((key) =>
-      ['kind', 'id', 'attemptId', 'requestedAt', 'request', 'intentDigest'].includes(key),
+      ['kind', 'id', 'attemptId', 'requestedAt', 'request', 'intentDigest', 'runId'].includes(key),
     ),
   );
   requireRule(copy.kind === 'createExport' && validateApi('CreateExportRequest', copy.request).ok);
@@ -25,10 +25,13 @@ export function prepareExportCommand(input: CreateExportOperation, digest: Inten
     validateApi('Uuid', copy.id).ok && validateApi('Uuid', copy.attemptId).ok && !sameUuid(copy.id, copy.attemptId),
   );
   requireRule(validateApi('RunTimestamp', copy.requestedAt).ok);
-  const intentDigest = digestMutationIntent({ kind: copy.kind, request: copy.request }, digest);
+  requireRule(copy.runId === undefined || validateApi('Uuid', copy.runId).ok);
+  // Absent for every other export, so their intents keep the digests they have always had.
+  const run = copy.runId === undefined ? {} : { runId: copy.runId };
+  const intentDigest = digestMutationIntent({ kind: copy.kind, request: copy.request, ...run }, digest);
   requireRule(copy.intentDigest === undefined || copy.intentDigest === intentDigest);
   const { kind, id, attemptId, requestedAt, request } = copy;
-  return immutableSnapshot({ kind, id, attemptId, requestedAt, request, intentDigest });
+  return immutableSnapshot({ kind, id, attemptId, requestedAt, request, intentDigest, ...run });
 }
 export function prepareExportCancellation(input: CancelExportOperation, digest: IntentDigest): CancelExportCommand {
   const copy = JSON.parse(encodeJson(input, 65536)) as CancelExportOperation & { intentDigest?: string };

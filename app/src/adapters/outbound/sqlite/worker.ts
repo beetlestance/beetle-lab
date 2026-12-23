@@ -22,7 +22,7 @@ import type { PostgresMetadataLocation } from '../postgres/worker.js';
 import type { SqlConnection } from './connection.js';
 import { Store, largestRun, outputRoom, safeCode, settingsFields } from './store.js';
 import { operationCode } from './safe-code.js';
-import { StorageError } from './protocol.js';
+import { RunRefused, StorageError } from './protocol.js';
 import type { Bootstrap, Command, Reply, Operation, Value } from './protocol.js';
 
 const port = parentPort;
@@ -87,6 +87,8 @@ function refusal(failure: Extract<Reply, { ok: false }>, message: unknown, error
   if (largest) return { ...failure, largest };
   const room = outputRoom(error);
   if (room) return { ...failure, room };
+  if (error instanceof RunRefused && error.problems.length)
+    return { ...failure, problems: [...error.problems].slice(0, 32) };
   const fields = settingsFields(message, error);
   return fields.length > 0 ? { ...failure, fields } : failure;
 }

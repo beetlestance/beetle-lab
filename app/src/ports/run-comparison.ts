@@ -6,7 +6,7 @@ import type { RunResultReader } from './run-results.js';
 import type { SuiteReader } from './suites.js';
 import type { MetricReadContext, RunMetricLookupReader } from './run-metrics.js';
 export interface RunComparisonOptions {
-  readonly runs: Pick<RunReader, 'getRun'>;
+  readonly runs: Pick<RunReader, 'getRun' | 'getRunConfig'>;
   readonly results: RunResultReader;
   readonly suites: Pick<SuiteReader, 'getRevision'>;
   readonly metrics: RunMetricLookupReader;

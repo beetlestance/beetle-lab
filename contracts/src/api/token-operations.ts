@@ -28,6 +28,10 @@ export function usablePermissions(role: { readonly admin: boolean; readonly writ
 /** Decision 059's reads. */
 const READ_OPERATIONS: ReadonlySet<string> = new Set([
   'getAccessMe',
+  'getRunConfig',
+  'previewRun',
+  'listEnvironments',
+  'getEnvironment',
   'getOidcSignIn',
   'getInstallationCapacity',
   'getInstallationStatus',
@@ -102,6 +106,9 @@ const SETTINGS_OPERATIONS: ReadonlySet<string> = new Set([
   'patchWorkspaceSettings',
   'putWorkspacePersonalAgents',
   'requestRuntimePool',
+  'createEnvironment',
+  'updateEnvironment',
+  'archiveEnvironment',
 ]);
 
 /** Adding an agent answers with its one-time join token, so this is a permission of its own. */

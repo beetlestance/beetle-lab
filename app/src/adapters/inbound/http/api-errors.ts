@@ -11,6 +11,8 @@ import { InputDependencyError } from '../../../ports/inputs.js';
 import { NamespaceBlockedError } from '../../../ports/namespace-deletion.js';
 import { SetAsideClearanceRefused } from '../../../ports/runs.js';
 import { validateApi } from '@beetle/contracts/api';
+import { fieldIssues } from './api-field-issues.js';
+import type { FieldIssue } from './api-field-issues.js';
 import { registerRequestTracing } from './request-tracing.js';
 import type { InputByteErrorCode } from '../../../ports/input-bytes.js';
 
@@ -84,28 +86,13 @@ export interface ApiErrorOptions {
   /** Optional fixed protection reason; only the closed contract values are emitted. */
   explain?: (error: unknown) => Reason | undefined;
   /** Closed field categories supplied by trusted composition, never raw paths or values. */
-  fieldIssue?: (
-    error: unknown,
-  ) =>
-    | 'folder_name_conflict'
-    | 'folder_depth'
-    | 'suite_input_total'
-    | 'suite_input_rows'
-    | 'agent_not_allowed'
-    | 'agent_label_required'
-    | 'personal_agents_off'
-    | 'snapshot_target'
-    | 'agent_limit'
-    | 'personal_agent_limit'
-    | 'personal_agent_total'
-    | 'suite_name_conflict'
-    | 'organization_slug_conflict'
-    | 'workspace_name_conflict'
-    | undefined;
+  fieldIssue?: (error: unknown) => FieldIssue | undefined;
   /** Settings leaf pointers from a settings refusal; only the closed settings set is echoed. */
   settingsFields?: (error: unknown) => readonly unknown[];
   /** The two output limits of a start whose recordings have no room. */
   outputRoom?: (error: unknown) => unknown;
+  /** Why a run cannot start in an environment. */
+  runProblems?: (error: unknown) => unknown;
   /** The two numbers of a start no agent can hold. */
   largestRun?: (error: unknown) => unknown;
 }
@@ -227,53 +214,6 @@ function allowedOrigin(error: unknown, code: Code): Pick<ApiError, 'allowedOrigi
   const checked = validateApi('ApiError', { ...apiErrorResponse('forbidden').body, allowedOrigin: value });
   return checked.ok ? { allowedOrigin: value } : {};
 }
-/** Each field issue names one field and the only top-level code it may refine. */
-const fieldIssues = {
-  suite_name_conflict: { code: 'conflict', field: { path: '/metadata/name', code: 'conflict' } },
-  folder_name_conflict: { code: 'conflict', field: { path: '/name', code: 'conflict' } },
-  organization_slug_conflict: { code: 'conflict', field: { path: '/slug', code: 'conflict' } },
-  workspace_name_conflict: { code: 'conflict', field: { path: '/name', code: 'conflict' } },
-  folder_depth: { code: 'invalid_value', field: { path: '/parentFolderId', code: 'range' } },
-  suite_input_total: {
-    code: 'invalid_value',
-    field: { path: '/config/datasets', code: 'range' },
-    message: 'Input files of one run may add up to 32 MiB at most',
-  },
-  suite_input_rows: {
-    code: 'invalid_value',
-    field: { path: '/config/datasets', code: 'range' },
-    message: 'A dataset may have up to 10,000 rows and 64 columns, and all datasets of one suite 250,000 cells',
-  },
-  agent_not_allowed: {
-    code: 'invalid_value',
-    field: { path: '/runOn', code: 'conflict' },
-    message: 'This agent belongs to someone else or no longer exists',
-  },
-  agent_label_required: {
-    code: 'invalid_value',
-    field: { path: '/runOn', code: 'conflict' },
-    message: 'This workspace requires an agent label that the chosen agent does not have',
-  },
-  snapshot_target: {
-    code: 'invalid_value',
-    field: { path: '/recordings/heapSnapshot', code: 'range' },
-    message: "A heap snapshot can only be taken from a target on the agent's own machine",
-  },
-  personal_agents_off: {
-    code: 'invalid_value',
-    field: { path: '/runOn', code: 'conflict' },
-    message: 'This workspace does not allow personal agents',
-  },
-  agent_limit: { code: 'capacity_unavailable', message: 'The limit of 64 shared agents is reached' },
-  personal_agent_limit: {
-    code: 'capacity_unavailable',
-    message: 'The limit of 3 personal agents for one person is reached',
-  },
-  personal_agent_total: {
-    code: 'capacity_unavailable',
-    message: 'The limit of 32 personal agents on this installation is reached',
-  },
-} as const;
 type Detail = Pick<ApiError, 'fields'> & Partial<Pick<ApiError, 'message'>>;
 const knownDetail = (known: (typeof fieldIssues)[keyof typeof fieldIssues]): Detail => ({
   fields: 'field' in known ? [{ ...known.field }] : [],
@@ -322,6 +262,19 @@ function tooLarge(error: unknown, code: Code, options: ApiErrorOptions): Partial
     return {};
   }
 }
+const CANNOT_START = 'The run cannot start in this environment';
+/** Only a schema-valid list is echoed: fixed codes, and names that are the workspace's own. */
+function cannotStart(error: unknown, code: Code, options: ApiErrorOptions): Partial<ApiError> {
+  if (code !== 'invalid_value') return {};
+  try {
+    const problems = options.runProblems?.(error);
+    if (problems === undefined) return {};
+    const checked = validateApi('ApiError', { ...apiErrorResponse(code).body, message: CANNOT_START, problems });
+    return checked.ok ? { message: CANNOT_START, problems: checked.value.problems! } : {};
+  } catch {
+    return {};
+  }
+}
 function sendFailure(error: unknown, reply: FastifyReply, options: ApiErrorOptions): FastifyReply {
   const code = codeFor(error, options.classify);
   const reason = code === 'conflict' || code === 'protected_dependency' ? reasonFor(error, options.explain) : undefined;
@@ -331,6 +284,7 @@ function sendFailure(error: unknown, reply: FastifyReply, options: ApiErrorOptio
     fieldErrors(error, code, options),
     tooLarge(error, code, options),
     noRoom(error, code, options),
+    cannotStart(error, code, options),
   );
   if (error instanceof TransferBusy)
     failure.body.message = 'Another large file is being downloaded. Try again shortly' as NonNullable<

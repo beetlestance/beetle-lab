@@ -8,7 +8,7 @@ import {
 import { encodeCanonicalJson } from '@beetle/contracts';
 import { latestRevisionExportMatches, validateApi } from '@beetle/contracts/api';
 import type { ExportJob, ExportJobPage } from '@beetle/contracts/api';
-import type { CreateExportCommand } from '../../../../ports/exports.js';
+import type { CreateExportCommand, ExportKey } from '../../../../ports/exports.js';
 import type { ExportOperation, ExportValue } from './protocol.js';
 import { prepareExportCommand, prepareExportCancellation } from '../../../../application/exports/index.js';
 import { requireRule, sameScope, sameUuid } from '../../../../domain/namespaces/index.js';
@@ -68,13 +68,17 @@ function capturePublicOperation(
     return { ...value, command: expected };
   }
   if (value.kind === 'getExport' || revisionRead(value)) {
-    closed(value.key, ['scope', 'id']);
-    requireRule(validateApi('WorkspaceScope', value.key.scope).ok && validateApi('Uuid', value.key.id).ok);
+    checkedKey(value.key);
   } else if (value.kind === 'listExports') {
     const { scope, ...page } = value.query;
     requireRule(validateApi('WorkspaceScope', scope).ok && validateApi('PageQuery', page).ok);
   } else requireRule(validateApi('WorkspaceScope', value.scope).ok);
   return value;
+}
+function checkedKey(key: ExportKey): void {
+  closed(key, Object.hasOwn(key, 'environmentId') ? ['scope', 'id', 'environmentId'] : ['scope', 'id']);
+  requireRule(validateApi('WorkspaceScope', key.scope).ok && validateApi('Uuid', key.id).ok);
+  requireRule(key.environmentId === undefined || validateApi('Uuid', key.environmentId).ok);
 }
 export function exportRequestLimit(operation: ExportOperation): number {
   return operation.kind === 'exportOutput' ? exportOutputRequestBytes(operation.operation) : 65536;

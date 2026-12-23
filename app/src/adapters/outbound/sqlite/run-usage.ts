@@ -12,15 +12,22 @@ const text = (value: unknown): string | null => (typeof value === 'string' && va
  * from them. A run stopped by its memory limit is kept so it can mark the history as
  * unrepresentative; other errored and cancelled runs say nothing about need.
  */
-export function readSuiteUsage(db: SqlConnection, scope: WorkspaceScope, suiteId: string): RunUsage[] {
+export function readSuiteUsage(
+  db: SqlConnection,
+  scope: WorkspaceScope,
+  suiteId: string,
+  /** Decision 036, amended: an environment's runs are sized from that environment's runs only. */
+  environmentId: string | null,
+): RunUsage[] {
   const runs = db
     .prepare(
       `SELECT id,active_attempt_id AS attempt,reason,json_extract(snapshot_json,'$.budget.cpuMillis') AS cpu
       FROM runs WHERE organization_id=? AND workspace_id=? AND suite_id=?
+        AND coalesce(environment_id,'')=?
         AND (state='finished' OR (state='errored' AND reason='memory_limit'))
       ORDER BY requested_at DESC,id DESC LIMIT ?`,
     )
-    .all(scope.organizationId, scope.workspaceId, suiteId, HISTORY_RUNS);
+    .all(scope.organizationId, scope.workspaceId, suiteId, environmentId ?? '', HISTORY_RUNS);
   return runs.map((run) => {
     const budget = count(run.cpu);
     const memoryLimited = run.reason === 'memory_limit';
