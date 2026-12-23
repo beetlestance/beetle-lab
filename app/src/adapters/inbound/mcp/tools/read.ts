@@ -151,7 +151,10 @@ const runs: Tool[] = [
           1000 * Math.min(20, Number(args.waitSeconds ?? 0)),
           signal,
         );
-        return run.state === 'queued' ? { ...run, queue: await queueReason(lab, args) } : run;
+        if (run.state !== 'queued') return run;
+        // The run was read: a failed queue read only leaves the reason out.
+        const queue = await queueReason(lab, args).catch(() => undefined);
+        return { ...run, ...(queue ? { queue } : {}) };
       },
     },
     { ...RUN, waitSeconds: whole('Wait up to this many seconds (at most 20) for the run to end') },
