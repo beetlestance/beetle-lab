@@ -30,6 +30,18 @@ export function mergeSecrets(
   for (const secret of workspace) merged.set(secret.name, { ...secret, level: 'workspace' });
   return merged;
 }
-/** `${NAME}` filled where a value is known, for comparing an address; anything else stays as written. */
-export const fillText = (text: string, values: ReadonlyMap<string, RunValue>): string =>
-  text.replace(/\$\{([^{}]*)\}/g, (whole, name: string) => values.get(name)?.value ?? whole);
+/** Longer than this is no address and no file name. */
+const FILLED_CHARACTERS = 4096;
+/**
+ * `${NAME}` filled where a value is known, for comparing an address; anything else stays as written. Values stop being
+ * filled in once the text would pass the limit, so a repeated long value cannot grow without bound.
+ */
+export function fillText(text: string, values: ReadonlyMap<string, RunValue>): string {
+  let length = text.length;
+  return text.replace(/\$\{([^{}]*)\}/g, (whole, name: string) => {
+    const value = values.get(name)?.value;
+    if (value === undefined || length + value.length - whole.length > FILLED_CHARACTERS) return whole;
+    length += value.length - whole.length;
+    return value;
+  });
+}

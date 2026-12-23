@@ -40,6 +40,12 @@ CREATE TABLE environment_person_values (
  document_json TEXT NOT NULL CHECK(length(CAST(document_json AS BLOB))<=524288),
  PRIMARY KEY(environment_id,person),
  FOREIGN KEY(environment_id) REFERENCES environments(id));
+-- An organisation with no workspace is deleted outright, not retired: its environments go with it.
+CREATE TRIGGER environments_organization_delete BEFORE DELETE ON organizations WHEN OLD.retired=0 BEGIN
+ DELETE FROM environment_person_values WHERE organization_id=OLD.id;
+ DELETE FROM environment_versions WHERE environment_id IN (SELECT id FROM environments WHERE organization_id=OLD.id);
+ DELETE FROM environments WHERE organization_id=OLD.id;
+END;
 ALTER TABLE suite_revisions ADD COLUMN environments_json TEXT
  CHECK(environments_json IS NULL OR length(CAST(environments_json AS BLOB))<=1048576);
 ALTER TABLE runs ADD COLUMN environment_id TEXT CHECK(environment_id IS NULL OR length(environment_id)=36);

@@ -20,4 +20,4 @@ export { unchosenWrites, usableShape } from './select.js';
 export type { ConfigRequest } from './select.js';
 export { limitProblems, planLoad } from './limits.js';
 export type { PlanLoad } from './limits.js';
-export { machineAddress, originOf } from './address.js';
+export { addressKeys, machineAddress, originOf, protectedAddress } from './address.js';

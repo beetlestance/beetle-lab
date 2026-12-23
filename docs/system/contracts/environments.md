@@ -27,7 +27,8 @@ stay text. A file input named by a variable resolves to a file of that name pinn
 
 Saving resolves the suite in every supported environment. `config_invalid`, `no_requests`, `write_needs_only`,
 `rate_limit`, `rate_unbounded` and `duration_limit` refuse the save; other problems are returned as `warnings` and
-refuse the run.
+refuse the run. One save fills at most 8 MiB across its environments. Deleting an organisation that has no workspace
+deletes its environments with it.
 
 `POST …/runs/preview` returns the address, values with levels, secret references, files, requests, peak load, agent,
 problems, `refusal` (why this caller may not start it) and `digest`. `createRun` takes `environmentId` and
@@ -52,10 +53,14 @@ local values and cannot run or change a protected environment.
 
 ## Checks on every run
 
-- A target whose scheme, host and port match a prod environment's address is refused outside a prod environment.
+- A target matching an address of a prod environment is refused outside a prod environment. A URL value matches scheme,
+  host and port; `host:port` that host and port; a bare IPv4 address or a dotted name ending in letters the host on any
+  port. Addresses come from the organisation's values, the run's workspace's and its suite's (the revision run and the
+  current one), and from the target the suite composes there. Other workspaces are not read.
 - Personal agents are refused for `prod`, and for `stage` without permission, at creation and at claim.
 - A `local` run names an agent or a label.
-- The plan's highest rate and longest duration are held against the environment's limits.
+- The plan's highest rate and longest duration are held against the environment's current limits, on a retry too.
+- The filled configuration is at most 1 MiB (`config_invalid`), counted while filling, so no larger string is built.
 
 ## Code
 

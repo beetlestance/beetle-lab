@@ -29,8 +29,9 @@ RPS=50
 ```
 
 They can be set for the organisation, a workspace, a suite, and, in `local` only, for yourself under **My local
-values**. The narrower one wins, and the start dialog shows where each came from. **Values are not secret.** Keep
-secrets in secret references.
+values**. The narrower one wins, so a suite's values override the organisation's and the workspace's, in `prod` too.
+The start dialog shows where each came from. **Values are not secret.** For a secret, save a reference to it: its
+value is never shown, while the reference (name, provider and locator) is.
 
 ## Write the suite
 
@@ -49,8 +50,23 @@ machine the agent is on.
 ## What protects production
 
 - Only a signed-in person can run or change a protected environment.
-- Its addresses are refused in every run outside a prod environment. Addresses are compared as written, so another
-  name for the same service is not recognised.
-- A run that would break the environment's rate or duration limit does not start.
+- Its addresses are refused in runs outside a prod environment.
+- A run that would break the environment's rate or duration limit does not start, and neither does a retry of one.
+
+An address is read from a prod environment's values as follows:
+
+| Value                                   | Refused elsewhere          |
+| --------------------------------------- | -------------------------- |
+| `https://api.example.com`               | That scheme, host and port |
+| `api.example.com:8443`                  | That host and port         |
+| `api.example.com` or `10.0.0.5`         | That host, on every port   |
+| A single word, or a path without a host | Nothing                    |
+
+The target a suite composes for `prod`, such as `https://${API_HOST}`, is refused too. Only the organisation's values,
+the values of the workspace the run is in and those of the suite being run are read: a prod address set by another
+workspace or another suite is not known to it. Another DNS name for the same service is not recognised.
+
+**Set prod addresses at organisation level.** Anyone who may edit a suite can change its prod values, and removing an
+address that is set only there lifts the refusal.
 
 These are guard rails, not access control: an exported script or another tool is not covered.

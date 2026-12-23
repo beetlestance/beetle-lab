@@ -37,6 +37,16 @@ CREATE TABLE environment_person_values (
  document_json text NOT NULL CHECK(octet_length(document_json)<=524288),
  PRIMARY KEY(environment_id,person),
  FOREIGN KEY(environment_id) REFERENCES environments(id) DEFERRABLE INITIALLY IMMEDIATE);
+-- An organisation with no workspace is deleted outright, not retired: its environments go with it.
+CREATE FUNCTION environments_organization_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+ IF OLD.retired=0 THEN
+  DELETE FROM environment_person_values WHERE organization_id=OLD.id;
+  DELETE FROM environment_versions WHERE environment_id IN (SELECT id FROM environments WHERE organization_id=OLD.id);
+  DELETE FROM environments WHERE organization_id=OLD.id;
+ END IF;
+ RETURN OLD; END $$;
+CREATE TRIGGER environments_organization_delete BEFORE DELETE ON organizations FOR EACH ROW
+ EXECUTE FUNCTION environments_organization_delete();
 ALTER TABLE suite_revisions ADD COLUMN environments_json text
  CHECK(environments_json IS NULL OR octet_length(environments_json)<=1048576);
 `;

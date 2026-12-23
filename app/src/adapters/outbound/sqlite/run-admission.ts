@@ -8,7 +8,7 @@ import type {
   SuiteRevision,
   WorkspaceScope,
 } from '@beetle/contracts/api';
-import { keepsPersonalAgentsOut, problem } from '../../../domain/environments/index.js';
+import { keepsPersonalAgentsOut, limitProblems, planLoad, problem } from '../../../domain/environments/index.js';
 import type { RunValue } from '../../../domain/environments/index.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import type { EnvironmentDemand } from './agents/demand.js';
@@ -123,7 +123,11 @@ function retryCopy(
   if (typeof row?.offer_json !== 'string') throw new StorageError('unavailable');
   const offer = storedJson(row.offer_json) as Offer;
   const run = { revision: saved, target: offer.config.target, type: checks.current.type };
-  const problems = prodAddressProblems(db, suites, source.scope, run);
+  // The configuration is the old one; the limits and the prod addresses are today's.
+  const problems = [
+    ...limitProblems(planLoad(offer.config), checks.current.limits),
+    ...prodAddressProblems(db, suites, source.scope, run),
+  ];
   if (problems.length) throw refused(problems);
   requireExpected(
     checks.current,

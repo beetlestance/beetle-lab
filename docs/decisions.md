@@ -625,20 +625,25 @@ and production needed copies of a suite that drifted apart, and nothing stopped 
   back: a missing value, file or secret refuses the run and names it.
 - A run stores the resolved configuration, the environment and each value with its level. Every reader of a finished
   run uses those, never the revision.
-- A prod environment's addresses (scheme, host and port as written) are refused in any run that is not in a prod
-  environment, suites without environments included.
+- A prod environment's addresses are refused in any run that is not in a prod environment, suites without
+  environments included. A URL protects its scheme, host and port; a value `host:port` that host and port; a bare IPv4
+  address, or a dotted name whose last label is letters, that host on every port. Read from the organisation's values,
+  the run's own workspace's and its own suite's, never from another workspace's.
+- A filled configuration is held to the 1 MiB of a saved one, counted while it is filled, and one save fills at most
+  8 MiB across its environments.
 - `prod`, and `stage` with confirmation, are protected: only a signed-in person runs or changes them, with the digest of
   the preview. `adminsOnly` holds for every caller. A permission that lets a personal token run them is not built yet.
 - Prod never runs on a personal agent, and stage only when an administrator allowed it; the rule is checked when a run
   is created and again when it is claimed. A `local` run must name an agent or a label (amends 083).
 - A retry copies the stored configuration, except in `local`, where it resolves again with the values and agent of the
-  person retrying (amends 050). Sizing uses the last runs of the same suite and environment (amends 036).
+  person retrying (amends 050). The environment's limits of today apply to both. Sizing uses the last runs of the same suite and environment (amends 036).
 - Metadata schema 72 adds the environment tables and the run's and export's environment. Suites without environments
   keep their digests and behave as before. The engine, agent and runner protocol are unchanged.
 
-A token with "Can manage" may change values that are not protected, a suite's included, so it can remove a prod address
-that only a suite supplies. Environments are guard rails, not access control: an exported script and other tools are
-outside them.
+A suite's values need only membership in the browser and "Edit suites" for a token, and they override organisation and
+workspace values. So any Member, or such a token, can remove a prod address that only a suite supplies, and with it the
+refusal; prod addresses belong at organisation level. Environments are guard rails, not access control: an exported
+script and other tools are outside them.
 
 Not chosen: environments per workspace or suite, a default environment, a fallback to another level or environment,
 throttling during a run, and resolving values in the web app, MCP server or command line.

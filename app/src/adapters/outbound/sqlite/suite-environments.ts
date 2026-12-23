@@ -1,3 +1,4 @@
+import { RUNNER_MAXIMUM_CONFIG_BYTES } from '@beetle/contracts';
 import type { SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
 import {
   fillText,
@@ -74,7 +75,10 @@ interface Check {
   readonly config: Config;
   readonly part: Part;
 }
-function checkOne({ db, scope, config, part }: Check, { environment, workspace }: Supported): RunProblem[] {
+function checkOne(
+  { db, scope, config, part }: Check,
+  { environment, workspace }: Supported,
+): { problems: RunProblem[]; bytes: number } {
   const resolution = resolveEnvironment({
     config,
     part,
@@ -86,11 +90,29 @@ function checkOne({ db, scope, config, part }: Check, { environment, workspace }
   const complete = !resolution.problems.some((item) => ['value_missing', 'file_missing'].includes(item.code));
   const blocked = resolution.problems.some((item) => BLOCKING.has(item.code));
   const filled = complete && !blocked ? filledProblems(db, scope, resolution.config, environment.limits).problems : [];
-  return [...resolution.problems, ...filled].map((item) => ({
+  const problems = [...resolution.problems, ...filled].map((item) => ({
     ...item,
     path: `/environments/${environment.name}${item.path}`.slice(0, 256),
     message: `${environment.name}: ${item.message}`.slice(0, 300),
   }));
+  return { problems, bytes: resolution.bytes };
+}
+/** One save fills the suite once for each environment; this much of it at most. */
+const SAVE_BYTES = 8 * RUNNER_MAXIMUM_CONFIG_BYTES;
+function checkEach(check: Check, environments: readonly Supported[]): RunProblem[] {
+  const found: RunProblem[] = [];
+  let bytes = 0;
+  for (const item of environments) {
+    if (item.environment.archived) continue;
+    const one = checkOne(check, item);
+    bytes += one.bytes;
+    if (bytes > SAVE_BYTES) {
+      const message = `Filled in for its environments the suite is larger than ${SAVE_BYTES} bytes; use fewer environments or shorter values`;
+      throw refused([problem('config_invalid', '/environments', message)]);
+    }
+    found.push(...one.problems);
+  }
+  return found;
 }
 export interface CheckedPart {
   readonly part: Part;
@@ -98,9 +120,7 @@ export interface CheckedPart {
 }
 /** Saving resolves the suite in each environment it supports, naming the environment and field of each problem. */
 function checked(check: Check, environments: readonly Supported[]): RunProblem[] {
-  const found = environments
-    .filter(({ environment }) => !environment.archived)
-    .flatMap((item) => checkOne(check, item));
+  const found = checkEach(check, environments);
   const prod = environments.some(({ environment }) => environment.type === 'prod');
   const writes = prod && usableShape(check.config) ? unchosenWrites(check.config, check.part.only) : [];
   const blocking = [...writes, ...found.filter((item) => BLOCKING.has(item.code))];

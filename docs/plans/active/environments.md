@@ -76,7 +76,8 @@ none resolves or authorises on its own. The compiler still validates the result 
 - **A prod address is refused elsewhere.** A run whose resolved target has the same scheme, host and port as an address in
   a `prod` environment (its organisation or workspace values, or this suite's) must be a run in a `prod` environment.
   This includes runs without an environment. It compares addresses as written; another DNS name for the same service is
-  not recognised.
+  not recognised. A value without a scheme protects too: `host:port`, or a bare IPv4 address or dotted name ending in
+  letters on every port.
 - The run stores the resolved config, the environment's id, version, name and type, and the values used with their
   level. Everything that shows a finished run reads this, never the revision. Personal values are therefore visible to
   readers of the workspace, and the screen says so.
@@ -101,7 +102,7 @@ label: `host.docker.internal` means whichever machine the agent is on.
 | Action                                    | Browser role                   | Token                                           |
 | ----------------------------------------- | ------------------------------ | ----------------------------------------------- |
 | Read environments and values, preview     | Viewer and above               | Any                                             |
-| Edit a suite's part                       | Member and above               | "Can manage"                                    |
+| Edit a suite's part                       | Member and above               | "Edit suites"                                   |
 | Change one's own local values             | The person                     | The person's own token                          |
 | Create, change, archive; workspace values | Owner, Admin                   | "Can manage", never for a protected environment |
 | Run                                       | Member and above               | Any, unprotected only                           |

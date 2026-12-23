@@ -25,6 +25,8 @@ export interface Resolution {
   readonly values: RunValue[];
   readonly secrets: LeveledSecret[];
   readonly files: SuiteFile[];
+  /** How much filling it took, as JSON bytes; a save counts these across its environments. */
+  readonly bytes: number;
 }
 /** Every reference comes from the organization or the workspace; the shared setup only declares the names. */
 function environmentSecrets(config: Config, input: ResolveInput) {
@@ -46,6 +48,7 @@ const nothing = (input: ResolveInput, problems: RunProblem[]): Resolution => ({
   values: [],
   secrets: [],
   files: [],
+  bytes: 0,
 });
 /**
  * One environment applied to a saved revision. Saving, preview, runs and export all use this and nothing else. It
@@ -83,5 +86,6 @@ export function resolveEnvironment(input: ResolveInput): Resolution {
     values: filled.used,
     secrets: secrets.secrets,
     files: filled.files,
+    bytes: filled.bytes,
   };
 }

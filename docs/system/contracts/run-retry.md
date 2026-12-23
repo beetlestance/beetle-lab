@@ -27,8 +27,8 @@ carries no revision, profile, budget, policy or note: a client cannot change wha
 After an upgrade that changed a profile's engine image, the retry runs on the installed image,
 so its `engine.imageDigest` can differ from the source's; every other input is the same.
 
-A run made in an environment copies that run's stored configuration and values, after the role, type, confirmation and
-archive checks of today; a protected one needs `expectedDigest`. In a `local` environment the retry instead resolves the
+A run made in an environment copies that run's stored configuration and values, after the role, type, confirmation,
+archive, prod-address, rate-limit and duration-limit checks of today; a protected one needs `expectedDigest`. In a `local` environment the retry instead resolves the
 revision again with the values and agent of the person retrying ([environments](environments.md)).
 
 ## Admission

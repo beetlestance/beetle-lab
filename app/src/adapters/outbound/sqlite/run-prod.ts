@@ -1,5 +1,13 @@
 import type { Environment, Suite, SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
-import { fillText, mergeValues, originOf, parseValues, problem } from '../../../domain/environments/index.js';
+import {
+  addressKeys,
+  fillText,
+  mergeValues,
+  originOf,
+  parseValues,
+  problem,
+  protectedAddress,
+} from '../../../domain/environments/index.js';
 import type { RunProblem } from '../../../domain/environments/index.js';
 import type { SqlConnection } from './connection.js';
 import { listEnvironments, readWorkspaceValues } from './environments/records.js';
@@ -17,7 +25,7 @@ function revisionsToRead(suites: SuiteSource, scope: WorkspaceScope, revision: S
   return [revision, suites.getRevision({ scope, id: current }, 'omit')];
 }
 /** Every address a prod environment names: its organization and workspace values, and this suite's. */
-function prodOrigins(
+function prodAddresses(
   db: SqlConnection,
   scope: WorkspaceScope,
   environment: Environment,
@@ -37,11 +45,15 @@ function prodOrigins(
     if (typeof revision.config.target === 'string') targets.push(fillText(revision.config.target, mergeValues(levels)));
   }
   const values = written.flatMap((text) => parseValues(text).values.map((item) => item.value));
-  return new Set([...values, ...targets].flatMap((value) => originOf(value) ?? []));
+  return new Set([
+    ...values.flatMap((value) => protectedAddress(value) ?? []),
+    ...targets.flatMap((target) => originOf(target) ?? []),
+  ]);
 }
 /**
  * A prod address is refused in every run that is not in a prod environment, one without an environment included.
- * Addresses are compared as written: scheme, host and port.
+ * Addresses are compared as written, with what `protectedAddress` reads in the organization's values, this
+ * workspace's and this suite's. No other workspace is read.
  */
 export function prodAddressProblems(
   db: SqlConnection,
@@ -54,7 +66,11 @@ export function prodAddressProblems(
   const prod = listEnvironments(db, scope.organizationId).filter((item) => item.type === 'prod');
   if (!prod.length) return [];
   const revisions = revisionsToRead(suites, scope, run.revision);
-  const found = prod.find((environment) => prodOrigins(db, scope, environment, revisions).has(origin));
+  const keys = addressKeys(origin);
+  const found = prod.find((environment) => {
+    const protectedThere = prodAddresses(db, scope, environment, revisions);
+    return keys.some((key) => protectedThere.has(key));
+  });
   if (!found) return [];
   const message = `${origin} is an address of the prod environment ${found.name}; it can only be run there`;
   return [problem('prod_address', '/target', message)];
