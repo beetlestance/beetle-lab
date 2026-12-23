@@ -26,10 +26,11 @@ BEETLE_AGENT_LINK_URL=lab.example.com:4570
 docker compose -f docker-compose.yml -f compose.agents.yml up -d
 ```
 
-`compose.agents.yml` and `compose.agent.yml` come with the release, beside `docker-compose.yml`:
+`compose.agents.yml` comes with each release from 3.8.0. Download it beside `docker-compose.yml`, from the release
+you have installed:
 
 ```sh
-curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/latest/download/compose.agents.yml
+curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.8.0/compose.agents.yml
 ```
 
 The port speaks TLS 1.3 only. Open it to your agent hosts and nothing else, with a firewall: the
@@ -53,8 +54,14 @@ workspace by claiming more capacity than it has.
 ## Add an agent
 
 1. In **Settings**, **Agents**, choose **Add agent**, name it and give it labels such as `eu`.
-2. On the new host, put `compose.agent.yml` from the same release in an empty directory. Create
-   `.env` beside it with the lines from the dialog.
+2. On the new host, download `compose.agent.yml` from the same release into an empty directory:
+
+   ```sh
+   curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.8.0/compose.agent.yml
+   ```
+
+   Create `.env` beside it with the lines from the dialog.
+
 3. Run `docker compose -f compose.agent.yml up -d`.
 
 The join token works once, within one hour. The host must run the same release as the backend, but it can be
