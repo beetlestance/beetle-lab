@@ -99,8 +99,13 @@ On slower storage, `docker compose logs backend agent` shows a line such as `{"c
 
 - `startup_timeout`: opening or migrating the database made no progress for 5 s; a slow start
   that keeps finishing steps takes as long as it needs. The data volume is slow or stalled.
-- `progress_timeout`: work was waiting, but nothing finished for 5 s. Writes that are slow but
-  still completing do not cause it. A write in flight may have committed; restart checks it.
+- `progress_timeout`: work was waiting, but nothing finished for 30 s. Writes that are slow but
+  still completing, and a disk that pauses for less than that, do not cause it. A write in flight may
+  have committed; restart checks it.
+- `storage_failure` just after a `storage_slow` line for `postgres_statement`: PostgreSQL did not
+  answer within 25 s (or the connection was lost). Check the database and its disk.
+
+A shorter pause restarts nothing: requests wait for it to end, and the logs show `storage_slow`.
 
 A container that stays `unhealthy` without restarting has a disk that stopped completing writes: it cannot exit before
 its fsync returns, and Docker restarts only on exit. It recovers once the disk responds; else check the host.

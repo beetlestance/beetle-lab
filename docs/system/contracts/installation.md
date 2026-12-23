@@ -123,7 +123,7 @@ An engine that cannot renew its token within its life hard-stops k6 and exits 75
 status stays unknown for the token's life plus 30 s closes the same way, and the agent asks the provider to stop the engine.
 
 Every call the engine makes has a connect timeout (5 s), an idle timeout (10 s) and an overall one (15 s; a file transfer gets 60 s plus 1 s for each
-256 KiB). Renewal is tried twice per 15 s tick and an input download three times before its first byte; live frames, uploads and the completion are not
+256 KiB). An upload may be idle for 40 s, because the agent answers it only once its disk has taken it ([decision 085](../../decisions.md#085-a-running-installation-rides-out-a-storage-stall-of-about-25-s)). Renewal is tried twice per 15 s tick and an input download three times before its first byte; live frames, uploads and the completion are not
 retried. With the network blackholed the engine declares itself lost 30 s after its last renewal (the token's life less two renewal periods), hard-stops k6
 and exits 75, and always ends the container, so the run closes as `runtime_lost` well inside the 60 s token life. An input whose size or SHA-256 is not
 the one offered (the object changed under unchanged metadata) or that the store refuses ends the engine with exit 77, and the run closes errored with

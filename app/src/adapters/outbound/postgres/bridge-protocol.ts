@@ -29,8 +29,10 @@ export interface PostgresConnectionSettings {
   /** PEM text of the CA bundle, read from a private file; absent uses the system roots. */
   readonly ca?: string;
   readonly applicationName: string;
-  /** Per statement, below the 5 s progress watchdog (decision 044: 4 s). */
+  /** Per statement, below the progress watchdog (decisions 044 and 085). */
   readonly statementTimeoutMs: number;
+  /** How long the server keeps a session idle inside a transaction, and so its locks, for a lost host. */
+  readonly idleInTransactionTimeoutMs: number;
   readonly connectTimeoutMs: number;
   /** The session advisory lock key: one owner per installation. */
   readonly lockKey: string;

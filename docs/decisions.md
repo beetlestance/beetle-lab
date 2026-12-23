@@ -177,6 +177,8 @@ The agent Journal and the backend metadata database fail startup after 5 s witho
 
 Slow is not stalled. 5 s without progress stays the stall bound, at run time (037) and at startup (041). Latency is diagnostics only. Each database worker times its operations and reports p50, p99 and max; Journal latency stays in the agent. It is in the agent's logs and `/healthz`, not in installation status or the app.
 
+Amended by [085](#085-a-running-installation-rides-out-a-storage-stall-of-about-25-s): at run time the bound is 30 s; startup stays 5 s.
+
 ## 043. Upgrade from an oldest-supported release
 
 A floor, not a predecessor. Each release declares the oldest release it upgrades from, and that release's schemas (`beetle.upgradesFrom`, `beetle.upgradesFromSchemas`). The floor rises only on purpose. : when old migrations are pruned, or when a step genuinely cannot be skipped. The flow does not change. Backup, then forward migration, then the start behind the fence, the health check and activation.
@@ -545,3 +547,26 @@ databases, so it was not built.
 
 Not chosen: an inspector port on the target (network access to it is code execution), writing profiles to the
 service's disk, and continuous profiling.
+
+## 085. A running installation rides out a storage stall of about 25 s
+
+Amends 042 and 044. A host whose disk stopped for about 5 s restarted the backend and the agent: the workers failed
+after 5 s without progress, and a PostgreSQL statement failed the backend at 4.5 s. A restart does not make a disk
+faster, and it interrupts the runs in hand.
+
+- A running metadata or Journal worker fails after 30 s with work waiting and nothing finished (`STORAGE_STALL_MS`),
+  not 5 s. A worker that exits or throws is still noticed at once; only one that hangs takes longer to be noticed.
+- PostgreSQL statements and lock waits are limited to 25 s, not 4 s, so a stalled statement still fails before the
+  worker's bound. The helper thread's 2 s heartbeat is counted in the caller's own waits, so a frozen process is not
+  read as a dead helper.
+- A PostgreSQL session idle inside a transaction is ended after 40 s (was 16 s, four statement timeouts), so a lost
+  host does not hold the owner lock for long.
+- An engine may wait 40 s idle for the agent to store an upload (was 10 s), so results that meet a stall are not
+  lost. The token renewal that detects a lost agent is unchanged.
+- Nothing is retried that was not before. A longer wait only lets an in-flight write report its own result, so fewer
+  writes end with an unknown outcome.
+- Startup keeps 5 s without progress (041): nothing is running yet, and the restart policy tries again.
+
+Cost: requests that need the database wait for the stall to end (the queue still refuses past 32 with a retryable
+503), `/healthz` stays 200 until the worker fails, and a hung worker is restarted 25 s later than before. A stall
+longer than the bound ends as it did: the process exits and the next one recovers from durable state.
