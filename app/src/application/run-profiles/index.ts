@@ -1,6 +1,6 @@
 import { chosenRecordings, decodeRecordingsReport, RECORDINGS, RECORDINGS_REPORT } from '@beetle/contracts/recordings';
 import type { RecordingName, RecordingsReport } from '@beetle/contracts/recordings';
-import { validateApi } from '@beetle/contracts/api';
+import { API_MAXIMUM_JSON_BYTES, validateApi } from '@beetle/contracts/api';
 import type { RunArtifactPage, RunProfiles } from '@beetle/contracts/api';
 import type { RunArtifactsReader, RunAttemptReadKey } from '../../ports/run-artifacts.js';
 import type { RunReader } from '../../ports/runs.js';
@@ -97,6 +97,28 @@ async function each(
   }
   return results;
 }
+/** Room left under the client's cap for what the server adds around the JSON. */
+const REPLY_BYTES = API_MAXIMUM_JSON_BYTES - 4096;
+const encodedBytes = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
+
+/**
+ * Names are the target's text, and unusual ones encode to several bytes a character. A reply over
+ * the client's cap would take the downloads with it, so flame graphs go first, the largest before
+ * the other. The ranked functions of two summaries always fit.
+ */
+function fitting(reply: RunProfiles): RunProfiles {
+  const graphs = reply.recordings.flatMap(({ summary }) =>
+    summary?.flame ? [{ summary, bytes: encodedBytes(summary.flame) }] : [],
+  );
+  let size = encodedBytes(reply);
+  for (const { summary, bytes } of graphs.sort((a, b) => b.bytes - a.bytes)) {
+    if (size <= REPLY_BYTES) break;
+    delete summary.flame;
+    size -= bytes;
+  }
+  return reply;
+}
+
 /**
  * What became of each recording the run chose (decision 084). Nothing is listed for a run that
  * chose none, or one that has not published its files yet.
@@ -110,7 +132,7 @@ export async function runProfiles(options: RunProfilesOptions, key: RunAttemptRe
   const ended = ['finished', 'cancelled', 'errored'].includes(run.state);
   if (files.length === 0 && !ended) return reply;
   reply.recordings.push(...(await each(options, key, chosen, files)));
-  const checked = validateApi('RunProfiles', reply);
+  const checked = validateApi('RunProfiles', fitting(reply));
   if (!checked.ok) throw new Error('Invalid run profiles');
   return checked.value;
 }
