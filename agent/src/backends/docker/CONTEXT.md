@@ -21,6 +21,8 @@ read-only/rprivate); output writable; planOutputDirectory maps either to the age
 Secrets stay restricted; job config is staged, never forwarded as Docker flags.
 Inspect normalizes only known API 1.47 defaults/omissions; unknown overrides,
 nonempty default-ulimits and disabled OOM killer fail: OomKillDisable false or null (Moby clears it when unsupported) passes; missing, true or nonboolean rejects.
+pinned-images.ts is the only place that knows this host's own image IDs: it swaps them with the installation's pins in image
+lookups, container creation and container inspection, so specs, digests and recovery always see the pin.
 UnixDockerTransport uses explicit local socket/API 1.47, ordinary64 slots, JSON
 64 KiB request/1 MiB response/4096 fragments/16 KiB headers and one<=30 s deadline.
 Live frames never cross this transport: the agent's engine-report hub holds them and the

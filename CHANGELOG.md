@@ -47,6 +47,8 @@ What behaves differently:
   `compose.agent.yml`. The bundled agent and a single-host installation work as before.
 - Turn it on with `compose.agents.yml` and `BEETLE_AGENT_LINK_URL`. Releases now also carry `compose.agent.yml` and
   `compose.agents.yml`.
+- The host must run the backend's release but can have another processor or Docker image store, for example an Apple
+  Silicon Mac with a backend on an AMD64 server. Setup compares the images' content digests and refuses other images.
 - Agents carry labels; a workspace or a suite can require one. Each queued run goes to the least busy matching agent,
   a run stays with its agent to the end, and capacity is counted per agent. Agents can be drained and revoked.
 - An agent host needs no store and no store key. The backend reads a run's input files from wherever the installation
@@ -72,6 +74,12 @@ What behaves differently:
 - Run history names the agent on each row once a remote agent is among the listed runs.
 - Metadata migration 066. Update remote agents to this release to have their operating system and Docker version
   recorded.
+
+### Retry a rolled-back upgrade without running a command
+
+- **`BEETLE_RETRY_UPGRADE=<operation ID>`** lets setup try a rolled-back upgrade once more when it starts, for
+  installations where something else starts the containers. Setup prints the ID. `docker compose run --rm setup upgrade`
+  works as before.
 
 ### MCP server for agents (decision 080)
 

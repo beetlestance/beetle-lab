@@ -237,6 +237,7 @@ class ApplicationOwner {
       dataRoot: agent.dataRoot,
       release: this.options.release,
       link: this.options.agentLink,
+      bundled: () => this.agentRuntime?.agentStatus?.() ?? null,
       inputs: this.inputRuntime?.inputs,
     });
     const route = this.remoteAgents.route;

@@ -23,6 +23,8 @@ export interface AgentRuntimeOptions {
   readonly journal: JournalOptions;
   readonly installation: InstallationConfiguration;
   readonly transport: DockerTransport;
+  /** What Docker showed an installed engine image to contain; absent, capabilities leave it out. */
+  readonly releaseDigests?: (imageDigest: string) => readonly string[] | undefined;
   readonly catalog: Catalog;
   readonly configuration: Omit<PoolConfiguration, 'profiles'>;
   readonly providers: Providers;

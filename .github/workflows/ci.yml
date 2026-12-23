@@ -41,6 +41,7 @@ jobs:
       - run: npm run lint
       - run: npm run check:architecture
       - run: npm run check:permissions
+      - run: npm run check:release
       - run: npm run build:web
       - run: npm run build:api
       - run: npm run build:agent

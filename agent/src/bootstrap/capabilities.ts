@@ -2,6 +2,7 @@ import { encodeJson, validatePrimitive } from '@beetle/contracts';
 import type { Capabilities } from '@beetle/contracts';
 import { addResources, effectivePool } from '../admission/index.js';
 import type { CapacityPolicyStatus, PoolConfiguration } from '../admission/index.js';
+import type { AgentRuntimeOptions } from './types.js';
 import type { Catalog } from '../catalog/index.js';
 import type { PublishedObservation } from '../observation/index.js';
 import { AgentHttpError } from '../transport/index.js';
@@ -14,6 +15,9 @@ function smallestRun({ profiles }: PoolConfiguration): { cpuMillis: number; memo
     memoryBytes: Math.max(...profiles.map(({ minimum }) => minimum.memoryBytes)),
   };
 }
+/** Which release an image is, for matching a remote host's own copy (remote-agents.md). */
+const reported = (digests: readonly string[] | undefined) =>
+  digests?.length ? { releaseDigests: [...digests] } : undefined;
 
 /** One informational frame; only the full publisher/journal can authorize admission. */
 export class CapabilityView {
@@ -25,7 +29,7 @@ export class CapabilityView {
       /** The installed policy, or a reader of the live adopted policy (capacity-policy.ts). */
       configuration: PoolConfiguration | (() => PoolConfiguration);
       policy?: () => CapacityPolicyStatus;
-      catalog: Catalog;
+      installed: { readonly catalog: Catalog } & Pick<AgentRuntimeOptions, 'releaseDigests'>;
       journalAuthority: string;
       published(): PublishedObservation | null;
       wallNow?: () => number;
@@ -47,7 +51,10 @@ export class CapabilityView {
   /** Recomputed only when the adopted configuration object changes. */
   private digest(configuration: PoolConfiguration): string {
     if (this.policyDigest?.configuration !== configuration)
-      this.policyDigest = { configuration, digest: capacityPolicyDigest(configuration, this.options.catalog) };
+      this.policyDigest = {
+        configuration,
+        digest: capacityPolicyDigest(configuration, this.options.installed.catalog),
+      };
     return this.policyDigest.digest;
   }
   async capabilities(): Promise<Capabilities> {
@@ -57,7 +64,7 @@ export class CapabilityView {
     if (latest.status !== 'known' || !latest.guards) throw new AgentHttpError(503, 'budget_unavailable', 'transport');
     const configuration = this.current();
     const policyDigest = this.digest(configuration);
-    const { catalog } = this.options;
+    const { catalog, releaseDigests } = this.options.installed;
     const policy = this.options.policy?.();
     const overhead = addResources(configuration.controlReserve, configuration.headroom);
     const pool = effectivePool(configuration.pool, latest.capacity, overhead);
@@ -93,6 +100,7 @@ export class CapabilityView {
         configVersion: engine.configVersion,
         installedIdentity: engine.installedIdentity,
         capabilities: [...engine.manifest.capabilities],
+        ...reported(releaseDigests?.(engine.profile.imageDigest)),
       })),
       ...(policy ? { capacityPolicy: { ...policy, smallestRun: smallestRun(configuration) } } : {}),
     };

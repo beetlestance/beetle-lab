@@ -7,7 +7,7 @@ import { captureInstallationReceipt, receiptDigest } from './installation-receip
 import { constants } from 'node:fs';
 import { access, lstat, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
-import { UnixDockerTransport } from '../backends/docker/index.js';
+import { PinnedImages, UnixDockerTransport } from '../backends/docker/index.js';
 import { objectStoreFromEnvironment } from '../engine-report/index.js';
 import type { ObjectStoreSettings } from '../engine-report/index.js';
 import { openInstalledProviders, readPrivateFile } from '../providers/index.js';
@@ -82,17 +82,20 @@ export async function loadAgentConfiguration(
     providers = await openInstalledProviders({ configuration: config.providers, environment });
     check(signal);
     const owned = providers;
+    const docker = new PinnedImages(new UnixDockerTransport(config.dockerSocket), config.localImages);
     return Object.freeze({
       runtime: {
         configurationCheck: receipt.assertCurrent,
         journal: { path: join(directory, 'journal.sqlite'), workerUrl },
         installation: config.installation,
-        transport: new UnixDockerTransport(config.dockerSocket),
+        transport: docker,
         catalog: config.catalog,
         configuration: config.configuration,
         providers: owned,
         engineProvider: await withRunnerAuth(config.engineProvider, environment, signal),
-        ...inputSource(environment, config.providers.inputRoot),
+        ...(environment.BEETLE_AGENT_LINK_FILE
+          ? { receivedInputRoot: config.providers.inputRoot }
+          : { releaseDigests: docker.releaseDigests, ...artefactStore(environment) }),
         credential,
         minimumFreeBytes: config.minimumFreeBytes,
         ...(signal ? { signal } : {}),
@@ -105,12 +108,11 @@ export async function loadAgentConfiguration(
     throw new AgentConfigurationError({ cause: error });
   }
 }
-/** A remote agent is sent its inputs and never uses a store (decision 078); only it has a link file. */
-function inputSource(
-  environment: AgentEnvironment,
-  inputRoot: string,
-): { objectStore?: ObjectStoreSettings; receivedInputRoot?: string } {
-  if (environment.BEETLE_AGENT_LINK_FILE) return { receivedInputRoot: inputRoot };
+/**
+ * Only a remote agent has a link file. It is sent its inputs, never uses a store (decision 078) and is not asked
+ * what its images are: the backend goes by the bundled agent's word alone.
+ */
+function artefactStore(environment: AgentEnvironment): { objectStore?: ObjectStoreSettings } {
   const objectStore = objectStoreFromEnvironment(environment);
   return objectStore ? { objectStore } : {};
 }

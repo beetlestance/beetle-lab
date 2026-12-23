@@ -22,6 +22,8 @@ export interface RemoteAgentsOptions {
   readonly dataRoot: string;
   readonly release?: string | undefined;
   readonly link?: AgentLinkSettings | undefined;
+  /** What the bundled agent, and never a remote one, last reported about the backend's own images. */
+  readonly bundled: () => AgentStatusView | null;
   /** Remote agents have no shared disk: a run's inputs are read here and sent to them. */
   readonly inputs: InputService | undefined;
 }
@@ -125,6 +127,7 @@ export class RemoteAgents {
           installationId: connection.expectedInstallationId,
           release: this.options.release ?? 'unknown',
           ...link!.catalogue,
+          releaseDigests: this.options.bundled()?.lastFacts?.releaseDigests ?? {},
         }),
       enrol: async ({ digest, publicKey, journalAuthority, release }) => {
         const now = new Date().toISOString();
