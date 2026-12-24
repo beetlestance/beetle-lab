@@ -5,6 +5,12 @@ export const fieldIssues = {
   organization_slug_conflict: { code: 'conflict', field: { path: '/slug', code: 'conflict' } },
   workspace_name_conflict: { code: 'conflict', field: { path: '/name', code: 'conflict' } },
   folder_depth: { code: 'invalid_value', field: { path: '/parentFolderId', code: 'range' } },
+  suite_too_large: {
+    code: 'invalid_value',
+    field: { path: '/config', code: 'range' },
+    message:
+      'The suite is too large: at most 64,000 JSON values and 1 MiB of configuration, 4,096 items in a list and 64 levels',
+  },
   suite_input_total: {
     code: 'invalid_value',
     field: { path: '/config/datasets', code: 'range' },

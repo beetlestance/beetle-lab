@@ -1,3 +1,4 @@
+import { SemanticError } from '../domain/namespaces/index.js';
 import type { ApiError } from '@beetle/contracts/api';
 import { RunRefused, StorageError } from '../adapters/outbound/sqlite/index.js';
 import type { ErrorCode } from '../adapters/outbound/sqlite/index.js';
@@ -32,6 +33,7 @@ const codes = {
   suite_name_conflict: 'conflict',
   folder_depth: 'invalid_value',
   suite_input_total: 'invalid_value',
+  suite_too_large: 'invalid_value',
   suite_input_rows: 'invalid_value',
   agent_not_allowed: 'invalid_value',
   agent_label_required: 'invalid_value',
@@ -76,6 +78,8 @@ export function explainMetadataError(error: unknown): NonNullable<ApiError['reas
 
 /** Fixed field categories; no database message or submitted value crosses HTTP. */
 export function metadataFieldIssue(error: unknown): FieldIssue | undefined {
+  // A save's size is refused before it reaches storage.
+  if (error instanceof SemanticError) return error.detail === 'suite_too_large' ? error.detail : undefined;
   if (!(error instanceof StorageError)) return undefined;
   return (fieldIssues as readonly string[]).includes(error.code) ? (error.code as FieldIssue) : undefined;
 }
@@ -90,6 +94,7 @@ const fieldIssues = [
   'folder_name_conflict',
   'folder_depth',
   'suite_input_total',
+  'suite_too_large',
   'suite_input_rows',
   'agent_not_allowed',
   'agent_label_required',

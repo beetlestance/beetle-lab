@@ -45,7 +45,7 @@ function storageFailure(error: Error): boolean {
 }
 
 function semanticCode(error: SemanticError): ErrorCode {
-  return error.code === 'invalid_value' && error.detail === 'folder_depth' ? 'folder_depth' : error.code;
+  return error.code === 'invalid_value' && error.detail ? error.detail : error.code;
 }
 
 const settingsOperations: readonly unknown[] = ['settings', 'getSettings'];
