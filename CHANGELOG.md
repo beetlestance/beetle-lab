@@ -4,13 +4,26 @@ previous release.
 
 ## Unreleased
 
+## 3.16.0 — 2026-12-25
+
+### Upgrading from 3.15.1
+
+What you must do:
+
+- Let every run and export finish, or cancel them, then use the new release's `docker-compose.yml`. The metadata schema
+  does not change and there is no new setting. Coming from an older release, follow the steps for 3.15.0 too.
+- Update the server first, then remote agents. An older server cannot show the chart history of a run from an updated
+  agent, and going back to an older release leaves the runs made since without their charts.
+- If you read `metric-windows.ndjson` files yourself, expect the new format below.
+
+What is new: compressed chart history, and a live page that says when a target is cooling down.
+
 ### Changed
 
 - A run's chart history is stored gzipped, so a much longer part of a long test over many endpoints has its chart: a
   30-minute test of 20 endpoints at 100 requests a second is expected to keep all of it. Earlier runs are read as before.
 - The downloaded `metric-windows.ndjson` of a new run is no longer plain text: after the header line, each second is its
   length on a line, then that many bytes of gzip. It can no longer be opened in the artifact viewer.
-- Update the server before remote agents: an older server cannot show the chart history of a run from an updated agent.
 
 ### Fixed
 
