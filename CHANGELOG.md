@@ -4,6 +4,20 @@ previous release.
 
 ## Unreleased
 
+## 3.13.0 — 2026-12-24
+
+### Upgrading from 3.12.1
+
+What you must do:
+
+- Let every run and export finish, or cancel them, then use the new release's `docker-compose.yml`. The metadata schema
+  does not change. Coming from an older release, follow the steps for 3.12.0 too.
+- Expect a run that names no limits to get different ones, and a plan that cannot finish, or keep its chart history,
+  within your ceilings to be refused before it starts. The refusal says what is needed and allowed.
+- Remote agents of 3.12 keep working; update them when convenient.
+
+What is new: run limits sized from the load plan, and a whole suite as YAML.
+
 ### Added
 
 - Run limits are sized from the load plan when the request names none: CPU, memory, time and chart-history space. A
@@ -30,6 +44,8 @@ previous release.
 - A write request with no environment chosen is reported once in a refused save, not once more for each prod
   environment.
 - A request path that is only a `${NAME}` is checked like any other path, so a save and a start name the field.
+- A save or start refused because a field such as `secrets` is left out says that it is missing, not that it is not
+  valid.
 
 ## 3.12.1 — 2026-12-24
 
