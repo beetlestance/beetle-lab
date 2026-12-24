@@ -19,7 +19,7 @@ type Scope = { readonly organizationId: string };
 type CreateRequest = EnvironmentSettings & { readonly scope: Scope };
 type UpdateRequest = Omit<EnvironmentSettings, 'type'> & { readonly scope: Scope; readonly expectedVersion: number };
 
-function savedBy({ db, administrator }: ChangeContext): string {
+export function savedBy({ db, administrator }: ChangeContext): string {
   const caller = actingCaller();
   if (!caller) return administrator();
   const query =

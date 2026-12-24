@@ -5,6 +5,8 @@ import type { AgentStatusRecorder } from './installation-status.js';
 /** Private combined capacity fact: absolute source expiry is never receipt time. */
 export interface RuntimeObservation {
   readonly journalAuthority: string;
+  /** Decision 088: this agent can be given the secrets Lab stores. */
+  labSecrets?: boolean;
   ceilings: RuntimeCeilings;
   execution: { stagingBytes: number; perRunStagingBytes: number };
   observedAtMs: number;

@@ -22,6 +22,10 @@ function releaseWorkspacePins(db: SqlConnection, organizationId: string, workspa
 }
 /** A retired workspace's own values go with it; finished runs keep their resolved configuration. */
 function removeWorkspaceValues(db: SqlConnection, organizationId: string, workspaceId: string): void {
+  db.prepare("DELETE FROM environment_secrets WHERE organization_id=? AND level='workspace' AND owner=?").run(
+    lower(organizationId),
+    workspaceId,
+  );
   db.prepare('DELETE FROM environment_workspace_values WHERE organization_id=? AND workspace_id=?').run(
     lower(organizationId),
     workspaceId,

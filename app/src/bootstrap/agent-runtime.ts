@@ -16,9 +16,12 @@ import type { AgentRuntime } from './agent-owners.js';
 import { AgentStatusBoard } from '../application/installation-status/index.js';
 import type { SetAsideClearanceFeed } from '../ports/runs.js';
 import type { RuntimePoolAgent } from '../ports/runtime-pool.js';
+import type { SecretVault } from '../ports/secret-vault.js';
 export type { AgentRuntime } from './agent-owners.js';
 
 export interface AgentRuntimeOptions {
+  /** Decision 088: what an agent is sent of a run's stored secrets. */
+  readonly secrets?: SecretVault;
   readonly connection: LoadedAgentConfiguration;
   readonly dataRoot: string;
 }
@@ -106,7 +109,7 @@ export async function openAgentRuntime(
   const outputMetadata = captureOutputMetadata(metadata);
   const deliveryMetadata = captureDeliveryMetadata(metadata);
   const freeSpaceReserveBytes = configuration.freeSpaceReserveBytes;
-  const local = createRunnerGateway(options.connection);
+  const local = createRunnerGateway(options.connection, undefined, options.secrets);
   // Decision 078: everything about a run goes to the agent whose journal holds it.
   const gateway = remote ? routedGateway(local, remote) : local;
   if (typeof gateway.output !== 'function' || typeof gateway.attempt !== 'function')

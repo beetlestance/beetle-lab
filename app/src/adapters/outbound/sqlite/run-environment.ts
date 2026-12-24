@@ -18,6 +18,7 @@ import { loadPrincipal } from './access/common.js';
 import type { SqlConnection } from './connection.js';
 import { requireDatasetRows } from './dataset-rows.js';
 import { personKey } from './environments/person.js';
+import { storedSecretRefs } from './environments/secrets.js';
 import { readEnvironment, readPersonValues, readWorkspaceValues } from './environments/records.js';
 import type { PersonAdditions } from './environments/records.js';
 import { sha256 } from './input-values.js';
@@ -129,7 +130,11 @@ export function resolveRunEnvironment(
     part: revision.environments!,
     environment,
     levels: { organization: environment.values, workspace: workspace.values, person: person?.values ?? '' },
-    secrets: { organization: environment.secrets, workspace: workspace.secrets },
+    secrets: {
+      organization: environment.secrets,
+      workspace: workspace.secrets,
+      stored: storedSecretRefs(db, environment.id, scope.workspaceId, who),
+    },
     shape: shapeProblems,
   });
   const archived = environment.archived

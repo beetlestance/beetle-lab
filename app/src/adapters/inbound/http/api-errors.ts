@@ -79,6 +79,13 @@ export class TransferBusy extends ApiFault {
     this.name = 'TransferBusy';
   }
 }
+/** This installation cannot encrypt, so no secret can be set; everything else works. */
+export class SecretsUnavailable extends ApiFault {
+  constructor() {
+    super('invalid_value');
+    this.name = 'SecretsUnavailable';
+  }
+}
 /** An invalid value whose fields are already named in the public, value-free form. */
 export class InvalidFields extends ApiFault {
   constructor(readonly fields: ApiError['fields']) {
@@ -268,6 +275,9 @@ function tooLarge(error: unknown, code: Code, options: ApiErrorOptions): Partial
     return {};
   }
 }
+const SECRETS_UNAVAILABLE = 'Secrets are unavailable: the encryption key is missing or unusable' as NonNullable<
+  ApiError['message']
+>;
 const CANNOT_START = 'The run cannot start in this environment';
 /** Only a schema-valid list is echoed: fixed codes, and names that are the workspace's own. */
 function cannotStart(error: unknown, code: Code, options: ApiErrorOptions): Partial<ApiError> {
@@ -297,6 +307,7 @@ function sendFailure(error: unknown, reply: FastifyReply, options: ApiErrorOptio
       ApiError['message']
     >;
   if (error instanceof PermissionRequired) failure.body.message = permissionMessage(error);
+  if (error instanceof SecretsUnavailable) failure.body.message = SECRETS_UNAVAILABLE;
   const detailed = code === 'protected_dependency' || code === 'conflict';
   const result = detailed
     ? { ...failure, body: { ...failure.body, ...dependencies(error) } }

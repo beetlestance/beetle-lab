@@ -197,7 +197,11 @@ export class Store {
       case 'getOrganizationOverview':
         return this.overviews.readOrganization(operation.query);
       default:
-        return environmentRunRead(this.db, this.suites, this.runReads, operation);
+        return environmentRunRead(
+          this.db,
+          { suites: this.suites, settings: this.settings, reads: this.runReads },
+          operation,
+        );
     }
   }
   private suiteOperation(operation: Operation): Value {

@@ -6,6 +6,7 @@ import {
   ceilings,
   checkFrame,
   daemonHost,
+  storedSecrets,
   requireCapacity,
 } from './capabilities.js';
 import { CapacityError, pinDisk } from './disk.js';
@@ -81,6 +82,7 @@ class Source implements CapacitySource {
           perRunStagingBytes: frame.observation.perRunStagingBytes,
         },
         ...daemonHost(frame),
+        ...storedSecrets(frame),
       });
     } catch {
       if (failure !== null && !this.closed && !signal.aborted) this.report.failed(failure);

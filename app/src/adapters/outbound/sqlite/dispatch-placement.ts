@@ -2,6 +2,7 @@ import { holds } from '../../../domain/settings/index.js';
 import type { RunSize } from '../../../domain/settings/index.js';
 import { storedSize } from './agents/sizes.js';
 import { runDemand } from './agents/demand.js';
+import { runNeedsStoredSecrets } from './secret-agents.js';
 import { allowsAgent } from '../../../domain/runs/agent-choice.js';
 import type { AgentDemand, ChoosableAgent } from '../../../domain/runs/agent-choice.js';
 import type { ExportConfiguration } from '../../../ports/exports.js';
@@ -72,6 +73,7 @@ export class Placement {
   private readonly candidates: readonly Candidate[];
   private readonly barriers = new Map<Candidate, number | null>();
   private readonly demands = new Map<string, AgentDemand>();
+  private readonly secretRuns = new Map<string, boolean>();
   constructor(
     private readonly db: SqlConnection,
     settings: Settings,
@@ -104,6 +106,11 @@ export class Placement {
     if (!demand) this.demands.set(runId, (demand = runDemand(this.db, runId)));
     return demand;
   }
+  private needsSecrets(runId: string): boolean {
+    let needs = this.secretRuns.get(runId);
+    if (needs === undefined) this.secretRuns.set(runId, (needs = runNeedsStoredSecrets(this.db, runId)));
+    return needs;
+  }
   private accepts(candidate: Candidate, row: DispatchFact): boolean {
     return allowsAgent(candidate, this.demand(row.run_id));
   }
@@ -131,6 +138,7 @@ export class Placement {
       }
       const { runtime } = policy.capacity;
       if (runtime === null || policy.storage === null) reasons.push('capacity_unknown');
+      else if (!runtime.labSecrets && this.needsSecrets(row.run_id)) reasons.push('secrets_unsupported');
       else return { kind: 'ready', remote: candidate.authority, runtime, storage: policy.storage };
     }
     return blocked(this.explain(row, reasons));

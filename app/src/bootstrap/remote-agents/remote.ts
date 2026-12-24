@@ -12,6 +12,7 @@ import type { AgentConnectionConfiguration, RunnerInputSource } from '../../port
 import { startRuntimePoller } from '../runtime-poller.js';
 import type { RuntimePoller } from '../runtime-poller.js';
 import { createRuntimePublisher } from '../runtime-publication.js';
+import type { SecretVault } from '../../ports/secret-vault.js';
 
 export interface RemoteOptions {
   readonly journalAuthority: string;
@@ -19,6 +20,7 @@ export interface RemoteOptions {
   readonly connection: AgentConnectionConfiguration;
   readonly metadata: Metadata;
   readonly inputs: RunnerInputSource;
+  readonly secrets: SecretVault;
 }
 /** No credential yet: the agent has not connected since this backend started, so nothing is sent. */
 const UNSEEN = 'x'.repeat(43);
@@ -107,7 +109,11 @@ export class RemoteAgent {
     return { ...this.options.connection, origin: this.tunnel.origin() };
   }
   private newGateway(): AgentGateway {
-    return createRunnerGateway({ configuration: this.configuration(), token: this.credential }, this.options.inputs);
+    return createRunnerGateway(
+      { configuration: this.configuration(), token: this.credential },
+      this.options.inputs,
+      this.options.secrets,
+    );
   }
   private async startPoller(): Promise<void> {
     if (this.closed) return;

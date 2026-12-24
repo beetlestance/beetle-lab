@@ -15,9 +15,12 @@ import { ENVIRONMENT_DOCUMENT_BYTES, ENVIRONMENT_MESSAGE_BYTES } from './limits.
 import type { EnvironmentOperation } from './limits.js';
 import { personKey } from './person.js';
 import { listEnvironments, readEnvironment } from './records.js';
+import { countSecrets, deleteSecret, listSecrets, sealedSecrets, setSecret, useSecretKey } from './secrets.js';
+import type { SecretChange } from '../../../../ports/secrets.js';
 
 export { environmentOperation, captureEnvironmentOperation, captureEnvironmentReply } from './wire.js';
-export { environmentClient } from './client.js';
+export { environmentClient, secretClient } from './client.js';
+export { storedSecretRefs } from './secrets.js';
 export { ENVIRONMENT_REPLY_BYTES } from './limits.js';
 export type { EnvironmentOperation } from './limits.js';
 
@@ -70,6 +73,21 @@ function change(context: ChangeContext, command: string, args: Args): unknown {
   const value = apply(context, id, request as never);
   return writeMutationReceipt(db, receipted, value, ENVIRONMENT_DOCUMENT_BYTES * 2);
 }
+const SECRET_CHANGES = { setSecret, deleteSecret } as const;
+/** No receipt: an intent digest would keep a hash of the value. The version a change expects guards a repeat. */
+function secret(context: ChangeContext, command: string, args: Args): unknown {
+  const { db } = context;
+  if (command === 'useSecretKey') return useSecretKey(args.keyId as string | null);
+  if (command === 'countSecrets') return countSecrets(db);
+  if (command === 'sealedSecrets') return sealedSecrets(db, args.organizationId as string, args.ids as string[]);
+  const scope = (command === 'listSecrets' ? args.scope : (args.change as SecretChange).scope) as SettingsScope;
+  visible(db, scope);
+  const id = args.id as string;
+  uuid(id);
+  if (command === 'listSecrets') return listSecrets(db, scope as Parameters<typeof listSecrets>[1], id);
+  return SECRET_CHANGES[command as keyof typeof SECRET_CHANGES](context, id, args.change as never);
+}
+const SECRET_COMMANDS = ['listSecrets', 'setSecret', 'deleteSecret', 'sealedSecrets', 'useSecretKey', 'countSecrets'];
 function read(db: SqlConnection, command: string, args: Args): unknown {
   const scope = args.scope as SettingsScope & { organizationId: string };
   requireRule(validateApi(scope.kind === 'workspace' ? 'WorkspaceScope' : 'OrganizationScope', scope).ok);
@@ -87,7 +105,8 @@ export function executeEnvironments(
   administrator: () => string,
 ): unknown {
   const { command, args } = operation;
-  return transaction(db, () =>
-    Object.hasOwn(CHANGES, command) ? change({ db, administrator }, command, args) : read(db, command, args),
-  );
+  return transaction(db, () => {
+    if (SECRET_COMMANDS.includes(command)) return secret({ db, administrator }, command, args);
+    return Object.hasOwn(CHANGES, command) ? change({ db, administrator }, command, args) : read(db, command, args);
+  });
 }

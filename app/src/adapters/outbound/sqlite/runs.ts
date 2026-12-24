@@ -32,6 +32,8 @@ import type { AgentDemand } from '../../../domain/runs/agent-choice.js';
 import { requireReadable } from './run-config.js';
 import { admitEnvironment, environmentDemand, retryEnvironment } from './run-admission.js';
 import { refused } from './run-environment.js';
+import { needsStoredSecrets, secretAgentProblems } from './secret-agents.js';
+import { auditSecretUse } from './secret-audit.js';
 import { prodAddressProblems } from './run-prod.js';
 import type { RunValue } from '../../../domain/environments/index.js';
 import { readRetrySource, requireBudgetFits, requireSameRevision, retriedRun } from './run-retry.js';
@@ -92,7 +94,9 @@ export class Runs {
     // The retry keeps the source's choice, and whoever retries must be allowed to make it.
     const suite = { workspaceId: scope.workspaceId, suiteId: source.suiteId };
     const runOn = chooseAgent(this.db, suite, (copied ? copied.asked : source.runOn) ?? undefined, copied?.demand);
-    this.fit(source.budget, source.budget, demandOf(this.db, suite, runOn ?? null, actingUser(), copied?.demand));
+    const demand = demandOf(this.db, suite, runOn ?? null, actingUser(), copied?.demand);
+    this.fit(source.budget, source.budget, demand);
+    this.requireSecretAgent(revision.config, demand);
     const profile = this.profile(source.engine.profileId, revision);
     checkExecutionQueue(this.db, this.config.pendingLimit);
     const retried = retriedRun(source, {
@@ -215,7 +219,14 @@ export class Runs {
     const demand = bound && environmentDemand(bound.environment);
     const runOn = chooseAgent(this.db, suite, bound ? (bound.agent ?? undefined) : request.runOn, demand);
     const agents = demandOf(this.db, suite, runOn ?? null, actingUser(), demand);
-    return { runOn, size: this.fit(budget, request.budget, agents) };
+    const size = this.fit(budget, request.budget, agents);
+    if (bound) this.requireSecretAgent(bound.revision.config, agents);
+    return { runOn, size };
+  }
+  private requireSecretAgent(config: SuiteRevision['config'], demand: AgentDemand): void {
+    if (!needsStoredSecrets(config.secrets)) return;
+    const problems = secretAgentProblems(this.db, this.settings, demand);
+    if (problems.length) throw refused(problems);
   }
   private admittedSettings(scope: WorkspaceScope, request: RunCommand['request']) {
     const limits = requestLimits(request.budget);
@@ -287,6 +298,7 @@ export class Runs {
       },
     );
     insertExecutionIntent(this.db, run, parsedOffer, profile);
+    auditSecretUse(this.db, run, parsedOffer);
     this.db
       .prepare('INSERT INTO dispatch_outbox(attempt_id,intent_digest) VALUES(?,?)')
       .run(run.activeAttemptId, intentDigest);

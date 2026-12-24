@@ -24,7 +24,7 @@ import type { LocalSessionStore } from '../../../ports/local-session.js';
 import { accessClient } from './access/client.js';
 import { agentClient } from './agents/client.js';
 import { runClient } from './run-client.js';
-import { environmentClient } from './environments/client.js';
+import { environmentClient, secretClient } from './environments/client.js';
 import type { OutputDeletionMetadata, OutputDeletionOperation } from '../../../ports/output-deletion-metadata.js';
 import type { RunExecutionReader } from '../../../ports/run-live-metrics.js';
 import type { RunArtifactsReader, RunAttemptReadKey } from '../../../ports/run-artifacts.js';
@@ -138,6 +138,7 @@ export class Metadata extends MetadataWorker {
   readonly access = accessClient((operation) => this.call(operation)); // Decision 077
   readonly agents = agentClient((operation) => this.call(operation)); // Decision 078
   readonly environments = environmentClient((operation) => this.call(operation));
+  readonly secrets = secretClient((operation) => this.call(operation));
 
   readonly outputSettlements: OutputSettlementMetadata = {
     settle: (request) =>

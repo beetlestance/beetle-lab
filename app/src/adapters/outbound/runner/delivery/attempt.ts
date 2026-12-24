@@ -67,9 +67,11 @@ function clientMethods(client: RunnerAttemptClient) {
     cancel: client.cancel.bind(client),
     cancelOriginal: client.cancelOriginal.bind(client),
     supplyInputs: client.supplyInputs?.bind(client),
+    supplySecrets: client.supplySecrets?.bind(client),
   };
 }
 type Client = ReturnType<typeof clientMethods>;
+type RunOffer = Parameters<Client['offer']>[0];
 interface Receipt {
   operations: DeliveryOperations;
   key: DispatchKey;
@@ -105,10 +107,12 @@ async function observe(result: ClientResult<AttemptSnapshot>, receipt: Receipt):
     await operations.store.observe({ key, journalAuthority: authority, snapshot: cancellation.value });
 }
 
-async function reconcile(receipt: Receipt, acknowledged: boolean): Promise<boolean> {
+async function reconcile(receipt: Receipt, acknowledged: boolean, offer: RunOffer): Promise<boolean> {
   const { operations, client, key } = receipt;
   const snapshot = checked(await client.snapshot(operations.signal));
   if (snapshot.ok) {
+    // An agent that restarted before it began has the offer but no longer the secrets.
+    if (snapshot.value.state === 'offered') await client.supplySecrets?.(offer, operations.signal);
     await observe(snapshot, receipt);
     return false;
   }
@@ -125,12 +129,12 @@ async function nextAction(
 }
 
 /** Resolve permission under the stored claim; cancellation requires positive absence proof. */
-async function authorizedAction(receipt: Receipt, kind: Exclude<DispatchClaim['kind'], 'blocked'>) {
-  if (kind !== 'claimed' && !(await reconcile(receipt, kind === 'acknowledged'))) return null;
+async function authorizedAction(receipt: Receipt, kind: Exclude<DispatchClaim['kind'], 'blocked'>, offer: RunOffer) {
+  if (kind !== 'claimed' && !(await reconcile(receipt, kind === 'acknowledged', offer))) return null;
   const action = await nextAction(receipt.operations, receipt.key);
   if (action !== 'cancelOriginal' || kind !== 'claimed') return action;
   // A fresh claim has not yet made the scoped read required for refusal evidence.
-  if (!(await reconcile(receipt, false))) return null;
+  if (!(await reconcile(receipt, false, offer))) return null;
   const current = await nextAction(receipt.operations, receipt.key);
   return current === 'cancelOriginal' ? current : null;
 }
@@ -151,19 +155,27 @@ export async function deliver(operations: DeliveryOperations, key: DispatchKey):
     leave();
   }
 }
+/**
+ * What goes ahead of an offer, to the agent that holds this claim and no other: a remote agent gets the run's files
+ * (decision 078), then the secrets (decision 088). Left undelivered, the claim comes back here.
+ */
+async function supplied(client: Client, offer: RunOffer, operations: DeliveryOperations): Promise<boolean> {
+  if (client.supplyInputs && offer.inputs.length > 0) {
+    if ((await client.supplyInputs(offer, operations.signal)) !== 'ready' || operations.stopped()) return false;
+  }
+  if (!client.supplySecrets) return true;
+  return (await client.supplySecrets(offer, operations.signal)) === 'ready' && !operations.stopped();
+}
 async function deliverClaimed(
   operations: DeliveryOperations,
   key: DispatchKey,
   claim: Exclude<DispatchClaim, { kind: 'blocked' }>,
-  offer: Parameters<Client['offer']>[0],
+  offer: RunOffer,
 ): Promise<void> {
   const client = clientMethods(operations.attempt({ ...key.attempt, journalAuthority: claim.journalAuthority }));
   const receipt: Receipt = { operations, key, authority: claim.journalAuthority, client };
-  const action = await authorizedAction(receipt, claim.kind);
+  const action = await authorizedAction(receipt, claim.kind, offer);
   if (!action || operations.stopped()) return;
-  // Decision 078: a remote agent gets the run's files first. Left undelivered, the claim comes back here.
-  if (action === 'offer' && client.supplyInputs && offer.inputs.length > 0) {
-    if ((await client.supplyInputs(offer, operations.signal)) !== 'ready' || operations.stopped()) return;
-  }
+  if (action === 'offer' && !(await supplied(client, offer, operations))) return;
   await observe(checked(await client[action](offer, operations.signal)), receipt);
 }

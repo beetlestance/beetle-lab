@@ -44,6 +44,8 @@ export interface BackendEnvironment extends OidcEnvironment, AgentLinkEnvironmen
   readonly BEETLE_EXTERNAL_ORIGIN?: string;
   readonly BEETLE_LISTEN_HOST?: string;
   readonly BEETLE_LISTEN_PORT?: string;
+  /** Decision 088: the secrets key file; absent, Lab keeps one in the data directory. */
+  readonly BEETLE_SECRETS_KEY_FILE?: string;
   /** Decision 046: days raw k6 stderr stays readable; absent 90, 0 off, at most 365000. */
   readonly BEETLE_K6_RAW_LOG_DAYS?: string;
   /** Optional release name override; else the bundled package version. Reported, never used for decisions. */
@@ -268,6 +270,11 @@ function originOf(environment: BackendEnvironment) {
   originAccess('network', mcpOrigin);
   return { externalOrigin, mcpOrigin, originMode: originAccess(environment.BEETLE_ACCESS, externalOrigin) };
 }
+/** A file the operator names is only read; otherwise the key lives beside the data it is backed up apart from. */
+function secretsKey(environment: BackendEnvironment, directory: string) {
+  const named = environment.BEETLE_SECRETS_KEY_FILE;
+  return named ? { path: named, provided: true } : { path: join(directory, 'secrets.key'), provided: false };
+}
 /** Installation-owned config and private existing data root only. No guessed
  * machine capacity: actual source observations are published after startup.
  *
@@ -313,6 +320,7 @@ export async function loadBackendConfiguration(
       externalOrigin,
       mcpOrigin,
       nativeLogDays,
+      secretsKey: secretsKey(environment, directory),
       access: originMode,
       ...(oidc ? { oidc } : {}),
       ingress: listenerIngress(listen.host),

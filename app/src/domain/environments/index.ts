@@ -14,8 +14,10 @@ export type {
   SuiteFile,
 } from './types.js';
 export { parseValues } from './env-text.js';
-export { fillText, mergeSecrets, mergeValues } from './values.js';
-export type { LeveledSecret, LevelValues } from './values.js';
+export { fillText, mergeValues } from './values.js';
+export type { LevelValues } from './values.js';
+export { canonicalDestination, secretAddressProblems, SECRET_VALUE_BYTES, usableSecretValue } from './secrets.js';
+export type { LeveledSecret, SecretSources, StoredSecretRef } from './secrets.js';
 export { unchosenWrites, usableShape } from './select.js';
 export type { ConfigRequest } from './select.js';
 export { limitProblems, planLoad } from './limits.js';

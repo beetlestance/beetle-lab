@@ -1,5 +1,5 @@
 import { parseValues } from './env-text.js';
-import type { RunValue, SecretReference, ValueLevel } from './types.js';
+import type { RunValue, ValueLevel } from './types.js';
 
 /** What each level sets for one environment; the later level wins. */
 export interface LevelValues {
@@ -15,19 +15,6 @@ export function mergeValues(levels: LevelValues): Map<string, RunValue> {
   const merged = new Map<string, RunValue>();
   for (const level of ORDER)
     for (const { name, value } of parseValues(levels[level]).values) merged.set(name, { name, value, level });
-  return merged;
-}
-export interface LeveledSecret extends SecretReference {
-  readonly level: 'organization' | 'workspace';
-}
-/** A secret is a reference set by an administrator; a suite or a person never overrides it. */
-export function mergeSecrets(
-  organization: readonly SecretReference[],
-  workspace: readonly SecretReference[],
-): Map<string, LeveledSecret> {
-  const merged = new Map<string, LeveledSecret>();
-  for (const secret of organization) merged.set(secret.name, { ...secret, level: 'organization' });
-  for (const secret of workspace) merged.set(secret.name, { ...secret, level: 'workspace' });
   return merged;
 }
 /** Longer than this is no address and no file name. */
