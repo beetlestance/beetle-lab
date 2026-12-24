@@ -13,6 +13,12 @@ const VARIABLES = 96;
 /** A file's place holds a variable, or the name it was filled with while the file is still to be uploaded. */
 const FILE = { type: 'string', maxLength: 4096 };
 const SCALARS: readonly unknown[] = ['string', 'number', 'integer', 'boolean'];
+/** Fields typed as identifiers that values do fill, unlike `id`, `scenarioId` and `requestId`. */
+const FILLED_IDENTIFIERS: readonly string[] = ['name', 'column'];
+function orVariable(schema: Record<string, unknown>): unknown {
+  if (!String(schema.$ref).endsWith('/identifier')) return relaxed(schema);
+  return { anyOf: [schema, pending(64 + VARIABLES)] };
+}
 
 const relaxedEach = (schemas: object): object =>
   Object.fromEntries(Object.entries(schemas).map(([name, schema]) => [name, relaxed(schema, name)]));
@@ -34,6 +40,7 @@ function relaxed(schema: unknown, name = ''): unknown {
   if (Array.isArray(schema)) return schema.map((item) => relaxed(item));
   if (schema === null || typeof schema !== 'object') return schema;
   if (name === 'identifier') return schema;
+  if (FILLED_IDENTIFIERS.includes(name)) return orVariable(schema as Record<string, unknown>);
   if (name === 'input') return { anyOf: [schema, FILE] };
   const source = schema as Record<string, unknown>;
   return orPending(source, Object.fromEntries(Object.entries(source).map(child)));
