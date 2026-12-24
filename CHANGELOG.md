@@ -64,6 +64,10 @@ What is new: secrets for environments, exports of large suites, and storage that
   do for that and for running out of memory, which an export now reports as `memory_limit`. Scripts over 4 MiB, which
   never exported before, now do.
 
+### Added
+
+- The agent logs why a run is waiting for admission each time the reason changes.
+
 ## 3.11.0 — 2026-12-24
 
 ### Upgrading from 3.10.0
