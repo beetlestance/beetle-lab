@@ -44,6 +44,16 @@ The 8 waiting jobs are a fixed bound, sized so the 15 min hold covers the worst 
 The control reserve of the installer grows by the worker's 1000 mCPU, 256 MiB and 32 PIDs, to 3100 mCPU,
 832 MiB and 192 PIDs. Installations set up earlier keep their recorded reserve.
 
+## Endpoint chart of a finished run
+
+The worker's third sort of job ([decision 091](../../decisions.md#091-one-chart-and-table-for-every-endpoint)). When
+`getRunEndpointChart` is read and the run kept its `metric-windows` artifact (at most 32 MiB), the backend writes it to
+`chart-work/endpoints-<sha256>/` with `endpoint-job.json` last. The child (`--max-old-space-size=64`, 30 s) streams the
+windows, adds up every endpoint and writes `endpoints.json`: at most 900 windows and 1.9 MB, fewer windows if their
+text would not fit, with totals over all of them. A recording of more than 3600 windows is `limit`. The backend keeps
+the last 4 answers in memory, by content; nothing is stored. The reply's `state` is `ready`, `pending` (ask again),
+`not_recorded`, `limit`, `malformed` or `unavailable`.
+
 ## Reasons
 
 A failed job carries exactly one of `timeout`, `limit`, `malformed`, `queue_full`, `missing`, `interrupted`.
@@ -83,3 +93,4 @@ while pending, shows "Chart being rebuilt" and, on failure, one sentence for the
 | `app/src/adapters/outbound/runner/stopped-archive.ts` | `pending` |
 | `contracts/src/stopped-archive/`                      | `pending` |
 | `agent/src/transport/stopped-archive.ts`              | `pending` |
+| `app/src/application/run-endpoint-chart/`             | `pending` |

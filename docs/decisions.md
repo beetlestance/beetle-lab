@@ -723,6 +723,24 @@ Not chosen: storing the text beside the revision, YAML in the API, and keeping a
 
 Not chosen: raising installed limits during an upgrade, which changes what an operator never asked to change.
 
+## 091. One chart and table for every endpoint
+
+Extends 014, 065 and 076 (24 December 2026). Only the first six requests of a suite were followed during a run, and
+the recorded chart had run totals only.
+
+- A compact endpoint part travels beside the 20 selected series, not as more series: one text of rows per window and one
+  of totals, so 64 endpoints add one value to a history's JSON nodes, not hundreds. The selection still comes from the
+  compiled suite (014): the approval holds the request count, and the agent refuses a row outside it.
+- An agent sends the part only to a backend that asks for it with a header. An engine and its agent are one release.
+- The interim history keeps the part in each window's existing row (no migration), and the newest totals once.
+- A finished run's chart is built on request by the chart worker from the metric archive, as profiles are (084), and
+  is not stored. A stopped run's rebuilt history holds the part already.
+- The chart draws the eight slowest endpoints by p95, or the one chosen; the table lists all. A line's colour and dash
+  follow the request's place in the suite.
+
+Not chosen: more than 20 full series (frame and history size), percentiles averaged across windows, and storing a
+finished run's endpoint chart in the database.
+
 ## 092. A full chart history ends, and the run goes on
 
 (24 December 2026) A long test over many endpoints can write more per-second history than a reader takes. Stopping the
