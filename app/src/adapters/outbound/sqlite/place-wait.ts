@@ -1,3 +1,4 @@
+import { AsyncResource } from 'node:async_hooks';
 import { StorageError } from './protocol.js';
 import type { Operation } from './protocol.js';
 import type { largeLane } from './input.js';
@@ -54,10 +55,11 @@ export class PlaceQueue {
       }, MAX_WAIT_MS);
       const waiter: Waiter = {
         lane,
-        start: () => {
+        // Another call's reply starts this one, so keep the caller this read acts for (`access/acting.ts`).
+        start: AsyncResource.bind(() => {
           clearTimeout(timer);
           send().then(resolve, reject);
-        },
+        }),
       };
       this.waiting.push(waiter);
     });
