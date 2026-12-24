@@ -116,7 +116,13 @@ import type {
 import type { NamespaceCommand } from '../../../ports/namespaces.js';
 import type { EntityKey, ListQuery, EntityPage } from '../../../ports/namespace-reader.js';
 export type { EntityKind, EntityKey, ListQuery, EntityPage } from '../../../ports/namespace-reader.js';
-import type { PreviewRunRequest, RunConfig, RunPreview } from '@beetle/contracts/api';
+import type {
+  CombineSuitesRequest,
+  PreviewRunRequest,
+  RunConfig,
+  RunPreview,
+  SuiteCombination,
+} from '@beetle/contracts/api';
 import type { SettingsCommand, SettingsChange } from '../../../ports/settings.js';
 import type { SettingsIdentity } from '../../../ports/settings-reader.js';
 import type { InstallationRecord } from '../../../domain/settings/index.js';
@@ -274,6 +280,7 @@ export type Operation =
   | { kind: 'getRevision'; key: SuiteKey }
   | { kind: 'listSuites'; query: SuiteList }
   | { kind: 'listRevisions'; query: RevisionList }
+  | { kind: 'combineSuites'; request: CombineSuitesRequest }
   | { kind: 'namespace'; command: NamespaceCommand }
   | { kind: 'settings'; command: SettingsCommand }
   | { kind: 'get'; key: EntityKey }
@@ -320,6 +327,7 @@ export type Value =
   | RunPinReceipt
   | RunConfig
   | RunPreview
+  | SuiteCombination
   | RunSetAsideClearanceOutcome
   | RunPage
   | RunResultSnapshot

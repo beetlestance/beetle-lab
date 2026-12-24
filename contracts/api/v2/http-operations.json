@@ -291,6 +291,17 @@
     "implementation": "implemented"
   },
   {
+    "name": "combineSuites",
+    "method": "POST",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/combine",
+    "response": "SuiteCombination",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "CombineSuitesRequest",
+    "params": "WorkspaceParams",
+    "implementation": "implemented"
+  },
+  {
     "name": "createSuite",
     "method": "POST",
     "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites",

@@ -134,7 +134,7 @@ answers protocol revision 2026-07-28 and the earlier `initialize` handshake.
 | `whoami`, `list_organizations`, `list_workspaces`, `list_suites`            | Read            |
 | `get_suite`, `list_revisions`, `get_revision`, `list_inputs`                | Read            |
 | `list_runs`, `get_run`, `get_run_result`, `list_run_events`, `compare_runs` | Read            |
-| `get_installation_status`, `get_settings`                                   | Read            |
+| `get_installation_status`, `get_settings`, `combine_suites`                 | Read            |
 | `start_run`, `cancel_run`, `export_script`                                  | Run tests       |
 | `create_workspace`, `create_suite`, `create_revision`, `upload_input`       | Edit suites     |
 | `update_settings`, `set_capacity`                                           | Change settings |

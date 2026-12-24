@@ -56,6 +56,7 @@ import { Reads } from './reads.js';
 import { QueueAwareSettings as Settings } from './outgrown.js';
 import { transaction } from './transaction.js';
 import { suiteOperation, operationMessageLimit } from './input.js';
+import { combineCopies } from './suite-combine.js';
 import { StorageError, type Bootstrap, type Operation, type Value } from './protocol.js';
 export class Store {
   private readonly parentSnapshots: ParentRetentionSnapshots;
@@ -213,6 +214,8 @@ export class Store {
         return this.suites.getSuite(operation.key);
       case 'getRevision':
         return this.suites.getRevision(operation.key);
+      case 'combineSuites':
+        return transaction(this.db, () => combineCopies(this.db, this.suites, operation.request));
       case 'listSuites':
       case 'listRevisions':
         return this.suiteReads.list(operation.query) as Value;

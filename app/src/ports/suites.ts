@@ -7,6 +7,8 @@ import type {
   SuitePage,
   SuiteRevisionPage,
   SuiteListQuery,
+  CombineSuitesRequest,
+  SuiteCombination,
   WorkspaceScope,
 } from '@beetle/contracts/api';
 
@@ -56,4 +58,6 @@ export interface SuiteReader {
   listSuites(query: SuiteList): Promise<SuitePage>;
   getRevision(key: SuiteKey): Promise<SuiteRevision>;
   listRevisions(query: RevisionList): Promise<SuiteRevisionPage>;
+  /** A read: proposes one suite with environments from copies, and stores nothing. */
+  combineSuites(request: CombineSuitesRequest): Promise<SuiteCombination>;
 }

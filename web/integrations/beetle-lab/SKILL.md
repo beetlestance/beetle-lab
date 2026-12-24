@@ -228,6 +228,10 @@ A suite may list environments (`local`, `stage`, `prod`) and hold `${NAME}` vari
   confirmation): say so and let the user start it in the app. Only a provider token of a service account that an Owner
   or Admin allowed for that environment may run it (never change it): preview, show the user the result, then start with
   `expectedDigest`. One such run per environment at a time.
+- To turn copies of one suite (one per environment) into one, call `combineSuites` (MCP: `combine_suites`): 2 to 8
+  `sources` of `suiteId` and `environmentId`, the base first. It saves nothing. Show the user `differences`, `problems`
+  and `warnings`; never edit a `proposal` to get past a problem. Once agreed, save `proposal` with `createSuiteRevision`
+  on the first suite (`expectedVersion`: its `suiteVersion`), or `createSuite` first. The copies stay.
 - For a finished run read `getRunConfig` (MCP: `get_run_config`): the revision holds only the variables.
 - The app's editor shows a suite as YAML; the API and MCP take JSON only. To save a user's YAML file, convert it:
   `environments.<name>.values` goes to the part's entry for that environment's id, and each `only` moves from beside

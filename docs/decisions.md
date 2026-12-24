@@ -807,3 +807,19 @@ go only to their one destination.
 
 Not chosen: a token permission for protected runs, refusing revisions saved by a token, a second person's approval, and
 requiring limits before an account may be allowed.
+
+## 095. Combining copied suites
+
+Amends 079 and 087 (25 December 2026). Before environments, people copied a suite once per environment. Step 4 of the
+plan turns the copies into one.
+
+- One read-only operation proposes the result and stores nothing. Saving uses `createSuiteRevision` or `createSuite`,
+  with the usual version check, so there is no second write path and no metadata schema change.
+- A difference becomes a variable where one may go, and otherwise separate entries limited with `only`. What neither
+  expresses is reported; nothing is dropped, averaged or guessed, an ambiguous match included.
+- A proposal is returned only if the resolver gives each environment its copy's configuration back.
+- The copies and their runs are never changed. There is no operation that deletes one suite, and none is added here.
+- A secret stays a name. Each environment must already hold the copy's reference; combining never writes one.
+
+Not chosen: saving and archiving the copies in one operation, merging run history into the combined suite, combining
+into a suite that already has environments, and weakening the proof to accept copies that merely look alike.

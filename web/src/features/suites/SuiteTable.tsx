@@ -11,6 +11,8 @@ import { Button } from '../../components/Button.js';
 import { Table, Td } from '../../components/Table.js';
 import type { PlanSummary } from '../suite-overview/index.js';
 import { clock, engineLabel, groupText, planSummary, runStatus, when } from '../suite-overview/index.js';
+import { CombineBar, SelectSuite, useSuiteSelection } from '../suite-combine/SelectSuite.js';
+import type { SuiteSelection } from '../suite-combine/SelectSuite.js';
 
 /** Suite rows for a folder or a workspace search. Latest run comes inline from `summaries`. */
 export function SuiteTable({
@@ -23,39 +25,52 @@ export function SuiteTable({
   start: (suite: Suite) => void;
 }) {
   const summaries = new Map((page.summaries ?? []).map((summary) => [summary.suiteId.toLowerCase(), summary]));
+  const selection = useSuiteSelection();
   return (
-    <Table
-      caption={caption}
-      className="suite-table"
-      columns={[
-        { key: 'suite', label: 'Suite' },
-        { key: 'engine', label: 'Engine' },
-        { key: 'plan', label: 'Plan' },
-        { key: 'revision', label: 'Revision' },
-        { key: 'last', label: 'Last run' },
-        { key: 'action', label: <span className="sr-only">Actions</span> },
-      ]}
-    >
-      {page.items.map((suite) => (
-        <SuiteRow key={suite.id} suite={suite} summary={summaries.get(suite.id.toLowerCase())} start={start} />
-      ))}
-    </Table>
+    <>
+      <Table
+        caption={caption}
+        className="suite-table"
+        columns={[
+          { key: 'suite', label: 'Suite' },
+          { key: 'engine', label: 'Engine' },
+          { key: 'plan', label: 'Plan' },
+          { key: 'revision', label: 'Revision' },
+          { key: 'last', label: 'Last run' },
+          { key: 'action', label: <span className="sr-only">Actions</span> },
+        ]}
+      >
+        {page.items.map((suite) => (
+          <SuiteRow
+            key={suite.id}
+            suite={suite}
+            summary={summaries.get(suite.id.toLowerCase())}
+            start={start}
+            selection={selection}
+          />
+        ))}
+      </Table>
+      <CombineBar selection={selection} />
+    </>
   );
 }
 function SuiteRow({
   suite,
   summary,
   start,
+  selection,
 }: {
   suite: Suite;
   summary: SuiteListSummary | undefined;
   start: (suite: Suite) => void;
+  selection: SuiteSelection;
 }) {
   const { organizationId, workspaceId } = suite.scope;
   const readOnly = useWriteLocked();
   return (
     <tr>
       <Td>
+        {!readOnly && <SelectSuite suite={suite} selection={selection} />}
         <Link className="suite-name" to={routes.suite(organizationId, workspaceId, suite.id)}>
           {suite.name}
         </Link>

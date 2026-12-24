@@ -76,6 +76,7 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   // Suites
   listSuites: 'ws:read',
   createSuite: 'ws:write',
+  combineSuites: 'ws:read',
   getSuite: 'ws:read',
   patchSuite: 'ws:write',
   listSuiteRevisions: 'ws:read',

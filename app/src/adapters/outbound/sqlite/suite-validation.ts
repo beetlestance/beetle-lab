@@ -35,6 +35,9 @@ export function checkedSuiteOperation(operation: Operation): void {
       requireRule(validateApi('WorkspaceScope', operation.key.scope).ok);
       uuid(operation.key.id);
       break;
+    case 'combineSuites':
+      requireRule(validateApi('CombineSuitesRequest', operation.request).ok);
+      break;
     case 'listSuites':
     case 'listRevisions':
       checkedSuiteList(operation);
