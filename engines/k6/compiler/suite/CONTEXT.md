@@ -15,8 +15,9 @@ requirement after substitution: relative path, encoded query, header controls an
 rendered length <=65536. Issues contain only fixed codes/safe paths.
 
 Templates: literal text plus `{{data.DATASET.column}}` or `{{secret.NAME}}`.
-Identifiers match common identifier grammar; prototype keys and all other brace
-syntax fail. Tokens are dataset columns. Select dataset rows once per iteration
+Identifiers match common identifier grammar; prototype keys fail. In header, query,
+JSON and text templates a single brace is ordinary text and a `{{` or `}}` outside a
+template fails; a path refuses every other brace. Tokens are dataset columns. Select dataset rows once per iteration
 using `selectDatasetRows` and share those rows across all requests/columns.
 Random selection uses an injected callback in [0,1); byVu uses (VU-1)%rowCount.
 `initialSelectionState`/`selectRequest` own per-VU/scenario counters; exhausted

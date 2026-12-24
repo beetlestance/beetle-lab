@@ -3,8 +3,7 @@ import type { FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Environment, SecretList, SecretSummary, WorkspaceScope } from '@beetle/contracts/api';
 import { useAdminLocked } from '../../app/access.js';
-import { errorMessage, readResult, useApi } from '../../app/api.js';
-import { queryKeys } from '../../app/queries.js';
+import { errorMessage, useApi } from '../../app/api.js';
 import { Badge } from '../../components/Badge.js';
 import { Banner } from '../../components/Banner.js';
 import { Button } from '../../components/Button.js';
@@ -12,6 +11,7 @@ import { Dialog } from '../../components/Dialog.js';
 import { Select, TextInput } from '../../components/Fields.js';
 import { QueryState } from '../../components/QueryState.js';
 import { useWrite } from '../suites/useWrite.js';
+import { secretsQuery } from './useEnvironments.js';
 
 type Level = SecretSummary['level'];
 interface Target {
@@ -23,24 +23,10 @@ const levelText: Record<Level, string> = { organization: 'Organisation', workspa
 const identifier = /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/;
 
 function useSecrets({ environment, workspace }: Target) {
-  const api = useApi();
   const client = useQueryClient();
-  const organizationId = environment.scope.organizationId;
-  const environmentId = environment.id;
-  const key = [...queryKeys.organization(organizationId), 'secrets', environmentId, workspace?.workspaceId ?? ''];
-  const list = useQuery({
-    queryKey: key,
-    queryFn: ({ signal }) =>
-      readResult(
-        workspace
-          ? api.listWorkspaceSecrets({
-              params: { organizationId, workspaceId: workspace.workspaceId, environmentId },
-              signal,
-            })
-          : api.listEnvironmentSecrets({ params: { organizationId, environmentId }, signal }),
-      ),
-  });
-  return { list, refresh: () => client.invalidateQueries({ queryKey: key }) };
+  const query = secretsQuery(useApi(), environment, workspace);
+  const list = useQuery(query);
+  return { list, refresh: () => client.invalidateQueries({ queryKey: query.queryKey }) };
 }
 type Change = { level: Level; name: string; expectedVersion: number };
 type Value = { value: string; destination: string };

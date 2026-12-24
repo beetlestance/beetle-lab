@@ -17,6 +17,7 @@ export function problemContext(path: string, config: Config | null): string {
     return thresholdContext(config, Number(parts[2]));
   }
   const groups: Record<string, string> = {
+    environments: 'Environments',
     metadata: 'About',
     target: 'About › Target',
     secrets: 'Run setup › Secrets',

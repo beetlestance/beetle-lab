@@ -226,6 +226,9 @@ A suite may list environments (`local`, `stage`, `prod`) and hold `${NAME}` vari
 - A token cannot run or change a protected environment (`prod`, or `stage` with confirmation): say so and let the user
   start it in the app.
 - For a finished run read `getRunConfig` (MCP: `get_run_config`): the revision holds only the variables.
+- The app's editor shows a suite as YAML; the API and MCP take JSON only. To save a user's YAML file, convert it:
+  `environments.<name>.values` goes to the part's entry for that environment's id, and each `only` moves from beside
+  its request or scenario into the part's `only`.
 
 ## Size limits to the target, then check the pool
 

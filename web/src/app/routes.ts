@@ -86,7 +86,7 @@ export const routes = {
 };
 export const suiteTabs = ['overview', 'edit', 'revisions'] as const;
 export type SuiteTab = (typeof suiteTabs)[number];
-export const suiteEditorViews = ['form', 'run-setup', 'json'] as const;
+export const suiteEditorViews = ['form', 'run-setup', 'yaml', 'json'] as const;
 export type SuiteEditorView = (typeof suiteEditorViews)[number];
 /**
  * Suite page state in the URL: `?tab=edit&view=run-setup`, `&request=<id>` for one

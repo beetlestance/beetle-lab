@@ -10,12 +10,26 @@ previous release.
   plan that cannot finish, or keep its history, within the ceilings is refused before it starts, and the run says where
   each limit came from. A refusal for chart history or output space starts anyway when an output limit is named.
 - The agent logs why a run is waiting for admission each time the reason changes.
+- Read and edit a whole suite as YAML in the editor, with its environments and `only` beside each request. Copy or
+  download it, keep it in Git and paste it back
+  ([guide](https://www.beetlestance.com/lab/docs/guides/environments/#write-it-as-yaml)). Comments are not saved.
+- A save refused for an environment now lists each problem with a link to its place.
 
 ### Changed
 
 - A run stopped by its output limit says when per-second chart history filled its share, how large that share was and,
   where the run's size was checked before it started, what limit was expected to be needed. The run result API has
   the same in `outputFilled`.
+
+### Fixed
+
+- A header, query value or body may hold single braces, such as `{a}` or a `${NAME}` written as `$${NAME}`, beside a
+  `{{…}}` template too. A run of such a header or query no longer fails while it is set up.
+- A suite's environment tab no longer says a secret is missing when a stored secret of that name exists, and says when
+  it cannot tell.
+- A write request with no environment chosen is reported once in a refused save, not once more for each prod
+  environment.
+- A request path that is only a `${NAME}` is checked like any other path, so a save and a start name the field.
 
 ## 3.12.1 — 2026-12-24
 

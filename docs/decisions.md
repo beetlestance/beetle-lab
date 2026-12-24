@@ -692,3 +692,17 @@ by the agent as before. The provider name `lab` is now reserved.
 
 Not chosen: an external secret manager, a key per agent, redaction of k6 logs, secrets for a suite without
 environments, and login steps.
+
+## 089. A suite as YAML
+
+(24 December 2026) JSON is hard to write by hand and does not sit well in a repository, and the environments part is
+kept apart from the configuration it limits.
+
+- The suite editor shows the whole suite as one YAML 1.2 (core schema) document: the configuration, `environments` by
+  name with each one's values as `.env` text, and `only` beside the request, scenario, sampling or recording it limits.
+- The web app converts it, in one place. The API, MCP server and storage keep JSON and environment identifiers.
+- Only the meaning is stored, so comments and layout are lost; the editor says so before they are.
+- Nothing is read two ways: anchors, aliases, tags, repeated keys, further documents and unknown fields are refused,
+  as is a number whose text reading it would change.
+
+Not chosen: storing the text beside the revision, YAML in the API, and keeping anchors.

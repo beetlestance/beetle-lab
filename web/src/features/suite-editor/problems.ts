@@ -1,6 +1,8 @@
 import type { ApiClientFailure } from '@beetle/contracts/api';
 import { datasetProblems } from './dataset-problems.js';
 import { secretProblems } from './secret-problems.js';
+import { suitePath } from '../suite-yaml/server-paths.js';
+import type { Environments } from '../suite-yaml/server-paths.js';
 import type { Config } from '../suites/draft.js';
 import { seconds } from './load.js';
 import { identifierPattern, isObj, list, methods, objects, text } from './model.js';
@@ -133,6 +135,7 @@ function requestLabel(parts: string[], config: Config) {
   return `Request ${ordinal(parts[1])}${name}${tail(parts, 2)}`;
 }
 const labelers: Record<string, Labeler> = {
+  environments: () => 'Environment settings',
   metadata: (parts) =>
     ({ name: 'Suite name', folderId: 'Folder', description: 'Description' })[parts[1] ?? ''] ?? 'Suite details',
   target: () => 'Target URL',
@@ -161,13 +164,23 @@ export function fieldLabel(path: string, config: Config): string {
   if (indexed.has(head) && !Number.isInteger(Number(parts[1]))) return parts.join(' ');
   return labelers[head]!(parts, config);
 }
-/** Server field errors from a rejected save, mapped onto config pointers. */
-export function serverProblems(failure: ApiClientFailure | null, config: Config): Problem[] {
-  const fields = failure?.protocol?.fields ?? [];
-  return fields.map((field) => {
-    const path = field.path.startsWith('/config') ? field.path.slice('/config'.length) : field.path;
+/** Server field errors and environment problems from a rejected save, mapped onto the suite's own pointers. */
+export function serverProblems(
+  failure: ApiClientFailure | null,
+  config: Config,
+  environments: Environments,
+): Problem[] {
+  const protocol = failure?.protocol;
+  const fields = (protocol?.fields ?? []).map((field) => {
+    const path = suitePath(field.path, config, environments);
     // A limit's refusal says which limit; "is out of range" would hide that.
-    const said = field.code === 'range' && failure?.protocol?.message !== 'Invalid value' && failure?.protocol?.message;
+    const said = field.code === 'range' && protocol?.message !== 'Invalid value' && protocol?.message;
     return { path, message: `${said || `${fieldLabel(path, config)} ${codeText[field.code] ?? 'is invalid'}`}.` };
   });
+  const found = (protocol?.problems ?? []).map((item) => ({
+    path: suitePath(item.path, config, environments),
+    message: `${item.message.replace(/\.$/, '')}.`,
+  }));
+  // Two shapes that both fail name one field twice.
+  return [...new Map([...fields, ...found].map((item) => [`${item.path} ${item.message}`, item])).values()];
 }

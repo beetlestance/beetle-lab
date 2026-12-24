@@ -36,16 +36,18 @@ function tokenize(value: string, scope: TemplateScope): TemplateToken[] {
     tokens.push(variable(value.slice(start + 2, end), scope));
     offset = end + 2;
   }
-  if (
-    tokens.length > suiteLimits.templateTokens ||
-    tokens.some((token) => token.kind === 'literal' && /[{}]/.test(token.value))
-  )
-    fail('template');
+  if (tokens.length > suiteLimits.templateTokens) fail('template');
   return tokens;
+}
+/** Single braces are ordinary text, except in a path, which cannot hold them; a stray `{{` or `}}` is a mistake. */
+function checkBraces(tokens: readonly TemplateToken[], context: TemplatePlan['context']): void {
+  const braces = context === 'path' ? /[{}]/ : /\{\{|\}\}/;
+  if (tokens.some((token) => token.kind === 'literal' && braces.test(token.value))) fail('template');
 }
 export function compileTemplate(value: string, context: TemplatePlan['context'], scope: TemplateScope): TemplatePlan {
   if (value.length > suiteLimits.templateChars) fail('template');
   const tokens = tokenize(value, scope);
+  checkBraces(tokens, context);
   // Decision 088: an address is written down by servers and proxies, so no secret goes into one.
   if ((context === 'path' || context === 'query') && tokens.some((token) => token.kind === 'secret')) fail('template');
   if (context === 'header' && hasControl(value)) fail('template');

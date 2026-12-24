@@ -4,7 +4,19 @@ import { draftOf, partOf, prunedDraft, stranded } from './part.js';
 import type { Part, PartDraft } from './part.js';
 import type { Config } from '../suites/draft.js';
 
-const same = (left: PartDraft, right: PartDraft) => JSON.stringify(left) === JSON.stringify(right);
+/** The order `only` is written in says nothing, and YAML and the ticks write it differently. */
+const inOrder = (_: string, value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    const items = value as (string | { id?: string })[];
+    if (items.every((item) => typeof item === 'string')) return [...items].sort();
+    if (items.every((item) => typeof item === 'object' && !!item.id))
+      return [...(items as { id: string }[])].sort((a, b) => a.id.localeCompare(b.id));
+    return value;
+  }
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
+};
+const same = (left: PartDraft, right: PartDraft) => JSON.stringify(left, inOrder) === JSON.stringify(right, inOrder);
 
 /** The environment part of the revision being edited, beside the shared configuration text. */
 export function useEnvironmentDraft(initial: Part | undefined, config: () => Config | null) {
