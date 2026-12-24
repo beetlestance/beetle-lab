@@ -151,11 +151,20 @@ export class Placement {
     for (const { policy } of this.couldHold(row)) {
       const own = policy.individual(row);
       const reason =
-        own.kind === 'blocked' ? own.reason : policy.isolationConflict(row) ? 'isolated' : policy.sharingConflict(row);
+        own.kind === 'blocked'
+          ? own.reason
+          : policy.isolationConflict(row)
+            ? 'isolated'
+            : (policy.sharingConflict(row) ?? (policy.outputShortfall(row) ? 'output_unavailable' : null));
       if (reason === null) return null;
       reasons.push(reason);
     }
     return this.explain(row, reasons) as ReturnType<Placement['reason']>;
+  }
+  /** The figures behind `output_unavailable`, from the agent with the most output space free. */
+  outputSpace(row: DispatchFact) {
+    const short = this.couldHold(row).flatMap(({ policy }) => policy.outputShortfall(row) ?? []);
+    return short.sort((a, b) => b.freeBytes - a.freeBytes)[0];
   }
   /** An agent too small for the run says nothing about why it waits for one that is large enough. */
   private couldHold(row: DispatchFact): Candidate[] {

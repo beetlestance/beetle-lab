@@ -287,7 +287,7 @@ export class Store {
     if (eventOperation(operation)) return this.events.execute(operation);
     if (statusOperation(operation))
       return readInstallationStatus(this.db, this.settings, this.runReads, operation, (run) =>
-        this.dispatchClaims.capacityReason(run),
+        this.dispatchClaims.capacityBlock(run),
       );
     return this.executeLegacy(operation);
   }

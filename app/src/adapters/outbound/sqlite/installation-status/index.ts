@@ -20,6 +20,7 @@ import { agentWaitReason } from './agent-wait.js';
 import { outsizedRun } from '../agents/sizes.js';
 import { metadataUpgradePath } from './upgrade-path.js';
 import type { StatusOperation } from './wire.js';
+type CapacityBlock = Pick<RunQueueFacts, 'capacityBlockReason' | 'outputSpace'>;
 export { statusOperation, checkStatusOperation } from './wire.js';
 export type { StatusOperation } from './wire.js';
 
@@ -92,8 +93,7 @@ class InstallationStatusReads {
     private readonly db: SqlConnection,
     private readonly settings: Settings,
     private readonly runReads: RunReads,
-    private readonly capacityReason:
-      ((run: Run) => Exclude<RunQueueFacts['capacityBlockReason'], undefined>) | undefined,
+    private readonly capacityBlock: ((run: Run) => CapacityBlock) | undefined,
   ) {}
   private charged(): { runs: ChargedRun[]; exports: { cpu: number; memory: number }[] } {
     const runs = this.db.prepare(chargedRunsSql).all().map(chargedRun);
@@ -159,7 +159,7 @@ class InstallationStatusReads {
       runId: lower(run.id),
       state: run.state,
       waiting,
-      ...(this.capacityReason ? this.blocked(run, waiting) : {}),
+      ...(this.capacityBlock ? this.blocked(run, waiting) : {}),
       position: waiting === 'backend_queue' ? this.position(lower(run.id), scope) : null,
       slots: this.pool(charged).pool.slots,
       holders: charged.runs
@@ -169,22 +169,14 @@ class InstallationStatusReads {
     };
   }
   /** A queued run too large for every agent says so before any passing reason. */
-  private blocked(
-    run: Run,
-    waiting: RunQueueFacts['waiting'],
-  ): Pick<RunQueueFacts, 'capacityBlockReason' | 'agentSize'> {
+  private blocked(run: Run, waiting: RunQueueFacts['waiting']): CapacityBlock & Pick<RunQueueFacts, 'agentSize'> {
     const { pool } = this.settings.capacity().installation.values;
     const agentSize = waiting === 'backend_queue' ? outsizedRun(this.db, run, pool) : null;
-    return agentSize
-      ? { capacityBlockReason: 'agents_too_small', agentSize }
-      : { capacityBlockReason: this.blockReason(run, waiting) };
+    return agentSize ? { capacityBlockReason: 'agents_too_small', agentSize } : this.waitBlock(run, waiting);
   }
-  private blockReason(
-    run: Run,
-    waiting: RunQueueFacts['waiting'],
-  ): Exclude<RunQueueFacts['capacityBlockReason'], undefined> {
-    if (waiting === 'backend_queue') return this.capacityReason!(run);
-    return waiting === 'agent_admission' ? agentWaitReason(this.db, lower(run.id)) : null;
+  private waitBlock(run: Run, waiting: RunQueueFacts['waiting']): CapacityBlock {
+    if (waiting === 'backend_queue') return this.capacityBlock!(run);
+    return { capacityBlockReason: waiting === 'agent_admission' ? agentWaitReason(this.db, lower(run.id)) : null };
   }
   private position(runId: string, scope: { organizationId: string; workspaceId: string }): number | null {
     const row = this.db
@@ -206,10 +198,10 @@ export function readInstallationStatus(
   settings: Settings,
   runReads: RunReads,
   operation: StatusOperation,
-  capacityReason?: (run: Run) => Exclude<RunQueueFacts['capacityBlockReason'], undefined>,
+  capacityBlock?: (run: Run) => CapacityBlock,
 ): PoolUsageFacts | RunQueueFacts | UnfinishedWorkFacts | MetadataUpgradeFacts {
   if (operation.kind === 'getMetadataUpgradePath') return { path: metadataUpgradePath(db) };
-  const reads = new InstallationStatusReads(db, settings, runReads, capacityReason);
+  const reads = new InstallationStatusReads(db, settings, runReads, capacityBlock);
   return transaction(db, () => {
     if (operation.kind === 'getPoolUsage') {
       const usage = reads.pool();

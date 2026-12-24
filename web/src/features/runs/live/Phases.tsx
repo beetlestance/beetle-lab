@@ -8,7 +8,7 @@ import type { Row } from '../timeline/projection.js';
 import { useTimeline } from '../timeline/useTimeline.js';
 import type { QueueRead, EngineVersionRead } from './data.js';
 import { shortId, wallTime } from './format.js';
-import { runSize } from '../../run-results/format.js';
+import { formatBytes, runSize } from '../../run-results/format.js';
 
 /** Queued: who holds the run slots and where this run stands (035 getRunQueue). */
 export function Waiting({ run, revision, query }: { run: Run; revision: SuiteRevision | undefined; query: QueueRead }) {
@@ -87,8 +87,14 @@ function tooSmall({ needs, largest }: NonNullable<RunQueueStatus['agentSize']>):
   return `This run cannot start: it needs ${runSize(needs)}, and the largest agent that may run it has ${runSize(largest)}. Cancel it and start a new run from the suite, which is sized to fit, or connect, resume or relabel an agent that is large enough.`;
 }
 
+function noOutputSpace({ needsBytes, freeBytes }: NonNullable<RunQueueStatus['outputSpace']>): string {
+  const needs = formatBytes(needsBytes, needsBytes);
+  return `Waiting for output space: this run reserves ${needs} and ${formatBytes(freeBytes, needsBytes)} of the output pool is free. Running runs hold the rest; it starts when they finish.`;
+}
+
 function reasonText(queue: RunQueueStatus): string | null {
   if (queue.agentSize) return tooSmall(queue.agentSize);
+  if (queue.outputSpace) return noOutputSpace(queue.outputSpace);
   return queue.capacityBlockReason ? capacityReasons[queue.capacityBlockReason] : null;
 }
 

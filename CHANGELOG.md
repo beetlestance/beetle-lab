@@ -31,6 +31,8 @@ previous release.
   answers `503` at once while two other large reads are in progress. The request waits for its turn, for at most
   1.55 seconds.
 - A failure to index history summaries now reaches the backend's log.
+- A run queued because running runs hold the output pool now says so, with what it needs and what is free, on the run
+  page and in the MCP run tools.
 
 ## 3.13.0 — 2026-12-24
 

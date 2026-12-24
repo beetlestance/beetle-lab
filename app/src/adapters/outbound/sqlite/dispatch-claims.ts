@@ -47,10 +47,14 @@ export class DispatchClaims {
     this.config = checkedRunConfiguration(config);
   }
   /** Advisory individual capacity and active isolation; the queue read owns the transaction. */
-  capacityReason(run: Run): Exclude<RunQueueStatus['capacityBlockReason'], undefined> {
+  capacityBlock(run: Run): Pick<RunQueueStatus, 'capacityBlockReason' | 'outputSpace'> {
     const row = runCapacityFact(this.db, run);
-    if (!row || row.foundation_owned !== 1 || row.queue_order === null) return 'ownership_unknown';
-    return this.placement().reason(row);
+    if (!row || row.foundation_owned !== 1 || row.queue_order === null)
+      return { capacityBlockReason: 'ownership_unknown' };
+    const placement = this.placement();
+    const capacityBlockReason = placement.reason(row);
+    const outputSpace = capacityBlockReason === 'output_unavailable' ? placement.outputSpace(row) : undefined;
+    return { capacityBlockReason, ...(outputSpace ? { outputSpace } : {}) };
   }
   private placement(): Placement {
     return new Placement(this.db, this.settings, this.config, this.exports);

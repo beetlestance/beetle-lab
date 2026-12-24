@@ -110,8 +110,9 @@ const suites: Tool[] = [
 const runParams = (args: Args) => ({ ...workspaceParams(args), runId: str(args, 'runId') });
 /** Why a queued run waits, as the run page says it. */
 async function queueReason(lab: LabClient, args: Args) {
-  const { capacityBlockReason, agentSize, position } = await value(lab.api.getRunQueue({ params: runParams(args) }));
-  return { capacityBlockReason, agentSize, position };
+  const queue = await value(lab.api.getRunQueue({ params: runParams(args) }));
+  const { capacityBlockReason, agentSize, outputSpace, position } = queue;
+  return { capacityBlockReason, agentSize, outputSpace, position };
 }
 /** The profiles of the run's current attempt. */
 async function attemptProfiles(lab: LabClient, args: Args) {
