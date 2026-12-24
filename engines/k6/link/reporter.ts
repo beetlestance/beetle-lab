@@ -134,6 +134,9 @@ async function relay(link: AgentLink, pipe: Readable): Promise<Outcome | undefin
         .live(payload)
         .catch(() => undefined)
         .finally(() => liveInFlight--);
+    } else if (type === 'E') {
+      // Advisory: an agent that does not take it goes on as before.
+      void link.loadEnded().catch(() => undefined);
     } else if (type === 'X' && uploads.idle) {
       return { exitCode: (JSON.parse(payload.toString('utf8')) as { exitCode: number }).exitCode, files: uploads.done };
     } else if (!(await uploads.accept(type, payload))) throw new Error('upload');

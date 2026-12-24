@@ -52,7 +52,7 @@ export interface ResourceReading {
   readonly reason: null | 'unavailable' | 'unsupported' | 'invalid' | 'counter_reset';
 }
 export type LiveReadReply =
-  | { readonly ok: true; readonly status: number; readonly image: Uint8Array | null }
+  | { readonly ok: true; readonly status: number; readonly image: Uint8Array | null; readonly loadEnded?: true }
   | (Failure & { readonly dispatched: boolean });
 /** Trusted retirement composition derives this from the exact released Journal original. */
 export interface RetiredRuntimeBinding {

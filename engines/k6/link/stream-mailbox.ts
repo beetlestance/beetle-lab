@@ -6,7 +6,7 @@ import type { MailboxFile } from '../wrapper/live-mailbox/index.js';
  * and each committed frame (head, then payload) goes to `emit`. Replaces the tmpfs mailbox the agent
  * once read through Docker's archive endpoint (decision 013, amended).
  */
-export function streamMailbox(emit: (frame: Uint8Array) => void): MailboxFile {
+export function streamMailbox(emit: (frame: Uint8Array) => void, ended: () => void): MailboxFile {
   const image = Buffer.alloc(MAILBOX_BYTES);
   let closed = false;
   return {
@@ -26,6 +26,9 @@ export function streamMailbox(emit: (frame: Uint8Array) => void): MailboxFile {
     close() {
       closed = true;
       return Promise.resolve();
+    },
+    loadEnded() {
+      if (!closed) ended();
     },
   };
 }

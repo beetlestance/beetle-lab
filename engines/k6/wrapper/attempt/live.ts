@@ -126,6 +126,10 @@ export class AttemptLive {
     const prefix = this.history?.();
     if (prefix) void this.checkpoint.publish(prefix);
   }
+  /** k6 has exited; what follows, such as the target's cooldown, sends no load. */
+  loadEnded(): void {
+    if (!this.closing) this.file?.loadEnded?.();
+  }
   closeCheckpoint(): Promise<void> | undefined {
     this.checkpointClosing = true;
     return this.checkpoint?.close();
