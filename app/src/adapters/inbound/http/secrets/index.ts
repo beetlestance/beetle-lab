@@ -3,7 +3,7 @@ import { canonicalDestination, SECRET_VALUE_BYTES, usableSecretValue } from '../
 import { requireRule, sameScope } from '../../../../domain/namespaces/index.js';
 import type { SecretVault } from '../../../../ports/secret-vault.js';
 import type { SecretLevel, SecretScope, SecretStore, SecretSummary } from '../../../../ports/secrets.js';
-import { personKey } from '../../../outbound/sqlite/environments/person.js';
+import type { Principal } from '../../../../domain/access/index.js';
 import { ApiFault, InvalidFields, SecretsUnavailable } from '../api-errors.js';
 import { registerApiOperation } from '../api-route.js';
 import type { Caller } from '../api-route.js';
@@ -29,11 +29,17 @@ async function list(options: Options, params: Params) {
   const items = await options.store.list(scope, params.environmentId);
   return { scope, environmentId: params.environmentId, ...options.vault.status(), items };
 }
+/** The same person the storage worker finds for this caller: the loopback owner, or the signed-in user. */
+function personOf(principal: Principal | undefined): string | null {
+  if (!principal) return null;
+  if (principal.via === 'local') return 'owner';
+  return principal.kind === 'user' ? principal.id.toLowerCase() : null;
+}
 /** Whose secret a request is about: the organisation's, the workspace's or the caller's own. */
-function ownerOf(level: SecretLevel, params: Params): string {
+function ownerOf(level: SecretLevel, params: Params, principal: Principal | undefined): string {
   if (level === 'organization') return '';
   if (level === 'workspace') return params.workspaceId!.toLowerCase();
-  const person = personKey();
+  const person = personOf(principal);
   if (!person) throw new ApiFault('forbidden');
   return person;
 }
@@ -45,7 +51,7 @@ function checkedSet(body: SetBody): string {
 }
 /** The value is encrypted here and nowhere else holds it; the reply and the audit row name the secret only. */
 async function set(options: Options, level: SecretLevel, params: Params, request: { body: SetBody } & Caller) {
-  const { body, note } = request;
+  const { body, note, principal } = request;
   requireRule(sameScope(scopeOf(params), body.scope), 'not_found');
   const destination = checkedSet(body);
   const name = params.secretName!;
@@ -53,7 +59,7 @@ async function set(options: Options, level: SecretLevel, params: Params, request
     organizationId: params.organizationId.toLowerCase(),
     environmentId: params.environmentId.toLowerCase(),
     level,
-    owner: ownerOf(level, params),
+    owner: ownerOf(level, params, principal),
     name,
     destination,
   };

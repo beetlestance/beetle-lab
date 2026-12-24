@@ -1,3 +1,4 @@
+import type { InstallationOptions } from './types.js';
 import { join } from 'node:path';
 import type { Offer, StandaloneExportAssignment } from '@beetle/contracts';
 import type { Reservation } from '../admission/index.js';
@@ -50,9 +51,10 @@ export function recover(
 }
 /** Only an attempt that holds nothing any more: a charged one may still be running on its secret files. */
 export async function wipeUncharged(
-  options: { readonly journal: Journal; readonly secrets?: { wipe(key: Scope): Promise<void> } },
+  options: { readonly journal: Journal; readonly secrets?: InstallationOptions['secrets'] },
   key: Scope,
 ): Promise<void> {
-  if (options.secrets && (await allocation(options.journal, key))?.status !== 'charged')
-    await options.secrets.wipe(key);
+  // Asked first, so that a run without secrets costs the journal nothing.
+  if (!options.secrets || !(await options.secrets.holds(key))) return;
+  if ((await allocation(options.journal, key))?.status !== 'charged') await options.secrets.wipe(key);
 }

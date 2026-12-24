@@ -21,6 +21,20 @@ interface Held {
   readonly missing: Set<string>;
 }
 
+async function staged(catalog: Catalog, key: Scope): Promise<string[]> {
+  const roots = new Map(catalog.engines.map(({ profile }) => [profile.stagingRoot, profile.installationId] as const));
+  const found: string[] = [];
+  for (const [stagingRoot, installationId] of roots) {
+    const folder = join(stagingRoot, runtimeName({ ...key, installationId }), 'secrets');
+    const names = await readdir(folder).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    });
+    found.push(...names.map((name) => join(folder, name)));
+  }
+  return found;
+}
+
 export class RunSecrets {
   private readonly attempts = new Map<string, Held>();
 
@@ -41,7 +55,11 @@ export class RunSecrets {
   }
   /** What the installation controller needs of these: whether to wait, and what to remove. */
   forInstallation(catalog: Catalog) {
-    return { awaited: (offer: Offer) => this.awaited(offer), wipe: (key: Scope) => this.wipe(catalog, key) };
+    return {
+      awaited: (offer: Offer) => this.awaited(offer),
+      holds: (key: Scope) => this.holds(catalog, key),
+      wipe: (key: Scope) => this.wipe(catalog, key),
+    };
   }
   forget(key: Key): void {
     this.attempts.delete(identity(key));
@@ -61,17 +79,13 @@ export class RunSecrets {
       },
     };
   }
+  /** True while this attempt has values here or files staged, so there is something to remove. */
+  async holds(catalog: Catalog, key: Scope): Promise<boolean> {
+    return this.attempts.has(identity(key)) || (await staged(catalog, key)).length > 0;
+  }
   /** Removes the staged secret files of an attempt that no longer runs, ahead of the rest of its cleanup. */
   async wipe(catalog: Catalog, key: Scope): Promise<void> {
     this.forget(key);
-    const roots = new Map(catalog.engines.map(({ profile }) => [profile.stagingRoot, profile.installationId] as const));
-    for (const [stagingRoot, installationId] of roots) {
-      const folder = join(stagingRoot, runtimeName({ ...key, installationId }), 'secrets');
-      const names = await readdir(folder).catch((error: NodeJS.ErrnoException) => {
-        if (error.code === 'ENOENT') return [];
-        throw error;
-      });
-      for (const name of names) await rm(join(folder, name), { force: true });
-    }
+    for (const file of await staged(catalog, key)) await rm(file, { force: true });
   }
 }
