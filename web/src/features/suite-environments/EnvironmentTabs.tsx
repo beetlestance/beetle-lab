@@ -8,6 +8,8 @@ import { useWorkspaceEnvironments } from '../environments/useEnvironments.js';
 import type { Config } from '../suites/draft.js';
 import { EnvironmentPanel } from './EnvironmentPanel.js';
 import { entryOf, gaps, limitsOf, replaceEntry, runsIn } from './part.js';
+import { useStoredSecrets } from './useStoredSecrets.js';
+import type { Stored } from './useStoredSecrets.js';
 import type { PartDraft } from './part.js';
 
 export interface EnvironmentEditing {
@@ -23,9 +25,11 @@ type Props = {
   children: ReactNode;
 };
 
-const state = (config: Config, draft: PartDraft, item: WorkspaceEnvironment) => {
+const state = (config: Config, draft: PartDraft, item: WorkspaceEnvironment, stored: Stored) => {
   if (!entryOf(draft, item.environment.id)) return 'off';
-  return gaps(config, draft, item).length ? 'not ready' : undefined;
+  const { missing, unknown } = gaps(config, draft, item, stored.items);
+  if (missing.length) return 'not ready';
+  return unknown.length ? 'not checked' : undefined;
 };
 /** Entries whose environment has since been archived: they stay until someone removes them. */
 function Removed({ editing, environments }: { editing: EnvironmentEditing; environments: readonly Environment[] }) {
@@ -72,6 +76,7 @@ export function EnvironmentTabs({ scope, config, editing, children }: Props) {
   const items = useWorkspaceEnvironments(scope).data?.items ?? [];
   const environments = items.map((item) => item.environment);
   const [selected, setSelected] = useState('shared');
+  const storedIn = useStoredSecrets(scope, config, editing.draft, items);
   if (!items.length && !editing.draft.environments.length) return <>{children}</>;
   const item = items.find((entry) => entry.environment.id === selected);
   return (
@@ -85,7 +90,7 @@ export function EnvironmentTabs({ scope, config, editing, children }: Props) {
           ...items.map((entry) => ({
             id: entry.environment.id,
             label: entry.environment.name,
-            count: state(config, editing.draft, entry),
+            count: state(config, editing.draft, entry, storedIn(entry.environment.id)),
           })),
         ]}
         selected={item ? selected : 'shared'}
@@ -98,6 +103,7 @@ export function EnvironmentTabs({ scope, config, editing, children }: Props) {
               key={item.environment.id}
               scope={scope}
               item={item}
+              stored={storedIn(item.environment.id)}
               environments={environments}
               config={config}
               draft={editing.draft}

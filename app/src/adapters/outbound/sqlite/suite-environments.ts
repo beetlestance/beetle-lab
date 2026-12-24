@@ -132,7 +132,9 @@ function checked(check: Check, environments: readonly Supported[]): RunProblem[]
   const found = checkEach(check, environments);
   const prod = environments.some(({ environment }) => environment.type === 'prod');
   const writes = prod && usableShape(check.config) ? unchosenWrites(check.config, check.part.only) : [];
-  const blocking = [...writes, ...found.filter((item) => BLOCKING.has(item.code))];
+  // Each prod environment names the same unchosen writes again; the suite says each once.
+  const said = (code: RunProblem['code']) => code === 'write_needs_only' && writes.length > 0;
+  const blocking = [...writes, ...found.filter((item) => BLOCKING.has(item.code) && !said(item.code))];
   if (blocking.length) throw refused(blocking);
   return found;
 }

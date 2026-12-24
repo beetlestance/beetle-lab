@@ -1,4 +1,4 @@
-import type { Environment, SuiteRevision, WorkspaceEnvironment } from '@beetle/contracts/api';
+import type { Environment, SecretSummary, SuiteRevision, WorkspaceEnvironment } from '@beetle/contracts/api';
 import { parseEnv } from '../environments/envText.js';
 import { objects, text } from '../suite-editor/model.js';
 import type { Obj } from '../suite-editor/model.js';
@@ -144,20 +144,43 @@ function namesUsed(config: Config, draft: PartDraft, environmentId: string, limi
   const found = JSON.stringify(here).matchAll(/(?<!\$)\$\{([A-Z][A-Z0-9_]*)\}/g);
   return [...new Set([...found].map((match) => match[1]!))];
 }
+/** What the editor can see is wrong in one environment, and what it could not check. */
+export type Gaps = { missing: string[]; unknown: string[] };
+/** `stored` is what Lab holds for this environment, or undefined while that is not known. */
+function secretGaps(config: Config, item: WorkspaceEnvironment, stored: readonly SecretSummary[] | undefined): Gaps {
+  const { environment } = item;
+  const references = new Set([...environment.secrets, ...item.secrets].map((secret) => secret.name));
+  const result: Gaps = { missing: [], unknown: [] };
+  for (const secret of objects(config.secrets)) {
+    const name = text(secret.name);
+    if (references.has(name)) continue;
+    if (!stored) {
+      result.unknown.push(name);
+      continue;
+    }
+    // A person's own counts in a local environment only; the shared ones come first.
+    const levels = ['workspace', 'organization', ...(environment.type === 'local' ? ['person'] : [])];
+    const found = levels.flatMap((level) => stored.filter((one) => one.name === name && one.level === level))[0];
+    if (!found) result.missing.push(`No stored secret or reference named ${name}`);
+    else if (!found.readable) result.missing.push(`Stored secret ${name} cannot be read: set it again`);
+  }
+  return result;
+}
 /** What is visibly missing while editing. The server's check of the saved revision is the authority. */
-export function gaps(config: Config, draft: PartDraft, item: WorkspaceEnvironment): string[] {
+export function gaps(
+  config: Config,
+  draft: PartDraft,
+  item: WorkspaceEnvironment,
+  stored: readonly SecretSummary[] | undefined,
+): Gaps {
   const { environment } = item;
   const entry = entryOf(draft, environment.id);
-  if (!entry) return [];
+  if (!entry) return { missing: [], unknown: [] };
   const set = new Set([environment.values, item.values, entry.values].flatMap((value) => [...parseEnv(value).keys()]));
-  const secrets = new Set([...environment.secrets, ...item.secrets].map((secret) => secret.name));
   const person = environment.type === 'local' ? ' (each person can set their own)' : '';
-  return [
-    ...namesUsed(config, draft, environment.id, limitsOf(config, draft, [environment]))
-      .filter((name) => !set.has(name))
-      .map((name) => `No value for ${name}${person}`),
-    ...objects(config.secrets)
-      .filter((secret) => !secrets.has(text(secret.name)))
-      .map((secret) => `No reference for secret ${text(secret.name)}`),
-  ];
+  const values = namesUsed(config, draft, environment.id, limitsOf(config, draft, [environment]))
+    .filter((name) => !set.has(name))
+    .map((name) => `No value for ${name}${person}`);
+  const secrets = secretGaps(config, item, stored);
+  return { missing: [...values, ...secrets.missing], unknown: secrets.unknown };
 }

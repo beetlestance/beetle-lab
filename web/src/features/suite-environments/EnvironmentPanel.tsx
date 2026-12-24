@@ -12,6 +12,7 @@ import type { Config } from '../suites/draft.js';
 import { OnlyTicks } from './OnlyTicks.js';
 import { entryOf, gaps, replaceEntry } from './part.js';
 import type { PartDraft } from './part.js';
+import type { Stored } from './useStoredSecrets.js';
 import { SavedCheck } from './SavedCheck.js';
 
 function limitText({ maxRequestsPerSecond, maxDurationMs }: Environment['limits']) {
@@ -53,6 +54,7 @@ function MyValues({ scope, environment }: { scope: WorkspaceScope; environment: 
 type PanelProps = {
   scope: WorkspaceScope;
   item: WorkspaceEnvironment;
+  stored: Stored;
   environments: readonly Environment[];
   config: Config;
   draft: PartDraft;
@@ -60,10 +62,10 @@ type PanelProps = {
   /** The saved revision the draft equals, when nothing is unsaved. */
   savedRevision: string | null;
 };
-function Supported({ scope, item, environments, config, draft, change, savedRevision }: PanelProps) {
+function Supported({ scope, item, stored, environments, config, draft, change, savedRevision }: PanelProps) {
   const { environment } = item;
   const entry = entryOf(draft, environment.id)!;
-  const missing = gaps(config, draft, item);
+  const { missing, unknown } = gaps(config, draft, item, stored.items);
   return (
     <>
       {missing.length > 0 && (
@@ -74,6 +76,13 @@ function Supported({ scope, item, environments, config, draft, change, savedRevi
             ))}
           </ul>
         </Banner>
+      )}
+      {unknown.length > 0 && (
+        <p className="editor-note" role="status">
+          {stored.failed ? 'Cannot tell' : 'Checking'} whether {unknown.length === 1 ? 'secret' : 'secrets'}{' '}
+          {unknown.join(', ')} {unknown.length === 1 ? 'is' : 'are'} set
+          {stored.failed ? ': the stored secrets could not be read.' : '…'}
+        </p>
       )}
       {savedRevision && <SavedCheck scope={scope} revisionId={savedRevision} environmentId={environment.id} />}
       <ValuesField

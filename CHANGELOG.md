@@ -21,6 +21,13 @@ previous release.
   where the run's size was checked before it started, what limit was expected to be needed. The run result API has
   the same in `outputFilled`.
 
+### Fixed
+
+- A suite's environment tab no longer says a secret is missing when a stored secret of that name exists, and says when
+  it cannot tell.
+- A write request with no environment chosen is reported once in a refused save, not once more for each prod
+  environment.
+
 ## 3.12.1 — 2026-12-24
 
 ### Upgrading from 3.12.0
