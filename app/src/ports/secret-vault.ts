@@ -11,4 +11,6 @@ export interface SecretVault {
   /** Null when this installation cannot encrypt. */
   seal(place: SecretBinding, value: string): Promise<SealedSecret | null>;
   forOffer(offer: Offer): Promise<RunSecrets>;
+  /** Changes whenever one of the offer's stored secrets is replaced or deleted; null when it has none. No value. */
+  mark(offer: Offer): Promise<string | null>;
 }

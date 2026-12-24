@@ -45,6 +45,10 @@ export class RunSecrets {
     const values = new Map(body.secrets.map((secret) => [secret.name, secret.value]));
     this.attempts.set(id, { values, missing: new Set(body.missing) });
   }
+  /** True when what was sent for this attempt is still here. */
+  has(key: Key): boolean {
+    return this.attempts.has(identity(key));
+  }
   /** True while a stored secret of this offer has not arrived; one said to be gone is not waited for. */
   awaited(offer: Offer): boolean {
     const held = this.attempts.get(identity(offer));

@@ -81,7 +81,7 @@ interface Receipt {
 async function observe(result: ClientResult<AttemptSnapshot>, receipt: Receipt): Promise<void> {
   checked(result);
   if (!result.ok) return;
-  const { operations, key, authority, client } = receipt;
+  const { operations, key, authority } = receipt;
   // Positive originals remain in our custody even after synchronous close.
   const observed = await operations.store.observe({ key, journalAuthority: authority, snapshot: result.value });
   // A released (or rejected) attempt has nothing to cancel, and once its charge is released output
@@ -90,6 +90,9 @@ async function observe(result: ClientResult<AttemptSnapshot>, receipt: Receipt):
   if (operations.stopped() || observed.executionCharged !== true) return;
   const run = await currentRun(operations, key);
   if (operations.stopped() || !(run.cancellationRequested || run.state === 'cancelled')) return;
+  await cancelAttempt(receipt);
+}
+async function cancelAttempt({ operations, key, authority, client }: Receipt): Promise<void> {
   const attempt = key.attempt;
   const cancellation = checked(
     await client.cancel(
@@ -106,14 +109,23 @@ async function observe(result: ClientResult<AttemptSnapshot>, receipt: Receipt):
   if (cancellation.ok)
     await operations.store.observe({ key, journalAuthority: authority, snapshot: cancellation.value });
 }
+/**
+ * An agent that restarted before it began has the offer but no longer the secrets (decision 088). Asked after the
+ * snapshot was observed, so a cancel has already been sent and nothing goes to a run that is being stopped.
+ */
+async function resupply(receipt: Receipt, offer: RunOffer): Promise<void> {
+  const { operations, client, key } = receipt;
+  if (!client.supplySecrets || (await nextAction(operations, key)) !== 'offer') return;
+  // An offered attempt that can neither be given its secrets nor told they are gone would wait for ever.
+  if ((await client.supplySecrets(offer, operations.signal)) === 'refused') await cancelAttempt(receipt);
+}
 
 async function reconcile(receipt: Receipt, acknowledged: boolean, offer: RunOffer): Promise<boolean> {
   const { operations, client, key } = receipt;
   const snapshot = checked(await client.snapshot(operations.signal));
   if (snapshot.ok) {
-    // An agent that restarted before it began has the offer but no longer the secrets.
-    if (snapshot.value.state === 'offered') await client.supplySecrets?.(offer, operations.signal);
     await observe(snapshot, receipt);
+    if (snapshot.value.state === 'offered' && !operations.stopped()) await resupply(receipt, offer);
     return false;
   }
   return !operations.stopped() && !acknowledged && absent(snapshot, key);
@@ -157,14 +169,18 @@ export async function deliver(operations: DeliveryOperations, key: DispatchKey):
 }
 /**
  * What goes ahead of an offer, to the agent that holds this claim and no other: a remote agent gets the run's files
- * (decision 078), then the secrets (decision 088). Left undelivered, the claim comes back here.
+ * (decision 078), then the secrets (decision 088). Left undelivered, the claim comes back here. An agent that will not
+ * take secrets is offered the run all the same, and fails it at setup.
  */
-async function supplied(client: Client, offer: RunOffer, operations: DeliveryOperations): Promise<boolean> {
+async function supplied(receipt: Receipt, offer: RunOffer): Promise<boolean> {
+  const { operations, client, key } = receipt;
   if (client.supplyInputs && offer.inputs.length > 0) {
     if ((await client.supplyInputs(offer, operations.signal)) !== 'ready' || operations.stopped()) return false;
   }
   if (!client.supplySecrets) return true;
-  return (await client.supplySecrets(offer, operations.signal)) === 'ready' && !operations.stopped();
+  // Sending files takes a while; a run cancelled meanwhile gets no value.
+  if ((await nextAction(operations, key)) !== 'offer') return false;
+  return (await client.supplySecrets(offer, operations.signal)) !== 'later' && !operations.stopped();
 }
 async function deliverClaimed(
   operations: DeliveryOperations,
@@ -176,6 +192,6 @@ async function deliverClaimed(
   const receipt: Receipt = { operations, key, authority: claim.journalAuthority, client };
   const action = await authorizedAction(receipt, claim.kind, offer);
   if (!action || operations.stopped()) return;
-  if (action === 'offer' && !(await supplied(client, offer, operations))) return;
+  if (action === 'offer' && !(await supplied(receipt, offer))) return;
   await observe(checked(await client[action](offer, operations.signal)), receipt);
 }

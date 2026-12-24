@@ -98,8 +98,12 @@ Both the bundled and a remote agent take an attempt's stored secrets
 `PUT /runner/v1/attempts/{attemptId}/secrets` with `{secrets: [{name, value}], missing: [name]}` answers `{}`. At most
 64 names; the request is held in memory only and no reply or error repeats it.
 
-- The backend sends it after the inputs and before the offer, and again when it finds the attempt still `offered`,
-  so a restart of either side resumes. A transport failure or 503 is retried; 404 is an agent without the route.
+- The backend sends it after the inputs and before the offer, never for a cancelled run. While the attempt is still
+  `offered` it asks `GET …/secrets`, answered `{held}`, and sends again only when the agent no longer holds them, after
+  a restart, or one was replaced or deleted. No value is decrypted otherwise.
+- A transport failure or 503 is retried. 400, 404, 409, 413 and 422 are final: the backend logs `secrets_refused` and
+  names every secret `missing`, which fails the run at setup. If that is refused too, the attempt is offered all the
+  same, or cancelled when already `offered`.
 - The agent defers admission (`staging_unavailable`) until every `lab` reference of the offer has a value or is named
   `missing`; a missing one fails preparation. It holds 64 attempts at most.
 - An agent reports the engine capability `stored-secrets` when its engines run on its own Docker daemon. The backend

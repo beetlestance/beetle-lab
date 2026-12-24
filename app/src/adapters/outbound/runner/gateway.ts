@@ -54,6 +54,7 @@ export function openGateway(
   RunnerCapacityPolicyGateway {
   const connection = { ...capture(loaded), credits: new CallCredits(), io };
   const client = createRunnerClient(createTransport(connection));
+  const sentSecrets = new Map<string, string>();
   return Object.freeze({
     settleOutput: (request, signal) => settleOutput(connection, request, signal),
     retireOutput: (request, signal) => retireOutput(connection, request, signal),
@@ -79,7 +80,8 @@ export function openGateway(
           : {}),
         ...(secrets
           ? {
-              supplySecrets: (body, signal) => supplySecrets({ connection, identity: captured, secrets }, body, signal),
+              supplySecrets: (body, signal) =>
+                supplySecrets({ connection, identity: captured, secrets, sent: sentSecrets }, body, signal),
             }
           : {}),
       };

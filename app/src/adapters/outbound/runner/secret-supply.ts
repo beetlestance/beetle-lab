@@ -1,27 +1,32 @@
 import type { ClientResult, Offer } from '@beetle/contracts';
 import { secretsBody } from '@beetle/contracts/agent-link';
-import type { RunnerAttemptIdentity } from '../../../ports/runner.js';
+import type { RunSecretsBody } from '@beetle/contracts/agent-link';
+import type { RunnerAttemptIdentity, SecretDelivery } from '../../../ports/runner.js';
 import type { SecretVault } from '../../../ports/secret-vault.js';
 import { scopeHeaders } from './identity.js';
 import { nativeCall } from './native.js';
 import { protocolReply } from './transport.js';
 import type { Connection } from './transport.js';
 
+/** Attempts whose delivery is remembered; the oldest gives way, and is sent again. */
+const REMEMBERED = 128;
 interface Supply {
   readonly connection: Connection;
   readonly identity: RunnerAttemptIdentity;
   readonly secrets: SecretVault;
+  /** What the agent was last given, by attempt: the vault's mark, never a value. */
+  readonly sent: Map<string, string>;
 }
-const code = (value: 'secret_unavailable' | 'secrets_refused') =>
-  Object.assign(new Error('Run secrets not delivered'), { code: value });
+/** The agent answers this however often it is asked; any other reply may pass, and is retried with a backoff. */
+const REFUSALS = [400, 404, 409, 413, 422];
 
-function put(supply: Supply, body: string, signal?: AbortSignal): Promise<ClientResult<null>> {
+function call(supply: Supply, method: 'GET' | 'PUT', body: string | undefined, signal?: AbortSignal) {
   const { connection, identity } = supply;
-  return connection.credits.run<null>('ordinary', signal, async (original) => {
+  return connection.credits.run<unknown>('ordinary', signal, async (original) => {
     const response = await nativeCall(
       {
         origin: connection.origin,
-        method: 'PUT',
+        method,
         path: `/runner/v1/attempts/${encodeURIComponent(identity.attemptId)}/secrets`,
         headers: { authorization: `Bearer ${connection.token}`, ...scopeHeaders(identity) },
         body,
@@ -31,23 +36,59 @@ function put(supply: Supply, body: string, signal?: AbortSignal): Promise<Client
       connection.io,
     );
     if (!response.ok) return { ok: false, error: { kind: response.kind } };
-    return response.status === 200 ? { ok: true, value: null } : protocolReply(response, identity);
+    return response.status === 200 ? { ok: true, value: response.value } : protocolReply(response, identity);
   });
 }
+type Failure = Extract<ClientResult<unknown>, { ok: false }>['error'];
+function failed(error: Failure): 'later' | 'refused' {
+  const status = 'status' in error ? error.status : undefined;
+  if (['transport', 'timeout', 'cancelled'].includes(error.kind) || status === 503) return 'later';
+  if (status !== undefined && REFUSALS.includes(status)) return 'refused';
+  throw Object.assign(new Error('Run secrets not delivered'), { code: 'secret_unavailable' });
+}
+function report(supply: Supply, event: string, detail: object): void {
+  const line = { component: 'backend', event, attemptId: supply.identity.attemptId, ...detail };
+  process.stderr.write(`${JSON.stringify(line)}\n`);
+}
+async function put(supply: Supply, body: RunSecretsBody, signal?: AbortSignal): Promise<'ready' | 'later' | 'refused'> {
+  const reply = await call(supply, 'PUT', secretsBody(body), signal);
+  return reply.ok ? 'ready' : failed(reply.error);
+}
+/** An agent that restarted no longer has what it was given. */
+async function stillHeld(supply: Supply, signal?: AbortSignal): Promise<boolean | 'later'> {
+  const reply = await call(supply, 'GET', undefined, signal);
+  if (reply.ok) return (reply.value as { held?: unknown } | null)?.held === true;
+  return failed(reply.error) === 'later' ? 'later' : false;
+}
 /**
- * Decision 088: sends what one offer's stored secrets hold now to the agent that owns the attempt. A secret that can no
- * longer be given is named instead, and the agent fails the run rather than waiting for it.
+ * An agent that will not take the values is told only that they are missing, which fails the run at setup. `refused`
+ * when it will not take that either.
  */
-export async function supplySecrets(supply: Supply, offer: Offer, signal?: AbortSignal): Promise<'ready' | 'later'> {
+async function give(supply: Supply, offer: Offer, signal?: AbortSignal): Promise<SecretDelivery> {
   const { values, missing } = await supply.secrets.forOffer(offer);
-  if (!values.length && !missing.length) return 'ready';
-  if (missing.length) {
-    const line = { component: 'backend', event: 'secret_unavailable', attemptId: supply.identity.attemptId, missing };
-    process.stderr.write(`${JSON.stringify(line)}\n`);
+  if (missing.length) report(supply, 'secret_unavailable', { missing });
+  const given = await put(supply, { secrets: values, missing }, signal);
+  if (given !== 'refused') return given;
+  report(supply, 'secrets_refused', {});
+  if (!values.length) return given;
+  return put(supply, { secrets: [], missing: [...missing, ...values.map((value) => value.name)] }, signal);
+}
+/**
+ * Decision 088: sends what one offer's stored secrets hold now to the agent that owns the attempt. While the agent
+ * still has them and none was changed or deleted since, nothing is decrypted or sent again.
+ */
+export async function supplySecrets(supply: Supply, offer: Offer, signal?: AbortSignal): Promise<SecretDelivery> {
+  const mark = await supply.secrets.mark(offer);
+  if (mark === null) return 'ready';
+  const { sent, identity } = supply;
+  if (sent.get(identity.attemptId) === mark) {
+    const held = await stillHeld(supply, signal);
+    if (held !== false) return held === 'later' ? 'later' : 'ready';
   }
-  const reply = await put(supply, secretsBody({ secrets: values, missing }), signal);
-  if (reply.ok) return 'ready';
-  const status = 'status' in reply.error ? reply.error.status : undefined;
-  if (['transport', 'timeout', 'cancelled'].includes(reply.error.kind) || status === 503) return 'later';
-  throw code(status === 404 ? 'secrets_refused' : 'secret_unavailable');
+  const delivery = await give(supply, offer, signal);
+  if (delivery === 'ready') {
+    if (sent.size >= REMEMBERED) sent.delete(sent.keys().next().value!);
+    sent.set(identity.attemptId, mark);
+  }
+  return delivery;
 }
