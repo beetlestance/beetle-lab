@@ -8,6 +8,8 @@ previous release.
   down. Where the page cannot tell that the load has ended, it now says that the quiet may be the cooldown.
 - Settings calls the run time of each level **Default run time**, not **Longest run allowed**, and says what the longest
   run is.
+- Many reads of suites, run results and exports at the same moment now wait in turn for their place instead of
+  answering 503. Up to 48 wait, for at most 3 s each.
 
 ## 3.14.0 — 2026-12-25
 
