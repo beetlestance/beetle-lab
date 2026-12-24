@@ -41,6 +41,15 @@ export interface RunPlan {
   readonly targetUnits?: TargetRuntimeUnits;
 }
 
+/**
+ * When k6 should have no load left to send: the plan's length without its drain. k6 exits once the requests
+ * in flight finish, so it may stop sending figures well before the drain's full length.
+ */
+export function loadEndMs(plan: RunPlan): number | null {
+  if (plan.totalMs === null) return null;
+  return plan.totalMs - (plan.stages.find((stage) => stage.drain)?.durationMs ?? 0);
+}
+
 type Data = Record<string, unknown>;
 const record = (value: unknown): value is Data => value !== null && typeof value === 'object' && !Array.isArray(value);
 const integer = (value: unknown): number | null =>

@@ -4,6 +4,9 @@ previous release.
 
 ## Unreleased
 
+- The live page no longer shows a run as reconnecting when its load ends early in the drain and the target is cooling
+  down. Where the page cannot tell that the load has ended, it now says that the quiet may be the cooldown.
+
 ## 3.14.0 — 2026-12-25
 
 ### Upgrading from 3.13.0

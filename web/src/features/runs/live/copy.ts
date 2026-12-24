@@ -118,3 +118,10 @@ export function sentenceOf(
       return run.outcome === 'pending' ? 'The outcome is still pending.' : `Outcome: ${run.outcome}.`;
   }
 }
+
+/** A plan with no fixed length, or a load that stopped early, goes quiet for its cooldown too. */
+export function reconnectSentence(lastUpdate: string, cooldownMs: number | undefined): string {
+  const stalled = `The figures below are from ${lastUpdate} and may be out of date. The run continues on the agent while this page reconnects.`;
+  if (!cooldownMs) return stalled;
+  return `${stalled} This also happens once the load has ended, while the target is sampled for another ${Math.round(cooldownMs / 1000)} s.`;
+}

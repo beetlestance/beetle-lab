@@ -8,7 +8,7 @@ import { appendFrame, emptyHistory } from './history.js';
 import type { LiveHistory } from './history.js';
 import { liveFigures, readRule } from './model.js';
 import type { LiveFigures, RuleReading } from './model.js';
-import type { RunPlan } from './plan.js';
+import { loadEndMs, type RunPlan } from './plan.js';
 
 export type { Latest } from './current.js';
 import { currentFrame, rememberTarget, type Latest } from './current.js';
@@ -46,7 +46,7 @@ export interface LiveStream {
   /** Streaming, not paused, a frame shown, and the feed is unavailable or stale before the plan's end. */
   readonly stalled: boolean;
   /**
-   * The same quiet feed once the plan's fixed length has elapsed: k6 has stopped
+   * The same quiet feed once the plan's load has elapsed: k6 has stopped
    * publishing and the agent is collecting (and sampling any target cooldown). Expected, not lost.
    */
   readonly collecting: boolean;
@@ -155,10 +155,11 @@ function feedFlags(
   return { stalled, collecting: collecting || finished, finished };
 }
 
-/** A quiet feed is collecting once the wall clock since the start passes the plan's fixed length, else stalled. */
+/** A quiet feed is collecting once the wall clock since the start passes the plan's load, else stalled. */
 function silence(silent: boolean, run: Run, plan: RunPlan, now: number) {
   const start = run.startedAt ? Date.parse(run.startedAt) : Number.NaN;
-  const collecting = silent && plan.totalMs !== null && Number.isFinite(start) && now - start >= plan.totalMs;
+  const end = loadEndMs(plan);
+  const collecting = silent && end !== null && Number.isFinite(start) && now - start >= end;
   return { stalled: silent && !collecting, collecting };
 }
 
