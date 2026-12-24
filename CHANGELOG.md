@@ -4,6 +4,11 @@ previous release.
 
 ## Unreleased
 
+### Changed
+
+- **Allow personal agents** is off in a new workspace. An Owner or Admin turns it on in the workspace's settings or
+  through the API. Existing workspaces keep their setting.
+
 ## 3.13.0 — 2026-12-24
 
 ### Upgrading from 3.12.1

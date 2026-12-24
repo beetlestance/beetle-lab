@@ -129,7 +129,8 @@ Omit `runOn` for the suite's default. Else `{"kind":"any"}`, `{"kind":"label","l
 `{"kind":"agent","agentId":…}` with an id from `listRunAgents` (MCP: `list_run_agents`). A target such as
 `http://host.docker.internal:3000` or `localhost` means the chosen agent's own machine: to test the user's local build,
 name their personal agent (`personal: true`; `host.docker.internal`, not `localhost`, reaches the host from an engine). Do
-not pick another agent on your own. If they have none, they add one in the app under **My agents**. A queued run shows
+not pick another agent on your own. If they have none, they add one in the app under **My agents**; if it is
+not listed, the workspace may not allow personal agents, which an Owner or Admin turns on in its settings. A queued run shows
 `chosen_agent_offline`, `chosen_agent_draining` or `chosen_agent_unavailable`: report it.
 
 ### Compare runs

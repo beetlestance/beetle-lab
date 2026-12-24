@@ -38,7 +38,8 @@ export function MyAgents() {
       <h1>My agents</h1>
       <p>
         An agent on your own machine takes only the runs you start on it by name, so you can test what you are running
-        locally. Nobody else can run on it.
+        locally. Nobody else can run on it. A workspace offers it only when an Owner or Admin allows personal agents
+        there.
       </p>
       <QueryState query={query} loading={<LoadingState variant="table" rows={2} label="Loading your agents…" />}>
         {({ items, enrolment }) => (

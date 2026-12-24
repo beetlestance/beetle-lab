@@ -40,7 +40,7 @@ function mayRun(db: SqlConnection, userId: string | null, workspaceId: string): 
   const principal = userId === null ? null : loadPrincipal(db, 'user', userId);
   return principal && allows(roleIn({ ...principal, via: 'session' }, workspaceId), 'write') ? principal.id : null;
 }
-/** On unless an administrator switched it off for the workspace. */
+/** A workspace is created with them off; an administrator allows them. */
 export function personalAgentsAllowed(db: SqlConnection, workspaceId: string): boolean {
   return !db.prepare('SELECT 1 FROM personal_agents_off WHERE workspace_id=?').get(workspaceId.toLowerCase());
 }

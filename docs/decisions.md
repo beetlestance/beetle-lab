@@ -514,7 +514,8 @@ shared agent.
 Personal agents. An agent may have one owner. Only the owner's runs that name it go to it, with no exception for
 administrators; no label attracts anything to it, and it takes no exports. A workspace's required label does not apply
 to it: otherwise it would be useless in a labelled workspace, and an owner who could label it would get round the label
-anyway. Instead a workspace has "Allow personal agents", on by default, changed with the right to change its settings.
+anyway. Instead a workspace has "Allow personal agents", changed with the right to change its settings. It is off in a
+workspace created from 3.14.0 (it was on before; existing workspaces keep what they had).
 Someone who may run tests adds and removes their own, at most 3 (32 in all, apart from the shared agents' places), in a browser session; a token never adds an agent for
 this. The rule is checked when the run is created and again when it is claimed, in one place, which later protected
 environments will use.
