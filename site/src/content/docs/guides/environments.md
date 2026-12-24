@@ -90,7 +90,8 @@ docker compose cp backend:"$PWD"/.beetle/data/backend/secrets.key ./beetle-secre
 ```
 
 If you set `BEETLE_HOME`, use that path in place of `"$PWD"/.beetle`. A crash while the first secret is saved can leave
-`secrets.key.<random>.tmp` beside it: delete it, above all after you replace a key.
+`secrets.key.<random>.tmp` beside it: delete it, above all after you replace a key. On a file system without hard
+links it can also leave a partial `secrets.key`: you may delete that while no secret is stored yet.
 
 To keep the key somewhere else, set `BEETLE_SECRETS_KEY_FILE` to the path of a file you mount into the backend. It
 holds 32 random bytes in base64 (`openssl rand -base64 32`), and Lab never creates or changes it.

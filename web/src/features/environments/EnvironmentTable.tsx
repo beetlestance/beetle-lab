@@ -9,7 +9,7 @@ import { isProtected, typeText } from './useEnvironments.js';
 const columns = [
   { key: 'name', label: 'Name' },
   { key: 'values', label: 'Values' },
-  { key: 'secrets', label: 'Secrets' },
+  { key: 'bindings', label: 'Agent bindings' },
   { key: 'actions', label: <span className="sr-only">Actions</span> },
 ];
 export type EnvironmentLine = {
@@ -42,9 +42,10 @@ function Values({ environment, workspace }: EnvironmentLine) {
     </dl>
   );
 }
-function secretNames({ environment, workspace }: EnvironmentLine): string {
+/** The secrets an agent finds by itself. Secrets stored in Lab are listed in their own dialog. */
+function bindingNames({ environment, workspace }: EnvironmentLine): string {
   const names = [...environment.secrets, ...(workspace?.secrets ?? [])].map((secret) => secret.name);
-  return [...new Set(names)].join(', ') || 'None';
+  return [...new Set(names)].join(', ');
 }
 function rules({ type, confirm, adminsOnly }: Environment): string {
   return [typeText[type], isProtected({ type, confirm }) ? 'asks for its name' : '', adminsOnly ? 'admins only' : '']
@@ -58,8 +59,10 @@ export function EnvironmentTable({
   lines: readonly EnvironmentLine[];
   actions: (line: EnvironmentLine) => ReactNode;
 }) {
+  const bound = lines.some((line) => bindingNames(line));
+  const shown = columns.filter((column) => bound || column.key !== 'bindings');
   return (
-    <Table className="environment-table" caption="Environments" columns={columns} scrollLabel="Environments">
+    <Table className="environment-table" caption="Environments" columns={shown} scrollLabel="Environments">
       {lines.map((line) => (
         <tr key={line.environment.id}>
           <Td>
@@ -70,9 +73,11 @@ export function EnvironmentTable({
           <Td data-label="Values">
             <Values {...line} />
           </Td>
-          <Td data-label="Secrets" muted>
-            {secretNames(line)}
-          </Td>
+          {bound && (
+            <Td data-label="Agent bindings" muted>
+              {bindingNames(line) || 'None'}
+            </Td>
+          )}
           <Td className="environment-actions">{actions(line)}</Td>
         </tr>
       ))}
