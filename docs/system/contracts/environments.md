@@ -73,9 +73,10 @@ local values and cannot change a protected environment.
 `protectedEnvironmentIds` (at most 32), in a browser session by an Owner or Admin only; each one added must be a current
 protected environment. A provider token of that account may then preview and `createRun` there, with `expectedDigest`,
 its workspace grant, `adminsOnly`, the limits, the prod-address rule and no personal agent. The storage worker checks
-registration, enablement and the list in the run's transaction, and again when the queued run is claimed, where a lost
-permission cancels the run. Removing an environment from the list cancels the account's unfinished runs there; disabling
-or deleting the account cancels those in protected or listed environments. One unfinished run started by service
+registration, enablement and the list in the run's transaction. When the queued run is claimed it asks again, with the
+Member grant on the run's workspace and the environment's current `adminsOnly`, and a lost permission cancels the run. Removing an environment from the list cancels the account's unfinished runs there; disabling
+or deleting the account cancels those in protected or listed environments, and removing or lowering its workspace grant
+those in that workspace. One unfinished run started by service
 accounts per protected environment: another is `conflict`. Each start is audited as `run.protected_start` in the same
 transaction, each list change as `service_account.environment_add` or `_remove`. Retry stays a browser operation.
 

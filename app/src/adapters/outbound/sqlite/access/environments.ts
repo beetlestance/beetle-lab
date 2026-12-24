@@ -83,7 +83,11 @@ export function setAccountEnvironments(
   ids: readonly string[],
   now: string,
 ): void {
-  const listed = accountEnvironments(db, accountId);
+  // Archived ones too: the list does not show them, and a run queued before the archive still asks for its row.
+  const listed = db
+    .prepare('SELECT environment_id FROM access_service_account_environments WHERE service_account_id=?')
+    .all(accountId)
+    .map((row) => str(row, 'environment_id'));
   const change = { actor, account: accountId, now };
   for (const id of listed.filter((candidate) => !ids.includes(candidate))) {
     db.prepare('DELETE FROM access_service_account_environments WHERE service_account_id=? AND environment_id=?').run(

@@ -78,7 +78,13 @@ export type AccountRuns = (db: SqlConnection, accountId: string) => void;
 const noRunsHere: AccountRuns = () => {
   throw new StorageError('invalid_input');
 };
-const LOSES_PERMISSION: readonly string[] = ['patchServiceAccount', 'deleteServiceAccount'];
+/** The service account whose permission a command may take away, if it is such a command. */
+function accountChanged({ command, args }: AccessOperation): string | null {
+  if (command === 'patchServiceAccount' || command === 'deleteServiceAccount') return args.id as string;
+  if (command !== 'putGrant' && command !== 'deleteGrant') return null;
+  const grant = args.grant as { kind: PrincipalKind; principalId: string };
+  return grant.kind === 'service_account' ? grant.principalId : null;
+}
 const refused = (result: unknown): boolean => !!result && typeof result === 'object' && 'refused' in result;
 
 /** Decision 077: the installation's users, grants, sessions, personal tokens and audit rows; one transaction a call. */
@@ -92,8 +98,8 @@ export class Access {
     if (!handler) throw new StorageError('invalid_input');
     return transaction(this.db, () => {
       const result = handler(this.db, operation.args) ?? null;
-      if (LOSES_PERMISSION.includes(operation.command) && !refused(result))
-        this.stopAccountRuns(this.db, operation.args.id as string);
+      const account = refused(result) ? null : accountChanged(operation);
+      if (account !== null) this.stopAccountRuns(this.db, account.toLowerCase());
       return result;
     });
   }

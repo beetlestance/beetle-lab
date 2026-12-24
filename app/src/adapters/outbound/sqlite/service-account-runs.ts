@@ -33,6 +33,25 @@ function protectedThenOrNow(db: SqlConnection, environmentId: string, version: u
   return rows.some((row) => isProtected(JSON.parse(row.document_json as string) as EnvironmentSettings));
 }
 
+/** What a new start would ask too: the list, the Member role on the run's workspace, and no `adminsOnly` as it is now. */
+function mayStillRun(db: SqlConnection, accountId: string, environmentId: string, workspaceId: string): boolean {
+  if (!accountMayRun(db, accountId, environmentId)) return false;
+  const granted = db
+    .prepare(
+      `SELECT 1 AS granted FROM access_grants
+       WHERE principal_kind='service_account' AND principal_id=? AND workspace_id=? AND role='member'`,
+    )
+    .get(accountId, workspaceId.toLowerCase());
+  if (!granted) return false;
+  const current = db
+    .prepare(
+      `SELECT v.document_json FROM environments e
+       JOIN environment_versions v ON v.environment_id=e.id AND v.version=e.version WHERE e.id=?`,
+    )
+    .get(environmentId);
+  return !!current && !(JSON.parse(current.document_json as string) as EnvironmentSettings).adminsOnly;
+}
+
 interface RunAt {
   readonly organizationId: string;
   readonly workspaceId: string;
@@ -48,7 +67,7 @@ function cancel(db: SqlConnection, run: RunAt): void {
 
 /**
  * Asked when a queued run is claimed and when an account changes: a protected run of an account that may no longer
- * start it is cancelled. Covers an environment that became protected after the run was made.
+ * start it is cancelled. Covers an environment that became protected or admins only after the run was made.
  */
 export function cancelDisallowedAccountRun(db: SqlConnection, run: RunAt): boolean {
   const row = db
@@ -58,14 +77,14 @@ export function cancelDisallowedAccountRun(db: SqlConnection, run: RunAt): boole
     .get(run.runId);
   const environmentId = row?.environment_id;
   if (typeof environmentId !== 'string') return false;
-  if (accountMayRun(db, row!.principal_id as string, environmentId)) return false;
+  if (mayStillRun(db, row!.principal_id as string, environmentId, run.workspaceId)) return false;
   if (!protectedThenOrNow(db, environmentId, row!.environment_version)) return false;
   cancel(db, run);
   return true;
 }
 
 /**
- * After an account is disabled, deleted or loses an environment: asks the same question of each of its unfinished
+ * After an account is disabled, deleted, or loses an environment or a workspace: asks the same question of each of its unfinished
  * runs, so the ones in a protected environment it may no longer run are cancelled.
  */
 export function cancelDisallowedAccountRuns(db: SqlConnection, accountId: string): void {

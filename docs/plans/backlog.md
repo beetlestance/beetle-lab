@@ -10,6 +10,8 @@ Open product work only. Current behaviour is in [capabilities](../system/capabil
 
 - Endpoint chart for a run whose per-second history is cut: keep the compact endpoint part (about 3.7 MB for 35 minutes of 64 endpoints) with the result. It needs a new result artifact through the engine result, seal, output reservation, agent custody and backend reader, and a gate so an older server still accepts the result. The full archive is large: about 70 KB a 1 s window for 20 endpoints at 100 requests a second.
 
+- Protected runs by service accounts (decision 094): an audit row when Lab cancels a run whose account lost its permission, one per environment when an account is deleted, and an expected version on the list so that an old dialog cannot restore a removed environment.
+
 - Profiles (decision 084): with environments, allow heap snapshots for local and stage but never a protected one.
 
 ## Described but not built

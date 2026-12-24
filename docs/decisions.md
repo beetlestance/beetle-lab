@@ -794,7 +794,8 @@ saved the revision.** What is decided instead is which machine may send traffic 
 - The run needs `expectedDigest`, the workspace grant, `adminsOnly`, the environment's limits, the prod-address rule
   and no personal agent, as for anyone.
 - Taking an environment off the list cancels the account's unfinished runs there; disabling or deleting the account
-  cancels its unfinished protected runs.
+  cancels its unfinished protected runs, and losing the Member role on a workspace cancels those in that workspace. A
+  queued run whose environment became `adminsOnly` is cancelled when it is claimed.
 - At most one unfinished run started by service accounts per protected environment. People are not limited.
 - Starting such a run, and changing a list, write audit rows in the same transaction.
 - Metadata schema 74.
