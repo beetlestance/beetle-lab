@@ -1,0 +1,179 @@
+import { useMemo } from 'react';
+import type { PointerEvent } from 'react';
+import { clock } from '../live/format.js';
+import { lineStyle, lineValues } from './model.js';
+import type { EndpointWindow, Measure } from './model.js';
+
+const WIDTH = 600;
+const HEIGHT = 260;
+
+export interface Hover {
+  readonly index: number | null;
+  readonly at: number | null;
+}
+interface Line {
+  readonly index: number;
+  readonly values: readonly (number | null)[];
+}
+
+function ceiling(value: number, measure: Measure): number {
+  if (value <= 0) return measure === 'failed' ? 0.01 : 1;
+  const power = 10 ** Math.floor(Math.log10(value));
+  const step = [1, 2, 2.5, 5, 10].find((item) => item * power >= value) ?? 10;
+  return step * power;
+}
+
+/** A point with no neighbour is drawn as a dot: a zero-length stroke with a round cap. */
+function path(
+  windows: readonly EndpointWindow[],
+  values: Line['values'],
+  x: (t: number) => number,
+  y: (value: number) => number,
+): string {
+  let drawing = '';
+  let open = false;
+  values.forEach((value, at) => {
+    if (value === null) {
+      open = false;
+      return;
+    }
+    const window = windows[at]!;
+    const joined = open && !window.gapBefore;
+    const next = values[at + 1] ?? null;
+    const alone = !joined && (next === null || windows[at + 1]?.gapBefore);
+    drawing += `${joined ? 'L' : 'M'}${x(window.t).toFixed(1)},${y(value).toFixed(1)}${alone ? 'h0' : ''}`;
+    open = true;
+  });
+  return drawing;
+}
+
+function nearestWindow(windows: readonly EndpointWindow[], t: number): number {
+  let low = 0;
+  let high = windows.length - 1;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (windows[middle]!.t < t) low = middle + 1;
+    else high = middle;
+  }
+  return low > 0 && t - windows[low - 1]!.t < windows[low]!.t - t ? low - 1 : low;
+}
+
+interface Props {
+  readonly windows: readonly EndpointWindow[];
+  readonly drawn: readonly number[];
+  readonly measure: Measure;
+  readonly domain: readonly [number, number];
+  readonly names: ReadonlyMap<number, string>;
+  readonly format: (value: number) => string;
+  readonly hover: Hover;
+  readonly onHover: (hover: Hover) => void;
+}
+
+/** The pointer's window, and the drawn line closest to it. */
+function pointed(event: PointerEvent<SVGSVGElement>, props: Props, lines: readonly Line[], top: number): Hover {
+  const box = event.currentTarget.getBoundingClientRect();
+  if (!box.width || !props.windows.length) return { index: null, at: null };
+  const [from, to] = props.domain;
+  const at = nearestWindow(props.windows, from + ((event.clientX - box.left) / box.width) * (to - from));
+  const pointer = (1 - (event.clientY - box.top) / box.height) * top;
+  let index: number | null = null;
+  let distance = Number.POSITIVE_INFINITY;
+  for (const line of lines) {
+    const value = line.values[at] ?? null;
+    if (value === null || Math.abs(value - pointer) >= distance) continue;
+    distance = Math.abs(value - pointer);
+    index = line.index;
+  }
+  return { index, at };
+}
+
+function Tooltip({ props, lines }: { props: Props; lines: readonly Line[] }) {
+  const at = props.hover.at;
+  const window = at === null ? undefined : props.windows[at];
+  if (at === null || !window) return null;
+  const [from, to] = props.domain;
+  const left = ((window.t - from) / Math.max(1, to - from)) * 100;
+  const rows = lines
+    .map((line) => ({ index: line.index, value: line.values[at] ?? null }))
+    .sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
+  return (
+    <div className="endpoint-tip" data-side={left > 55 ? 'left' : 'right'} style={{ left: `${left}%` }}>
+      <strong>{clock(window.t)}</strong>
+      <ul>
+        {rows.map((row) => (
+          <li key={row.index} data-active={row.index === props.hover.index || undefined}>
+            <LineKey index={row.index} />
+            <span className="endpoint-tip-name">{props.names.get(row.index) ?? `r${row.index}`}</span>
+            <span className="number">{row.value === null ? 'no requests' : props.format(row.value)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** A short stroke in the line's colour and dash. */
+export function LineKey({ index }: { index: number }) {
+  return (
+    <svg className="endpoint-key" viewBox="0 0 18 4" aria-hidden="true">
+      <line x1={0} x2={18} y1={2} y2={2} {...lineStyle(index)} />
+    </svg>
+  );
+}
+
+export function EndpointLines(props: Props) {
+  const { windows, drawn, measure, domain } = props;
+  const lines = useMemo(
+    () => drawn.map((index) => ({ index, values: lineValues(windows, index, measure) })),
+    [windows, drawn, measure],
+  );
+  const top = ceiling(
+    lines.reduce((most, line) => line.values.reduce<number>((max, value) => Math.max(max, value ?? 0), most), 0),
+    measure,
+  );
+  const [from, to] = domain;
+  const x = (t: number) => ((t - from) / Math.max(1, to - from)) * WIDTH;
+  const y = (value: number) => HEIGHT - (value / top) * (HEIGHT - 6);
+  const paths = useMemo(
+    () => lines.map((line) => ({ index: line.index, d: path(windows, line.values, x, y) })),
+    [lines, windows, from, to, top],
+  );
+  const active = props.hover.index !== null && drawn.includes(props.hover.index) ? props.hover.index : null;
+  const window = props.hover.at === null ? undefined : windows[props.hover.at];
+  return (
+    <figure className="endpoint-chart">
+      <span className="endpoint-scale">{props.format(top)}</span>
+      <div className="endpoint-plot">
+        <svg
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={`One line for each of ${drawn.length} endpoints over time. The table lists the figures.`}
+          onPointerMove={(event) => props.onHover(pointed(event, props, lines, (top * HEIGHT) / (HEIGHT - 6)))}
+          onPointerLeave={() => props.onHover({ index: null, at: null })}
+        >
+          <line className="endpoint-grid" x1={0} x2={WIDTH} y1={y(top / 2)} y2={y(top / 2)} />
+          <line className="endpoint-grid" x1={0} x2={WIDTH} y1={HEIGHT} y2={HEIGHT} />
+          {paths.map((line) => (
+            <path
+              key={line.index}
+              className="endpoint-line"
+              data-active={line.index === active || undefined}
+              data-faded={(active !== null && line.index !== active) || undefined}
+              d={line.d}
+              {...lineStyle(line.index)}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+          {window && <line className="endpoint-cursor" x1={x(window.t)} x2={x(window.t)} y1={0} y2={HEIGHT} />}
+        </svg>
+        <Tooltip props={props} lines={lines} />
+      </div>
+      <span className="endpoint-ticks" aria-hidden="true">
+        <span>{clock(from)}</span>
+        <span>{clock((from + to) / 2)}</span>
+        <span>{clock(to)}</span>
+      </span>
+    </figure>
+  );
+}

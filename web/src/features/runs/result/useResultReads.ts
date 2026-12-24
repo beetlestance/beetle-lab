@@ -16,7 +16,6 @@ import { resultView } from '../../run-results/index.js';
  */
 export function useResultReads(run: Run) {
   const api = useApi();
-  const client = useQueryClient();
   const { organizationId, workspaceId } = run.scope;
   const params = { organizationId, workspaceId };
   const key = queryKeys.run(organizationId, workspaceId, run.id);
@@ -53,6 +52,7 @@ export function useResultReads(run: Run) {
       ),
   });
   const stoppedHistory = useStoppedHistory(run, chartHistory);
+  const endpointChart = useEndpointChart(run);
   const suite = useQuery({
     queryKey: [...key, 'suite', run.suiteId.toLowerCase()],
     queryFn: ({ signal }) => readResult(api.getSuite({ params: { ...params, suiteId: run.suiteId }, signal })),
@@ -61,16 +61,7 @@ export function useResultReads(run: Run) {
     queryKey: [...key, 'revision', run.revisionId.toLowerCase()],
     queryFn: ({ signal }) => readRunRevision(api, run, signal),
   });
-  useEffect(
-    () => () => {
-      for (const part of ['result', 'summary', 'suite', 'revision', 'overview', 'chart-history', 'stopped-history']) {
-        const queryKey = [...queryKeys.run(organizationId, workspaceId, run.id), part];
-        void client.cancelQueries({ queryKey });
-        client.removeQueries({ queryKey });
-      }
-    },
-    [client, organizationId, workspaceId, run.id],
-  );
+  useForgetOnLeave(run);
   const snapshot = result.data;
   const matchesAttempt = snapshot?.activeAttemptId === run.activeAttemptId;
   const engine = matchesAttempt ? snapshot.result : null;
@@ -81,12 +72,53 @@ export function useResultReads(run: Run) {
     overview,
     chartHistory,
     stoppedHistory,
+    endpointChart,
     summary: summary.data ?? null,
     summaryStatus: summary.isPending ? 'loading' : summary.isError ? 'error' : 'ready',
     suite: available(suite),
     revision: available(revision),
     revisionQuery: revision,
   } as const;
+}
+/** Leaving the run removes its reads from the cache. */
+function useForgetOnLeave(run: Run) {
+  const client = useQueryClient();
+  const { organizationId, workspaceId } = run.scope;
+  useEffect(
+    () => () => {
+      for (const part of [
+        'result',
+        'summary',
+        'suite',
+        'revision',
+        'overview',
+        'chart-history',
+        'stopped-history',
+        'endpoint-chart',
+      ]) {
+        const queryKey = [...queryKeys.run(organizationId, workspaceId, run.id), part];
+        void client.cancelQueries({ queryKey });
+        client.removeQueries({ queryKey });
+      }
+    },
+    [client, organizationId, workspaceId, run.id],
+  );
+}
+function useEndpointChart(run: Run) {
+  const api = useApi();
+  const { organizationId, workspaceId } = run.scope;
+  const params = { organizationId, workspaceId };
+  const attempt = run.activeAttemptId.toLowerCase();
+  return useQuery({
+    queryKey: [...queryKeys.run(organizationId, workspaceId, run.id), 'endpoint-chart', attempt],
+    refetchOnReconnect: false,
+    queryFn: ({ signal }) =>
+      readResult(
+        api.getRunEndpointChart({ params: { ...params, runId: run.id, attemptId: run.activeAttemptId }, signal }),
+      ),
+    // The chart worker rebuilds it from the archive; ask again while it is waiting or running.
+    refetchInterval: (query) => (query.state.data?.state === 'pending' ? 3000 : false),
+  });
 }
 function useStoppedHistory(run: Run, chartHistory: UseQueryResult<RunChartHistory>) {
   const api = useApi();

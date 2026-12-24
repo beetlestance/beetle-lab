@@ -112,3 +112,8 @@ export function localClock(value: number): string {
     ? ''
     : date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 }
+
+export function pauseNote(paused: boolean, stoppedAtMs: number | null): string | undefined {
+  if (!paused) return undefined;
+  return stoppedAtMs === null ? 'stream paused' : `stream paused at ${clock(stoppedAtMs)}`;
+}

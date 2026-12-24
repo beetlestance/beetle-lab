@@ -1,4 +1,4 @@
-import { liveMetricScopeMatches } from '@beetle/contracts/api';
+import { decodeEndpointTotals, liveMetricScopeMatches } from '@beetle/contracts/api';
 import type { LiveMetricHistory, LiveMetricSnapshot, LiveTargetArchivePrefix } from '@beetle/contracts/api';
 import { metricPoint, mergePoints } from './history.js';
 import type { LiveHistory } from './history.js';
@@ -37,13 +37,19 @@ export function mergeHistory(
   const existing = history.points.map((point) => ({ ...point, t: point.t + history.originMs - originMs }));
   const points = value.samples.map((sample) => {
     const window = { ...sample, subset: value.subset };
-    return metricPoint(window, liveFigures(window, plan), originMs, sample.sequence);
+    return metricPoint(window, liveFigures(window, plan), originMs, sample.sequence, sample.endpoints);
   });
   return {
     ...history,
     originMs,
     fromStart: Number.isFinite(start),
     points: mergePoints(existing, points),
+    // A live frame is never older than the history read after it.
+    endpointTotals:
+      history.endpointTotals ??
+      (value.endpointTotals === undefined
+        ? null
+        : { rows: decodeEndpointTotals(value.endpointTotals), windows: value.prefix.windows }),
     target: mergeTargets(
       history.target.map((point) => ({ ...point, t: point.observedAtMs - originMs })),
       recordedTargets(value, originMs),
