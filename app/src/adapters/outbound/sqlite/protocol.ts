@@ -154,6 +154,7 @@ export const STORAGE_ERROR_CODES = Object.freeze([
   'suite_input_total',
   'suite_input_rows',
   'suite_too_large',
+  'export_files_too_large',
   'attempt_set_aside',
   'agent_not_allowed',
   'agent_label_required',

@@ -1,10 +1,9 @@
-import { validateApi } from '@beetle/contracts/api';
+import { exportScriptBytes, validateApi } from '@beetle/contracts/api';
 import type { CreateExportRequest, ExportJob, SuiteRevision, WorkspaceSettings } from '@beetle/contracts/api';
 import { captureRequest, initialValues } from '../execution-request/index.js';
 
-/** Options the export form uses by default; the result budget must cover them plus 72 KiB. */
-export const defaultExportOptions = { maximumBuildBytes: 1048576 } as const;
-const resultOverhead = 73728;
+/** The smallest script limit offered by default; the output budget must cover it and 72 KiB of records. */
+const minimumScriptBytes = 1048576;
 
 /** A revision whose script is for one environment, when the suite has environments. */
 export type ScriptRevision = SuiteRevision & { environmentId?: string };
@@ -36,14 +35,12 @@ export function exportRequest(
   const profile = profiles.includes(values.profile) ? values.profile : profiles.find((item) => allowed.includes(item));
   if (!profile) throw new Error('No export engine is installed for a profile this workspace allows.');
   const base = captureRequest({ revision, settings, values: { ...values, profile }, requestId });
-  if (base.budget.outputBytes < defaultExportOptions.maximumBuildBytes + resultOverhead)
+  const maximumBuildBytes = exportScriptBytes(base.budget.outputBytes);
+  if (maximumBuildBytes < minimumScriptBytes)
     throw new Error(
       'The workspace output budget is too small for a 1 MiB script. Raise it in workspace settings before preparing this script.',
     );
-  const options = validateApi('StandaloneExportOptions', {
-    ...defaultExportOptions,
-    scriptTimeoutMs: base.budget.timeoutMs,
-  });
+  const options = validateApi('StandaloneExportOptions', { maximumBuildBytes, scriptTimeoutMs: base.budget.timeoutMs });
   if (!options.ok)
     throw new Error(
       'The workspace run timeout exceeds the supported script limit. Choose a timeout of at most 48 hours in workspace settings.',
@@ -69,7 +66,8 @@ const reasons: Partial<Record<NonNullable<ExportJob['reason']>, string>> = {
   invalid_config: 'The configuration could not be turned into a script',
   budget_unavailable: 'No capacity was free for the reserved budget',
   timeout: 'Writing the script took too long',
-  output_limit: 'The script was larger than the output budget',
+  output_limit: 'The script was too large: attach less data. A larger output budget on a new run or export may help',
+  memory_limit: 'Writing the script ran out of memory: attach less data, or raise the memory for a new run or export',
   build_failed: 'The script did not build',
   cancelled: 'Cancelled',
 };

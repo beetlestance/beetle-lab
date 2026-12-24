@@ -1,5 +1,6 @@
 import type { RunValues } from '../execution-request/index.js';
 import { useState } from 'react';
+import { exportScriptBytes } from '@beetle/contracts/api';
 import type { SuiteRevision, WorkspaceSettings } from '@beetle/contracts/api';
 import { budgetFields, captureRequest, initialValues } from '../execution-request/index.js';
 import { useExportWrite } from './useWrite.js';
@@ -16,7 +17,9 @@ export function ExportForm({ revision, settings, profiles, created }: ExportForm
       ? settings.effective.runDefaults.engineProfile.value
       : (profiles[0] ?? ''),
   }));
-  const [maximum, setMaximum] = useState('1048576');
+  // Follows the output budget until someone types a size of their own.
+  const [typedMaximum, setMaximum] = useState<string>();
+  const maximum = typedMaximum ?? String(Math.max(1, exportScriptBytes(Number(values.budget.outputBytes) || 0)));
   const [timeout, setTimeout] = useState(() => String(settings.effective.runDefaults.budget.timeoutMs.value));
   const [error, setError] = useState('');
   const write = useExportWrite();
