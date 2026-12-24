@@ -117,12 +117,22 @@ function HistoryIdentity({
         <span className="sr-only">, run {run.id}</span>
       </Link>
       {position === 0 && <Badge tone="accent">Baseline</Badge>}
+      <HistoryPlace run={run} context={context} agents={agents} />
+      {run.note && <span className="history-note">{run.note}</span>}
+    </th>
+  );
+}
+
+/** Where a run ran: its environment, and its agent when the listed runs did not all use the same machine. */
+function HistoryPlace({ run, context, agents }: { run: Run; context: RunListContext | undefined; agents: boolean }) {
+  return (
+    <>
       {agents && (
         <span className="history-cell-note">
           {context?.agent ? `on ${agentLabel(context.agent)}` : 'agent not recorded'}
         </span>
       )}
-      {run.note && <span className="history-note">{run.note}</span>}
-    </th>
+      {run.environment && <span className="history-cell-note">in {run.environment.name}</span>}
+    </>
   );
 }

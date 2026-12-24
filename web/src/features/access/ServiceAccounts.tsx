@@ -11,6 +11,7 @@ import { Status } from '../../components/Badge.js';
 import { Table, Td } from '../../components/Table.js';
 import { useToast } from '../../components/Toast.js';
 import { ConfirmAction } from './ConfirmAction.js';
+import { ProtectedRuns } from './ProtectedRuns.js';
 import { when } from './format.js';
 import { ServiceAccountForm } from './ServiceAccountForm.js';
 import type { ServiceAccountDraft } from './ServiceAccountForm.js';
@@ -22,6 +23,7 @@ const columns = [
   { key: 'status', label: 'Status' },
   { key: 'seen', label: 'Last seen' },
   { key: 'grants', label: 'Workspace grants', numeric: true },
+  { key: 'protected', label: 'Protected environments', numeric: true },
   { key: 'actions', label: <span className="sr-only">Actions</span> },
 ];
 
@@ -81,9 +83,11 @@ function Explanation() {
         Beetle Lab issues no tokens for service accounts. Create a client with the client-credentials grant in your
         provider (a service account in Keycloak, a machine-to-machine application elsewhere), and send its access token
         as a Bearer token. Lab accepts it when it comes from the configured issuer, carries Lab’s audience, and its
-        subject or client id matches a registered service account. Anything else is refused and listed below so you can
-        register it. Service accounts get Member or Viewer per workspace, never Admin, and cannot sign in to the
-        browser.
+        subject matches a registered service account. Anything else is refused and listed below so you can register it.
+        Service accounts get Member or Viewer per workspace, never Admin, and cannot sign in to the browser. To let one
+        run a protected environment, choose the environment under Protected runs: anyone who can edit suites, AI agents
+        with an edit token included, then decides what CI sends there, and the environment’s rate and duration limits
+        cap it.
       </p>
     </Banner>
   );
@@ -120,10 +124,14 @@ function AccountRow({ account, edit }: { account: ServiceAccount; edit: () => vo
       <Td data-label="Workspace grants" numeric>
         {account.grantCount}
       </Td>
+      <Td data-label="Protected environments" numeric>
+        {account.protectedEnvironmentIds.length}
+      </Td>
       <Td className="access-row-actions">
         <Button size="sm" variant="text" aria-label={`Edit ${account.name}`} onClick={edit}>
           Edit
         </Button>
+        <ProtectedRunsButton account={account} />
         <Button
           size="sm"
           variant="text"
@@ -139,6 +147,18 @@ function AccountRow({ account, edit }: { account: ServiceAccount; edit: () => vo
         {deleting && <DeleteAccount account={account} onClose={() => setDeleting(false)} />}
       </Td>
     </tr>
+  );
+}
+
+function ProtectedRunsButton({ account }: { account: ServiceAccount }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button size="sm" variant="text" aria-label={`Protected runs by ${account.name}`} onClick={() => setOpen(true)}>
+        Protected runs
+      </Button>
+      {open && <ProtectedRuns account={account} onClose={() => setOpen(false)} />}
+    </>
   );
 }
 
@@ -163,8 +183,9 @@ function DeleteAccount({ account, onClose }: { account: ServiceAccount; onClose:
       onConfirm={remove}
       onClose={onClose}
     >
-      Its workspace roles are removed and its tokens are refused from now on. The provider’s client is not touched. If
-      the client keeps calling, it will show up under “Seen but not registered”.
+      Its workspace roles are removed and its tokens are refused from now on; its unfinished runs in protected
+      environments are cancelled. The provider’s client is not touched. If the client keeps calling, it will show up
+      under “Seen but not registered”.
     </ConfirmAction>
   );
 }

@@ -62,14 +62,22 @@ function suiteKeysOf(db: SqlConnection, input: RunList, suiteIds: readonly strin
     .flat()
     .map(captureHistoryKey);
 }
+/** The list's own exact filters, asked of a row the name or prefix search found. */
+function filtered(row: PrefixKey, query: ReturnType<typeof normalizeRunListQuery>): boolean {
+  const filters: readonly [string | undefined, string | null][] = [
+    [query.suiteId, row.suite_id.toLowerCase()],
+    [query.environmentId, row.environment_id?.toLowerCase() ?? null],
+    [query.state, row.state],
+    [query.outcome, row.outcome],
+  ];
+  return filters.every(([wanted, held]) => wanted === undefined || wanted === held);
+}
 function accepts(
   row: PrefixKey,
   query: ReturnType<typeof normalizeRunListQuery>,
   position: ReturnType<typeof runListPosition>,
 ): boolean {
-  if (query.suiteId !== undefined && row.suite_id.toLowerCase() !== query.suiteId) return false;
-  if (query.state !== undefined && row.state !== query.state) return false;
-  if (query.outcome !== undefined && row.outcome !== query.outcome) return false;
+  if (!filtered(row, query)) return false;
   if (position === null) return true;
   const comparison = compareRunListPosition({ requestedAt: row.requested_at, id: row.id }, position);
   return query.order === 'newest' ? comparison < 0 : comparison > 0;

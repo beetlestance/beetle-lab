@@ -28,7 +28,7 @@ export const problem = (code: RunProblem['code'], path: string, message: string)
   message: clip(message, 300),
 });
 
-/** Prod, and stage with confirmation on: only a signed-in person runs or changes these. */
+/** Prod, and stage with confirmation on: a signed-in person or an allowed service account runs these; a person changes them. */
 export const isProtected = (environment: { type: EnvironmentType; confirm: boolean }): boolean =>
   environment.type === 'prod' || (environment.type === 'stage' && environment.confirm);
 

@@ -30,7 +30,7 @@ function Facts({ item }: { item: WorkspaceEnvironment }) {
       <dt>Type</dt>
       <dd>
         {typeText[environment.type]}
-        {isProtected(environment) && ', only a signed-in person can run it'}
+        {isProtected(environment) && ', run by a signed-in person or an allowed service account'}
       </dd>
       <dt>Secret references</dt>
       <dd>{secrets.join(', ') || 'None'}</dd>

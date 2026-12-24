@@ -12,6 +12,7 @@ export interface PrefixKey extends HistoryKey {
   state: Run['state'];
   outcome: Run['outcome'];
   suite_id: string;
+  environment_id: string | null;
 }
 export interface SearchCandidate {
   kind: 'suite' | 'folder';
@@ -34,6 +35,7 @@ export const prefixKeyColumns = [
   sqlTextColumn('state', 64),
   sqlTextColumn('outcome', 64),
   sqlTextColumn('suite_id', 45),
+  sqlTextColumn('environment_id', 45, true),
 ].join(',');
 export const documentColumns = [
   namespaceIdColumn,
@@ -69,6 +71,7 @@ export function capturePrefixKey(input: unknown): PrefixKey {
     state: parsed.value.state,
     outcome: parsed.value.outcome,
     suite_id: captureNamespaceId({ id: row.suite_id }).id,
+    environment_id: row.environment_id === null ? null : captureNamespaceId({ id: row.environment_id }).id,
   };
 }
 export function captureSearchCandidate(input: unknown): SearchCandidate {

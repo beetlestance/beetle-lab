@@ -224,8 +224,10 @@ A suite may list environments (`local`, `stage`, `prod`) and hold `${NAME}` vari
 - A secret is used as `{{secret.NAME}}` in a header or a body, declared in `secrets` with `"provider": "lab"`.
   `list_secrets` shows names and destinations. Never ask for a secret value and never put one in a configuration or a
   value: the user sets it in the app.
-- A token cannot run or change a protected environment (`prod`, or `stage` with confirmation): say so and let the user
-  start it in the app.
+- A personal token or sign-in connection cannot run or change a protected environment (`prod`, or `stage` with
+  confirmation): say so and let the user start it in the app. Only a provider token of a service account that an Owner
+  or Admin allowed for that environment may run it (never change it): preview, show the user the result, then start with
+  `expectedDigest`. One such run per environment at a time.
 - For a finished run read `getRunConfig` (MCP: `get_run_config`): the revision holds only the variables.
 - The app's editor shows a suite as YAML; the API and MCP take JSON only. To save a user's YAML file, convert it:
   `environments.<name>.values` goes to the part's entry for that environment's id, and each `only` moves from beside

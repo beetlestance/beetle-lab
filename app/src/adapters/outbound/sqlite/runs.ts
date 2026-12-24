@@ -35,6 +35,7 @@ import { admitEnvironment, environmentDemand, retryEnvironment } from './run-adm
 import { refused } from './run-environment.js';
 import { needsStoredSecrets, secretAgentProblems } from './secret-agents.js';
 import { auditSecretUse } from './secret-audit.js';
+import { auditAccountRun, requireNoAccountRun } from './service-account-runs.js';
 import { prodAddressProblems } from './run-prod.js';
 import type { RunValue } from '../../../domain/environments/index.js';
 import { readRetrySource, requireBudgetFits, requireSameRevision, retriedRun } from './run-retry.js';
@@ -153,6 +154,7 @@ export class Runs {
     const saved = this.suites.getRevision({ scope, id: command.request.revisionId }, 'omit');
     checkRevisionPins(this.db, saved);
     const bound = admitEnvironment(this.db, this.suites, scope, saved, command.request);
+    requireNoAccountRun(this.db, bound?.environment);
     // With an environment, everything below is made from the resolved configuration.
     const revision = bound?.revision ?? saved;
     requireDatasetRows(this.db, scope, revision.config);
@@ -210,6 +212,7 @@ export class Runs {
     insertAttemptTarget(this.db, run.activeAttemptId, revision.config);
     const note = this.firstNote(run, command.request.note);
     recordAttribution(this.db, 'run', run.id);
+    auditAccountRun(this.db, run, bound);
     // The persisted snapshot stays pure intent; the response carries the fresh read annotations.
     return attributedOne(this.db, 'run', queuedReply(run, note), 'requestedBy');
   }

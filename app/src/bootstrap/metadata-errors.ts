@@ -51,6 +51,7 @@ const codes = {
   environment_person_only: 'forbidden',
   environment_run_person_only: 'forbidden',
   environment_admins_only: 'forbidden',
+  environment_account_run_active: 'conflict',
   environment_personal_agent: 'invalid_value',
   environment_local_person: 'forbidden',
   // Decision 064: the Run's attempt was set aside; its outputs cannot be removed or released.
@@ -114,6 +115,7 @@ const fieldIssues = [
   'environment_person_only',
   'environment_run_person_only',
   'environment_admins_only',
+  'environment_account_run_active',
   'environment_personal_agent',
   'environment_local_person',
   'answer_too_large',

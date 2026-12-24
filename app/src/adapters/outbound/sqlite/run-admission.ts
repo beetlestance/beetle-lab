@@ -43,8 +43,8 @@ export const environmentDemand = (environment: Environment): EnvironmentDemand =
   personalForbidden: keepsPersonalAgentsOut(environment),
 });
 
-function requireAllowed(db: SqlConnection, environment: Environment): void {
-  const refusal = protectionRefusal(db, environment);
+function requireAllowed(db: SqlConnection, environment: Environment, use: 'start' | 'retry'): void {
+  const refusal = protectionRefusal(db, environment, use);
   if (refusal) throw new StorageError(refusal);
 }
 export interface Bound extends ResolvedEnvironment {
@@ -104,7 +104,7 @@ export function admitEnvironment(
   }
   const resolved = resolveRunEnvironment(db, scope, revision, request.environmentId);
   const { environment } = resolved;
-  requireAllowed(db, environment);
+  requireAllowed(db, environment, 'start');
   const choice = chosenAgent(request.runOn, resolved);
   const run = { revision, target: resolved.revision.config.target, type: environment.type };
   const problems = [
@@ -201,7 +201,7 @@ export function retryEnvironment(
 ): Retried {
   const current = readEnvironment(db, source.scope.organizationId, source.environment!.id);
   if (current.archived) throw refused([problem('archived', '/environmentId', `${current.name} is archived`)]);
-  requireAllowed(db, current);
+  requireAllowed(db, current, 'retry');
   if (current.type === 'local') return retryLocal(db, suites, source, saved);
   return retryCopy(db, suites, source, saved, { current, expected });
 }

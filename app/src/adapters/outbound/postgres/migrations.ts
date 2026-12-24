@@ -1,4 +1,5 @@
 import { environmentSecretStepSql } from './steps/step073.js';
+import { accountEnvironmentStepSql } from './steps/step074.js';
 import { POSTGRES_BASELINE_SCHEMA_VERSION } from './baseline/index.js';
 import type { PostgresConnection } from './connection.js';
 import { setAsideClearancesSql } from './baseline/set-asides.js';
@@ -90,6 +91,8 @@ export const postgresMigrations: readonly PostgresMigration[] = [
   { to: 72, sql: `${environmentStepSql}${environmentRunStepSql}${environmentExportStepSql}` },
   // SQLite migration 073: secrets of an environment (decision 088).
   { to: 73, sql: environmentSecretStepSql },
+  // SQLite migration 074: the protected environments a service account may run (decision 094).
+  { to: 74, sql: accountEnvironmentStepSql },
 ];
 
 export class PostgresMigrationError extends Error {

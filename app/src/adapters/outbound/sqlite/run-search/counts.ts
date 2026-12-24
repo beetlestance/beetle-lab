@@ -25,13 +25,14 @@ export function historyCountsStatement(input: RunList, suiteId?: string) {
   const values: SqlInputValue[] = position ? [position.requestedAt, position.id] : [];
   values.push(scope.organizationId, scope.workspaceId);
   if (suiteId !== undefined) values.push(suiteId);
+  if (query.environmentId !== undefined) values.push(query.environmentId.toLowerCase());
   const index = suiteId === undefined ? 'runs_history_state_outcome' : 'runs_history_suite_state_outcome';
   return {
     sql: `SELECT CASE WHEN state IN (${states}) THEN state ELSE NULL END AS state,
       CASE WHEN outcome IN (${outcomes}) THEN outcome ELSE NULL END AS outcome,
       COUNT(*) AS n, COUNT(*) FILTER(WHERE ${before}) AS before,
       COUNT(*) FILTER(WHERE requested_at IS NOT strftime('%Y-%m-%dT%H:%M:%fZ',requested_at)) AS invalid
-      FROM runs INDEXED BY ${index} WHERE organization_id=? AND workspace_id=?${suiteId === undefined ? '' : ' AND suite_id=?'}
+      FROM runs INDEXED BY ${index} WHERE organization_id=? AND workspace_id=?${suiteId === undefined ? '' : ' AND suite_id=?'}${query.environmentId === undefined ? '' : ' AND environment_id=?'}
       GROUP BY runs.state,runs.outcome LIMIT 29`,
     values,
   };
