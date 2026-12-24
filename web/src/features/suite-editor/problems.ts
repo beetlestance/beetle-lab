@@ -166,6 +166,8 @@ export function serverProblems(failure: ApiClientFailure | null, config: Config)
   const fields = failure?.protocol?.fields ?? [];
   return fields.map((field) => {
     const path = field.path.startsWith('/config') ? field.path.slice('/config'.length) : field.path;
-    return { path, message: `${fieldLabel(path, config)} ${codeText[field.code] ?? 'is invalid'}.` };
+    // A limit's refusal says which limit; "is out of range" would hide that.
+    const said = field.code === 'range' && failure?.protocol?.message !== 'Invalid value' && failure?.protocol?.message;
+    return { path, message: `${said || `${fieldLabel(path, config)} ${codeText[field.code] ?? 'is invalid'}`}.` };
   });
 }
