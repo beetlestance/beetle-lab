@@ -16,7 +16,7 @@ import { useSubmission } from '../runs/useSubmission.js';
 import { RunOnSelect, useRunOn } from '../agents/index.js';
 import { targetOf } from './details.js';
 import { RecordingFields, useRecordings } from './RecordingChoice.js';
-import { plannedLimits } from './planned.js';
+import { SizeVerdict, useStartSize } from './SizeVerdict.js';
 import { EnvironmentChoice } from './EnvironmentChoice.js';
 import { useStartEnvironment } from './useStartEnvironment.js';
 import type { StartEnvironment } from './useStartEnvironment.js';
@@ -103,11 +103,15 @@ function StartForm({
   const runOn = useRunOn(suite, !!revision.data?.environments);
   const environment = useStartEnvironment(suite, revision.data, runOn.choice, submit.message);
   const recordings = useRecordings(runConfig(revision.data, environment));
-  const listed = revisions.some((item) => item.id === revisionId);
-  const options = listed || !revision.data ? revisions : [revision.data, ...revisions];
+  const options = withChosen(revisions, revision.data);
   const overBudget = changing && Object.values(budgetErrors(settings, draft.text)).some(Boolean);
+  const size = useStartSize({
+    ...{ suite, revision: revision.data, environment, runOn: runOn.choice, settings },
+    ...{ budget: draft.budget, recordings, invalid: overBudget },
+  });
+  const ready = !overBudget && environment.ready && !size.blocked;
   function send() {
-    if (locked || !revision.data || overBudget || !environment.ready) return;
+    if (locked || !revision.data || !ready) return;
     try {
       const run = { ...values, budget: draft.budget };
       const body = requestFor({ revision: revision.data, settings, values: run }, note, runOn.choice);
@@ -135,7 +139,7 @@ function StartForm({
         <BudgetFacts
           settings={settings}
           revision={revision.data}
-          limits={plannedLimits(revision.data, settings, draft.budget)}
+          limits={size.limits}
           workspaceName={workspaceName}
           changing={changing}
           change={() => setChanging(true)}
@@ -154,14 +158,14 @@ function StartForm({
           onChange={(event) => setNote(event.target.value)}
         />
       </fieldset>
-      <SubmitBar
-        submit={submit}
-        error={error}
-        ready={Boolean(revision.data) && !overBudget && environment.ready}
-        close={close}
-      />
+      <SizeVerdict problems={size.problems} />
+      <SubmitBar submit={submit} error={error} ready={ready && !!revision.data} close={close} />
     </form>
   );
+}
+/** The revisions to pick from, with the chosen one even when the list does not hold it. */
+function withChosen(revisions: readonly SuiteRevisionSummary[], chosen: SuiteRevision | undefined) {
+  return !chosen || revisions.some((item) => item.id === chosen.id) ? revisions : [chosen, ...revisions];
 }
 /** The request for this dialog's choices, with its own new request identifier. */
 function requestFor(

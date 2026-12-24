@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { CreateRunRequest, WorkspaceScope } from '@beetle/contracts/api';
+import type { CreateRunRequest, PreviewRunRequest, WorkspaceScope } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 
@@ -9,6 +9,7 @@ export function useRunPreview(
   revisionId: string | null,
   environmentId: string | null,
   runOn?: CreateRunRequest['runOn'],
+  sized: Pick<PreviewRunRequest, 'budget' | 'recordings'> = {},
 ) {
   const api = useApi();
   const { organizationId, workspaceId } = scope;
@@ -18,7 +19,7 @@ export function useRunPreview(
       workspaceId,
       revisionId ?? '',
       environmentId ?? '',
-      runOn ? JSON.stringify(runOn) : '',
+      JSON.stringify([runOn ?? null, sized]),
     ),
     enabled: !!revisionId && !!environmentId,
     // The environment can change at any time; a start is checked against what is shown.
@@ -28,7 +29,10 @@ export function useRunPreview(
       readResult(
         api.previewRun({
           params: { organizationId, workspaceId },
-          body: { scope, revisionId: revisionId!, environmentId: environmentId!, ...(runOn ? { runOn } : {}) },
+          body: {
+            ...{ scope, revisionId: revisionId!, environmentId: environmentId!, ...sized },
+            ...(runOn ? { runOn } : {}),
+          },
           signal,
         }),
       ),

@@ -20,12 +20,16 @@ export function useRecordings(config: SuiteRevision['config'] | undefined) {
   // Only a service on the agent's own machine gives a snapshot; the server refuses any other.
   const ownMachine = typeof saved?.target === 'string' && isOwnMachine(saved.target);
   const choice: Choice = ownMachine ? chosenBoxes : { ...chosenBoxes, heapSnapshot: false };
+  const names = offered.filter((name) => choice[name]);
+  /** As a request sends it; nothing when none is chosen. */
+  const chosen: CreateRunRequest['recordings'] = names.length
+    ? Object.fromEntries(names.map((name) => [name, true]))
+    : undefined;
   const attach = (body: CreateRunRequest) => {
-    const chosen = offered.filter((name) => choice[name]);
-    if (chosen.length) body.recordings = Object.fromEntries(chosen.map((name) => [name, true]));
+    if (chosen) body.recordings = chosen;
   };
   const toggle = (name: RecordingName, checked: boolean) => setChoice({ ...chosenBoxes, [name]: checked });
-  return { offered, choice, toggle, attach, ownMachine, addedBytes: recordingBytes(paths, choice) };
+  return { offered, choice, chosen, toggle, attach, ownMachine, addedBytes: recordingBytes(paths, choice) };
 }
 
 function SnapshotWarning({ ownMachine }: { ownMachine: boolean }) {

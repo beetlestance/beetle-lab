@@ -12,7 +12,7 @@ import { writeNoteGrams } from '../postgres/grams.js';
 import { encodeJson } from '@beetle/contracts';
 import type { Offer } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
-import type { Budget, Run, SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
+import type { Run, SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
 import type { RetryRunCommand, RunCommand } from '../../../ports/runs.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import { lower } from './input-values.js';
@@ -24,7 +24,7 @@ import type { RunConfiguration, RunProfilePin } from '../execution-profiles/inde
 import { checkedRunConfiguration } from '../execution-profiles/index.js';
 import { makeRunOffer } from './run-offer.js';
 import { insertAttemptTarget, readSuiteUsage } from './run-usage.js';
-import { resizeRetry, sizeNewRun } from './run-sizing.js';
+import { allowedLimits, resizeRetry, sizeNewRun } from './run-sizing.js';
 import { fitAgents, recordingRoom, requestLimits } from '../../../domain/settings/index.js';
 import type { RunSize } from '../../../domain/settings/index.js';
 import { agentSizes } from './agents/sizes.js';
@@ -234,13 +234,8 @@ export class Runs {
     const problems = secretAgentProblems(this.db, this.settings, demand);
     if (problems.length) throw refused(problems);
   }
-  private allowed(resolved: { readonly ceilings: Budget; readonly defaults: { readonly budget: Budget } }) {
-    const pool = this.settings.capacity().installation.values.pool;
-    return {
-      ceilings: resolved.ceilings,
-      defaults: resolved.defaults.budget,
-      outputBytes: Math.min(resolved.ceilings.outputBytes, pool.outputBytes),
-    };
+  private allowed(resolved: Parameters<typeof allowedLimits>[0]) {
+    return allowedLimits(resolved, this.settings.capacity().installation.values.pool);
   }
   private admittedSettings(scope: WorkspaceScope, request: RunCommand['request']) {
     const limits = requestLimits(request.budget);

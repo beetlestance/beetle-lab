@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import Fastify from 'fastify';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { TOKEN_PERMISSION_LABELS } from '@beetle/contracts/api';
+import { CANNOT_START_AS_PLANNED } from '@beetle/contracts/run-plan';
 import type { ApiError, TokenPermission } from '@beetle/contracts/api';
 import { SemanticError } from '../../../domain/namespaces/index.js';
 import { checkedSettingsFields } from '../../../domain/settings/index.js';
@@ -279,7 +280,6 @@ const SECRETS_UNAVAILABLE = 'Secrets are unavailable: the encryption key is miss
   ApiError['message']
 >;
 const CANNOT_START = 'The run cannot start in this environment';
-const CANNOT_START_AS_PLANNED = 'The run cannot start as planned';
 type Problems = NonNullable<ApiError['problems']>;
 /** Sizing from the load plan names the plan or a run limit; an environment's own limits name neither. */
 const fromSizing = (problem: Problems[number]) =>

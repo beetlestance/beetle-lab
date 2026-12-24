@@ -4,6 +4,12 @@ previous release.
 
 ## Unreleased
 
+### Added
+
+- The start dialog says before you press start that a run cannot start as planned because of its size, in the words the
+  server would use. `POST …/runs/preview` and the `preview_run` tool take the `budget` and `recordings` you will start
+  with and answer the same in `sizeProblems`.
+
 ### Changed
 
 - **Allow personal agents** is off in a new workspace. An Owner or Admin turns it on in the workspace's settings or

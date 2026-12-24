@@ -44,7 +44,9 @@ few hundred values of 65,536 is refused at the start with `invalid_value`, and n
 message says so.
 
 `POST …/runs/preview` returns the address, values with levels, secret references, files, requests, peak load, agent,
-problems, `refusal` (why this caller may not start it) and `digest`. `createRun` takes `environmentId` and
+problems, `refusal` (why this caller may not start it) and `digest`. It also takes the `budget` and `recordings` of
+the start, and `sizeProblems` says why that start would be refused for its size (`sizeLimits` in
+`contracts/src/run-plan`, the start's own rule); they do not change `problems` or `digest`. `createRun` takes `environmentId` and
 `expectedDigest`; a protected environment requires the digest, and a changed one is a `conflict`.
 `GET …/runs/{runId}/config` returns what the run ran.
 

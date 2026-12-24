@@ -13,6 +13,7 @@ import {
 } from './run-environment.js';
 import type { AgentDefault, ResolvedEnvironment } from './run-environment.js';
 import type { RunProblem } from '../../../domain/environments/index.js';
+import { allowedLimits, sizeProblems } from './run-sizing.js';
 import { actingUser } from './access/attribution.js';
 import { demandOf } from './agents/demand.js';
 import { environmentDemand } from './run-admission.js';
@@ -83,6 +84,12 @@ function previewSecretProblems(
   const demand = environmentDemand(resolved.environment);
   return secretAgentProblems(db, settings, demandOf(db, suite, choice.agent, actingUser(), demand));
 }
+/** The refusal for size a start with the request's budget and recordings would meet. */
+function previewSizeProblems(settings: Settings, request: PreviewRunRequest, config: Config): RunProblem[] {
+  const resolved = settings.resolveRun(normalizedScope(request.scope), {});
+  const allowed = allowedLimits(resolved, settings.capacity().installation.values.pool);
+  return sizeProblems(config, request.recordings, request.budget, allowed);
+}
 /** What a start in this environment would run, and everything that stops it. Nothing is written. */
 export function previewRun(
   db: SqlConnection,
@@ -115,6 +122,8 @@ export function previewRun(
     agentLabels: requiredLabels(db, scope, revision.suiteId, choice.agent !== null),
     problems: problems.slice(0, 32),
     refusal: refusal && REFUSALS[refusal],
+    // Read only from a plan that resolved, as a start does.
+    sizeProblems: problems.length ? [] : previewSizeProblems(settings, request, resolved.revision.config),
     digest: problems.length ? null : resolved.digest,
   };
   const parsed = validateApi('RunPreview', value);

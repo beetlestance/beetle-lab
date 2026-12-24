@@ -65,13 +65,15 @@ const readTools: readonly Tool[] = [
     needs: 'read',
     title: 'Preview a run in an environment',
     description:
-      'What start_run would run for this revision in this environment: address, requests, files, every value with the level it came from, secret references, agent, peak load, with every problem that would refuse it and, in refusal, why this token may not start it. Sends no traffic. Pass digest to start_run as expectedDigest.',
+      'What start_run would run for this revision in this environment: address, requests, files, every value with the level it came from, secret references, agent, peak load, with every problem that would refuse it, in sizeProblems why a start with this budget and these recordings would be refused for its size and, in refusal, why this token may not start it. Sends no traffic. Pass digest to start_run as expectedDigest.',
     inputSchema: input(
       {
         ...WORKSPACE,
         ...ENVIRONMENT,
         revisionId: uuid('Revision to run'),
         runOn: object('The agent choice you will pass to start_run, if any'),
+        budget: object('The limits you will pass to start_run, if any'),
+        recordings: object('The recordings you will pass to start_run, if any'),
       },
       [...WORKSPACE_IDS, 'environmentId', 'revisionId'],
     ),
@@ -85,6 +87,8 @@ const readTools: readonly Tool[] = [
             revisionId: str(args, 'revisionId'),
             environmentId: str(args, 'environmentId'),
             ...(args.runOn === undefined ? {} : { runOn: args.runOn as never }),
+            ...(args.budget === undefined ? {} : { budget: args.budget as never }),
+            ...(args.recordings === undefined ? {} : { recordings: args.recordings as never }),
           },
         }),
       ),
