@@ -3,6 +3,85 @@
   "$id": "https://beetle-lab.dev/contracts/api/v2/run-chart-history",
   "title": "ApiRunChartHistory",
   "$defs": {
+    "RunEndpointSample": {
+      "type": "object",
+      "properties": {
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "startTimeMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8640000000000000
+        },
+        "endTimeMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8640000000000000
+        },
+        "endpoints": {
+          "type": "string",
+          "maxLength": 8192
+        }
+      },
+      "required": [
+        "sequence",
+        "startTimeMs",
+        "endTimeMs",
+        "endpoints"
+      ],
+      "additionalProperties": false
+    },
+    "RunEndpointChart": {
+      "type": "object",
+      "description": "Every endpoint over a recorded run, rebuilt from its metric archive. `samples` and `totals` are present when `state` is `ready`; their rows are those of `LiveEndpointPart`. At most 900 windows are listed, and `totals` covers all `windows`. `pending`: ask again.",
+      "properties": {
+        "id": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"
+        },
+        "scope": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/WorkspaceScope"
+        },
+        "attemptId": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"
+        },
+        "state": {
+          "enum": [
+            "ready",
+            "pending",
+            "not_recorded",
+            "limit",
+            "malformed",
+            "unavailable"
+          ]
+        },
+        "windows": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600
+        },
+        "samples": {
+          "type": "array",
+          "maxItems": 900,
+          "items": {
+            "$ref": "https://beetle-lab.dev/contracts/api/v2/run-chart-history#/$defs/RunEndpointSample"
+          }
+        },
+        "totals": {
+          "type": "string",
+          "maxLength": 8192
+        }
+      },
+      "required": [
+        "id",
+        "scope",
+        "attemptId",
+        "state"
+      ],
+      "additionalProperties": false
+    },
     "RunChartPoint": {
       "type": "object",
       "properties": {

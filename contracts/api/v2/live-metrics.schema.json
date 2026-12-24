@@ -163,6 +163,9 @@
         "archivePrefix": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/live-history-prefix#/$defs/LiveMetricArchivePrefix"
         },
+        "endpoints": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/live-metrics#/$defs/LiveEndpointPart"
+        },
         "final": {
           "const": true,
           "description": "Additive, decision 048. Set only by the agent, never by the engine: the engine has exited and the run is still collecting its output, so this is the last live window the agent verified and no newer frame will follow. Absent on every frame read while the engine runs."
@@ -183,6 +186,25 @@
         "endTimeMs",
         "upstreamCoverage",
         "series"
+      ],
+      "additionalProperties": false
+    },
+    "LiveEndpointPart": {
+      "type": "object",
+      "description": "Additive, endpoint chart. Figures for every endpoint, beside the selected series: `window` for this frame's window and `total` for all windows so far. Rows are separated by `;`, ascending by the request's position in the suite; a window row is `index,requests,failures,p50,p95,p99` and a total row adds `,worstP95`. An endpoint without requests has no row. Absent from an engine or agent that does not send it.",
+      "properties": {
+        "window": {
+          "type": "string",
+          "maxLength": 8192
+        },
+        "total": {
+          "type": "string",
+          "maxLength": 8192
+        }
+      },
+      "required": [
+        "window",
+        "total"
       ],
       "additionalProperties": false
     },

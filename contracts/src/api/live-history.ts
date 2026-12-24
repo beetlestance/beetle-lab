@@ -11,6 +11,7 @@ import {
 import type { LiveMetricHash } from './live-metrics.js';
 import type { LiveMetricHistory, LiveMetricScope } from './generated/types.js';
 import { API_MAXIMUM_JSON_BYTES } from './limits.js';
+import { decodeEndpointRows, decodeEndpointTotals } from './endpoint-rows.js';
 export const LIVE_HISTORY_BYTES = API_MAXIMUM_JSON_BYTES;
 export class LiveHistoryError extends Error {
   constructor() {
@@ -37,6 +38,7 @@ function checkedHistory(input: unknown, hash: LiveMetricHash): LiveMetricHistory
     value.sampled !== value.samples.length < value.prefix.windows ||
     value.samples.length > value.prefix.windows ||
     !samplesMatch(value, subset) ||
+    !endpointsMatch(value) ||
     !targetsMatch(value)
   )
     throw new LiveHistoryError();
@@ -92,6 +94,13 @@ function reachesPrefix(value: LiveMetricHistory, lastEnd: number): boolean {
   return (
     value.samples[0]!.sequence === 1 && last.sequence === value.prefix.windows && lastEnd === value.prefix.endTimeMs
   );
+}
+
+/** Decoding throws on any row outside the format. */
+function endpointsMatch(value: LiveMetricHistory): boolean {
+  value.samples.forEach((sample) => decodeEndpointRows(sample.endpoints ?? ''));
+  decodeEndpointTotals(value.endpointTotals ?? '');
+  return true;
 }
 
 function targetsMatch(value: LiveMetricHistory): boolean {

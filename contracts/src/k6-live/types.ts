@@ -10,4 +10,6 @@ export interface K6LiveApproval {
   readonly subset: LiveMetricSubset;
   /** Validated config `targetSampling.intervalMs`, or null when the suite samples no target. */
   readonly targetIntervalMs: number | null;
+  /** Requests in the suite: the endpoint part may name these positions and no other (decision 014). */
+  readonly endpoints: number;
 }

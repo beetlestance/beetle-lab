@@ -1,5 +1,6 @@
 import { runChartHistoryMatches } from '../run-chart-history.js';
-import type { RunChartHistory } from '../generated/types.js';
+import type { RunChartHistory, RunEndpointChart } from '../generated/types.js';
+import { endpointChartMatches } from '../endpoint-chart.js';
 import { runMetricOverviewMatches } from '../metric-overview.js';
 import type { RunMetricOverview } from '../generated/types.js';
 import { jsonNodeCount } from '../../json.js';
@@ -346,6 +347,8 @@ function overviewOwnership(operation: ApiOperation, input: PreparedInput, value:
       attemptId: input.params.attemptId!,
       scope: routeOwner(input) as WorkspaceScope,
     });
+  if (operation.response === 'RunEndpointChart')
+    return endpointChartMatches(value as RunEndpointChart, input, routeOwner(input) as WorkspaceScope);
   if (operation.response === 'RunChartHistory')
     return runChartHistoryMatches(value as RunChartHistory, {
       id: input.params.runId!,

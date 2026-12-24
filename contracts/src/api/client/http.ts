@@ -25,6 +25,7 @@ export function createApiHttpTransport(options: ApiHttpOptions): ApiTransport {
         RunComparisonSnapshot: 262144,
         RunMetricOverview: 131072,
         RunChartHistory: 1048576,
+        RunEndpointChart: API_MAXIMUM_JSON_BYTES,
       },
       validate: validateApi,
       validateError: (input) => validateApi('ApiError', input),

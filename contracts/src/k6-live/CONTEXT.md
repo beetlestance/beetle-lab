@@ -1,4 +1,5 @@
 # Assigned k6 live approval
+
 Public k6LiveSubset and createK6LiveApproval; caller selects this trusted engine
 policy after validating immutable configuration. Generic agents consume approval,
 not a k6 compiler. This module is for Node wrapper/control services, NOT k6-native.
@@ -21,6 +22,10 @@ Checks: approval.test.ts and engine raw/compiled parity plus attempt publisher c
 K6_LIVE_METRIC_IMAGE_ENV names the versioned trusted image marker shared by
 packaging/install inspection. It is not a user configuration field or new wire DTO.
 targetIntervalMs comes only from source.targetSampling (validated config), else null.
+
+EndpointTally (endpoints.ts) turns complete metric windows into the endpoint part:
+each window's rows and running totals from merged distributions. The engine's
+publisher and the chart worker share it.
 
 The internal k6 history checkpoint stores a complete metric prefix with an
 optional approved target prefix. It uses two fixed names, canonical JSON and a
