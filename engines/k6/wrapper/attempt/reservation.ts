@@ -117,8 +117,10 @@ export function reserveOutput(
 export function phaseReservation(reserved: OutputReservation, manifest: StagedHeaders['manifest']): OutputReservation {
   const prepare = manifest.phases.find((phase) => phase.phase === 'prepare')!.outputBytes;
   const collect = manifest.phases.find((phase) => phase.phase === 'collect')!.outputBytes;
-  // Execute has no share of its own: the run's output limit, carved above, is the only bound.
-  const history = Math.min(reserved.history, HISTORY_MAXIMUM_BYTES - reserved.targetHistory);
+  const build = Math.min(reserved.build, prepare);
+  // Execute has no share of its own: the run's output limit, carved above, is the only bound. Chart history
+  // takes what the compiled script leaves of it, so a long run need not reserve four times its history.
+  const history = Math.min(reserved.history + reserved.build - build, HISTORY_MAXIMUM_BYTES - reserved.targetHistory);
   const historyCollect =
     collect -
     MiB -
@@ -129,7 +131,6 @@ export function phaseReservation(reserved: OutputReservation, manifest: StagedHe
     reserved.target -
     reserved.reports;
   if (history < 65_536 || historyCollect < 65_536 || prepare < 1) throw new AttemptError('output_limit');
-  const build = Math.min(reserved.build, prepare);
   return Object.freeze({
     ...reserved,
     build,

@@ -35,6 +35,8 @@ export const HISTORY_LIMIT_BYTES = 30 * MiB;
 /** Shares the engine takes before history (engines/k6/wrapper/attempt/reservation.ts). */
 const OUTPUT_FIXED_BYTES = 5 * MiB;
 const TARGET_BYTES = 2 * MiB;
+/** What the compiled script may take, the engine's prepare limit; history has the rest, a quarter at least. */
+const SCRIPT_BYTES = 4 * MiB;
 
 /** The chart history a run with this output limit keeps, its recordings not counted. */
 export function historyShareBytes(outputBytes: number, targetSampled: boolean): number {
@@ -42,7 +44,8 @@ export function historyShareBytes(outputBytes: number, targetSampled: boolean): 
   const live = Math.min(8 * MiB, Math.floor(outputBytes / 8));
   // The numeric MiB, the result, one staging MiB and the reports; a sampled target keeps two more.
   const others = 2 * MiB + 65_536 + 524_288 + (targetSampled ? TARGET_BYTES : 0);
-  const share = Math.floor((outputBytes - control - live - others) / 4);
+  const left = outputBytes - control - live - others;
+  const share = Math.max(Math.floor(left / 4), left - SCRIPT_BYTES);
   // A run without a sampled target has one MiB more of its execute phase for history.
   return Math.max(0, Math.min(HISTORY_LIMIT_BYTES + (targetSampled ? 0 : MiB), share));
 }
@@ -68,9 +71,14 @@ export function estimatePlan(plan: PlanNeeds, targetSampled: boolean): PlanEstim
     plan.requests * PLAN_COSTS.windowBytesPerRequest +
     plan.assertions * PLAN_COSTS.windowBytesPerAssertion;
   const history = (ms: number, bytes = window) => (Math.ceil(ms / 1000) + 5) * bytes;
-  // History is a quarter of what is left after the fixed shares, the live view's eighth and control's 1/32.
+  // History has what the script leaves after the fixed shares, the live view's eighth and control's 1/32. No
+  // output limit keeps more history than the engine's, so a plan past it needs no more than that.
   const fixed = OUTPUT_FIXED_BYTES + (targetSampled ? TARGET_BYTES : 0);
-  const output = (bytes: number) => Math.ceil((4 * bytes + fixed) / (1 - 1 / 8 - 1 / 32) / MiB) * MiB;
+  const output = (bytes: number) => {
+    const kept = Math.min(bytes, HISTORY_LIMIT_BYTES);
+    const left = Math.min(4 * kept, kept + SCRIPT_BYTES);
+    return Math.ceil((left + fixed) / (1 - 1 / 8 - 1 / 32) / MiB) * MiB;
+  };
   const rate = plan.peakRequestsPerSecond;
   // A second holds no series for a request that was not sent in it, so a slow plan writes less.
   const sent = rate === null ? 1 : Math.min(1, rate / Math.max(1, plan.requests));

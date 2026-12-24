@@ -6,16 +6,16 @@ metrics are unsealed. Numeric semantics and API shapes live in `contracts/`.
 
 ## Sealed artefact set
 
-| Kind                                | File                                           | Ceiling                                                  | Present when                          |
-| ----------------------------------- | ---------------------------------------------- | -------------------------------------------------------- | ------------------------------------- |
-| summary                             | `beetle-evidence.json`                         | 1 MiB                                                    | native summary was produced           |
-| `numeric-final`                     | `numeric-final.json`                           | 1 MiB less warnings and diagnostics                      | always on a sealed performance result |
-| `metric-windows` + `metric-index`   | `metric-windows.ndjson`, `metric-index.ndjson` | combined ≤ min(256 MiB, quarter of the remaining output) | history retained                      |
-| `k6-warnings`                       | `k6-warnings.json`                             | 4096 B                                                   | native stderr was observed            |
-| `k6-diagnostics`                    | `k6-diagnostics.json`                          | 32 KiB                                                   | native diagnostics were observed      |
-| `k6-native-log`                     | `k6-native-log.txt`                            | 64 KiB, marker included                                  | native stderr was observed            |
-| `performance-report`, `metrics-csv` | `performance-report.txt`, `metrics.csv`        | 256 KiB each, 512 KiB together                           | collect succeeded                     |
-| `target-runtime`                    | `target-runtime.json`                          | 1 MiB, 256 samples                                       | `targetSampling` is configured        |
+| Kind                                | File                                           | Ceiling                             | Present when                          |
+| ----------------------------------- | ---------------------------------------------- | ----------------------------------- | ------------------------------------- |
+| summary                             | `beetle-evidence.json`                         | 1 MiB                               | native summary was produced           |
+| `numeric-final`                     | `numeric-final.json`                           | 1 MiB less warnings and diagnostics | always on a sealed performance result |
+| `metric-windows` + `metric-index`   | `metric-windows.ndjson`, `metric-index.ndjson` | combined ≤ the history share below  | history retained                      |
+| `k6-warnings`                       | `k6-warnings.json`                             | 4096 B                              | native stderr was observed            |
+| `k6-diagnostics`                    | `k6-diagnostics.json`                          | 32 KiB                              | native diagnostics were observed      |
+| `k6-native-log`                     | `k6-native-log.txt`                            | 64 KiB, marker included             | native stderr was observed            |
+| `performance-report`, `metrics-csv` | `performance-report.txt`, `metrics.csv`        | 256 KiB each, 512 KiB together      | collect succeeded                     |
+| `target-runtime`                    | `target-runtime.json`                          | 1 MiB, 256 samples                  | `targetSampling` is configured        |
 
 A sampled target is read every `targetSampling.intervalMs`, widened to whole seconds when the plan's longest duration
 and cooldown would otherwise pass 256 samples (`contracts/src/run-plan/sampling.ts`), so the samples cover the whole run.
@@ -24,7 +24,8 @@ Every ceiling is carved from the accepted Offer output budget by
 `engines/k6/wrapper/attempt/reservation.ts`; none raises a user budget or installed
 ceiling. Order of carving: control clamp(total/32, 64 KiB, 64 MiB), numeric 1 MiB (including 4096 B warnings, 32 KiB diagnostics and the 64 KiB raw log), result 64 KiB, summary 1 MiB,
 reports 512 KiB, target 1 MiB if enabled, live min(8 MiB, total/8) if enabled; of the remainder, active target recording reserves 1 MiB when sampling and live are enabled
-([recording contract](target-recording.md)); history then takes ≤ min(256 MiB, quarter) and build ≤ 89 MiB. History is
+([recording contract](target-recording.md)); history then takes the quarter of it, or all but what the compiled script may take (the manifest's prepare limit)
+when that is more, and build ≤ 89 MiB. History is
 further capped at 31 MiB less the target recording's share, under the 32 MiB a reader accepts. The execute phase
 follows the run's own time limit and these shares, not figures of its own in the engine manifest (decision 090). History or build below 64 KiB, or a collect phase with less than
 64 KiB drain room, fails `output_limit` before native load; history is never

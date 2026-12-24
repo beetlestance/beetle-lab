@@ -138,7 +138,8 @@ after the matching charged reservation exists, within the
   result 64 KiB; summary 1 MiB; reports 512 KiB; optional target observations
   1 MiB; optional live frames `min(8 MiB, total/8)`; active target recording
   1 MiB when sampling and live are enabled ([recording](target-recording.md));
-  history a quarter of the remainder (≤ 256 MiB); build the rest (≤ 89 MiB). Either below 64 KiB fails
+  build three quarters of the remainder (≤ 89 MiB), of which the compiled script takes
+  at most the prepare limit; history the rest (≤ 31 MiB). Either below 64 KiB fails
   `output_limit` (`engines/k6/wrapper/attempt/reservation.ts`).
 - Cancellation sends TERM once, then KILL after 5 s, to the process group whose PID
   this wrapper spawned. The agent and Docker own hard RAM, PID and container kill.

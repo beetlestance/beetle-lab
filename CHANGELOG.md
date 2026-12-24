@@ -33,6 +33,8 @@ previous release.
 - A failure to index history summaries now reaches the backend's log.
 - A run queued because running runs hold the output pool now says so, with what it needs and what is free, on the run
   page and in the MCP run tools.
+- A long run reserves less output: its chart history now takes what the compiled script leaves, not a quarter of the
+  output limit. A 30-minute run of a few requests reserves about 50 MB instead of 160 MB.
 
 ## 3.13.0 — 2026-12-24
 
