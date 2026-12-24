@@ -5,6 +5,7 @@ import type { ProvisionContext, ProvisionRequest } from '../types.js';
 import { capture, requireInput } from '../src/capture.js';
 import { machineShare, SHARE_STEP } from './share.js';
 import type { DaemonTotals } from './share.js';
+import { LONG_RUN } from '../starter/long-runs.js';
 
 export interface CapacityChangePlan {
   readonly previousSettings: InstallationRecord;
@@ -97,6 +98,43 @@ export function planShareChange(
     supportedProfiles: previous.installationValues.supportedProfiles,
   });
   return finishPlan(previous, settings, { ...previous, installationValues, agentPolicy, engine }, context);
+}
+
+const higher = (current: number, wanted: number) => Math.max(current, wanted);
+
+/**
+ * Decision 090: raise what a run of this length needs: the server's ceiling and the agent's maximum for its time,
+ * and both for its output. Only ever upwards; pools, run defaults and narrower organisation limits stay.
+ */
+export function planRunTimeChange(
+  request: ProvisionRequest,
+  settings: InstallationRecord,
+  milliseconds: number,
+  context: ProvisionContext,
+): CapacityChangePlan {
+  const previous = capture(request, context).request;
+  requireInput(Number.isSafeInteger(milliseconds) && milliseconds <= LONG_RUN.timeoutMs);
+  requireInput(milliseconds > previous.agentPolicy.maxTimeoutMs);
+  const installationValues = structuredClone(settings.values);
+  const ceilings = installationValues.perRunCeilings;
+  ceilings.timeoutMs = higher(ceilings.timeoutMs, milliseconds);
+  const output = Math.min(LONG_RUN.runOutputBytes, installationValues.pool.outputBytes);
+  ceilings.outputBytes = higher(ceilings.outputBytes, output);
+  const agentPolicy = structuredClone(previous.agentPolicy);
+  agentPolicy.maxTimeoutMs = milliseconds;
+  const agentOutput = Math.min(LONG_RUN.runOutputBytes, agentPolicy.pool.outputBytes);
+  agentPolicy.perRun.outputBytes = higher(agentPolicy.perRun.outputBytes, agentOutput);
+  const perRun = previous.installationValues.perRunCeilings;
+  validateInstallation(installationValues, {
+    pool: previous.installationValues.pool,
+    perRun: {
+      ...perRun,
+      timeoutMs: higher(perRun.timeoutMs, ceilings.timeoutMs),
+      outputBytes: higher(perRun.outputBytes, ceilings.outputBytes),
+    },
+    supportedProfiles: previous.installationValues.supportedProfiles,
+  });
+  return finishPlan(previous, settings, { ...previous, installationValues, agentPolicy }, context);
 }
 
 function finishPlan(

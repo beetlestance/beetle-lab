@@ -116,7 +116,8 @@
       "properties": {
         "complete": {"type": "boolean"},
         "latePoints": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
-        "markerDelayDroppedBuckets": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+        "markerDelayDroppedBuckets": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "historyKeptMs": {"type": "integer", "minimum": 0, "maximum": 65536000}
       },
       "required": ["complete", "latePoints", "markerDelayDroppedBuckets"],
       "additionalProperties": false

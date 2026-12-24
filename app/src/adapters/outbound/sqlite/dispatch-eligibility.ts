@@ -195,6 +195,12 @@ export class DispatchEligibilityOwner {
       this.capacity.runtime!.ceilings.supportedProfiles.includes(row.profile_alias)
     );
   }
+  /** What the run reserves and what is free, when the output pool's charged runs leave too little for it. */
+  outputShortfall(row: ExecutionResourceFact): { needsBytes: number; freeBytes: number } | null {
+    if (this.capacity.runtime === null) return null;
+    const freeBytes = Math.max(0, this.pool('output_bytes') - this.totals.output_bytes);
+    return row.output_bytes > freeBytes ? { needsBytes: row.output_bytes, freeBytes } : null;
+  }
   /** CPU already charged to this agent, as a share of its pool: placement picks the lowest. */
   load(): number {
     return this.capacity.runtime === null ? Number.POSITIVE_INFINITY : this.totals.cpu_millis / this.pool('cpu_millis');

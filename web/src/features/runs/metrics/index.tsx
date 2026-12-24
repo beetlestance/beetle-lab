@@ -1,3 +1,4 @@
+import { historyEndText } from '@beetle/contracts/api';
 import { ReadAdmission } from './admission.js';
 import { useId, useMemo, useState, useEffect } from 'react';
 import type { Run, RunMetricSeriesPage, RunMetricSeries } from '@beetle/contracts/api';
@@ -113,7 +114,7 @@ function Selection({ page, admission }: { page: RunMetricSeriesPage; admission: 
       <p>
         {page.totalSeries} whole-run series; {page.windows} source windows. Coverage{' '}
         {page.coverage?.complete ? 'complete' : 'partial'}; {page.coverage?.latePoints ?? 0} late points;{' '}
-        {page.coverage?.markerDelayDroppedBuckets ?? 0} delayed buckets omitted.
+        {page.coverage?.markerDelayDroppedBuckets ?? 0} delayed buckets omitted. {historyEndText(page.coverage)}
       </p>
       <SeriesView key={`${page.manifestDigest}/${series.ordinal}`} page={page} series={series} admission={admission} />
     </>

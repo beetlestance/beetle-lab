@@ -1,3 +1,4 @@
+import { coverageConsistent } from './coverage.js';
 import { encodeJson, jsonNodeCount } from '../json.js';
 import type { RunChartHistory, RunChartPoint, WorkspaceScope } from './generated/types.js';
 type Key = { id: string; scope: WorkspaceScope; attemptId: string };
@@ -91,10 +92,7 @@ function contents(value: RunChartHistory): boolean {
   if (value.reason !== null) return unavailableMatches(value);
   const source = value.source;
   if (!source || value.windows > 3600) return false;
-  if (
-    source.coverage.complete !== (source.coverage.latePoints === 0 && source.coverage.markerDelayDroppedBuckets === 0)
-  )
-    return false;
+  if (!coverageConsistent(source.coverage)) return false;
   return pointsMatch(value) && vusMeanMatches(value);
 }
 /** Schema validation precedes this ownership, source, sampling and reply-budget check. */

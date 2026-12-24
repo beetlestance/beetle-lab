@@ -31,6 +31,7 @@ export type DispatchBlockReason =
   | 'budget_unavailable'
   | 'staging_unavailable'
   | 'storage_unavailable'
+  | 'output_unavailable'
   | 'isolated'
   | 'isolated_predecessor'
   | 'organization_capacity'

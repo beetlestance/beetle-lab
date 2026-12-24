@@ -6,6 +6,7 @@ import {
   InsufficientSpaceError,
   MoveBlockedError,
   OriginBlockedError,
+  RunTimeRefusedError,
   UpgradeBlockedError,
 } from '../types.js';
 import { pathToFileURL } from 'node:url';
@@ -15,12 +16,12 @@ import { lstat } from 'node:fs/promises';
 import type { BigIntStats } from 'node:fs';
 import { enterContainerIdentity } from '../../../agent/src/bootstrap/index.js';
 import { UnixDockerTransport } from '../../../agent/src/backends/docker/index.js';
-import { provisionFreshInstallation, inspectReadyConfiguration, ProvisionError } from '../index.js';
+import { ProvisionError } from '../index.js';
 import { upgradeInstallation } from '../upgrade/index.js';
-import { settleFencedStart } from './fenced-start.js';
-import { explainUpgradeRequired, restoreHint, RETRY_VARIABLE, RolledBackError } from './previous.js';
+import { initialize } from './initialize.js';
+import { parseRunTime, RUN_TIME_VARIABLE } from '../capacity/run-time.js';
+import { restoreHint, RETRY_VARIABLE, RolledBackError } from './previous.js';
 import { rolledBackHint, withRestore } from './previous.js';
-import { MIGRATE, migrateOnStart, migrateOnStartOr } from './migrate-on-start.js';
 import type { CandidateFactory, UpgradeAction } from '../upgrade/index.js';
 import { composeCandidate } from '../upgrade/candidate.js';
 import { canonical, digest, check } from '../src/capture.js';
@@ -47,7 +48,7 @@ import { checkStorage, storageResult } from '../src/storage.js';
 import { storeMoveArguments } from '../store-move/index.js';
 import type { StoreMoveArguments } from '../store-move/index.js';
 import { moveStore, settleStoreMove } from './store-move.js';
-import { composeMetadata, metadataHint, reportMetadataStore } from './metadata.js';
+import { composeMetadata, metadataHint } from './metadata.js';
 import { releaseIdentity } from '../src/release.js';
 const DOCKER_SOCKET = '/var/run/docker.sock';
 const UPGRADE_DEADLINE_MS = 30 * 60_000;
@@ -116,6 +117,7 @@ function trailingHint(error: unknown): string | undefined {
 }
 function report(error: unknown): void {
   if (error instanceof UpgradeBlockedError) reportUpgradeBlocked(error);
+  else if (error instanceof RunTimeRefusedError) process.stderr.write(`${error.code}\n${error.hint}\n`);
   else if (error instanceof OriginBlockedError) process.stderr.write(`origin_blocked ${error.items.join(',')}\n`);
   else if (error instanceof MoveBlockedError) process.stderr.write(`move_blocked ${error.items.join(',')}\n`);
   else if (error instanceof BindingChangedError) reportBindingChanged(error);
@@ -159,6 +161,8 @@ export async function runComposeSetup(
       ...options,
       storeEnvironment: [...options.storeEnvironment, ...oidc],
       retryUpgrade: environment[RETRY_VARIABLE],
+      // Decision 090: a malformed value stops setup here, before anything is written.
+      maxRunMs: parseRunTime(environment[RUN_TIME_VARIABLE]),
     };
     if (storageArguments(args)) result = await checkStorageCommand(captured.home, operation);
     else {
@@ -203,7 +207,10 @@ export async function runComposeSetup(
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url)
   process.exitCode = await runComposeSetup(process.env, process.argv.slice(2));
 
-type Captured = ReturnType<typeof composeOptions> & { readonly retryUpgrade: string | undefined };
+type Captured = ReturnType<typeof composeOptions> & {
+  readonly retryUpgrade: string | undefined;
+  readonly maxRunMs: number | undefined;
+};
 /** Ordinary setup, `upgrade`, `origin` and `store move`: the home is adopted and the configuration gate held. */
 async function setupHome(input: {
   home: ComposeHome;
@@ -241,6 +248,7 @@ async function setupHome(input: {
           ...owned,
           homePath: captured.home,
           retryUpgrade: captured.retryUpgrade,
+          maxRunMs: captured.maxRunMs,
           upgradeOnStart: (installed) =>
             upgrade({
               ...owned,
@@ -321,36 +329,6 @@ async function composeRequest(
   return installedRequest(starter, context, captured.loopbackDefault, candidates, {
     ...(storeMove ? { storeMove: storeMove.store } : {}),
   });
-}
-async function initialize(input: {
-  fresh: boolean;
-  home: ComposeHome;
-  homePath: string;
-  gate: ComposeGate;
-  request: ProvisionRequest;
-  context: ProvisionContext;
-  upgradeOnStart: Parameters<typeof migrateOnStart>[0];
-  retryUpgrade: string | undefined;
-}) {
-  const { fresh, home, gate, request, context } = input;
-  if (fresh) {
-    await home.clearEmptySkeleton();
-    const installed = await provisionFreshInstallation(request, context);
-    await gate.ready(installed.installationId);
-    reportMetadataStore(installed.metadataStore);
-    const report = installed.metadataStore ? { metadataStore: installed.metadataStore } : {};
-    return { installationId: installed.installationId, status: 'created', ...report };
-  }
-  const ready = await inspectReadyConfiguration(request, context).catch((error: unknown) =>
-    explainUpgradeRequired(input.homePath, request.root, error).catch(migrateOnStartOr(input.retryUpgrade)),
-  );
-  if (ready === MIGRATE) return migrateOnStart(input.upgradeOnStart);
-  const installed = ready;
-  gate.matchInstallation(installed.installationId);
-  if (installed.upgrade !== 'awaiting_activation')
-    return { installationId: installed.installationId, status: 'unchanged' };
-  const status = await settleFencedStart({ home: input.homePath, request, context });
-  return { installationId: installed.installationId, status };
 }
 interface UpgradeRun {
   fresh: boolean;

@@ -1,3 +1,4 @@
+import { coverageConsistent } from './coverage.js';
 import { encodeJson } from '../json.js';
 import { validateApi } from './validate.js';
 import type { Run, RunHistorySummary } from './generated/types.js';
@@ -86,11 +87,7 @@ function numericFacts(value: RunHistorySummary): boolean {
   if (value.source === null) return false;
   if (value.source.numericVersion === 3 && (value.testDurationMs !== null || value.requestsPerSecond !== null))
     return false;
-  if (
-    value.source.coverage.complete !==
-    (value.source.coverage.latePoints === 0 && value.source.coverage.markerDelayDroppedBuckets === 0)
-  )
-    return false;
+  if (!coverageConsistent(value.source.coverage)) return false;
   return rateFacts(value) && percentileFacts(value);
 }
 function rateFacts(value: RunHistorySummary): boolean {

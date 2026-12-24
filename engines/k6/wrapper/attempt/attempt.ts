@@ -10,7 +10,6 @@ import {
   artifactBytes,
   presentArtifacts,
   finishMetricEvidence,
-  acceptArchiveCapacityStop,
   nativeEvidenceArtifacts,
 } from './result-evidence.js';
 import { captureOptions } from './options.js';
@@ -24,7 +23,7 @@ import { publishK6Result, type ResultPublication } from '../publication/index.js
 import { Artifacts, outputRoot } from '../artifact-custody/index.js';
 import { AttemptTarget, recordingBytes, recordingRun } from './target.js';
 import { executionLimits } from './reservation.js';
-import { ArchiveCapacityReached, MetricArchive } from './archive/index.js';
+import { MetricArchive } from './archive/index.js';
 import type { MetricWindow } from '../../aggregation/index.js';
 import { AttemptLive, syncHistory } from './live.js';
 import { AttemptFence, Notifications, Phases } from '../lifecycle/index.js';
@@ -196,8 +195,7 @@ class Attempt {
         await closeLive(this.live);
         this.collecting = true;
         this.historyAtCollect = this.archive?.bytes ?? 0;
-        if (!(this.archiveFailure instanceof ArchiveCapacityReached))
-          this.archive?.beginCollection(reservation.historyCollect);
+        this.archive?.beginCollection(reservation.historyCollect);
         await this.phases!.transition(
           'collect',
           this.measured ? 1 : 0,
@@ -224,7 +222,7 @@ class Attempt {
     await this.notifications.quiesce();
     this.quiet.notifications = 'confirmed';
     if (this.quiet.execution !== 'confirmed' || this.quiet.input !== 'confirmed') fail('cleanup');
-    if (this.archiveFailure) acceptArchiveCapacityStop(this.state, this.archiveFailure, this.collecting);
+    if (this.archiveFailure) throw this.archiveFailure;
     if (this.target.failure) throw this.target.failure;
     this.fence.check();
   }

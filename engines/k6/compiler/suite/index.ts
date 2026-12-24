@@ -1,5 +1,6 @@
 import { RECORDINGS } from '@beetle/contracts/recordings';
 import type { RecordingPaths } from '@beetle/contracts/recordings';
+import { samplingIntervalMs } from '@beetle/contracts/run-plan';
 import { compileLoadPlan } from '../index.js';
 import { metricLayout } from '../../plan/index.js';
 import { freezeSchema } from '../schema-freeze.js';
@@ -81,7 +82,11 @@ export function compileSuite(
       const sampling = config.targetSampling;
       if (!safeRelativePath(sampling.path) || sampling.timeoutMs > sampling.intervalMs)
         fail('target', '/targetSampling');
-      result.targetSampling = { ...sampling };
+      // A plan longer than the report holds is sampled less often, so that the samples cover all of it.
+      result.targetSampling = {
+        ...sampling,
+        intervalMs: samplingIntervalMs(config as unknown as Record<string, unknown>)!,
+      };
     }
     if (config.recordings) result.recordings = compileRecordings(config.recordings);
     metricLayout(result);

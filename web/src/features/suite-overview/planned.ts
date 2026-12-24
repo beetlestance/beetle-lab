@@ -14,6 +14,8 @@ export interface PlannedLimits {
   readonly outputBytes: PlannedLimit;
   /** Why the server would refuse this start for its size, judged from the saved configuration. */
   readonly problems: readonly RunProblem[];
+  /** That the chart history is expected to fill its space before the run ends. */
+  readonly historyWarning: string | null;
 }
 
 /** The time and output limits the person changed: the ones the request names. */
@@ -66,5 +68,6 @@ export function plannedLimits(
     timeoutMs: limit('timeoutMs', 'time'),
     outputBytes: limit('outputBytes', 'output'),
     problems: sized?.problems ?? [],
+    historyWarning: sized?.output.warning ?? null,
   };
 }

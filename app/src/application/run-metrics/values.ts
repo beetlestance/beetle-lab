@@ -6,7 +6,7 @@ import {
   projectMetricSeries,
 } from '@beetle/contracts/metrics';
 import type { NumericTotal, SeriesTotal } from '@beetle/contracts/metrics';
-import { captureHttpP95Preview } from '@beetle/contracts/api';
+import { captureHttpP95Preview, coverageConsistent } from '@beetle/contracts/api';
 import type { RunHistorySummary, RunMetricSeries, RunMetricValue, RunMetricCoverage } from '@beetle/contracts/api';
 export function fail(): never {
   throw new MetricReadError('unavailable');
@@ -61,9 +61,9 @@ function coverageValue(value: unknown): RunMetricCoverage {
   const c = fields(value, ['complete', 'latePoints', 'markerDelayDroppedBuckets']);
   const latePoints = safe(c.latePoints);
   const markerDelayDroppedBuckets = safe(c.markerDelayDroppedBuckets);
-  if (typeof c.complete !== 'boolean' || c.complete !== (latePoints === 0 && markerDelayDroppedBuckets === 0))
-    return fail();
-  return { complete: c.complete, latePoints, markerDelayDroppedBuckets };
+  const coverage = { complete: c.complete as boolean, latePoints, markerDelayDroppedBuckets };
+  if (typeof c.complete !== 'boolean' || !coverageConsistent(coverage)) return fail();
+  return coverage;
 }
 function snapshot(value: unknown) {
   const m = fields(value, ['totals', 'totalsComplete', 'measurement', 'windowCoverage', 'quantiles']);
@@ -91,10 +91,12 @@ export function captureNumeric(input: unknown, scope: unknown): NumericEvidence 
   numericScope(v.scope, scope);
   if (v.windowsRetained !== true || v.quantiles !== 'histogram-estimate') return fail();
   const measurements = snapshot(v.metrics);
+  const { historyKeptMs, ...archive } = archiveMetadata(v.history);
   return {
     ...measurements,
+    ...(historyKeptMs === undefined ? {} : { coverage: { ...measurements.coverage, complete: false, historyKeptMs } }),
     ...scenarioOrigin(v, measurements.sourceTimeMs),
-    ...archiveMetadata(v.history),
+    ...archive,
     version,
     testDurationMs: version >= 4 ? testDuration(v.timing) : null,
     ...(version === 5 ? { httpP95Preview: numericPreview(v.httpP95Preview) } : {}),
@@ -117,13 +119,16 @@ function scenarioOrigin(
   return { scenarioStartedAtMs };
 }
 function archiveMetadata(input: unknown) {
-  const h = fields(input, ['windows', 'bytes', 'dataArtifactId', 'indexArtifactId']);
+  const keys = ['windows', 'bytes', 'dataArtifactId', 'indexArtifactId'];
+  const cut = Object.hasOwn(Object(input) as object, 'keptMs');
+  const h = fields(input, cut ? [...keys, 'keptMs'] : keys);
   if (typeof h.dataArtifactId !== 'string' || typeof h.indexArtifactId !== 'string') return fail();
   return {
     windows: safe(h.windows, 65536),
     bytes: safe(h.bytes, 268435456),
     dataArtifactId: h.dataArtifactId,
     indexArtifactId: h.indexArtifactId,
+    ...(cut ? { historyKeptMs: safe(h.keptMs, 65536000) } : {}),
   };
 }
 function numericPreview(input: unknown) {

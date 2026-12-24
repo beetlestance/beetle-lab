@@ -151,11 +151,20 @@ export class Placement {
     for (const { policy } of this.couldHold(row)) {
       const own = policy.individual(row);
       const reason =
-        own.kind === 'blocked' ? own.reason : policy.isolationConflict(row) ? 'isolated' : policy.sharingConflict(row);
+        own.kind === 'blocked'
+          ? own.reason
+          : policy.isolationConflict(row)
+            ? 'isolated'
+            : (policy.sharingConflict(row) ?? (policy.outputShortfall(row) ? 'output_unavailable' : null));
       if (reason === null) return null;
       reasons.push(reason);
     }
     return this.explain(row, reasons) as ReturnType<Placement['reason']>;
+  }
+  /** The figures behind `output_unavailable`, from the agent with the most output space free. */
+  outputSpace(row: DispatchFact) {
+    const short = this.couldHold(row).flatMap(({ policy }) => policy.outputShortfall(row) ?? []);
+    return short.sort((a, b) => b.freeBytes - a.freeBytes)[0];
   }
   /** An agent too small for the run says nothing about why it waits for one that is large enough. */
   private couldHold(row: DispatchFact): Candidate[] {
@@ -166,7 +175,11 @@ export class Placement {
   }
   /** A fitting reason from a connected agent says more than another agent being offline. */
   private explain(row: DispatchFact, reasons: readonly DispatchBlockReason[]): DispatchBlockReason {
-    const found = reasons.find((reason) => reason !== 'capacity_unknown') ?? reasons[0];
+    // An agent whose limits are below the run's says nothing about why it waits for one that allows it.
+    const found =
+      reasons.find((reason) => reason !== 'capacity_unknown' && reason !== 'per_run_ceiling') ??
+      reasons.find((reason) => reason !== 'capacity_unknown') ??
+      reasons[0];
     if (found === undefined) return absent(this.db, this.demand(row.run_id));
     return found === 'capacity_unknown' && this.demand(row.run_id).choice?.kind === 'agent'
       ? 'chosen_agent_offline'

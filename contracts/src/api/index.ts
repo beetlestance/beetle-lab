@@ -138,6 +138,7 @@ export {
 
 export { runMetricOverviewMatches } from './metric-overview.js';
 
+export { coverageConsistent, historyEndText } from './coverage.js';
 export { chartSampleOrdinals, runChartHistoryMatches, recordedValueMean } from './run-chart-history.js';
 export { AUDITED_SESSION, SELF_AUDITED, routeNeed, permissionTable, mappedOperationNames } from './permissions.js';
 export { tokenAccess, tokenOperationLists, usablePermissions } from './token-operations.js';

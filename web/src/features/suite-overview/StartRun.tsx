@@ -158,7 +158,7 @@ function StartForm({
           onChange={(event) => setNote(event.target.value)}
         />
       </fieldset>
-      <SizeVerdict problems={size.problems} />
+      <SizeVerdict size={size} />
       <SubmitBar submit={submit} error={error} ready={ready && !!revision.data} close={close} />
     </form>
   );

@@ -2,7 +2,7 @@
 import type { Run, RunProblem } from '../api/index.js';
 import { recordingBytes } from '../recordings/index.js';
 import type { RecordingChoice, RecordingPaths } from '../recordings/index.js';
-import { estimatePlan, HISTORY_LIMIT_BYTES } from './estimate.js';
+import { estimatePlan, historyShareBytes } from './estimate.js';
 import type { PlanEstimate } from './estimate.js';
 import { planNeeds } from './needs.js';
 import { megabytesDown, megabytesUp } from './units.js';
@@ -18,17 +18,23 @@ export interface SizedLimit {
   readonly problem?: RunProblem;
 }
 const seconds = (ms: number) => `${Math.ceil(ms / 1000)} s`;
-/** No output limit keeps more chart history than this, so naming a larger one does not help. */
-const pastHistoryLimit = (estimate: PlanEstimate) => estimate.historyBytes > HISTORY_LIMIT_BYTES;
-const historyWarning = () =>
-  `If the plan runs its full length, its chart history may pass the ${megabytesDown(HISTORY_LIMIT_BYTES)} a run keeps and the run stops early`;
-const START_ANYWAY = 'or name an output limit to start anyway';
+/**
+ * History that fills its space ends there and the run carries on (decision 092), so this is said, never refused.
+ * The minute comes from the estimate, which errs high.
+ */
+function historyWarning(estimate: PlanEstimate, outputBytes: number): { warning?: string } {
+  const room = historyShareBytes(outputBytes, estimate.targetSampled);
+  if (estimate.historyBytes <= room) return {};
+  const minute = Math.floor((estimate.boundMs * room) / estimate.historyBytes / 60_000);
+  const where = minute < 1 ? 'within the first minute' : `at about minute ${minute}`;
+  return {
+    warning: `Chart history is expected to fill its space ${where}: the run goes on and its totals and pass/fail stay exact, but the per-second history ends there`,
+  };
+}
 
 /** A limit the request names is used as asked, with what the plan is expected to need. */
 function namedOutput(estimate: PlanEstimate, requested: number): SizedLimit {
-  const short = `Chart history for this plan needs an output limit of about ${megabytesUp(estimate.outputBytes)}; this run has ${megabytesDown(requested)} and may stop early`;
-  const warning = pastHistoryLimit(estimate) ? historyWarning() : requested < estimate.outputBytes ? short : undefined;
-  return { value: requested, source: 'requested', ...(warning ? { warning } : {}) };
+  return { value: requested, source: 'requested', ...historyWarning(estimate, requested) };
 }
 
 /** A time the request names is respected; otherwise it covers the plan, and a plan that cannot fit is refused. */
@@ -56,8 +62,8 @@ export function sizeTimeout(
 }
 
 /**
- * Output for the plan's chart history; recordings come on top and count against what is allowed. What the
- * fixed-length part cannot keep is refused. What only the longest the plan can run cannot keep is a warning.
+ * Output for the plan's chart history, as far as what is allowed reaches; recordings come on top and count against
+ * it. Only a run whose recordings leave less than the default output is refused.
  */
 export function sizeOutput(
   estimate: PlanEstimate,
@@ -69,20 +75,13 @@ export function sizeOutput(
   if (requested !== undefined) return namedOutput(estimate, requested);
   const room = allowed - recordingBytes;
   const needed = Math.max(fallback, estimate.outputBytes);
-  const source = needed > fallback ? 'estimated' : 'default';
-  if (needed === fallback || (!pastHistoryLimit(estimate) && needed <= room)) return { value: needed, source };
   const value = Math.max(fallback, Math.min(needed, room));
-  const tooMuchHistory = estimate.leastHistoryBytes > HISTORY_LIMIT_BYTES;
-  if (tooMuchHistory || Math.max(fallback, estimate.leastOutputBytes) > room) {
-    const message = tooMuchHistory
-      ? `Chart history for this plan needs about ${megabytesUp(estimate.leastHistoryBytes)}; a run keeps ${megabytesDown(HISTORY_LIMIT_BYTES)} at most. Shorten the test or use fewer requests, ${START_ANYWAY}`
-      : `This run needs about ${megabytesUp(estimate.leastOutputBytes + recordingBytes)} of output; ${megabytesDown(allowed)} is allowed. Shorten the test or record less, ${START_ANYWAY}`;
-    return { value, source, problem: { code: 'output_limit', path: '/budget/outputBytes', message } };
+  const sized = { value, source: needed > fallback ? ('estimated' as const) : ('default' as const) };
+  if (needed > fallback && fallback > room) {
+    const message = `This run needs about ${megabytesUp(fallback + recordingBytes)} of output; ${megabytesDown(allowed)} is allowed. Record less, or name an output limit to start anyway`;
+    return { ...sized, problem: { code: 'output_limit', path: '/budget/outputBytes', message } };
   }
-  const warning = pastHistoryLimit(estimate)
-    ? historyWarning()
-    : `If the plan runs its full length, its chart history may not fit ${megabytesDown(allowed)} of output and the run stops early`;
-  return { value, source, warning };
+  return { ...sized, ...historyWarning(estimate, value) };
 }
 
 export interface TimeAndOutput {

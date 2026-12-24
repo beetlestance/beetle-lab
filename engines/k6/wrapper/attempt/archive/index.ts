@@ -29,6 +29,8 @@ export interface ArchiveEvidence {
   readonly dataArtifactId: string;
   readonly indexArtifactId: string;
   readonly bytes: number;
+  /** Present only when the history filled its space: the seconds from its start that it covers. */
+  readonly keptMs?: number;
 }
 interface Position {
   bytes: number;
@@ -38,12 +40,6 @@ interface Position {
 export class ArchiveDigestMismatch extends AttemptError {
   constructor() {
     super('artifact');
-  }
-}
-// Only the paired-record preflight may produce this error. Neither file was written.
-export class ArchiveCapacityReached extends AttemptError {
-  constructor() {
-    super('output_limit');
   }
 }
 class ArchiveBusy extends AttemptError {
@@ -66,6 +62,8 @@ export class MetricArchive {
   private count = 0;
   private readonly p95Preview = new P95Preview();
   private through = -1;
+  private from = -1;
+  private full = false;
   private charged = 0;
   private ceiling: number;
   private collecting = false;
@@ -201,6 +199,7 @@ export class MetricArchive {
     this.active = original;
     return original;
   }
+  /** A window that does not fit ends the history there; the run and its totals carry on. */
   append(window: MetricWindow): Promise<void> {
     return this.run(async () => {
       const { startTimeMs: start, endTimeMs: end } = window;
@@ -212,6 +211,7 @@ export class MetricArchive {
         end - start !== 1000
       )
         throw new AttemptError('artifact');
+      if (this.full) return;
       if (this.count === 65536) throw new AttemptError('output_limit');
       const sequence = this.count + 1;
       const data = this.record({ kind: 'window', sequence, window }, 1_048_576);
@@ -219,11 +219,14 @@ export class MetricArchive {
         { sequence, startTimeMs: start, endTimeMs: end, offset: this.positions.data.bytes, length: data.byteLength },
         256,
       );
-      if (this.charged + data.byteLength + index.byteLength + footerReserve > this.ceiling)
-        throw new ArchiveCapacityReached();
+      if (this.charged + data.byteLength + index.byteLength + footerReserve > this.ceiling) {
+        this.full = true;
+        return;
+      }
       await this.write('data', data);
       await this.write('index', index);
       this.count = sequence;
+      this.from = sequence === 1 ? start : this.from;
       this.through = end;
       this.p95Preview.accept(window);
       const file = <L extends Lane>(lane: L) =>
@@ -257,7 +260,10 @@ export class MetricArchive {
       await this.verifyArchive();
       this.sealed = Object.freeze({
         windows: this.count,
-        httpP95Preview: this.p95Preview.finish(),
+        // A preview of part of the run would read as the whole run's shape, so a cut history has none.
+        ...(this.full
+          ? { keptMs: this.count ? this.through - this.from : 0 }
+          : { httpP95Preview: this.p95Preview.finish() }),
         dataArtifactId: this.dataId,
         indexArtifactId: this.indexId,
         bytes: this.bytes,

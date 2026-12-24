@@ -45,8 +45,9 @@ function sizedRequest(
   return { ...(Object.keys(budget).length ? { budget } : {}), ...(recordings ? { recordings } : {}) };
 }
 
-export function SizeVerdict({ problems }: { problems: ReturnType<typeof useStartSize>['problems'] }) {
-  if (!problems.length) return null;
+export function SizeVerdict({ size }: { size: ReturnType<typeof useStartSize> }) {
+  const { problems, limits } = size;
+  if (!problems.length) return limits.historyWarning ? <Banner tone="warning">{limits.historyWarning}</Banner> : null;
   return (
     <Banner tone="danger" title={CANNOT_START_AS_PLANNED}>
       <ul className="start-run-list">

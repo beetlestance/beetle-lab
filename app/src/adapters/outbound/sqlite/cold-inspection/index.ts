@@ -90,6 +90,13 @@ function installationSchema(db: SqlConnection, installationId: string): number {
   if (row.length !== 1 || row[0]?.id !== installationId) throw new StorageError('conflict');
   return schema;
 }
+/** Every category that keeps a current installation from being cold, named; read-only. */
+export function unfinishedColdWork(db: SqlConnection, installationId: string): readonly string[] {
+  installationSchema(db, installationId);
+  return named(METADATA_SCHEMA_VERSION)
+    .filter(([, sql]) => db.prepare(sql).get() !== undefined)
+    .map(([name]) => name);
+}
 /**
  * Offline caller owns both startup leases and the read-only connection, on either binding
  * (`dialect.ts`). No repair/refund.
@@ -129,6 +136,7 @@ export {
   applyColdMemoryChange,
   applyColdOutputPoolChange,
   applyColdShareChange,
+  applyColdRunTimeChange,
 } from './capacity.js';
 /** The connection cold readers take on either metadata binding (plan P6). */
 export type { SqlConnection } from '../connection.js';

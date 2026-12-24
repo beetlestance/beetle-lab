@@ -1,3 +1,4 @@
+import { historyEndText } from '@beetle/contracts/api';
 import { PhoneMetricSummary } from './PhoneSummary.js';
 import { useState } from 'react';
 import type { RunMetricOverview, RunMetricEndpoint, RunChartHistory } from '@beetle/contracts/api';
@@ -169,7 +170,7 @@ function MeasurementNotes({ overview, peak }: { overview: RunMetricOverview; pea
         : `Peak is the highest recorded one-second request count across ${peak.knownWindows} known windows.`}
       {overview.source &&
         !overview.source.coverage.complete &&
-        ' Source-window coverage is partial; these totals remain whole-run measurements.'}
+        ` ${historyEndText(overview.source.coverage) ?? 'Source-window coverage is partial.'} These totals remain whole-run measurements.`}
     </p>
   );
 }

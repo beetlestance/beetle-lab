@@ -153,7 +153,7 @@ Amended 19 December 2026: CPU and memory a run request names are reserved as ask
 
 Amended 23 December 2026: with agents of different sizes (078), a size Beetle picks is capped to the largest agent that may run the suite, offline ones included, and a requested size that none can hold is refused. The sizing rule is otherwise unchanged. A queued run no agent can hold says so and is not cancelled. Until a matching agent has reported its capacity, admission is as before.
 
-Amended 24 December 2026: every limit a run does not name is sized from its load plan too. CPU and memory take the larger of what the suite's last runs used and what the plan asks for, unless those runs had the same revision, whose measurements then stand; without history they are never below the run default. Time covers the plan's longest duration, readiness and cooldown. Output covers the chart history of that duration for the plan's metric series. CPU and memory are capped with a warning; a fixed-length plan that cannot finish in the allowed time, and history that cannot be kept within the allowed output, are refused before the start with what is needed and allowed. Iteration and ramp-until scenarios may end early, so only a warning is given for them. A retry sizes time and output again, never downwards. The run records where each limit came from.
+Amended 24 December 2026: every limit a run does not name is sized from its load plan too. CPU and memory take the larger of what the suite's last runs used and what the plan asks for, unless those runs had the same revision, whose measurements then stand; without history they are never below the run default. Time covers the plan's longest duration, readiness and cooldown. Output covers the chart history of that duration for the plan's metric series, as far as what is allowed reaches. CPU and memory are capped with a warning; a fixed-length plan that cannot finish in the allowed time is refused before the start with what is needed and allowed. History that is expected not to fit is said, not refused (decision 092). Iteration and ramp-until scenarios may end early, so only a warning is given for them. A retry sizes time and output again, never downwards. The run records where each limit came from.
 
 ## 037. Installation data lives in a Docker volume
 
@@ -563,7 +563,7 @@ Go (added 24 December 2026) uses the same routes and returns `runtime/pprof` fil
   limit its heap profile to one recording: it shows all the heap in use at the end, and the page says so.
 - Go has no heap snapshot that Lab takes; snapshots stay Node.js only.
 
-The sampling defaults are CPU every 10 ms and memory every 32 KiB. On a small Node.js service the CPU cost per request was 79.5 µs with nothing recorded and 77.2 to 80.3 µs with either or both, which is within noise; a busy, larger service and Go are not measured. Source maps and recording several copies of a service are not built.
+The sampling defaults are CPU every 10 ms and memory every 32 KiB. On a small Node.js service the CPU cost per request was 79.5 µs with nothing recorded and 77.2 to 80.3 µs with either or both, which is within noise. Larger Node.js and Go services are measured in the profile guide. Source maps and recording several copies of a service are not built.
 
 Not chosen: an inspector port on the target (network access to it is code execution), writing profiles to the
 service's disk, and continuous profiling.
@@ -707,3 +707,34 @@ kept apart from the configuration it limits.
   as is a number whose text reading it would change.
 
 Not chosen: storing the text beside the revision, YAML in the API, and keeping anchors.
+
+## 090. A run may last 35 minutes, for a 30-minute load
+
+(24 December 2026) Five minutes is too short to see a service settle, grow or leak.
+
+- A run may take up to 35 minutes: a 30-minute load plan with its readiness, graceful stop and cooldown. One that names no time gets 5, or what its load plan needs (decision 036).
+- Two limits bound a run's time, the server's per-run ceiling and the agent's maximum, and each bounds its output too.
+  The engine follows the run's own time and output while it loads; its manifest's execute figures no longer apply.
+- New installations allow 35 minutes. An existing one keeps its limits (decision 031) until the operator sets
+  `BEETLE_MAX_RUN_TIME`; ordinary setup then raises them once, only upwards, as an offline capacity change. Over
+  unfinished work it changes nothing and stops. After an upgrade in the same deploy the previous release cannot come
+  back, so there a raise that leaves nothing pending, for whatever reason, is reported and the services start with the
+  old limit. A removed agent container counts as stopped: the startup leases still exclude a running agent.
+
+Not chosen: raising installed limits during an upgrade, which changes what an operator never asked to change.
+
+## 092. A full chart history ends, and the run goes on
+
+(24 December 2026) A long test over many endpoints can write more per-second history than a reader takes. Stopping the
+test there, or refusing to start it, loses the measurement to keep the chart. This replaces the earlier promise that a
+run's history is never cut, and the refusal in 036 of a start whose history would not fit.
+
+- The first second that does not fit ends the per-second history. Load, totals, thresholds, k6 percentiles and pass/fail
+  carry on to the end and stay exact.
+- What is kept is a whole prefix, and the result, the page, comparisons and every read say at which minute it ends. A
+  reader that does not know the marker refuses the document rather than taking it for complete.
+- No start is refused for the size of its history; the start dialog and the run say about which minute it is expected
+  to fill. Every other full output still stops the run.
+
+Not chosen: refusing such a plan before the start, which forbids long tests of many endpoints; wider windows or a more
+compact encoding, which change what every chart and reader expects and can follow on their own.

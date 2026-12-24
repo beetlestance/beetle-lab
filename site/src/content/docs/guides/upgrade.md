@@ -155,6 +155,10 @@ BEETLE_RETRY_UPGRADE=5f0c1a52-7c39-4a55-9d0f-2f5d1c1e8b10
 Put it in `.env` for Compose, or add it to the setup container's environment (`docker run -e`). Setup then upgrades as on
 any other start. The value allows one try: if that rolls back too, setup prints a new ID. You can leave the setting in place.
 
+## Longer runs
+
+New installations allow runs of up to 35 minutes, which allows a 30-minute load; an installation set up before that keeps its 5. To raise it, set `BEETLE_MAX_RUN_TIME=35m` in `.env` (with the upgrade or later, when no run is unfinished) and `docker compose up -d`, and update remote agents.
+
 ## Interrupted or refused
 
 Run the same command again. Every step is recorded and safe to repeat:

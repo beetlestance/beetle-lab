@@ -39,7 +39,7 @@ export const budgetCopy: Record<keyof Budget, NumericCopy> = {
   pids: { label: 'Processes per run', help: 'Stops a runaway engine from forking without end.', unit: units.procs },
   outputBytes: {
     label: 'Output per run',
-    help: 'Metrics, logs and target samples one run may write. Past this the run stops with its output full.',
+    help: 'Metrics, logs and target samples one run may write. A full chart history ends early; other output past this stops the run.',
     unit: units.gigabytes,
   },
 };

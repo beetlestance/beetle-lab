@@ -1,3 +1,4 @@
+import { historyEndText } from '@beetle/contracts/api';
 import { availabilityText } from './availability.js';
 import type { ReactNode } from 'react';
 import { ComparisonSlos } from './Slos.js';
@@ -240,7 +241,10 @@ function ComparisonReadNotes({
             </p>
           );
         return read.value.source?.coverage.complete === false ? (
-          <p key={item.run.id}>{labels.get(item.run.id.toLowerCase())}: partial window coverage.</p>
+          <p key={item.run.id}>
+            {labels.get(item.run.id.toLowerCase())}:{' '}
+            {historyEndText(read.value.source.coverage) ?? 'partial window coverage.'}
+          </p>
         ) : null;
       })}
     </div>

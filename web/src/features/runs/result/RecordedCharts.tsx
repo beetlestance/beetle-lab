@@ -1,3 +1,4 @@
+import { historyEndText } from '@beetle/contracts/api';
 import { useMemo, useState } from 'react';
 import type { Run, RunChartHistory } from '@beetle/contracts/api';
 import { Button } from '../../../components/Button.js';
@@ -154,14 +155,18 @@ function Coverage({ data, phone }: { data: RunChartHistory; phone: boolean }) {
       {data.points.length} of {data.windows} recorded windows shown
       {data.sampled ? ' · sampled with first and last retained' : ''}. Latencies are histogram estimates; breaks mark
       missing source time. The axis follows the native measurement marker.
-      {data.source && !data.source.coverage.complete && ' Source-window coverage is partial.'}
+      {data.source &&
+        !data.source.coverage.complete &&
+        ` ${historyEndText(data.source.coverage) ?? 'Source-window coverage is partial.'}`}
     </p>
   );
   return phone ? (
     <details className="result-chart-coverage">
       <summary>
         {data.points.length} of {data.windows} windows{data.sampled ? ' · sampled' : ''}
-        {data.source && !data.source.coverage.complete && ' · partial source'}
+        {data.source &&
+          !data.source.coverage.complete &&
+          (historyEndText(data.source.coverage) ? ' · cut' : ' · partial source')}
       </summary>
       {text}
     </details>
