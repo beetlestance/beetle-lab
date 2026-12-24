@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { open, readFile } from 'node:fs/promises';
+import { link, open, readFile, rm } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import type { SealedSecret, SecretBinding } from '../../../ports/secrets.js';
 
 /** Decision 088: AES-256-GCM with a fresh nonce for every write, bound to where the secret lives. */
@@ -30,16 +31,37 @@ export async function readSecretKey(path: string): Promise<SecretKey | null> {
     throw new Error('Secrets key file is not a key');
   return keyOf(bytes);
 }
-/** Never replaces a file that is there. */
-export async function createSecretKey(path: string): Promise<SecretKey> {
-  const bytes = randomBytes(KEY_BYTES);
+async function writeSynced(path: string, text: string): Promise<void> {
   const file = await open(path, 'wx', 0o600);
   try {
-    await file.writeFile(`${bytes.toString('base64')}\n`);
+    await file.writeFile(text);
     await file.sync();
   } finally {
     await file.close();
   }
+}
+async function syncDirectory(path: string): Promise<void> {
+  const directory = await open(path, 'r');
+  try {
+    await directory.sync();
+  } finally {
+    await directory.close();
+  }
+}
+/**
+ * The key appears whole or not at all: written and synced under another name, then linked into place, which never
+ * replaces a file that is there. A failed or half write leaves nothing under the key's name.
+ */
+export async function createSecretKey(path: string): Promise<SecretKey> {
+  const bytes = randomBytes(KEY_BYTES);
+  const draft = `${path}.${randomBytes(8).toString('hex')}.tmp`;
+  try {
+    await writeSynced(draft, `${bytes.toString('base64')}\n`);
+    await link(draft, path);
+  } finally {
+    await rm(draft, { force: true });
+  }
+  await syncDirectory(dirname(path));
   return keyOf(bytes);
 }
 const bound = (place: SecretBinding): Buffer =>
