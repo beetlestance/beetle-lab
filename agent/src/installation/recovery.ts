@@ -48,3 +48,11 @@ export function recover(
   if (!plan.ok || plan.value.specDigest !== current.specDigest) throw new InstallationError('catalog');
   return plan.value;
 }
+/** Only an attempt that holds nothing any more: a charged one may still be running on its secret files. */
+export async function wipeUncharged(
+  options: { readonly journal: Journal; readonly secrets?: { wipe(key: Scope): Promise<void> } },
+  key: Scope,
+): Promise<void> {
+  if (options.secrets && (await allocation(options.journal, key))?.status !== 'charged')
+    await options.secrets.wipe(key);
+}

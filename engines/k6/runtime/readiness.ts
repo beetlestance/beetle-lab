@@ -1,6 +1,7 @@
 import type { CompiledSuite, DeepReadonly, MetricLayout, RequestPlan } from '../plan/index.js';
 import { recordAssertions } from './evidence.js';
 import { stop } from './failure.js';
+import type { destinationGuard } from './destination.js';
 import { renderRequest } from './render.js';
 import type { RenderScope } from './render.js';
 import type { HttpResponse, RuntimeAdapters, RuntimeLimits } from './types.js';
@@ -30,6 +31,7 @@ export function prepareReadiness(input: {
   adapters: RuntimeAdapters;
   limits: RuntimeLimits;
   secret: RenderScope['secret'];
+  guard: ReturnType<typeof destinationGuard>;
   layout: MetricLayout;
   deadlineMs: number;
 }): void {
@@ -49,6 +51,7 @@ export function prepareReadiness(input: {
       scope: { rows: new Map(), secret: input.secret },
       timeoutMs,
       label: layout.readiness!.label,
+      guard: input.guard,
     });
     request.timeoutMs = remaining(deadlineMs, adapters.now(), plan.timeoutMs);
     adapters.metric('beetle_requests', 1, { request: request.label });

@@ -1,6 +1,7 @@
 import type { BodyNode, DeepReadonly, RequestPlan, Row, TemplatePlan } from '../plan/index.js';
 import { BoundedText, quoted, utf8Bytes } from './bounds.js';
 import { stop } from './failure.js';
+import type { destinationGuard } from './destination.js';
 import type { HttpRequest } from './types.js';
 
 export interface RenderScope {
@@ -116,8 +117,18 @@ export function renderRequest(input: {
   scope: RenderScope;
   timeoutMs: number;
   label: string;
+  guard: ReturnType<typeof destinationGuard>;
 }): HttpRequest {
-  const { plan, scope } = input;
+  const { plan } = input;
+  // Which secrets this one request holds, for the destination check.
+  const used = new Set<string>();
+  const scope: RenderScope = {
+    rows: input.scope.rows,
+    secret: (name) => {
+      used.add(name);
+      return input.scope.secret(name);
+    },
+  };
   const output = new BoundedText(plan.serialization.urlBytes);
   output.append(input.target);
   const path = renderTemplate(plan.path, scope);
@@ -129,7 +140,7 @@ export function renderRequest(input: {
     output.append('=');
     encoded(output, renderTemplate(query.value, scope));
   });
-  return {
+  const request: HttpRequest = {
     method: plan.method,
     url: output.finish(),
     headers: headers(plan, scope),
@@ -138,4 +149,6 @@ export function renderRequest(input: {
     label: input.label,
     responseType: retainBody(plan.assertions) ? 'text' : 'none',
   };
+  input.guard(request, used);
+  return request;
 }

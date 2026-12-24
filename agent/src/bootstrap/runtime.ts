@@ -1,3 +1,4 @@
+import { RunSecrets } from '../run-secrets/index.js';
 import { drain, type Close } from './runtime-close.js';
 import { captureRuntimeOptions } from './runtime-options.js';
 import { RetirementServices } from './retirement-services.js';
@@ -42,7 +43,7 @@ import { readLiveHistory } from '../collection/live-history/index.js';
 import { readOutputRange } from '../collection/output/index.js';
 import { AgentHttpError, createAgentServer } from '../transport/index.js';
 import type { FastifyInstance } from 'fastify';
-import { CapabilityView } from './capabilities.js';
+import { runtimeCapabilityView } from './capabilities.js';
 import { CapacityPolicyService } from './capacity-policy.js';
 import { installationStatePath } from './authority-state.js';
 import { EngineImages, verifyInstalledImages } from './installed-images.js';
@@ -56,6 +57,7 @@ type Mode = 'serve' | 'reconcile';
 let owner: RuntimeOwner | undefined;
 /** One retained owner covers initialization, service originals and failed cleanup. */
 class RuntimeOwner {
+  private readonly secrets = new RunSecrets();
   private gate: ProducerGate | undefined;
   private services?: RetirementServices;
   private authorityState?: ServingState;
@@ -218,7 +220,7 @@ class RuntimeOwner {
       installationId: options.installation.installationId,
       backendFactory: engines,
     }));
-    createStagers(this.stagers, options, root, journal, gate);
+    createStagers(this.stagers, this.secrets.inOptions(options), root, journal, gate);
     const overhead = addResources(configuration.controlReserve, configuration.headroom);
     this.output = this.callback!.guard(
       createOutputGuard({
@@ -237,6 +239,7 @@ class RuntimeOwner {
       timeout: this.timeout,
       stoppedHistoryApproval: liveApproval,
       imageMissing: new EngineImages(options).missing,
+      secrets: this.secrets.forInstallation(options.catalog),
       stagerFor: (engine) => {
         const stager = this.stagers.get(engine);
         if (!stager) throw new AgentRuntimeError('startup');
@@ -255,14 +258,6 @@ class RuntimeOwner {
     if (mode === 'reconcile') return;
     const sensors = { hostCounters: procfsCounters(), thermal: sysfsThermal() };
     this.observer = createResourceObserver({ root, transport, configuration, ...sensors });
-    const policy = this.policy!;
-    const view = new CapabilityView({
-      configuration: () => policy.configuration(),
-      policy: () => policy.status(),
-      installed: options,
-      journalAuthority,
-      published: () => (this.closed ? null : (this.publisher?.snapshot() ?? null)),
-    });
     this.publisher = createObservationPublisher({
       journal,
       observer: this.observer,
@@ -272,16 +267,17 @@ class RuntimeOwner {
     });
     this.capabilityHealth = new CapabilityHealth({ publisher: this.publisher, guards: [this.output, this.timeout] });
     this.scheduler = createScheduler({ journal, installation: this.installation, onProgress: this.waits.record });
-    this.createServer(options, journalAuthority, supervisor, gate, view);
+    this.createServer(options, journalAuthority, supervisor, gate);
   }
   private createServer(
     options: AgentRuntimeOptions,
     journalAuthority: string,
     supervisor: Supervisor,
     gate: ProducerGate,
-    view: CapabilityView,
   ): void {
     const journal = this.journal!;
+    const published = () => (this.closed ? null : (this.publisher?.snapshot() ?? null));
+    const view = runtimeCapabilityView(options, journalAuthority, this.policy!, published);
     this.server = createAgentServer({
       settlement: this.services!.settlement,
       cleanup: this.services!.cleanup,
@@ -301,6 +297,7 @@ class RuntimeOwner {
       sensors: () => sensorStatus(this.closed ? undefined : this.publisher),
       capacityPolicy: (change) => this.policy!.request(change),
       admissionWaits: this.waits,
+      runSecrets: this.secrets,
       ...receivedInputs(options, journal),
     });
     this.server.addHook('onRequest', async (request) => {

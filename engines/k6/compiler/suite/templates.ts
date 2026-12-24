@@ -46,6 +46,8 @@ function tokenize(value: string, scope: TemplateScope): TemplateToken[] {
 export function compileTemplate(value: string, context: TemplatePlan['context'], scope: TemplateScope): TemplatePlan {
   if (value.length > suiteLimits.templateChars) fail('template');
   const tokens = tokenize(value, scope);
+  // Decision 088: an address is written down by servers and proxies, so no secret goes into one.
+  if ((context === 'path' || context === 'query') && tokens.some((token) => token.kind === 'secret')) fail('template');
   if (context === 'header' && hasControl(value)) fail('template');
   // A safe placeholder verifies the static path structure; substitutions require runtime revalidation.
   const literalPath = tokens.map((token) => (token.kind === 'literal' ? token.value : 'v')).join('');
