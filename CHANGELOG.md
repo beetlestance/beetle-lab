@@ -12,7 +12,7 @@ previous release.
   `repeats` counting the lines left out. A new reason is written at once.
 - Storage stops only for a real storage failure (the database, the disk or a connection). Any other unexpected error
   fails its own request as an internal error, its changes rolled back, and storage goes on.
-- The server logs `reply_refused` (operation, code and size, never content) when a reply is too large to return.
+- The server logs `reply_refused` (operation, code and the size bound, never content) when a reply is too large to return.
 - Saving a suite over a size limit answers with a clear message instead of a server error. A suite configuration now
   holds at most 64,000 JSON values; a saved suite above that still reads, but cannot be saved again without trimming.
 

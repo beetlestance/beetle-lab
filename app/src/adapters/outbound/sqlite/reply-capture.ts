@@ -33,22 +33,18 @@ export function captureReply(operation: Operation, original: unknown): Value {
   } catch (error) {
     // Looked at only after a failure, so a reply that fits is encoded once, as before.
     const refusal = fits(original, operationReplyLimit(operation)) ? error : new StorageError('answer_too_large');
-    reportRefusedReply(operation.kind, operationCode(refusal), original);
+    reportRefusedReply(operation, operationCode(refusal));
     throw refusal;
   }
 }
-/** The server's trace of a reply it refused: fixed names and a size, never content. */
-function reportRefusedReply(kind: Operation['kind'], code: string, reply: unknown): void {
-  const line = { component: 'metadata', event: 'reply_refused', kind, code, bytes: replyBytes(reply) };
+/**
+ * The server's trace of a reply it refused: fixed names and the bound, never content. The reply itself is not
+ * measured: writing out one that is already too large could exhaust the worker, and that would stop storage.
+ */
+function reportRefusedReply(operation: Operation, code: string): void {
+  const limitBytes = operationReplyLimit(operation);
+  const line = { component: 'metadata', event: 'reply_refused', kind: operation.kind, code, limitBytes };
   process.stderr.write(`${JSON.stringify(line)}\n`);
-}
-/** Its size as JSON; null when it cannot be written as JSON at all. */
-function replyBytes(reply: unknown): number | null {
-  try {
-    return Buffer.byteLength(JSON.stringify(reply) ?? '');
-  } catch {
-    return null;
-  }
 }
 function fits(value: unknown, limit: number): boolean {
   try {
