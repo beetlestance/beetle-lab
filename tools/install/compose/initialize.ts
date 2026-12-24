@@ -1,7 +1,6 @@
 /** Ordinary setup: provision a new home, or check an existing one, upgrade it and apply its requested run time. */
-import { raiseRunTime, resumeRunTime } from '../capacity/run-time.js';
+import { raiseRunTime, resumeRunTime, runTimePending } from '../capacity/run-time.js';
 import { inspectReadyConfiguration, provisionFreshInstallation } from '../index.js';
-import { RunTimeRefusedError } from '../types.js';
 import type { ProvisionContext, ProvisionRequest } from '../types.js';
 import { settleFencedStart } from './fenced-start.js';
 import type { ComposeGate } from './gate.js';
@@ -37,17 +36,25 @@ export async function initialize(input: {
   );
   // An upgrade on start finishes first: one that fails leaves the run time as it was.
   const result = ready === MIGRATE ? await migrateOnStart(input.upgradeOnStart) : await settled(input, ready);
-  const runTime = await raiseRunTime(request, input.maxRunMs, context).catch(afterUpgrade(ready === MIGRATE));
+  const runTime = await raiseRunTime(request, input.maxRunMs, context).catch(
+    afterUpgrade(result.status !== 'unchanged', () => runTimePending(request, context)),
+  );
   return runTime === 'raised' ? { ...result, runTime } : result;
 }
 
 /**
- * An upgrade carries an unfinished input upload across; this change cannot. Once upgraded, the old release
- * cannot come back by removing the variable, so the services start and the next deploy applies it.
+ * Once upgraded, the previous release cannot come back, so a raise that left nothing pending does not fail setup: the
+ * services start with the limit they had and the next start tries again. One left pending keeps startup fenced, so it
+ * fails here and the next setup finishes it.
  */
-const afterUpgrade = (upgraded: boolean) => (error: unknown) => {
-  if (!upgraded || !(error instanceof RunTimeRefusedError) || error.code !== 'upgrade_blocked') throw error;
-  process.stderr.write('The upgrade is done, but BEETLE_MAX_RUN_TIME waits for unfinished work: deploy again.\n');
+const afterUpgrade = (upgraded: boolean, pending: () => Promise<boolean>) => async (error: unknown) => {
+  if (!upgraded || (await pending().catch(() => true))) throw error;
+  const reason = (error as { code?: string }).code ?? 'unknown';
+  process.stderr.write(
+    'The upgrade is done, but BEETLE_MAX_RUN_TIME was not applied: ' +
+      (reason === 'upgrade_blocked' ? 'work is unfinished' : `the change was refused (${reason})`) +
+      '. The services start with the run time limit they had. Deploy again to retry, or remove the variable.\n',
+  );
   return 'unchanged' as const;
 };
 

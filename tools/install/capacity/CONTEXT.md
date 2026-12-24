@@ -13,7 +13,8 @@ matching replay resolves an old or exactly committed CAS without duplicate write
 Serving loaders recheck selector custody under their original startup leases.
 No startup bypass, host-capacity inference or historical identity rewrite is allowed.
 `run-time.ts` is decision 090's `BEETLE_MAX_RUN_TIME`: ordinary setup finishes an interrupted raise, then raises
-once through the same coordinator, refusing unfinished work before anything is written.
+once through the same coordinator, refusing unfinished work before anything is written. After an upgrade on start,
+`compose/initialize.ts` fails setup only for a raise left pending.
 Contract: docs/system/contracts/resources.md.
 Focused checks: tools/install/test/capacity-policy.test.ts.
 

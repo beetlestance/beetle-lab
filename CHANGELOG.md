@@ -46,6 +46,7 @@ What is new: 30-minute load tests, and a full chart history no longer stops a ru
 
 ### Fixed
 
+- The offline capacity commands also work when the service containers have been removed, not only stopped.
 - A change whose audit record cannot be written now leaves an `audit_write_failed` line in the backend log, with the
   operation and an error code. Repeats are counted, not written one by one.
 - Sizes in the app use the same units as your limits and the server's messages: 512,000,000 bytes reads 512 MB, not

@@ -76,6 +76,11 @@ export async function resumeRunTime(request: ProvisionRequest, context: Provisio
   await changeInstalledCapacity({ request, operationId, increase }, fresh(context));
 }
 
+/** Whether a raise is recorded and not yet finished, which keeps startup fenced. */
+export async function runTimePending(request: ProvisionRequest, context: ProvisionContext): Promise<boolean> {
+  return (await installed(request, fresh(context)))?.pending !== undefined;
+}
+
 /** Raises the installation to the asked run time; nothing when it already allows it. */
 export async function raiseRunTime(
   request: ProvisionRequest,

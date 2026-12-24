@@ -717,8 +717,9 @@ Not chosen: storing the text beside the revision, YAML in the API, and keeping a
   The engine follows the run's own time and output while it loads; its manifest's execute figures no longer apply.
 - New installations allow 35 minutes. An existing one keeps its limits (decision 031) until the operator sets
   `BEETLE_MAX_RUN_TIME`; ordinary setup then raises them once, only upwards, as an offline capacity change. Over
-  unfinished work it changes nothing and stops. An upload left unfinished, which an upgrade in the same deploy
-  carries across, only delays it to the next deploy.
+  unfinished work it changes nothing and stops. After an upgrade in the same deploy the previous release cannot come
+  back, so there a raise that leaves nothing pending, for whatever reason, is reported and the services start with the
+  old limit. A removed agent container counts as stopped: the startup leases still exclude a running agent.
 
 Not chosen: raising installed limits during an upgrade, which changes what an operator never asked to change.
 

@@ -33,22 +33,36 @@ export async function inspectPhysical(input: {
   const { transport, operation } = input;
   const info = object(await get(transport, '/v1.47/info', operation));
   if (info.ID !== input.daemonId || !['linux'].includes(String(info.OSType))) throw new RecoveryError('not_cold');
-  const agent = object(
-    await get(transport, `/v1.47/containers/${encodeURIComponent(input.agentContainer)}/json`, operation),
-  );
-  stoppedAgent(agent, input);
+  const agentId = await stoppedAgentId(input);
   const filter = encodeURIComponent(JSON.stringify({ label: [`dev.beetle.installation=${input.installationId}`] }));
   const engines = await get(transport, `/v1.47/containers/json?all=1&filters=${filter}`, operation);
   if (!Array.isArray(engines) || engines.length > 4096) throw new RecoveryError('not_cold');
   for (const value of engines) {
     const engine = object(value);
-    if (engine.Id === agent.Id) continue;
+    if (engine.Id === agentId) continue;
     if (engine.State !== 'exited') throw new RecoveryError('not_cold');
     const labels = object(engine.Labels);
     if (labels['dev.beetle.installation'] !== input.installationId) throw new RecoveryError('not_cold');
     await inspectEngine(input, engine, labels);
   }
   return Object.freeze({ daemonId: input.daemonId, stoppedEngines: engines.length });
+}
+
+/**
+ * A removed agent container (404, no other answer) runs nothing, and the leases still exclude an agent anywhere else.
+ * A deployer may remove every service container before setup.
+ */
+async function stoppedAgentId(input: Parameters<typeof inspectPhysical>[0]): Promise<unknown> {
+  const { transport, operation } = input;
+  check(operation);
+  const path = `/v1.47/containers/${encodeURIComponent(input.agentContainer)}/json`;
+  const response = await transport.request({ method: 'GET', path, ...operation });
+  check(operation);
+  if (response.ok && response.status === 404) return null;
+  if (!response.ok || response.status !== 200) throw new RecoveryError('not_cold');
+  const agent = object(response.body);
+  stoppedAgent(agent, input);
+  return agent.Id;
 }
 
 async function inspectEngine(
