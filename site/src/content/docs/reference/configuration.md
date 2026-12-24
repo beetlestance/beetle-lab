@@ -132,10 +132,9 @@ an execution failure, which fails the run.
 
 ## Secrets, readiness and sampling
 
-A secret reference has `name` (identifier), `provider` (1 to 128 characters),
-`locator` (1 to 256) and an optional `version` (1 to 256). The value comes from the
-[environment's secret](/guides/environments/#secrets) of that name, or from the agent's own configuration. The
-provider `lab` means only a stored secret. Without a `version`, the run marks reproducibility unknown.
+A secret reference has `name` (identifier), `provider` (1 to 128 characters), `locator` (1 to 256) and an optional
+`version` (1 to 256; without one the run marks reproducibility unknown). The value comes from the
+[environment's secret](/guides/environments/#secrets) of that name, or from the agent; `lab` means only a stored one.
 
 | `readiness` field                     | Value                                                                       |
 | ------------------------------------- | --------------------------------------------------------------------------- |
